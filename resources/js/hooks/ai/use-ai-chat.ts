@@ -284,10 +284,10 @@ export function useAiChat() {
         setFormsError(null);
 
         try {
-            const [definitionResult, draftResult] = await Promise.all([
-                aiClient.getFormDefinition<unknown>(cleanKey),
-                aiClient.createFormDraft<unknown>(cleanKey),
-            ]);
+            const definitionResult =
+                await aiClient.getFormDefinition<unknown>(cleanKey);
+            const draftResult =
+                await aiClient.createFormDraft<unknown>(cleanKey);
             const definitionRoot = isRecord(definitionResult)
                 ? definitionResult
                 : {};

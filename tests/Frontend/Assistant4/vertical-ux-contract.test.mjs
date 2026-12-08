@@ -477,6 +477,10 @@ void test('Form catalog, server drafts and preview result are exposed without cl
     assert.ok(hook.includes('async function') || hook.includes('const createFormDraft'));
     assert.ok(hook.includes('aiClient.getFormDefinition'));
     assert.ok(hook.includes('aiClient.createFormDraft'));
+    assert.ok(
+        hook.indexOf('getFormDefinition<unknown>') <
+            hook.indexOf('createFormDraft<unknown>'),
+    );
     assert.ok(chat.includes('chat.loadForms()'));
     assert.ok(chat.includes('chat.createFormDraft(form.key)'));
     assert.ok(form.includes('normalizePreview(result)'));
