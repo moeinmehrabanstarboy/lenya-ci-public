@@ -58,6 +58,7 @@ class OllamaChatRuntimeTest extends TestCase
             && $request->url() === 'http://127.0.0.1:11434/api/chat'
             && data_get($request->data(), 'model') === 'lenya-test-model'
             && data_get($request->data(), 'stream') === true
+            && data_get($request->data(), 'options.num_ctx') === 8192
         );
     }
 
