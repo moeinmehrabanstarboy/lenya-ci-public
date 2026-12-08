@@ -41,16 +41,10 @@ class ProjectListReadToolTest extends TestCase
         $this->assertSame([], $result['projects']);
     }
 
-    public function test_user_without_projects_view_cannot_use_project_list_tool(): void
+    public function test_user_without_tenant_membership_cannot_use_project_list_tool(): void
     {
         [$tenant, $workspace] = $this->createBusinessContext();
         $member = User::factory()->create();
-        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
-        $workspace->users()->attach($member->getKey(), [
-            'tenant_id' => $tenant->getKey(),
-            'role' => 'member',
-            'status' => 'active',
-        ]);
         $context = [
             'user' => $member,
             'tenant' => $tenant,

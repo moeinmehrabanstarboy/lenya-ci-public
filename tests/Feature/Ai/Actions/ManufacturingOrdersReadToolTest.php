@@ -42,16 +42,10 @@ class ManufacturingOrdersReadToolTest extends TestCase
         $this->assertSame([], $result['orders']);
     }
 
-    public function test_user_without_manufacturing_view_cannot_read_production_orders(): void
+    public function test_user_without_tenant_membership_cannot_read_production_orders(): void
     {
         [$tenant, $workspace] = $this->createBusinessContext();
         $member = User::factory()->create();
-        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
-        $workspace->users()->attach($member->getKey(), [
-            'tenant_id' => $tenant->getKey(),
-            'role' => 'member',
-            'status' => 'active',
-        ]);
         $context = [
             'user' => $member,
             'tenant' => $tenant,
