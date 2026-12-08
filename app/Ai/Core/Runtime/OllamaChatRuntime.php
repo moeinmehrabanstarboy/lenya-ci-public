@@ -23,7 +23,8 @@ class OllamaChatRuntime implements LocalModelRuntime
             'stream' => true,
             'options' => [
                 'temperature' => (float) ($options['temperature'] ?? config('ai.runtime.temperature', 0.2)),
-                'num_predict' => (int) ($options['max_tokens'] ?? config('ai.runtime.max_tokens', 1024)),
+                'num_predict' => max(1, (int) ($options['max_tokens'] ?? config('ai.runtime.max_tokens', 1024))),
+                'num_ctx' => max(512, (int) config('ai.runtime.context_tokens', 8192)),
             ],
         ];
 
