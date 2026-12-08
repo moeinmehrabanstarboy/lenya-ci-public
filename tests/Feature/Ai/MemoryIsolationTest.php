@@ -47,6 +47,19 @@ class MemoryIsolationTest extends TestCase
         $memories->create($member, 'workspace', $this->memoryInput('unauthorized note'));
     }
 
+    public function test_confidential_workspace_memory_is_hidden_from_regular_members(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        $member = User::factory()->create();
+        $this->addMember($tenant, $workspace, $member, 'member');
+
+        $memories = app(MemoryService::class);
+        $memories->create($owner, 'workspace', $this->memoryInput('confidential shared note', 'confidential'));
+
+        $this->assertCount(0, $memories->list($member, 'workspace')['items']);
+        $this->assertCount(1, $memories->list($owner, 'workspace')['items']);
+    }
+
     public function test_memory_write_requires_explicit_consent(): void
     {
         [$owner] = $this->createWorkspaceContext();
@@ -74,6 +87,22 @@ class MemoryIsolationTest extends TestCase
 
         $this->assertSame([], $context['memory_context']['private']['items']);
         $this->assertSame('untrusted_memory_data', $context['memory_context']['trust_boundary']);
+    }
+
+    public function test_private_memory_is_injected_only_for_explicit_private_scope(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        app(MemoryService::class)->create($owner, 'private', $this->memoryInput('private context'));
+
+        $context = app(MemoryContextProvider::class)->buildContext([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'conversation_scope' => 'private',
+            'conversation_id' => 'opaque-conversation-02',
+        ]);
+
+        $this->assertCount(1, $context['memory_context']['private']['items']);
     }
 
     public function test_expired_private_memory_is_not_returned(): void
@@ -157,13 +186,13 @@ class MemoryIsolationTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function memoryInput(string $content): array
+    private function memoryInput(string $content, string $sensitivity = 'normal'): array
     {
         return [
             'title' => 'AI memory test',
             'content' => $content,
             'source_type' => 'manual',
-            'sensitivity' => 'normal',
+            'sensitivity' => $sensitivity,
             'consent' => true,
         ];
     }
