@@ -10,6 +10,8 @@ return new class extends Migration
     {
         Schema::create('ai_private_memories', function (Blueprint $table): void {
             $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('workspace_id');
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('title', 160);
             $table->longText('content');
@@ -24,8 +26,17 @@ return new class extends Migration
             $table->json('metadata')->nullable();
             $table->timestamps();
 
-            $table->index(['user_id', 'expires_at'], 'ai_private_mem_owner_expiry_idx');
-            $table->index(['user_id', 'conversation_id'], 'ai_private_mem_conversation_idx');
+            $table->foreign(['tenant_id', 'workspace_id'], 'ai_private_mem_workspace_fk')
+                ->references(['tenant_id', 'id'])->on('workspaces')->cascadeOnDelete();
+
+            $table->foreign(['tenant_id', 'user_id'], 'ai_private_mem_tenant_user_fk')
+                ->references(['tenant_id', 'user_id'])->on('tenant_user')->cascadeOnDelete();
+
+            $table->index(
+                ['tenant_id', 'workspace_id', 'user_id', 'expires_at'],
+                'ai_private_mem_owner_expiry_idx'
+            );
+            $table->index(['tenant_id', 'workspace_id', 'conversation_id'], 'ai_private_mem_conversation_idx');
         });
 
         Schema::create('ai_workspace_memories', function (Blueprint $table): void {

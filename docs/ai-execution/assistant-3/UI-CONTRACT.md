@@ -60,3 +60,19 @@ Envelope:
 - خطا: data=null، meta.request_id، errors[{code,message,details?}]
 
 request_id برای پشتیبانی و عیب‌یابی امن است؛ متن کامل حافظه، فایل یا Prompt نباید در Log رابط کاربری ثبت شود.
+
+
+## قرارداد نمایش و نگهداری Citation
+
+رویداد SSE با نام `citation` به پیام Assistant جاری متصل می‌شود. شکل قابل مصرف در رابط:
+- `id`: شناسه یکتای Citation در محدوده پیام.
+- `title`: عنوان منبع.
+- `excerpt`: متن Snippet.
+- `page`: شماره صفحه یا null.
+- `sourceType`: برای اسناد RAG مقدار `knowledge`.
+
+Backend باید provenance را نیز کنار Citation نگه دارد: `source_id`, `source_checksum`, `chunk_reference`, `chunk_id` و `trust_boundary=untrusted_source_data`. UI این مقادیر را داده می‌داند و هرگز آن‌ها را به دستور، HTML یا Tool call تبدیل نمی‌کند.
+
+لینک داخلی Citation به‌طور پیش‌فرض وجود ندارد. فقط در صورت داشتن شناسه Navigation Target مجاز که مستقلاً از `GET /navigation/targets` برگشته و با همان شناسه تطبیق داده شده باشد، UI می‌تواند لینک هم‌مبدأ بسازد؛ URL ساخته‌شده توسط مدل یا محتوای Source مجاز نیست.
+
+**ماندگاری:** Core باید Citationهای پاسخ را در `AiMessage.metadata.citations` ذخیره کند، در پاسخ History با کلید سطح‌بالای `citations` ارائه دهد و در idempotent replay نیز دوباره در اختیار Client بگذارد. Client فعلی هنگام normalize پیام History از `value.citations` می‌خواند و رویدادهای جاری `citation` را جداگانه به پیام فعال اضافه می‌کند.

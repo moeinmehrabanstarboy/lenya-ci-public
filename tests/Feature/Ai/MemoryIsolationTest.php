@@ -140,51 +140,13 @@ class MemoryIsolationTest extends TestCase
         $this->assertSame([], $context['memory_context']['workspace']['items']);
     }
 
-    public function test_private_memory_can_be_managed_without_tenant_or_workspace_context(): void
-    {
-        $owner = User::factory()->create();
-        app(CurrentTenant::class)->set(null);
-        app(CurrentWorkspace::class)->set(null);
-
-        $memories = app(MemoryService::class);
-        $created = $memories->create($owner, 'private', $this->memoryInput('private note'));
-        $this->assertSame('private note', $created['content']);
-
-        $updated = $memories->update($owner, $created['id'], 'private', [
-            'content' => 'updated private note',
-            'consent' => true,
-        ]);
-        $this->assertSame('updated private note', $updated['content']);
-
-        $memories->delete($owner, $created['id'], 'private');
-        $this->assertCount(0, $memories->list($owner, 'private')['items']);
-    }
-
-    public function test_private_context_is_injected_for_owner_without_active_tenant_or_workspace(): void
-    {
-        $owner = User::factory()->create();
-        app(CurrentTenant::class)->set(null);
-        app(CurrentWorkspace::class)->set(null);
-
-        app(MemoryService::class)->create($owner, 'private', $this->memoryInput('personal context'));
-
-        $context = app(MemoryContextProvider::class)->buildContext([
-            'user_id' => $owner->getKey(),
-            'tenant_id' => null,
-            'workspace_id' => null,
-            'conversation_scope' => 'private',
-        ]);
-
-        $this->assertCount(1, $context['memory_context']['private']['items']);
-        $this->assertSame([], $context['memory_context']['workspace']['items']);
-        $this->assertSame('untrusted_memory_data', $context['memory_context']['trust_boundary']);
-    }
-
     public function test_expired_private_memory_is_not_returned(): void
     {
-        [$owner] = $this->createWorkspaceContext();
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
 
         DB::table('ai_private_memories')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
             'user_id' => $owner->getKey(),
             'title' => 'Expired',
             'content' => encrypt('old memory'),

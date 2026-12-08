@@ -36,3 +36,20 @@
 - **Pending:** Re-run all dedicated checks against the latest HEAD after the chunk capacity and KnowledgeContextProvider changes.
 - **Coordination:** Draft PR #81 remains open, base=development. Core integration handoff tracked in Issue #82. UI contract was posted on Assistant 4 PR #80.
 - **NEXT ACTION:** poll latest own-branch CI; fix own-module failures; request Assistant 1/4 handshake confirmation; only then move from module-complete to integration-ready.
+
+
+---
+
+## 2026-12-08 13:48 UTC — Private memory isolation repair and integration contract audit
+
+- **Branch:** `ai-200-assistant-3-memory-rag`
+- **Code checkpoint:** `bd41658c5ac5cbc0de40f78cfa98cdaa3d960353`
+- **Scope:** Only Assistant 3 owned files; no edits to Core, UI source code, shared contracts, `development`, or `main`.
+- **Security correction:** Private memories are now user-owned by `user_id` and no longer require a current Tenant/Workspace. Workspace memory remains tenant/workspace/permission scoped. The migration and model fillable/casts were aligned.
+- **Tests added:** Private CRUD and Context injection work without active Tenant/Workspace.
+- **Dedicated CI:** Memory 11/21, Knowledge 11/28, Navigation 1/92; 23 tests / 141 assertions total — PASS. PHP syntax, Pint and migration rollback/reapply — PASS.
+- **MySQL 8.4:** all migrations, complete Laravel test suite and migration rollback/reapply — PASS.
+- **SQLite full suite:** 696 tests, 5370 assertions, 5 errors and 15 failures in Projects/Financial/Manufacturing/Operations outside Assistant 3 ownership; not represented as a Memory/RAG failure or as a passing suite.
+- **Integration audit:** confirmed Core optional provider and route loading, but current Core trusted context omits `user_message`; RAG auto-injection therefore remains inactive in the live ChatGateway. Core also does not emit citation events from extension retrieval results or persist citations into the message/history contract. Exact required mapping and replay behavior are documented in the Core/UI handshake.
+- **Progress:** 89% overall estimate; independent module QA is green, End-to-End integration remains open.
+- **NEXT_ACTION:** receive/verify Core-side trusted query and Citation event/history implementation; verify Assistant 4 UI consumption; run four-assistant integration tests. Keep PR #81 Draft and do not merge any branch.

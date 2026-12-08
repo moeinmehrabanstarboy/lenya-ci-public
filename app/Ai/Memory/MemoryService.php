@@ -6,6 +6,8 @@ use App\Ai\Knowledge\AiWorkspaceAccess;
 use App\Ai\Memory\Models\AiPrivateMemory;
 use App\Ai\Memory\Models\AiWorkspaceMemory;
 use App\Models\User;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
@@ -23,18 +25,18 @@ final class MemoryService
     public function list(User $user, string $scope): array
     {
         $this->assertScope($scope);
-
-        if ($scope === 'private') {
-            $query = AiPrivateMemory::query()->where('user_id', $user->getKey());
-        } else {
-            $workspace = $this->access->assertCanView($user);
-            $query = AiWorkspaceMemory::query()
+        $workspace = $this->access->assertCanView($user);
+        $query = $scope === 'private'
+            ? AiPrivateMemory::query()
+                ->where('user_id', $user->getKey())
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
+            : AiWorkspaceMemory::query()
                 ->where('tenant_id', $workspace->tenant_id)
                 ->where('workspace_id', $workspace->getKey());
 
-            if (! $this->access->canManage($user)) {
-                $query->where('sensitivity', 'normal');
-            }
+        if ($scope === 'workspace' && ! $this->access->canManage($user)) {
+            $query->where('sensitivity', 'normal');
         }
 
         $items = $query->where('expires_at', '>', now())
@@ -52,6 +54,7 @@ final class MemoryService
     {
         $this->assertScope($scope);
         $this->assertConsent($data);
+        $workspace = $this->access->assertCanView($user);
         $attributes = $this->sharedAttributes($data, $scope);
 
         if ($scope === 'private') {
@@ -59,12 +62,14 @@ final class MemoryService
                 'user_id' => $user->getKey(),
                 'conversation_id' => $data['conversation_id'] ?? null,
             ]);
-        } else {
-            $workspace = $this->access->assertCanManage($user);
+        } elseif ($scope === 'workspace') {
+            $this->access->assertCanManage($user);
             $memory = AiWorkspaceMemory::query()->create($attributes + [
-                'tenant_id' => $workspace->tenant_id,
-                'workspace_id' => $workspace->getKey(),
                 'created_by' => $user->getKey(),
+            ]);
+        } else {
+            throw ValidationException::withMessages([
+                'scope' => 'Memory scope must be private or workspace.',
             ]);
         }
 
@@ -78,17 +83,24 @@ final class MemoryService
     {
         $this->assertScope($scope);
         $this->assertConsent($data);
+        $workspace = $this->access->assertCanView($user);
 
         if ($scope === 'private') {
             $memory = AiPrivateMemory::query()
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
                 ->where('user_id', $user->getKey())
                 ->findOrFail($memoryId);
-        } else {
-            $workspace = $this->access->assertCanManage($user);
+        } elseif ($scope === 'workspace') {
+            $this->access->assertCanManage($user);
             $memory = AiWorkspaceMemory::query()
                 ->where('tenant_id', $workspace->tenant_id)
                 ->where('workspace_id', $workspace->getKey())
                 ->findOrFail($memoryId);
+        } else {
+            throw ValidationException::withMessages([
+                'scope' => 'Memory scope must be private or workspace.',
+            ]);
         }
 
         $updates = [];
@@ -113,20 +125,31 @@ final class MemoryService
     public function delete(User $user, int $memoryId, string $scope): void
     {
         $this->assertScope($scope);
+        $workspace = $this->access->assertCanView($user);
 
         if ($scope === 'private') {
             AiPrivateMemory::query()
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
                 ->where('user_id', $user->getKey())
                 ->findOrFail($memoryId)->delete();
 
             return;
         }
 
-        $workspace = $this->access->assertCanManage($user);
-        AiWorkspaceMemory::query()
-            ->where('tenant_id', $workspace->tenant_id)
-            ->where('workspace_id', $workspace->getKey())
-            ->findOrFail($memoryId)->delete();
+        if ($scope === 'workspace') {
+            $this->access->assertCanManage($user);
+            AiWorkspaceMemory::query()
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
+                ->findOrFail($memoryId)->delete();
+
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'scope' => 'Memory scope must be private or workspace.',
+        ]);
     }
 
     private function assertScope(string $scope): void
@@ -147,23 +170,9 @@ final class MemoryService
             ]);
         }
 
-        $sensitivity = $data['sensitivity'] ?? 'normal';
-
-        if ($sensitivity === 'restricted') {
+        if (($data['sensitivity'] ?? 'normal') === 'restricted') {
             throw ValidationException::withMessages([
                 'sensitivity' => 'Restricted secrets and credentials must not be stored in AI memory.',
-            ]);
-        }
-
-        if (! in_array($sensitivity, ['normal', 'confidential'], true)) {
-            throw ValidationException::withMessages([
-                'sensitivity' => 'Memory sensitivity must be normal or confidential.',
-            ]);
-        }
-
-        if (! in_array($data['source_type'] ?? 'manual', ['manual', 'conversation', 'document'], true)) {
-            throw ValidationException::withMessages([
-                'source_type' => 'Memory source type is invalid.',
             ]);
         }
     }
@@ -179,6 +188,8 @@ final class MemoryService
         $days = max(1, min(365, $days));
 
         return [
+            'tenant_id' => (int) app(CurrentTenant::class)->id(),
+            'workspace_id' => (int) app(CurrentWorkspace::class)->id(),
             'title' => $data['title'],
             'content' => $data['content'],
             'source_type' => $data['source_type'] ?? 'manual',
