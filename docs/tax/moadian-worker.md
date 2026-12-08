@@ -1,26 +1,62 @@
 # Controlled Moadian Self-TSP worker
 
-The queue pipeline uses the dedicated `tax-moadian` queue. Production deployment must run a supervised queue worker, for example:
+## Runtime
+
+The durable queue pipeline uses the dedicated `tax-moadian` queue. A deployment that has separately passed protocol and key-provider approval runs a supervised worker:
 
 ```sh
 php artisan queue:work --queue=tax-moadian --tries=1 --timeout=180
-```
-
-The scheduler queues eligible outbox rows with an active fiscal-memory assignment and credential:
-
-```sh
 php artisan schedule:work
 ```
 
-Dispatch remains fail-closed by default. The operator must explicitly configure `TAX_SELF_TSP_ENABLED`, `TAX_SELF_TSP_PROTOCOL_APPROVED`, and `TAX_SELF_TSP_USERNAME`; production additionally requires `TAX_SELF_TSP_PRODUCTION_APPROVED`. A usable external signing-key provider and active certificate are required.
+The scheduler queues only eligible outbox rows. It also recovers expired dispatch leases and enqueues rate-limited provider inquiries for ambiguous or awaiting-final-status attempts.
 
-**A queued internal Lenya snapshot is not an official tax invoice.** The scheduler only selects outbox rows whose `provider_schema_verified_at` is set by a trusted server-side schema-validation pipeline. The worker additionally sends only snapshots containing a server-built `provider_invoice`, a matching `invoice_schema_version`, and `provenance.official_schema_verified=true`. The invoice's 22-character hexadecimal `header.taxid` is validated as the invoice identifier; the seller's `header.tins` is matched separately against the stored, reviewed workspace tax profile. Transport `protocol_version` and issuance `invoice_schema_version` are independent settings. These values must only be written by a reviewed provider-schema mapping pipeline based on the currently applicable official documentation. The present historical RC_TICS.IS_V1.1 support does not certify current statutory invoice fields, tax calculations, or product/service codes; do not mark a payload verified based on client-submitted JSON.
+## Provider schema approval gate
 
-A dispatch attempt is marked as started and its request Trace ID is persisted before the HTTP request. Any uncertain result is quarantined as `reconciliation_required`; the worker never automatically resends that attempt. Owners/admins can request an inquiry for the exact attempt from its history page. The inquiry job verifies the assigned fiscal memory and attempt-local provider reference before resolving the outbox state.
+An internal Lenya sales snapshot is not an official tax invoice and cannot be sent directly.
 
-Correction, cancellation, and return revisions use the same outbox/attempt/receipt/inquiry pipeline as original invoices. Each child receives its own 22-character taxid and references the accepted parent through `irtaxid`; the parent's encrypted snapshot and integrity hash are checked. Cancellation lines are copied from the parent snapshot, while return quantities and immutable item/VAT identifiers are checked. Idempotency uses a canonical request fingerprint so server-generated issue timestamps do not create duplicate drafts. Chained corrections/returns are only allowed from accepted, non-voided parents and are blocked while a child of that parent remains unresolved. Every revision still requires a provider-ready, officially reviewed `provider_invoice` before transmission.
+1. An owner/admin opens the submission history page and supplies the provider invoice JSON for an original invoice. For a correction, cancellation/void or return, the provider payload is built from the immutable encrypted parent snapshot.
+2. The operator must explicitly attest that the invoice has been checked against the applicable official issuance rules. The UI warns that this is a human review, not an automatic tax calculation or official certification.
+3. The server validates the versioned field inventory and scalar representations with `TaxIitpV79InvoiceSchemaNormalizer`, verifies the 22-character hexadecimal `header.taxid`, checks the 13-digit Unix-millisecond `header.indatim`, and compares seller `header.tins` with the reviewed workspace profile's taxpayer identifier.
+4. The service stores the normalized provider payload in the encrypted snapshot, recomputes its SHA-256 integrity hash, reserves the invoice `taxid` globally in `provider_tax_id`, sets `provider_schema_verified_at`, and writes append-only outbox and audit events.
+5. The snapshot must also have a verified fiscal-memory and active external-key credential assignment before the scheduler will queue it.
 
-Before enabling a real endpoint, verify the current official protocol and sandbox test vectors, configure a production-grade HSM/KMS adapter, and run the complete SQLite and MySQL CI suites.
+The schema normalizer checks a versioned field inventory and basic structure only. It does **not** implement every invoice-pattern requirement, statutory tax calculation, tax rounding rule, item/service catalogue validation or legal compliance test. The operator attestation must not be used to represent that those automated checks have occurred.
 
+## Separate issuance and transport versions
 
-The historical `RC_TICS.IS_V1.1` transport adapter and the issuance schema `RC_IITP.IS_V7.9` are intentionally separate. The V7.9 normalizer covers the distinct header/body/payment field inventory and its 13-digit Unix-millisecond timestamps; it does not claim to validate every invoice pattern, legal calculation, tax rate or product/service catalogue. Do not equate transport compatibility with statutory invoice approval.
+The application deliberately separates:
+
+- `invoice_schema_version`: issuance schema, currently defaulted to `RC_IITP.IS_V7.9`.
+- `protocol_version`: historical Self-TSP transport adapter, currently `RC_TICS.IS_V1.1`.
+
+They are not interchangeable. In particular, the v1.1 connection adapter is not proof that its endpoints, cryptographic profile or HTTP contract remain the current production contract. The V7.9 issuance guide copy surfaced in research is hosted by a third party, not independently verified from a primary Tax Administration source. Treat the mapping as provisional and keep all production enablement fail-closed pending primary-source verification and official test vectors.
+
+## Dispatch and reconciliation safety
+
+Before an invoice request is sent, the worker verifies:
+
+- tenant/workspace-scoped outbox row and encrypted snapshot hash;
+- operator-reviewed schema gate and matching issuance version;
+- reserved `provider_tax_id` exactly matching `header.taxid`;
+- `header.tins` matching the reviewed taxpayer profile;
+- fiscal-memory assignment, active credential, certificate validity and external key-provider binding;
+- accepted, non-voided parent relation and lifecycle identifiers for dependent invoices.
+
+A durable attempt UUID and lease are created before provider round-trips. The request Trace ID and request fingerprint are persisted before the enqueue HTTP request. A network timeout, unreadable response or other uncertain post-dispatch result is quarantined as `reconciliation_required`; the worker never automatically resends that attempt. Owners/admins can request an inquiry for the exact attempt from its history page. Scheduled inquiries use attempt-local identifiers and provider references before resolving the outbox state.
+
+The status model distinguishes local queued/enqueued state from final provider tax acceptance. Only a verified final inquiry result with a persisted confirmation reference can mark the invoice accepted.
+
+## Correction, cancellation/void and return
+
+Each dependent invoice receives a new 22-character hexadecimal `taxid`; `irtaxid` refers to the accepted parent invoice's tax ID. Seller TIN, buyer/type/pattern identifiers and other immutable header values are inherited or checked against the accepted parent.
+
+- Correction (`ins=2`) requires the linked parent and keeps immutable item IDs and VAT rate.
+- Cancellation/void (`ins=3`) derives body and payment data from the encrypted accepted parent; operators cannot substitute a different body.
+- Return (`ins=4`) requires the same item IDs and VAT rate, non-increasing quantities and at least one reduced quantity. A full return is routed to void rather than a zero-quantity return.
+
+Lifecycle drafts are immutable, idempotent and parent-linked. A dependent invoice cannot dispatch until its own schema approval gate and fiscal assignment are complete. Conflicting lifecycle chains are blocked while an earlier dependent invoice is unresolved.
+
+## Fail-closed production requirements
+
+Outbound sending remains disabled by default. It requires separate approval of the current transport protocol, sandbox/production environment, provider credentials, an available production-grade HSM/KMS adapter, certificate trust/revocation policy and official sandbox conformance evidence. The configured protocol and invoice-schema versions must match the reviewed deployment configuration. Do not enable a live endpoint based solely on a successful mocked HTTP test or a third-party copy of an issuance guide.
