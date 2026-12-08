@@ -110,6 +110,12 @@ class OllamaChatRuntime implements LocalModelRuntime
             throw new RuntimeUnavailableException('runtime_generation_failed');
         }
 
+        $content = data_get($payload, 'message.content');
+
+        if (is_string($content) && $content !== '') {
+            yield RuntimeChunk::text($content);
+        }
+
         $toolCalls = data_get($payload, 'message.tool_calls', []);
 
         if (is_array($toolCalls) && $toolCalls !== []) {
@@ -132,12 +138,6 @@ class OllamaChatRuntime implements LocalModelRuntime
             }
 
             yield RuntimeChunk::toolCall($toolKey, $arguments);
-        }
-
-        $content = data_get($payload, 'message.content');
-
-        if (is_string($content) && $content !== '') {
-            yield RuntimeChunk::text($content);
         }
     }
 
