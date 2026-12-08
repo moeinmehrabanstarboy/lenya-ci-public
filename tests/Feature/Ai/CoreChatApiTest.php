@@ -550,6 +550,11 @@ class CoreChatApiTest extends TestCase
             ->assertAccepted()
             ->assertJsonPath('data.cancellation_requested', true);
 
+        $this->getJson('/api/ai/v1/requests/'.$request->getKey())
+            ->assertOk()
+            ->assertJsonPath('data.status', 'processing')
+            ->assertJsonPath('data.cancellation_requested', true);
+
         $this->assertTrue(app(RequestCancellationRegistry::class)->isRequested((string) $request->getKey()));
     }
 
