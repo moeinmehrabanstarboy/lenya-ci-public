@@ -4,6 +4,7 @@ namespace App\Ai\Knowledge;
 
 use App\Models\User;
 use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Routing\Exceptions\UrlGenerationException;
 use Illuminate\Support\Facades\Route;
 
 final class NavigationTargetRegistry
@@ -19,9 +20,9 @@ final class NavigationTargetRegistry
         ['key' => 'workspace.store', 'label' => 'فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.store_catalog', 'label' => 'کاتالوگ کالا', 'route' => 'workspaces.store-catalog.index', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.operations', 'label' => 'عملیات و انبار', 'route' => 'workspaces.operations.dashboard', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true],
-        ['key' => 'workspace.restaurant', 'label' => 'رستوران', 'route' => 'workspaces.restaurant.show', 'permission' => 'restaurant.view', 'business_only' => true, 'workspace_parameter' => true],
-        ['key' => 'workspace.gaming', 'label' => 'مرکز بازی', 'route' => 'workspaces.gaming.show', 'permission' => 'gaming.view', 'business_only' => true, 'workspace_parameter' => true],
-        ['key' => 'workspace.hospitality', 'label' => 'هتل و اقامتگاه', 'route' => 'workspaces.hospitality.show', 'permission' => 'hospitality.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.restaurant', 'label' => 'رستوران', 'route' => 'workspaces.restaurant.entry', 'permission' => 'restaurant.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.gaming', 'label' => 'مرکز بازی', 'route' => 'workspaces.gaming.entry', 'permission' => 'gaming.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.hospitality', 'label' => 'هتل و اقامتگاه', 'route' => 'workspaces.hospitality.entry', 'permission' => 'hospitality.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.manufacturing', 'label' => 'تولید و کارخانه', 'route' => 'workspaces.manufacturing.index', 'permission' => 'manufacturing.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.projects', 'label' => 'پروژه‌ها', 'route' => 'workspaces.projects.index', 'permission' => 'projects.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.cheques', 'label' => 'چک‌ها و عملیات بانکی', 'route' => 'workspaces.cheques.index', 'permission' => 'cheques.view', 'business_only' => true, 'workspace_parameter' => true],
@@ -57,7 +58,11 @@ final class NavigationTargetRegistry
                 ? ['workspace' => $workspace->getKey()]
                 : [];
 
-            $url = route($target['route'], $parameters, false);
+            try {
+                $url = route($target['route'], $parameters, false);
+            } catch (UrlGenerationException) {
+                continue;
+            }
 
             if (! is_string($url) || ! str_starts_with($url, '/') || str_starts_with($url, '//')) {
                 continue;
