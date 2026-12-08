@@ -21,6 +21,9 @@ use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Tests\TestCase;
 
+/**
+ * Covers durable dispatch attempts and safe lifecycle state transitions.
+ */
 class TaxMoadianV11DispatchLifecycleTest extends TestCase
 {
     use RefreshDatabase;
