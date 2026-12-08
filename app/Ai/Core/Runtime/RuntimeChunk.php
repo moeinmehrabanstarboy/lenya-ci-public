@@ -5,7 +5,7 @@ namespace App\Ai\Core\Runtime;
 final class RuntimeChunk
 {
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function __construct(
         public readonly string $type,
@@ -15,7 +15,8 @@ final class RuntimeChunk
         public readonly string $eventName = '',
         public readonly array $data = [],
         public readonly bool $requiresApproval = false,
-    ) {}
+    ) {
+    }
 
     public static function text(string $text): self
     {
