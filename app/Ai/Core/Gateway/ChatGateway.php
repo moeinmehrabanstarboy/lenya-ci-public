@@ -50,7 +50,18 @@ class ChatGateway
             return $this->replayIfSamePayload($httpRequest, $existing, $content);
         }
 
-        $conversationLock = $this->conversationGate->acquire($conversation);
+        try {
+            $conversationLock = $this->conversationGate->acquire($conversation);
+        } catch (Throwable $exception) {
+            $this->logConcurrencyBackendFailure($httpRequest, $exception);
+
+            return AiApiResponse::failure(
+                $httpRequest,
+                'capacity_backend_unavailable',
+                'زیرساخت کنترل ظرفیت هوش مصنوعی موقتاً در دسترس نیست.',
+                503,
+            );
+        }
 
         if (! $conversationLock) {
             return AiApiResponse::failure(
@@ -61,10 +72,23 @@ class ChatGateway
             );
         }
 
-        $lock = $this->concurrencyGate->acquire();
+        try {
+            $lock = $this->concurrencyGate->acquire();
+        } catch (Throwable $exception) {
+            $conversationLock->release();
+            $this->logConcurrencyBackendFailure($httpRequest, $exception);
+
+            return AiApiResponse::failure(
+                $httpRequest,
+                'capacity_backend_unavailable',
+                'زیرساخت کنترل ظرفیت هوش مصنوعی موقتاً در دسترس نیست.',
+                503,
+            );
+        }
 
         if (! $lock) {
             $conversationLock->release();
+
             return AiApiResponse::failure(
                 $httpRequest,
                 'capacity_exceeded',
@@ -193,6 +217,14 @@ class ChatGateway
 
             throw $exception;
         }
+    }
+
+    private function logConcurrencyBackendFailure(Request $request, Throwable $exception): void
+    {
+        Log::warning('ai.concurrency.backend_unavailable', [
+            'request_id' => $request->attributes->get('ai_request_id'),
+            'exception' => $exception::class,
+        ]);
     }
 
     private function runStream(
