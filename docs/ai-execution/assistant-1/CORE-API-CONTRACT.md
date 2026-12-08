@@ -88,6 +88,8 @@ Keys are unique across providers and match `[A-Za-z][A-Za-z0-9._-]{0,127}`. The 
 |---|---|---|
 | `AI_RUNTIME_DRIVER` | `ollama` | Local runtime adapter; unsupported values fail closed |
 | `AI_RUNTIME_BASE_URL` | `http://127.0.0.1:11434` | Private Ollama endpoint |
+| `AI_RUNTIME_NODES` | `[]` | Optional JSON array of local Ollama replicas with `base_url` and `model`; empty uses the single-endpoint settings |
+| `AI_RUNTIME_MAX_NODES` | `8` | Maximum number of configured local replicas considered by the router (hard-capped at 16) |
 | `AI_RUNTIME_MODEL` | unset | Required model name; no model is guessed |
 | `AI_RUNTIME_ALLOWED_HOSTS` | empty | Comma-separated exact internal DNS hostnames allowed for the runtime, e.g. `ollama` |
 | `AI_MAX_RESPONSE_CHARS` | `60000` | Hard UTF-8 character limit for generated response text |
