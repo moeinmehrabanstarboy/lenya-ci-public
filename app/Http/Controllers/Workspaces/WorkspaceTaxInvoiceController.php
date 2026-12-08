@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Tax\AssignTaxInvoiceSubmissionFiscalMemory;
+use App\Services\Tax\ApproveTaxInvoiceProviderSchema;
 use App\Services\Tax\CreateSalesTaxInvoiceSnapshot;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Support\Tenancy\CurrentTenant;
@@ -384,6 +385,8 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'outbox.cancelled_at',
                 'outbox.cancelled_by',
                 'outbox.cancel_reason',
+                'outbox.provider_schema_verified_at',
+                'outbox.provider_tax_id',
                 'outbox.lifecycle_kind',
                 'outbox.related_submission_id',
                 'outbox.official_subject_code',
@@ -503,6 +506,16 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'credentials.certificate_fingerprint',
             ]);
 
+        $canApproveProviderSchema = $canManage
+            && in_array($role, ['owner', 'admin'], true)
+            && $record->status === 'awaiting_provider'
+            && $record->provider_key === 'unconfigured'
+            && $record->provider_schema_verified_at === null
+            && (int) $record->attempts === 0
+            && $record->tax_profile_status === 'ready_for_sandbox'
+            && $record->tax_profile_environment === 'sandbox'
+            && $record->tax_profile_id !== null;
+
         $canAssignFiscalMemory = $canManage
             && $record->status === 'awaiting_provider'
             && $assignment === null
@@ -565,6 +578,8 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'payloadHash' => (string) $record->payload_hash,
                 'status' => (string) $record->status,
                 'providerKey' => (string) $record->provider_key,
+                'providerSchemaVerifiedAt' => $record->provider_schema_verified_at,
+                'providerTaxId' => $record->provider_tax_id,
                 'providerTrackingId' => $record->provider_tracking_id,
                 'attempts' => (int) $record->attempts,
                 'lastErrorCode' => $record->last_error_code,
@@ -584,6 +599,7 @@ final class WorkspaceTaxInvoiceController extends Controller
             'dispatchAttempts' => $dispatchAttempts,
             'canDownloadSnapshot' => $canDownloadSnapshot,
             'canAssignFiscalMemory' => $canAssignFiscalMemory,
+            'canApproveProviderSchema' => $canApproveProviderSchema,
             'canReconcile' => $canManage
                 && in_array($role, ['owner', 'admin'], true)
                 && in_array($record->status, ['reconciliation_required', 'queued', 'submitted'], true)
@@ -1510,6 +1526,31 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'Pragma' => 'no-cache',
                 'X-Content-Type-Options' => 'nosniff',
             ],
+        );
+    }
+
+    public function approveProviderSchema(
+        Workspace $workspace,
+        int $submission,
+        Request $request,
+        ApproveTaxInvoiceProviderSchema $approval,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'provider_invoice' => ['nullable', 'array'],
+            'confirm_official_schema_review' => ['required', 'accepted'],
+        ]);
+
+        $approval->execute(
+            $workspace,
+            $request->user(),
+            $submission,
+            $data['provider_invoice'] ?? null,
+            true,
+        );
+
+        return back()->with(
+            'success',
+            'نسخهٔ Schema و شناسهٔ مالیاتی صورتحساب ثبت و برای تأیید پروتکل آماده شد؛ این اقدام به‌تنهایی ارسال خارجی را فعال نمی‌کند.',
         );
     }
 
