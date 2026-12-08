@@ -29,6 +29,31 @@ class RuntimeConcurrencyGateTest extends TestCase
         $second->release();
     }
 
+    public function test_global_gate_enforces_the_200_request_target_ceiling(): void
+    {
+        config([
+            'ai.concurrency.cache_store' => 'array',
+            'ai.concurrency.max_requests' => 200,
+        ]);
+
+        $gate = app(RuntimeConcurrencyGate::class);
+        $locks = [];
+
+        for ($slot = 0; $slot < 200; $slot++) {
+            $lock = $gate->acquire();
+            $this->assertNotNull($lock, 'Expected runtime slot '.$slot.' to be granted.');
+            $locks[] = $lock;
+        }
+
+        $this->assertNull($gate->acquire());
+
+        foreach ($locks as $lock) {
+            $lock->release();
+        }
+
+        $this->assertNotNull($gate->acquire());
+    }
+
     public function test_conversation_gate_allows_only_one_active_stream_per_conversation(): void
     {
         config(['ai.concurrency.cache_store' => 'array']);
