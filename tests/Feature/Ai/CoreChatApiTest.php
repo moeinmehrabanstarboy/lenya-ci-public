@@ -351,6 +351,83 @@ class CoreChatApiTest extends TestCase
         ]);
     }
 
+    public function test_private_stream_never_receives_active_workspace_context(): void
+    {
+        $member = User::factory()->create();
+        $tenant = Tenant::query()->create([
+            'name' => 'Private AI Context Test',
+            'created_by' => $member->getKey(),
+        ]);
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'owner',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = Workspace::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'Private Context Workspace',
+            'slug' => 'private-ai-context-workspace',
+            'personal_tenant_id' => null,
+        ]);
+
+        app(CurrentTenant::class)->set(null);
+
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $member->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $runtime = new FakeAiRuntime;
+        $provider = new FakeCurrentContextProvider;
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $this->app->instance($provider::class, $provider);
+        $this->app->tag($provider::class, 'lenya.ai.context-providers');
+
+        $this->actingAs($member)
+            ->withSession([
+                'current_tenant_id' => $tenant->getKey(),
+                'current_workspace_id' => $workspace->getKey(),
+            ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'این یک گفتگوی خصوصی است.',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $response->assertOk();
+        $response->streamedContent();
+
+        $encodedMessages = json_encode(
+            $runtime->lastMessages,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        );
+
+        $this->assertIsString($encodedMessages);
+        $this->assertStringContainsString('"observed_tenant_id":null', $encodedMessages);
+        $this->assertStringContainsString('"observed_workspace_id":null', $encodedMessages);
+    }
+
     public function test_tenant_and_workspace_context_are_restored_during_deferred_sse_execution(): void
     {
         $member = User::factory()->create();
