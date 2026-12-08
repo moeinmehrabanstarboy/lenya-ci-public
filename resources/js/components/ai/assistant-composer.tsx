@@ -1,5 +1,7 @@
-import { useRef, useState } from 'react';
-import { ArrowUp, Square } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
+import { ArrowUp, LoaderCircle, Mic, Square, XCircle } from 'lucide-react';
+
+import { usePushToTalk } from '@/hooks/ai/use-push-to-talk';
 
 export default function AssistantComposer({
     disabled,
@@ -14,6 +16,15 @@ export default function AssistantComposer({
 }) {
     const [draft, setDraft] = useState('');
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    const addTranscript = useCallback((transcript: string) => {
+        setDraft((current) =>
+            current.trim() ? `${current.trim()} ${transcript}` : transcript,
+        );
+        window.requestAnimationFrame(() => textareaRef.current?.focus());
+    }, []);
+
+    const voice = usePushToTalk(addTranscript);
 
     async function submit() {
         if (sending) {
@@ -65,6 +76,9 @@ export default function AssistantComposer({
                         if (event.key === 'Escape' && sending) {
                             onStop();
                         }
+                        if (event.key === 'Escape' && voice.status === 'recording') {
+                            voice.cancelRecording();
+                        }
                     }}
                     rows={1}
                     maxLength={12000}
@@ -72,6 +86,50 @@ export default function AssistantComposer({
                     disabled={disabled}
                     className="max-h-44 min-h-11 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-60"
                 />
+
+                <button
+                    type="button"
+                    disabled={disabled || sending || voice.status === 'transcribing'}
+                    onPointerDown={(event) => {
+                        event.preventDefault();
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                        void voice.startRecording();
+                    }}
+                    onPointerUp={voice.stopRecording}
+                    onPointerCancel={voice.cancelRecording}
+                    onKeyDown={(event) => {
+                        if (
+                            (event.key === ' ' || event.key === 'Enter') &&
+                            !event.repeat
+                        ) {
+                            event.preventDefault();
+                            void voice.startRecording();
+                        }
+                    }}
+                    onKeyUp={(event) => {
+                        if (event.key === ' ' || event.key === 'Enter') {
+                            event.preventDefault();
+                            voice.stopRecording();
+                        }
+                    }}
+                    aria-label={
+                        voice.status === 'recording'
+                            ? 'پایان ضبط و تبدیل گفتار'
+                            : 'برای ضبط صوت، دکمه را نگه دارید'
+                    }
+                    aria-pressed={voice.status === 'recording'}
+                    title="فقط هنگام نگه‌داشتن این دکمه ضبط انجام می‌شود"
+                    className={`flex size-10 shrink-0 touch-none items-center justify-center rounded-xl border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${voice.status === 'recording' ? 'border-red-500 bg-red-500/10 text-red-600' : 'hover:bg-muted'}`}
+                >
+                    {voice.status === 'requesting' || voice.status === 'transcribing' ? (
+                        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                    ) : voice.status === 'recording' ? (
+                        <Square aria-hidden="true" className="size-4 fill-current" />
+                    ) : (
+                        <Mic aria-hidden="true" className="size-4" />
+                    )}
+                </button>
+
                 <button
                     type={sending ? 'button' : 'submit'}
                     onClick={sending ? onStop : undefined}
@@ -86,10 +144,32 @@ export default function AssistantComposer({
                     )}
                 </button>
             </div>
+
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
                 <span>Enter برای ارسال · Shift + Enter برای خط جدید</span>
-                <span>پاسخ‌ها ممکن است نیازمند بررسی باشند.</span>
+                <span>
+                    {voice.status === 'recording'
+                        ? 'در حال ضبط؛ برای پایان، دکمه میکروفون را رها کنید.'
+                        : voice.status === 'requesting'
+                          ? 'در انتظار اجازه میکروفون…'
+                          : voice.status === 'transcribing'
+                            ? 'در حال تبدیل گفتار به متن محلی…'
+                            : 'ضبط فقط با نگه‌داشتن دکمه میکروفون فعال می‌شود.'}
+                </span>
             </div>
+
+            {voice.error ? (
+                <div className="mt-2 flex items-start justify-between gap-2 rounded-lg bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">
+                    <span>{voice.error}</span>
+                    <button
+                        type="button"
+                        onClick={voice.cancelRecording}
+                        aria-label="بستن پیام خطای صوت"
+                    >
+                        <XCircle aria-hidden="true" className="size-4" />
+                    </button>
+                </div>
+            ) : null}
         </form>
     );
 }

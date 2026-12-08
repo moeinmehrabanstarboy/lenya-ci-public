@@ -251,7 +251,12 @@ class AiClient {
 
     async transcribeAudio(audio: Blob): Promise<{ transcript: string }> {
         const form = new FormData();
-        form.append('audio', audio, 'voice-message.webm');
+        const extension = audio.type.includes('ogg')
+            ? 'ogg'
+            : audio.type.includes('mp4')
+              ? 'm4a'
+              : 'webm';
+        form.append('audio', audio, `voice-message.${extension}`);
 
         return this.request<{ transcript: string }>('/voice/transcriptions', {
             method: 'POST',

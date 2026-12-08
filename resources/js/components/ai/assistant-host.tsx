@@ -15,13 +15,13 @@ export function AssistantShell({ children }: { children: ReactNode }) {
 function AssistantLauncher() {
     const [open, setOpen] = useState(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
+    const wasOpenRef = useRef(false);
 
     useEffect(() => {
-        if (open) {
-            return;
+        if (wasOpenRef.current && !open) {
+            triggerRef.current?.focus({ preventScroll: true });
         }
-
-        triggerRef.current?.focus({ preventScroll: true });
+        wasOpenRef.current = open;
     }, [open]);
 
     return (

@@ -9,6 +9,7 @@ export default function AssistantFloatingPanel({
 }) {
     return (
         <section
+            id="lenya-ai-floating-panel"
             role="dialog"
             aria-modal="false"
             aria-label="پنل شناور Lenya AI"
