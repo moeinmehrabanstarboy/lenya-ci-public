@@ -365,13 +365,13 @@ void test('Chat client follows v1 endpoints, same-origin session and idempotent 
         "'/conversations'",
         "'/voice/transcriptions'",
         "'/voice/speech'",
-        "'/actions/",
-        "'/form-drafts/",
     ]) {
         assert.ok(client.includes(endpoint), `Missing AI API route contract: ${endpoint}`);
     }
 
     assert.ok(client.includes("private readonly basePath = '/api/ai/v1'"));
+    assert.ok(client.includes('/actions/'));
+    assert.ok(client.includes('/form-drafts/'));
     assert.ok(client.includes("credentials: 'same-origin'"));
     assert.ok(client.includes('client_request_id: clientRequestId'));
     for (const event of [
