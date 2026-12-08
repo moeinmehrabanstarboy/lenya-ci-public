@@ -154,11 +154,15 @@ final class ActionLifecycleService
             $actor,
             $tenant,
             $workspace,
+            $trustedContext,
         ): AiActionRun {
             $action = $this->actionQuery($actor, $tenant, $workspace)
                 ->where('public_id', $publicId)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $definition = $this->tools->definition($action->tool_key);
+            $this->permissions->assertCanUse($definition, $trustedContext);
 
             if ($action->status === 'approved'
                 && is_string($action->approved_snapshot_hash)
@@ -332,10 +336,14 @@ final class ActionLifecycleService
     public function find(string $publicId, array $trustedContext): AiActionRun
     {
         [$actor, $tenant, $workspace] = $this->trustedScope($trustedContext);
-
-        return $this->actionQuery($actor, $tenant, $workspace)
+        $action = $this->actionQuery($actor, $tenant, $workspace)
             ->where('public_id', $publicId)
             ->firstOrFail();
+
+        $definition = $this->tools->definition($action->tool_key);
+        $this->permissions->assertCanUse($definition, $trustedContext);
+
+        return $action;
     }
 
     /** @return array{0: User, 1: Tenant, 2: Workspace} */
