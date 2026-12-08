@@ -908,6 +908,20 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
 
             $memoryId = $this->createVerifiedMemory($owner, $workspace, $profileId);
             $credentialId = $this->createActiveCredential($owner, $workspace, $memoryId);
+            $this->useAvailableTestProvider();
+            app()->forgetInstance(AssignTaxInvoiceSubmissionFiscalMemory::class);
+
+            $testKeyProvider = app(TaxCredentialKeyProvider::class);
+            $testCredential = TaxCredential::query()->whereKey($credentialId)->firstOrFail();
+
+            $this->assertSame('test-hsm', $testKeyProvider->driverName());
+            $this->assertTrue($testKeyProvider->isAvailable());
+            $this->assertSame($testKeyProvider->driverName(), $testCredential->provider_key);
+            $this->assertNotNull($testCredential->certificate_valid_from);
+            $this->assertNotNull($testCredential->certificate_valid_until);
+            $this->assertFalse($testCredential->certificate_valid_from->isFuture());
+            $this->assertFalse($testCredential->certificate_valid_until->isPast());
+
             app(AssignTaxInvoiceSubmissionFiscalMemory::class)->execute(
                 $workspace,
                 $owner,
