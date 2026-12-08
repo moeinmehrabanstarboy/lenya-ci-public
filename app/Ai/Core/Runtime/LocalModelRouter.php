@@ -11,11 +11,12 @@ class LocalModelRouter implements LocalModelRuntime
 
     public function __construct(
         private readonly RuntimeEndpointPolicy $endpointPolicy,
-    ) {}
+    ) {
+    }
 
     /**
-     * @param array<int, array{role: string, content: string}> $messages
-     * @param array<string, mixed> $options
+     * @param  array<int, array{role: string, content: string}>  $messages
+     * @param  array<string, mixed>  $options
      * @return iterable<RuntimeChunk>
      */
     public function stream(array $messages, array $options = []): iterable
@@ -149,7 +150,7 @@ class LocalModelRouter implements LocalModelRuntime
     /**
      * Rotate the first candidate across the shared cache so replicas receive traffic.
      *
-     * @param array<int, array{name: string, base_url: string, model: string}> $nodes
+     * @param  array<int, array{name: string, base_url: string, model: string}>  $nodes
      * @return array<int, array{name: string, base_url: string, model: string}>
      */
     private function orderedNodes(array $nodes): array
@@ -183,7 +184,7 @@ class LocalModelRouter implements LocalModelRuntime
     }
 
     /**
-     * @param array{name: string, base_url: string, model: string} $node
+     * @param  array{name: string, base_url: string, model: string}  $node
      */
     private function runtimeFor(array $node): OllamaChatRuntime
     {
