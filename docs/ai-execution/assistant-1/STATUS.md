@@ -60,18 +60,19 @@ The Bootstrap capability assertions were aligned with the actual extension-count
 ## Branch and CI verification
 
 - Latest code commit: `4232d44ede6fe07ea7487c1cdc01e1e93f417d58`.
-- Latest Worklog commit: `1a00d30a5486b833cb4ea344ed27724256a5953a`.
+- Latest Worklog commit: `20c6f30eddd7d7aa758284264a75b562a67425b6`.
 - Current change set contains 55 paths and remains within Assistant 1 ownership: Core, shared AI contracts, AI bootstrap/config/routes, AI migration, focused tests and Assistant 1 documentation.
 - No UI, Voice, Actions, Memory, Knowledge or Navigation implementation from another assistant branch was taken over.
-- Dedicated branch push is not included in the repository's current `tests.yml` or `security-audit.yml` push filters; combined status checks were empty for the previous code head.
+- Direct push filters do not include this feature branch; PR event workflows run for PR #83. Security Audit intentionally skips Draft PRs.
 - Draft PR #83 is open. Latest SQLite quality run `48085221687` has 5 errors and 15 failures outside AI Core; Non-Moadian SQLite run `48085221629` passed. MySQL 8.4 run `48085221581` is still in progress. Security Audit is skipped while the PR remains Draft and must be run before merge-readiness can be claimed.
-- Current `development` was observed at `8132e62810546ea866bd04ae9f0a5273017fde23`; comparison is 186 ahead / 203 behind. No merge, rebase or force-push was performed.
+- Current `development` was observed at `8132e62810546ea866bd04ae9f0a5273017fde23`; comparison is 223 ahead / 203 behind. No merge, rebase or force-push was performed.
 
 ## Remaining acceptance gates
 
-1. Open a Draft PR targeting `development` solely to activate CI; do not merge it.
-2. Run the independent static/Pint/PHPStan/frontend checks on a candidate whose test prerequisites pass.
-3. Run Security Audit on the exact candidate head after the PR is marked ready for review; do not merge.
+1. Confirm the latest MySQL 8.4 and Payment/Vandar results for code head `4232d44`.
+2. Resolve the 5 Project Accounting errors and 15 Financial/Manufacturing/Operations failures with their owning branches; keep those files outside Assistant 1 scope.
+3. Re-run the full suite, then confirm static/Pint/PHPStan/frontend checks on the exact candidate head.
+4. Run Security Audit on the exact candidate head after the PR is marked ready for review; do not merge.
 4. Review PR mergeability and resolve any integration conflicts only on the dedicated feature branch or a separately approved integration branch. Do not modify `development` or `main` directly.
 5. Validate the shared lock-capable Cache, PHP-FPM, proxy, worker and Runtime topology in a production-like environment.
 6. Select a model, version, quantization and hardware only after license and Persian quality/latency benchmarking.
