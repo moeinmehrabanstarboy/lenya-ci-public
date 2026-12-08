@@ -62,7 +62,9 @@ class CoreChatApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.protocol_version', '1')
             ->assertJsonPath('data.capabilities.chat', true)
-            ->assertJsonPath('data.capabilities.tool_definitions', []);
+            ->assertJsonPath('data.capabilities.context_extensions', 0)
+            ->assertJsonPath('data.capabilities.tool_extensions', 0)
+            ->assertJsonPath('data.capabilities.voice_extensions', 0);
     }
 
     public function test_runtime_health_is_ready_only_when_the_local_model_is_available(): void
