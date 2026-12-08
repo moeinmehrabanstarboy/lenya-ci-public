@@ -71,7 +71,43 @@ void test('supporting vertical list pages provide accessible filters, live resul
     ];
 
     for (const path of paths) {
-        const source = read(path);
+        const pageSource = read(path);
+        let source = pageSource;
+
+        if (
+            path === 'resources/js/pages/verticals/store/customers/index.tsx' ||
+            path === 'resources/js/pages/verticals/store/suppliers/index.tsx'
+        ) {
+            assert.match(
+                pageSource,
+                /export \{ default \} from '\.\.\/live\/(customers|suppliers)'/,
+                'Store directory must delegate to the live shared-operations page: ' +
+                    path,
+            );
+            source = read(
+                'resources/js/components/workspaces/operations/operations-live-page.tsx',
+            );
+        } else if (
+            path === 'resources/js/pages/verticals/gaming/services/index.tsx'
+        ) {
+            assert.ok(
+                pageSource.includes("export { default } from '../live/index';"),
+                'Gaming service catalog must delegate to the persisted live page.',
+            );
+            source = read('resources/js/pages/verticals/gaming/live/index.tsx');
+        } else if (
+            path === 'resources/js/pages/verticals/hospitality/rates/index.tsx'
+        ) {
+            assert.match(
+                pageSource,
+                /export \{ default \} from '\.\.\/live'/,
+                'Hospitality rates must delegate to the canonical live page.',
+            );
+            source = read(
+                'resources/js/pages/verticals/hospitality/live/index.tsx',
+            );
+        }
+
         assert.match(
             source,
             /<div\b(?=[^>]*role="group")(?=[^>]*aria-label=)[^>]*>/s,

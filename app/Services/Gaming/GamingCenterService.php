@@ -589,6 +589,21 @@ class GamingCenterService
             ])
             ->values();
 
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey())
+            || $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
+        $canSettle = $isWorkspaceWritable
+            && $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
+
         $stations = DB::table('gaming_stations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -596,19 +611,37 @@ class GamingCenterService
             ->orderBy('code')
             ->get();
 
+        $sessionColumns = [
+            'id',
+            'tenant_id',
+            'workspace_id',
+            'branch_id',
+            'station_id',
+            'reservation_id',
+            'waitlist_entry_id',
+            'status',
+            'revision',
+            'started_at',
+            'ended_at',
+            'duration_seconds',
+            'tariff_id',
+            ...($canViewFinance ? ['charge_amount', 'currency_snapshot'] : []),
+            'created_at',
+            'updated_at',
+        ];
         $recentSessions = DB::table('gaming_sessions')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
             ->orderByDesc('id')
             ->limit(100)
-            ->get();
+            ->get($sessionColumns);
         $activeSessions = DB::table('gaming_sessions')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
             ->where('status', 'active')
-            ->get();
+            ->get($sessionColumns);
         $sessions = $recentSessions->concat($activeSessions)->unique('id')->values();
 
         $sessionResults = Schema::hasTable('gaming_session_results')
@@ -666,20 +699,6 @@ class GamingCenterService
                 'actors.name as actor_name',
             ]);
 
-        $currency = strtoupper((string) DB::table('organizations')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->value('currency'));
-        $workspaceRole = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->value('role');
-        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey());
-        $canSettle = $isWorkspaceWritable
-            && $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
-
         $tariffs = DB::table('gaming_tariffs')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -689,7 +708,25 @@ class GamingCenterService
             })
             ->orderBy('device_type')
             ->orderBy('name')
-            ->get(['id', 'code', 'name', 'device_type', 'rate_amount', 'currency', 'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active']);
+            ->get([
+                'id', 'code', 'name', 'device_type',
+                ...($canViewFinance ? ['rate_amount'] : []),
+                'currency', 'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active',
+            ])
+            ->map(fn (object $tariff): array => [
+                'id' => (int) $tariff->id,
+                'code' => $tariff->code,
+                'name' => $tariff->name,
+                'device_type' => $tariff->device_type,
+                'rate_amount' => $canViewFinance && isset($tariff->rate_amount) ? (string) $tariff->rate_amount : null,
+                'currency' => $tariff->currency,
+                'billing_unit_minutes' => (int) $tariff->billing_unit_minutes,
+                'minimum_units' => (int) $tariff->minimum_units,
+                'branch_id' => $tariff->branch_id === null ? null : (int) $tariff->branch_id,
+                'revision' => (int) $tariff->revision,
+                'is_active' => (bool) $tariff->is_active,
+            ])
+            ->values();
 
         $timePackages = DB::table('gaming_time_packages')
             ->where('tenant_id', $tenant->getKey())
@@ -699,7 +736,22 @@ class GamingCenterService
             ->orderBy('device_type')
             ->orderBy('included_minutes')
             ->orderBy('name')
-            ->get(['id', 'tariff_id', 'code', 'name', 'device_type', 'included_minutes', 'package_price', 'currency', 'revision']);
+            ->get([
+                'id', 'tariff_id', 'code', 'name', 'device_type', 'included_minutes',
+                ...($canViewFinance ? ['package_price'] : []),
+                'currency', 'revision',
+            ])
+            ->map(fn (object $package): array => [
+                'id' => (int) $package->id,
+                'tariff_id' => (int) $package->tariff_id,
+                'code' => $package->code,
+                'name' => $package->name,
+                'device_type' => $package->device_type,
+                'included_minutes' => (int) $package->included_minutes,
+                'package_price' => $canViewFinance && isset($package->package_price) ? (string) $package->package_price : null,
+                'currency' => $package->currency,
+            ])
+            ->values();
 
         $catalogServices = DB::table('gaming_catalog_services')
             ->where('tenant_id', $tenant->getKey())
@@ -708,7 +760,21 @@ class GamingCenterService
             ->where('is_active', true)
             ->orderBy('category')
             ->orderBy('name')
-            ->get(['id', 'code', 'name', 'category', 'unit_name', 'unit_price', 'currency']);
+            ->get([
+                'id', 'code', 'name', 'category', 'unit_name',
+                ...($canViewFinance ? ['unit_price'] : []),
+                'currency',
+            ])
+            ->map(fn (object $service): array => [
+                'id' => (int) $service->id,
+                'code' => $service->code,
+                'name' => $service->name,
+                'category' => $service->category,
+                'unit_name' => $service->unit_name,
+                'unit_price' => $canViewFinance && isset($service->unit_price) ? (string) $service->unit_price : null,
+                'currency' => $service->currency,
+            ])
+            ->values();
 
         $workspaceRole = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
@@ -728,15 +794,18 @@ class GamingCenterService
                 ->orderBy('device_type')
                 ->orderBy('name')
                 ->get([
-                    'id', 'code', 'name', 'device_type', 'rate_amount', 'currency',
-                    'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active',
+                    'id', 'code', 'name', 'device_type',
+                    ...($canViewFinance ? ['rate_amount'] : []),
+                    'currency', 'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active',
                 ])
                 ->map(fn (object $tariff): array => [
                     'id' => (int) $tariff->id,
                     'code' => $tariff->code,
                     'name' => $tariff->name,
                     'device_type' => $tariff->device_type,
-                    'rate_amount' => (string) $tariff->rate_amount,
+                    'rate_amount' => $canViewFinance && isset($tariff->rate_amount)
+                        ? (string) $tariff->rate_amount
+                        : null,
                     'currency' => $tariff->currency,
                     'billing_unit_minutes' => (int) $tariff->billing_unit_minutes,
                     'minimum_units' => (int) $tariff->minimum_units,
@@ -1132,7 +1201,8 @@ class GamingCenterService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->value('role');
-        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey());
+        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey())
+            || $this->permissions->allows((string) $workspaceRole, 'finance.manage', (int) $workspace->getKey());
 
         $financial = null;
         if ($canViewFinance) {
@@ -1397,6 +1467,7 @@ class GamingCenterService
             );
 
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.station.updated', $stationId, [
+                'branch_id' => (int) $branch->id,
                 'revision' => $nextRevision,
                 'device_type' => $deviceType,
                 'capacity' => $capacity,
@@ -1547,6 +1618,7 @@ class GamingCenterService
             );
 
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.tariff.updated', $tariffId, [
+                'branch_id' => $tariff->branch_id === null ? null : (int) $tariff->branch_id,
                 'revision' => $nextRevision,
                 'device_type' => $deviceType,
                 'currency' => $currency,
@@ -1644,6 +1716,7 @@ class GamingCenterService
             );
 
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.tariff.status_changed', $tariffId, [
+                'branch_id' => $tariff->branch_id === null ? null : (int) $tariff->branch_id,
                 'is_active' => $isActive,
                 'revision' => $nextRevision,
             ]);
@@ -1747,7 +1820,7 @@ class GamingCenterService
                 $actor,
                 'gaming.station.created',
                 $id,
-                ['device_type' => $deviceType, 'capacity' => $capacity],
+                ['branch_id' => (int) $branch->id, 'device_type' => $deviceType, 'capacity' => $capacity],
             );
 
             return $id;
@@ -1903,6 +1976,7 @@ class GamingCenterService
                 'gaming.station.status_changed',
                 (int) $station->id,
                 [
+                    'branch_id' => (int) $branch->id,
                     'before' => $station->status,
                     'after' => $nextStatus,
                     'has_reason' => true,
@@ -2351,6 +2425,52 @@ class GamingCenterService
                 ]);
             }
 
+            if ($reservationId !== null && $waitlistEntryId !== null) {
+                throw ValidationException::withMessages([
+                    'reservation_id' => 'یک نشست نمی‌تواند هم‌زمان از رزرو و صف انتظار استفاده کند.',
+                ]);
+            }
+
+            $nowUtc = now()->utc();
+            $reservation = null;
+            if ($reservationId !== null) {
+                $reservation = DB::table('gaming_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $reservationId)
+                    ->where('station_id', $stationId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $reservation) {
+                    throw ValidationException::withMessages([
+                        'reservation_id' => 'رزرو برای ایستگاه و شعبه انتخاب‌شده پیدا نشد.',
+                    ]);
+                }
+            }
+
+            $waitlistEntry = null;
+            if ($waitlistEntryId !== null) {
+                $waitlistEntry = DB::table('gaming_waitlist_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $waitlistEntryId)
+                    ->where('station_id', $stationId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $waitlistEntry) {
+                    throw ValidationException::withMessages([
+                        'waitlist_entry_id' => 'نوبت برای ایستگاه و شعبه انتخاب‌شده پیدا نشد.',
+                    ]);
+                }
+            }
+
+            // Reservation confirmation uses reservation -> station; waitlist
+            // assignment uses entry -> station. Lock the selected source record
+            // first so session start follows the same order and avoids deadlocks.
             $station = DB::table('gaming_stations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2414,25 +2534,8 @@ class GamingCenterService
                 ]);
             }
 
-            if ($reservationId !== null && $waitlistEntryId !== null) {
-                throw ValidationException::withMessages([
-                    'reservation_id' => 'یک نشست نمی‌تواند هم‌زمان از رزرو و صف انتظار استفاده کند.',
-                ]);
-            }
-
-            $nowUtc = now()->utc();
-            $reservation = null;
-            if ($reservationId !== null) {
-                $reservation = DB::table('gaming_reservations')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('branch_id', $branch->id)
-                    ->where('id', $reservationId)
-                    ->where('station_id', $station->id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $reservation || $reservation->status !== 'arrived'
+            if ($reservation !== null) {
+                if ($reservation->status !== 'arrived'
                     || $reservation->device_type !== $station->device_type
                     || CarbonImmutable::parse((string) $reservation->starts_at, 'UTC')->greaterThan($nowUtc)
                     || CarbonImmutable::parse((string) $reservation->ends_at, 'UTC')->lessThanOrEqualTo($nowUtc)) {
@@ -2457,17 +2560,8 @@ class GamingCenterService
                 }
             }
 
-            $waitlistEntry = null;
-            if ($waitlistEntryId !== null) {
-                $waitlistEntry = DB::table('gaming_waitlist_entries')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('branch_id', $branch->id)
-                    ->where('id', $waitlistEntryId)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $waitlistEntry || $waitlistEntry->status !== 'assigned'
+            if ($waitlistEntry !== null) {
+                if ($waitlistEntry->status !== 'assigned'
                     || (int) $waitlistEntry->station_id !== (int) $station->id
                     || $waitlistEntry->device_type !== $station->device_type
                     || (int) $waitlistEntry->party_size > (int) $station->capacity) {
@@ -2628,6 +2722,7 @@ class GamingCenterService
                 'gaming.session.started',
                 $sessionId,
                 [
+                    'branch_id' => (int) $branch->id,
                     'station_id' => (int) $station->id,
                     'device_type' => $station->device_type,
                 ],
@@ -2829,6 +2924,58 @@ class GamingCenterService
                 abort(409, 'نشست توسط کاربر دیگری تغییر کرده است؛ اطلاعات را تازه‌سازی کنید.');
             }
 
+            // Session start acquires a linked reservation before the station.
+            // End must use the same reservation -> station lock order.
+            $reservation = null;
+            if ($session->reservation_id !== null && $session->waitlist_entry_id !== null) {
+                throw ValidationException::withMessages([
+                    'session' => 'نشست نمی‌تواند هم‌زمان به رزرو و صف انتظار متصل باشد.',
+                ]);
+            }
+
+            $reservation = null;
+            if ($session->reservation_id !== null) {
+                $reservation = DB::table('gaming_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $session->reservation_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (
+                    ! $reservation
+                    || $reservation->status !== 'in_session'
+                    || (int) $reservation->station_id !== (int) $session->station_id
+                ) {
+                    throw ValidationException::withMessages([
+                        'reservation_id' => 'رزرو متصل به نشست با وضعیت و ایستگاه فعال سازگار نیست.',
+                    ]);
+                }
+            }
+
+            $waitlistEntry = null;
+            if ($session->waitlist_entry_id !== null) {
+                $waitlistEntry = DB::table('gaming_waitlist_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $session->waitlist_entry_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (
+                    ! $waitlistEntry
+                    || $waitlistEntry->status !== 'in_session'
+                    || (int) $waitlistEntry->station_id !== (int) $session->station_id
+                ) {
+                    throw ValidationException::withMessages([
+                        'waitlist_entry_id' => 'نوبت متصل به نشست با وضعیت و ایستگاه فعال سازگار نیست.',
+                    ]);
+                }
+            }
+
+            // Match session start and waitlist assignment lock order: source row -> station.
             $station = DB::table('gaming_stations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2975,77 +3122,57 @@ class GamingCenterService
                     'updated_at' => $endedAt,
                 ]);
 
-            if ($session->reservation_id !== null) {
-                $reservation = DB::table('gaming_reservations')
+            if ($reservation !== null) {
+                DB::table('gaming_reservations')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('branch_id', $branch->id)
-                    ->where('id', $session->reservation_id)
-                    ->lockForUpdate()
-                    ->first();
+                    ->where('id', $reservation->id)
+                    ->update(['status' => 'completed', 'revision' => DB::raw('revision + 1'), 'updated_at' => $endedAt]);
 
-                if ($reservation && $reservation->status === 'in_session') {
-                    DB::table('gaming_reservations')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $workspace->getKey())
-                        ->where('branch_id', $branch->id)
-                        ->where('id', $reservation->id)
-                        ->update(['status' => 'completed', 'revision' => DB::raw('revision + 1'), 'updated_at' => $endedAt]);
-
-                    $reservationEventKey = hash('sha256', 'gaming.reservation.session-ended:'.$session->id);
-                    $reservationHash = hash('sha256', json_encode([
-                        'session_id' => (int) $session->id,
-                        'reservation_id' => (int) $reservation->id,
-                        'status' => 'completed',
-                    ], JSON_THROW_ON_ERROR));
-                    $this->recordReservationEvent(
-                        $tenant->getKey(), $workspace->getKey(), $branch->id,
-                        (int) $reservation->id, $actor, 'in_session', 'completed',
-                        (int) $station->id, null, $reservationEventKey, $reservationHash,
-                    );
-                }
+                $reservationEventKey = hash('sha256', 'gaming.reservation.session-ended:'.$session->id);
+                $reservationHash = hash('sha256', json_encode([
+                    'session_id' => (int) $session->id,
+                    'reservation_id' => (int) $reservation->id,
+                    'status' => 'completed',
+                ], JSON_THROW_ON_ERROR));
+                $this->recordReservationEvent(
+                    $tenant->getKey(), $workspace->getKey(), $branch->id,
+                    (int) $reservation->id, $actor, 'in_session', 'completed',
+                    (int) $station->id, null, $reservationEventKey, $reservationHash,
+                );
             }
 
-            if ($session->waitlist_entry_id !== null) {
-                $entry = DB::table('gaming_waitlist_entries')
+            if ($waitlistEntry !== null) {
+                DB::table('gaming_waitlist_entries')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('branch_id', $branch->id)
-                    ->where('id', $session->waitlist_entry_id)
-                    ->lockForUpdate()
-                    ->first();
+                    ->where('id', $waitlistEntry->id)
+                    ->update([
+                        'status' => 'completed',
+                        'revision' => DB::raw('revision + 1'),
+                        'updated_at' => $endedAt,
+                    ]);
 
-                if ($entry && $entry->status === 'in_session') {
-                    DB::table('gaming_waitlist_entries')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $workspace->getKey())
-                        ->where('branch_id', $branch->id)
-                        ->where('id', $entry->id)
-                        ->update([
-                            'status' => 'completed',
-                            'revision' => DB::raw('revision + 1'),
-                            'updated_at' => $endedAt,
-                        ]);
-
-                    $waitlistEventKey = hash('sha256', 'gaming.waitlist.session-ended:'.$session->id);
-                    $waitlistHash = hash('sha256', json_encode([
-                        'session_id' => (int) $session->id,
-                        'entry_id' => (int) $entry->id,
-                    ], JSON_THROW_ON_ERROR));
-                    $this->recordWaitlistEvent(
-                        $tenant->getKey(),
-                        $workspace->getKey(),
-                        $branch->id,
-                        (int) $entry->id,
-                        $actor,
-                        'in_session',
-                        'completed',
-                        (int) $session->station_id,
-                        null,
-                        $waitlistEventKey,
-                        $waitlistHash,
-                    );
-                }
+                $waitlistEventKey = hash('sha256', 'gaming.waitlist.session-ended:'.$session->id);
+                $waitlistHash = hash('sha256', json_encode([
+                    'session_id' => (int) $session->id,
+                    'entry_id' => (int) $waitlistEntry->id,
+                ], JSON_THROW_ON_ERROR));
+                $this->recordWaitlistEvent(
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    $branch->id,
+                    (int) $waitlistEntry->id,
+                    $actor,
+                    'in_session',
+                    'completed',
+                    (int) $session->station_id,
+                    null,
+                    $waitlistEventKey,
+                    $waitlistHash,
+                );
             }
 
             DB::table('gaming_session_events')->insert([
@@ -3070,7 +3197,7 @@ class GamingCenterService
                 $actor,
                 'gaming.session.ended',
                 (int) $session->id,
-                ['duration_seconds' => $duration],
+                ['branch_id' => (int) $branch->id, 'duration_seconds' => $duration],
             );
         });
     }
@@ -3084,28 +3211,100 @@ class GamingCenterService
         int $incomeCategoryId,
         string $idempotencyKey,
     ): int {
-        $tenant = $this->currentTenant->require();
-        $bill = DB::table('gaming_session_bills')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspaceId)
-            ->where('branch_id', $branchId)
-            ->where('session_id', $sessionId)
-            ->first();
-
-        abort_unless($bill, 404);
-        $remaining = Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount);
-
-        return $this->paySessionBill(
+        return DB::transaction(function () use (
             $workspaceId,
             $branchId,
             $sessionId,
-            (int) $bill->id,
             $actor,
             $financialAccountId,
             $incomeCategoryId,
-            $remaining,
             $idempotencyKey,
-        );
+        ): int {
+            [$tenant, $workspace, $branch] = $this->context(
+                $workspaceId,
+                $branchId,
+                $actor,
+                true,
+            );
+            $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $this->assertIdempotencyKey($idempotencyKey);
+
+            // Give the full-settlement operation its own stable idempotency namespace.
+            // A retry after the bill reaches zero must return its original ledger entry
+            // instead of trying to submit a new zero-amount payment.
+            $settlementPaymentKey = hash(
+                'sha256',
+                'gaming.session.settlement:'.$tenant->getKey().':'.$workspace->getKey().':'.$idempotencyKey,
+            );
+
+            $session = DB::table('gaming_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($session, 404);
+            if ($session->status !== 'completed') {
+                throw ValidationException::withMessages([
+                    'session' => 'فقط نشست پایان‌یافته قابل تسویه است.',
+                ]);
+            }
+
+            $bill = DB::table('gaming_session_bills')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('session_id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($bill, 404);
+
+            $existingPayment = DB::table('gaming_session_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $settlementPaymentKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingPayment) {
+                if (
+                    (int) $existingPayment->branch_id !== (int) $branch->id
+                    || (int) $existingPayment->session_id !== $sessionId
+                    || (int) $existingPayment->bill_id !== (int) $bill->id
+                    || (int) $existingPayment->financial_account_id !== $financialAccountId
+                    || (int) $existingPayment->category_id !== $incomeCategoryId
+                    || (int) $existingPayment->created_by !== (int) $actor->getKey()
+                ) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه قبلاً برای تسویه یا پرداخت دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existingPayment->ledger_entry_id;
+            }
+
+            $remaining = Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount);
+            if (Decimal::compare($remaining, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'bill' => 'این فاکتور قبلاً تسویه شده و مانده قابل پرداخت ندارد.',
+                ]);
+            }
+
+            return $this->paySessionBill(
+                $workspaceId,
+                $branchId,
+                $sessionId,
+                (int) $bill->id,
+                $actor,
+                $financialAccountId,
+                $incomeCategoryId,
+                $remaining,
+                $settlementPaymentKey,
+            );
+        });
     }
 
     public function paySessionBill(
@@ -3265,6 +3464,7 @@ class GamingCenterService
                 ]);
 
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.session.bill_paid', $billId, [
+                'branch_id' => (int) $branch->id,
                 'session_id' => $sessionId,
                 'ledger_entry_id' => $entry->getKey(),
                 'amount' => $amount,
@@ -3656,6 +3856,7 @@ class GamingCenterService
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $id, $actor,
                 null, 'pending', null, null, $key, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.reservation.created', $id, [
+                'branch_id' => (int) $branch->id,
                 'device_type' => $deviceType, 'party_size' => $partySize,
                 'starts_at' => $startsAt->toIso8601String(), 'duration_minutes' => $durationMinutes,
             ]);
@@ -3731,6 +3932,7 @@ class GamingCenterService
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $reservationId, $actor,
                 'pending', 'confirmed', $stationId, null, $idempotencyKey, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.reservation.confirmed', $reservationId, [
+                'branch_id' => (int) $branch->id,
                 'station_id' => $stationId,
             ]);
         });
@@ -3792,6 +3994,7 @@ class GamingCenterService
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $reservationId, $actor,
                 $reservation->status, $nextStatus, $reservation->station_id, $reason ?: null, $idempotencyKey, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.reservation.status_changed', $reservationId, [
+                'branch_id' => (int) $branch->id,
                 'from' => $reservation->status, 'to' => $nextStatus, 'station_id' => $reservation->station_id,
             ]);
         });
@@ -3835,6 +4038,7 @@ class GamingCenterService
             $this->recordWaitlistEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $id, $actor,
                 null, 'waiting', null, null, $key, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.waitlist.created', $id, [
+                'branch_id' => (int) $branch->id,
                 'device_type' => $deviceType, 'party_size' => $partySize,
             ]);
 
@@ -3935,6 +4139,7 @@ class GamingCenterService
             $this->recordWaitlistEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $entryId, $actor,
                 $entry->status, $nextStatus, $station?->id, $reason ?: null, $idempotencyKey, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.waitlist.status_changed', $entryId, [
+                'branch_id' => (int) $branch->id,
                 'from' => $entry->status, 'to' => $nextStatus, 'station_id' => $station?->id,
             ]);
         });

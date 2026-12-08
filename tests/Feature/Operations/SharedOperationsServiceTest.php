@@ -738,7 +738,7 @@ class SharedOperationsServiceTest extends TestCase
 
         try {
             app(SharedOperationsService::class)->returnPurchase($workspace->id, $orderId, $owner, [
-                'idempotency_key' => 'return-too-much', 'items' => [['order_item_id' => $item, 'quantity' => '6.0000']],
+                'idempotency_key' => 'return-too-much-0001', 'reason' => 'مقدار بیش از دریافت', 'items' => [['order_item_id' => $item, 'quantity' => '6.0000']],
             ]);
             $this->fail('Purchase returns must not exceed received quantity.');
         } catch (ValidationException $exception) {
@@ -996,12 +996,12 @@ class SharedOperationsServiceTest extends TestCase
         // Historical returns must remain possible after the catalog item is deactivated.
         app(SharedOperationsService::class)->setProductStatus($workspace->id, $product, $owner, 'inactive');
         app(SharedOperationsService::class)->returnSale($workspace->id, $orderId, $owner, [
-            'idempotency_key' => 'sale-return-1', 'items' => [['order_item_id' => $item, 'quantity' => '1.0000']],
+            'idempotency_key' => 'sale-return-0001', 'reason' => 'مرجوعی کالای معیوب', 'items' => [['order_item_id' => $item, 'quantity' => '1.0000']],
         ]);
         $saleReturn = DB::table('operations_sales_returns')
             ->where('tenant_id', $workspace->tenant_id)
             ->where('workspace_id', $workspace->id)
-            ->where('idempotency_key', 'sale-return-1')
+            ->where('idempotency_key', 'sale-return-0001')
             ->firstOrFail();
         $returnCostLink = DB::table('operations_inventory_cost_journal_links')
             ->where('tenant_id', $workspace->tenant_id)
@@ -1133,11 +1133,11 @@ class SharedOperationsServiceTest extends TestCase
 
         $item = (int) DB::table('operations_sales_order_items')->where('sale_order_id', $order)->value('id');
         app(SharedOperationsService::class)->returnSale($workspace->id, $order, $owner, [
-            'idempotency_key' => 'pos-return', 'refund_amount' => '4.0000',
+            'idempotency_key' => 'pos-return-00000001', 'reason' => 'درخواست بازپرداخت مشتری', 'refund_amount' => '4.0000',
             'financial_account_id' => $account->id, 'category_id' => $expense->id,
             'items' => [['order_item_id' => $item, 'quantity' => '1.0000']],
         ]);
-        $return = DB::table('operations_sales_returns')->where('idempotency_key', 'pos-return')->first();
+        $return = DB::table('operations_sales_returns')->where('idempotency_key', 'pos-return-00000001')->first();
         $this->assertNotNull($return->ledger_entry_id);
         $this->assertDatabaseHas('ledger_entries', ['id' => $return->ledger_entry_id, 'type' => 'expense', 'amount' => '4.0000']);
         $returnCostLink = DB::table('operations_inventory_cost_journal_links')
@@ -1224,6 +1224,7 @@ class SharedOperationsServiceTest extends TestCase
         try {
             app(SharedOperationsService::class)->returnPurchase($workspace->id, $orderId, $owner, [
                 'idempotency_key' => 'purchase-return-rollback',
+                'reason' => 'اقلام آسیب‌دیده',
                 'refund_amount' => '3.0000',
                 'financial_account_id' => $account->id,
                 'category_id' => $income->id,
@@ -2171,6 +2172,81 @@ class SharedOperationsServiceTest extends TestCase
                 'operations.inventory.stocktake_recorded',
             ])
             ->count());
+    }
+
+    public function test_branch_scoped_inventory_audit_events_carry_valid_branch_references(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ممیزی موجودی شعبه');
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه انبار',
+            'code' => 'OPS-AUDIT-BRANCH',
+            'status' => 'active',
+        ]);
+        $session = ['current_tenant_id' => $tenant->getKey()];
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'OPS-AUDIT-PRODUCT');
+        $sourceId = $service->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'OPS-AUDIT-SOURCE',
+            'name' => 'انبار مبدأ شعبه',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $destinationId = $service->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'OPS-AUDIT-DEST',
+            'name' => 'انبار مقصد شعبه',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.operations.inventory.adjust', ['workspace' => $workspace->getKey()]), [
+                'product_id' => $productId,
+                'warehouse_id' => $sourceId,
+                'direction' => 'in',
+                'quantity' => '5.0000',
+                'reason' => 'ورود موجودی شعبه',
+                'idempotency_key' => 'ops-audit-inventory-adjust-01',
+            ])->assertRedirect();
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.operations.inventory.transfer', ['workspace' => $workspace->getKey()]), [
+                'product_id' => $productId,
+                'from_warehouse_id' => $sourceId,
+                'to_warehouse_id' => $destinationId,
+                'quantity' => '1.0000',
+                'reason' => 'انتقال درون شعبه',
+                'idempotency_key' => 'ops-audit-inventory-transfer-01',
+            ])->assertRedirect();
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.operations.inventory.stocktakes', ['workspace' => $workspace->getKey()]), [
+                'warehouse_id' => $sourceId,
+                'reason' => 'شمارش شعبه',
+                'idempotency_key' => 'ops-audit-stocktake-0001',
+                'items' => [[
+                    'product_id' => $productId,
+                    'counted_quantity' => '4.0000',
+                    'note' => 'تطبیق پس از انتقال',
+                ]],
+            ])->assertRedirect();
+
+        $events = DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('event_key', [
+                'operations.inventory.adjusted',
+                'operations.inventory.transferred',
+                'operations.inventory.stocktake_recorded',
+            ])
+            ->get()
+            ->keyBy('event_key');
+
+        $this->assertCount(3, $events);
+        $adjusted = json_decode((string) $events['operations.inventory.adjusted']->metadata, true, flags: JSON_THROW_ON_ERROR);
+        $transferred = json_decode((string) $events['operations.inventory.transferred']->metadata, true, flags: JSON_THROW_ON_ERROR);
+        $stocktake = json_decode((string) $events['operations.inventory.stocktake_recorded']->metadata, true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame((int) $branch->getKey(), (int) $adjusted['branch_id']);
+        $this->assertSame([(int) $branch->getKey()], array_map('intval', $transferred['branch_ids']));
+        $this->assertSame([(int) $branch->getKey()], array_map('intval', $stocktake['branch_ids']));
     }
 
     public function test_product_edit_revision_conflicts_are_rejected_without_breaking_idempotent_retries(): void

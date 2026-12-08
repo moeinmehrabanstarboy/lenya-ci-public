@@ -330,7 +330,7 @@ void test('Personal Finance dashboard uses the shared exact-decimal currency for
     assert.match(finance, /const units = decimalUnits\(normalized\)/);
     assert.match(finance, /new Intl\.NumberFormat\('fa-IR'\)\.format\(whole\)/);
     assert.match(finance, /\.replace\(\/0\+\$\/,\s*''\)/);
-    assert.match(finance, /fraction\.replace\(\/\\d\/g/);
+    assert.match(finance, /fraction\.replace\(\s*\/\\d\/g/);
     assert.match(
         finance,
         /function formatCurrencyAmount\(value: string, currency: string\)/,
