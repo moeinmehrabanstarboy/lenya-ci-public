@@ -165,6 +165,68 @@ class CoreChatApiTest extends TestCase
         ]);
     }
 
+    public function test_status_poll_expires_stale_requests_and_signals_the_stream(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $request = AiRequest::query()->create([
+            'conversation_id' => $conversation->getKey(),
+            'user_id' => $user->getKey(),
+            'client_request_id' => (string) Str::uuid(),
+            'status' => 'processing',
+            'started_at' => now()->subMinutes(10),
+        ]);
+
+        $assistantMessage = $conversation->messages()->create([
+            'user_id' => $user->getKey(),
+            'request_id' => $request->getKey(),
+            'role' => 'assistant',
+            'content' => '',
+            'status' => 'processing',
+        ]);
+
+        $this->getJson('/api/ai/v1/requests/'.$request->getKey())
+            ->assertOk()
+            ->assertJsonPath('data.status', 'expired')
+            ->assertJsonPath('data.failure_code', 'request_expired');
+
+        $this->assertDatabaseHas('ai_messages', [
+            'id' => $assistantMessage->getKey(),
+            'status' => 'expired',
+        ]);
+        $this->assertTrue(app(RequestCancellationRegistry::class)->isRequested((string) $request->getKey()));
+    }
+
+    public function test_status_poll_does_not_overwrite_a_completed_request(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $request = AiRequest::query()->create([
+            'conversation_id' => $conversation->getKey(),
+            'user_id' => $user->getKey(),
+            'client_request_id' => (string) Str::uuid(),
+            'status' => 'succeeded',
+            'started_at' => now()->subMinutes(10),
+            'completed_at' => now()->subMinutes(9),
+        ]);
+
+        $this->getJson('/api/ai/v1/requests/'.$request->getKey())
+            ->assertOk()
+            ->assertJsonPath('data.status', 'succeeded');
+    }
+
     public function test_processing_request_can_be_cancelled_by_its_owner(): void
     {
         $user = User::factory()->create();
