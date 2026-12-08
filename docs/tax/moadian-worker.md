@@ -57,6 +57,19 @@ Each dependent invoice receives a new 22-character hexadecimal `taxid`; `irtaxid
 
 Lifecycle drafts are immutable, idempotent and parent-linked. A dependent invoice cannot dispatch until its own schema approval gate and fiscal assignment are complete. Conflicting lifecycle chains are blocked while an earlier dependent invoice is unresolved.
 
+## PKCS#11 HSM key-provider adapter
+
+The branch now includes `OpenSslPkcs11TaxCredentialKeyProvider`, backed by OpenSSL 3 provider modules and a shell-free Symfony Process executor.
+
+- Configure `TAX_SELF_TSP_CREDENTIAL_PROVIDER` to `App\\Services\\Tax\\Credentials\\OpenSslPkcs11TaxCredentialKeyProvider` only on a host where the approved PKCS#11 provider is installed.
+- Set `TAX_SELF_TSP_PKCS11_ENABLED=true` only after the module, token, key URI, OpenSSL provider configuration, CA bundle and current CRL bundle have been validated by the infrastructure owner.
+- Configure `TAX_SELF_TSP_OPENSSL_CONF`, `TAX_SELF_TSP_PKCS11_PROVIDER`, `TAX_SELF_TSP_CA_BUNDLE`, `TAX_SELF_TSP_CRL_BUNDLE`, `TAX_SELF_TSP_CRL_MODE`, and `TAX_SELF_TSP_PKCS11_TIMEOUT` through host-managed configuration.
+- Persist only a PKCS#11 URI such as `pkcs11:token=tax;object=invoice-signing;type=private`. Never include `pin-value`, `pin-source`, PINs, or private-key bytes in the URI, database, logs, or repository. Token login material belongs in the HSM middleware's protected host secret mechanism.
+- Before a credential can be used, the adapter verifies that the selected OpenSSL provider section is active, validates the signing certificate against the configured CA bundle and CRL, and compares the HSM public key with the certificate public key. Each signing operation uses SHA-256 with RSA PKCS#1 v1.5 and sends message bytes over stdin, not command arguments.
+- `leaf` revocation mode checks the signing certificate. `all` requires a CRL set that satisfies OpenSSL for the complete built chain. A missing, stale, untrusted or revoked certificate fails closed.
+
+This is a standards-based HSM integration point, not proof that a particular HSM vendor, card, token middleware or production trust hierarchy has been deployed. No HSM device or customer credentials were available in this repository session, so hardware-backed signing has not yet been exercised end to end. Cloud KMS vendors that do not expose this PKCS#11/OpenSSL interface still require their own provider adapter.
+
 ## Fail-closed production requirements
 
 Outbound sending remains disabled by default. It requires separate approval of the current transport protocol, sandbox/production environment, provider credentials, an available production-grade HSM/KMS adapter, certificate trust/revocation policy and official sandbox conformance evidence. The configured protocol and invoice-schema versions must match the reviewed deployment configuration. Do not enable a live endpoint based solely on a successful mocked HTTP test or a third-party copy of an issuance guide.
