@@ -1,0 +1,447 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { AiApiError, aiClient } from '@/lib/ai/client';
+import type {
+    AiActionPreview,
+    AiChatMessage,
+    AiCitation,
+    AiConversation,
+    AiFormDraft,
+    AiScope,
+    AiStreamEvent,
+    AiTimelineItem,
+} from '@/lib/ai/types';
+
+type UnknownRecord = Record<string, unknown>;
+
+type PendingRequest = {
+    conversationId: string;
+    content: string;
+    requestId: string;
+    assistantMessageId: string;
+};
+
+function isRecord(value: unknown): value is UnknownRecord {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function asString(value: unknown, fallback = ''): string {
+    return typeof value === 'string' ? value : fallback;
+}
+
+function normalizeConversation(value: unknown): AiConversation | null {
+    if (!isRecord(value) || value.id === undefined || value.id === null) {
+        return null;
+    }
+
+    const scope = value.scope === 'workspace' ? 'workspace' : 'private';
+
+    return {
+        id: String(value.id),
+        title: asString(value.title, 'گفتگوی تازه'),
+        scope,
+        updatedAt: asString(value.updated_at || value.updatedAt),
+    };
+}
+
+function normalizeMessage(value: unknown): AiChatMessage | null {
+    if (!isRecord(value) || value.id === undefined || value.id === null) {
+        return null;
+    }
+
+    const role = value.role;
+    if (role !== 'user' && role !== 'assistant' && role !== 'system') {
+        return null;
+    }
+
+    return {
+        id: String(value.id),
+        role,
+        content: asString(value.content),
+        status: 'complete',
+        createdAt: asString(value.created_at || value.createdAt),
+        citations: Array.isArray(value.citations)
+            ? (value.citations as AiCitation[])
+            : [],
+    };
+}
+
+function newId(): string {
+    if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+        return crypto.randomUUID();
+    }
+
+    return `ai-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function assistantMessage(
+    id: string,
+    content = '',
+    status: AiChatMessage['status'] = 'streaming',
+): AiChatMessage {
+    return { id, role: 'assistant', content, status, citations: [], timeline: [] };
+}
+
+export function useAiChat() {
+    const [conversations, setConversations] = useState<AiConversation[]>([]);
+    const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+    const [messages, setMessages] = useState<AiChatMessage[]>([]);
+    const [scope, setScope] = useState<AiScope>('private');
+    const [loading, setLoading] = useState(false);
+    const [sending, setSending] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const activeIdRef = useRef<string | null>(null);
+    const controllerRef = useRef<AbortController | null>(null);
+    const pendingRef = useRef(false);
+    const retryRef = useRef<PendingRequest | null>(null);
+
+    const setActiveId = useCallback((id: string | null) => {
+        activeIdRef.current = id;
+        setActiveConversationId(id);
+    }, []);
+
+    const loadConversations = useCallback(async () => {
+        setLoading(true);
+        setError(null);
+
+        try {
+            const result = await aiClient.listConversations<unknown>();
+            const root = isRecord(result) ? result : {};
+            const list = Array.isArray(result)
+                ? result
+                : Array.isArray(root.items)
+                  ? root.items
+                  : Array.isArray(root.conversations)
+                    ? root.conversations
+                    : [];
+
+            setConversations(
+                list
+                    .map(normalizeConversation)
+                    .filter((item): item is AiConversation => item !== null),
+            );
+        } catch (reason) {
+            setError(
+                reason instanceof Error
+                    ? reason.message
+                    : 'بارگذاری گفتگوها انجام نشد.',
+            );
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        void loadConversations();
+
+        return () => {
+            controllerRef.current?.abort();
+        };
+    }, [loadConversations]);
+
+    const selectConversation = useCallback(
+        async (id: string) => {
+            if (pendingRef.current) {
+                controllerRef.current?.abort();
+            }
+
+            setLoading(true);
+            setError(null);
+
+            try {
+                const result = await aiClient.getConversation<unknown>(id);
+                const root = isRecord(result) ? result : {};
+                const conversation = normalizeConversation(root.conversation ?? root);
+                const rawMessages = Array.isArray(root.messages)
+                    ? root.messages
+                    : isRecord(root.conversation) && Array.isArray(root.conversation.messages)
+                      ? root.conversation.messages
+                      : [];
+
+                setActiveId(conversation?.id ?? id);
+                setScope(conversation?.scope ?? 'private');
+                setMessages(
+                    rawMessages
+                        .map(normalizeMessage)
+                        .filter((item): item is AiChatMessage => item !== null),
+                );
+            } catch (reason) {
+                setError(
+                    reason instanceof Error
+                        ? reason.message
+                        : 'بارگذاری مکالمه انجام نشد.',
+                );
+            } finally {
+                setLoading(false);
+            }
+        },
+        [setActiveId],
+    );
+
+    const startConversation = useCallback(async (): Promise<string> => {
+        if (activeIdRef.current) {
+            return activeIdRef.current;
+        }
+
+        const result = await aiClient.createConversation<unknown>(scope);
+        const root = isRecord(result) ? result : {};
+        const conversation = normalizeConversation(root.conversation ?? root);
+
+        if (!conversation) {
+            throw new AiApiError('سرور شناسه گفتگوی جدید را برنگرداند.');
+        }
+
+        setConversations((current) => [
+            conversation,
+            ...current.filter((item) => item.id !== conversation.id),
+        ]);
+        setActiveId(conversation.id);
+
+        return conversation.id;
+    }, [scope, setActiveId]);
+
+    const applyEvent = useCallback(
+        (assistantId: string, event: AiStreamEvent) => {
+            const payload = isRecord(event.data) ? event.data : {};
+
+            setMessages((current) => {
+                const index = current.findIndex((message) => message.id === assistantId);
+                const next = [...current];
+                const currentMessage =
+                    index >= 0
+                        ? next[index]
+                        : assistantMessage(assistantId, '', 'streaming');
+
+                const updated: AiChatMessage = { ...currentMessage };
+
+                if (event.type === 'message.delta' || event.type === 'delta') {
+                    const delta = asString(
+                        payload.delta ?? payload.content_delta ?? payload.text,
+                    );
+                    updated.content += delta;
+                } else if (event.type === 'citation') {
+                    const citation = (payload.citation ?? payload) as AiCitation;
+                    updated.citations = [...(updated.citations ?? []), citation];
+                } else if (event.type === 'extension.started') {
+                    const item: AiTimelineItem = {
+                        id: asString(payload.id, newId()),
+                        label: asString(payload.label || payload.name, 'در حال پردازش ابزار'),
+                        status: 'running',
+                    };
+                    updated.timeline = [...(updated.timeline ?? []), item];
+                } else if (event.type === 'action.preview_ready') {
+                    updated.actionPreview = (
+                        payload.action ?? payload.preview ?? payload
+                    ) as AiActionPreview;
+                } else if (
+                    event.type === 'form.draft_ready' ||
+                    event.type === 'form.preview_ready'
+                ) {
+                    updated.formDraft = (
+                        payload.draft ?? payload.form ?? payload
+                    ) as AiFormDraft;
+                } else if (event.type === 'message.completed') {
+                    const streamedMessage = isRecord(payload.message)
+                        ? payload.message
+                        : payload;
+                    const finalContent = asString(streamedMessage.content);
+                    if (finalContent) {
+                        updated.content = finalContent;
+                    }
+                    updated.status = 'complete';
+                } else if (event.type === 'error') {
+                    updated.status = 'error';
+                }
+
+                if (index >= 0) {
+                    next[index] = updated;
+                } else {
+                    next.push(updated);
+                }
+
+                return next;
+            });
+        },
+        [],
+    );
+
+    const transmit = useCallback(
+        async (pending: PendingRequest, isRetry = false): Promise<boolean> => {
+            if (pendingRef.current) {
+                return false;
+            }
+
+            pendingRef.current = true;
+            setSending(true);
+            setError(null);
+
+            if (!isRetry) {
+                setMessages((current) => [
+                    ...current,
+                    {
+                        id: newId(),
+                        role: 'user',
+                        content: pending.content,
+                        status: 'complete',
+                    },
+                    assistantMessage(pending.assistantMessageId),
+                ]);
+            } else {
+                setMessages((current) =>
+                    current.map((message) =>
+                        message.id === pending.assistantMessageId
+                            ? assistantMessage(pending.assistantMessageId)
+                            : message,
+                    ),
+                );
+            }
+
+            const controller = new AbortController();
+            controllerRef.current = controller;
+
+            try {
+                await aiClient.streamMessage(
+                    pending.conversationId,
+                    pending.content,
+                    pending.requestId,
+                    controller.signal,
+                    (event) => applyEvent(pending.assistantMessageId, event),
+                );
+
+                setMessages((current) =>
+                    current.map((message) =>
+                        message.id === pending.assistantMessageId &&
+                        message.status === 'streaming'
+                            ? { ...message, status: 'complete' }
+                            : message,
+                    ),
+                );
+                retryRef.current = null;
+                return true;
+            } catch (reason) {
+                if (reason instanceof DOMException && reason.name === 'AbortError') {
+                    setMessages((current) =>
+                        current.map((message) =>
+                            message.id === pending.assistantMessageId
+                                ? { ...message, status: 'cancelled' }
+                                : message,
+                        ),
+                    );
+                    return false;
+                }
+
+                const message =
+                    reason instanceof Error
+                        ? reason.message
+                        : 'پاسخ دستیار دریافت نشد.';
+
+                setError(message);
+                setMessages((current) =>
+                    current.map((item) =>
+                        item.id === pending.assistantMessageId
+                            ? { ...item, status: 'error' }
+                            : item,
+                    ),
+                );
+
+                return false;
+            } finally {
+                pendingRef.current = false;
+                controllerRef.current = null;
+                setSending(false);
+            }
+        },
+        [applyEvent],
+    );
+
+    const sendMessage = useCallback(
+        async (content: string): Promise<boolean> => {
+            const cleanContent = content.trim();
+
+            if (!cleanContent || pendingRef.current) {
+                return false;
+            }
+
+            try {
+                const conversationId = await startConversation();
+                const pending: PendingRequest = {
+                    conversationId,
+                    content: cleanContent,
+                    requestId: newId(),
+                    assistantMessageId: newId(),
+                };
+
+                retryRef.current = pending;
+                return await transmit(pending);
+            } catch (reason) {
+                setError(
+                    reason instanceof Error
+                        ? reason.message
+                        : 'گفتگوی جدید ایجاد نشد.',
+                );
+                return false;
+            }
+        },
+        [startConversation, transmit],
+    );
+
+    const retry = useCallback(async () => {
+        const pending = retryRef.current;
+        if (!pending || pendingRef.current) {
+            return false;
+        }
+
+        return transmit(pending, true);
+    }, [transmit]);
+
+    const stop = useCallback(() => {
+        controllerRef.current?.abort();
+    }, []);
+
+    const newConversation = useCallback(() => {
+        controllerRef.current?.abort();
+        retryRef.current = null;
+        setActiveId(null);
+        setMessages([]);
+        setError(null);
+    }, [setActiveId]);
+
+    const deleteConversation = useCallback(
+        async (id: string) => {
+            try {
+                await aiClient.deleteConversation(id);
+                setConversations((current) => current.filter((item) => item.id !== id));
+
+                if (activeIdRef.current === id) {
+                    newConversation();
+                }
+            } catch (reason) {
+                setError(
+                    reason instanceof Error
+                        ? reason.message
+                        : 'حذف گفتگو انجام نشد.',
+                );
+            }
+        },
+        [newConversation],
+    );
+
+    return {
+        conversations,
+        activeConversationId,
+        messages,
+        scope,
+        setScope,
+        loading,
+        sending,
+        error,
+        loadConversations,
+        selectConversation,
+        sendMessage,
+        retry,
+        stop,
+        newConversation,
+        deleteConversation,
+    };
+}

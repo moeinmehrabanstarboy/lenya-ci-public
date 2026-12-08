@@ -1,0 +1,85 @@
+export type AiScope = 'private' | 'workspace';
+
+export type AiMessageRole = 'user' | 'assistant' | 'system';
+
+export type AiCitation = {
+    id?: string;
+    title: string;
+    excerpt?: string | null;
+    page?: number | null;
+    sourceType?: string | null;
+};
+
+export type AiTimelineItem = {
+    id: string;
+    label: string;
+    status?: 'running' | 'completed' | 'failed';
+    detail?: string;
+};
+
+export type AiActionImpact = {
+    label: string;
+    value: string;
+};
+
+export type AiActionPreview = {
+    id: string | number;
+    title: string;
+    summary?: string;
+    risk?: 'low' | 'medium' | 'high' | 'critical' | string;
+    status?: string;
+    expiresAt?: string | null;
+    impact?: AiActionImpact[];
+};
+
+export type AiFormField = {
+    key: string;
+    label: string;
+    type?: 'text' | 'number' | 'date' | 'textarea' | 'select' | 'checkbox';
+    required?: boolean;
+    readOnly?: boolean;
+    placeholder?: string;
+    value?: string | number | boolean | null;
+    options?: Array<{ label: string; value: string }>;
+    error?: string | null;
+};
+
+export type AiFormDraft = {
+    id: string | number;
+    formKey: string;
+    title: string;
+    description?: string;
+    fields: AiFormField[];
+    missingFields?: string[];
+    validationErrors?: Record<string, string>;
+};
+
+export type AiChatMessage = {
+    id: string;
+    role: AiMessageRole;
+    content: string;
+    status?: 'streaming' | 'complete' | 'error' | 'cancelled';
+    citations?: AiCitation[];
+    timeline?: AiTimelineItem[];
+    actionPreview?: AiActionPreview;
+    formDraft?: AiFormDraft;
+    createdAt?: string;
+};
+
+export type AiConversation = {
+    id: string;
+    title: string;
+    scope: AiScope;
+    updatedAt?: string;
+};
+
+export type AiStreamEvent = {
+    type: string;
+    data: unknown;
+};
+
+export type AiApiEnvelope<T> = {
+    data: T | null;
+    meta?: { request_id?: string };
+    errors?: Array<{ code?: string; message?: string }>;
+};

@@ -1,0 +1,269 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Head, usePage } from '@inertiajs/react';
+import { History, MessageCircle, Plus, Sparkles, Trash2 } from 'lucide-react';
+
+import AssistantComposer from '@/components/ai/assistant-composer';
+import AssistantMessage from '@/components/ai/assistant-message';
+import { useAiChat } from '@/hooks/ai/use-ai-chat';
+import type { AiScope } from '@/lib/ai/types';
+
+type SharedProps = {
+    tenancy?: {
+        currentWorkspace?: { id: number; name: string; type?: string } | null;
+    };
+};
+
+export default function AssistantChat({
+    variant = 'page',
+}: {
+    variant?: 'page' | 'panel';
+}) {
+    const chat = useAiChat();
+    const { tenancy } = usePage<SharedProps>().props;
+    const currentWorkspace = tenancy?.currentWorkspace ?? null;
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const shouldFollowRef = useRef(true);
+    const [historyOpen, setHistoryOpen] = useState(false);
+    const [scopeChanged, setScopeChanged] = useState(false);
+
+    useLayoutEffect(() => {
+        const element = scrollRef.current;
+        if (element && shouldFollowRef.current) {
+            element.scrollTop = element.scrollHeight;
+        }
+    }, [chat.messages]);
+
+    useEffect(() => {
+        if (!historyOpen) {
+            return;
+        }
+
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setHistoryOpen(false);
+            }
+        };
+
+        window.addEventListener('keydown', closeOnEscape);
+        return () => window.removeEventListener('keydown', closeOnEscape);
+    }, [historyOpen]);
+
+    function handleScroll() {
+        const element = scrollRef.current;
+        if (!element) {
+            return;
+        }
+
+        const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
+        shouldFollowRef.current = distance < 96;
+    }
+
+    function changeScope(value: AiScope) {
+        chat.newConversation();
+        chat.setScope(value);
+        setScopeChanged(true);
+    }
+
+    const shellClass =
+        variant === 'panel'
+            ? 'flex h-full min-h-0 flex-col overflow-hidden'
+            : 'flex min-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-2xl border bg-card shadow-sm';
+
+    return (
+        <>
+            {variant === 'page' ? <Head title="دستیار هوشمند Lenya" /> : null}
+            <section className={shellClass} dir="rtl" aria-label="گفتگوی Lenya AI">
+                <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                            <Sparkles aria-hidden="true" className="size-5" />
+                        </div>
+                        <div className="min-w-0">
+                            <h1 className="truncate font-bold">Lenya AI</h1>
+                            <p className="text-xs text-muted-foreground">
+                                {currentWorkspace?.name || 'فضای شخصی'}
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                        <select
+                            aria-label="محدوده گفتگو"
+                            value={chat.scope}
+                            onChange={(event) => changeScope(event.target.value as AiScope)}
+                            className="max-w-36 rounded-lg border bg-background px-2 py-2 text-xs"
+                        >
+                            <option value="private">گفتگوی خصوصی</option>
+                            <option value="workspace" disabled={!currentWorkspace}>
+                                فضای کاری جاری
+                            </option>
+                        </select>
+                        {variant === 'panel' ? (
+                            <button
+                                type="button"
+                                onClick={() => setHistoryOpen((open) => !open)}
+                                aria-expanded={historyOpen}
+                                aria-label="نمایش گفتگوهای قبلی"
+                                className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
+                            >
+                                <History aria-hidden="true" className="size-4" />
+                            </button>
+                        ) : null}
+                        <button
+                            type="button"
+                            onClick={chat.newConversation}
+                            className="inline-flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
+                            aria-label="گفتگوی جدید"
+                            title="گفتگوی جدید"
+                        >
+                            <Plus aria-hidden="true" className="size-4" />
+                        </button>
+                    </div>
+                </header>
+
+                {scopeChanged ? (
+                    <p className="border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground" role="status">
+                        محدوده گفتگوی جدید انتخاب شد. دسترسی واقعی را سرور تعیین می‌کند.
+                    </p>
+                ) : null}
+
+                <div className="flex min-h-0 flex-1">
+                    {variant === 'page' ? (
+                        <aside className="hidden w-64 shrink-0 flex-col border-l bg-muted/20 xl:flex">
+                            <div className="flex items-center justify-between border-b px-3 py-3">
+                                <h2 className="text-sm font-semibold">گفتگوهای اخیر</h2>
+                                <button
+                                    type="button"
+                                    onClick={() => void chat.loadConversations()}
+                                    className="text-xs text-muted-foreground hover:text-foreground"
+                                >
+                                    تازه‌سازی
+                                </button>
+                            </div>
+                            <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
+                                {chat.conversations.map((conversation) => (
+                                    <div key={conversation.id} className="group flex items-center gap-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => void chat.selectConversation(conversation.id)}
+                                            className={`min-w-0 flex-1 rounded-lg px-3 py-2 text-right text-sm hover:bg-muted ${chat.activeConversationId === conversation.id ? 'bg-muted font-semibold' : ''}`}
+                                        >
+                                            <span className="block truncate">{conversation.title}</span>
+                                            <span className="mt-1 block text-[11px] text-muted-foreground">
+                                                {conversation.scope === 'workspace' ? 'فضای کاری' : 'خصوصی'}
+                                            </span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => void chat.deleteConversation(conversation.id)}
+                                            aria-label={`حذف گفتگوی ${conversation.title}`}
+                                            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground opacity-0 hover:bg-destructive/10 hover:text-destructive focus:opacity-100 group-hover:opacity-100"
+                                        >
+                                            <Trash2 aria-hidden="true" className="size-3.5" />
+                                        </button>
+                                    </div>
+                                ))}
+                                {chat.conversations.length === 0 ? (
+                                    <p className="px-3 py-5 text-center text-xs text-muted-foreground">
+                                        هنوز گفتگویی ثبت نشده است.
+                                    </p>
+                                ) : null}
+                            </div>
+                        </aside>
+                    ) : null}
+
+                    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                        {historyOpen && variant === 'panel' ? (
+                            <div className="max-h-48 shrink-0 overflow-y-auto border-b bg-muted/20 p-2">
+                                {chat.conversations.map((conversation) => (
+                                    <button
+                                        key={conversation.id}
+                                        type="button"
+                                        onClick={() => {
+                                            setHistoryOpen(false);
+                                            void chat.selectConversation(conversation.id);
+                                        }}
+                                        className="block w-full truncate rounded-lg px-3 py-2 text-right text-sm hover:bg-muted"
+                                    >
+                                        {conversation.title}
+                                    </button>
+                                ))}
+                                {chat.conversations.length === 0 ? (
+                                    <p className="p-3 text-center text-xs text-muted-foreground">
+                                        گفتگوی قبلی وجود ندارد.
+                                    </p>
+                                ) : null}
+                            </div>
+                        ) : null}
+
+                        <div
+                            ref={scrollRef}
+                            onScroll={handleScroll}
+                            className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-5 sm:px-5"
+                            aria-live="polite"
+                            aria-relevant="additions text"
+                        >
+                            {chat.messages.length === 0 ? (
+                                <div className="mx-auto flex min-h-full max-w-xl flex-col items-center justify-center py-8 text-center">
+                                    <div className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                        <MessageCircle aria-hidden="true" className="size-8" />
+                                    </div>
+                                    <h2 className="mt-5 text-xl font-bold">چطور کمکتان کنم؟</h2>
+                                    <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                                        به فارسی بنویسید؛ می‌توانید درباره اطلاعات مجاز، گزارش‌ها، فرم‌ها و عملیات قابل تأیید گفتگو کنید.
+                                    </p>
+                                    <div className="mt-5 grid w-full gap-2 sm:grid-cols-2">
+                                        {[
+                                            'خلاصه وضعیت فضای کاری را نشان بده',
+                                            'برای ثبت یک عملیات، اطلاعات لازم را بپرس',
+                                        ].map((suggestion) => (
+                                            <button
+                                                key={suggestion}
+                                                type="button"
+                                                onClick={() => void chat.sendMessage(suggestion)}
+                                                disabled={chat.sending}
+                                                className="rounded-xl border bg-background px-3 py-3 text-right text-sm hover:bg-muted disabled:opacity-50"
+                                            >
+                                                {suggestion}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : (
+                                chat.messages.map((message) => (
+                                    <AssistantMessage key={message.id} message={message} />
+                                ))
+                            )}
+                        </div>
+
+                        {chat.error ? (
+                            <div className="mx-3 mb-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive sm:mx-4" role="alert">
+                                {chat.error}
+                                <button
+                                    type="button"
+                                    onClick={() => void chat.retry()}
+                                    disabled={chat.sending}
+                                    className="mr-2 font-semibold underline underline-offset-2 disabled:opacity-50"
+                                >
+                                    تلاش دوباره
+                                </button>
+                            </div>
+                        ) : null}
+
+                        <AssistantComposer
+                            sending={chat.sending}
+                            disabled={chat.loading}
+                            onSubmit={chat.sendMessage}
+                            onStop={chat.stop}
+                        />
+                    </div>
+                </div>
+
+                {chat.loading ? (
+                    <div className="border-t px-4 py-2 text-xs text-muted-foreground" role="status">
+                        در حال بارگذاری گفتگو…
+                    </div>
+                ) : null}
+            </section>
+        </>
+    );
+}
