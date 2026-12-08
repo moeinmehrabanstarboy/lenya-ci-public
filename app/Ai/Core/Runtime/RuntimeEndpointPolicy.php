@@ -1,17 +1,21 @@
 <?php
 
-namespace App\Ai\Core\Runtime;
+namespace App\\Ai\\Core\\Runtime;
 
 class RuntimeEndpointPolicy
 {
     public function assertLocal(string $url): void
     {
         $parts = parse_url($url);
+
+        if (! is_array($parts)) {
+            throw new RuntimeUnavailableException('runtime_endpoint_rejected');
+        }
+
         $host = strtolower(trim((string) ($parts['host'] ?? ''), '[]'));
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
 
-        if (! is_array($parts)
-            || ! in_array($scheme, ['http', 'https'], true)
+        if (! in_array($scheme, ['http', 'https'], true)
             || $host === ''
             || isset($parts['user'])
             || isset($parts['pass'])) {
@@ -34,11 +38,15 @@ class RuntimeEndpointPolicy
             throw new RuntimeUnavailableException('runtime_endpoint_rejected');
         }
 
+        $allowedHosts = config('ai.runtime.allowed_hosts', []);
+        $allowedHosts = is_array($allowedHosts)
+            ? array_map(static fn ($allowed): string => strtolower(trim((string) $allowed)), $allowedHosts)
+            : [];
+
         if ($host === 'localhost'
             || str_ends_with($host, '.localhost')
-            || str_ends_with($host, '.local')
             || str_ends_with($host, '.internal')
-            || preg_match('/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/', $host) === 1) {
+            || in_array($host, $allowedHosts, true)) {
             return;
         }
 
