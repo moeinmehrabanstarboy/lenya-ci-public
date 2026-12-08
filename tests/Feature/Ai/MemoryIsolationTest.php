@@ -181,7 +181,6 @@ class MemoryIsolationTest extends TestCase
         $this->assertSame('untrusted_memory_data', $context['memory_context']['trust_boundary']);
     }
 
-
     public function test_private_memory_http_crud_works_without_active_tenant_or_workspace(): void
     {
         $this->registerKnowledgeApiRoutes();
@@ -275,15 +274,6 @@ class MemoryIsolationTest extends TestCase
             ->assertUnauthorized();
     }
 
-    private function registerKnowledgeApiRoutes(): void
-    {
-        Route::middleware(['web', 'auth'])
-            ->prefix('api/ai/v1')
-            ->group(function (): void {
-                require base_path('routes/ai/knowledge.php');
-            });
-    }
-
     public function test_expired_private_memory_is_not_returned(): void
     {
         [$owner] = $this->createWorkspaceContext();
@@ -301,6 +291,15 @@ class MemoryIsolationTest extends TestCase
         ]);
 
         $this->assertCount(0, app(MemoryService::class)->list($owner, 'private')['items']);
+    }
+
+    private function registerKnowledgeApiRoutes(): void
+    {
+        Route::middleware(['web', 'auth'])
+            ->prefix('api/ai/v1')
+            ->group(function (): void {
+                require base_path('routes/ai/knowledge.php');
+            });
     }
 
     /** @return array{0: User, 1: Tenant, 2: Workspace} */
