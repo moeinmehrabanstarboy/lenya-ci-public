@@ -75,6 +75,53 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertSame('approved', $approved->status);
     }
 
+
+    public function test_project_form_draft_requires_all_fields_and_executes_only_after_approval(): void
+    {
+        [$tenant, $workspace, $context] = $this->createBusinessContext();
+        $drafts = app(FormDraftService::class);
+        $draft = $drafts->create(
+            'projects.project.create',
+            ['code' => 'AI-FORM-PRJ-001'],
+            'form-project-create-idempotency-0001',
+            $context,
+        );
+
+        $missing = $drafts->missingFieldsFor($draft, $context);
+        $this->assertSame('title', $missing[0]['key']);
+
+        $drafts->update($draft->public_id, [
+            'title' => 'پروژه ثبت‌شده با فرم هوش مصنوعی',
+        ], $context);
+        $preview = $drafts->preview($draft->public_id, $context);
+
+        $this->assertSame('previewed', $preview['draft']->status);
+        $this->assertSame('pending_approval', $preview['action']->status);
+        $this->assertDatabaseMissing('project_accounting_projects', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'AI-FORM-PRJ-001',
+        ]);
+
+        app(ActionLifecycleService::class)->approve(
+            $preview['action']->public_id,
+            $preview['action']->snapshot_hash,
+            $context,
+        );
+        $completed = app(ActionLifecycleService::class)->execute(
+            $preview['action']->public_id,
+            $preview['action']->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertDatabaseHas('project_accounting_projects', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'AI-FORM-PRJ-001',
+        ]);
+    }
+
     public function test_form_draft_rejects_unknown_fields_and_invalid_values(): void
     {
         [, , , $context] = $this->createBusinessContext();
@@ -99,6 +146,7 @@ class FormDraftWorkflowTest extends TestCase
         $forms = app(FormRegistry::class)->availableTo($context);
 
         $this->assertContains('workspace.branch.create', array_column($forms, 'key'));
+        $this->assertContains('projects.project.create', array_column($forms, 'key'));
     }
 
     /** @return array{0: User, 1: Tenant, 2: Workspace, 3: array<string, mixed>} */
