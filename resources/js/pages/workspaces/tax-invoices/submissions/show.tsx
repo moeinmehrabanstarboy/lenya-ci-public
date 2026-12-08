@@ -118,7 +118,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
         invoice_uid: '',
         idempotency_key: '',
         payload_json:
-            '{\n  "header": { "ins": "2", "irtaxid": "" },\n  "body": []\n}',
+            '{\n  "header": { "ins": "2", "taxid": "", "irtaxid": "" },\n  "body": []\n}',
     });
 
     function createLifecycleRevision(event: FormEvent<HTMLFormElement>) {
@@ -130,6 +130,35 @@ export default function TaxInvoiceSubmissionHistoryPage() {
             lifecycleForm.setError('payload_json', 'ساختار JSON معتبر نیست.');
             return;
         }
+
+        if (
+            typeof payload !== 'object' ||
+            payload === null ||
+            !('header' in payload) ||
+            typeof (payload as { header?: unknown }).header !== 'object' ||
+            (payload as { header?: unknown }).header === null
+        ) {
+            lifecycleForm.setError('payload_json', 'ساختار header صورتحساب معتبر نیست.');
+            return;
+        }
+
+        const subjectCodes: Record<string, string> = {
+            correction: '2',
+            cancellation: '3',
+            return: '4',
+        };
+        const invoicePayload = payload as {
+            header: Record<string, unknown>;
+            [key: string]: unknown;
+        };
+        payload = {
+            ...invoicePayload,
+            header: {
+                ...invoicePayload.header,
+                ins: subjectCodes[lifecycleForm.data.kind] ?? '2',
+            },
+        };
+
         lifecycleForm.transform((data) => ({
             kind: data.kind,
             original_tax_id: data.original_tax_id,
@@ -558,10 +587,12 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             صورتحساب اصلاحی، ابطالی یا برگشت
                         </h2>
                         <p className="text-sm text-muted-foreground">
-                            برای هر نوع، payload کامل صورتحساب جدید را وارد
-                            کنید. شناسه مالیاتی سند اصلی باید در irtaxid باشد.
-                            این عملیات فقط پیش‌نویس وابسته می‌سازد و ارسال خارجی
-                            انجام نمی‌دهد.
+                            برای اصلاحی و برگشت، ردیف‌های سند جدید را وارد کنید؛
+                            برای ابطالی، ردیف‌ها به‌صورت امن از Snapshot سند اصلی
+                            برداشته می‌شوند. taxid سند جدید باید یک شناسهٔ ۲۲
+                            کاراکتری hexadecimal و با شناسه سند اصلی متفاوت باشد.
+                            شناسه سند اصلی در irtaxid قرار می‌گیرد. این عملیات
+                            فقط پیش‌نویس می‌سازد و ارسال خارجی انجام نمی‌دهد.
                         </p>
                         <form
                             onSubmit={createLifecycleRevision}
@@ -591,10 +622,10 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 </select>
                             </label>
                             <label className="block space-y-1 text-sm">
-                                <span>شناسه مالیاتی صورتحساب اصلی (taxid)</span>
+                                <span>شناسه مالیاتی صورتحساب اصلی (taxid، ۲۲ رقم hexadecimal)</span>
                                 <input
                                     required
-                                    maxLength={64}
+                                    maxLength={22}
                                     value={lifecycleForm.data.original_tax_id}
                                     onChange={(event) =>
                                         lifecycleForm.setData(
