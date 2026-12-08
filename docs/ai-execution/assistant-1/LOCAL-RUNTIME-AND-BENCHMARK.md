@@ -19,6 +19,7 @@ AI_RUNTIME_CONNECT_TIMEOUT=3
 AI_RUNTIME_TIMEOUT=60
 AI_RUNTIME_HEALTH_TIMEOUT=2
 AI_RUNTIME_MAX_TOKENS=1024
+AI_RUNTIME_CONTEXT_TOKENS=8192
 AI_MAX_MESSAGE_CHARS=12000
 AI_MAX_RESPONSE_CHARS=60000
 AI_MAX_CONTEXT_CHARS=16000
@@ -34,7 +35,7 @@ AI_RATE_LIMIT_PER_USER=30
 AI_RATE_LIMIT_GLOBAL=2400
 ```
 
-- مقدار `AI_RUNTIME_MODEL` باید دقیقاً با نام مدل نصب‌شده در Ollama یکسان باشد. مقدار خالی عمداً Runtime را unavailable نگه می‌دارد.
+- مقدار `AI_RUNTIME_MODEL` باید دقیقاً با نام مدل نصب‌شده در Ollama یکسان باشد. مقدار `AI_RUNTIME_CONTEXT_TOKENS` به گزینه `num_ctx` نگاشت می‌شود و باید با Context پشتیبانی‌شده مدل و VRAM سازگار باشد. مقدار خالی عمداً Runtime را unavailable نگه می‌دارد.
 - اگر سرویس در Docker یا شبکه خصوصی با نام تک‌بخشی مثل `ollama` در دسترس است، آن نام را صریحاً در `AI_RUNTIME_ALLOWED_HOSTS` وارد کنید؛ نام‌های تک‌بخشی ناشناخته مسدود می‌شوند.
 - آدرس‌های Loopback، IPهای خصوصی RFC1918 و نام‌های `.internal` مجازند. IPهای عمومی، Link-local، دامنه‌های عمومی، URL حاوی credential، query/fragment و میزبان‌های ناشناخته مجاز نیستند. Redirect در درخواست Health و Stream دنبال نمی‌شود.
 - Runtime را روی اینترنت عمومی bind نکنید. دسترسی شبکه فقط از میزبان/شبکه Application مجاز باشد.
