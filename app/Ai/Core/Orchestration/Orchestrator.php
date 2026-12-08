@@ -42,13 +42,42 @@ class Orchestrator
             ->values()
             ->all();
 
-        // Extension output is namespaced; it cannot overwrite trusted server context.
-        $context = array_merge(
-            $this->extensions->context($trustedContext),
-            $trustedContext,
+        // Provider context is untrusted reference data; authority-bearing server context stays server-side.
+        $extensionContext = $this->extensions->context($trustedContext);
+        $messages = $this->promptComposer->compose(
+            $history,
+            $currentMessage->content,
+            $extensionContext,
         );
 
-        $messages = $this->promptComposer->compose($history, $currentMessage->content, $context);
+        // Workspace Knowledge results become trusted-provenance Citation events.
+        // Private conversations never receive Workspace RAG evidence.
+        if (($trustedContext['conversation_scope'] ?? null) === 'workspace') {
+            $citationCount = 0;
+
+            foreach ($extensionContext as $providerContext) {
+                $knowledge = is_array($providerContext)
+                    ? ($providerContext['knowledge_context'] ?? null)
+                    : null;
+                $results = is_array($knowledge) ? ($knowledge['results'] ?? []) : [];
+
+                if (! is_array($results)) {
+                    continue;
+                }
+
+                foreach ($results as $result) {
+                    if (! is_array($result)) {
+                        continue;
+                    }
+
+                    yield RuntimeChunk::event('citation', $result);
+
+                    if (++$citationCount >= 3) {
+                        break 2;
+                    }
+                }
+            }
+        }
         $definitions = $this->extensions->toolDefinitions($trustedContext);
         $definitionByKey = [];
 
