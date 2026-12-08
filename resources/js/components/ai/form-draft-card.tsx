@@ -51,7 +51,7 @@ function normalizePreview(value: unknown): AiFormPreviewResult {
                             ? preview.risk_level
                             : undefined,
                   status:
-                      typeof action.status === 'string'
+                      typeof action?.status === 'string'
                           ? action.status
                           : undefined,
                   snapshot_hash: snapshotHash,
