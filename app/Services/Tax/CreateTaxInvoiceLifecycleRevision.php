@@ -182,6 +182,14 @@ final class CreateTaxInvoiceLifecycleRevision
                 $invoiceSchemaVersion,
             );
 
+            $childTaxId = strtoupper((string) $providerInvoice['header']['taxid']);
+
+            if (DB::table('tax_invoice_outbox')->where('provider_tax_id', $childTaxId)->exists()) {
+                throw ValidationException::withMessages([
+                    'payload.header.taxid' => 'شناسه مالیاتی ۲۲ کاراکتری این صورتحساب قبلاً در سامانه رزرو شده است.',
+                ]);
+            }
+
             if (DB::table('tax_invoice_outbox')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
