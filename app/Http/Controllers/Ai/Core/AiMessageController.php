@@ -35,7 +35,6 @@ class AiMessageController extends Controller
                 'validation_failed',
                 'متن پیام و شناسه یکتای درخواست الزامی و معتبر هستند.',
                 422,
-                ['fields' => $validator->errors()->toArray()],
             );
         }
 
