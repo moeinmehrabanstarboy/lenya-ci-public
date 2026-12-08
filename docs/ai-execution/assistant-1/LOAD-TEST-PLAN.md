@@ -43,6 +43,8 @@
 
 ## شاخص‌های گزارش
 
+در هر مرحله محدودیت‌های Context/History/Tool نیز باید فعال بمانند؛ افزایش حدها برای دور زدن خطاهای بار ممنوع است. سناریوی Tool Preview باید فقط Provider Mock/ایزوله استفاده کند و هیچ Write واقعی اجرا نشود.
+
 برای هر مرحله P50/P95/P99 در TTFT و زمان تکمیل، Throughput، نرخ خطا، تعداد `429`، نرخ Cancel/Timeout، CPU/RAM/VRAM، مصرف Connectionها، تعداد Cache Lockهای فعال و وضعیت DB ثبت شود.
 
 گزارش باید Warm-up و Cold-start را جدا کند و مدل/Quantization، Prompt، طول Token، سخت‌افزار، تعداد Worker و Cache را همراه نتیجه ذکر کند.
