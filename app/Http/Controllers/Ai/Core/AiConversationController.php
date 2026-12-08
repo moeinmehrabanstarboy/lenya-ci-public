@@ -91,6 +91,7 @@ class AiConversationController extends Controller
                     'content' => $message->content,
                     'status' => $message->status,
                     'request_id' => $message->request_id,
+                    'metadata' => $message->metadata,
                     'created_at' => $message->created_at?->toISOString(),
                 ])->all(),
                 'pagination' => [
