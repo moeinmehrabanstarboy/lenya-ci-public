@@ -4,7 +4,7 @@ This map links Lenya components to the owner-supplied historical technical conne
 
 | Component | Purpose | Guide reference |
 |---|---|---|
-| `TaxMoadianV11Canonicalizer` | Flatten, sort and delimiter-encode Header/Body and invoice JSON | Pages 10-11, 39-50 |
+| `TaxMoadianV11Canonicalizer` | Flatten JSON, preserve array order, wrap root arrays as `packets`, and sort flattened keys with ICU English `Collator` to match Java `Collator(Locale.ENGLISH)` | Pages 10-11, 39-50 |
 | `TaxMoadianV11RequestSigner` | External-key signing contract using SHA256withRSA | Pages 10-14, 50-51 |
 | `TaxMoadianV11PayloadEncryptor` | Historical XOR + AES-256-GCM envelope and RSA-OAEP-SHA256 key wrapping | Pages 14-15, 52-55 |
 | `TaxMoadianV11ServerInformationParser` | Validate server time and select the RSA public key marked for encryption | Pages 15, 67 |
@@ -29,6 +29,14 @@ The issuance schema is deliberately configured independently from the transport 
 - Lifecycle drafts use new child tax IDs and an `irtaxid` reference to the accepted parent. Void line items are copied from the encrypted parent snapshot; return quantity and immutable item/VAT identifiers are checked. The draft stays unapproved until a trusted server-side mapping pipeline approves the exact schema version.
 
 The V7.9 field inventory is based on a third-party-hosted copy of the authority's `RC_IITP.IS_V7.9` guideline. This normalizer is not a complete legal invoice validator and does not replace official test vectors or an independently verified current transport contract.
+
+## Historical guide examples covered by regression tests
+
+- The page 11 mixed-case nested-key canonicalization example is asserted byte-for-byte as `v1#v4#v5#v2`.
+- The page 14-15 encrypted invoice sample is decrypted using the documented 256-bit AES key/IV, AES-GCM 128-bit tag, and 256-bit XOR preprocessing; the decoded tax ID, timestamp, item ID/title and payment card number are asserted.
+- The PHP `intl` extension is required for the ICU collation implementation. CI installs it explicitly; WAMP/CLI installations must enable `extension=intl`.
+
+These are regression checks for the historical guide's worked examples only. They are not current protocol-version approval, RSA known-answer vectors, or Sandbox certification.
 
 ## Deliberate non-coverage
 
