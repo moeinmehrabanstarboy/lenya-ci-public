@@ -42,4 +42,5 @@ class AiApiResponse
                 'message' => $message,
             ]],
         ], $status);
-    }}
+    }
+}
