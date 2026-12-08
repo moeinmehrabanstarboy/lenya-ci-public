@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -57,6 +58,60 @@ class KnowledgeLifecycleTest extends TestCase
         ]);
         $this->assertDatabaseMissing('ai_knowledge_chunks', ['source_id' => $source->getKey()]);
         $this->assertSame([], app(KnowledgeRetrievalService::class)->query($owner, 'warehouse receiving procedure'));
+    }
+
+    public function test_knowledge_http_api_ingests_queries_and_deletes_source_with_citations(): void
+    {
+        [$owner] = $this->createWorkspaceContext();
+        Storage::fake('local');
+        $this->registerKnowledgeApiRoutes();
+
+        $file = UploadedFile::fake()->createWithContent(
+            'receiving-policy.txt',
+            'Every warehouse delivery must include a signed receiving note and a verified item quantity.',
+        );
+
+        $this->actingAs($owner);
+        $this->withHeader('Accept', 'application/json');
+
+        $ingested = $this->post('/api/ai/v1/knowledge/sources', [
+            'file' => $file,
+            'title' => 'Receiving policy',
+            'consent' => true,
+        ]);
+
+        $ingested->assertCreated()
+            ->assertJsonPath('data.title', 'Receiving policy')
+            ->assertJsonPath('data.status', 'ready');
+
+        $sourceId = (int) $ingested->json('data.id');
+        $this->assertGreaterThan(0, $sourceId);
+
+        $this->getJson('/api/ai/v1/knowledge/sources')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $sourceId);
+
+        $query = $this->postJson('/api/ai/v1/knowledge/query', [
+            'query' => 'warehouse receiving signed note',
+            'limit' => 3,
+        ]);
+
+        $query->assertOk()
+            ->assertJsonPath('data.results.0.source_id', $sourceId)
+            ->assertJsonPath('data.results.0.source_title', 'Receiving policy')
+            ->assertJsonPath('data.results.0.trust_boundary', 'untrusted_source_data')
+            ->assertJsonPath('data.trust_boundary', 'untrusted_source_data');
+
+        $this->deleteJson('/api/ai/v1/knowledge/sources/'.$sourceId)
+            ->assertOk()
+            ->assertJsonPath('data.deleted', true);
+
+        $this->assertDatabaseHas('ai_knowledge_sources', [
+            'id' => $sourceId,
+            'status' => 'deleted',
+        ]);
+        $this->assertDatabaseMissing('ai_knowledge_chunks', ['source_id' => $sourceId]);
     }
 
     public function test_upload_requires_explicit_consent_at_service_boundary(): void
@@ -195,6 +250,15 @@ class KnowledgeLifecycleTest extends TestCase
 
         $this->assertNotEmpty($results);
         $this->assertSame('untrusted_source_data', $results[0]['trust_boundary']);
+    }
+
+    private function registerKnowledgeApiRoutes(): void
+    {
+        Route::middleware(['web', 'auth'])
+            ->prefix('api/ai/v1')
+            ->group(function (): void {
+                require base_path('routes/ai/knowledge.php');
+            });
     }
 
     /** @return array{0: User, 1: Tenant, 2: Workspace} */
