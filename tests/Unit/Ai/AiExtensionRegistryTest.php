@@ -100,7 +100,7 @@ class AiExtensionRegistryTest extends TestCase
 
     public function test_model_tool_arguments_are_size_limited_before_provider_preview(): void
     {
-        config(['ai.max_tool_arguments_chars' => 256]);
+        config(['ai.max_tool_arguments_bytes' => 256]);
 
         $provider = new FakeAiToolProvider;
         $this->app->instance($provider::class, $provider);
