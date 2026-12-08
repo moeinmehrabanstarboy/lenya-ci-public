@@ -102,7 +102,6 @@ class AiRequestController extends Controller
                 'request_not_cancellable',
                 'این درخواست دیگر در حال پردازش نیست.',
                 409,
-                ['status' => $state],
             );
         }
 
