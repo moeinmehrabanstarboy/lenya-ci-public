@@ -30,8 +30,7 @@ class ChatGateway
         private readonly RuntimeConcurrencyGate $concurrencyGate,
         private readonly RequestCancellationRegistry $cancellations,
         private readonly Orchestrator $orchestrator,
-    ) {
-    }
+    ) {}
 
     public function stream(
         Request $httpRequest,
