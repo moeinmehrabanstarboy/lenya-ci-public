@@ -16,6 +16,7 @@ on:
       - 'database/**'
       - 'routes/**'
       - 'tests/**'
+      - 'docs/tax/**'
       - 'composer.json'
       - 'composer.lock'
       - 'phpunit.xml'
