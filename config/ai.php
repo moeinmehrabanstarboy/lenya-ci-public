@@ -5,6 +5,7 @@ return [
     'max_message_chars' => (int) env('AI_MAX_MESSAGE_CHARS', 12000),
     'max_response_chars' => (int) env('AI_MAX_RESPONSE_CHARS', 60000),
     'max_tool_preview_chars' => (int) env('AI_MAX_TOOL_PREVIEW_CHARS', 20000),
+    'max_tool_arguments_chars' => (int) env('AI_MAX_TOOL_ARGUMENTS_CHARS', 12000),
 
     'rate_limit' => [
         'per_user_per_minute' => (int) env('AI_RATE_LIMIT_PER_USER', 30),
