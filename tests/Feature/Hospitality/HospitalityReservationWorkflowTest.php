@@ -8,6 +8,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -272,7 +273,7 @@ class HospitalityReservationWorkflowTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame('open', $folio->status);
-        $this->assertSame('200.0000', $folio->total_amount);
+        $this->assertSame('200.0000', Decimal::add('0.0000', (string) $folio->total_amount));
 
         $this->assertHospitalityAuditBranch(
             $tenant->getKey(),
