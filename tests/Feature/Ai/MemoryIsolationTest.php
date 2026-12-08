@@ -1,0 +1,170 @@
+<?php
+
+namespace Tests\Feature\Ai;
+
+use App\Ai\Memory\MemoryContextProvider;
+use App\Ai\Memory\MemoryService;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class MemoryIsolationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_workspace_admin_cannot_read_another_members_private_memory(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        $admin = User::factory()->create();
+        $this->addMember($tenant, $workspace, $admin, 'admin');
+
+        $memories = app(MemoryService::class);
+        $memories->create($owner, 'private', $this->memoryInput('owner private note'));
+
+        $this->assertCount(1, $memories->list($owner, 'private')['items']);
+        $this->assertCount(0, $memories->list($admin, 'private')['items']);
+    }
+
+    public function test_workspace_memory_is_shared_only_to_members_with_workspace_view(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        $member = User::factory()->create();
+        $this->addMember($tenant, $workspace, $member, 'member');
+
+        $memories = app(MemoryService::class);
+        $memories->create($owner, 'workspace', $this->memoryInput('shared operating note'));
+
+        $this->assertCount(1, $memories->list($member, 'workspace')['items']);
+
+        $this->expectException(AuthorizationException::class);
+        $memories->create($member, 'workspace', $this->memoryInput('unauthorized note'));
+    }
+
+    public function test_memory_write_requires_explicit_consent(): void
+    {
+        [$owner] = $this->createWorkspaceContext();
+
+        $this->expectException(ValidationException::class);
+        app(MemoryService::class)->create($owner, 'private', [
+            'title' => 'No consent',
+            'content' => 'This must not be persisted.',
+            'consent' => false,
+        ]);
+    }
+
+    public function test_private_memory_is_not_injected_into_workspace_conversation_context(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        app(MemoryService::class)->create($owner, 'private', $this->memoryInput('private only context'));
+
+        $context = app(MemoryContextProvider::class)->buildContext([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+            'conversation_id' => 'opaque-conversation-01',
+        ]);
+
+        $this->assertSame([], $context['memory_context']['private']['items']);
+        $this->assertSame('untrusted_memory_data', $context['memory_context']['trust_boundary']);
+    }
+
+    public function test_expired_private_memory_is_not_returned(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+
+        DB::table('ai_private_memories')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'title' => 'Expired',
+            'content' => encrypt('old memory'),
+            'source_type' => 'manual',
+            'sensitivity' => 'normal',
+            'consent_granted_at' => now()->subDays(30),
+            'expires_at' => now()->subDay(),
+            'created_at' => now()->subDays(30),
+            'updated_at' => now()->subDays(30),
+        ]);
+
+        $this->assertCount(0, app(MemoryService::class)->list($owner, 'private')['items']);
+    }
+
+    /** @return array{0: User, 1: Tenant, 2: Workspace} */
+    private function createWorkspaceContext(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = Tenant::query()->create([
+            'name' => 'AI isolation tenant',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = Workspace::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'AI isolation workspace',
+            'slug' => 'ai-isolation-workspace',
+            'personal_tenant_id' => null,
+        ]);
+
+        $this->addMember($tenant, $workspace, $owner, 'owner');
+        app(CurrentWorkspace::class)->set($workspace);
+
+        return [$owner, $tenant, $workspace];
+    }
+
+    private function addMember(Tenant $tenant, Workspace $workspace, User $user, string $role): void
+    {
+        if (! DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->exists()) {
+            DB::table('tenant_user')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $user->getKey(),
+                'role' => 'member',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $user->getKey(),
+            'role' => $role,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function memoryInput(string $content): array
+    {
+        return [
+            'title' => 'AI memory test',
+            'content' => $content,
+            'source_type' => 'manual',
+            'sensitivity' => 'normal',
+            'consent' => true,
+        ];
+    }
+}
