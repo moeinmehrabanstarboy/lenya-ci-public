@@ -120,6 +120,25 @@ class OpenSslPkcs11TaxCredentialKeyProviderTest extends TestCase
         );
     }
 
+    public function test_provider_rejects_percent_encoded_and_nested_encoded_pin_attributes(): void
+    {
+        $provider = new OpenSslPkcs11TaxCredentialKeyProvider(
+            Mockery::mock(OpenSslCommandExecutor::class),
+        );
+
+        foreach ([
+            'pkcs11:token=tax;object=signing-key;type=private;pin%2Dvalue=1234',
+            'pkcs11:token=tax;object=signing-key;type=private;%2570in%252dsource=secret',
+        ] as $keyReference) {
+            try {
+                $provider->assertKeyMatchesCertificate($keyReference, 'not-used');
+                self::fail('Encoded PIN attributes must be rejected before provider access.');
+            } catch (InvalidArgumentException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
     public function test_key_binding_requires_certificate_trust_revocation_and_exact_public_key_match(): void
     {
         $this->configureProvider();
