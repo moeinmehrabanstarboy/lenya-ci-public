@@ -4,7 +4,6 @@ namespace App\Ai\Core\Gateway;
 
 use App\Ai\Core\Http\AiApiResponse;
 use App\Ai\Core\Http\SseEmitter;
-use App\Ai\Core\Gateway\RequestCancellationRegistry;
 use App\Ai\Core\Orchestration\Orchestrator;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use App\Models\AiConversation;
