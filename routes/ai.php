@@ -5,9 +5,13 @@ use App\Ai\Core\Http\Middleware\AiApiSessionAuth;
 use App\Ai\Core\Http\Middleware\AttachAiRequestId;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['web'])->group(function (): void {
+Route::middleware([
+    AttachAiRequestId::class,
+    AiApiErrorEnvelope::class,
+    'web',
+])->group(function (): void {
     Route::prefix('api/ai/v1')
-        ->middleware([AttachAiRequestId::class, AiApiErrorEnvelope::class, 'throttle:ai-api', AiApiSessionAuth::class])
+        ->middleware(['throttle:ai-api', AiApiSessionAuth::class])
         ->group(function (): void {
             $coreRoutes = __DIR__.'/ai/core.php';
 
@@ -23,12 +27,12 @@ Route::middleware(['web'])->group(function (): void {
                 }
             }
         });
-
-    $uiRoutes = __DIR__.'/ai/ui.php';
-
-    if (is_file($uiRoutes)) {
-        Route::middleware(['auth'])->group(function () use ($uiRoutes): void {
-            require $uiRoutes;
-        });
-    }
 });
+
+$uiRoutes = __DIR__.'/ai/ui.php';
+
+if (is_file($uiRoutes)) {
+    Route::middleware(['web', 'auth'])->group(function () use ($uiRoutes): void {
+        require $uiRoutes;
+    });
+}
