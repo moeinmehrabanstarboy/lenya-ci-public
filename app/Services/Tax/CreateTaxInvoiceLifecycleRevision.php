@@ -167,6 +167,13 @@ final class CreateTaxInvoiceLifecycleRevision
             );
 
             $invoiceSchemaVersion = (string) config('tax.self_tsp.invoice_schema_version', 'RC_IITP.IS_V7.9');
+
+            if (! in_array($invoiceSchemaVersion, ['RC_IITP.IS_V7.9', 'RC_TICS.IS_V1.1'], true)) {
+                throw ValidationException::withMessages([
+                    'invoice_schema_version' => 'نسخهٔ استاندارد صورتحساب برای ایجاد سند وابسته پشتیبانی نمی‌شود.',
+                ]);
+            }
+
             $providerInvoice = $this->prepareInvoice(
                 $originalInvoice,
                 $payload,
