@@ -239,8 +239,8 @@ final class ApproveTaxInvoiceProviderSchema
             $snapshot['invoice_schema_version'] = $invoiceSchemaVersion;
             $snapshot['provenance'] = array_merge($snapshot['provenance'] ?? [], [
                 'source' => 'operator_reviewed_provider_invoice',
-                'official_schema_verified' => true,
-                'official_schema_verified_by_operator' => true,
+                'operator_schema_review_attested' => true,
+                'operator_schema_review_attested' => true,
                 'schema_reviewed_by' => (int) $actor->getKey(),
                 'schema_reviewed_at' => $now->toIso8601String(),
                 'external_submission_performed' => false,
