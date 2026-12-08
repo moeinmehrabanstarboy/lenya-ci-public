@@ -296,7 +296,7 @@ class AiExtensionRegistry
                 return array_values($services);
             }
 
-            if ($services instanceof \\Traversable) {
+            if ($services instanceof \Traversable) {
                 return iterator_to_array($services, false);
             }
 
