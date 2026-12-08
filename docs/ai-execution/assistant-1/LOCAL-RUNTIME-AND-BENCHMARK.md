@@ -4,7 +4,7 @@
 
 Core از طریق قرارداد `LocalModelRuntime` به Runtime متصل می‌شود. Adapter اولیه Ollama است، اما مدل، Quantization، GPU یا اندازه Context در کد ثابت نشده‌اند. انتخاب مدل فقط پس از اعتبارسنجی سخت‌افزار، مجوز استفاده، کیفیت فارسی، حافظه و latency انجام می‌شود.
 
-Runtime بخشی از مسیر حیاتی را فقط در شبکه خصوصی اجرا می‌کند. در نبود مدل یا سرویس محلی، Core وضعیت `unconfigured` یا `unavailable` برمی‌گرداند و به Provider عمومی/پولی fallback نمی‌کند.
+Runtime بخشی از مسیر حیاتی را فقط در شبکه خصوصی اجرا می‌کند. در نبود مدل یا سرویس محلی، Core وضعیت `unconfigured`، `unavailable`، `model_unavailable` یا `blocked` برمی‌گرداند و به Provider عمومی/پولی fallback نمی‌کند.
 
 ## پیکربندی محیط
 
@@ -36,9 +36,10 @@ AI_RATE_LIMIT_GLOBAL=2400
 
 - مقدار `AI_RUNTIME_MODEL` باید دقیقاً با نام مدل نصب‌شده در Ollama یکسان باشد. مقدار خالی عمداً Runtime را unavailable نگه می‌دارد.
 - اگر سرویس در Docker یا شبکه خصوصی با نام تک‌بخشی مثل `ollama` در دسترس است، آن نام را صریحاً در `AI_RUNTIME_ALLOWED_HOSTS` وارد کنید؛ نام‌های تک‌بخشی ناشناخته مسدود می‌شوند.
-- آدرس‌های Loopback، IPهای خصوصی RFC1918 و نام‌های `.internal` مجازند. IPهای عمومی، Link-local، دامنه‌های عمومی، URL حاوی credential و میزبان‌های ناشناخته مجاز نیستند.
+- آدرس‌های Loopback، IPهای خصوصی RFC1918 و نام‌های `.internal` مجازند. IPهای عمومی، Link-local، دامنه‌های عمومی، URL حاوی credential، query/fragment و میزبان‌های ناشناخته مجاز نیستند. Redirect در درخواست Health و Stream دنبال نمی‌شود.
 - Runtime را روی اینترنت عمومی bind نکنید. دسترسی شبکه فقط از میزبان/شبکه Application مجاز باشد.
 - Context providerها، تاریخچه، تعداد Toolها، Schemaها، آرگومان و خروجی Preview سقف اندازه دارند تا Prompt و Payload بدون حد رشد نکند.
+- Context مدل و Providerها از Session معتبر در شروع درخواست snapshot می‌شود؛ حین اجرای Stream، Context همان Tenant/Workspace فقط برای callback فعال و در پایان پاک می‌شود.
 - در چند Node، `AI_CACHE_STORE` را به یک Cache مشترک و دارای distributed lock متصل کنید. Cache محلی هر Node ظرفیت را به‌صورت سراسری محدود نمی‌کند.
 - Secretها فقط در محیط امن یا Secret Manager نگهداری شوند؛ در Git، Log یا پاسخ API قرار نگیرند.
 
