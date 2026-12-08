@@ -634,3 +634,27 @@ void test('Form fields lock after the server binds an action snapshot', () => {
     assert.ok(lockedFields.length >= 4);
     assert.ok(form.includes('Boolean(preview?.actionPreview)'));
 });
+
+
+void test('Memory and Knowledge API client keeps the explicit-consent contract', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+
+    assert.ok(client.includes('/memory?scope='));
+    assert.ok(client.includes("form.append('consent', '1')"));
+    assert.ok(client.includes("this.request<T>('/knowledge/query'"));
+    assert.ok(client.includes("this.request<T>('/knowledge/sources')"));
+    assert.ok(client.includes('consent: true'));
+});
+
+void test('Knowledge citation payloads normalize source_title and snippet safely', () => {
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+    const navigation = read('resources/js/lib/ai/navigation.ts');
+    const message = read('resources/js/components/ai/assistant-message.tsx');
+
+    assert.ok(hook.includes('value.source_title'));
+    assert.ok(hook.includes('value.snippet'));
+    assert.ok(hook.includes('normalizeCitation'));
+    assert.ok(navigation.includes('parsed.origin !== origin'));
+    assert.ok(message.includes('navigationTargets.find'));
+    assert.ok(message.includes('citation.excerpt'));
+});

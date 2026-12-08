@@ -10,12 +10,43 @@ export type AiCitation = {
     sourceType?: string | null;
     navigationTargetId?: string | number | null;
     navigation_target_id?: string | number | null;
+    sourceId?: string | number | null;
+    chunkId?: string | number | null;
+    chunkReference?: string | null;
+    trustBoundary?: string | null;
 };
 
 export type AiNavigationTarget = {
     id: string;
     label: string;
     href: string;
+};
+
+export type AiMemoryItem = {
+    id: string;
+    scope: AiScope;
+    title: string;
+    content: string;
+    sensitivity: 'normal' | 'confidential';
+    expiresAt?: string | null;
+};
+
+export type AiKnowledgeSource = {
+    id: string;
+    title: string;
+    filename?: string;
+    status?: string;
+    fileSize?: number;
+    retentionUntil?: string | null;
+};
+
+export type AiKnowledgeResult = {
+    sourceId: string;
+    sourceTitle: string;
+    snippet: string;
+    page?: number | null;
+    chunkReference?: string;
+    trustBoundary?: string;
 };
 
 export type AiTimelineItem = {

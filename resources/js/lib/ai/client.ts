@@ -126,6 +126,61 @@ class AiClient {
         return this.request<T>('/navigation/targets');
     }
 
+    listMemories<T = unknown>(scope: AiScope): Promise<T> {
+        return this.request<T>(`/memory?scope=${encodeURIComponent(scope)}`);
+    }
+
+    createMemory<T = unknown>(payload: {
+        scope: AiScope;
+        title: string;
+        content: string;
+        consent: true;
+        source_type: 'manual';
+        sensitivity: 'normal';
+    }): Promise<T> {
+        return this.request<T>('/memory', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+        });
+    }
+
+    deleteMemory<T = unknown>(id: string, scope: AiScope): Promise<T> {
+        return this.request<T>(
+            `/memory/${encodeURIComponent(id)}?scope=${encodeURIComponent(scope)}`,
+            { method: 'DELETE' },
+        );
+    }
+
+    listKnowledgeSources<T = unknown>(): Promise<T> {
+        return this.request<T>('/knowledge/sources');
+    }
+
+    uploadKnowledgeSource<T = unknown>(file: File, title: string): Promise<T> {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('title', title);
+        form.append('consent', '1');
+
+        return this.request<T>('/knowledge/sources', {
+            method: 'POST',
+            body: form,
+        });
+    }
+
+    deleteKnowledgeSource<T = unknown>(id: string): Promise<T> {
+        return this.request<T>(
+            `/knowledge/sources/${encodeURIComponent(id)}`,
+            { method: 'DELETE' },
+        );
+    }
+
+    queryKnowledge<T = unknown>(query: string, limit = 5): Promise<T> {
+        return this.request<T>('/knowledge/query', {
+            method: 'POST',
+            body: JSON.stringify({ query, limit }),
+        });
+    }
+
     listForms<T = unknown>(): Promise<T> {
         return this.request<T>('/forms');
     }

@@ -61,6 +61,57 @@ function normalizeConversation(value: unknown): AiConversation | null {
     };
 }
 
+function normalizeCitation(value: unknown): AiCitation | null {
+    if (!isRecord(value)) {
+        return null;
+    }
+
+    const id = asId(value.id ?? value.chunk_id ?? value.source_id);
+    const title = asString(
+        value.title ?? value.source_title ?? value.sourceTitle,
+        'منبع پاسخ',
+    );
+    const excerpt = asString(
+        value.excerpt ?? value.snippet ?? value.content_excerpt,
+    );
+    const rawPage = value.page ?? value.page_number;
+
+    if (!id && !excerpt && title === 'منبع پاسخ') {
+        return null;
+    }
+
+    return {
+        ...(id ? { id } : {}),
+        title,
+        excerpt: excerpt || null,
+        page:
+            typeof rawPage === 'number' && Number.isFinite(rawPage)
+                ? rawPage
+                : null,
+        sourceType: asString(value.source_type ?? value.sourceType) || null,
+        navigationTargetId:
+            asId(value.navigation_target_id ?? value.navigationTargetId) ??
+            null,
+        sourceId: asId(value.source_id ?? value.sourceId) ?? null,
+        chunkId: asId(value.chunk_id ?? value.chunkId) ?? null,
+        chunkReference:
+            asString(value.chunk_reference ?? value.chunkReference) || null,
+        trustBoundary:
+            asString(value.trust_boundary ?? value.trustBoundary) || null,
+    };
+}
+
+function normalizeCitations(value: unknown): AiCitation[] {
+    if (!Array.isArray(value)) {
+        return [];
+    }
+
+    return value.flatMap((item) => {
+        const citation = normalizeCitation(item);
+        return citation ? [citation] : [];
+    });
+}
+
 function normalizeMessage(value: unknown): AiChatMessage | null {
     if (!isRecord(value)) {
         return null;
@@ -72,15 +123,17 @@ function normalizeMessage(value: unknown): AiChatMessage | null {
         return null;
     }
 
+    const metadata = isRecord(value.metadata) ? value.metadata : {};
+
     return {
         id,
         role,
         content: asString(value.content),
         status: 'complete',
         createdAt: asString(value.created_at || value.createdAt),
-        citations: Array.isArray(value.citations)
-            ? (value.citations as AiCitation[])
-            : [],
+        citations: normalizeCitations(
+            value.citations ?? metadata.citations ?? metadata.sources,
+        ),
     };
 }
 
@@ -517,12 +570,32 @@ export function useAiChat() {
                     );
                     updated.content += delta;
                 } else if (event.type === 'citation') {
-                    const citation = (payload.citation ??
-                        payload) as AiCitation;
-                    updated.citations = [
-                        ...(updated.citations ?? []),
-                        citation,
-                    ];
+                    const citation = normalizeCitation(
+                        payload.citation ?? payload.source ?? payload,
+                    );
+
+                    if (citation) {
+                        const citationKey =
+                            citation.id ??
+                            String(citation.sourceId ?? '') +
+                                ':' +
+                                String(citation.chunkId ?? citation.title);
+                        const exists = (updated.citations ?? []).some(
+                            (item) =>
+                                (item.id ??
+                                    String(item.sourceId ?? '') +
+                                        ':' +
+                                        String(item.chunkId ?? item.title)) ===
+                                citationKey,
+                        );
+
+                        if (!exists) {
+                            updated.citations = [
+                                ...(updated.citations ?? []),
+                                citation,
+                            ];
+                        }
+                    }
                 } else if (event.type === 'extension.started') {
                     const item: AiTimelineItem = {
                         id: asString(payload.id, newId()),
