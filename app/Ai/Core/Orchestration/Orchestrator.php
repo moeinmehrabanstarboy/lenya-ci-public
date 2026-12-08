@@ -4,6 +4,8 @@ namespace App\Ai\Core\Orchestration;
 
 use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Ai\Core\Runtime\LocalModelRuntime;
+use App\Ai\Core\Runtime\RuntimeChunk;
+use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
 
@@ -17,7 +19,7 @@ class Orchestrator
 
     /**
      * @param array<string, mixed> $trustedContext
-     * @return iterable<string>
+     * @return iterable<RuntimeChunk>
      */
     public function stream(
         AiConversation $conversation,
@@ -46,7 +48,69 @@ class Orchestrator
         );
 
         $messages = $this->promptComposer->compose($history, $currentMessage->content, $context);
+        $definitions = $this->extensions->toolDefinitions($trustedContext);
+        $definitionByKey = [];
 
-        return $this->runtime->stream($messages);
+        foreach ($definitions as $definition) {
+            $definitionByKey[$definition['key']] = $definition;
+        }
+
+        $tools = array_map(static fn (array $definition): array => [
+            'type' => 'function',
+            'function' => [
+                'name' => $definition['key'],
+                'description' => $definition['description'],
+                'parameters' => $definition['parameters'],
+            ],
+        ], $definitions);
+
+        foreach ($this->runtime->stream($messages, ['tools' => $tools]) as $chunk) {
+            if (! $chunk instanceof RuntimeChunk) {
+                throw new RuntimeUnavailableException('runtime_invalid_chunk');
+            }
+
+            if ($chunk->type === 'text') {
+                if ($chunk->text !== '') {
+                    yield $chunk;
+
+                    return;
+                }
+
+                continue;
+            }
+
+            if ($chunk->type === 'event') {
+                if (in_array($chunk->eventName, ['citation'], true)) {
+                    yield $chunk;
+                }
+
+                continue;
+            }
+
+            if ($chunk->type !== 'tool_call') {
+                throw new RuntimeUnavailableException('runtime_invalid_chunk');
+            }
+
+            $toolKey = (string) $chunk->toolKey;
+
+            if (! isset($definitionByKey[$toolKey])) {
+                throw new RuntimeUnavailableException('unknown_tool');
+            }
+
+            yield RuntimeChunk::event('extension.started', [
+                'tool_key' => $toolKey,
+                'status' => 'previewing',
+            ]);
+
+            $preview = $this->extensions->preview($toolKey, $chunk->arguments, $trustedContext);
+
+            yield RuntimeChunk::actionPreview(
+                $toolKey,
+                $preview,
+                $definitionByKey[$toolKey]['requires_approval'],
+            );
+
+            return;
+        }
     }
 }
