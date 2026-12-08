@@ -175,7 +175,7 @@ class AiExtensionRegistry
             );
         }
 
-        [$provider, $definition] = $matches;
+        [$provider, $definition] = $matches[0];
 
         $argumentsJson = json_encode(
             $arguments,
