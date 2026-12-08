@@ -21,6 +21,13 @@ AI_RUNTIME_HEALTH_TIMEOUT=2
 AI_RUNTIME_MAX_TOKENS=1024
 AI_MAX_MESSAGE_CHARS=12000
 AI_MAX_RESPONSE_CHARS=60000
+AI_MAX_CONTEXT_CHARS=16000
+AI_MAX_CONTEXT_PROVIDER_CHARS=8000
+AI_MAX_HISTORY_CHARS=24000
+AI_MAX_TOOL_ARGUMENTS_CHARS=12000
+AI_MAX_TOOL_PREVIEW_CHARS=20000
+AI_MAX_TOOL_DEFINITIONS=32
+AI_MAX_TOOL_DEFINITIONS_CHARS=24000
 AI_MAX_CONCURRENT_REQUESTS=200
 AI_CONCURRENCY_LOCK_TTL=180
 AI_RATE_LIMIT_PER_USER=30
@@ -31,6 +38,7 @@ AI_RATE_LIMIT_GLOBAL=2400
 - اگر سرویس در Docker یا شبکه خصوصی با نام تک‌بخشی مثل `ollama` در دسترس است، آن نام را صریحاً در `AI_RUNTIME_ALLOWED_HOSTS` وارد کنید؛ نام‌های تک‌بخشی ناشناخته مسدود می‌شوند.
 - آدرس‌های Loopback، IPهای خصوصی RFC1918 و نام‌های `.internal` مجازند. IPهای عمومی، Link-local، دامنه‌های عمومی، URL حاوی credential و میزبان‌های ناشناخته مجاز نیستند.
 - Runtime را روی اینترنت عمومی bind نکنید. دسترسی شبکه فقط از میزبان/شبکه Application مجاز باشد.
+- Context providerها، تاریخچه، تعداد Toolها، Schemaها، آرگومان و خروجی Preview سقف اندازه دارند تا Prompt و Payload بدون حد رشد نکند.
 - در چند Node، `AI_CACHE_STORE` را به یک Cache مشترک و دارای distributed lock متصل کنید. Cache محلی هر Node ظرفیت را به‌صورت سراسری محدود نمی‌کند.
 - Secretها فقط در محیط امن یا Secret Manager نگهداری شوند؛ در Git، Log یا پاسخ API قرار نگیرند.
 
