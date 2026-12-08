@@ -122,11 +122,14 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
 
             $dispatchStage = 'snapshot_validation';
             $snapshot = json_decode($snapshotJson, true, 512, JSON_THROW_ON_ERROR);
-            $protocolVersion = (string) config('tax.self_tsp.protocol_version', 'RC_TICS.IS_V1.1');
+            $invoiceSchemaVersion = (string) config('tax.self_tsp.invoice_schema_version', 'RC_IITP.IS_V7.9');
+            $storedInvoiceSchemaVersion = $snapshot['invoice_schema_version']
+                ?? $snapshot['provider_schema_version']
+                ?? null;
             $invoice = $snapshot['provider_invoice'] ?? null;
 
             if (($snapshot['provenance']['official_schema_verified'] ?? false) !== true
-                || ($snapshot['provider_schema_version'] ?? null) !== $protocolVersion
+                || $storedInvoiceSchemaVersion !== $invoiceSchemaVersion
                 || ! is_array($invoice)
                 || ! is_array($invoice['header'] ?? null)
                 || ! is_array($invoice['body'] ?? null)
@@ -143,7 +146,8 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
                 ->first(['taxpayer_identifier', 'environment', 'provider_key', 'status']);
 
             $storedTaxpayerId = is_object($profile) ? trim((string) $profile->taxpayer_identifier) : '';
-            $invoiceTaxpayerId = $invoice['header']['taxid'] ?? null;
+            $invoiceTaxpayerId = $invoice['header']['tins'] ?? null;
+            $invoiceTaxId = $invoice['header']['taxid'] ?? null;
 
             if (! $profile
                 || $profile->status !== 'ready_for_sandbox'
@@ -151,8 +155,10 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
                 || $profile->provider_key !== 'unconfigured'
                 || $storedTaxpayerId === ''
                 || ! is_string($invoiceTaxpayerId)
-                || ! hash_equals($storedTaxpayerId, trim($invoiceTaxpayerId))) {
-                throw new RuntimeException('The provider invoice taxpayer ID does not match the stored, reviewed workspace tax profile.');
+                || ! hash_equals($storedTaxpayerId, trim($invoiceTaxpayerId))
+                || ! is_string($invoiceTaxId)
+                || preg_match('/^[A-Fa-f0-9]{22}$/D', $invoiceTaxId) !== 1) {
+                throw new RuntimeException('The provider invoice seller TIN (tins) must match the reviewed workspace tax profile and taxid must be a valid 22-character invoice identifier.');
             }
 
             $dispatchStage = 'fiscal_assignment_lookup';
@@ -249,6 +255,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
                 $serverInformation['publicKey'],
                 $serverInformation['encryptionKeyId'],
                 (int) $submission->attempts > 0,
+                $invoiceSchemaVersion,
             );
 
             $traceId = (string) Str::uuid();
@@ -348,7 +355,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
         }
 
         if ($submission->related_submission_id === null) {
-            throw new RuntimeException('A lifecycle invoice must reference its original accepted invoice.');
+            throw new RuntimeException('A lifecycle invoice must reference its accepted original invoice.');
         }
 
         $parent = DB::table('tax_invoice_outbox')
@@ -360,8 +367,8 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
             ->whereNotNull('provider_confirmation_reference_id')
             ->first();
 
-        if (! $parent) {
-            throw new RuntimeException('A lifecycle invoice can only be sent against its accepted original invoice.');
+        if (! $parent || ($parent->lifecycle_kind ?? 'original') !== 'original') {
+            throw new RuntimeException('A lifecycle invoice can only be sent against its accepted, non-voided original invoice.');
         }
 
         $parentJson = Crypt::decryptString((string) $parent->payload_ciphertext);
@@ -373,7 +380,6 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
         $parentPayload = json_decode($parentJson, true, 512, JSON_THROW_ON_ERROR);
         $originalTaxId = $parentPayload['provider_invoice']['header']['taxid']
             ?? $parentPayload['header']['taxid']
-            ?? $parentPayload['seller']['taxpayer_identifier']
             ?? null;
 
         $referencedTaxId = $invoice['header']['irtaxid'] ?? null;
@@ -381,12 +387,15 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
         $subject = (string) ($submission->official_subject_code ?? '');
 
         if (! is_string($originalTaxId)
-            || trim($originalTaxId) === ''
+            || preg_match('/^[A-Fa-f0-9]{22}$/D', $originalTaxId) !== 1
             || ! is_string($referencedTaxId)
-            || ! hash_equals(trim($originalTaxId), trim($referencedTaxId))
-            || ($childTaxId !== null && (! is_string($childTaxId) || ! hash_equals(trim($originalTaxId), trim($childTaxId))))
-            || (string) ($invoice['header']['ins'] ?? '') !== $subject) {
-            throw new RuntimeException('The lifecycle invoice does not match the stored original taxpayer ID or subject code.');
+            || ! hash_equals(strtoupper($originalTaxId), strtoupper(trim($referencedTaxId)))
+            || ! is_string($childTaxId)
+            || preg_match('/^[A-Fa-f0-9]{22}$/D', $childTaxId) !== 1
+            || hash_equals(strtoupper($originalTaxId), strtoupper($childTaxId))
+            || (string) ($invoice['header']['ins'] ?? '') !== $subject
+            || ! in_array($subject, ['2', '3', '4'], true)) {
+            throw new RuntimeException('The lifecycle invoice must have a new 22-character taxid and reference the exact accepted parent with the correct subject code.');
         }
 
         if (($snapshot['related_submission_id'] ?? (int) $submission->related_submission_id) !== (int) $parent->id) {
