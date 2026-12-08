@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: assistant-4-validation-${{ github.event.pull_request.number || github.ref }}
@@ -39,7 +39,7 @@ jobs:
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           ref: ${{ github.event.pull_request.head.ref || github.ref }}
-          persist-credentials: true
+          persist-credentials: false
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
@@ -67,36 +67,26 @@ jobs:
       - name: Generate Wayfinder definitions
         run: php artisan wayfinder:generate --with-form
 
-      - name: Format changed Assistant 4 frontend files
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        shell: bash
-        run: |
-          git fetch --no-tags origin development
-          mapfile -t files < <(
-            git diff --name-only origin/development...HEAD |
-              grep -E '\.(js|jsx|ts|tsx|mjs|cjs|json|jsonc|css|html)$' || true
-          )
-
-          if (( ${#files[@]} > 0 )); then
-            vp fmt "${files[@]}"
-            git add -- "${files[@]}"
-
-            if ! git diff --cached --quiet; then
-              git config user.name "github-actions[bot]"
-              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git commit -m "style(ai-assistant-4): apply Oxfmt to owned frontend files"
-              git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}"
-            fi
-          fi
-
       - name: Run local voice provider unit tests
         run: php artisan test tests/Unit/Ai/Voice/LocalVoiceProviderTest.php
 
       - name: Run Assistant 4 frontend contracts
         run: node --test tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
 
-      - name: Run repository static quality checks
-        run: composer ci:check:static
+      - name: Run Assistant 4 PHP formatting
+        run: >-
+          vendor/bin/pint --test
+          app/Ai/Voice
+          app/Http/Controllers/Ai/Voice
+          routes/ai/ui.php
+          routes/ai/voice.php
+          tests/Unit/Ai/Voice
+
+      - name: Run frontend lint and type checks
+        run: |
+          npm run check -- --no-fmt
+          npm run format:check:changed
+          npm run types:check
 
       - name: Build frontend
         run: npm run build
