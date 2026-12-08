@@ -5023,8 +5023,10 @@ final class ProjectAccountingService
             'project' => $visibleProject,
             'progressTrend' => $progressTrend,
             'progress' => $latestProgress ? [
-                'physical' => (string) $latestProgress->weighted_physical_progress,
-                'financial' => $canViewFinance ? (string) $latestProgress->weighted_financial_progress : null,
+                'physical' => Decimal::add('0.0000', (string) $latestProgress->weighted_physical_progress),
+                'financial' => $canViewFinance
+                    ? Decimal::add('0.0000', (string) $latestProgress->weighted_financial_progress)
+                    : null,
                 'period_end' => $latestProgress->period_end,
             ] : null,
             'schedule' => [
