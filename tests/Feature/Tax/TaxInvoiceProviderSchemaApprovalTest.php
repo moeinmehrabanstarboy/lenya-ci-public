@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /**
- * Regression coverage for the operator-reviewed V7.9 gate and invoice tax ID reservation.
+ * Regression coverage for the operator-reviewed V7.9 gate and global invoice tax ID reservation.
  */
 class TaxInvoiceProviderSchemaApprovalTest extends TestCase
 {
