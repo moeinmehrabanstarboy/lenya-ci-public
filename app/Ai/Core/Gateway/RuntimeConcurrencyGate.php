@@ -13,8 +13,7 @@ class RuntimeConcurrencyGate
         $timeout = max(30, (int) config('ai.concurrency.lock_ttl_seconds', 180));
         $storeName = config('ai.concurrency.cache_store');
         $store = Cache::store(is_string($storeName) && $storeName !== '' ? $storeName : null);
-        $cursor = (int) $store->increment('lenya-ai:runtime:slot-cursor');
-        $start = $cursor % $maximum;
+        $start = random_int(0, $maximum - 1);
 
         for ($offset = 0; $offset < $maximum; $offset++) {
             $slot = ($start + $offset) % $maximum;
