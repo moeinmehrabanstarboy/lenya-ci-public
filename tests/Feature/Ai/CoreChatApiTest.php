@@ -4,13 +4,16 @@ namespace Tests\Feature\Ai;
 
 use App\Ai\Core\Gateway\RequestCancellationRegistry;
 use App\Ai\Core\Runtime\LocalModelRuntime;
+use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Core\Runtime\UnavailableRuntime;
 use App\Models\AiConversation;
+use App\Models\AiMessage;
 use App\Models\AiRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Support\FakeAiRuntime;
+use Tests\Support\FakeAiToolProvider;
 use Tests\TestCase;
 
 class CoreChatApiTest extends TestCase
@@ -44,6 +47,139 @@ class CoreChatApiTest extends TestCase
         $this->getJson('/api/ai/v1/runtime/health')
             ->assertOk()
             ->assertJsonPath('data.ready', true);
+    }
+
+    public function test_registered_tool_call_persists_preview_and_replays_without_running_it_twice(): void
+    {
+        $runtime = new FakeAiRuntime;
+        $runtime->chunks = [
+            RuntimeChunk::toolCall('workspace.create_report', ['period' => 'month']),
+        ];
+        $provider = new FakeAiToolProvider;
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $this->app->instance($provider::class, $provider);
+        $this->app->tag($provider::class, 'lenya.ai.tool-providers');
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $clientRequestId = (string) Str::uuid();
+        $payload = [
+            'content' => 'گزارش ماهانه را آماده کن',
+            'client_request_id' => $clientRequestId,
+        ];
+        $url = '/api/ai/v1/conversations/'.$conversation->getKey().'/messages';
+
+        $first = $this->post($url, $payload, ['Accept' => 'text/event-stream']);
+        $firstBody = $first->streamedContent();
+
+        $first->assertOk();
+        $this->assertStringContainsString('event: extension.started', $firstBody);
+        $this->assertStringContainsString('event: action.preview_ready', $firstBody);
+        $this->assertStringContainsString('event: message.completed', $firstBody);
+        $this->assertDatabaseHas('ai_requests', [
+            'conversation_id' => $conversation->getKey(),
+            'client_request_id' => $clientRequestId,
+            'status' => 'action_preview_ready',
+        ]);
+
+        $assistantMessage = AiMessage::query()
+            ->where('conversation_id', $conversation->getKey())
+            ->where('role', 'assistant')
+            ->firstOrFail();
+
+        $this->assertSame('action_preview_ready', $assistantMessage->status);
+        $this->assertSame(
+            'workspace.create_report',
+            data_get($assistantMessage->metadata, 'action_preview.tool_key'),
+        );
+        $this->assertFalse(data_get(
+            $assistantMessage->metadata,
+            'action_preview.preview.result.executed',
+            true,
+        ));
+        $this->assertSame(1, $provider->previewCalls);
+
+        $retry = $this->post($url, $payload, ['Accept' => 'text/event-stream']);
+        $retryBody = $retry->streamedContent();
+
+        $retry->assertOk();
+        $this->assertStringContainsString('event: action.preview_ready', $retryBody);
+        $this->assertSame(1, $provider->previewCalls);
+        $this->assertSame(1, AiRequest::query()->count());
+        $this->assertSame(1, $runtime->calls);
+    }
+
+    public function test_unregistered_model_tool_call_fails_closed(): void
+    {
+        $runtime = new FakeAiRuntime;
+        $runtime->chunks = [
+            RuntimeChunk::toolCall('system.run_shell', ['command' => 'not-allowed']),
+        ];
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'اجرا کن',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+        $body = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('event: error', $body);
+        $this->assertStringContainsString('unknown_tool', $body);
+        $this->assertDatabaseHas('ai_requests', [
+            'conversation_id' => $conversation->getKey(),
+            'status' => 'failed',
+            'failure_code' => 'unknown_tool',
+        ]);
+    }
+
+    public function test_conversation_messages_include_persisted_action_preview_metadata(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $message = $conversation->messages()->create([
+            'user_id' => $user->getKey(),
+            'role' => 'assistant',
+            'content' => 'پیش‌نمایش آماده است.',
+            'status' => 'action_preview_ready',
+            'metadata' => [
+                'action_preview' => [
+                    'tool_key' => 'workspace.create_report',
+                    'requires_approval' => true,
+                    'preview' => ['result' => ['executed' => false]],
+                ],
+            ],
+        ]);
+
+        $this->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
+            ->assertOk()
+            ->assertJsonPath('data.messages.items.0.id', $message->getKey())
+            ->assertJsonPath('data.messages.items.0.metadata.action_preview.tool_key', 'workspace.create_report');
     }
 
     public function test_private_conversation_is_only_visible_to_its_owner(): void
