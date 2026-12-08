@@ -171,7 +171,7 @@ class OllamaChatRuntime implements LocalModelRuntime
 
             $models = $response->json('models', []);
             $available = collect(is_array($models) ? $models : [])
-                ->contains(fn (array $candidate): bool => ($candidate['name'] ?? null) === $model);
+                ->contains(fn ($candidate): bool => is_array($candidate) && ($candidate['name'] ?? null) === $model);
 
             return [
                 'status' => $available ? 'ready' : 'model_unavailable',
