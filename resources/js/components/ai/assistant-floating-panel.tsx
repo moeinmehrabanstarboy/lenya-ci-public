@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link } from '@inertiajs/react';
 import { X } from 'lucide-react';
 
@@ -8,8 +9,27 @@ export default function AssistantFloatingPanel({
 }: {
     onClose: () => void;
 }) {
+    const panelRef = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        panelRef.current
+            ?.querySelector<HTMLTextAreaElement>('textarea')
+            ?.focus({ preventScroll: true });
+
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                onClose();
+            }
+        };
+
+        window.addEventListener('keydown', closeOnEscape);
+        return () => window.removeEventListener('keydown', closeOnEscape);
+    }, [onClose]);
+
     return (
         <section
+            ref={panelRef}
             id="lenya-ai-floating-panel"
             role="dialog"
             aria-modal="false"

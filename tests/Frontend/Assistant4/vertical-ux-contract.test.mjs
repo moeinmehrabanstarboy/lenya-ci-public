@@ -527,3 +527,27 @@ void test('Voice transcription preserves the captured media type and can be canc
     assert.ok(provider.includes("'audio/mp4' => 'm4a'"));
     assert.ok(provider.includes("'Content-Type' => $mimeType"));
 });
+
+
+void test('Message submission locks before async conversation creation and preserves retry for stream errors', () => {
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    assert.ok(hook.includes('sendInProgressRef.current = true'));
+    assert.ok(hook.includes('sendInProgressRef.current = false'));
+    assert.ok(hook.includes("if (event.type === 'error')"));
+    assert.ok(hook.includes('throw new AiApiError('));
+    assert.ok(hook.includes('retryRef.current = pending'));
+});
+
+void test('Tool timeline completes with the final assistant response and floating panel supports keyboard focus', () => {
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+    const panel = read('resources/js/components/ai/assistant-floating-panel.tsx');
+    const host = read('resources/js/components/ai/assistant-host.tsx');
+
+    assert.ok(hook.includes("item.status === 'running'"));
+    assert.ok(hook.includes("status: 'completed'"));
+    assert.ok(panel.includes("querySelector<HTMLTextAreaElement>('textarea')"));
+    assert.ok(panel.includes("event.key === 'Escape'"));
+    assert.ok(panel.includes("window.addEventListener('keydown', closeOnEscape)"));
+    assert.ok(host.includes('triggerRef.current?.focus({ preventScroll: true })'));
+});

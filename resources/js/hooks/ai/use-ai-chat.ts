@@ -137,6 +137,7 @@ export function useAiChat() {
     const activeIdRef = useRef<string | null>(null);
     const controllerRef = useRef<AbortController | null>(null);
     const pendingRef = useRef(false);
+    const sendInProgressRef = useRef(false);
     const retryRef = useRef<PendingRequest | null>(null);
 
     const setActiveId = useCallback((id: string | null) => {
@@ -415,6 +416,11 @@ export function useAiChat() {
                     if (finalContent) {
                         updated.content = finalContent;
                     }
+                    updated.timeline = (updated.timeline ?? []).map((item) =>
+                        item.status === 'running'
+                            ? { ...item, status: 'completed' }
+                            : item,
+                    );
                     updated.status = 'complete';
                 } else if (event.type === 'error') {
                     updated.status = 'error';
@@ -472,7 +478,29 @@ export function useAiChat() {
                     pending.content,
                     pending.requestId,
                     controller.signal,
-                    (event) => applyEvent(pending.assistantMessageId, event),
+                    (event) => {
+                        applyEvent(pending.assistantMessageId, event);
+
+                        if (event.type === 'error') {
+                            const payload = isRecord(event.data) ? event.data : {};
+                            const errors = Array.isArray(payload.errors)
+                                ? payload.errors
+                                : [];
+                            const firstError = isRecord(errors[0]) ? errors[0] : {};
+
+                            throw new AiApiError(
+                                asString(
+                                    payload.message ?? firstError.message,
+                                    'پاسخ دستیار با خطا پایان یافت. دوباره تلاش کنید.',
+                                ),
+                                0,
+                                asString(
+                                    payload.code ?? firstError.code,
+                                    'stream_error',
+                                ),
+                            );
+                        }
+                    },
                 );
 
                 setMessages((current) =>
@@ -525,9 +553,13 @@ export function useAiChat() {
         async (content: string): Promise<boolean> => {
             const cleanContent = content.trim();
 
-            if (!cleanContent || pendingRef.current) {
+            if (!cleanContent || pendingRef.current || sendInProgressRef.current) {
                 return false;
             }
+
+            // Lock before the asynchronous conversation creation request to prevent
+            // rapid repeated submits from creating parallel conversations.
+            sendInProgressRef.current = true;
 
             try {
                 const conversationId = await startConversation();
@@ -547,6 +579,8 @@ export function useAiChat() {
                         : 'گفتگوی جدید ایجاد نشد.',
                 );
                 return false;
+            } finally {
+                sendInProgressRef.current = false;
             }
         },
         [startConversation, transmit],
