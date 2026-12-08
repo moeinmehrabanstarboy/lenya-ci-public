@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Ai\Core\Gateway\RequestCancellationRegistry;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\UnavailableRuntime;
 use App\Models\AiConversation;
@@ -156,6 +157,40 @@ class CoreChatApiTest extends TestCase
             ->assertJsonPath('data.cancellation_requested', true);
 
         $this->assertTrue(app(RequestCancellationRegistry::class)->isRequested((string) $request->getKey()));
+    }
+
+    public function test_response_generation_stops_at_the_configured_character_limit(): void
+    {
+        config(['ai.max_response_chars' => 5]);
+
+        $runtime = new FakeAiRuntime;
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'سلام',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $body = $response->streamedContent();
+
+        $this->assertStringContainsString('response_limit_exceeded', $body);
+        $this->assertDatabaseHas('ai_requests', [
+            'conversation_id' => $conversation->getKey(),
+            'status' => 'failed',
+            'failure_code' => 'response_limit_exceeded',
+        ]);
     }
 
     public function test_client_request_id_is_required_and_must_be_a_uuid(): void
