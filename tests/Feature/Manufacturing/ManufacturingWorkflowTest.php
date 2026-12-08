@@ -1049,12 +1049,12 @@ class ManufacturingWorkflowTest extends TestCase
             'idempotency_key' => 'mfg-output-test-000002',
         ]);
         $this->assertNotSame($outputId, $secondOutputId);
-        $this->assertSame('0.0000', Decimal::add('0.0000', (string) DB::table('manufacturing_wip_entries')
+        $this->assertEquals(0, DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
             ->selectRaw("COALESCE(SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END), 0) as balance")
-            ->value('balance')));
+            ->value('balance'));
         $settledDetails = $service->orderDetails($workspace->getKey(), $orderId, $owner);
         $this->assertSame('0.0000', $settledDetails['wipBalance']);
         $this->assertSame('77.8400', $settledDetails['wipDebitTotal']);
