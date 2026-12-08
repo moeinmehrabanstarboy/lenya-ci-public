@@ -23,6 +23,7 @@ API prefix: `/api/ai/v1`
 | POST | `/conversations` | Create `private` or `workspace` conversation |
 | GET | `/conversations/{id}` | Conversation and paginated messages |
 | DELETE | `/conversations/{id}` | Delete a conversation created by the current user |
+| GET | `/runtime/health` | Authenticated local Runtime readiness (`200` ready, `503` unavailable) |
 | POST | `/conversations/{id}/messages` | Persist user message and stream assistant response |
 | GET | `/requests/{request_id}` | Recover durable request status after disconnect |
 | POST | `/requests/{request_id}/cancel` | Request cancellation for an active request |
@@ -51,6 +52,8 @@ The response uses `text/event-stream` and emits JSON data with these event names
 - `citation`
 - `message.completed`
 - `error`
+
+Only one stream per conversation is active at a time; a new turn while that conversation is generating receives `409 conversation_busy`. Global capacity exhaustion returns `429 capacity_exceeded`.
 
 Core currently emits started/delta/completed/error. The other events are reserved for optional extensions and are not fabricated by Core.
 
