@@ -706,6 +706,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         DB::table('tax_invoice_outbox')->where('id', $submissionId)->update([
             'payload_ciphertext' => Crypt::encryptString($snapshotJson),
             'payload_hash' => hash('sha256', $snapshotJson),
+            'provider_tax_id' => 'A111220E1B9155CB1F18C7',
             'provider_schema_verified_at' => now(),
         ]);
 
@@ -859,6 +860,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
                 'payload_ciphertext' => Crypt::encryptString($originalJson),
                 'payload_hash' => hash('sha256', $originalJson),
+                'provider_tax_id' => $originalTaxId,
                 'provider_key' => 'self-tsp-v1.1',
                 'confirmed_at' => now(),
                 'provider_confirmation_reference_id' => $originalConfirmation,
@@ -942,6 +944,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             DB::table('tax_invoice_outbox')->where('id', $revisionId)->update([
                 'payload_ciphertext' => Crypt::encryptString($revisionJson),
                 'payload_hash' => hash('sha256', $revisionJson),
+                'provider_tax_id' => $childTaxId,
                 'provider_schema_verified_at' => now(),
             ]);
 
