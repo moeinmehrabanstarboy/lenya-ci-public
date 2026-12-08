@@ -16,6 +16,20 @@ final class NavigationTargetRegistry
         ['key' => 'workspace.financial_reports', 'label' => 'گزارش‌های مالی', 'route' => 'workspaces.financial-reports.index', 'permission' => 'finance.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.ledger', 'label' => 'دفتر حساب', 'route' => 'workspaces.ledger.index', 'permission' => 'finance.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.budgets', 'label' => 'بودجه‌ها', 'route' => 'workspaces.budgets.index', 'permission' => 'finance.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.store', 'label' => 'فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.store_catalog', 'label' => 'کاتالوگ کالا', 'route' => 'workspaces.store-catalog.index', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.operations', 'label' => 'عملیات و انبار', 'route' => 'workspaces.operations.dashboard', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.restaurant', 'label' => 'رستوران', 'route' => 'workspaces.restaurant.show', 'permission' => 'restaurant.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.gaming', 'label' => 'مرکز بازی', 'route' => 'workspaces.gaming.show', 'permission' => 'gaming.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.hospitality', 'label' => 'هتل و اقامتگاه', 'route' => 'workspaces.hospitality.show', 'permission' => 'hospitality.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.manufacturing', 'label' => 'تولید و کارخانه', 'route' => 'workspaces.manufacturing.index', 'permission' => 'manufacturing.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.projects', 'label' => 'پروژه‌ها', 'route' => 'workspaces.projects.index', 'permission' => 'projects.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.cheques', 'label' => 'چک‌ها و عملیات بانکی', 'route' => 'workspaces.cheques.index', 'permission' => 'cheques.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.tax_invoices', 'label' => 'صورتحساب‌های مالیاتی', 'route' => 'workspaces.tax-invoices.index', 'permission' => 'tax_invoices.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.payables', 'label' => 'بدهی‌ها و پرداختنی‌ها', 'route' => 'workspaces.financial-payables.index', 'permission' => 'finance.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.receivables', 'label' => 'مطالبات و دریافتنی‌ها', 'route' => 'workspaces.financial-receivables.index', 'permission' => 'finance.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.bank_reconciliation', 'label' => 'مغایرت‌گیری بانکی', 'route' => 'workspaces.bank-reconciliation.index', 'permission' => 'finance.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.financial_analytics', 'label' => 'تحلیل‌های مالی', 'route' => 'workspaces.financial-analytics.index', 'permission' => 'reports.view', 'business_only' => true, 'workspace_parameter' => true],
     ];
 
     public function __construct(

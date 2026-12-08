@@ -49,7 +49,7 @@ Snippet را به‌عنوان متن عادی غیرقابل‌اعتماد ر�
 
 GET /api/ai/v1/navigation/targets فهرست Targetهای مجاز کاربر جاری را می‌دهد. UI فقط Target برگشتی را نمایش می‌دهد. URL دلخواه ساخته‌شده توسط مدل، query string آزاد یا لینک خارجی را به‌عنوان Navigation داخلی اجرا نکنید.
 
-هر Target شامل key، label، route_name، url نسبی، scope و required_permission است. route_name/parameters برای نمایش/دیباگ قرارداد هستند؛ Permission در Backend همچنان مرجع نهایی است.
+Registry علاوه بر داشبورد و امور مالی، Targetهای فروشگاه و کاتالوگ، عملیات/انبار، رستوران، مرکز بازی، هتل/اقامتگاه، تولید/کارخانه، پروژه‌ها، چک، صورتحساب مالیاتی و گزارش‌های مجاز را نیز براساس Permission کاربر فهرست می‌کند.\n\nهر Target شامل key، label، route_name، url نسبی، scope و required_permission است. route_name/parameters برای نمایش/دیباگ قرارداد هستند؛ Permission در Backend همچنان مرجع نهایی است.
 
 ## خطاها
 

@@ -59,6 +59,13 @@ class NavigationTargetRegistryTest extends TestCase
         $this->assertSame($workspace->getKey(), $result['workspace_id']);
         $this->assertNotEmpty($result['targets']);
 
+        $targetKeys = array_column($result['targets'], 'key');
+        $this->assertContains('workspace.store', $targetKeys);
+        $this->assertContains('workspace.operations', $targetKeys);
+        $this->assertContains('workspace.restaurant', $targetKeys);
+        $this->assertContains('workspace.manufacturing', $targetKeys);
+        $this->assertContains('workspace.tax_invoices', $targetKeys);
+
         foreach ($result['targets'] as $target) {
             $this->assertTrue(str_starts_with($target['url'], '/'));
             $this->assertFalse(str_starts_with($target['url'], '//'));
