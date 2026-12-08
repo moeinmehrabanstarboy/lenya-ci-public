@@ -340,3 +340,111 @@ void test('Customer and supplier pages distinguish intent without pretending the
     assert.ok(operationsPage.includes('API ویرایش مشخصات هنوز ارائه نشده است'));
     assert.ok(operationsPage.includes('aria-live="polite"'));
 });
+
+
+void test('Lenya AI UI is registered only in its owned route fragment and React shell', () => {
+    const page = read('resources/js/pages/ai/index.tsx');
+    const uiRoutes = read('routes/ai/ui.php');
+    const entry = read('resources/js/app.tsx');
+    const controller = read('app/Http/Controllers/Ai/Voice/AiPageController.php');
+
+    assert.ok(page.includes("<AssistantChat variant=\"page\" />"));
+    assert.ok(uiRoutes.includes("Route::get('/ai', AiPageController::class)"));
+    assert.ok(controller.includes("Inertia::render('ai/index'"));
+    assert.ok(entry.includes('AssistantShell'));
+    assert.ok(entry.includes('AppLayout, AssistantShell'));
+    assert.ok(entry.includes('SettingsLayout, AssistantShell'));
+});
+
+void test('Chat client follows v1 endpoints, same-origin session and idempotent request contract', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    for (const endpoint of [
+        "'/bootstrap'",
+        "'/conversations'",
+        "'/voice/transcriptions'",
+        "'/voice/speech'",
+        "'/actions/",
+        "'/form-drafts/",
+    ]) {
+        assert.ok(client.includes(endpoint), `Missing AI API route contract: ${endpoint}`);
+    }
+
+    assert.ok(client.includes("private readonly basePath = '/api/ai/v1'"));
+    assert.ok(client.includes("credentials: 'same-origin'"));
+    assert.ok(client.includes('client_request_id: clientRequestId'));
+    for (const event of [
+        'message.delta',
+        'extension.started',
+        'action.preview_ready',
+        'citation',
+        'message.completed',
+        'error',
+    ]) {
+        assert.ok(client.includes(event) || hook.includes(event), `Missing SSE event: ${event}`);
+    }
+    assert.ok(client.includes('reader.releaseLock()'));
+});
+
+void test('Push-to-talk requires a deliberate user event and never auto-submits recognized audio', () => {
+    const voiceHook = read('resources/js/hooks/ai/use-push-to-talk.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+
+    assert.ok(voiceHook.includes('navigator.mediaDevices.getUserMedia'));
+    assert.ok(composer.includes('onPointerDown'));
+    assert.ok(composer.includes('onPointerUp'));
+    assert.ok(composer.includes('onPointerCancel'));
+    assert.ok(composer.includes('voice.startRecording()'));
+    assert.ok(voiceHook.includes('track.stop()'));
+    assert.ok(voiceHook.includes('onTranscriptRef.current(cleanTranscript)'));
+    assert.ok(composer.includes('setDraft((current)'));
+    assert.ok(composer.includes('onSubmit(content)'));
+    assert.ok(!voiceHook.includes('onSubmit('));
+    assert.ok(!voiceHook.includes('fetch('));
+});
+
+void test('Assistant TTS requires a click and leaves playback under native user control', () => {
+    const message = read('resources/js/components/ai/assistant-message.tsx');
+
+    assert.ok(message.includes('onClick={() => void prepareSpeech()}'));
+    assert.ok(message.includes('aiClient.synthesizeSpeech(message.content)'));
+    assert.ok(message.includes('<audio'));
+    assert.ok(message.includes('controls'));
+    assert.ok(message.includes('preload="none"'));
+    assert.ok(message.includes('URL.revokeObjectURL'));
+    assert.ok(!message.includes('.play()'));
+});
+
+void test('Voice backend is local-only, bounded and does not retain uploaded audio', () => {
+    const provider = read('app/Ai/Voice/LocalVoiceProvider.php');
+    const controller = read('app/Http/Controllers/Ai/Voice/VoiceController.php');
+    const routes = read('routes/ai/voice.php');
+    const config = read('config/ai_voice.php');
+
+    assert.ok(provider.includes("withOptions(['allow_redirects' => false])"));
+    assert.ok(provider.includes('Only a private local voice endpoint is allowed.'));
+    assert.ok(provider.includes('isLocalHost'));
+    assert.ok(controller.includes("'max:'.(int) config('ai_voice.max_audio_kilobytes'"));
+    assert.ok(controller.includes("'Cache-Control' => 'private, no-store, max-age=0'"));
+    assert.ok(controller.includes("'audio_retained' => false"));
+    assert.ok(routes.includes("'/voice/transcriptions'"));
+    assert.ok(routes.includes("'/voice/speech'"));
+    assert.ok(config.includes("'asr_language' => 'fa'"));
+});
+
+void test('Action preview needs explicit confirmation and form draft stays separate from execution', () => {
+    const action = read('resources/js/components/ai/action-preview-card.tsx');
+    const form = read('resources/js/components/ai/form-draft-card.tsx');
+
+    assert.ok(action.includes('checked={reviewed}'));
+    assert.ok(action.includes('if (!reviewed || busy || requiresStrongerApproval)'));
+    assert.ok(action.includes('await aiClient.approveAction'));
+    assert.ok(action.includes('await aiClient.executeAction'));
+    assert.ok(action.includes('requiresStrongerApproval'));
+    assert.ok(form.includes('aiClient.updateFormDraft'));
+    assert.ok(form.includes('aiClient.previewFormDraft'));
+    assert.ok(form.includes('ذخیره پیش‌نویس'));
+    assert.ok(form.includes('تکمیل و پیش‌نمایش فرم، ثبت نهایی'));
+    assert.ok(!form.includes('aiClient.executeAction'));
+});

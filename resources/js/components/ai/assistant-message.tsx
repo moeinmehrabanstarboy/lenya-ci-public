@@ -1,7 +1,9 @@
-import { Bot, FileText, UserRound } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Bot, FileText, LoaderCircle, UserRound, Volume2 } from 'lucide-react';
 
 import ActionPreviewCard from '@/components/ai/action-preview-card';
 import FormDraftCard from '@/components/ai/form-draft-card';
+import { aiClient } from '@/lib/ai/client';
 import type { AiChatMessage } from '@/lib/ai/types';
 
 export default function AssistantMessage({
@@ -10,6 +12,45 @@ export default function AssistantMessage({
     message: AiChatMessage;
 }) {
     const isUser = message.role === 'user';
+    const [speechUrl, setSpeechUrl] = useState<string | null>(null);
+    const [speechBusy, setSpeechBusy] = useState(false);
+    const [speechError, setSpeechError] = useState<string | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (speechUrl) {
+                URL.revokeObjectURL(speechUrl);
+            }
+        };
+    }, [speechUrl]);
+
+    async function prepareSpeech() {
+        if (speechBusy || !message.content.trim()) {
+            return;
+        }
+
+        setSpeechBusy(true);
+        setSpeechError(null);
+        setSpeechUrl(null);
+
+        try {
+            const audio = await aiClient.synthesizeSpeech(message.content);
+            if (audio.size === 0) {
+                throw new Error('فایل صوتی خالی دریافت شد.');
+            }
+
+            // Audio is prepared only after a click. Playback remains under user control.
+            setSpeechUrl(URL.createObjectURL(audio));
+        } catch (reason) {
+            setSpeechError(
+                reason instanceof Error
+                    ? reason.message
+                    : 'تولید صدای پاسخ انجام نشد.',
+            );
+        } finally {
+            setSpeechBusy(false);
+        }
+    }
 
     return (
         <article
@@ -41,6 +82,39 @@ export default function AssistantMessage({
                 ) : null}
                 {message.status === 'cancelled' ? (
                     <p className="mt-2 text-xs text-muted-foreground">پاسخ متوقف شد.</p>
+                ) : null}
+
+                {!isUser && message.status === 'complete' && message.content.trim() ? (
+                    <div className="mt-3 border-t pt-3">
+                        {speechUrl ? (
+                            <audio
+                                controls
+                                preload="none"
+                                src={speechUrl}
+                                className="h-10 w-full"
+                                aria-label="پخش صوت پاسخ لنیا"
+                            />
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => void prepareSpeech()}
+                                disabled={speechBusy}
+                                className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {speechBusy ? (
+                                    <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                                ) : (
+                                    <Volume2 aria-hidden="true" className="size-4" />
+                                )}
+                                تولید صدای پاسخ
+                            </button>
+                        )}
+                        {speechError ? (
+                            <p className="mt-2 text-xs text-destructive" role="alert">
+                                {speechError}
+                            </p>
+                        ) : null}
+                    </div>
                 ) : null}
 
                 {message.timeline?.length ? (
