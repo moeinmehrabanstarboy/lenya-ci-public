@@ -603,10 +603,12 @@ class CoreChatApiTest extends TestCase
         $clientRequestId = (string) Str::uuid();
         $url = '/api/ai/v1/conversations/'.$conversation->getKey().'/messages';
 
-        $this->post($url, [
+        $firstResponse = $this->post($url, [
             'content' => 'پیام اول',
             'client_request_id' => $clientRequestId,
-        ], ['Accept' => 'text/event-stream'])->assertOk();
+        ], ['Accept' => 'text/event-stream']);
+        $firstResponse->assertOk();
+        $firstResponse->streamedContent();
 
         $this->postJson($url, [
             'content' => 'پیام متفاوت',
