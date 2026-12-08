@@ -87,3 +87,16 @@ Verification remains pending: no PHP/PHPUnit/Pint/analysis or real Runtime/load 
 
 **Progress estimate:** 92% implementation readiness؛ نه نتیجه تست و نه تأیید ظرفیت.  
 **NEXT_ACTION:** ثبت STATUS جدید، ایجاد Draft PR بدون ادغام، اجرای CI مربوط به SQLite/MySQL و رفع خطاهای واقعی؛ سپس Security Audit، بررسی mergeability و QA ظرفیت در محیط مناسب.
+
+
+## 2026-12-08 — CI remediation checkpoint
+
+- Re-verified Draft PR #83 against `development`: code head `4232d44ede6fe07ea7487c1cdc01e1e93f417d58`, development head `8132e62810546ea866bd04ae9f0a5273017fde23`, 55 changed paths, GitHub reports mergeable but merge state remains unstable. The refs are diverged (223 commits ahead / 203 behind); no merge, rebase or force-push was performed.
+- Fixed the registered-tool preview tuple unpacking bug (`911d948`), returned a stable 404 envelope for missing message conversations (`05a27e8`), corrected context assertions to inspect the actual prompt context string (`3f31013`), and fixed the missing `CurrentWorkspace` import in the context test (`4232d44`).
+- Applied the eight Pint formatting corrections reported by the preceding CI attempt across the Core Gateway, Orchestrator, Runtime, service provider and AI tests.
+- Latest SQLite quality run `48085221687` / job `147543773857`: 729 tests, 5 errors, 15 failures, 13 skipped. The remaining reported errors are in Project Accounting; remaining failures are in Financial, Manufacturing and Operations. No AI Core test appears among the remaining failures after the AI fixes.
+- Non-Moadian SQLite validation `48085221629` completed successfully.
+- MySQL 8.4 run `48085221581` / job `147543972842` was still running at this checkpoint. Payment/Vandar validation for the latest candidate was also not yet complete.
+- Security Audit remains skipped because PR #83 is Draft. The latest full-suite failure prevented the static-quality step from being reached, so the formatting corrections still need an independent green static check.
+- No production Ollama model, shared production cache, production topology or real 200-user benchmark has been validated in this GitHub-only environment. No claim of production capacity is made.
+- `development`, `main` and other assistant branches remain untouched; PR #83 has not been merged.
