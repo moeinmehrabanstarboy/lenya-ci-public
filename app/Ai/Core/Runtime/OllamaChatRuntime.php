@@ -100,7 +100,14 @@ class OllamaChatRuntime implements LocalModelRuntime
             foreach ($this->parsePayload($decoded) as $runtimeChunk) {
                 yield $runtimeChunk;
             }
+
+            if (($decoded['done'] ?? false) === true) {
+                return;
+            }
         }
+
+        // Ollama must send its terminal done marker. EOF alone is not success.
+        throw new RuntimeUnavailableException('runtime_stream_interrupted');
     }
 
     /** @return iterable<RuntimeChunk> */
