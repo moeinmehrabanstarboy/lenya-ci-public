@@ -587,6 +587,56 @@ class CoreChatApiTest extends TestCase
         ]);
     }
 
+    public function test_reusing_an_idempotency_key_with_different_content_returns_conflict(): void
+    {
+        $runtime = new FakeAiRuntime;
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $clientRequestId = (string) Str::uuid();
+        $url = '/api/ai/v1/conversations/'.$conversation->getKey().'/messages';
+
+        $this->post($url, [
+            'content' => 'پیام اول',
+            'client_request_id' => $clientRequestId,
+        ], ['Accept' => 'text/event-stream'])->assertOk();
+
+        $this->postJson($url, [
+            'content' => 'پیام متفاوت',
+            'client_request_id' => $clientRequestId,
+        ])->assertStatus(409)
+            ->assertJsonPath('errors.0.code', 'idempotency_key_conflict');
+
+        $this->assertSame(1, $runtime->calls);
+        $this->assertSame(1, AiRequest::query()->count());
+    }
+
+    public function test_whitespace_only_messages_are_rejected(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $this->postJson('/api/ai/v1/conversations/'.$conversation->getKey().'/messages', [
+            'content' => " \t\n ",
+            'client_request_id' => (string) Str::uuid(),
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.0.code', 'message_empty');
+
+        $this->assertSame(0, AiRequest::query()->count());
+    }
+
     public function test_client_request_id_is_required_and_must_be_a_uuid(): void
     {
         $user = User::factory()->create();
