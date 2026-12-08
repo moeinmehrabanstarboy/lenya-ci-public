@@ -22,3 +22,19 @@
 - وضعیت پیاده‌سازی اجرایی همچنان 0٪ است؛ فقط مأموریت و اسناد هماهنگی آماده شده‌اند.
 - تست‌های امنیتی، بار و CI جامع برای QA نهایی موکول شده‌اند.
 - NEXT_ACTION: مطابق STATUS.md همین شاخه.
+
+## 2026-12-07 — Core Runtime implementation checkpoint
+
+**Branch:** `ai-200-assistant-1-core-runtime`  
+**HEAD at checkpoint:** `9e3495aa5b2239a3b4d4a32a3ac70d8e8afedeb4`
+
+- Added the Core persistence/Gateway/Orchestrator/Runtime vertical slice: conversations, durable requests, idempotent SSE, request status, cancellation and safe replay.
+- Added private-owner and active-Workspace authorization; Tenant/Workspace context is rehydrated only for deferred stream execution and always cleared afterwards.
+- Added typed local Runtime chunks, Ollama NDJSON streaming, local endpoint restrictions, readiness checks, tool definition discovery and read-only `AiToolProvider::preview` bridging.
+- Added request rate limits, a shared-cache 200-slot semaphore, per-conversation locks, response/context/history/tool payload caps and redacted operational logs.
+- Added focused Feature/Unit tests (36 methods) and the API/runtime/load-test documents.
+- Reconciled the error envelope with frozen v1 `{code, message}` shape. Core does not create Assistant 2's `GET /tools` or execute business writes.
+- Verification limitation: PHP/PHPUnit/Pint/analysis and a real 200-user load test were not run in this environment. No Actions run exists for this branch push; comprehensive QA remains assigned to the final four-assistant phase.
+- Current `development` is 203 commits ahead of this branch. No merge, rebase or write to another branch was performed.
+
+**Next:** continue targeted implementation review, then hand off the focused tests/runtime deployment and final capacity/security verification to the integration QA phase.
