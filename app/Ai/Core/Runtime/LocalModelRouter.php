@@ -163,7 +163,13 @@ class LocalModelRouter implements LocalModelRuntime
 
         try {
             $store->add(self::ROUTER_CURSOR_KEY, 0, now()->addDay());
-            $cursor = (int) $store->increment(self::ROUTER_CURSOR_KEY);
+            $incremented = $store->increment(self::ROUTER_CURSOR_KEY);
+
+            if (! is_int($incremented) || $incremented < 1) {
+                throw new RuntimeUnavailableException('runtime_router_unavailable');
+            }
+
+            $cursor = $incremented;
         } catch (Throwable) {
             throw new RuntimeUnavailableException('runtime_router_unavailable');
         }
