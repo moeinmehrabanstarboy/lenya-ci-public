@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Ai\\Core\\Gateway;
+namespace App\Ai\Core\Gateway;
 
-use Illuminate\\Contracts\\Cache\\Lock;
-use Illuminate\\Support\\Facades\\Cache;
+use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Support\Facades\Cache;
 
 class RuntimeConcurrencyGate
 {
