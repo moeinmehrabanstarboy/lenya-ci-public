@@ -69,7 +69,7 @@ class AiConversationController extends Controller
 
         $conversation = AiConversation::query()->create([
             'user_id' => $request->user()->getKey(),
-            'tenant_id' => $workspace?->tenant_id ?? $this->access->currentTenantId(),
+            'tenant_id' => $workspace?->tenant_id,
             'workspace_id' => $workspace?->getKey(),
             'scope' => $scope,
             'title' => $validator->validated()['title'] ?? null,
