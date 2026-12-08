@@ -23,6 +23,7 @@ use Illuminate\Support\Str;
 use Tests\Support\FakeAiRuntime;
 use Tests\Support\FakeAiToolProvider;
 use Tests\Support\FakeCurrentContextProvider;
+use Tests\Support\FakeKnowledgeContextProvider;
 use Tests\TestCase;
 
 class CoreChatApiTest extends TestCase
@@ -437,9 +438,14 @@ class CoreChatApiTest extends TestCase
 
         $runtime = new FakeAiRuntime;
         $provider = new FakeCurrentContextProvider;
+        $knowledgeProvider = new FakeKnowledgeContextProvider;
         $this->app->instance(LocalModelRuntime::class, $runtime);
         $this->app->instance($provider::class, $provider);
-        $this->app->tag($provider::class, 'lenya.ai.context-providers');
+        $this->app->instance($knowledgeProvider::class, $knowledgeProvider);
+        $this->app->tag(
+            [$provider::class, $knowledgeProvider::class],
+            'lenya.ai.context-providers',
+        );
 
         $this->actingAs($member)
             ->withSession([
@@ -457,7 +463,10 @@ class CoreChatApiTest extends TestCase
         );
 
         $response->assertOk();
-        $response->streamedContent();
+        $privateStream = $response->streamedContent();
+
+        $this->assertStringNotContainsString('event: citation', $privateStream);
+        $this->assertSame('private', $knowledgeProvider->lastTrustedContext['conversation_scope']);
 
         $contextMessage = collect($runtime->lastMessages)->first(
             static fn (array $message): bool => str_starts_with(
@@ -518,9 +527,14 @@ class CoreChatApiTest extends TestCase
 
         $runtime = new FakeAiRuntime;
         $contextProvider = new FakeCurrentContextProvider;
+        $knowledgeProvider = new FakeKnowledgeContextProvider;
         $this->app->instance(LocalModelRuntime::class, $runtime);
         $this->app->instance($contextProvider::class, $contextProvider);
-        $this->app->tag($contextProvider::class, 'lenya.ai.context-providers');
+        $this->app->instance($knowledgeProvider::class, $knowledgeProvider);
+        $this->app->tag(
+            [$contextProvider::class, $knowledgeProvider::class],
+            'lenya.ai.context-providers',
+        );
 
         $this->actingAs($member)
             ->withSession([
@@ -528,17 +542,23 @@ class CoreChatApiTest extends TestCase
                 'current_workspace_id' => $workspace->getKey(),
             ]);
 
+        $clientRequestId = (string) Str::uuid();
+        $messageContent = 'این مکالمه در چه Workspace است؟';
         $response = $this->post(
             '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
             [
-                'content' => 'این مکالمه در چه Workspace است؟',
-                'client_request_id' => (string) Str::uuid(),
+                'content' => $messageContent,
+                'client_request_id' => $clientRequestId,
             ],
             ['Accept' => 'text/event-stream'],
         );
 
         $response->assertOk();
-        $response->streamedContent();
+        $streamed = $response->streamedContent();
+        $this->assertStringContainsString('event: citation', $streamed);
+        $this->assertStringContainsString('"title":"راهنمای Workspace"', $streamed);
+        $this->assertSame($messageContent, $knowledgeProvider->lastTrustedContext['user_message']);
+        $this->assertSame((string) $conversation->getKey(), $knowledgeProvider->lastTrustedContext['conversation_id']);
 
         $contextMessage = collect($runtime->lastMessages)->first(
             static fn (array $message): bool => str_starts_with(
@@ -550,6 +570,33 @@ class CoreChatApiTest extends TestCase
         $this->assertIsArray($contextMessage);
         $this->assertStringContainsString('"observed_tenant_id":'.$tenant->getKey(), $contextMessage['content']);
         $this->assertStringContainsString('"observed_workspace_id":'.$workspace->getKey(), $contextMessage['content']);
+        $this->assertStringContainsString('"knowledge_context"', $contextMessage['content']);
+        $this->assertStringNotContainsString('"user_message"', $contextMessage['content']);
+        $this->assertStringNotContainsString('"tenant_id":', $contextMessage['content']);
+
+        $assistantMessage = $conversation->messages()->where('role', 'assistant')->firstOrFail();
+        $this->assertSame('راهنمای Workspace', data_get($assistantMessage->metadata, 'citations.0.title'));
+        $this->assertSame(41, data_get($assistantMessage->metadata, 'citation_provenance.0.source_id'));
+        $this->assertSame(92, data_get($assistantMessage->metadata, 'citation_provenance.0.chunk_id'));
+
+        $history = $this->getJson('/api/ai/v1/conversations/'.$conversation->getKey());
+        $history->assertOk()
+            ->assertJsonPath('data.messages.items.1.citations.0.title', 'راهنمای Workspace');
+        $this->assertArrayNotHasKey('citation_provenance', $history->json('data.messages.items.1.metadata'));
+
+        $replay = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => $messageContent,
+                'client_request_id' => $clientRequestId,
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+        $replay->assertOk();
+        $replayedStream = $replay->streamedContent();
+        $this->assertStringContainsString('event: citation', $replayedStream);
+        $this->assertStringContainsString('"replayed":true', $replayedStream);
+
         $this->assertNull(app(CurrentTenant::class)->get());
         $this->assertNull(app(CurrentWorkspace::class)->get());
     }
