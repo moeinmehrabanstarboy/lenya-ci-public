@@ -2557,10 +2557,11 @@ final class ProjectAccountingService
             $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $report->project_id, true, $actor, (string) $membership->role, true);
 
             if ($report->status === 'approved') {
+                // Keep the approval response stable across SQLite and MySQL DECIMAL casting.
                 return [
                     'report_id' => $reportId,
-                    'physical_progress' => (string) $report->weighted_physical_progress,
-                    'financial_progress' => (string) $report->weighted_financial_progress,
+                    'physical_progress' => Decimal::add('0.0000', (string) $report->weighted_physical_progress),
+                    'financial_progress' => Decimal::add('0.0000', (string) $report->weighted_financial_progress),
                 ];
             }
             if ($report->status !== 'submitted') {
