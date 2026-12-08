@@ -360,6 +360,69 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'projects.project.create',
+                'version' => '1.0.0',
+                'description' => 'Create a project in the active workspace after an explicit preview and approval, without setting or exposing financial values.',
+                'operation' => 'write',
+                'permissions' => ['projects.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_write',
+                'requires_approval' => true,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 5,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['code', 'title'],
+                    'properties' => [
+                        'code' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64, 'pattern' => '/^[A-Za-z0-9._-]+$/'],
+                        'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'client_party_id' => ['type' => 'integer', 'minimum' => 1],
+                        'contractor_party_id' => ['type' => 'integer', 'minimum' => 1],
+                        'location' => ['type' => 'string', 'maxLength' => 180],
+                        'starts_on' => ['type' => 'string', 'format' => 'date'],
+                        'ends_on' => ['type' => 'string', 'format' => 'date'],
+                    ],
+                ],
+                'preview_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['summary', 'workspace_name', 'project'],
+                    'properties' => [
+                        'summary' => ['type' => 'string', 'maxLength' => 250],
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'project' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['code', 'title', 'branch_name', 'client_name', 'contractor_name', 'location', 'starts_on', 'ends_on'],
+                            'properties' => [
+                                'code' => ['type' => 'string', 'maxLength' => 64],
+                                'title' => ['type' => 'string', 'maxLength' => 180],
+                                'branch_name' => ['type' => 'string', 'maxLength' => 180],
+                                'client_name' => ['type' => 'string', 'maxLength' => 180],
+                                'contractor_name' => ['type' => 'string', 'maxLength' => 180],
+                                'location' => ['type' => 'string', 'maxLength' => 180],
+                                'starts_on' => ['type' => 'string', 'maxLength' => 10],
+                                'ends_on' => ['type' => 'string', 'maxLength' => 10],
+                            ],
+                        ],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id', 'code', 'title', 'status'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'code' => ['type' => 'string', 'maxLength' => 64],
+                        'title' => ['type' => 'string', 'maxLength' => 180],
+                        'status' => ['type' => 'string', 'enum' => ['active']],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'manufacturing.orders.read',
                 'version' => '1.0.0',
                 'description' => 'Read a bounded list of production orders visible to the active workspace member, using the existing manufacturing service and branch scope.',
@@ -517,6 +580,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'workspace.audit.read' => $this->previewWorkspaceAudit($trustedContext),
             'vertical.report.read' => $this->previewVerticalReport($arguments, $trustedContext),
             'projects.list.read' => $this->previewProjectList($trustedContext),
+            'projects.project.create' => $this->previewProjectCreation($arguments, $trustedContext),
             'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
             default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
@@ -525,6 +589,10 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
 
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
+        if ($toolKey === 'projects.project.create') {
+            return $this->executeProjectCreation($arguments, $trustedContext);
+        }
+
         if ($toolKey !== 'workspace.branch.create') {
             throw new AuthorizationException('This tool is not enabled for write execution.');
         }
@@ -827,6 +895,139 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ]]
                 : [],
         ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectCreation(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        if (! $workspace->isBusiness() || $workspace->isArchived()) {
+            throw (new ModelNotFoundException)->setModel(Workspace::class, [$workspace->getKey()]);
+        }
+
+        $data = $this->projects->pageData((int) $workspace->getKey(), $actor);
+        $code = strtoupper(trim((string) $arguments['code']));
+        $title = trim((string) $arguments['title']);
+
+        if (DB::table('project_accounting_projects')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', $code)
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'code' => 'کد این پروژه قبلاً در فضای کاری استفاده شده است.',
+            ]);
+        }
+
+        $branch = null;
+        if (isset($arguments['branch_id'])) {
+            $branch = collect($data['branches'])->first(
+                static fn (object $item): bool => (int) $item->id === (int) $arguments['branch_id'],
+            );
+            if ($branch === null) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'شعبه انتخاب‌شده در محدوده دسترسی این کاربر نیست.',
+                ]);
+            }
+        }
+
+        $client = null;
+        if (isset($arguments['client_party_id'])) {
+            $client = collect($data['parties'])->first(
+                static fn (object $item): bool => (int) $item->id === (int) $arguments['client_party_id']
+                    && in_array($item->type, ['customer', 'both'], true),
+            );
+            if ($client === null) {
+                throw ValidationException::withMessages([
+                    'client_party_id' => 'طرف‌حساب انتخاب‌شده مشتری معتبر همین فضای کاری نیست.',
+                ]);
+            }
+        }
+
+        $contractor = null;
+        if (isset($arguments['contractor_party_id'])) {
+            $contractor = collect($data['parties'])->first(
+                static fn (object $item): bool => (int) $item->id === (int) $arguments['contractor_party_id']
+                    && in_array($item->type, ['supplier', 'both'], true),
+            );
+            if ($contractor === null) {
+                throw ValidationException::withMessages([
+                    'contractor_party_id' => 'طرف‌حساب انتخاب‌شده پیمانکار معتبر همین فضای کاری نیست.',
+                ]);
+            }
+        }
+
+        $startsOn = (string) ($arguments['starts_on'] ?? '');
+        $endsOn = (string) ($arguments['ends_on'] ?? '');
+        if ($startsOn !== '' && $endsOn !== '' && $endsOn < $startsOn) {
+            throw ValidationException::withMessages([
+                'ends_on' => 'تاریخ پایان پروژه قبل از شروع آن است.',
+            ]);
+        }
+
+        return [
+            'summary' => 'ثبت پروژه پس از تأیید صریح شما انجام خواهد شد.',
+            'workspace_name' => (string) $workspace->name,
+            'project' => [
+                'code' => $code,
+                'title' => $title,
+                'branch_name' => (string) ($branch->name ?? ''),
+                'client_name' => (string) ($client->name ?? ''),
+                'contractor_name' => (string) ($contractor->name ?? ''),
+                'location' => trim((string) ($arguments['location'] ?? '')),
+                'starts_on' => $startsOn,
+                'ends_on' => $endsOn,
+            ],
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function executeProjectCreation(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $actionKey = $this->actionIdempotencyKey($trustedContext);
+        $data = $this->projects->pageData((int) $workspace->getKey(), $actor);
+
+        $projectId = $this->projects->createProject((int) $workspace->getKey(), $actor, [
+            'code' => $arguments['code'],
+            'title' => $arguments['title'],
+            'branch_id' => $arguments['branch_id'] ?? null,
+            'client_party_id' => $arguments['client_party_id'] ?? null,
+            'contractor_party_id' => $arguments['contractor_party_id'] ?? null,
+            'location' => $arguments['location'] ?? null,
+            'starts_on' => $arguments['starts_on'] ?? null,
+            'ends_on' => $arguments['ends_on'] ?? null,
+            'budget_amount' => '0.0000',
+            'currency' => (string) $data['workspace']['currency'],
+            'idempotency_key' => $actionKey,
+        ]);
+
+        return [
+            'project_id' => $projectId,
+            'code' => strtoupper(trim((string) $arguments['code'])),
+            'title' => trim((string) $arguments['title']),
+            'status' => 'active',
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
     }
 
     /** @param array<string, mixed> $trustedContext

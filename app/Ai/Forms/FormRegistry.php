@@ -10,6 +10,54 @@ final class FormRegistry
 {
     /** @var array<string, array<string, mixed>> */
     private const FORMS = [
+        'projects.project.create' => [
+            'title' => 'ثبت پروژه',
+            'description' => 'اطلاعات پایه پروژه را وارد کنید؛ ثبت نهایی فقط پس از پیش‌نمایش و تأیید انجام می‌شود.',
+            'tool_key' => 'projects.project.create',
+            'fields' => [
+                'code' => [
+                    'label' => 'کد پروژه',
+                    'type' => 'text',
+                    'required' => true,
+                    'placeholder' => 'مثلاً PRJ-002',
+                ],
+                'title' => [
+                    'label' => 'عنوان پروژه',
+                    'type' => 'text',
+                    'required' => true,
+                ],
+                'branch_id' => [
+                    'label' => 'شناسه شعبه (اختیاری)',
+                    'type' => 'number',
+                    'required' => false,
+                ],
+                'client_party_id' => [
+                    'label' => 'شناسه کارفرما (اختیاری)',
+                    'type' => 'number',
+                    'required' => false,
+                ],
+                'contractor_party_id' => [
+                    'label' => 'شناسه پیمانکار (اختیاری)',
+                    'type' => 'number',
+                    'required' => false,
+                ],
+                'location' => [
+                    'label' => 'محل اجرای پروژه',
+                    'type' => 'text',
+                    'required' => false,
+                ],
+                'starts_on' => [
+                    'label' => 'تاریخ شروع',
+                    'type' => 'date',
+                    'required' => false,
+                ],
+                'ends_on' => [
+                    'label' => 'تاریخ پایان',
+                    'type' => 'date',
+                    'required' => false,
+                ],
+            ],
+        ],
         'workspace.branch.create' => [
             'title' => 'ایجاد شعبه',
             'description' => 'اطلاعات شعبه جدید را تکمیل و پیش از ثبت، پیش‌نمایش آن را بررسی کنید.',
