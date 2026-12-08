@@ -21,6 +21,24 @@ class CoreChatApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_api_response_envelope_contains_only_the_frozen_error_fields(): void
+    {
+        $response = $this->actingAs(User::factory()->create())
+            ->postJson('/api/ai/v1/conversations/999999/messages', [
+                'content' => 'hello',
+                'client_request_id' => (string) Str::uuid(),
+            ]);
+
+        $response->assertNotFound()
+            ->assertJsonStructure([
+                'data',
+                'meta' => ['request_id'],
+                'errors' => [['code', 'message']],
+            ]);
+
+        $this->assertArrayNotHasKey('details', $response->json('errors.0'));
+    }
+
     public function test_authentication_errors_use_the_v1_error_envelope(): void
     {
         $this->get('/api/ai/v1/bootstrap', ['Accept' => 'text/event-stream'])
