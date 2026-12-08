@@ -260,7 +260,7 @@ class ChequeManagementTest extends TestCase
             $this->assertArrayHasKey('cheque', $exception->errors());
         }
 
-        $this->assertSame('5.0000', DB::table('financial_receivables')->where('id', $receivable->id)->value('received_amount'));
+        $this->assertSame('5.0000', Decimal::add('0.0000', (string) DB::table('financial_receivables')->where('id', $receivable->id)->value('received_amount')));
         $this->assertSame($ledgerCountBeforeCheque + 1, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
@@ -1020,8 +1020,8 @@ class ChequeManagementTest extends TestCase
             'status' => 'returned',
             'settlement_revision' => 1,
         ]);
-        $this->assertSame('0.0000', DB::table('financial_receivables')->where('id', $receivableIds[0])->value('received_amount'));
-        $this->assertSame('0.0000', DB::table('financial_receivables')->where('id', $receivableIds[1])->value('received_amount'));
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) DB::table('financial_receivables')->where('id', $receivableIds[0])->value('received_amount')));
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) DB::table('financial_receivables')->where('id', $receivableIds[1])->value('received_amount')));
         $this->assertSame(2, DB::table('financial_receivable_payments')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
