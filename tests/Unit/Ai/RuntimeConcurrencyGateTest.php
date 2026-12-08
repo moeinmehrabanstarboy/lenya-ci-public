@@ -51,7 +51,9 @@ class RuntimeConcurrencyGateTest extends TestCase
             $lock->release();
         }
 
-        $this->assertNotNull($gate->acquire());
+        $available = $gate->acquire();
+        $this->assertNotNull($available);
+        $available->release();
     }
 
     public function test_conversation_gate_allows_only_one_active_stream_per_conversation(): void
