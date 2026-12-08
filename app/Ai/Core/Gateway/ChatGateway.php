@@ -47,7 +47,7 @@ class ChatGateway
         $existing = $this->findExisting($user, $conversation, $clientRequestId);
 
         if ($existing) {
-            return $this->replay($existing);
+            return $this->replayIfSamePayload($httpRequest, $existing, $content);
         }
 
         $conversationLock = $this->conversationGate->acquire($conversation);
@@ -134,7 +134,11 @@ class ChatGateway
                 $lock->release();
                 $conversationLock->release();
 
-                return $this->replay($prepared['existing']);
+                return $this->replayIfSamePayload(
+                    $httpRequest,
+                    $prepared['existing'],
+                    $content,
+                );
             }
 
             /** @var AiRequest $aiRequest */
@@ -573,6 +577,28 @@ class ChatGateway
             'code' => $code,
             'message' => $message,
         ]);
+    }
+
+    private function replayIfSamePayload(
+        Request $httpRequest,
+        AiRequest $existing,
+        string $content,
+    ): Response {
+        $originalContent = $existing->messages()
+            ->where('role', 'user')
+            ->value('content');
+
+        if (! is_string($originalContent)
+            || ! hash_equals(hash('sha256', $originalContent), hash('sha256', $content))) {
+            return AiApiResponse::failure(
+                $httpRequest,
+                'idempotency_key_conflict',
+                'شناسه درخواست قبلاً با محتوای متفاوت استفاده شده است؛ برای پیام جدید شناسه تازه بسازید.',
+                409,
+            );
+        }
+
+        return $this->replay($existing);
     }
 
     private function replay(AiRequest $request): Response
