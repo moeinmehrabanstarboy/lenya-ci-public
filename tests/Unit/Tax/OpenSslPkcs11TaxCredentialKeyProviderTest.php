@@ -52,7 +52,7 @@ class OpenSslPkcs11TaxCredentialKeyProviderTest extends TestCase
         $commands = Mockery::mock(OpenSslCommandExecutor::class);
         $commands->shouldReceive('execute')
             ->once()
-            ->andReturn("Providers:\n  default\n    name: OpenSSL Default Provider\n");
+            ->andReturn("Providers:\n  default\n    name: OpenSSL Default Provider\n    status: active\n");
 
         self::assertFalse((new OpenSslPkcs11TaxCredentialKeyProvider($commands))->isAvailable());
     }
@@ -65,7 +65,7 @@ class OpenSslPkcs11TaxCredentialKeyProviderTest extends TestCase
             ->once()
             ->withArgs(fn (array $arguments, ?string $input): bool => in_array('list', $arguments, true)
                 && $input === null)
-            ->andReturn("Providers:\n  pkcs11\n    name: pkcs11\n");
+            ->andReturn("Providers:\n  pkcs11\n    name: PKCS#11 Provider\n    status: active\n");
         $commands->shouldReceive('execute')
             ->once()
             ->withArgs(function (array $arguments, ?string $input): bool {
@@ -127,7 +127,7 @@ class OpenSslPkcs11TaxCredentialKeyProviderTest extends TestCase
         $commands->shouldReceive('execute')
             ->once()
             ->withArgs(fn (array $arguments): bool => in_array('list', $arguments, true))
-            ->andReturn("Providers:\n  pkcs11\n    name: pkcs11\n");
+            ->andReturn("Providers:\n  pkcs11\n    name: PKCS#11 Provider\n    status: active\n");
         $commands->shouldReceive('execute')
             ->once()
             ->withArgs(fn (array $arguments): bool => in_array('verify', $arguments, true)
