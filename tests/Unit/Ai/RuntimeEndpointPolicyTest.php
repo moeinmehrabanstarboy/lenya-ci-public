@@ -15,6 +15,7 @@ class RuntimeEndpointPolicyTest extends TestCase
 
         $policy->assertLocal('http://127.0.0.1:11434');
         $policy->assertLocal('http://10.12.0.9:11434');
+        config(['ai.runtime.allowed_hosts' => ['ollama']]);
         $policy->assertLocal('http://ollama:11434');
         $policy->assertLocal('https://inference.internal');
         $policy->assertLocal('http://[::1]:11434');
@@ -27,10 +28,24 @@ class RuntimeEndpointPolicyTest extends TestCase
     {
         $policy = new RuntimeEndpointPolicy;
 
-        foreach (['https://example.com', 'http://8.8.8.8:11434', 'https://1.1.1.1'] as $url) {
+        foreach (['https://example.com', 'http://8.8.8.8:11434', 'https://1.1.1.1', 'http://google:11434'] as $url) {
             try {
                 $policy->assertLocal($url);
                 $this->fail('A public runtime endpoint was accepted: '.$url);
+            } catch (RuntimeUnavailableException $exception) {
+                $this->assertSame('runtime_endpoint_rejected', $exception->stableCode());
+            }
+        }
+    }
+
+    public function test_invalid_url_and_unlisted_single_label_host_are_rejected(): void
+    {
+        $policy = new RuntimeEndpointPolicy;
+
+        foreach (['not-a-url', 'ftp://localhost:11434', 'http://ollama:11434'] as $url) {
+            try {
+                $policy->assertLocal($url);
+                $this->fail('An untrusted runtime endpoint was accepted: '.$url);
             } catch (RuntimeUnavailableException $exception) {
                 $this->assertSame('runtime_endpoint_rejected', $exception->stableCode());
             }
