@@ -78,6 +78,16 @@ class KnowledgeLifecycleTest extends TestCase
         app(KnowledgeSourceManager::class)->ingest($owner, $file, null, true);
     }
 
+    public function test_invalid_non_utf8_text_is_rejected(): void
+    {
+        [$owner] = $this->createWorkspaceContext();
+        Storage::fake('local');
+        $file = UploadedFile::fake()->createWithContent('legacy.txt', "\xE9 Persian legacy bytes");
+
+        $this->expectException(ValidationException::class);
+        app(KnowledgeSourceManager::class)->ingest($owner, $file, null, true);
+    }
+
     public function test_executable_file_extensions_are_rejected(): void
     {
         [$owner] = $this->createWorkspaceContext();

@@ -31,7 +31,7 @@
 - POST /api/ai/v1/knowledge/sources با multipart file، consent و title اختیاری
 - DELETE /api/ai/v1/knowledge/sources/{id}
 
-فرمت قابل ارسال فقط TXT/MD/CSV متنی و سقف فایل ۵ MB است. نمایش خطا باید برای فرمت/اندازه/MIME نامعتبر روشن باشد. وضعیت‌های منبع: pending، processing، ready، deleting، deleted. UI نباید فایل خام یا storage_path را مستقیماً دریافت کند.
+فرمت قابل ارسال فقط TXT/MD/CSV متنی با UTF-8 معتبر (BOM اختیاری) و سقف فایل ۵ MB است؛ فایل Legacy با Encoding نامعتبر رد می‌شود. نمایش خطا باید برای فرمت/اندازه/MIME نامعتبر روشن باشد. وضعیت‌های منبع: pending، processing، ready، deleting، deleted. UI نباید فایل خام یا storage_path را مستقیماً دریافت کند.
 
 ## جست‌وجو و Citation
 

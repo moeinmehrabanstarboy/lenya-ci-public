@@ -42,7 +42,7 @@ POST و PATCH:
 - POST /knowledge/query
 
 فایل‌های پذیرفته‌شده:
-- TXT، Markdown و CSV متنی.
+- TXT، Markdown و CSV متنی با Encoding معتبر UTF-8 (BOM اختیاری). Encodingهای Legacy و فایل‌های باینری رد می‌شوند.
 - حداکثر اندازه ۵ مگابایت.
 - MIME واقعی و Encoding بررسی می‌شود؛ NUL و داده باینری رد می‌شود.
 - PDF، DOCX، XLSX، تصویر، Archive و فایل اجرایی در این نسخه پذیرفته نمی‌شود.

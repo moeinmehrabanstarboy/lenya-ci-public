@@ -212,19 +212,16 @@ final class KnowledgeSourceManager
             ]);
         }
 
-        $encoding = mb_detect_encoding(
-            $raw,
-            ['UTF-8', 'CP1256', 'CP1252', 'ISO-8859-1'],
-            true,
-        );
-
-        if ($encoding === false) {
+        if (! mb_check_encoding($raw, 'UTF-8')) {
             throw ValidationException::withMessages([
-                'file' => 'The document encoding is not supported.',
+                'file' => 'Only valid UTF-8 text documents are supported.',
             ]);
         }
 
-        $text = mb_convert_encoding($raw, 'UTF-8', $encoding);
+        // Strip an optional UTF-8 BOM; keep the validated text bytes unchanged.
+        $text = str_starts_with($raw, "\xEF\xBB\xBF")
+            ? substr($raw, 3)
+            : $raw;
         $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', ' ', $text) ?? '';
         $text = trim(str_replace(["\r\n", "\r"], "\n", $text));
 
