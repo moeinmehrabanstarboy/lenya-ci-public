@@ -21,14 +21,13 @@ class RuntimeEndpointPolicyTest extends TestCase
         $policy->assertLocal('http://[::1]:11434');
         $policy->assertLocal('http://[fd00::10]:11434');
 
-        $this->assertTrue(true);
     }
 
     public function test_public_runtime_hosts_are_rejected(): void
     {
         $policy = new RuntimeEndpointPolicy;
 
-        foreach (['https://example.com', 'http://8.8.8.8:11434', 'https://1.1.1.1', 'http://google:11434'] as $url) {
+        foreach (['https://example.com', 'http://8.8.8.8:11434', 'https://1.1.1.1', 'http://google:11434', 'http://169.254.169.254/latest/meta-data/', 'http://[fe80::1]:11434'] as $url) {
             try {
                 $policy->assertLocal($url);
                 $this->fail('A public runtime endpoint was accepted: '.$url);
