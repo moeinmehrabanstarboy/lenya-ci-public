@@ -9,6 +9,19 @@ import {
 import { AiApiError, aiClient } from '@/lib/ai/client';
 import type { AiActionPreview } from '@/lib/ai/types';
 
+type UnknownRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is UnknownRecord {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function responseStatus(value: unknown): string {
+    const root = isRecord(value) ? value : {};
+    const action = isRecord(root.action) ? root.action : root;
+
+    return typeof action.status === 'string' ? action.status : '';
+}
+
 export default function ActionPreviewCard({
     preview,
 }: {
@@ -19,11 +32,23 @@ export default function ActionPreviewCard({
     const [result, setResult] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    const risk = (preview.risk || 'medium').toLowerCase();
-    const requiresStrongerApproval = risk !== 'low' && risk !== 'medium';
+    const risk = (preview.risk ?? '').toLowerCase();
+    const knownRisk =
+        risk === 'low' || risk === 'medium' || risk === 'high' || risk === 'critical';
+    const requiresStrongerApproval =
+        !knownRisk || risk === 'high' || risk === 'critical';
+    const snapshotHash = preview.snapshot_hash ?? '';
+    const hasSnapshot =
+        (typeof preview.id === 'string' || typeof preview.id === 'number') &&
+        String(preview.id).trim() !== '' &&
+        /^[a-f0-9]{64}$/.test(snapshotHash);
+    const canApprove =
+        hasSnapshot &&
+        preview.status === 'pending_approval' &&
+        !requiresStrongerApproval;
 
     async function approveAndExecute() {
-        if (!reviewed || busy || requiresStrongerApproval) {
+        if (!reviewed || busy || !canApprove || !preview.id) {
             return;
         }
 
@@ -31,9 +56,33 @@ export default function ActionPreviewCard({
         setError(null);
 
         try {
-            await aiClient.approveAction(String(preview.id));
-            await aiClient.executeAction(String(preview.id));
-            setResult('عملیات توسط سرور ثبت شد.');
+            const approved = await aiClient.approveAction<unknown>(
+                String(preview.id),
+                snapshotHash,
+            );
+
+            if (responseStatus(approved) !== 'approved') {
+                throw new AiApiError(
+                    'سرور این پیش‌نمایش را تأیید نکرد؛ اجرای عملیات متوقف شد.',
+                    409,
+                    'approval_not_granted',
+                );
+            }
+
+            const executed = await aiClient.executeAction<unknown>(
+                String(preview.id),
+                snapshotHash,
+            );
+
+            if (responseStatus(executed) !== 'completed') {
+                throw new AiApiError(
+                    'سرور عملیات را کامل‌شده اعلام نکرد. وضعیت را از سرور بررسی کنید.',
+                    409,
+                    'execution_not_completed',
+                );
+            }
+
+            setResult('عملیات با وضعیت تکمیل‌شده از سرور تأیید شد.');
         } catch (reason) {
             setError(
                 reason instanceof AiApiError
@@ -69,9 +118,9 @@ export default function ActionPreviewCard({
 
             {preview.impact?.length ? (
                 <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {preview.impact.map((item) => (
+                    {preview.impact.map((item, index) => (
                         <div
-                            key={item.label}
+                            key={`${item.label}-${index}`}
                             className="rounded-lg bg-background/80 p-2"
                         >
                             <dt className="text-xs text-muted-foreground">
@@ -91,8 +140,17 @@ export default function ActionPreviewCard({
                         aria-hidden="true"
                         className="mt-0.5 size-4 shrink-0"
                     />
-                    این عملیات پرخطر است و باید از مسیر تأیید تقویتی سمت سرور
-                    انجام شود.
+                    {knownRisk
+                        ? 'این عملیات پرخطر است و به مسیر تأیید تقویتی نیاز دارد؛ اجرای مستقیم از این کارت غیرفعال است.'
+                        : 'سطح ریسک این عملیات مشخص نیست؛ برای جلوگیری از اجرای ناایمن، تأیید از این کارت غیرفعال است.'}
+                </p>
+            ) : !hasSnapshot ? (
+                <p className="mt-3 text-sm text-amber-800 dark:text-amber-200" role="status">
+                    این پیام هنوز شناسه عملیات و Snapshot معتبر سمت سرور ندارد؛ فقط پیش‌نمایش خواندنی است و قابل اجرا نیست.
+                </p>
+            ) : preview.status !== 'pending_approval' ? (
+                <p className="mt-3 text-sm text-muted-foreground" role="status">
+                    وضعیت عملیات «{preview.status || 'نامشخص'}» است و در انتظار تأیید جدید نیست.
                 </p>
             ) : (
                 <>
@@ -100,20 +158,17 @@ export default function ActionPreviewCard({
                         <input
                             type="checkbox"
                             checked={reviewed}
-                            onChange={(event) =>
-                                setReviewed(event.target.checked)
-                            }
+                            onChange={(event) => setReviewed(event.target.checked)}
                             className="mt-1 size-4 accent-primary"
                         />
                         <span>
-                            جزئیات و اثر این عملیات را بررسی کرده‌ام و درخواست
-                            اجرای آن را دارم.
+                            جزئیات و اثر این عملیات را بررسی کرده‌ام و درخواست اجرای آن را دارم.
                         </span>
                     </label>
                     <button
                         type="button"
                         onClick={() => void approveAndExecute()}
-                        disabled={!reviewed || busy || Boolean(result)}
+                        disabled={!reviewed || busy || !canApprove || Boolean(result)}
                         className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {busy ? (
@@ -146,8 +201,7 @@ export default function ActionPreviewCard({
                 </p>
             ) : null}
             <p className="mt-3 text-xs text-muted-foreground">
-                تأیید رابط کاربری جایگزین کنترل مجوز و اعتبارسنجی مجدد سرور
-                نیست.
+                تأیید رابط کاربری جایگزین کنترل مجوز و اعتبارسنجی مجدد سرور نیست.
             </p>
         </section>
     );

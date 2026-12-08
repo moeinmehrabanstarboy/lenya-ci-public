@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Eye, LoaderCircle, Save } from 'lucide-react';
 
 import { aiClient } from '@/lib/ai/client';
+import ActionPreviewCard from '@/components/ai/action-preview-card';
 import type {
     AiActionImpact,
+    AiActionPreview,
     AiFormDraft,
     AiFormPreviewResult,
 } from '@/lib/ai/types';
@@ -17,7 +19,46 @@ function isRecord(value: unknown): value is UnknownRecord {
 
 function normalizePreview(value: unknown): AiFormPreviewResult {
     const root = isRecord(value) ? value : {};
-    const preview = isRecord(root.preview) ? root.preview : root;
+    const action = isRecord(root.action) ? root.action : null;
+    const preview =
+        action && isRecord(action.preview)
+            ? action.preview
+            : isRecord(root.preview)
+              ? root.preview
+              : root;
+    const actionId = action?.id;
+    const snapshotHash =
+        typeof action?.snapshot_hash === 'string'
+            ? action.snapshot_hash
+            : '';
+    const actionPreview =
+        (typeof actionId === 'string' || typeof actionId === 'number') &&
+        snapshotHash
+            ? ({
+                  id: actionId,
+                  title:
+                      typeof preview.title === 'string'
+                          ? preview.title
+                          : typeof preview.summary === 'string'
+                            ? preview.summary
+                            : 'پیش‌نمایش عملیات فرم',
+                  summary:
+                      typeof preview.summary === 'string'
+                          ? preview.summary
+                          : undefined,
+                  risk:
+                      typeof preview.risk === 'string'
+                          ? preview.risk
+                          : typeof preview.risk_level === 'string'
+                            ? preview.risk_level
+                            : undefined,
+                  status:
+                      typeof action.status === 'string'
+                          ? action.status
+                          : undefined,
+                  snapshot_hash: snapshotHash,
+              } satisfies AiActionPreview)
+            : undefined;
     const rawImpact = Array.isArray(preview.impact)
         ? preview.impact
         : Array.isArray(preview.effects)
@@ -54,6 +95,7 @@ function normalizePreview(value: unknown): AiFormPreviewResult {
               )
             : [],
         impact,
+        actionPreview,
     };
 }
 
@@ -176,7 +218,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                             event.target.value,
                                         )
                                     }
-                                    disabled={field.readOnly}
+                                    disabled={Boolean(preview?.actionPreview) || field.readOnly}
                                     placeholder={field.placeholder}
                                     rows={3}
                                     className="min-h-20 w-full resize-y rounded-lg border bg-background px-3 py-2 text-sm"
@@ -276,7 +318,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 <button
                     type="button"
                     onClick={() => void saveDraft(false)}
-                    disabled={Boolean(busy)}
+                    disabled={Boolean(busy) || Boolean(preview?.actionPreview)}
                     className="inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-50"
                 >
                     {busy === 'save' ? (
@@ -289,7 +331,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 <button
                     type="button"
                     onClick={() => void saveDraft(true)}
-                    disabled={Boolean(busy) || missingFields.length > 0}
+                    disabled={Boolean(busy) || Boolean(preview?.actionPreview) || missingFields.length > 0}
                     className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                     {busy === 'preview' ? (
@@ -361,6 +403,9 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                 <li key={index}>{warning}</li>
                             ))}
                         </ul>
+                    ) : null}
+                    {preview.actionPreview ? (
+                        <ActionPreviewCard preview={preview.actionPreview} />
                     ) : null}
                 </section>
             ) : null}

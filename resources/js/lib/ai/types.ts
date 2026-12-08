@@ -31,11 +31,12 @@ export type AiActionImpact = {
 };
 
 export type AiActionPreview = {
-    id: string | number;
+    id?: string | number;
     title: string;
     summary?: string;
     risk?: string;
     status?: string;
+    snapshot_hash?: string;
     expiresAt?: string | null;
     impact?: AiActionImpact[];
 };
@@ -67,6 +68,7 @@ export type AiFormPreviewResult = {
     status?: string;
     warnings?: string[];
     impact?: AiActionImpact[];
+    actionPreview?: AiActionPreview;
 };
 
 export type AiFormDraft = {

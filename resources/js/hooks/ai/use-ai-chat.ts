@@ -111,6 +111,57 @@ function newId(): string {
     return `ai-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+function normalizeActionPreview(value: unknown): AiActionPreview | null {
+    if (!isRecord(value)) {
+        return null;
+    }
+
+    const action = isRecord(value.action) ? value.action : value;
+    const preview = isRecord(action.preview)
+        ? action.preview
+        : isRecord(value.preview)
+          ? value.preview
+          : action;
+    const id = asId(action.id ?? value.id);
+    const snapshotHash = asString(
+        action.snapshot_hash ?? action.snapshotHash ?? value.snapshot_hash,
+    );
+    const rawImpact = Array.isArray(preview.impact)
+        ? preview.impact
+        : Array.isArray(preview.effects)
+          ? preview.effects
+          : [];
+    const impact = rawImpact.flatMap((item) => {
+        if (!isRecord(item) || typeof item.label !== 'string') {
+            return [];
+        }
+
+        const displayValue = item.value ?? item.after ?? item.amount;
+        if (
+            typeof displayValue !== 'string' &&
+            typeof displayValue !== 'number' &&
+            typeof displayValue !== 'boolean'
+        ) {
+            return [];
+        }
+
+        return [{ label: item.label, value: String(displayValue) }];
+    });
+
+    return {
+        ...(id ? { id } : {}),
+        title: asString(
+            preview.title ?? preview.label ?? action.tool_key ?? value.tool_key,
+            'پیش‌نمایش عملیات',
+        ),
+        summary: asString(preview.summary ?? preview.description),
+        risk: asString(preview.risk ?? preview.risk_level ?? action.risk),
+        status: asString(action.status ?? value.status),
+        snapshot_hash: snapshotHash,
+        impact,
+    };
+}
+
 function assistantMessage(
     id: string,
     content = '',
@@ -144,6 +195,7 @@ export function useAiChat() {
     const controllerRef = useRef<AbortController | null>(null);
     const pendingRef = useRef(false);
     const sendInProgressRef = useRef(false);
+    const formDraftInProgressRef = useRef(false);
     const retryRef = useRef<PendingRequest | null>(null);
 
     const setActiveId = useCallback((id: string | null) => {
@@ -287,17 +339,20 @@ export function useAiChat() {
 
     const createFormDraft = useCallback(async (formKey: string) => {
         const cleanKey = formKey.trim();
-        if (!cleanKey) {
+        if (!cleanKey || formDraftInProgressRef.current) {
             return false;
         }
 
+        formDraftInProgressRef.current = true;
         setFormsError(null);
 
         try {
             const definitionResult =
                 await aiClient.getFormDefinition<unknown>(cleanKey);
-            const draftResult =
-                await aiClient.createFormDraft<unknown>(cleanKey);
+            const draftResult = await aiClient.createFormDraft<unknown>(
+                cleanKey,
+                newId(),
+            );
             const definitionRoot = isRecord(definitionResult)
                 ? definitionResult
                 : {};
@@ -322,17 +377,65 @@ export function useAiChat() {
                 serverDraft.title ?? definition.title ?? definition.label,
                 'فرم جدید',
             );
-            const rawFields = Array.isArray(serverDraft.fields)
+            const draftValues = isRecord(serverDraft.fields)
                 ? serverDraft.fields
-                : Array.isArray(definition.fields)
-                  ? definition.fields
+                : {};
+            const definitionFields = Array.isArray(definition.fields)
+                ? definition.fields.map((field) => [
+                      isRecord(field) ? asString(field.key) : '',
+                      field,
+                  ] as const)
+                : isRecord(definition.fields)
+                  ? Object.entries(definition.fields)
                   : [];
-            const fields = rawFields.filter(
-                (field): field is AiFormDefinition['fields'][number] =>
-                    isRecord(field) &&
-                    typeof field.key === 'string' &&
-                    typeof field.label === 'string',
-            );
+            const fields = definitionFields.flatMap(([rawKey, rawField]) => {
+                if (!rawKey || !isRecord(rawField)) {
+                    return [];
+                }
+
+                const key = asString(rawField.key, rawKey);
+                const rawType = asString(rawField.type);
+                const type: AiFormDefinition['fields'][number]['type'] =
+                    rawType === 'textarea' ||
+                    rawType === 'number' ||
+                    rawType === 'date' ||
+                    rawType === 'select'
+                        ? rawType
+                        : rawType === 'boolean' || rawType === 'checkbox'
+                          ? 'checkbox'
+                          : 'text';
+                const rawValue = draftValues[key] ?? rawField.default;
+                const value =
+                    typeof rawValue === 'string' ||
+                    typeof rawValue === 'number' ||
+                    typeof rawValue === 'boolean'
+                        ? rawValue
+                        : null;
+                const options = Array.isArray(rawField.options)
+                    ? rawField.options.flatMap((option) =>
+                          isRecord(option) &&
+                          typeof option.value === 'string' &&
+                          typeof option.label === 'string'
+                              ? [{ value: option.value, label: option.label }]
+                              : [],
+                      )
+                    : undefined;
+
+                return [
+                    {
+                        key,
+                        label: asString(rawField.label, key),
+                        type,
+                        required: rawField.required === true,
+                        readOnly:
+                            rawField.read_only === true ||
+                            rawField.readOnly === true,
+                        placeholder: asString(rawField.placeholder),
+                        value,
+                        options,
+                    },
+                ];
+            });
 
             setMessages((current) => [
                 ...current,
@@ -350,10 +453,15 @@ export function useAiChat() {
                         ),
                         fields,
                         missingFields: Array.isArray(serverDraft.missing_fields)
-                            ? serverDraft.missing_fields.filter(
-                                  (item): item is string =>
-                                      typeof item === 'string',
-                              )
+                            ? serverDraft.missing_fields.flatMap((item) => {
+                                  if (typeof item === 'string') {
+                                      return [item];
+                                  }
+
+                                  return isRecord(item)
+                                      ? [asString(item.label ?? item.key)]
+                                      : [];
+                              })
                             : [],
                         validationErrors: isRecord(
                             serverDraft.validation_errors,
@@ -379,6 +487,8 @@ export function useAiChat() {
                     : 'ایجاد پیش‌نویس فرم انجام نشد.',
             );
             return false;
+        } finally {
+            formDraftInProgressRef.current = false;
         }
     }, []);
 
@@ -421,9 +531,8 @@ export function useAiChat() {
                     };
                     updated.timeline = [...(updated.timeline ?? []), item];
                 } else if (event.type === 'action.preview_ready') {
-                    updated.actionPreview = (payload.action ??
-                        payload.preview ??
-                        payload) as AiActionPreview;
+                    updated.actionPreview =
+                        normalizeActionPreview(payload) ?? undefined;
                 } else if (
                     event.type === 'form.draft_ready' ||
                     event.type === 'form.preview_ready'

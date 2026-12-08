@@ -463,6 +463,10 @@ void test('Action preview needs explicit confirmation and form draft stays separ
     );
     assert.ok(action.includes('await aiClient.approveAction'));
     assert.ok(action.includes('await aiClient.executeAction'));
+    assert.ok(action.includes('preview.snapshot_hash'));
+    assert.ok(action.includes('canApprove'));
+    assert.ok(client.includes('snapshot_hash: snapshotHash'));
+    assert.ok(action.includes("responseStatus(executed) !== 'completed'"));
     assert.ok(action.includes('requiresStrongerApproval'));
     assert.ok(form.includes('aiClient.updateFormDraft'));
     assert.ok(form.includes('aiClient.previewFormDraft'));
@@ -506,8 +510,13 @@ void test('Form catalog, server drafts and preview result are exposed without cl
             hook.indexOf('createFormDraft<unknown>'),
     );
     assert.ok(chat.includes('chat.loadForms()'));
-    assert.ok(chat.includes('chat.createFormDraft(form.key)'));
+    assert.ok(chat.includes('.createFormDraft(form.key)'));
+    assert.ok(client.includes('idempotency_key: idempotencyKey'));
+    assert.ok(client.includes('body: JSON.stringify({ fields })'));
+    assert.ok(hook.includes('Object.entries(definition.fields)'));
+    assert.ok(hook.includes('draftValues[key] ?? rawField.default'));
     assert.ok(form.includes('normalizePreview(result)'));
+    assert.ok(form.includes('<ActionPreviewCard'));
     assert.ok(form.includes('نتیجه پیش‌نمایش سرور'));
     assert.ok(!form.includes('aiClient.executeAction'));
 });
@@ -578,4 +587,29 @@ void test('Tool timeline completes with the final assistant response and floatin
     assert.ok(
         host.includes('triggerRef.current?.focus({ preventScroll: true })'),
     );
+});
+
+
+void test('Assistant 2 approval and form APIs receive server snapshot and idempotency fields', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const action = read('resources/js/components/ai/action-preview-card.tsx');
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    assert.ok(client.includes('JSON.stringify({ snapshot_hash: snapshotHash })'));
+    assert.ok(client.includes('idempotency_key: idempotencyKey'));
+    assert.ok(client.includes('JSON.stringify({ fields })'));
+    assert.ok(hook.includes('newId(),'));
+    assert.ok(hook.includes('normalizeActionPreview(payload)'));
+    assert.ok(action.includes("preview.status === 'pending_approval'"));
+    assert.ok(action.includes("responseStatus(approved) !== 'approved'"));
+    assert.ok(action.includes("responseStatus(executed) !== 'completed'"));
+});
+
+void test('Form field definitions support the server keyed object schema and preserve default values', () => {
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    assert.ok(hook.includes('Object.entries(definition.fields)'));
+    assert.ok(hook.includes('draftValues[key] ?? rawField.default'));
+    assert.ok(hook.includes("rawType === 'boolean' || rawType === 'checkbox'"));
+    assert.ok(hook.includes('item.label ?? item.key'));
 });

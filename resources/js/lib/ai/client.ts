@@ -134,10 +134,25 @@ class AiClient {
         return this.request<T>(`/forms/${encodeURIComponent(formKey)}`);
     }
 
-    createFormDraft<T = unknown>(formKey: string): Promise<T> {
+    createFormDraft<T = unknown>(
+        formKey: string,
+        idempotencyKey: string,
+        fields: Record<string, string | number | boolean> = {},
+    ): Promise<T> {
+        if (idempotencyKey.length < 16 || idempotencyKey.length > 128) {
+            throw new AiApiError(
+                'شناسه جلوگیری از ثبت تکراری پیش‌نویس معتبر نیست.',
+                0,
+                'invalid_idempotency_key',
+            );
+        }
+
         return this.request<T>(`/forms/${encodeURIComponent(formKey)}/drafts`, {
             method: 'POST',
-            body: JSON.stringify({}),
+            body: JSON.stringify({
+                idempotency_key: idempotencyKey,
+                fields,
+            }),
         });
     }
 
@@ -307,27 +322,41 @@ class AiClient {
         return response.blob();
     }
 
-    approveAction<T = unknown>(id: string): Promise<T> {
+    approveAction<T = unknown>(id: string, snapshotHash: string): Promise<T> {
+        this.assertSnapshotHash(snapshotHash);
+
         return this.request<T>(`/actions/${encodeURIComponent(id)}/approve`, {
             method: 'POST',
-            body: JSON.stringify({}),
+            body: JSON.stringify({ snapshot_hash: snapshotHash }),
         });
     }
 
-    executeAction<T = unknown>(id: string): Promise<T> {
+    executeAction<T = unknown>(id: string, snapshotHash: string): Promise<T> {
+        this.assertSnapshotHash(snapshotHash);
+
         return this.request<T>(`/actions/${encodeURIComponent(id)}/execute`, {
             method: 'POST',
-            body: JSON.stringify({}),
+            body: JSON.stringify({ snapshot_hash: snapshotHash }),
         });
+    }
+
+    private assertSnapshotHash(snapshotHash: string): void {
+        if (!/^[a-f0-9]{64}$/.test(snapshotHash)) {
+            throw new AiApiError(
+                'نسخه پیش‌نمایش برای تأیید معتبر نیست؛ پیش‌نمایش تازه دریافت کنید.',
+                0,
+                'invalid_snapshot_hash',
+            );
+        }
     }
 
     updateFormDraft<T = unknown>(
         id: string,
-        values: Record<string, string | number | boolean>,
+        fields: Record<string, string | number | boolean>,
     ): Promise<T> {
         return this.request<T>(`/form-drafts/${encodeURIComponent(id)}`, {
             method: 'PATCH',
-            body: JSON.stringify({ values }),
+            body: JSON.stringify({ fields }),
         });
     }
 
