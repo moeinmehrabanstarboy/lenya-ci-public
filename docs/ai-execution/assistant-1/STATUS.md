@@ -1,41 +1,44 @@
 # Assistant 1 — Core Runtime Status
 
-**Status:** IN_PROGRESS — implementation substantially complete; final verification pending  
+**Status:** IN_PROGRESS — Core implementation substantially complete; verification and capacity certification pending  
 **Updated:** 2026-12-07  
 **Branch:** `ai-200-assistant-1-core-runtime`  
-**Latest HEAD:** `9e3495aa5b2239a3b4d4a32a3ac70d8e8afedeb4`  
+**Latest code/documentation parent:** `e64b6c1c97c418e9ebab60ecac3f7ec7adecbb7d`  
 **Pinned base:** `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`  
 **Current development HEAD (read-only):** `8132e62810546ea866bd04ae9f0a5273017fde23`  
-**Progress estimate:** 82% (implementation estimate, not a test or capacity result)
+**Progress estimate:** 84% (implementation estimate only; not a test or capacity result)
 
 ## Completed
 
-- Frozen v1 contracts retained unchanged: `AiContextProvider`, `AiToolProvider`, and `AiVoiceProvider`.
-- Core persistence: conversations, messages, durable UUID requests, idempotency key and state.
-- Session-authenticated Core API with stable v1 success/error envelopes, CSRF/session error handling, request correlation IDs and rate limits.
-- Private conversation owner isolation and active-Workspace membership scoping; server-side Tenant/Workspace context is restored only for the deferred SSE callback and cleared in `finally`.
-- SSE chat Gateway, request recovery/status polling, cooperative cancellation, replay of completed responses/previews, conversation lifecycle locking and terminal-state guards.
-- Orchestrator, bounded Prompt/Context/history, typed Runtime chunks and optional-provider discovery.
-- Local Ollama adapter with streaming NDJSON parsing, model readiness checks, host/IP policy, no public-provider fallback and redirects disabled.
-- Safe registered-tool resolution through `AiToolProvider::preview` only. Unknown/ambiguous tools fail closed; Core does not approve or execute writes and does not take ownership of Assistant 2's `GET /tools`.
-- Shared-cache concurrency semaphore defaulted to 200 slots plus per-Conversation serialization.
-- Runtime, capacity and API contract documentation; focused Feature/Unit tests authored.
+- Preserved the immutable shared contracts: `AiContextProvider`, `AiToolProvider`, and `AiVoiceProvider`.
+- Added Core conversation/message/request persistence, UUID idempotency, ownership and Workspace membership scoping.
+- Added Session-authenticated API routes, CSRF/session-safe v1 error envelopes, request correlation IDs and per-user/global rate limits.
+- Added SSE Gateway, typed Runtime chunks, Orchestrator, request status/recovery/cancellation, safe replay, and conversation lifecycle locks.
+- Added bounded Prompt/Context/history, local Ollama streaming, model readiness, private-network-only endpoint policy, disabled redirects and fail-closed behavior.
+- Added optional extension discovery and read-only registered-tool preview via `AiToolProvider::preview`; no business writes or Actions-owned API routes are implemented in Core.
+- Added a shared-cache semaphore defaulted to 200 active Runtime slots and per-Conversation serialization.
+- Added operational logging with no prompt/message-body logging, plus API/runtime/benchmark/load-test documentation.
 
-## Verification
+## Focused tests authored
 
-- Focused tests authored: 36 test methods (19 Feature and 17 Unit).
-- PHP lint, PHPUnit, Pint, static analysis and runtime integration have **not** been executed in this session: no project checkout/runtime is available through the connected GitHub access.
-- GitHub Actions has no run associated with the current branch push; this branch is not configured in the push trigger. No PR was opened because final four-assistant QA is explicitly deferred.
-- Static source review performed on Core files and test suites; that is not a substitute for executing PHP/PHPUnit.
-- The 200-slot semaphore is implemented and has a focused test, but 200 active-user capacity is **not certified**. No real Ollama model/hardware benchmark or load test has been run.
+36 test methods in 5 test files: 19 Feature and 17 Unit.
+- Feature: `CoreChatApiTest` — auth/error envelope, bootstrap/readiness, idempotency/SSE, private and Workspace isolation, cancellation/expiry, action-preview replay, capacity limits and validation.
+- Unit: extension registry/tool safety, Prompt budgets, concurrency locks and Runtime endpoint policy.
+
+## Verification status
+
+- PHP syntax/lint, PHPUnit, Pint, static analysis and runtime integration have **not** been executed in this session; the connected GitHub access did not provide an executable project checkout.
+- No GitHub Actions run is associated with this branch's current push; the branch is not included in the repository's push trigger. No PR was opened because final comprehensive QA is deferred to the four-assistant phase.
+- Static source checks were performed on changed Core and test files, but are not a replacement for executing the test suite.
+- The 200-slot semaphore and its focused test are implemented; actual capacity for 200 active users is **not certified**. No approved model/hardware benchmark or load test has been executed.
 
 ## Remaining
 
-1. Run PHP syntax checks, focused PHPUnit, full suite, Pint and security/static analysis in the project environment.
-2. Configure and validate the approved local model, deployment cache/lock backend and hardware.
-3. Execute staged load tests through 200 users and approve latency/error thresholds; inspect Worker/FPM/DB/runtime saturation.
-4. Perform the final four-assistant integration/security audit. Reconcile this branch with current `development` only in the authorized integration phase; do not merge this branch or alter `main` now.
+1. Execute PHP lint, focused PHPUnit, full PHPUnit, Pint and security/static analysis in the project environment.
+2. Select/configure and validate the approved local model and shared lock-capable cache backend.
+3. Run staged load tests through 200 users; record P50/P95/P99, TTFT, tokens/sec, failure rate and CPU/RAM/VRAM/DB/FPM saturation.
+4. Complete cross-assistant provider/route integration and final security audit; only then determine PR/merge readiness.
 
 ## Branch safety
 
-Only `ai-200-assistant-1-core-runtime` has been written by Assistant 1. `development`, `main` and every other branch remain read-only in this task. The branch is behind the moving `development` branch; do not infer merge readiness from the implementation progress.
+Only `ai-200-assistant-1-core-runtime` has been written by Assistant 1. `development`, `main` and every other branch remain unchanged by this work. The branch is behind the moving `development` branch; do not infer merge readiness from implementation progress.
