@@ -51,3 +51,16 @@
 - Updated Core API, local Runtime and load-test documentation. No PR or merge was created.
 
 Verification remains pending: no PHP/PHPUnit/Pint/analysis or real Runtime/load test was executed. Current `development` is 203 commits ahead of this branch; branch reconciliation is intentionally deferred.
+
+## 2026-12-07 — Runtime, scope and capacity hardening
+
+**Code HEAD at checkpoint:** `f51c06ac52530802f7e37872f683cc8b4cf91b61`
+
+- Isolated private conversations from the active Workspace/Tenant context. Only an authenticated Workspace-scope conversation restores the validated Tenant/Workspace models around the deferred SSE callback; both are cleared in `finally`.
+- Distributed-lock backend failures now return the stable `503 capacity_backend_unavailable` response and release any previously acquired conversation lock. Global concurrency remains a configurable shared-cache semaphore defaulted to 200 slots; capacity is not certified.
+- Enforced idempotency payload equality: same request UUID + same content replays; same UUID + changed content returns `409 idempotency_key_conflict`. Blank/whitespace-only messages are rejected.
+- Preserved text content emitted alongside a Runtime tool call, bounded Prompt/Context/history and tool payloads, and explicitly configured Ollama `num_ctx`. Local Runtime redirects remain disabled and public/untrusted hosts are rejected.
+- Added/updated focused Feature and Unit coverage. The current test source contains 48 test methods across 6 focused files (24 Feature and 24 Unit); method-name static scan found 0 duplicate test names.
+- Static source review only. PHP lint, PHPUnit, Pint/static analysis, live Ollama and 200-user load testing have not run in this environment. No claim of passing tests or certified throughput is made.
+
+**Next:** final four-assistant integration must reconcile the moving `development` branch, execute the complete CI/security suite and benchmark the chosen model on production-equivalent hardware.
