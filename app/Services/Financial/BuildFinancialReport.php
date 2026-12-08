@@ -5,6 +5,7 @@ namespace App\Services\Financial;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -110,9 +111,9 @@ class BuildFinancialReport
             ->get()
             ->map(fn ($row): array => [
                 'currency' => $row->currency,
-                'incomeTotal' => (string) $row->income_total,
-                'expenseTotal' => (string) $row->expense_total,
-                'netTotal' => (string) $row->net_total,
+                'incomeTotal' => Decimal::add('0.0000', (string) $row->income_total),
+                'expenseTotal' => Decimal::add('0.0000', (string) $row->expense_total),
+                'netTotal' => Decimal::add('0.0000', (string) $row->net_total),
             ])
             ->values()
             ->all();
@@ -176,7 +177,7 @@ class BuildFinancialReport
                 'name' => $row->name,
                 'type' => $row->type,
                 'currency' => $row->currency,
-                'total' => (string) $row->total,
+                'total' => Decimal::add('0.0000', (string) $row->total),
             ])
             ->values()
             ->all();
