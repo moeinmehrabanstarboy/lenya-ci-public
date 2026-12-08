@@ -22,3 +22,14 @@
 - وضعیت پیاده‌سازی اجرایی همچنان 0٪ است؛ فقط مأموریت و اسناد هماهنگی آماده شده‌اند.
 - تست‌های امنیتی، بار و CI جامع برای QA نهایی موکول شده‌اند.
 - NEXT_ACTION: مطابق STATUS.md همین شاخه.
+
+## 2026-12-08 — Commit کد UI foundation
+- Branch: ai-200-assistant-4-ui-voice
+- Code SHA: 2bbd47a9be53d1aae6dcdb80af6672661c37b59b
+- صفحه مستقل Inertia در resources/js/pages/ai/index.tsx و Route fragment در routes/ai/ui.php اضافه شد.
+- پنل شناور به‌صورت Shell محدود در App/Settings layout chain متصل شد؛ Layout و Sidebar عمومی تغییر نکردند.
+- Chat API client، SSE parser، hook تاریخچه/گفتگو، Composer، نمایش Citation، Preview Action و Form Draft اضافه شدند.
+- Interfaceهای مشترک app/Ai/Contracts و Providerهای سایر دستیارها تغییر نکردند.
+- تست‌ها هنوز اجرا نشده‌اند؛ Workflow run برای این Commit مشاهده نشد.
+- پیشرفت محافظه‌کارانه: 18٪.
+- NEXT_ACTION: Push-to-talk و Local Voice backend را بساز؛ سپس Feature/Contract tests و مستندات را اضافه کن.
