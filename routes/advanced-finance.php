@@ -54,6 +54,10 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('submission')
             ->middleware('throttle:10,1')
             ->name('workspaces.tax-invoices.submissions.fiscal-assignment');
+        Route::post('/tax-invoices/submissions/{submission}/schema-approval', [WorkspaceTaxInvoiceController::class, 'approveProviderSchema'])
+            ->whereNumber('submission')
+            ->middleware('throttle:3,1')
+            ->name('workspaces.tax-invoices.submissions.schema-approval');
         Route::get('/tax-invoices/submissions/{submission}/internal-snapshot', [WorkspaceTaxInvoiceController::class, 'downloadInternalSnapshot'])
             ->whereNumber('submission')
             ->middleware('throttle:10,1')
