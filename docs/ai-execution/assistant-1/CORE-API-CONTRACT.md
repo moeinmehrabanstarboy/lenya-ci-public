@@ -28,6 +28,8 @@ API prefix: `/api/ai/v1`
 | GET | `/requests/{request_id}` | Recover durable request status after disconnect |
 | POST | `/requests/{request_id}/cancel` | Request cancellation for an active request |
 
+Whitespace-only message content is rejected before creating a request.
+
 POST message payload:
 
 ```json
@@ -39,7 +41,7 @@ POST message payload:
 
 Cancellation is cooperative: the request endpoint records a cancellation signal in the shared cache and the active stream stops at the next runtime chunk boundary.
 
-The unique key `(conversation_id, user_id, client_request_id)` prevents a retry from generating a second response. A completed retry replays the saved assistant message. A request still processing returns HTTP 202 and its stable `request_id`; clients can poll the request-status endpoint.
+The unique key `(conversation_id, user_id, client_request_id)` prevents a retry from generating a second response. A retry with the same key and same user-message content replays the durable request; reusing the key with different content returns `409 idempotency_key_conflict`. A completed retry replays the saved assistant message. A request still processing returns HTTP 202 and its stable `request_id`; clients can poll the request-status endpoint.
 
 ## SSE v1
 
