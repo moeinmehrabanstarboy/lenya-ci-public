@@ -891,6 +891,18 @@ final class ManufacturingService
                 ->orderBy('operations.bom_id')
                 ->orderBy('operations.sequence')
                 ->get($operationColumns);
+
+            $bomOperations->transform(static function (object $operation): object {
+                if ($operation->labor_rate !== null) {
+                    $operation->labor_rate = Decimal::add('0.0000', (string) $operation->labor_rate);
+                }
+
+                if ($operation->overhead_rate !== null) {
+                    $operation->overhead_rate = Decimal::add('0.0000', (string) $operation->overhead_rate);
+                }
+
+                return $operation;
+            });
         }
 
         $orders = $orderQuery
