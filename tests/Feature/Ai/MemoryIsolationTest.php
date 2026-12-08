@@ -262,11 +262,9 @@ class MemoryIsolationTest extends TestCase
             'scope' => 'private',
         ])->assertNotFound();
 
-        $this->assertDatabaseHas('ai_private_memories', [
-            'id' => $memoryId,
-            'user_id' => $owner->getKey(),
-            'content' => DB::table('ai_private_memories')->where('id', $memoryId)->value('content'),
-        ]);
+        $ownerItems = app(MemoryService::class)->list($owner, 'private')['items'];
+        $this->assertCount(1, $ownerItems);
+        $this->assertSame('Not visible to other users.', $ownerItems[0]['content']);
     }
 
     public function test_private_memory_http_api_requires_authentication(): void
