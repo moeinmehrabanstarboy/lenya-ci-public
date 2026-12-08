@@ -5,6 +5,8 @@ namespace App\Ai\Actions;
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
 use App\Ai\Actions\Exceptions\ToolSchemaValidationException;
 use App\Ai\Contracts\AiToolProvider;
+use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -170,8 +172,13 @@ final class ToolRegistry
      */
     private function assertWithinRateLimit(array $definition, array $trustedContext, string $stage): void
     {
-        $actor = $trustedContext['user'];
-        $workspace = $trustedContext['workspace'];
+        $actor = $trustedContext['user'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (! $actor instanceof User || ! $workspace instanceof Workspace) {
+            throw new AuthorizationException('A trusted user and workspace context is required for tool rate limiting.');
+        }
+
         $limit = (int) $definition['rate_limit_per_minute'];
         $key = implode(':', [
             'lenya-ai-tool',

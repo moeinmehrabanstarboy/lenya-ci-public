@@ -205,10 +205,10 @@ class ActionLifecycleTest extends TestCase
 
     public function test_execution_revalidation_does_not_consume_the_preview_rate_limit(): void
     {
-        [, , , $context] = $this->createBusinessContext();
+        [, , $workspace, $context] = $this->createBusinessContext();
         $actions = app(ActionLifecycleService::class);
 
-        for ($index = 1; $index <= 5; $index++) {
+        for ($index = 1; $index <= 4; $index++) {
             $actions->createPreview(
                 'workspace.branch.create',
                 [
@@ -222,12 +222,16 @@ class ActionLifecycleTest extends TestCase
 
         $preview = $actions->createPreview(
             'workspace.branch.create',
-            ['name' => 'شعبه ششم', 'code' => 'AI-RATE-006'],
-            'action-rate-limit-key-0006',
+            ['name' => 'شعبه پنجم', 'code' => 'AI-RATE-005'],
+            'action-rate-limit-key-0005',
             $context,
         );
+        $actions->approve($preview->public_id, $preview->snapshot_hash, $context);
 
-        $this->assertSame('pending_approval', $preview->status);
+        $completed = $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame(1, $workspace->branches()->count());
     }
 
     public function test_approved_snapshot_is_invalidated_when_current_preview_changes(): void
