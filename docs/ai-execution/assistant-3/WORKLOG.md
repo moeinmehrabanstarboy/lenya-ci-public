@@ -81,3 +81,26 @@
 - Latest full SQLite run: 696 tests / 5370 assertions / 5 errors / 15 failures in Projects, Financial, Manufacturing and Operations outside this branch.
 - MySQL 8.4 full suite passed previously on code HEAD `bd41658`; latest MySQL run `48076023444` on `3069aec` is running.
 - NEXT_ACTION: poll MySQL run `48076023444`, then confirm final branch CI and leave PR Draft pending Core/UI integration.
+
+
+---
+
+## 2026-12-08 — Assistant 3 API coverage and full MySQL 8.4 verification
+
+- **Branch:** `ai-200-assistant-3-memory-rag`
+- **Latest HEAD:** `9598d96d2c230af2500ffd79477cacd23a9259e9`
+- **Feature/test commit:** `ab27a4fb3c45319658d6bd3b1e4ead9a341aa68e` — added Knowledge HTTP ingest/query/delete and Citation provenance test.
+- **Style fix:** `9598d96d2c230af2500ffd79477cacd23a9259e9` — ordered imports after Pint check.
+- **Private Memory:** user-only CRUD/context, no active Tenant/Workspace needed; Workspace Memory remains Tenant/Workspace/Permission scoped.
+- **HTTP coverage:** 3 Private Memory HTTP tests (CRUD without active Workspace, cross-user isolation, unauthenticated rejection); 1 Knowledge HTTP lifecycle test (upload, list, RAG query, Citation attribution/trust boundary, delete and chunk removal).
+- **Dedicated CI:** [Run 48078346201](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48078346201) — PASS.
+  - Memory 14/41; Knowledge 12/44; Navigation 1/92; total **27 tests / 177 assertions**.
+  - PHP syntax and Pint across 24 files PASS; SQLite rollback/reapply PASS.
+- **MySQL 8.4 full suite:** [Run 48078362229](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48078362229) — PASS; **937 passed / 1 skipped / 7,296 assertions**; all migrations and rollback/reapply of latest three migrations PASS.
+- **Full SQLite suite:** [Run 48078362168](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48078362168) — 700 tests, 5,406 assertions, 5 errors, 15 failures, 13 skipped. Failures/errors are in ProjectAccounting/Audit, Financial, Manufacturing and Operations outside this branch. MySQL full suite for the same HEAD passes.
+- **Security Audit:** skipped on PR; no PASS claim.
+- **PR #81:** updated with exact scope, test counts, MySQL result, SQLite limitation and Core/UI integration blockers; remains Draft.
+- **Latest cross-branch inspection:** Core still omits `user_message` from trustedContext; Orchestrator does not synthesize Citation events from `knowledge_context.results`; Core does not persist or replay citations in History. Assistant 4 consumes Citation events and expects top-level History `citations`.
+- **Branch comparison:** 46 commits ahead / 203 behind `development`, diverged. No rebase/merge/cherry-pick.
+- **Progress:** 92% overall estimate; independent module validation is green, integration/QA across assistants remains open.
+- **NEXT_ACTION:** receive/verify Core-side user_message and Citation SSE/history/replay implementation; verify Assistant 4 UI and run E2E tests. Keep PR #81 Draft and do not merge.
