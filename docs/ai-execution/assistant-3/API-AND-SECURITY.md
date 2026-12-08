@@ -24,7 +24,7 @@ POST و PATCH:
 - expires_in_days: عدد ۱ تا ۳۶۵.
 
 قواعد:
-- Private Memory فقط با Tenant، Workspace و user_id مالک قابل خواندن، ویرایش و حذف است.
+- Private Memory متعلق به user_id احراز‌شده است و برای CRUD یا تزریق در مکالمه private به CurrentTenant/CurrentWorkspace وابسته نیست؛ هیچ کاربر یا مدیر Workspace دیگری به آن دسترسی ندارد.
 - دسترسی مدیریتی Workspace به Private Memory اعضا هیچ‌گاه ایجاد نمی‌شود.
 - نوشتن و حذف Workspace Memory نیازمند workspace.manage است.
 - اعضای عادی فقط Workspace Memory با sensitivity=normal را می‌بینند؛ confidential فقط برای مدیر دارای workspace.manage قابل مشاهده است.
@@ -85,7 +85,7 @@ data=null، meta.request_id و errors شامل code/message/details اختیار
 - Provider، MemoryContextProvider را با Tag برابر lenya.ai.context-providers ثبت می‌کند.
 - Core باید Provider را در صورت وجود به‌شکل optional ثبت کند و routes/ai/knowledge.php را زیر گروه مشترک بارگذاری کند.
 - این شاخه bootstrap/providers.php و routes/ai.php را تغییر نمی‌دهد.
-- Core باید user_id، tenant_id و workspace_id معتبر سرور، conversation_id opaque و conversation_scope استخراج‌شده از Conversation ذخیره‌شده را به buildContext بدهد.
+- Core باید user_id معتبر سرور و conversation_scope استخراج‌شده از Conversation ذخیره‌شده را به buildContext بدهد. برای scope=workspace، tenant_id و workspace_id معتبر سرور الزامی‌اند؛ برای scope=private این دو مقدار می‌توانند null باشند. conversation_id باید opaque باقی بماند.
 - Core باید RAG results را بدون ارتقای trust level وارد Prompt کند و برای هر Citation امکان انتشار SSE event با attribution کامل فراهم کند.
 
 ## عملیات نگهداری
