@@ -13,15 +13,18 @@ use App\Ai\Voice\VoiceServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Knowledge\KnowledgeServiceProvider;
+use App\Ai\Voice\VoiceServiceProvider;
 use Illuminate\Support\ServiceProvider;
 
 class AiServiceProvider extends ServiceProvider
 {
     /** @var array<int, class-string> */
     private const OPTIONAL_PROVIDERS = [
-        \App\Ai\Actions\ActionsServiceProvider::class,
-        \App\Ai\Knowledge\KnowledgeServiceProvider::class,
-        \App\Ai\Voice\VoiceServiceProvider::class,
+        ActionsServiceProvider::class,
+        KnowledgeServiceProvider::class,
+        VoiceServiceProvider::class,
     ];
 
     public function register(): void
