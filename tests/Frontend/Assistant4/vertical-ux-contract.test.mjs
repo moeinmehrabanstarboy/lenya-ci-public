@@ -436,6 +436,10 @@ void test('Voice backend is local-only, bounded and does not retain uploaded aud
         provider.includes('Only a private local voice endpoint is allowed.'),
     );
     assert.ok(provider.includes('isLocalHost'));
+    assert.ok(provider.includes("config('ai_voice.allowed_hosts'"));
+    assert.ok(config.includes("'allowed_hosts'"));
+    assert.ok(!provider.includes("str_ends_with($host, '.internal')"));
+    assert.ok(provider.includes('in_array($host, $allowedHosts, true)'));
     assert.ok(provider.includes("str_starts_with($contentType, 'audio/wav')"));
     assert.ok(
         controller.includes(
@@ -456,6 +460,7 @@ void test('Voice backend is local-only, bounded and does not retain uploaded aud
 void test('Action preview needs explicit confirmation and form draft stays separate from execution', () => {
     const action = read('resources/js/components/ai/action-preview-card.tsx');
     const form = read('resources/js/components/ai/form-draft-card.tsx');
+    const client = read('resources/js/lib/ai/client.ts');
 
     assert.ok(action.includes('checked={reviewed}'));
     assert.ok(

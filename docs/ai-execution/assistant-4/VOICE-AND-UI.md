@@ -33,8 +33,9 @@
 - `AI_VOICE_TTS_URL=http://127.0.0.1:8002/v1/audio/speech`
 - `AI_VOICE_TIMEOUT=60`
 - `AI_VOICE_CONNECT_TIMEOUT=5`
+- `AI_VOICE_ALLOWED_HOSTS=localhost,whisper,tts` (فقط نام میزبان‌های دقیقاً مورداعتماد مدیر؛ جداشده با کاما)
 
-Endpoint باید روی loopback، شبکه خصوصی RFC1918، IPv6 loopback/ULA، یک hostname داخلی تک‌برچسب یا دامنه داخلی با پسوند `.local`، `.internal`، `.lan` یا `.svc` باشد. URL عمومی رد می‌شود و redirect دنبال نمی‌شود. سرویس ASR باید Multipart field برابر `file` و خروجی JSON با `text` یا `transcript` بپذیرد. سرویس TTS باید JSON شامل `input`، `language` و `format` بپذیرد و صوت WAV برگرداند.
+Endpoint می‌تواند از loopback، شبکه خصوصی RFC1918، IPv6 loopback/ULA یا نام میزبان دقیقاً موجود در `AI_VOICE_ALLOWED_HOSTS` استفاده کند. نام‌های DNS عمومی، suffixهای عمومی/داخلی مانند `.internal` یا `.lan` و hostnameهای تک‌برچسبِ تعریف‌نشده به‌طور خودکار پذیرفته نمی‌شوند؛ wildcard پشتیبانی نمی‌شود. URL عمومی رد می‌شود و redirect دنبال نمی‌شود. این allowlist تنظیم مدیریتی است و نباید از ورودی کاربر یا مدل ساخته شود. سرویس ASR باید Multipart field برابر `file` و خروجی JSON با `text` یا `transcript` بپذیرد. سرویس TTS باید JSON شامل `input`، `language` و `format` بپذیرد و صوت WAV برگرداند.
 
 هیچ مدل یا Runtime مشخصی از پیش قطعی نیست؛ Whisper/Faster-Whisper و TTS فارسی باید با Benchmark و بررسی مجوز انتخاب شوند.
 

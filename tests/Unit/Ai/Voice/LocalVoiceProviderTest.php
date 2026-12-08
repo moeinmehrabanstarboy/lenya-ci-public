@@ -36,6 +36,47 @@ class LocalVoiceProviderTest extends TestCase
         (new LocalVoiceProvider)->synthesize('سلام');
     }
 
+    public function test_metadata_and_unlisted_internal_hostnames_are_rejected(): void
+    {
+        config([
+            'ai_voice.tts_endpoint' => 'http://metadata.google.internal/computeMetadata/v1/',
+        ]);
+
+        Http::fake();
+
+        $this->expectException(RuntimeException::class);
+
+        (new LocalVoiceProvider)->synthesize('سلام');
+    }
+
+    public function test_an_exactly_allowlisted_private_service_hostname_is_accepted(): void
+    {
+        $audioPath = tempnam(sys_get_temp_dir(), 'lenya-ai-voice-');
+
+        self::assertNotFalse($audioPath);
+        file_put_contents($audioPath, 'temporary-test-audio');
+
+        try {
+            config([
+                'ai_voice.allowed_hosts' => ['whisper'],
+                'ai_voice.asr_endpoint' => 'http://whisper:8001/v1/audio/transcriptions',
+            ]);
+
+            Http::fake([
+                'http://whisper:8001/*' => Http::response(['text' => 'سلام لنیا'], 200),
+            ]);
+
+            $result = (new LocalVoiceProvider)->transcribe($audioPath);
+
+            self::assertSame('سلام لنیا', $result['text']);
+            Http::assertSent(
+                fn (ClientRequest $request): bool => $request->url() === 'http://whisper:8001/v1/audio/transcriptions',
+            );
+        } finally {
+            @unlink($audioPath);
+        }
+    }
+
     public function test_local_asr_endpoint_returns_persian_transcript_without_persisting_audio(): void
     {
         $audioPath = tempnam(sys_get_temp_dir(), 'lenya-ai-voice-');

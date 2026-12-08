@@ -150,13 +150,16 @@ final class LocalVoiceProvider implements AiVoiceProvider
 
     private function isLocalHost(string $host): bool
     {
-        if (
-            $host === 'localhost'
-            || str_ends_with($host, '.local')
-            || str_ends_with($host, '.internal')
-            || str_ends_with($host, '.lan')
-            || str_ends_with($host, '.svc')
-        ) {
+        $allowedHosts = config('ai_voice.allowed_hosts', ['localhost']);
+        $allowedHosts = is_array($allowedHosts) ? $allowedHosts : [];
+        $allowedHosts = array_values(array_filter(array_map(
+            static fn (mixed $allowedHost): string => is_string($allowedHost)
+                ? strtolower(trim($allowedHost))
+                : '',
+            $allowedHosts,
+        )));
+
+        if (in_array($host, $allowedHosts, true)) {
             return true;
         }
 
@@ -193,9 +196,7 @@ final class LocalVoiceProvider implements AiVoiceProvider
                 );
         }
 
-        // Single-label hostnames are useful for private container/service DNS.
-        return ! str_contains($host, '.')
-            && preg_match('/^[a-z0-9][a-z0-9-]{0,62}$/', $host) === 1;
+        return false;
     }
 
     private function ensureSuccessful(Response $response, string $service): void

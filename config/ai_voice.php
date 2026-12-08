@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'allowed_hosts' => array_values(array_filter(array_map(
+        static fn (string $host): string => strtolower(trim($host)),
+        explode(',', (string) env('AI_VOICE_ALLOWED_HOSTS', 'localhost')),
+    ))),
     'asr_endpoint' => env('AI_VOICE_ASR_URL'),
     'tts_endpoint' => env('AI_VOICE_TTS_URL'),
     'timeout' => (int) env('AI_VOICE_TIMEOUT', 60),
