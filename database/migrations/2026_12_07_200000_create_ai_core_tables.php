@@ -19,8 +19,8 @@ return new class extends Migration
             $table->json('metadata')->nullable();
             $table->timestamps();
 
-            $table->index(['user_id', 'scope', 'updated_at'], 'ai_conversations_owner_scope_idx');
-            $table->index(['workspace_id', 'scope', 'updated_at'], 'ai_conversations_workspace_scope_idx');
+            $table->index(['user_id', 'scope', 'last_message_at', 'id'], 'ai_conversations_owner_order_idx');
+            $table->index(['tenant_id', 'workspace_id', 'scope', 'last_message_at', 'id'], 'ai_conversations_workspace_order_idx');
         });
 
         Schema::create('ai_requests', function (Blueprint $table): void {
