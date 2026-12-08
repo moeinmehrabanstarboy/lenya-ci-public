@@ -10,7 +10,9 @@ use App\Models\Workspace;
 use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\ListWorkspaceBudgets;
+use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Services\Workspaces\CreateBranch;
+use Carbon\CarbonImmutable;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspaceAuthorization;
@@ -27,6 +29,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly BuildFinancialReport $financialReports,
         private readonly ListWorkspaceBudgets $workspaceBudgets,
         private readonly ListWorkspaceAuditEvents $workspaceAuditEvents,
+        private readonly BuildVerticalOperationalReport $verticalReports,
         private readonly CreateBranch $createBranch,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
@@ -210,6 +213,101 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'vertical.report.read',
+                'version' => '1.0.0',
+                'description' => 'Read a permission-scoped operational report for the active workspace: store, restaurant, gaming or hospitality.',
+                'operation' => 'read',
+                'permissions' => ['workspace.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'operational_report',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['vertical'],
+                    'properties' => [
+                        'vertical' => [
+                            'type' => 'string',
+                            'enum' => ['store', 'restaurant', 'gaming', 'hospitality'],
+                        ],
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'from' => ['type' => 'string', 'format' => 'date'],
+                        'to' => ['type' => 'string', 'format' => 'date'],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [
+                        'vertical',
+                        'title',
+                        'subtitle',
+                        'workspace_name',
+                        'branch_name',
+                        'from',
+                        'to',
+                        'can_view_financials',
+                        'metrics',
+                        'financial_totals',
+                        'trend',
+                    ],
+                    'properties' => [
+                        'vertical' => ['type' => 'string', 'enum' => ['store', 'restaurant', 'gaming', 'hospitality']],
+                        'title' => ['type' => 'string', 'maxLength' => 200],
+                        'subtitle' => ['type' => 'string', 'maxLength' => 250],
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                        'from' => ['type' => 'string', 'format' => 'date'],
+                        'to' => ['type' => 'string', 'format' => 'date'],
+                        'can_view_financials' => ['type' => 'boolean'],
+                        'metrics' => [
+                            'type' => 'array',
+                            'maxItems' => 10,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['label', 'value', 'hint'],
+                                'properties' => [
+                                    'label' => ['type' => 'string', 'maxLength' => 180],
+                                    'value' => ['type' => 'string', 'maxLength' => 80],
+                                    'hint' => ['type' => 'string', 'maxLength' => 220],
+                                ],
+                            ],
+                        ],
+                        'financial_totals' => [
+                            'type' => 'array',
+                            'maxItems' => 30,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['currency', 'amount', 'count'],
+                                'properties' => [
+                                    'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                    'amount' => ['type' => 'string', 'maxLength' => 64],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'trend' => [
+                            'type' => 'array',
+                            'maxItems' => 31,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['label', 'count'],
+                                'properties' => [
+                                    'label' => ['type' => 'string', 'maxLength' => 20],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'workspace.branch.create',
                 'version' => '1.0.0',
                 'description' => 'Prepare and, after explicit approval, create a branch in the active business workspace.',
@@ -316,6 +414,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'finance.report.read' => $this->previewFinancialReport($arguments, $trustedContext),
             'finance.budgets.read' => $this->previewWorkspaceBudgets($trustedContext),
             'workspace.audit.read' => $this->previewWorkspaceAudit($trustedContext),
+            'vertical.report.read' => $this->previewVerticalReport($arguments, $trustedContext),
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
             default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
         };
@@ -364,6 +463,84 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'code' => (string) $branch->code,
             'status' => (string) $branch->status,
             'is_main' => (bool) $branch->is_main,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function previewVerticalReport(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $vertical = (string) $arguments['vertical'];
+
+        if ($vertical !== 'store' && ! isset($arguments['branch_id'])) {
+            throw ValidationException::withMessages([
+                'branch_id' => 'برای گزارش این بخش باید شعبه مشخص شود.',
+            ]);
+        }
+
+        $organization = $workspace->organization()->first();
+        $timezone = $organization?->timezone ?: (string) config('app.timezone', 'UTC');
+        $toDate = isset($arguments['to'])
+            ? CarbonImmutable::parse($arguments['to'], $timezone)
+            : CarbonImmutable::now($timezone);
+        $fromDate = isset($arguments['from'])
+            ? CarbonImmutable::parse($arguments['from'], $timezone)
+            : (isset($arguments['to']) ? $toDate->subDays(29) : $toDate->subDays(29));
+
+        if ($fromDate->greaterThan($toDate)) {
+            throw ValidationException::withMessages([
+                'to' => 'تاریخ پایان گزارش نباید قبل از تاریخ شروع باشد.',
+            ]);
+        }
+
+        if ($fromDate->addDays(366)->lessThan($toDate)) {
+            throw ValidationException::withMessages([
+                'from' => 'بازه گزارش نباید بیشتر از ۳۶۶ روز باشد.',
+            ]);
+        }
+
+        $from = $fromDate->toDateString();
+        $to = $toDate->toDateString();
+
+        try {
+            $report = $this->verticalReports->execute(
+                $vertical,
+                (int) $workspace->getKey(),
+                isset($arguments['branch_id']) ? (int) $arguments['branch_id'] : null,
+                $actor,
+                ['from' => $from, 'to' => $to],
+                '',
+            );
+        } catch (HttpExceptionInterface $exception) {
+            $this->translateHttpException($exception);
+        }
+
+        return [
+            'vertical' => $vertical,
+            'title' => (string) $report['title'],
+            'subtitle' => (string) $report['subtitle'],
+            'workspace_name' => (string) $report['workspace']['name'],
+            'branch_name' => (string) ($report['branch']['name'] ?? 'همه شعب مجاز'),
+            'from' => $from,
+            'to' => $to,
+            'can_view_financials' => (bool) $report['canViewFinancials'],
+            'metrics' => array_slice(array_map(static fn (array $metric): array => [
+                'label' => (string) ($metric['label'] ?? ''),
+                'value' => (string) ($metric['value'] ?? ''),
+                'hint' => (string) ($metric['hint'] ?? ''),
+            ], $report['metrics'] ?? []), 0, 10),
+            'financial_totals' => array_slice(array_map(static fn (array $total): array => [
+                'currency' => (string) $total['currency'],
+                'amount' => (string) $total['amount'],
+                'count' => (int) $total['count'],
+            ], $report['financialTotals'] ?? []), 0, 30),
+            'trend' => array_slice(array_map(static fn (array $point): array => [
+                'label' => (string) $point['label'],
+                'count' => (int) $point['count'],
+            ], $report['trend'] ?? []), 0, 31),
         ];
     }
 
