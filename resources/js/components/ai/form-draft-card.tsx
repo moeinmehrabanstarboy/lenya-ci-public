@@ -68,7 +68,8 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             ) as Record<string, FormValue>,
         [draft.fields],
     );
-    const [values, setValues] = useState<Record<string, FormValue>>(initialValues);
+    const [values, setValues] =
+        useState<Record<string, FormValue>>(initialValues);
     const [busy, setBusy] = useState<'save' | 'preview' | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -86,8 +87,12 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                     return false;
                 }
                 const value = values[field.key];
-                return value === undefined || value === null || value === '' ||
-                    (typeof value === 'string' && value.trim() === '');
+                return (
+                    value === undefined ||
+                    value === null ||
+                    value === '' ||
+                    (typeof value === 'string' && value.trim() === '')
+                );
             }),
         [draft.fields, values],
     );
@@ -131,11 +136,17 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     }
 
     return (
-        <section className="mt-4 rounded-xl border bg-card p-4" dir="rtl" aria-label="فرم تعاملی">
+        <section
+            className="mt-4 rounded-xl border bg-card p-4"
+            dir="rtl"
+            aria-label="فرم تعاملی"
+        >
             <div>
                 <h3 className="font-semibold">{draft.title}</h3>
                 {draft.description ? (
-                    <p className="mt-1 text-sm text-muted-foreground">{draft.description}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        {draft.description}
+                    </p>
                 ) : null}
             </div>
 
@@ -145,16 +156,26 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
 
                     return (
                         <div key={field.key} className="grid gap-1.5">
-                            <label htmlFor={`ai-field-${draft.id}-${field.key}`} className="text-sm font-medium">
+                            <label
+                                htmlFor={`ai-field-${draft.id}-${field.key}`}
+                                className="text-sm font-medium"
+                            >
                                 {field.label}
-                                {field.required ? <span className="text-destructive"> *</span> : null}
+                                {field.required ? (
+                                    <span className="text-destructive"> *</span>
+                                ) : null}
                             </label>
 
                             {field.type === 'textarea' ? (
                                 <textarea
                                     id={`ai-field-${draft.id}-${field.key}`}
                                     value={String(value)}
-                                    onChange={(event) => updateValue(field.key, event.target.value)}
+                                    onChange={(event) =>
+                                        updateValue(
+                                            field.key,
+                                            event.target.value,
+                                        )
+                                    }
                                     disabled={field.readOnly}
                                     placeholder={field.placeholder}
                                     rows={3}
@@ -164,13 +185,21 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                 <select
                                     id={`ai-field-${draft.id}-${field.key}`}
                                     value={String(value)}
-                                    onChange={(event) => updateValue(field.key, event.target.value)}
+                                    onChange={(event) =>
+                                        updateValue(
+                                            field.key,
+                                            event.target.value,
+                                        )
+                                    }
                                     disabled={field.readOnly}
                                     className="min-h-10 w-full rounded-lg border bg-background px-3 py-2 text-sm"
                                 >
                                     <option value="">انتخاب کنید</option>
                                     {(field.options ?? []).map((option) => (
-                                        <option key={option.value} value={option.value}>
+                                        <option
+                                            key={option.value}
+                                            value={option.value}
+                                        >
                                             {option.label}
                                         </option>
                                     ))}
@@ -181,21 +210,34 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                         id={`ai-field-${draft.id}-${field.key}`}
                                         type="checkbox"
                                         checked={Boolean(value)}
-                                        onChange={(event) => updateValue(field.key, event.target.checked)}
+                                        onChange={(event) =>
+                                            updateValue(
+                                                field.key,
+                                                event.target.checked,
+                                            )
+                                        }
                                         disabled={field.readOnly}
                                         className="size-4 accent-primary"
                                     />
-                                    <span className="text-sm">{field.label}</span>
+                                    <span className="text-sm">
+                                        {field.label}
+                                    </span>
                                 </label>
                             ) : (
                                 <input
                                     id={`ai-field-${draft.id}-${field.key}`}
-                                    type={field.type === 'number' || field.type === 'date' ? field.type : 'text'}
+                                    type={
+                                        field.type === 'number' ||
+                                        field.type === 'date'
+                                            ? field.type
+                                            : 'text'
+                                    }
                                     value={String(value)}
                                     onChange={(event) =>
                                         updateValue(
                                             field.key,
-                                            field.type === 'number' && event.target.value !== ''
+                                            field.type === 'number' &&
+                                                event.target.value !== ''
                                                 ? Number(event.target.value)
                                                 : event.target.value,
                                         )
@@ -206,9 +248,11 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                 />
                             )}
 
-                            {field.error || draft.validationErrors?.[field.key] ? (
+                            {field.error ||
+                            draft.validationErrors?.[field.key] ? (
                                 <p className="text-xs text-destructive">
-                                    {field.error || draft.validationErrors?.[field.key]}
+                                    {field.error ||
+                                        draft.validationErrors?.[field.key]}
                                 </p>
                             ) : null}
                         </div>
@@ -218,7 +262,8 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
 
             {missingFields.length > 0 ? (
                 <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">
-                    {missingFields.length.toLocaleString('fa-IR')} فیلد ضروری هنوز تکمیل نشده است.
+                    {missingFields.length.toLocaleString('fa-IR')} فیلد ضروری
+                    هنوز تکمیل نشده است.
                 </p>
             ) : null}
             {draft.missingFields?.length ? (
@@ -256,17 +301,36 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 </button>
             </div>
 
-            {notice ? <p className="mt-3 text-sm text-emerald-700 dark:text-emerald-300" role="status">{notice}</p> : null}
-            {error ? <p className="mt-3 text-sm text-destructive" role="alert">{error}</p> : null}
+            {notice ? (
+                <p
+                    className="mt-3 text-sm text-emerald-700 dark:text-emerald-300"
+                    role="status"
+                >
+                    {notice}
+                </p>
+            ) : null}
+            {error ? (
+                <p className="mt-3 text-sm text-destructive" role="alert">
+                    {error}
+                </p>
+            ) : null}
 
             {preview ? (
-                <section className="mt-4 rounded-xl border border-primary/20 bg-muted/30 p-3" aria-label="نتیجه پیش‌نمایش سرور">
-                    <h4 className="text-sm font-semibold">نتیجه پیش‌نمایش سرور</h4>
+                <section
+                    className="mt-4 rounded-xl border border-primary/20 bg-muted/30 p-3"
+                    aria-label="نتیجه پیش‌نمایش سرور"
+                >
+                    <h4 className="text-sm font-semibold">
+                        نتیجه پیش‌نمایش سرور
+                    </h4>
                     {preview.summary ? (
-                        <p className="mt-2 text-sm leading-6">{preview.summary}</p>
+                        <p className="mt-2 text-sm leading-6">
+                            {preview.summary}
+                        </p>
                     ) : (
                         <p className="mt-2 text-sm text-muted-foreground">
-                            پیش‌نمایش سرور دریافت شد. جزئیات قابل نمایش دیگری در پاسخ وجود ندارد.
+                            پیش‌نمایش سرور دریافت شد. جزئیات قابل نمایش دیگری در
+                            پاسخ وجود ندارد.
                         </p>
                     )}
                     {preview.status ? (
@@ -277,9 +341,16 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                     {preview.impact?.length ? (
                         <dl className="mt-3 grid gap-2 sm:grid-cols-2">
                             {preview.impact.map((item, index) => (
-                                <div key={`${item.label}-${index}`} className="rounded-lg bg-background p-2">
-                                    <dt className="text-xs text-muted-foreground">{item.label}</dt>
-                                    <dd className="mt-1 text-sm font-medium">{item.value}</dd>
+                                <div
+                                    key={`${item.label}-${index}`}
+                                    className="rounded-lg bg-background p-2"
+                                >
+                                    <dt className="text-xs text-muted-foreground">
+                                        {item.label}
+                                    </dt>
+                                    <dd className="mt-1 text-sm font-medium">
+                                        {item.value}
+                                    </dd>
                                 </div>
                             ))}
                         </dl>

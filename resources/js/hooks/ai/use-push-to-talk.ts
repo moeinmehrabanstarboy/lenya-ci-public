@@ -107,7 +107,9 @@ export function usePushToTalk(onTranscript: (transcript: string) => void) {
         updateStatus('requesting');
 
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio: true,
+            });
             streamRef.current = stream;
 
             if (releaseRequestedRef.current || cancelRequestedRef.current) {
@@ -167,7 +169,10 @@ export function usePushToTalk(onTranscript: (transcript: string) => void) {
                 void aiClient
                     .transcribeAudio(blob, controller.signal)
                     .then(({ transcript }) => {
-                        if (controller.signal.aborted || cancelRequestedRef.current) {
+                        if (
+                            controller.signal.aborted ||
+                            cancelRequestedRef.current
+                        ) {
                             updateStatus('idle');
                             return;
                         }
@@ -193,7 +198,9 @@ export function usePushToTalk(onTranscript: (transcript: string) => void) {
                         }
 
                         setError(
-                            reason instanceof Error ? reason.message : messages.failed,
+                            reason instanceof Error
+                                ? reason.message
+                                : messages.failed,
                         );
                         updateStatus('error');
                     })

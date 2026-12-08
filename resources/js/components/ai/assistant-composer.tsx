@@ -41,10 +41,7 @@ export default function AssistantComposer({
     }
 
     function handleMicKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
-        if (
-            (event.key !== ' ' && event.key !== 'Enter') ||
-            event.repeat
-        ) {
+        if ((event.key !== ' ' && event.key !== 'Enter') || event.repeat) {
             return;
         }
 
@@ -101,7 +98,11 @@ export default function AssistantComposer({
                         event.currentTarget.style.height = `${Math.min(event.currentTarget.scrollHeight, 180)}px`;
                     }}
                     onKeyDown={(event) => {
-                        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                        if (
+                            event.key === 'Enter' &&
+                            !event.shiftKey &&
+                            !event.nativeEvent.isComposing
+                        ) {
                             event.preventDefault();
                             void submit();
                         }
@@ -110,7 +111,11 @@ export default function AssistantComposer({
                         }
                         if (
                             event.key === 'Escape' &&
-                            ['requesting', 'recording', 'transcribing'].includes(voice.status)
+                            [
+                                'requesting',
+                                'recording',
+                                'transcribing',
+                            ].includes(voice.status)
                         ) {
                             voice.cancelRecording();
                         }
@@ -150,10 +155,17 @@ export default function AssistantComposer({
                     }
                     className={`flex size-10 shrink-0 touch-none items-center justify-center rounded-xl border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${voice.status === 'recording' ? 'border-red-500 bg-red-500/10 text-red-600' : 'hover:bg-muted'}`}
                 >
-                    {voice.status === 'requesting' || voice.status === 'transcribing' ? (
-                        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                    {voice.status === 'requesting' ||
+                    voice.status === 'transcribing' ? (
+                        <LoaderCircle
+                            aria-hidden="true"
+                            className="size-4 animate-spin"
+                        />
                     ) : voice.status === 'recording' ? (
-                        <Square aria-hidden="true" className="size-4 fill-current" />
+                        <Square
+                            aria-hidden="true"
+                            className="size-4 fill-current"
+                        />
                     ) : (
                         <Mic aria-hidden="true" className="size-4" />
                     )}
@@ -167,7 +179,10 @@ export default function AssistantComposer({
                     className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
                 >
                     {sending ? (
-                        <Square aria-hidden="true" className="size-4 fill-current" />
+                        <Square
+                            aria-hidden="true"
+                            className="size-4 fill-current"
+                        />
                     ) : (
                         <ArrowUp aria-hidden="true" className="size-5" />
                     )}
@@ -188,7 +203,10 @@ export default function AssistantComposer({
             </div>
 
             {voice.error ? (
-                <div className="mt-2 flex items-start justify-between gap-2 rounded-lg bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">
+                <div
+                    className="mt-2 flex items-start justify-between gap-2 rounded-lg bg-destructive/5 px-3 py-2 text-xs text-destructive"
+                    role="alert"
+                >
                     <span>{voice.error}</span>
                     <button
                         type="button"

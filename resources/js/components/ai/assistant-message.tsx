@@ -68,14 +68,17 @@ export default function AssistantMessage({
             ) : null}
 
             <div
-                className={`min-w-0 max-w-[min(90%,48rem)] rounded-2xl px-4 py-3 sm:max-w-[85%] ${
+                className={`max-w-[min(90%,48rem)] min-w-0 rounded-2xl px-4 py-3 sm:max-w-[85%] ${
                     isUser
                         ? 'rounded-tr-md bg-primary text-primary-foreground'
                         : 'rounded-tl-md border bg-card text-card-foreground'
                 }`}
             >
-                <div className="whitespace-pre-wrap break-words text-sm leading-7">
-                    {message.content || (message.status === 'streaming' ? 'در حال آماده‌سازی پاسخ…' : '')}
+                <div className="text-sm leading-7 break-words whitespace-pre-wrap">
+                    {message.content ||
+                        (message.status === 'streaming'
+                            ? 'در حال آماده‌سازی پاسخ…'
+                            : '')}
                 </div>
 
                 {message.status === 'error' ? (
@@ -84,10 +87,14 @@ export default function AssistantMessage({
                     </p>
                 ) : null}
                 {message.status === 'cancelled' ? (
-                    <p className="mt-2 text-xs text-muted-foreground">پاسخ متوقف شد.</p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                        پاسخ متوقف شد.
+                    </p>
                 ) : null}
 
-                {!isUser && message.status === 'complete' && message.content.trim() ? (
+                {!isUser &&
+                message.status === 'complete' &&
+                message.content.trim() ? (
                     <div className="mt-3 border-t pt-3">
                         {speechUrl ? (
                             <audio
@@ -105,15 +112,24 @@ export default function AssistantMessage({
                                 className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {speechBusy ? (
-                                    <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                                    <LoaderCircle
+                                        aria-hidden="true"
+                                        className="size-4 animate-spin"
+                                    />
                                 ) : (
-                                    <Volume2 aria-hidden="true" className="size-4" />
+                                    <Volume2
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
                                 )}
                                 تولید صدای پاسخ
                             </button>
                         )}
                         {speechError ? (
-                            <p className="mt-2 text-xs text-destructive" role="alert">
+                            <p
+                                className="mt-2 text-xs text-destructive"
+                                role="alert"
+                            >
                                 {speechError}
                             </p>
                         ) : null}
@@ -123,41 +139,75 @@ export default function AssistantMessage({
                 {message.timeline?.length ? (
                     <div className="mt-3 space-y-2 border-t pt-3">
                         {message.timeline.map((item) => (
-                            <div key={item.id} className="flex items-center gap-2 text-xs text-muted-foreground">
-                                <span className={`size-2 rounded-full ${item.status === 'failed' ? 'bg-destructive' : item.status === 'completed' ? 'bg-emerald-500' : 'animate-pulse bg-primary'}`} />
+                            <div
+                                key={item.id}
+                                className="flex items-center gap-2 text-xs text-muted-foreground"
+                            >
+                                <span
+                                    className={`size-2 rounded-full ${item.status === 'failed' ? 'bg-destructive' : item.status === 'completed' ? 'bg-emerald-500' : 'animate-pulse bg-primary'}`}
+                                />
                                 <span>{item.label}</span>
-                                {item.detail ? <span>· {item.detail}</span> : null}
+                                {item.detail ? (
+                                    <span>· {item.detail}</span>
+                                ) : null}
                             </div>
                         ))}
                     </div>
                 ) : null}
 
-                {message.actionPreview ? <ActionPreviewCard preview={message.actionPreview} /> : null}
-                {message.formDraft ? <FormDraftCard draft={message.formDraft} /> : null}
+                {message.actionPreview ? (
+                    <ActionPreviewCard preview={message.actionPreview} />
+                ) : null}
+                {message.formDraft ? (
+                    <FormDraftCard draft={message.formDraft} />
+                ) : null}
 
                 {message.citations?.length ? (
-                    <section className="mt-3 border-t pt-3" aria-label="منابع پاسخ">
+                    <section
+                        className="mt-3 border-t pt-3"
+                        aria-label="منابع پاسخ"
+                    >
                         <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                             <FileText aria-hidden="true" className="size-3.5" />
                             منابع
                         </p>
                         <div className="flex flex-wrap gap-2">
                             {message.citations.map((citation, index) => {
-                                const targetId = citation.navigationTargetId ??
+                                const targetId =
+                                    citation.navigationTargetId ??
                                     citation.navigation_target_id;
-                                const target = targetId === undefined || targetId === null
-                                    ? undefined
-                                    : navigationTargets.find(
-                                          (item) => item.id === String(targetId),
-                                      );
+                                const target =
+                                    targetId === undefined || targetId === null
+                                        ? undefined
+                                        : navigationTargets.find(
+                                              (item) =>
+                                                  item.id === String(targetId),
+                                          );
 
                                 return (
-                                    <details key={citation.id || `${citation.title}-${index}`} className="max-w-full rounded-lg border px-3 py-2 text-xs">
-                                        <summary className="cursor-pointer font-medium">{citation.title}</summary>
+                                    <details
+                                        key={
+                                            citation.id ||
+                                            `${citation.title}-${index}`
+                                        }
+                                        className="max-w-full rounded-lg border px-3 py-2 text-xs"
+                                    >
+                                        <summary className="cursor-pointer font-medium">
+                                            {citation.title}
+                                        </summary>
                                         {citation.excerpt ? (
-                                            <p className="mt-2 max-w-prose leading-6 text-muted-foreground">{citation.excerpt}</p>
+                                            <p className="mt-2 max-w-prose leading-6 text-muted-foreground">
+                                                {citation.excerpt}
+                                            </p>
                                         ) : null}
-                                        {citation.page ? <p className="mt-1 text-muted-foreground">صفحه {citation.page.toLocaleString('fa-IR')}</p> : null}
+                                        {citation.page ? (
+                                            <p className="mt-1 text-muted-foreground">
+                                                صفحه{' '}
+                                                {citation.page.toLocaleString(
+                                                    'fa-IR',
+                                                )}
+                                            </p>
+                                        ) : null}
                                         {target ? (
                                             <Link
                                                 href={target.href}

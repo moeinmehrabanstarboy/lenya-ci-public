@@ -68,10 +68,7 @@ function normalizeMessage(value: unknown): AiChatMessage | null {
 
     const id = asId(value.id);
     const role = value.role;
-    if (
-        !id ||
-        (role !== 'user' && role !== 'assistant' && role !== 'system')
-    ) {
+    if (!id || (role !== 'user' && role !== 'assistant' && role !== 'system')) {
         return null;
     }
 
@@ -119,12 +116,21 @@ function assistantMessage(
     content = '',
     status: AiChatMessage['status'] = 'streaming',
 ): AiChatMessage {
-    return { id, role: 'assistant', content, status, citations: [], timeline: [] };
+    return {
+        id,
+        role: 'assistant',
+        content,
+        status,
+        citations: [],
+        timeline: [],
+    };
 }
 
 export function useAiChat() {
     const [conversations, setConversations] = useState<AiConversation[]>([]);
-    const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+    const [activeConversationId, setActiveConversationId] = useState<
+        string | null
+    >(null);
     const [messages, setMessages] = useState<AiChatMessage[]>([]);
     const [forms, setForms] = useState<AiFormCatalogItem[]>([]);
     const [formsLoading, setFormsLoading] = useState(false);
@@ -196,10 +202,13 @@ export function useAiChat() {
             try {
                 const result = await aiClient.getConversation<unknown>(id);
                 const root = isRecord(result) ? result : {};
-                const conversation = normalizeConversation(root.conversation ?? root);
+                const conversation = normalizeConversation(
+                    root.conversation ?? root,
+                );
                 const rawMessages = Array.isArray(root.messages)
                     ? root.messages
-                    : isRecord(root.conversation) && Array.isArray(root.conversation.messages)
+                    : isRecord(root.conversation) &&
+                        Array.isArray(root.conversation.messages)
                       ? root.conversation.messages
                       : [];
 
@@ -342,12 +351,17 @@ export function useAiChat() {
                         fields,
                         missingFields: Array.isArray(serverDraft.missing_fields)
                             ? serverDraft.missing_fields.filter(
-                                  (item): item is string => typeof item === 'string',
+                                  (item): item is string =>
+                                      typeof item === 'string',
                               )
                             : [],
-                        validationErrors: isRecord(serverDraft.validation_errors)
+                        validationErrors: isRecord(
+                            serverDraft.validation_errors,
+                        )
                             ? Object.fromEntries(
-                                  Object.entries(serverDraft.validation_errors).filter(
+                                  Object.entries(
+                                      serverDraft.validation_errors,
+                                  ).filter(
                                       (entry): entry is [string, string] =>
                                           typeof entry[1] === 'string',
                                   ),
@@ -373,7 +387,9 @@ export function useAiChat() {
             const payload = isRecord(event.data) ? event.data : {};
 
             setMessages((current) => {
-                const index = current.findIndex((message) => message.id === assistantId);
+                const index = current.findIndex(
+                    (message) => message.id === assistantId,
+                );
                 const next = [...current];
                 const currentMessage =
                     index >= 0
@@ -388,26 +404,33 @@ export function useAiChat() {
                     );
                     updated.content += delta;
                 } else if (event.type === 'citation') {
-                    const citation = (payload.citation ?? payload) as AiCitation;
-                    updated.citations = [...(updated.citations ?? []), citation];
+                    const citation = (payload.citation ??
+                        payload) as AiCitation;
+                    updated.citations = [
+                        ...(updated.citations ?? []),
+                        citation,
+                    ];
                 } else if (event.type === 'extension.started') {
                     const item: AiTimelineItem = {
                         id: asString(payload.id, newId()),
-                        label: asString(payload.label || payload.name, 'در حال پردازش ابزار'),
+                        label: asString(
+                            payload.label || payload.name,
+                            'در حال پردازش ابزار',
+                        ),
                         status: 'running',
                     };
                     updated.timeline = [...(updated.timeline ?? []), item];
                 } else if (event.type === 'action.preview_ready') {
-                    updated.actionPreview = (
-                        payload.action ?? payload.preview ?? payload
-                    ) as AiActionPreview;
+                    updated.actionPreview = (payload.action ??
+                        payload.preview ??
+                        payload) as AiActionPreview;
                 } else if (
                     event.type === 'form.draft_ready' ||
                     event.type === 'form.preview_ready'
                 ) {
-                    updated.formDraft = (
-                        payload.draft ?? payload.form ?? payload
-                    ) as AiFormDraft;
+                    updated.formDraft = (payload.draft ??
+                        payload.form ??
+                        payload) as AiFormDraft;
                 } else if (event.type === 'message.completed') {
                     const streamedMessage = isRecord(payload.message)
                         ? payload.message
@@ -482,11 +505,15 @@ export function useAiChat() {
                         applyEvent(pending.assistantMessageId, event);
 
                         if (event.type === 'error') {
-                            const payload = isRecord(event.data) ? event.data : {};
+                            const payload = isRecord(event.data)
+                                ? event.data
+                                : {};
                             const errors = Array.isArray(payload.errors)
                                 ? payload.errors
                                 : [];
-                            const firstError = isRecord(errors[0]) ? errors[0] : {};
+                            const firstError = isRecord(errors[0])
+                                ? errors[0]
+                                : {};
 
                             throw new AiApiError(
                                 asString(
@@ -514,7 +541,10 @@ export function useAiChat() {
                 retryRef.current = null;
                 return true;
             } catch (reason) {
-                if (reason instanceof DOMException && reason.name === 'AbortError') {
+                if (
+                    reason instanceof DOMException &&
+                    reason.name === 'AbortError'
+                ) {
                     setMessages((current) =>
                         current.map((message) =>
                             message.id === pending.assistantMessageId
@@ -553,7 +583,11 @@ export function useAiChat() {
         async (content: string): Promise<boolean> => {
             const cleanContent = content.trim();
 
-            if (!cleanContent || pendingRef.current || sendInProgressRef.current) {
+            if (
+                !cleanContent ||
+                pendingRef.current ||
+                sendInProgressRef.current
+            ) {
                 return false;
             }
 
@@ -611,7 +645,9 @@ export function useAiChat() {
         async (id: string) => {
             try {
                 await aiClient.deleteConversation(id);
-                setConversations((current) => current.filter((item) => item.id !== id));
+                setConversations((current) =>
+                    current.filter((item) => item.id !== id),
+                );
 
                 if (activeIdRef.current === id) {
                     newConversation();

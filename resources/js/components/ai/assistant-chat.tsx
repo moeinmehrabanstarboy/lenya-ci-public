@@ -1,6 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Head, usePage } from '@inertiajs/react';
-import { FilePlus2, History, MessageCircle, Plus, Sparkles, Trash2 } from 'lucide-react';
+import {
+    FilePlus2,
+    History,
+    MessageCircle,
+    Plus,
+    Sparkles,
+    Trash2,
+} from 'lucide-react';
 
 import AssistantComposer from '@/components/ai/assistant-composer';
 import AssistantMessage from '@/components/ai/assistant-message';
@@ -28,7 +35,9 @@ export default function AssistantChat({
     const [historyOpen, setHistoryOpen] = useState(false);
     const [formsOpen, setFormsOpen] = useState(false);
     const [scopeChanged, setScopeChanged] = useState(false);
-    const [navigationTargets, setNavigationTargets] = useState<AiNavigationTarget[]>([]);
+    const [navigationTargets, setNavigationTargets] = useState<
+        AiNavigationTarget[]
+    >([]);
 
     useEffect(() => {
         let active = true;
@@ -81,7 +90,8 @@ export default function AssistantChat({
             return;
         }
 
-        const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
+        const distance =
+            element.scrollHeight - element.scrollTop - element.clientHeight;
         shouldFollowRef.current = distance < 96;
     }
 
@@ -109,7 +119,11 @@ export default function AssistantChat({
     return (
         <>
             {variant === 'page' ? <Head title="دستیار هوشمند Lenya" /> : null}
-            <section className={shellClass} dir="rtl" aria-label="گفتگوی Lenya AI">
+            <section
+                className={shellClass}
+                dir="rtl"
+                aria-label="گفتگوی Lenya AI"
+            >
                 <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-3">
                     <div className="flex min-w-0 items-center gap-3">
                         <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -126,11 +140,16 @@ export default function AssistantChat({
                         <select
                             aria-label="محدوده گفتگو"
                             value={chat.scope}
-                            onChange={(event) => changeScope(event.target.value as AiScope)}
+                            onChange={(event) =>
+                                changeScope(event.target.value as AiScope)
+                            }
                             className="max-w-36 rounded-lg border bg-background px-2 py-2 text-xs"
                         >
                             <option value="private">گفتگوی خصوصی</option>
-                            <option value="workspace" disabled={!currentWorkspace}>
+                            <option
+                                value="workspace"
+                                disabled={!currentWorkspace}
+                            >
                                 فضای کاری جاری
                             </option>
                         </select>
@@ -155,7 +174,10 @@ export default function AssistantChat({
                                 aria-label="نمایش گفتگوهای قبلی"
                                 className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
                             >
-                                <History aria-hidden="true" className="size-4" />
+                                <History
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             </button>
                         ) : null}
                         <button
@@ -171,9 +193,14 @@ export default function AssistantChat({
                 </header>
 
                 {formsOpen ? (
-                    <section className="shrink-0 border-b bg-muted/20 p-3" aria-label="فهرست فرم‌ها">
+                    <section
+                        className="shrink-0 border-b bg-muted/20 p-3"
+                        aria-label="فهرست فرم‌ها"
+                    >
                         <div className="flex items-center justify-between gap-2">
-                            <h2 className="text-sm font-semibold">فرم‌های قابل استفاده</h2>
+                            <h2 className="text-sm font-semibold">
+                                فرم‌های قابل استفاده
+                            </h2>
                             <button
                                 type="button"
                                 onClick={() => void chat.loadForms()}
@@ -184,12 +211,18 @@ export default function AssistantChat({
                             </button>
                         </div>
                         {chat.formsLoading ? (
-                            <p className="mt-2 text-xs text-muted-foreground" role="status">
+                            <p
+                                className="mt-2 text-xs text-muted-foreground"
+                                role="status"
+                            >
                                 در حال دریافت فرم‌های مجاز…
                             </p>
                         ) : null}
                         {chat.formsError ? (
-                            <p className="mt-2 text-xs text-destructive" role="alert">
+                            <p
+                                className="mt-2 text-xs text-destructive"
+                                role="alert"
+                            >
                                 {chat.formsError}
                             </p>
                         ) : null}
@@ -199,11 +232,13 @@ export default function AssistantChat({
                                     key={form.key}
                                     type="button"
                                     onClick={() => {
-                                        void chat.createFormDraft(form.key).then((created) => {
-                                            if (created) {
-                                                setFormsOpen(false);
-                                            }
-                                        });
+                                        void chat
+                                            .createFormDraft(form.key)
+                                            .then((created) => {
+                                                if (created) {
+                                                    setFormsOpen(false);
+                                                }
+                                            });
                                     }}
                                     disabled={chat.formsLoading}
                                     title={form.description}
@@ -212,9 +247,12 @@ export default function AssistantChat({
                                     {form.title}
                                 </button>
                             ))}
-                            {!chat.formsLoading && !chat.formsError && chat.forms.length === 0 ? (
+                            {!chat.formsLoading &&
+                            !chat.formsError &&
+                            chat.forms.length === 0 ? (
                                 <p className="py-2 text-xs text-muted-foreground">
-                                    فعلاً فرمی برای این حساب/فضای کاری ارائه نشده است.
+                                    فعلاً فرمی برای این حساب/فضای کاری ارائه نشده
+                                    است.
                                 </p>
                             ) : null}
                         </div>
@@ -222,8 +260,12 @@ export default function AssistantChat({
                 ) : null}
 
                 {scopeChanged ? (
-                    <p className="border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground" role="status">
-                        محدوده گفتگوی جدید انتخاب شد. دسترسی واقعی را سرور تعیین می‌کند.
+                    <p
+                        className="border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground"
+                        role="status"
+                    >
+                        محدوده گفتگوی جدید انتخاب شد. دسترسی واقعی را سرور تعیین
+                        می‌کند.
                     </p>
                 ) : null}
 
@@ -231,10 +273,14 @@ export default function AssistantChat({
                     {variant === 'page' ? (
                         <aside className="hidden w-64 shrink-0 flex-col border-l bg-muted/20 xl:flex">
                             <div className="flex items-center justify-between border-b px-3 py-3">
-                                <h2 className="text-sm font-semibold">گفتگوهای اخیر</h2>
+                                <h2 className="text-sm font-semibold">
+                                    گفتگوهای اخیر
+                                </h2>
                                 <button
                                     type="button"
-                                    onClick={() => void chat.loadConversations()}
+                                    onClick={() =>
+                                        void chat.loadConversations()
+                                    }
                                     className="text-xs text-muted-foreground hover:text-foreground"
                                 >
                                     تازه‌سازی
@@ -242,24 +288,43 @@ export default function AssistantChat({
                             </div>
                             <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
                                 {chat.conversations.map((conversation) => (
-                                    <div key={conversation.id} className="group flex items-center gap-1">
+                                    <div
+                                        key={conversation.id}
+                                        className="group flex items-center gap-1"
+                                    >
                                         <button
                                             type="button"
-                                            onClick={() => void chat.selectConversation(conversation.id)}
+                                            onClick={() =>
+                                                void chat.selectConversation(
+                                                    conversation.id,
+                                                )
+                                            }
                                             className={`min-w-0 flex-1 rounded-lg px-3 py-2 text-right text-sm hover:bg-muted ${chat.activeConversationId === conversation.id ? 'bg-muted font-semibold' : ''}`}
                                         >
-                                            <span className="block truncate">{conversation.title}</span>
+                                            <span className="block truncate">
+                                                {conversation.title}
+                                            </span>
                                             <span className="mt-1 block text-[11px] text-muted-foreground">
-                                                {conversation.scope === 'workspace' ? 'فضای کاری' : 'خصوصی'}
+                                                {conversation.scope ===
+                                                'workspace'
+                                                    ? 'فضای کاری'
+                                                    : 'خصوصی'}
                                             </span>
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => void chat.deleteConversation(conversation.id)}
+                                            onClick={() =>
+                                                void chat.deleteConversation(
+                                                    conversation.id,
+                                                )
+                                            }
                                             aria-label={`حذف گفتگوی ${conversation.title}`}
-                                            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground opacity-0 hover:bg-destructive/10 hover:text-destructive focus:opacity-100 group-hover:opacity-100"
+                                            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-destructive/10 hover:text-destructive focus:opacity-100"
                                         >
-                                            <Trash2 aria-hidden="true" className="size-3.5" />
+                                            <Trash2
+                                                aria-hidden="true"
+                                                className="size-3.5"
+                                            />
                                         </button>
                                     </div>
                                 ))}
@@ -281,7 +346,9 @@ export default function AssistantChat({
                                         type="button"
                                         onClick={() => {
                                             setHistoryOpen(false);
-                                            void chat.selectConversation(conversation.id);
+                                            void chat.selectConversation(
+                                                conversation.id,
+                                            );
                                         }}
                                         className="block w-full truncate rounded-lg px-3 py-2 text-right text-sm hover:bg-muted"
                                     >
@@ -306,11 +373,18 @@ export default function AssistantChat({
                             {chat.messages.length === 0 ? (
                                 <div className="mx-auto flex min-h-full max-w-xl flex-col items-center justify-center py-8 text-center">
                                     <div className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                                        <MessageCircle aria-hidden="true" className="size-8" />
+                                        <MessageCircle
+                                            aria-hidden="true"
+                                            className="size-8"
+                                        />
                                     </div>
-                                    <h2 className="mt-5 text-xl font-bold">چطور کمکتان کنم؟</h2>
+                                    <h2 className="mt-5 text-xl font-bold">
+                                        چطور کمکتان کنم؟
+                                    </h2>
                                     <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                                        به فارسی بنویسید؛ می‌توانید درباره اطلاعات مجاز، گزارش‌ها، فرم‌ها و عملیات قابل تأیید گفتگو کنید.
+                                        به فارسی بنویسید؛ می‌توانید درباره اطلاعات
+                                        مجاز، گزارش‌ها، فرم‌ها و عملیات قابل تأیید
+                                        گفتگو کنید.
                                     </p>
                                     <div className="mt-5 grid w-full gap-2 sm:grid-cols-2">
                                         {[
@@ -320,7 +394,11 @@ export default function AssistantChat({
                                             <button
                                                 key={suggestion}
                                                 type="button"
-                                                onClick={() => void chat.sendMessage(suggestion)}
+                                                onClick={() =>
+                                                    void chat.sendMessage(
+                                                        suggestion,
+                                                    )
+                                                }
                                                 disabled={chat.sending}
                                                 className="rounded-xl border bg-background px-3 py-3 text-right text-sm hover:bg-muted disabled:opacity-50"
                                             >
@@ -341,7 +419,10 @@ export default function AssistantChat({
                         </div>
 
                         {chat.error ? (
-                            <div className="mx-3 mb-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive sm:mx-4" role="alert">
+                            <div
+                                className="mx-3 mb-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive sm:mx-4"
+                                role="alert"
+                            >
                                 {chat.error}
                                 <button
                                     type="button"
@@ -364,7 +445,10 @@ export default function AssistantChat({
                 </div>
 
                 {chat.loading ? (
-                    <div className="border-t px-4 py-2 text-xs text-muted-foreground" role="status">
+                    <div
+                        className="border-t px-4 py-2 text-xs text-muted-foreground"
+                        role="status"
+                    >
                         در حال بارگذاری گفتگو…
                     </div>
                 ) : null}

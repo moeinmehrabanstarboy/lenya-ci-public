@@ -1,8 +1,4 @@
-import type {
-    AiApiEnvelope,
-    AiScope,
-    AiStreamEvent,
-} from '@/lib/ai/types';
+import type { AiApiEnvelope, AiScope, AiStreamEvent } from '@/lib/ai/types';
 
 export class AiApiError extends Error {
     readonly status: number;
@@ -57,7 +53,8 @@ function readEnvelopeData<T>(payload: unknown, status: number): T {
 
     if (status < 200 || status >= 300 || firstError || !envelope) {
         throw new AiApiError(
-            firstError?.message || 'ارتباط با دستیار برقرار نشد. دوباره تلاش کنید.',
+            firstError?.message ||
+                'ارتباط با دستیار برقرار نشد. دوباره تلاش کنید.',
             status,
             firstError?.code || 'request_failed',
         );
@@ -78,12 +75,11 @@ async function parseJson<T>(response: Response): Promise<T> {
 class AiClient {
     private readonly basePath = '/api/ai/v1';
 
-    private async request<T>(
-        path: string,
-        init: RequestInit = {},
-    ): Promise<T> {
+    private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
         const headers = csrfHeaders();
-        new Headers(init.headers).forEach((value, key) => headers.set(key, value));
+        new Headers(init.headers).forEach((value, key) =>
+            headers.set(key, value),
+        );
 
         const isFormData =
             typeof FormData !== 'undefined' && init.body instanceof FormData;
@@ -139,10 +135,10 @@ class AiClient {
     }
 
     createFormDraft<T = unknown>(formKey: string): Promise<T> {
-        return this.request<T>(
-            `/forms/${encodeURIComponent(formKey)}/drafts`,
-            { method: 'POST', body: JSON.stringify({}) },
-        );
+        return this.request<T>(`/forms/${encodeURIComponent(formKey)}/drafts`, {
+            method: 'POST',
+            body: JSON.stringify({}),
+        });
     }
 
     async streamMessage(
@@ -185,7 +181,10 @@ class AiClient {
         }
 
         if (!response.body) {
-            throw new AiApiError('جریان پاسخ از سرور دریافت نشد.', response.status);
+            throw new AiApiError(
+                'جریان پاسخ از سرور دریافت نشد.',
+                response.status,
+            );
         }
 
         const reader = response.body.getReader();
@@ -309,27 +308,27 @@ class AiClient {
     }
 
     approveAction<T = unknown>(id: string): Promise<T> {
-        return this.request<T>(
-            `/actions/${encodeURIComponent(id)}/approve`,
-            { method: 'POST', body: JSON.stringify({}) },
-        );
+        return this.request<T>(`/actions/${encodeURIComponent(id)}/approve`, {
+            method: 'POST',
+            body: JSON.stringify({}),
+        });
     }
 
     executeAction<T = unknown>(id: string): Promise<T> {
-        return this.request<T>(
-            `/actions/${encodeURIComponent(id)}/execute`,
-            { method: 'POST', body: JSON.stringify({}) },
-        );
+        return this.request<T>(`/actions/${encodeURIComponent(id)}/execute`, {
+            method: 'POST',
+            body: JSON.stringify({}),
+        });
     }
 
     updateFormDraft<T = unknown>(
         id: string,
         values: Record<string, string | number | boolean>,
     ): Promise<T> {
-        return this.request<T>(
-            `/form-drafts/${encodeURIComponent(id)}`,
-            { method: 'PATCH', body: JSON.stringify({ values }) },
-        );
+        return this.request<T>(`/form-drafts/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ values }),
+        });
     }
 
     previewFormDraft<T = unknown>(id: string): Promise<T> {

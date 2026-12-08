@@ -341,14 +341,15 @@ void test('Customer and supplier pages distinguish intent without pretending the
     assert.ok(operationsPage.includes('aria-live="polite"'));
 });
 
-
 void test('Lenya AI UI is registered only in its owned route fragment and React shell', () => {
     const page = read('resources/js/pages/ai/index.tsx');
     const uiRoutes = read('routes/ai/ui.php');
     const entry = read('resources/js/app.tsx');
-    const controller = read('app/Http/Controllers/Ai/Voice/AiPageController.php');
+    const controller = read(
+        'app/Http/Controllers/Ai/Voice/AiPageController.php',
+    );
 
-    assert.ok(page.includes("<AssistantChat variant=\"page\" />"));
+    assert.ok(page.includes('<AssistantChat variant="page" />'));
     assert.ok(uiRoutes.includes("Route::get('/ai', AiPageController::class)"));
     assert.ok(controller.includes("Inertia::render('ai/index'"));
     assert.ok(entry.includes('AssistantShell'));
@@ -364,9 +365,12 @@ void test('Chat client follows v1 endpoints, same-origin session and idempotent 
         "'/bootstrap'",
         "'/conversations'",
         "'/voice/transcriptions'",
-        "/voice/speech",
+        '/voice/speech',
     ]) {
-        assert.ok(client.includes(endpoint), `Missing AI API route contract: ${endpoint}`);
+        assert.ok(
+            client.includes(endpoint),
+            `Missing AI API route contract: ${endpoint}`,
+        );
     }
 
     assert.ok(client.includes("private readonly basePath = '/api/ai/v1'"));
@@ -382,7 +386,10 @@ void test('Chat client follows v1 endpoints, same-origin session and idempotent 
         'message.completed',
         'error',
     ]) {
-        assert.ok(client.includes(event) || hook.includes(event), `Missing SSE event: ${event}`);
+        assert.ok(
+            client.includes(event) || hook.includes(event),
+            `Missing SSE event: ${event}`,
+        );
     }
     assert.ok(client.includes('reader.releaseLock()'));
 });
@@ -418,16 +425,28 @@ void test('Assistant TTS requires a click and leaves playback under native user 
 
 void test('Voice backend is local-only, bounded and does not retain uploaded audio', () => {
     const provider = read('app/Ai/Voice/LocalVoiceProvider.php');
-    const controller = read('app/Http/Controllers/Ai/Voice/VoiceController.php');
+    const controller = read(
+        'app/Http/Controllers/Ai/Voice/VoiceController.php',
+    );
     const routes = read('routes/ai/voice.php');
     const config = read('config/ai_voice.php');
 
     assert.ok(provider.includes("withOptions(['allow_redirects' => false])"));
-    assert.ok(provider.includes('Only a private local voice endpoint is allowed.'));
+    assert.ok(
+        provider.includes('Only a private local voice endpoint is allowed.'),
+    );
     assert.ok(provider.includes('isLocalHost'));
     assert.ok(provider.includes("str_starts_with($contentType, 'audio/wav')"));
-    assert.ok(controller.includes("'max:'.(int) config('ai_voice.max_audio_kilobytes'"));
-    assert.ok(controller.includes("'Cache-Control' => 'private, no-store, max-age=0'"));
+    assert.ok(
+        controller.includes(
+            "'max:'.(int) config('ai_voice.max_audio_kilobytes'",
+        ),
+    );
+    assert.ok(
+        controller.includes(
+            "'Cache-Control' => 'private, no-store, max-age=0'",
+        ),
+    );
     assert.ok(controller.includes("'audio_retained' => false"));
     assert.ok(routes.includes("'/voice/transcriptions'"));
     assert.ok(routes.includes("'/voice/speech'"));
@@ -439,7 +458,9 @@ void test('Action preview needs explicit confirmation and form draft stays separ
     const form = read('resources/js/components/ai/form-draft-card.tsx');
 
     assert.ok(action.includes('checked={reviewed}'));
-    assert.ok(action.includes('if (!reviewed || busy || requiresStrongerApproval)'));
+    assert.ok(
+        action.includes('if (!reviewed || busy || requiresStrongerApproval)'),
+    );
     assert.ok(action.includes('await aiClient.approveAction'));
     assert.ok(action.includes('await aiClient.executeAction'));
     assert.ok(action.includes('requiresStrongerApproval'));
@@ -449,7 +470,6 @@ void test('Action preview needs explicit confirmation and form draft stays separ
     assert.ok(form.includes('تکمیل و پیش‌نمایش فرم، ثبت نهایی'));
     assert.ok(!form.includes('aiClient.executeAction'));
 });
-
 
 void test('Unknown action risk is fail-closed and API identifiers accept only safe primitives', () => {
     const types = read('resources/js/lib/ai/types.ts');
@@ -464,7 +484,6 @@ void test('Unknown action risk is fail-closed and API identifiers accept only sa
     assert.ok(!chat.includes('id: String(value.id)'));
 });
 
-
 void test('Form catalog, server drafts and preview result are exposed without client-side execution', () => {
     const client = read('resources/js/lib/ai/client.ts');
     const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
@@ -473,8 +492,13 @@ void test('Form catalog, server drafts and preview result are exposed without cl
 
     assert.ok(client.includes("this.request<T>('/forms')"));
     assert.ok(client.includes('/forms/${encodeURIComponent(formKey)}'));
-    assert.ok(client.includes('/form-drafts/${encodeURIComponent(id)}/preview'));
-    assert.ok(hook.includes('async function') || hook.includes('const createFormDraft'));
+    assert.ok(
+        client.includes('/form-drafts/${encodeURIComponent(id)}/preview'),
+    );
+    assert.ok(
+        hook.includes('async function') ||
+            hook.includes('const createFormDraft'),
+    );
     assert.ok(hook.includes('aiClient.getFormDefinition'));
     assert.ok(hook.includes('aiClient.createFormDraft'));
     assert.ok(
@@ -509,7 +533,6 @@ void test('Citation navigation is restricted to server-registered same-origin ta
     assert.ok(!message.includes('href={citation.href}'));
 });
 
-
 void test('Voice transcription preserves the captured media type and can be cancelled', () => {
     const client = read('resources/js/lib/ai/client.ts');
     const hook = read('resources/js/hooks/ai/use-push-to-talk.ts');
@@ -520,14 +543,13 @@ void test('Voice transcription preserves the captured media type and can be canc
     assert.ok(client.includes('signal,'));
     assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
     assert.ok(hook.includes('controller.signal'));
-    assert.ok(composer.includes('voice.status === \'transcribing\''));
+    assert.ok(composer.includes("voice.status === 'transcribing'"));
     assert.ok(composer.includes('لغو تبدیل گفتار'));
     assert.ok(provider.includes("$options['mime_type'] ?? 'audio/webm'"));
     assert.ok(provider.includes("'audio/ogg' => 'ogg'"));
     assert.ok(provider.includes("'audio/mp4' => 'm4a'"));
     assert.ok(provider.includes("'Content-Type' => $mimeType"));
 });
-
 
 void test('Message submission locks before async conversation creation and preserves retry for stream errors', () => {
     const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
@@ -541,13 +563,19 @@ void test('Message submission locks before async conversation creation and prese
 
 void test('Tool timeline completes with the final assistant response and floating panel supports keyboard focus', () => {
     const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
-    const panel = read('resources/js/components/ai/assistant-floating-panel.tsx');
+    const panel = read(
+        'resources/js/components/ai/assistant-floating-panel.tsx',
+    );
     const host = read('resources/js/components/ai/assistant-host.tsx');
 
     assert.ok(hook.includes("item.status === 'running'"));
     assert.ok(hook.includes("status: 'completed'"));
     assert.ok(panel.includes("querySelector<HTMLTextAreaElement>('textarea')"));
     assert.ok(panel.includes("event.key === 'Escape'"));
-    assert.ok(panel.includes("window.addEventListener('keydown', closeOnEscape)"));
-    assert.ok(host.includes('triggerRef.current?.focus({ preventScroll: true })'));
+    assert.ok(
+        panel.includes("window.addEventListener('keydown', closeOnEscape)"),
+    );
+    assert.ok(
+        host.includes('triggerRef.current?.focus({ preventScroll: true })'),
+    );
 });

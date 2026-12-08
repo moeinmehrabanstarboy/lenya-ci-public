@@ -45,7 +45,9 @@ export function safeInternalHref(value: unknown): string | null {
 
     try {
         const origin =
-            typeof window === 'undefined' ? 'http://localhost' : window.location.origin;
+            typeof window === 'undefined'
+                ? 'http://localhost'
+                : window.location.origin;
         const parsed = new URL(value, origin);
 
         if (

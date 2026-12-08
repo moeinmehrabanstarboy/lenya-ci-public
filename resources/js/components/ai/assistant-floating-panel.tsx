@@ -34,7 +34,7 @@ export default function AssistantFloatingPanel({
             role="dialog"
             aria-modal="false"
             aria-label="پنل شناور Lenya AI"
-            className="fixed bottom-20 right-4 z-[70] flex h-[min(72dvh,42rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-2xl border bg-background shadow-2xl sm:bottom-24 sm:right-6"
+            className="fixed right-4 bottom-20 z-[70] flex h-[min(72dvh,42rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-2xl border bg-background shadow-2xl sm:right-6 sm:bottom-24"
         >
             <div className="flex shrink-0 items-center justify-between border-b px-3 py-2">
                 <div className="flex items-center gap-3">
@@ -50,7 +50,7 @@ export default function AssistantFloatingPanel({
                     type="button"
                     onClick={onClose}
                     aria-label="بستن پنل دستیار"
-                    className="flex size-9 items-center justify-center rounded-lg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex size-9 items-center justify-center rounded-lg hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     <X aria-hidden="true" className="size-4" />
                 </button>
