@@ -1,7 +1,6 @@
 import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
-import { AppSidebar } from '@/components/app-sidebar';
-import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { AppTopNavigation } from '@/components/app-top-navigation';
 import type { AppLayoutProps } from '@/types';
 
 export default function AppSidebarLayout({
@@ -9,10 +8,9 @@ export default function AppSidebarLayout({
     breadcrumbs = [],
 }: AppLayoutProps) {
     return (
-        <AppShell variant="sidebar">
-            <AppSidebar />
-            <AppContent variant="sidebar" className="min-w-0 overflow-x-clip">
-                <AppSidebarHeader breadcrumbs={breadcrumbs} />
+        <AppShell variant="header">
+            <AppTopNavigation breadcrumbs={breadcrumbs} />
+            <AppContent variant="header" className="min-w-0 overflow-x-clip px-4 py-6 sm:px-6 lg:px-8">
                 {children}
             </AppContent>
         </AppShell>
