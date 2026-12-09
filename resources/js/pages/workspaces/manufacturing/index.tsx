@@ -14,6 +14,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 
 type Product = {
@@ -1262,11 +1263,7 @@ export default function ManufacturingIndex() {
                                                             )}
                                                         </td>
                                                         <td className="px-2 py-3 whitespace-nowrap">
-                                                            {new Date(
-                                                                mapping.mapped_at,
-                                                            ).toLocaleString(
-                                                                'fa-IR',
-                                                            )}
+                                                            {formatPersianDateTime(mapping.mapped_at)}
                                                         </td>
                                                         <td className="px-2 py-3">
                                                             {mapping.reason}
