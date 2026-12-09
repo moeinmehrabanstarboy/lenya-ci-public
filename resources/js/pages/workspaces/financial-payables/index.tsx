@@ -4,7 +4,10 @@ import { useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
+import {
+    formatPersianDate,
+    formatPersianDateTime,
+} from '@/lib/persian-calendar';
 import {
     Card,
     CardContent,
@@ -254,7 +257,10 @@ export default function FinancialPayablesPage() {
     return (
         <>
             <Head title={'حساب‌های پرداختنی | ' + props.workspace.name} />
-            <main dir="rtl" className="financial-command-page financial-command-page--payables mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main
+                dir="rtl"
+                className="financial-command-page financial-command-page--payables mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-2">
                         <Link
@@ -324,15 +330,28 @@ export default function FinancialPayablesPage() {
 
                 {!props.canManage ? (
                     <p className="finance-permission-notice" role="status">
-                        مشاهده بدهی‌ها فعال است؛ برای ثبت سند پرداخت یا پرداخت بدهی، مجوز مدیریت مالی و دسترسی نوشتن این فضای کاری لازم است.
+                        مشاهده بدهی‌ها فعال است؛ برای ثبت سند پرداخت یا پرداخت
+                        بدهی، مجوز مدیریت مالی و دسترسی نوشتن این فضای کاری لازم
+                        است.
                     </p>
                 ) : props.accounts.length === 0 ? (
                     <div className="finance-prerequisite-notice" role="status">
                         <div>
-                            <p className="font-semibold">حساب فعالی برای ثبت پرداخت وجود ندارد.</p>
-                            <p className="mt-1 text-sm">ابتدا یک حساب بانکی یا صندوق فعال ایجاد کنید.</p>
+                            <p className="font-semibold">
+                                حساب فعالی برای ثبت پرداخت وجود ندارد.
+                            </p>
+                            <p className="mt-1 text-sm">
+                                ابتدا یک حساب بانکی یا صندوق فعال ایجاد کنید.
+                            </p>
                         </div>
-                        <Link className="finance-prerequisite-link" href={'/workspaces/' + props.workspace.id + '/financial-accounts'}>
+                        <Link
+                            className="finance-prerequisite-link"
+                            href={
+                                '/workspaces/' +
+                                props.workspace.id +
+                                '/financial-accounts'
+                            }
+                        >
                             مدیریت حساب‌های مالی
                         </Link>
                     </div>
@@ -361,11 +380,20 @@ export default function FinancialPayablesPage() {
                 {props.payables.length === 0 ? (
                     <Card>
                         <CardContent className="p-8 text-center">
-                            <p className="font-semibold">سند پرداختنی برای این فضای کاری ثبت نشده است.</p>
-                            <p className="mt-1 text-sm text-muted-foreground">بدهی‌ها پس از ثبت رسید خرید یا اجرای فرایند حقوق ایجاد می‌شوند.</p>
+                            <p className="font-semibold">
+                                سند پرداختنی برای این فضای کاری ثبت نشده است.
+                            </p>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                بدهی‌ها پس از ثبت رسید خرید یا اجرای فرایند حقوق
+                                ایجاد می‌شوند.
+                            </p>
                             <Link
                                 className="mt-4 inline-flex h-10 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-muted"
-                                href={'/workspaces/' + props.workspace.id + '/operations/purchasing'}
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/operations/purchasing'
+                                }
                             >
                                 رفتن به بخش خرید
                             </Link>
@@ -454,7 +482,9 @@ export default function FinancialPayablesPage() {
                                                 سررسید
                                             </p>
                                             <p className="mt-1 font-semibold">
-                                                {formatPersianDate(item.dueDate)}
+                                                {formatPersianDate(
+                                                    item.dueDate,
+                                                )}
                                             </p>
                                         </div>
                                     </div>
@@ -530,14 +560,22 @@ export default function FinancialPayablesPage() {
                                                     className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
                                                 >
                                                     <span>
-                                                        {formatPersianDateTime(payment.paidAt, props.policy.timezone)}
+                                                        {formatPersianDateTime(
+                                                            payment.paidAt,
+                                                            props.policy
+                                                                .timezone,
+                                                        )}
                                                         {payment.note
                                                             ? ' · ' +
                                                               payment.note
                                                             : ''}
                                                         {payment.reversedAt
                                                             ? ' · تاریخ برگشت: ' +
-                                                              formatPersianDateTime(payment.reversedAt, props.policy.timezone)
+                                                              formatPersianDateTime(
+                                                                  payment.reversedAt,
+                                                                  props.policy
+                                                                      .timezone,
+                                                              )
                                                             : ''}
                                                     </span>
                                                     <span className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
