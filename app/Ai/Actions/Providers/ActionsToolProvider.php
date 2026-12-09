@@ -1069,12 +1069,12 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
 
         $data = $this->manufacturing->pageData((int) $workspace->getKey(), $actor);
         $paginator = $data['orders'];
-        $orders = $paginator->getCollection()->take(10)->map(static fn (object $order): array => [
+        $orders = $paginator->getCollection()->take(10)->map(fn (object $order): array => [
             'id' => (int) $order->id,
             'order_number' => (string) $order->order_number,
             'product_name' => (string) $order->product_name,
-            'planned_quantity' => (string) $order->planned_quantity,
-            'produced_quantity' => (string) $order->produced_quantity,
+            'planned_quantity' => $this->fixedDecimal($order->planned_quantity),
+            'produced_quantity' => $this->fixedDecimal($order->produced_quantity),
             'status' => (string) $order->status,
             'schedule_status' => (string) $order->schedule_status,
             'warehouse_name' => (string) $order->warehouse_name,
@@ -1087,6 +1087,29 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'truncated' => (int) $paginator->total() > count($orders),
             'orders' => $orders,
         ];
+    }
+
+    private function fixedDecimal(mixed $value, int $scale = 4): string
+    {
+        $decimal = trim((string) $value);
+
+        if (preg_match('/^(-?)([0-9]+)(?:\\.([0-9]+))?$/D', $decimal, $matches) !== 1) {
+            throw new InvalidArgumentException('A persisted manufacturing quantity must be a plain decimal value.');
+        }
+
+        $fraction = $matches[3] ?? '';
+
+        if (strlen($fraction) > $scale && trim(substr($fraction, $scale), '0') !== '') {
+            throw new InvalidArgumentException('A manufacturing quantity exceeds its declared decimal scale.');
+        }
+
+        $whole = ltrim($matches[2], '0');
+        $whole = $whole === '' ? '0' : $whole;
+        $fraction = str_pad(substr($fraction, 0, $scale), $scale, '0');
+        $isZero = $whole === '0' && trim($fraction, '0') === '';
+        $sign = ($matches[1] ?? '') === '-' && ! $isZero ? '-' : '';
+
+        return $sign.$whole.'.'.$fraction;
     }
 
     /** @param array<string, mixed> $trustedContext
