@@ -133,7 +133,10 @@ export default function FinancialAnalyticsPage() {
     return (
         <>
             <Head title={'تحلیل مالی ـ ' + props.workspace.name} />
-            <main dir="rtl" className="financial-command-page financial-command-page--analytics mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main
+                dir="rtl"
+                className="financial-command-page financial-command-page--analytics mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="space-y-2">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/ledger'}
@@ -385,7 +388,8 @@ export default function FinancialAnalyticsPage() {
                                     className="flex justify-between gap-2 border-b pb-2 text-sm"
                                 >
                                     <span>
-                                        {item.number} · {formatPersianDate(item.dueDate)}
+                                        {item.number} ·{' '}
+                                        {formatPersianDate(item.dueDate)}
                                         {item.daysOverdue
                                             ? ' · ' +
                                               item.daysOverdue +
@@ -412,7 +416,8 @@ export default function FinancialAnalyticsPage() {
                                     className="flex justify-between gap-2 border-b pb-2 text-sm"
                                 >
                                     <span>
-                                        {item.number} · {formatPersianDate(item.dueDate)}
+                                        {item.number} ·{' '}
+                                        {formatPersianDate(item.dueDate)}
                                         {item.daysOverdue
                                             ? ' · ' +
                                               item.daysOverdue +
