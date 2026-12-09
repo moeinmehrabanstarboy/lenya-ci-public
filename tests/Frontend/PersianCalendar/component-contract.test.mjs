@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = process.cwd();
+const read = (path) => readFileSync(join(root, path), 'utf8');
+
+function sourceFiles(directory) {
+    return readdirSync(join(root, directory), { withFileTypes: true }).flatMap(
+        (entry) => {
+            const path = join(directory, entry.name);
+            if (entry.isDirectory()) return sourceFiles(path);
+            return /\.(?:tsx|jsx)$/.test(entry.name) ? [path] : [];
+        },
+    );
+}
+
+await test('the shared Input routes every date and time field through the Persian picker', () => {
+    const input = read('resources/js/components/ui/input.tsx');
+    const picker = read('resources/js/components/ui/persian-date-picker.tsx');
+
+    for (const type of ['date', 'datetime-local', 'time']) {
+        assert.ok(input.includes("type === '" + type + "'"));
+        assert.ok(picker.includes("type === '" + type + "'"));
+    }
+
+    assert.match(input, /<PersianDateInput/);
+    assert.match(picker, /فروردین/);
+    assert.match(picker, /شنبه/);
+    assert.match(picker, /aria-haspopup="dialog"/);
+    assert.match(picker, /role="dialog"/);
+    assert.match(picker, /type="hidden"/);
+    assert.match(picker, /parsePersianDateInput/);
+    assert.match(picker, /formatPersianDateInput/);
+});
+
+await test('application locale and document language default to Persian Iran', () => {
+    const config = read('config/app.php');
+    const env = read('.env.example');
+    const blade = read('resources/views/app.blade.php');
+
+    assert.match(config, /'locale' => env\('APP_LOCALE', 'fa'\)/);
+    assert.match(env, /^APP_LOCALE=fa$/m);
+    assert.match(blade, /app\(\)->getLocale\(\) === 'fa' \? 'fa-IR'/);
+});
+
+await test('all frontend page and component date/time inputs use the shared control', () => {
+    const directories = [
+        'resources/js/pages',
+        'resources/js/components',
+        'resources/js/layouts',
+    ];
+    const rawInput = /<input(?=[^>]*\btype\s*=\s*['"](?:date|datetime-local|time)['"])[^>]*>/gs;
+    const matches = [];
+
+    for (const directory of directories) {
+        for (const path of sourceFiles(directory)) {
+            const source = read(path);
+            const found = source.match(rawInput);
+            if (found) matches.push({ path, inputs: found.length });
+        }
+    }
+
+    assert.deepEqual(matches, []);
+});
+
+await test('the personal finance calendar uses Persian months and ISO boundaries', () => {
+    const page = read('resources/js/pages/verticals/personal-finance/calendar/index.tsx');
+    const controller = read(
+        'app/Http/Controllers/PersonalFinance/PersonalFinanceCalendarController.php',
+    );
+
+    assert.match(page, /فروردین/);
+    assert.match(page, /daysInPersianMonth/);
+    assert.match(page, /persianToGregorianDate/);
+    assert.match(page, /shiftPersianMonth/);
+    assert.match(controller, /fa_IR@calendar=persian/);
+    assert.match(controller, /persianMonthBounds/);
+    assert.match(controller, /->utc\(\)/);
+    assert.match(controller, /'month' => \['nullable', 'regex:/);
+});
+
+await test('high-visibility date activity uses an explicit Persian date formatter', () => {
+    const security = read('resources/js/pages/settings/security.tsx');
+    const project = read('resources/js/pages/workspaces/projects/show.tsx');
+    const manufacturing = read('resources/js/pages/workspaces/manufacturing/order.tsx');
+    const loyalty = read('resources/js/pages/workspaces/loyalty/member.tsx');
+
+    assert.match(security, /formatPersianDateTime\(session\.lastActiveAt\)/);
+    assert.match(project, /formatPersianDate\(project\.starts_on\)/);
+    assert.match(project, /formatPersianDateTime\(change\.created_at\)/);
+    assert.match(manufacturing, /formatPersianDateTime\(event\.occurred_at\)/);
+    assert.match(loyalty, /formatPersianDateTime\(entry\.occurred_at\)/);
+});
