@@ -1,0 +1,47 @@
+<?php
+
+return [
+    'history_messages' => (int) env('AI_HISTORY_MESSAGES', 20),
+    'max_message_chars' => (int) env('AI_MAX_MESSAGE_CHARS', 12000),
+    'max_response_chars' => (int) env('AI_MAX_RESPONSE_CHARS', 60000),
+    'max_tool_preview_bytes' => (int) env('AI_MAX_TOOL_PREVIEW_BYTES', env('AI_MAX_TOOL_PREVIEW_CHARS', 20000)),
+    'max_tool_arguments_bytes' => (int) env('AI_MAX_TOOL_ARGUMENTS_BYTES', env('AI_MAX_TOOL_ARGUMENTS_CHARS', 12000)),
+    'max_context_chars' => (int) env('AI_MAX_CONTEXT_CHARS', 16000),
+    'max_context_provider_chars' => (int) env('AI_MAX_CONTEXT_PROVIDER_CHARS', 8000),
+    'max_history_chars' => (int) env('AI_MAX_HISTORY_CHARS', 24000),
+    'max_tool_definitions' => (int) env('AI_MAX_TOOL_DEFINITIONS', 32),
+    'max_tool_definitions_bytes' => (int) env('AI_MAX_TOOL_DEFINITIONS_BYTES', env('AI_MAX_TOOL_DEFINITIONS_CHARS', 24000)),
+
+    'rate_limit' => [
+        'per_user_per_minute' => (int) env('AI_RATE_LIMIT_PER_USER', 30),
+        'global_per_minute' => (int) env('AI_RATE_LIMIT_GLOBAL', 2400),
+    ],
+
+    'concurrency' => [
+        'max_requests' => (int) env('AI_MAX_CONCURRENT_REQUESTS', 200),
+        'lock_ttl_seconds' => (int) env('AI_CONCURRENCY_LOCK_TTL', 180),
+        'cache_store' => env('AI_CACHE_STORE'),
+    ],
+
+    'runtime' => [
+        'driver' => env('AI_RUNTIME_DRIVER', 'ollama'),
+        'base_url' => env('AI_RUNTIME_BASE_URL', 'http://127.0.0.1:11434'),
+        'max_nodes' => (int) env('AI_RUNTIME_MAX_NODES', 8),
+        'nodes' => (static function (): array {
+            $nodes = json_decode((string) env('AI_RUNTIME_NODES', '[]'), true);
+
+            return is_array($nodes) ? $nodes : [];
+        })(),
+        'allowed_hosts' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('AI_RUNTIME_ALLOWED_HOSTS', '')),
+        ))),
+        'model' => env('AI_RUNTIME_MODEL'),
+        'connect_timeout' => (int) env('AI_RUNTIME_CONNECT_TIMEOUT', 3),
+        'timeout' => (int) env('AI_RUNTIME_TIMEOUT', 60),
+        'health_timeout' => (int) env('AI_RUNTIME_HEALTH_TIMEOUT', 2),
+        'max_tokens' => (int) env('AI_RUNTIME_MAX_TOKENS', 1024),
+        'context_tokens' => (int) env('AI_RUNTIME_CONTEXT_TOKENS', 8192),
+        'temperature' => (float) env('AI_RUNTIME_TEMPERATURE', 0.2),
+    ],
+];
