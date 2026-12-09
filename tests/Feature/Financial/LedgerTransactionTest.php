@@ -908,6 +908,19 @@ class LedgerTransactionTest extends TestCase
         }
     }
 
+    public function test_ledger_page_exposes_tax_invoice_shortcut_permission_for_authorized_business_owner(): void
+    {
+        [$owner, , $workspace] = $this->createFinancialWorkspace();
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.ledger.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('workspace.type', 'business')
+                ->where('canViewTaxInvoices', true)
+                ->where('canViewReports', true));
+    }
+
     private function createFinancialWorkspace(): array
     {
         $owner = User::factory()->create();
