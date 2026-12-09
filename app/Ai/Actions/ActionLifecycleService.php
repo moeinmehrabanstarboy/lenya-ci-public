@@ -335,6 +335,11 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
                     $trustedContext,
                     false,
                 );
+                $freshPreview = array_merge($freshPreview, [
+                    'title' => (string) ($definition['title'] ?? $action->tool_key),
+                    'summary' => (string) ($freshPreview['summary'] ?? $freshPreview['message'] ?? $definition['description']),
+                    'risk' => (string) ($definition['risk'] ?? 'high'),
+                ]);
                 $freshSnapshotHash = $this->snapshotHash(
                     (string) $action->public_id,
                     $action->tool_key,
