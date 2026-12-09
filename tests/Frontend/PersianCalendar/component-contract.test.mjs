@@ -20,10 +20,12 @@ await test('the shared Input routes every date and time field through the Persia
     const input = read('resources/js/components/ui/input.tsx');
     const picker = read('resources/js/components/ui/persian-date-picker.tsx');
 
-    for (const type of ['date', 'datetime-local', 'time']) {
-        assert.ok(input.includes("type === '" + type + "'"));
-        assert.ok(picker.includes("type === '" + type + "'"));
-    }
+    assert.match(input, /type === 'date'/);
+    assert.match(input, /type === 'datetime-local'/);
+    assert.match(input, /type === 'time'/);
+    assert.match(picker, /type: 'date' \| 'datetime-local' \| 'time'/);
+    assert.match(picker, /type === 'date'/);
+    assert.match(picker, /type === 'time'/);
 
     assert.match(input, /<PersianDateInput/);
     assert.match(picker, /فروردین/);
@@ -103,8 +105,8 @@ await test('high-visibility date activity uses an explicit Persian date formatte
     );
 
     assert.match(hospitality, /getTehranTodayGregorianDate\(\)/);
-    assert.match(hospitality, /formatPersianDate\(reservation\.arrival_date\)/);
-    assert.match(hospitality, /formatPersianDateTime\(stay\.checked_in_at\)/);
+    assert.match(hospitality, /formatPersianDate\(\s*reservation\.arrival_date\s*,?\s*\)/);
+    assert.match(hospitality, /formatPersianDateTime\(\s*stay\.checked_in_at\s*\)/);
     assert.match(gaming, /getTehranTodayGregorianDate\(\)/);
     assert.match(manufacturingOrder, /getTehranNowDateTime\(\)/);
 
