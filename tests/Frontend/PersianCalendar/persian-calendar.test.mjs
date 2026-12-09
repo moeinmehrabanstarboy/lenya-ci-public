@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
     daysInPersianMonth,
+    formatPersianDate,
     formatPersianDateInput,
     formatPersianDateTime,
     formatPersianTimeInput,
