@@ -81,7 +81,7 @@ await test('Persian date-time formatting is explicit and timezone aware', () => 
         'Asia/Tehran',
     );
     assert.match(formatted, /۱۴۰۴/);
-    assert.match(formatted, /۰۱/);
+    assert.match(formatted, /فروردین/);
     assert.doesNotMatch(formatted, /2025/);
     assert.equal(formatPersianDateTime('invalid-date'), '—');
 });
