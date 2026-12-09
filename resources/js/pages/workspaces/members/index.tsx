@@ -436,7 +436,7 @@ export default function WorkspaceMembers({
     return (
         <>
             <Head title={'اعضای ' + workspace.name} />
-            <div dir="rtl" className="mx-auto max-w-5xl space-y-6 p-6">
+            <div dir="rtl" className="workspace-command-page workspace-command-page--members mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
                 <div>
                     <Link
                         href="/dashboard"
