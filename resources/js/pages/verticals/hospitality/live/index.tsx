@@ -15,6 +15,7 @@ import {
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
     Card,
     CardContent,
@@ -1398,7 +1399,7 @@ export default function HospitalityLiveOperations() {
                                     </label>
                                     <label className="grid gap-1 text-sm">
                                         شروع اعتبار
-                                        <input
+                                        <Input
                                             required
                                             type="date"
                                             value={rateValidFrom}
@@ -1412,7 +1413,7 @@ export default function HospitalityLiveOperations() {
                                     </label>
                                     <label className="grid gap-1 text-sm">
                                         پایان اعتبار (اختیاری)
-                                        <input
+                                        <Input
                                             type="date"
                                             min={rateValidFrom}
                                             value={rateValidUntil}
@@ -1588,7 +1589,7 @@ export default function HospitalityLiveOperations() {
                                 >
                                     <label className="grid gap-1 text-sm">
                                         تاریخ ورود
-                                        <input
+                                        <Input
                                             required
                                             type="date"
                                             min={new Date()
@@ -1608,7 +1609,7 @@ export default function HospitalityLiveOperations() {
                                     </label>
                                     <label className="grid gap-1 text-sm">
                                         تاریخ خروج
-                                        <input
+                                        <Input
                                             required
                                             type="date"
                                             min={arrivalDate}
@@ -2014,7 +2015,7 @@ export default function HospitalityLiveOperations() {
                                                 <div className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[1fr_1fr_auto]">
                                                     <label className="grid gap-1 text-xs">
                                                         ورود
-                                                        <input
+                                                        <Input
                                                             type="date"
                                                             value={
                                                                 draft.arrival
@@ -2041,7 +2042,7 @@ export default function HospitalityLiveOperations() {
                                                     </label>
                                                     <label className="grid gap-1 text-xs">
                                                         خروج
-                                                        <input
+                                                        <Input
                                                             type="date"
                                                             min={draft.arrival}
                                                             value={
