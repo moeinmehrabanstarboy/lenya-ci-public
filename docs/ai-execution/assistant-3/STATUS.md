@@ -1,16 +1,17 @@
 # وضعیت دستیار سوم — Memory, Knowledge, RAG و Navigation
 
-- **State:** IN PROGRESS — ماژول مستقل از نظر کد و CI آماده بازبینی است؛ اتصال End-to-End با Core/UI هنوز باز است.
+- **State:** MODULE VALIDATED; LIVE PROVIDER-TO-CHAT E2E AND FINAL SECURITY QA PENDING.
+- **Updated:** 2026-12-09
 - **Repository:** `moeinmehrabanstarboy/lenya-ci-public`
 - **Branch:** `ai-200-assistant-3-memory-rag`
 - **Latest code/test HEAD:** `9598d96d2c230af2500ffd79477cacd23a9259e9`
-- **Latest verified documentation checkpoint:** `7abaa965727834837827a9e481b0dd86898a1ef7` (فقط STATUS/WORKLOG docs پس از Code HEAD)
-- **Dedicated CI at latest checkpoint:** [Run 48079515352 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48079515352)
-- **Full MySQL 8.4 at latest checkpoint:** [Run 48079515288 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48079515288)
+- **Latest verified docs checkpoint before status refresh:** `0fc71ce340c4146e3a5f72ba63a1d9373b5fecf0` (handshake/docblock alignment; no runtime behavior change)
+- **Dedicated CI on code/test HEAD:** [Run 48080465980 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48080465980)
+- **Full MySQL 8.4 on code/test HEAD:** [Run 48080465896 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48080465896)
 - **PR:** [#81 — Draft](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/81)؛ باز و ادغام‌نشده.
 - **Development HEAD observed:** `8132e62810546ea866bd04ae9f0a5273017fde23`
 - **Branch comparison:** 48 commits ahead / 203 commits behind `development`؛ diverged. هیچ Rebase/Merge انجام نشده است.
-- **Overall completion estimate:** **92%**؛ ماژول مستقل تکمیل و تست شده، اما یکپارچه‌سازی Cross-branch هنوز کامل نشده است. این عدد تأیید آمادگی Production یا ظرفیت ۱۰۰۰ کاربر نیست.
+- **Overall completion estimate:** **94% module readiness**؛ مرحله Live E2E با Provider واقعی و امنیت/Integration نهایی همچنان باز است. این عدد تأیید آمادگی Production نیست.
 
 ## درصد واقعی بر اساس حوزه
 
@@ -19,11 +20,11 @@
 | Private / Workspace Memory | 99% | CRUD، رضایت، رمزنگاری، انقضا؛ Private بر اساس User مستقل از Tenant/Workspace و Workspace بر اساس عضویت/Permission |
 | Memory Context Provider | 95% | Scope تفکیک‌شده؛ Private بدون Workspace فعال؛ Workspace با تطبیق Context و مجوز |
 | Knowledge ingestion | 98% | TXT/MD/CSV، UTF-8 سخت‌گیرانه، رمزنگاری فایل/Chunk، chunking، API upload/list/delete و پاک‌سازی |
-| RAG retrieval & citations | 90% | Retrieval محلی HMAC، attribution و Provider خودکار کامل؛ اتصال live Chat و Citation SSE/History به Core وابسته است |
+| RAG retrieval & citations | 95% | Retrieval محلی HMAC و Citation provenance پیاده‌سازی شده؛ Core query/Citation/history/replay bridge نیز در شاخه A1 پیاده‌سازی و با Provider آزمایشی تست شده است؛ Provider واقعی در Chat E2E هنوز نیازمند تست مشترک است |
 | Navigation Registry | 96% | Allowlist ثابت، Permission و URL داخلی؛ Feature test و API fragment |
 | Expiry / lifecycle | 98% | انقضا در Retrieval و پاک‌سازی idempotent فایل/Chunk/Memory |
-| API / contracts / docs | 99% | API fragment، Provider، UI/Core contract و Handshake به‌روز |
-| Integration & final QA | 45% | Core provider/route load و UI citation consumer وجود دارد؛ RAG live injection، Citation persistence/replay و E2E هنوز ناقص است |
+| API / contracts / docs | 99% | API fragments و قرارداد v1؛ سه Interface مشترک از نظر محتوا با نسخه Core یکسان‌سازی شد؛ Handshake با وضعیت واقعی بازنویسی شد |
+| Integration & final QA | 60% | Core bridge و مصرف‌کننده UI با قرارداد Citation سازگارند؛ اتصال واقعی Knowledge Provider و آزمون E2E چهارشاخه روی Candidate هنوز باقی است |
 
 ## تحویل‌های نهایی این شاخه
 
@@ -40,7 +41,7 @@
 
 ## CI و آزمون‌ها
 
-**Dedicated Assistant 3 روی آخرین Checkpoint:** [Run 48079515352](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48079515352) — PASS
+**Dedicated Assistant 3 روی Code/Test HEAD `30ab8f2ccdf9529f125bcea4265ba845201e1859`:** [Run 48080465980 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48080465980) — PASS
 - Memory Isolation + HTTP CRUD/Auth/Owner isolation: **14 tests / 41 assertions — PASS**
 - Knowledge Lifecycle/RAG + HTTP ingest/query/delete/Citation provenance: **12 tests / 44 assertions — PASS**
 - Navigation Registry: **1 test / 92 assertions — PASS**
@@ -48,30 +49,26 @@
 - PHP syntax و Laravel Pint روی 24 فایل: **PASS**
 - SQLite migration rollback/reapply: **PASS**
 
-**Full Laravel suite روی MySQL 8.4:** [Run 48079515288](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48079515288) — PASS
+**Full Laravel suite روی MySQL 8.4:** [Run 48080465896](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48080465896) — PASS
 - Migrationهای کامل روی MySQL 8.4: PASS
 - **937 passed / 1 skipped / 7,296 assertions**
 - Rollback و اجرای مجدد 3 Migration آخر: PASS
 
-**Full suite عمومی SQLite:** [Run 48079515419](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48079515419) — FAILURE
+**Full suite عمومی SQLite:** [Run 48080466169](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48080466169) — FAILURE
 - **700 tests / 5,406 assertions / 5 errors / 15 failures / 13 skipped**
 - خطاها در ProjectAccounting/Audit و تست‌های Financial/Manufacturing/Operations هستند؛ از جمله تفاوت قالب Decimal در SQLite و خطاهای اعتبارسنجی/audit پروژه. هیچ‌یک به فایل‌های تحت مالکیت Assistant 3 مربوط نیست.
 - Full Laravel suite همان کد روی MySQL 8.4 سبز است؛ SQLite failure به‌عنوان PASS گزارش نشده است.
 
-**سایر CI روی Checkpoint فعلی:** Payment Gateway PASS؛ Assistant 1 non-Moadian review PASS؛ Assistant 2 validation cancelled؛ Security Audit skipped. Security Audit مستقلِ مخزن در این Checkpoint PASS ادعا نمی‌شود.
+**Security Audit:** روی PR #81 به علت Draft بودن skipped است؛ Security Audit برای این Checkpoint سبز اعلام نمی‌شود. تست MySQL و تست اختصاصی ماژول سبز هستند، اما SQLite کامل همچنان red است.
 
-## شکاف‌های واقعی Cross-branch
+## وضعیت Cross-branch و شکاف‌های واقعی
 
-آخرین بازبینی شاخه‌های مالکان:
-- Assistant 1 Core: `b3243a7e86d182f7cbaa3d54a9f063540bf44ce0`
-- Assistant 4 UI: `f26e5ac6a73baf228077bb873a615191be441b39`
-
-1. **RAG live injection:** Core هنوز فیلد `user_message` را در `trustedContext` قرار نمی‌دهد. مقدار محلی پیام ذخیره‌شده موجود است، اما به Provider Extension نمی‌رسد؛ بنابراین `KnowledgeContextProvider` خروجی خالی می‌دهد. Core باید فقط متن پیام ذخیره‌شده را به‌عنوان query غیرقابل‌اعتماد منتقل کند.
-2. **Citation SSE:** Orchestrator فقط Citation eventهای Runtime را عبور می‌دهد؛ از `knowledge_context.results` رویداد Citation تولید و به فیلدهای UI (`title`, `excerpt`, `page`, `sourceType`) map نمی‌کند.
-3. **Citation persistence/history/replay:** Core هنوز Citationها را در `AiMessage.metadata.citations` ذخیره، در History با کلید سطح‌بالای `citations` ارائه یا در idempotent replay بازپخش نمی‌کند. UI از `message.citations` سطح‌بالا می‌خواند.
-4. **E2E و پایه شاخه:** تست Integration خصوصی/Workspace، نمایش Citation در UI و تأیید سازگاری PR با Base فعلی هنوز انجام نشده است. شاخه 203 Commit از development عقب است و diverged؛ این اختلاف بدون دستور مالک تغییر نمی‌کند.
-
-Handshake، payload و مرزهای trust در `CORE-INTEGRATION-HANDSHAKE.md` و `UI-CONTRACT.md` مستند شده و درخواست تکمیل Core-side در PR #81 ثبت است.
+- **Resolved on Assistant 1 Core:** شاخه فعلی Core (`9f8965b5660c720b5c176c189f885b344ba70d0f`) مقدار `user_message` را از پیام ذخیره‌شده، صرفاً به‌عنوان Query غیرقابل‌اعتماد منتقل می‌کند؛ Providerهای Knowledge/Memory به‌شکل optional load می‌شوند؛ Orchestrator از Workspace results حداکثر سه Citation event می‌سازد؛ Gateway Citation را normalize و همراه provenance خصوصی persist می‌کند؛ History و idempotent replay آن را بازمی‌گردانند.
+- تست Core این مسیر را با `FakeKnowledgeContextProvider` از trusted context تا Citation SSE، metadata، History و replay پوشش می‌دهد؛ تست Private نیز جداسازی RAG Workspace را کنترل می‌کند.
+- **Resolved on Assistant 4 UI source:** `use-ai-chat` Citation event را normalize/dedupe می‌کند و History را از `message.citations` یا metadata می‌خواند؛ فیلدهای `title`, `excerpt`, `page`, `sourceType` با Core match هستند.
+- **Remaining:** اتصال واقعی `KnowledgeContextProvider` به Chat با Source/Chunk واقعی هنوز یک تست واحد ندارد؛ تست‌های Assistant 3 ingestion/retrieval و Core bridge فعلاً جدا هستند. باید در شاخه Integration Candidate آزمایش شود.
+- **Shared contracts:** `INTEGRATION-CONTRACTS-v1.md` در چهار شاخه identical است و سه PHP interface در شاخه A3 با نسخه Core دقیقاً همسان شده‌اند.
+- **Base drift:** شاخه 54 Commit جلو و 203 Commit عقب از development است؛ ادغام فقط از طریق Candidate مستقل انجام می‌شود.
 
 ## Commitهای مهم
 
@@ -87,12 +84,11 @@ Handshake، payload و مرزهای trust در `CORE-INTEGRATION-HANDSHAKE.md` �
 
 ## NEXT ACTION
 
-1. تأیید Core-side برای `user_message` به‌عنوان query غیرقابل‌اعتماد.
-2. تکمیل Citation SSE mapping، provenance، persistence در History و replay توسط مالک Core.
-3. تأیید مصرف UI و لینک‌های allowlisted توسط Assistant 4.
-4. اجرای End-to-End چهار شاخه و بازبینی امنیتی نهایی.
-5. تعیین تکلیف base drift/branch reconciliation با هماهنگ‌کننده، بدون ادغام تا دستور صریح مالک.
+1. در شاخه Integration، KnowledgeSourceManager واقعی و KnowledgeContextProvider واقعی را به CoreChatApiTest/ChatGateway وصل کن و Citation تا History/replay را با داده واقعی تست کن.
+2. اجرای مسیر Citation در UI و allowlisted Navigation را روی Candidate بررسی کن.
+3. Security Audit روی PR غیر Draft و Full Suite SQLite را پس از اصلاح ریشه‌ای خطاهای پایه اجرا کن.
+4. تست MySQL 8.4 و rollback/reapply migrations را پس از جمع‌شدن همه شاخه‌ها تکرار کن.
 
-**وضعیت ادغام:** ماژول مستقل از نظر آزمون اختصاصی و Full MySQL 8.4 تأیید شده و آماده بازبینی است؛ اما کل مأموریت هنوز ۱۰۰٪ و merge-ready نیست، چون Core/UI handshake و QA یکپارچه باز است. PR #81 Draft می‌ماند.
+**وضعیت ادغام:** ماژول مستقل و قرارداد Core/UI آماده Integration هستند، اما ۱۰۰٪ نیستند تا Provider واقعی در Chat E2E، security audit و full-suite QA روی Candidate موفق شوند. PR #81 فعلاً Draft و ادغام‌نشده می‌ماند.
 
 **قانون شاخه:** هیچ Merge/Rebase/Cherry-pick به `development` یا `main` انجام نشده و انجام نخواهد شد مگر با دستور صریح مالک. هیچ شاخه‌ای حذف نشده است.
