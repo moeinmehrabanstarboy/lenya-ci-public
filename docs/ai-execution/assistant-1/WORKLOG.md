@@ -163,3 +163,18 @@ Verification remains pending: no PHP/PHPUnit/Pint/analysis or real Runtime/load 
 - PR #83 is open and unmerged. `development`, `main`, A2/A3/A4 branches and PR #90 candidate are unchanged. No force push, rebase or merge.
 - Live Ollama service/model, 1–200-user load benchmark, shared production cache topology, and real hardware remain unverified.
 - **NEXT_ACTION:** wait for exact-head MySQL 8.4 result, propagate the A1 authorization patch to an isolated validation copy of the integrated candidate and rerun full SQLite/MySQL/security; then complete formal Stage 1 acceptance before Assistant 3.
+
+
+## 2026-12-09 — A1 full MySQL confirmation and patch propagated to integration candidate
+
+- A1 source branch latest doc HEAD before this status correction: `745ae11a9e5896e21575e600094698895d7b0d0b`; latest code remains `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`.
+- Core-focused SQLite: 57 tests /432 assertions PASS; AI Core static/frontend PASS.
+- Security Audit `48421211225`, Non-Moadian SQLite + migrations `48421211155`, Payment/Vandar `48421211350` PASS.
+- Full MySQL 8.4 suite PASS in run `48421211258`, job `148722841462`: 967 passed, 1 skipped, 7,549 assertions; all migrations and rollback/reapply passed. The parallel `operations-mysql` run `48421211262` was cancelled, but the complete MySQL matrix job above succeeded on the same SHA.
+- Full branch SQLite run `48421211244`: 730 tests, 5 errors, 15 failures, 13 skipped; remaining failures/errors are Project Accounting, Financial, Manufacturing and Operations, no Core failure. Keep these out of A1 scope.
+- Propagated the A1 authorization change to integration candidate branch `verify/lenya-ai-four-assistants-2026-12-09` without overwriting candidate-specific tests. Candidate commit: `da535bdbcd542d210310936c010d8cad00784dd5`; PR #90 updated, open and unmerged.
+- Candidate code change consists of `ConversationAccess.php` plus insertion of the new Workspace authorization regression test into existing Candidate `CoreChatApiTest.php`. Existing Candidate RAG E2E tests were preserved.
+- Candidate PR #90 exact-head CI is currently running: tests `48422121898`, A3 validation `48422121885`, payment `48422122020`, security `48422121914`, MySQL `48422121841`, A1 Core `48422121892`, non-Moadian `48422121864`, A4 validation `48422122152`, A2 validation `48422121876`. Push-triggered runs `48422108995`, `48422108978`, `48422108987` are also active; Security push run `48422109008` passed.
+- No merge, rebase or change to development/main. Source branches A2/A3/A4 preserved.
+- Remaining hardware gates: target Ollama/model smoke, shared cache/PHP-FPM/worker production topology, staged 1–200 user benchmark; no production readiness/capacity claim.
+- NEXT_ACTION: inspect exact candidate CI on `da535bdb`; resolve actual candidate regressions and formally accept A1 code stage before starting Assistant 3.

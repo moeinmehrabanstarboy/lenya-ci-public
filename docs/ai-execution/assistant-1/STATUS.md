@@ -1,11 +1,11 @@
 # Assistant 1 — Core Runtime Status
 
-**Status:** CORE FOCUSED SQLITE, STATIC, SECURITY, NON-MOADIAN AND PAYMENT VALIDATION GREEN — FULL BRANCH SQLITE HAS OUT-OF-SCOPE FAILURES; MYSQL 8.4 IS RUNNING; LIVE MODEL AND LOAD TESTS PENDING  
+**Status:** CORE FOCUSED SQLITE, STATIC, SECURITY, NON-MOADIAN AND PAYMENT VALIDATION GREEN — FULL BRANCH SQLITE HAS OUT-OF-SCOPE FAILURES; MYSQL 8.4 GREEN; LIVE MODEL AND LOAD TESTS PENDING  
 **Updated:** 2026-12-09  
 **Branch:** `ai-200-assistant-1-core-runtime`  
 **Latest code commit:** `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`  
 **Last code/CI-validated HEAD:** `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96` (Core-focused SQLite, static/frontend, Security, Non-Moadian and Payment workflows passed; full branch SQLite and MySQL are tracked separately)  
-**Latest WORKLOG commit:** `b4ede545069c85ce7f9a9955cbdf2dfc643af770`  
+**Latest WORKLOG:** updated through the current documentation checkpoint; verify the current branch HEAD on Resume.  
 **Pinned base:** `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`  
 **Development HEAD observed:** `8132e62810546ea866bd04ae9f0a5273017fde23`  
 **Branch comparison at 2026-12-09 audit:** 240 commits ahead / 203 behind; diverged  
@@ -57,7 +57,7 @@
 
 The Bootstrap capability assertions were aligned with the actual extension-count contract. New tests cover incomplete Ollama streams, terminal payloads without a newline, local-replica round-robin, pre-output failover, no restart after partial output, multi-replica health, and rejection of public Runtime endpoints.
 
-**Execution status on current branch HEAD `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`:** Dedicated AI Core run `48421211296` passed **57 focused methods / 432 assertions**: CoreChatApiTest 25 / 139 assertions, extension registry 7 /20, prompt composer 3 /10, concurrency gate 3 /208, endpoint policy 4 /14, Ollama runtime 9 /17 and model router 6 /24. The run's AI Core static/frontend job passed. Security Audit `48421211225`, Non-Moadian SQLite suites and migration rollback/reapply `48421211155`, Payment/Vandar `48421211350` and Assistant 2 validation `48421211258` passed. Full branch SQLite run `48421211244` reports 730 tests, 5 errors, 15 failures and 13 skipped, all remaining errors/failures in Project Accounting, Financial, Manufacturing and Operations; no Core failure remains after the test-cascade correction in `13734e8`. MySQL 8.4 full Laravel suite `48421211262` has completed migrations successfully and is still running its full test step. These checks are GitHub Actions evidence, not local WAMP/live model/load tests.
+**Execution status on current code HEAD `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`:** Dedicated AI Core run `48421211296` passed **57 focused methods / 432 assertions**: CoreChatApiTest 25 / 139 assertions, extension registry 7 /20, prompt composer 3 /10, concurrency gate 3 /208, endpoint policy 4 /14, Ollama runtime 9 /17 and model router 6 /24. The run's AI Core static/frontend job passed. Security Audit `48421211225`, Non-Moadian SQLite suites and migration rollback/reapply `48421211155`, Payment/Vandar `48421211350` and Assistant 2 validation `48421211258` passed. Full branch SQLite run `48421211244` reports 730 tests, 5 errors, 15 failures and 13 skipped, all remaining errors/failures in Project Accounting, Financial, Manufacturing and Operations; no Core failure remains after the test-cascade correction in `13734e8`. MySQL 8.4 full Laravel suite passed in Assistant 2 validation workflow `48421211258` on the same exact A1 code HEAD: 967 passed, 1 skipped, 7,549 assertions; all migrations and rollback/reapply passed. The separate `operations-mysql` run `48421211262` was cancelled, but a second complete MySQL 8.4 job succeeded. These checks are GitHub Actions evidence, not local WAMP/live model/load tests.
 
 **Previous candidate evidence:** PR #90 exact head `678d48542995dce2856f31f2f4b577e1d5afd179` had a green full SQLite suite (1,043 tests /8,460 assertions /13 skipped) and full MySQL 8.4 suite (1,042 passed /1 skipped /7,972 assertions). It predates the new A1 authorization patch; revalidate the final candidate after propagating the change.
 
@@ -65,13 +65,13 @@ The Bootstrap capability assertions were aligned with the actual extension-count
 
 ## Branch and CI verification
 
-- Latest Core code commit: `9f8965b5660c720b5c176c189f885b344ba70d0f`; validation workflow commit: `6423d6e75dc24b1f91a93dafdbe32ff602180040`.
-- Latest Worklog commit: `490279cda0bb44b1f6cf90511e2879309da45d25`.
+- Latest Core code commit and Core CI target: `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`.
+- Current branch HEAD is a later documentation checkpoint; the current branch HEAD is authoritative for latest STATUS/WORKLOG content.
 - Current change set contains 57 paths and remains within Assistant 1 ownership: Core, shared AI contracts, AI bootstrap/config/routes, AI migration, focused tests, independent Core validation workflow and Assistant 1 documentation.
 - No UI, Voice, Actions, Memory, Knowledge or Navigation implementation from another assistant branch was taken over.
 - Direct push filters do not include this feature branch; PR event workflows run for PR #83. Security Audit intentionally skips Draft PRs.
-- PR #83 is open, ready for review and unmerged. GitHub reports mergeable=true. Current-head Core tests/static `48089687255`, MySQL 8.4 full suite `48089687499`, Payment/Vandar `48089687453`, Non-Moadian review `48089687417`, and Security Audit `48089687375` passed. Full SQLite suite `48089687242` remains red only in Project Accounting, Financial, Manufacturing and Operations.
-- Current `development` remains at `8132e62810546ea866bd04ae9f0a5273017fde23`; comparison is 240 ahead / 203 behind. `main` remains at `3e94414c49caefcf777af38e15e54ad2e9843e0a`. No merge, rebase or force-push was performed.
+- PR #83 is open, ready for review and unmerged. Current A1 branch code HEAD `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96` passed focused Core tests/static (run `48421211296`), MySQL 8.4 full suite (run `48421211258`, job `148722841462`: 967 passed, 1 skipped, 7,549 assertions), Security Audit (`48421211225`), Non-Moadian review (`48421211155`) and Payment/Vandar (`48421211350`). Full branch SQLite suite (`48421211244`) remains red only in Project Accounting, Financial, Manufacturing and Operations: 5 errors, 15 failures, 13 skipped. No Core failure remains.
+- Current `development` remains at `8132e62810546ea866bd04ae9f0a5273017fde23`; comparison was 240 ahead / 203 behind at the audit. `main` remains at `3e94414c49caefcf777af38e15e54ad2e9843e0a`. No merge, rebase or force-push was performed.
 
 ## Remaining acceptance gates
 
@@ -91,4 +91,4 @@ Only `ai-200-assistant-1-core-runtime` has been modified by Assistant 1. `develo
 
 ## NEXT_ACTION
 
-Confirm the result of MySQL 8.4 run `48421211262`; then validate the A1 authorization patch on the integrated candidate to ensure the full 1,000+ test SQLite/MySQL baselines remain green. Keep the 5 Project Accounting errors and 15 Financial/Manufacturing/Operations failures outside Assistant 1 ownership. No merge to `development` or change to `main`.
+Validate the A1 Workspace authorization patch on the integrated candidate PR #90 at `da535bdbcd542d210310936c010d8cad00784dd5`. Exact-head full SQLite, MySQL 8.4, security, static/build, A2/A3/A4 dedicated tests are currently running. If those pass, formally accept Assistant 1 code implementation and keep real Ollama/model hardware and 1–200-user benchmark as separate production-operational blockers. Do not edit Project/Financial/Manufacturing/Operations from A1 ownership; do not merge to `development` or change `main`.
