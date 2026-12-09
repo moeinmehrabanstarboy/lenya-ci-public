@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     Dialog,
     DialogContent,
@@ -714,9 +715,7 @@ export default function WorkspaceMembers({
                                 </p>
                                 <p className="text-xs text-muted-foreground">
                                     {roleLabel(invitation.role)} · انقضا:{' '}
-                                    {new Date(
-                                        invitation.expiresAt,
-                                    ).toLocaleString('fa-IR')}
+                                    {formatPersianDateTime(invitation.expiresAt)}
                                 </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
@@ -780,9 +779,7 @@ export default function WorkspaceMembers({
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             مهلت پذیرش:{' '}
-                                            {new Date(
-                                                transfer.expiresAt,
-                                            ).toLocaleString('fa-IR')}
+                                            {formatPersianDateTime(transfer.expiresAt)}
                                         </p>
                                     </div>
                                     <Button
@@ -1008,9 +1005,7 @@ export default function WorkspaceMembers({
                                             className="text-xs text-muted-foreground"
                                             dateTime={event.occurredAt}
                                         >
-                                            {new Date(
-                                                event.occurredAt,
-                                            ).toLocaleString('fa-IR')}
+                                            {formatPersianDateTime(event.occurredAt)}
                                         </time>
                                     </div>
                                     {event.details && (
