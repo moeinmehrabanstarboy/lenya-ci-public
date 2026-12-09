@@ -46,6 +46,7 @@ async function installApiMocks(targetPage, options = {}) {
     const state = {
         createdConversations: 0,
         messages: 0,
+        messageRequestIds: [],
         approvals: 0,
         executions: 0,
         draftUpdates: 0,
@@ -96,6 +97,8 @@ async function installApiMocks(targetPage, options = {}) {
             path.startsWith('/api/ai/v1/conversations/')
         ) {
             state.messages += 1;
+            const messagePayload = request.postDataJSON();
+            state.messageRequestIds.push(messagePayload?.client_request_id ?? null);
 
             if (options.messageMode === 'stall') {
                 await new Promise((resolve) => setTimeout(resolve, 1800));
@@ -359,6 +362,7 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await page.getByText('راهنمای آزمایشی', { exact: true }).waitFor({
             state: 'visible',
         });
+        await page.getByText('راهنمای آزمایشی', { exact: true }).click();
         await page.getByText(hostileCitation, { exact: true }).waitFor({
             state: 'visible',
         });
@@ -431,7 +435,11 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await stopButton.click();
 
         await page.getByText('پاسخ متوقف شد.').waitFor({ state: 'visible' });
-        assert.equal(apiState.messages, 1);
+        assert.equal(
+            apiState.messages,
+            1,
+            `Stopping one response must issue exactly one message request; request IDs: ${JSON.stringify(apiState.messageRequestIds)}`,
+        );
     });
 
     it('reports microphone permission denial without submitting a message', async () => {

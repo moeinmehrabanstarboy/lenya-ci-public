@@ -18,6 +18,7 @@ if (!page || page.component !== 'ai/index') {
 
 void createInertiaApp({
     page,
+    layout: () => AssistantShell,
     resolve: async (name) => {
         if (name !== 'ai/index') {
             throw new Error(`Unexpected Assistant 4 fixture page: ${name}`);
@@ -26,10 +27,6 @@ void createInertiaApp({
         return (await import('@/pages/ai/index')).default;
     },
     setup({ el, App, props }) {
-        createRoot(el).render(
-            <AssistantShell>
-                <App {...props} />
-            </AssistantShell>,
-        );
+        createRoot(el).render(<App {...props} />);
     },
 });
