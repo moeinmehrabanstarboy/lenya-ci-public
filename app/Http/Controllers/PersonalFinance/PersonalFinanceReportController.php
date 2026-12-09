@@ -5,8 +5,10 @@ namespace App\Http\Controllers\PersonalFinance;
 use App\Http\Controllers\Controller;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\BuildPersonalFinanceReport;
+use App\Support\Calendar\PersianCalendar;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -21,8 +23,9 @@ class PersonalFinanceReportController extends Controller
         FinancialAccountAuthorization $authorization,
         BuildFinancialReport $buildReport,
         BuildPersonalFinanceReport $personalReport,
+        PersianCalendar $persianCalendar,
     ): Response {
-        [, $workspace, $filters] = $this->context($request, $currentTenant, $authorization);
+        [, $workspace, $filters] = $this->context($request, $currentTenant, $authorization, $persianCalendar);
         $report = $buildReport->execute($workspace, $request->user(), $filters);
         $trends = $personalReport->execute($workspace, $request->user(), $filters);
 
@@ -39,8 +42,9 @@ class PersonalFinanceReportController extends Controller
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
         BuildFinancialReport $buildReport,
+        PersianCalendar $persianCalendar,
     ): StreamedResponse {
-        [, $workspace, $filters] = $this->context($request, $currentTenant, $authorization);
+        [, $workspace, $filters] = $this->context($request, $currentTenant, $authorization, $persianCalendar);
         $report = $buildReport->execute($workspace, $request->user(), $filters);
         $filename = 'personal-finance-report-'.$filters['from'].'-'.$filters['to'].'.csv';
 
@@ -82,6 +86,7 @@ class PersonalFinanceReportController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
+        PersianCalendar $persianCalendar,
     ): array {
         $tenant = $currentTenant->require();
         $workspace = $tenant->personalWorkspace()->firstOrFail();
@@ -93,8 +98,12 @@ class PersonalFinanceReportController extends Controller
         ]);
         $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
         $today = now($timezone);
+        $currentMonth = $persianCalendar->monthBounds(
+            CarbonImmutable::instance($today),
+            $timezone,
+        );
         $filters = [
-            'from' => $validated['from'] ?? $today->copy()->startOfMonth()->toDateString(),
+            'from' => $validated['from'] ?? $currentMonth['start']->toDateString(),
             'to' => $validated['to'] ?? $today->toDateString(),
         ];
 
