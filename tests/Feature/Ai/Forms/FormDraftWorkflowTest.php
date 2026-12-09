@@ -15,6 +15,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -59,13 +60,13 @@ class FormDraftWorkflowTest extends TestCase
         $preview = $drafts->preview($draft->public_id, $context);
         $this->assertSame('previewed', $preview['draft']->status);
         $this->assertSame('pending_approval', $preview['action']->status);
-        $this->assertSame(0, $workspace->branches()->count());
+        $this->assertSame(0, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
 
         try {
             $drafts->update($draft->public_id, ['name' => 'تغییر پس از Preview'], $context);
             $this->fail('A previewed form draft must not be editable.');
         } catch (ValidationException) {
-            $this->assertSame(0, $workspace->branches()->count());
+            $this->assertSame(0, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
         }
 
         $approved = app(ActionLifecycleService::class)->approve(
@@ -154,7 +155,7 @@ class FormDraftWorkflowTest extends TestCase
 
         $this->assertIsString($actionId);
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string) $snapshotHash);
-        $this->assertSame(0, $workspace->branches()->count());
+        $this->assertSame(0, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
 
         $replayedPreview = $this->postJson('/api/ai/v1/form-drafts/'.$draftId.'/preview', [])
             ->assertOk()
@@ -165,13 +166,13 @@ class FormDraftWorkflowTest extends TestCase
             'snapshot_hash' => $snapshotHash,
         ])->assertOk()->assertJsonPath('data.status', 'approved');
 
-        $this->assertSame(0, $workspace->branches()->count());
+        $this->assertSame(0, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
 
         $this->postJson('/api/ai/v1/actions/'.$actionId.'/execute', [
             'snapshot_hash' => $snapshotHash,
         ])->assertOk()->assertJsonPath('data.status', 'completed');
 
-        $this->assertSame(1, $workspace->branches()->count());
+        $this->assertSame(1, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
         $this->assertDatabaseHas('branches', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
