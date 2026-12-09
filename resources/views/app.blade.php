@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
+<html lang="{{ app()->getLocale() === 'fa' ? 'fa-IR' : str_replace('_', '-', app()->getLocale()) }}"
       dir="rtl" @class(['dark' => ($appearance ?? 'system') == 'dark'])
       @class(['dark' => ($appearance ?? 'system') == 'dark'])>
     <head>
