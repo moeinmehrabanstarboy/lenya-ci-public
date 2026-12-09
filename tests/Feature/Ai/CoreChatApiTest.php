@@ -678,6 +678,149 @@ class CoreChatApiTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_workspace_ai_access_requires_tenant_membership_and_workspace_view_permission(): void
+    {
+        $owner = User::factory()->create();
+        $workspaceViewer = User::factory()->create();
+        $reportsOnly = User::factory()->create();
+        $tenantMembershipRevoked = User::factory()->create();
+
+        $tenant = Tenant::query()->create([
+            'name' => 'AI Workspace Permission Test',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        DB::table('tenant_user')->insert(
+            collect([$owner, $workspaceViewer, $reportsOnly, $tenantMembershipRevoked])
+                ->map(fn (User $user, int $index): array => [
+                    'tenant_id' => $tenant->getKey(),
+                    'user_id' => $user->getKey(),
+                    'role' => $index === 0 ? 'owner' : 'member',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ])
+                ->all(),
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = Workspace::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'AI Workspace Permission',
+            'slug' => 'ai-workspace-permission-test',
+            'personal_tenant_id' => null,
+        ]);
+
+        app(CurrentTenant::class)->set(null);
+
+        $viewerRole = 'ai_workspace_viewer_'.$workspace->getKey();
+        $reportsRole = 'ai_reports_only_'.$workspace->getKey();
+
+        DB::table('workspace_roles')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'role_key' => $viewerRole,
+                'name' => 'AI Workspace Viewer',
+                'permissions' => json_encode(['workspace.view'], JSON_THROW_ON_ERROR),
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'role_key' => $reportsRole,
+                'name' => 'AI Reports Only',
+                'permissions' => json_encode(['reports.view'], JSON_THROW_ON_ERROR),
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        DB::table('workspace_user')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $owner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $workspaceViewer->getKey(),
+                'role' => $viewerRole,
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $reportsOnly->getKey(),
+                'role' => $reportsRole,
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $tenantMembershipRevoked->getKey(),
+                'role' => 'manager',
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Permission-bound Workspace Conversation',
+        ]);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $tenantMembershipRevoked->getKey())
+            ->delete();
+
+        $session = [
+            'current_tenant_id' => $tenant->getKey(),
+            'current_workspace_id' => $workspace->getKey(),
+        ];
+
+        $this->actingAs($workspaceViewer)
+            ->withSession($session)
+            ->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
+            ->assertOk()
+            ->assertJsonPath('data.conversation.scope', 'workspace');
+
+        $this->actingAs($reportsOnly)
+            ->withSession($session)
+            ->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
+            ->assertNotFound();
+
+        $this->actingAs($tenantMembershipRevoked)
+            ->withSession($session)
+            ->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $tenantMembershipRevoked->getKey(),
+            'status' => 'active',
+        ]);
+    }
+
     public function test_workspace_conversation_requires_an_active_workspace_context(): void
     {
         $user = User::factory()->create();

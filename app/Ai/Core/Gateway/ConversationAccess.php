@@ -7,13 +7,16 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class ConversationAccess
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
+        private readonly WorkspacePermission $permissions,
     ) {}
 
     public function currentTenantId(): ?int
@@ -26,17 +29,43 @@ class ConversationAccess
         $tenantId = $this->currentTenant->id();
         $workspace = $this->currentWorkspace->get();
 
-        if (! $tenantId || ! $workspace || (int) $workspace->tenant_id !== $tenantId) {
+        if (
+            ! $tenantId
+            || ! $workspace
+            || (int) $workspace->tenant_id !== $tenantId
+            || $workspace->isArchived()
+        ) {
             return null;
         }
 
-        $isActiveMember = $workspace->users()
-            ->where('users.id', $user->getKey())
-            ->wherePivot('tenant_id', $tenantId)
-            ->wherePivot('status', 'active')
+        $isTenantMember = DB::table('tenant_user')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $user->getKey())
             ->exists();
 
-        return $isActiveMember ? $workspace : null;
+        if (! $isTenantMember) {
+            return null;
+        }
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        if (
+            ! $membership
+            || ! $this->permissions->allows(
+                (string) $membership->role,
+                'workspace.view',
+                (int) $workspace->getKey(),
+            )
+        ) {
+            return null;
+        }
+
+        return $workspace;
     }
 
     public function queryFor(User $user): Builder
