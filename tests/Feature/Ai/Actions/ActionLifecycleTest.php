@@ -68,7 +68,7 @@ class ActionLifecycleTest extends TestCase
 
         $this->assertSame($preview->public_id, $duplicatePreview->public_id);
         $this->assertSame('pending_approval', $preview->status);
-        $this->assertSame(0, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
+        $this->assertSame(0, $workspace->branches()->count());
         $this->assertSame('شعبه هوشمند', $preview->preview['branch']['name']);
         $this->assertSame('IR', $preview->preview['branch']['country_code']);
 
@@ -88,7 +88,7 @@ class ActionLifecycleTest extends TestCase
 
         $this->assertSame('completed', $completed->status);
         $this->assertSame($completed->result, $again->result);
-        $this->assertSame(1, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
+        $this->assertSame(1, $workspace->branches()->count());
         $this->assertDatabaseHas('branches', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
