@@ -488,7 +488,7 @@ await test('application shell uses the responsive top navigation instead of a pe
     assert.doesNotMatch(layout, /<AppSidebar\s*\/>|variant="sidebar"/);
     assert.match(navigation, /aria-label="میانبرهای منتخب"/);
     assert.match(navigation, /<Sheet\s/);
-    assert.match(navigation, /SheetClose asChild/);
+    assert.match(navigation, /SheetClose\s+asChild/);
     assert.match(navigation, /\/tenant\/switch/);
     assert.match(navigation, /WorkspaceSwitcher/);
     assert.match(navigation, /UserMenuContent/);
