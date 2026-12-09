@@ -120,3 +120,20 @@
 - PR #81 remains open Draft; PR body updated to include the latest code validation and integration blockers.
 - Current completion estimate: 92%; independent module validated, cross-branch integration remains open.
 - NEXT_ACTION: complete Core trustedContext query + Citation event/storage/replay; validate Assistant 4 and run full E2E. Do not merge any branch.
+
+
+## 2026-12-09 — به‌روزرسانی Handshake پس از تکمیل Core-side توسط دستیار اول
+
+- **Branch HEAD پیش از این checkpoint:** `0fc71ce340c4146e3a5f72ba63a1d9373b5fecf0`؛ آخرین Code/Test HEAD: `9598d96d2c230af2500ffd79477cacd23a9259e9`.
+- **Dedicated Assistant 3 CI روی SHA `30ab8f2ccdf9529f125bcea4265ba845201e1859`:** run `48080465980` موفق؛ Memory Isolation 14 تست/41 assertion، Knowledge Lifecycle 12/44، Navigation 1/92؛ مجموع 27 تست و 177 assertion. PHP syntax/Pint روی 24 فایل و migration rollback/reapply نیز موفق.
+- **Full MySQL 8.4 روی همان SHA:** run `48080465896` موفق؛ 937 passed، 1 skipped، 7,296 assertions؛ migration rollback/reapply موفق.
+- **Full SQLite عمومی:** run `48080466169` شکست؛ 700 تست، 5,406 assertion، 5 error، 15 failure و 13 skipped. خطاها/شکست‌ها خارج از مالکیت Assistant 3 و در Project Accounting/Audit، Financial، Manufacturing و Operations هستند.
+- **Security Audit:** run `48080466071` به علت Draft بودن PR #81 skipped؛ PASS ثبت نمی‌شود.
+- **Core handshake:** شاخه فعلی Assistant 1 فیلد `user_message` را از پیام ذخیره‌شده و فقط به‌عنوان Retrieval query غیرقابل‌اعتماد به Context Provider ارسال می‌کند. AiServiceProvider در صورت وجود KnowledgeServiceProvider را ثبت و routes/ai.php مسیر knowledge fragment را بارگذاری می‌کند.
+- **Citation bridge:** Orchestrator حداکثر سه نتیجه Workspace را به Citation event تبدیل می‌کند؛ Gateway فیلدهای Knowledge را برای UI نرمال می‌کند، public citations و provenance داخلی را جدا ذخیره می‌کند، History کلید سطح‌بالای `citations` را برمی‌گرداند و replay رویداد Citation را مجدداً منتشر می‌کند. Private conversations از Workspace RAG جدا هستند.
+- **Core verification:** تست CoreChatApiTest این مسیر را از trustedContext تا SSE، metadata، History، replay و پاک‌سازی Tenant/Workspace با `FakeKnowledgeContextProvider` پوشش می‌دهد. اتصال End-to-End با Provider واقعی هنوز باید روی Integration Candidate اجرا شود.
+- **UI handshake:** Assistant 4 Citation SSE را normalize/dedupe کرده و History را از `message.citations` یا metadata می‌خواند. قرارداد payload سازگار است؛ Navigation فقط از allowlist مجاز Registry قابل استفاده است.
+- **Shared contracts:** سه PHP Interface مشترک در این شاخه به‌صورت دقیق با نسخه Core یکسان شدند؛ محتوای `INTEGRATION-CONTRACTS-v1.md` در هر چهار شاخه identical است.
+- **اسناد:** `CORE-INTEGRATION-HANDSHAKE.md` از حالت قدیمی/حل‌نشده به وضعیت واقعی و موارد باقی‌مانده Integration بازنویسی شد؛ `STATUS.md` نیز به‌روزرسانی شد.
+- **Progress:** 94% آمادگی ماژول؛ تست Provider واقعی در Chat، UI E2E، Security Audit و Full Suite نهایی هنوز باز هستند.
+- **NEXT ACTION:** در Integration Candidate، KnowledgeSourceManager و KnowledgeContextProvider واقعی را به Chat Gateway وصل و Citation تا History/replay/UI را یکپارچه تست کن؛ سپس Security Audit و full-suite QA را اجرا کن.
