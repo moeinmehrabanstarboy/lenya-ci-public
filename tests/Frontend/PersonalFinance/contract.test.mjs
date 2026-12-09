@@ -337,7 +337,7 @@ void test('Personal Finance dashboard uses the shared exact-decimal currency for
     );
     assert.match(
         dashboard,
-        /formatCurrencyAmount\(\s*row\.incomeTotal,\s*row\.currency\s*\)/,
+        /formatCurrencyAmount\(\s*row\.incomeTotal,\s*row\.currency,?\s*\)/,
     );
     assert.match(
         dashboard,
