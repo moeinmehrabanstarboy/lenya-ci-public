@@ -214,6 +214,31 @@ export function getTehranTodayPersianParts(now = new Date()) {
     return gregorianToPersianParts(getTehranTodayGregorianDate(now));
 }
 
+export function getTehranNowDateTime(now = new Date()) {
+    const formatter = new Intl.DateTimeFormat('en-CA-u-nu-latn', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+        timeZone: 'Asia/Tehran',
+    });
+    const parts = partsToObject(formatter.formatToParts(now));
+
+    return (
+        String(parts.year).padStart(4, '0') +
+        '-' +
+        String(parts.month).padStart(2, '0') +
+        '-' +
+        String(parts.day).padStart(2, '0') +
+        'T' +
+        String(parts.hour).padStart(2, '0') +
+        ':' +
+        String(parts.minute).padStart(2, '0')
+    );
+}
+
 export function normalizeTimeInput(value) {
     const normalized = toLatinDigits(value).trim();
     if (!normalized) return '';
