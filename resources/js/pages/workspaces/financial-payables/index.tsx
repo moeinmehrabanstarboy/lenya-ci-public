@@ -537,7 +537,7 @@ export default function FinancialPayablesPage() {
                                                             : ''}
                                                         {payment.reversedAt
                                                             ? ' · تاریخ برگشت: ' +
-                                                              payment.reversedAt
+                                                              formatPersianDateTime(payment.reversedAt, props.policy.timezone)
                                                             : ''}
                                                     </span>
                                                     <span className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
