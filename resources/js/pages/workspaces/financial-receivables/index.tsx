@@ -59,6 +59,21 @@ export default function FinancialReceivablesPage() {
                     <h1 className="text-2xl font-bold">حساب‌های دریافتنی</h1>
                     <p className="text-sm text-muted-foreground">{props.workspace.name} · ثبت دریافت‌های مشتری و پیگیری مانده مطالبات</p>
                 </header>
+                {!props.canManage ? (
+                    <p className="finance-permission-notice" role="status">
+                        مشاهده مطالبات فعال است؛ برای ثبت دریافت، مجوز مدیریت مالی و دسترسی نوشتن این فضای کاری لازم است.
+                    </p>
+                ) : props.accounts.length === 0 ? (
+                    <div className="finance-prerequisite-notice" role="status">
+                        <div>
+                            <p className="font-semibold">حساب فعالی برای ثبت دریافت وجود ندارد.</p>
+                            <p className="mt-1 text-sm">ابتدا حساب بانکی یا صندوق را در همین فضای کاری ایجاد کنید.</p>
+                        </div>
+                        <Link className="finance-prerequisite-link" href={'/workspaces/' + props.workspace.id + '/financial-accounts'}>
+                            مدیریت حساب‌های مالی
+                        </Link>
+                    </div>
+                ) : null}
                 {notice && <p role="status" className="rounded-lg border p-3 text-sm">{notice}</p>}
                 {errors.map((error, index) => <p role="alert" key={index} className="text-sm text-destructive">{error}</p>)}
                 <section className="grid gap-3 sm:grid-cols-3">
