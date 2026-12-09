@@ -1,5 +1,15 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
+    Boxes,
+    Layers,
+    Package,
+    ReceiptText,
+    ScanLine,
+    ShoppingCart,
+    Users,
+    Wallet,
+} from 'lucide-react';
+import {
     useEffect,
     useRef,
     useState,
@@ -75,6 +85,46 @@ const titles: Record<Section, string> = {
     sales: 'فروش و برگشت فروش',
     'cash-register': 'صندوق و شیفت',
     pos: 'فروش سریع (POS)',
+};
+const sectionMeta: Record<
+    Section,
+    { description: string; icon: ReactNode; shortLabel: string }
+> = {
+    parties: {
+        description: 'مشتری‌ها و تأمین‌کننده‌ها را یک‌جا نگه دارید؛ اطلاعات را سریع ثبت و بعداً به‌سادگی پیدا کنید.',
+        icon: <Users aria-hidden="true" className="size-7" />,
+        shortLabel: 'طرف حساب',
+    },
+    catalog: {
+        description: 'کالا و خدمات، دسته‌بندی‌ها و واحدهای اندازه‌گیری را مرتب و آماده استفاده در اسناد نگه دارید.',
+        icon: <Package aria-hidden="true" className="size-7" />,
+        shortLabel: 'کالا و خدمات',
+    },
+    inventory: {
+        description: 'مانده انبار، گردش کالا، انتقال و موجودی‌گیری را در یک نمای روشن مدیریت کنید.',
+        icon: <Boxes aria-hidden="true" className="size-7" />,
+        shortLabel: 'موجودی',
+    },
+    purchasing: {
+        description: 'سفارش خرید را با چند قلم کالا ثبت کنید و وضعیت دریافت و برگشت را پیگیری کنید.',
+        icon: <ShoppingCart aria-hidden="true" className="size-7" />,
+        shortLabel: 'خرید',
+    },
+    sales: {
+        description: 'فروش‌ها و برگشت‌ها را سریع ثبت کنید و اسناد هر سفارش را یک‌جا ببینید.',
+        icon: <ReceiptText aria-hidden="true" className="size-7" />,
+        shortLabel: 'فروش',
+    },
+    'cash-register': {
+        description: 'شیفت صندوق را باز کنید، دریافت و پرداخت را ثبت کنید و مانده را شفاف ببینید.',
+        icon: <Wallet aria-hidden="true" className="size-7" />,
+        shortLabel: 'صندوق',
+    },
+    pos: {
+        description: 'فروش حضوری را با انتخاب کالا، قیمت‌نامه و حساب دریافت در کمترین مرحله انجام دهید.',
+        icon: <ScanLine aria-hidden="true" className="size-7" />,
+        shortLabel: 'فروش سریع',
+    },
 };
 const key = () =>
     globalThis.crypto?.randomUUID?.() ??
@@ -186,15 +236,21 @@ function Field({
     readOnly?: boolean;
 }) {
     return (
-        <label className="grid gap-1 text-sm">
-            <span>{label}</span>
+        <label className="operations-field grid min-w-0 gap-1.5 text-sm">
+            <span className="operations-field-label">
+                {label}
+                {required ? <span className="operations-required" aria-hidden="true"> *</span> : null}
+            </span>
             <Input
                 type={type}
                 required={required}
                 min={min}
                 step={step}
+                inputMode={type === 'number' ? 'decimal' : type === 'email' ? 'email' : undefined}
+                dir={type === 'number' || type === 'email' ? 'ltr' : 'auto'}
+                className={type === 'number' || type === 'email' ? 'operations-field-input text-left tabular-nums' : 'operations-field-input'}
                 value={value}
-                placeholder={placeholder}
+                placeholder={placeholder ?? `ورود ${label}`}
                 readOnly={readOnly}
                 onChange={(event) => onChange(event.target.value)}
             />
@@ -217,16 +273,19 @@ function SelectField({
     disabled?: boolean;
 }) {
     return (
-        <label className="grid gap-1 text-sm">
-            <span>{label}</span>
+        <label className="operations-field grid min-w-0 gap-1.5 text-sm">
+            <span className="operations-field-label">
+                {label}
+                {required ? <span className="operations-required" aria-hidden="true"> *</span> : null}
+            </span>
             <select
                 required={required}
                 disabled={disabled}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                className="operations-field-select h-11 w-full rounded-xl border border-input bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
-                <option value="">انتخاب کنید</option>
+                <option value="">انتخاب کنید…</option>
                 {options.map((option) => (
                     <option key={option.value} value={option.value}>
                         {option.label}
@@ -247,14 +306,22 @@ function DataTable({
 }) {
     if (!data.length)
         return (
-            <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                {empty}
+            <div className="operations-empty-state rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                <span className="operations-empty-icon" aria-hidden="true">
+                    <Layers className="size-6" />
+                </span>
+                <strong className="text-sm font-bold text-foreground">{empty}</strong>
+                <span className="text-xs">با ثبت اولین مورد، اطلاعات این بخش در همین‌جا نمایش داده می‌شود.</span>
             </div>
         );
 
     return (
-        <>
-            <div className="hidden overflow-x-auto rounded-xl border md:block">
+        <div className="operations-data-table space-y-3">
+            <div className="operations-table-summary">
+                <span className="text-xs text-muted-foreground">موارد ثبت‌شده</span>
+                <span className="operations-table-count">{data.length.toLocaleString('fa-IR')} مورد</span>
+            </div>
+            <div className="operations-data-table-desktop hidden overflow-x-auto rounded-xl border md:block">
                 <table className="w-full min-w-[640px] text-right text-sm">
                     <thead className="bg-muted/50">
                         <tr>
@@ -288,9 +355,9 @@ function DataTable({
                 </table>
             </div>
 
-            <div className="divide-y rounded-xl border md:hidden">
+            <div className="operations-data-table-mobile divide-y rounded-xl border md:hidden">
                 {data.map((row, i) => (
-                    <article key={String(row.id ?? i)} className="p-4">
+                    <article key={String(row.id ?? i)} className="operations-record-card p-4">
                         <dl className="space-y-3">
                             {columns.map((col) => (
                                 <div
@@ -311,7 +378,7 @@ function DataTable({
                     </article>
                 ))}
             </div>
-        </>
+        </div>
     );
 }
 function safePageLabel(label: string): string {
@@ -420,7 +487,7 @@ function Lines({
                 return (
                     <div
                         key={index}
-                        className="space-y-3 rounded-lg border p-3"
+                        className="operations-line-card space-y-3 rounded-xl border p-4"
                     >
                         <div className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
                             <SelectField
@@ -1009,12 +1076,17 @@ export default function OperationsLivePage({
             });
         };
     const panel = (title: string, description: string, children: ReactNode) => (
-        <Card>
-            <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
+        <Card className="operations-panel">
+            <CardHeader className="operations-panel-header">
+                <span className="operations-panel-icon" aria-hidden="true">
+                    <Layers className="size-5" />
+                </span>
+                <div className="min-w-0 space-y-1">
+                    <CardTitle>{title}</CardTitle>
+                    <CardDescription>{description}</CardDescription>
+                </div>
             </CardHeader>
-            <CardContent className="space-y-4">{children}</CardContent>
+            <CardContent className="operations-panel-content space-y-4">{children}</CardContent>
         </Card>
     );
     const optionRows = (source: Row[]) => toOptions(source);
@@ -4722,21 +4794,45 @@ export default function OperationsLivePage({
             <Head title={pageTitle} />
             <div
                 dir="rtl"
-                className="mx-auto max-w-7xl min-w-0 space-y-6 pb-10"
+                className="operations-live-page mx-auto max-w-7xl min-w-0 space-y-6 pb-10"
             >
-                <header className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h1 className="text-2xl font-bold">{pageTitle}</h1>
-                            <p className="text-sm text-muted-foreground">
-                                {props.workspace?.name} · عملیات مشترک فضای کاری
+                <header className="operations-page-header space-y-4">
+                    <div className="operations-page-heading flex flex-wrap items-center justify-between gap-4">
+                        <div className="min-w-0">
+                            <div className="operations-page-eyebrow">
+                                <span className="operations-live-indicator" />
+                                مرکز عملیات <span aria-hidden="true">/</span> {props.workspace?.name}
+                            </div>
+                            <div className="mt-3 flex items-center gap-3">
+                                <span className="operations-page-icon" aria-hidden="true">
+                                    {sectionMeta[section].icon}
+                                </span>
+                                <h1 className="text-2xl font-black">{pageTitle}</h1>
+                            </div>
+                            <p className="operations-page-description mt-2 text-sm text-muted-foreground">
+                                {sectionMeta[section].description}
                             </p>
                         </div>
-                        <Badge variant="outline">داده واقعی فضای کاری</Badge>
+                        <div className="operations-page-status flex flex-wrap items-center gap-2">
+                            <Badge variant="outline">اطلاعات فضای کاری</Badge>
+                            <Badge variant={
+                                canManage ||
+                                (section === 'inventory' && canManageInventory) ||
+                                (section === 'cash-register' && canManageFinancials)
+                                    ? 'default'
+                                    : 'secondary'
+                            }>
+                                {canManage ||
+                                (section === 'inventory' && canManageInventory) ||
+                                (section === 'cash-register' && canManageFinancials)
+                                    ? 'امکان ثبت عملیات'
+                                    : 'دسترسی مشاهده'}
+                            </Badge>
+                        </div>
                     </div>
                     <nav
                         aria-label="ناوبری عملیات"
-                        className="flex gap-1 overflow-x-auto rounded-xl border p-1"
+                        className="operations-section-nav flex gap-1 overflow-x-auto rounded-2xl border p-1.5"
                     >
                         {(Object.keys(titles) as Section[]).map((item) => (
                             <a
@@ -4745,9 +4841,9 @@ export default function OperationsLivePage({
                                 aria-current={
                                     section === item ? 'page' : undefined
                                 }
-                                className={`shrink-0 rounded-lg px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${section === item ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}
+                                className={`operations-section-link shrink-0 rounded-xl px-3 py-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${section === item ? 'is-active bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}
                             >
-                                {titles[item]}
+                                {sectionMeta[item].shortLabel}
                             </a>
                         ))}
                     </nav>
@@ -4768,7 +4864,7 @@ export default function OperationsLivePage({
                                 : 'polite'
                         }
                         aria-atomic="true"
-                        className="rounded-lg border bg-muted/50 px-4 py-3 text-sm"
+                        className={`operations-feedback rounded-xl border px-4 py-3 text-sm ${Object.keys(props.errors ?? {}).length || feedbackType === 'alert' ? 'is-error' : 'is-success'}`}
                     >
                         {feedback ||
                             props.flash?.success ||
