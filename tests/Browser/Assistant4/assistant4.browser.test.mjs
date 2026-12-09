@@ -373,6 +373,33 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await page.getByText('راهنمای آزمایشی', { exact: true }).waitFor({
             state: 'visible',
         });
+
+        await page
+            .getByText('خط 80 از پاسخ آزمایشی برای بررسی پیمایش.', {
+                exact: false,
+            })
+            .waitFor({ state: 'visible' });
+
+        const scrollRegion = page.locator(
+            '[aria-label="گفتگوی Lenya AI"] [aria-live="polite"]',
+        );
+        const scrollState = await scrollRegion.evaluate((element) => ({
+            scrollHeight: element.scrollHeight,
+            clientHeight: element.clientHeight,
+            scrollTop: element.scrollTop,
+        }));
+        assert.ok(
+            scrollState.scrollHeight > scrollState.clientHeight,
+            'The long streamed response must make the chat region scrollable.',
+        );
+        const distanceFromBottom =
+            scrollState.scrollHeight -
+            scrollState.clientHeight -
+            scrollState.scrollTop;
+        assert.ok(
+            distanceFromBottom <= 2,
+            `The chat should follow the final streamed content; distance from bottom: ${distanceFromBottom}px; state: ${JSON.stringify(scrollState)}`,
+        );
         await page.getByText('راهنمای آزمایشی', { exact: true }).click();
         await page.getByText(hostileCitation, { exact: true }).waitFor({
             state: 'visible',
@@ -416,26 +443,6 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             .waitFor({ state: 'visible' });
         assert.equal(apiState.draftPreviews, 1);
 
-        const scrollRegion = page.locator(
-            '[aria-label="گفتگوی Lenya AI"] [aria-live="polite"]',
-        );
-        const scrollState = await scrollRegion.evaluate((element) => ({
-            scrollHeight: element.scrollHeight,
-            clientHeight: element.clientHeight,
-            scrollTop: element.scrollTop,
-        }));
-        assert.ok(
-            scrollState.scrollHeight > scrollState.clientHeight,
-            'The long streamed response must make the chat region scrollable.',
-        );
-        const distanceFromBottom =
-            scrollState.scrollHeight -
-            scrollState.clientHeight -
-            scrollState.scrollTop;
-        assert.ok(
-            distanceFromBottom <= 2,
-            `The chat should follow the latest streamed content; distance from bottom: ${distanceFromBottom}px; state: ${JSON.stringify(scrollState)}`,
-        );
     });
 
     void it('stops an in-flight response when the user presses Stop', async () => {
