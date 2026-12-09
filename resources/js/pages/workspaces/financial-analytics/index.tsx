@@ -131,7 +131,7 @@ export default function FinancialAnalyticsPage() {
     return (
         <>
             <Head title={'تحلیل مالی ـ ' + props.workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main dir="rtl" className="financial-command-page financial-command-page--analytics mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="space-y-2">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/ledger'}
