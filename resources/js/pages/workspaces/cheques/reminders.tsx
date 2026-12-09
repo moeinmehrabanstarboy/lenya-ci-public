@@ -108,7 +108,7 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
             <Head title={'یادآوری چک‌ها ـ ' + props.workspace.name} />
             <main
                 dir="rtl"
-                className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--finance mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
                     <Link
