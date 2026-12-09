@@ -4,6 +4,7 @@ import { Archive, CalendarClock, CheckCircle2, Flag, Plus, Target, TrendingUp } 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FinanceShell, MetricCard, ProgressLine, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
+import { formatPersianDate } from '@/lib/persian-calendar';
 
 type Account = { id: number; name: string; currency: string };
 type Goal = {
@@ -50,7 +51,7 @@ function money(value: string, currency: string): string {
 }
 
 function dateLabel(value: string): string {
-    return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(new Date(value + 'T12:00:00'));
+    return formatPersianDate(value);
 }
 
 function percent(saved: string, target: string): number {
