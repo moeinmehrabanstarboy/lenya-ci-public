@@ -1,4 +1,5 @@
 name: assistant-2-frontend-format
+# Main branch formatting is scoped to the triggering commit.
 
 on:
   push:
