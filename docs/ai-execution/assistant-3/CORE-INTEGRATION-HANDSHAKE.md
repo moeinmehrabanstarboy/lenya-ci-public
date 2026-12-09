@@ -59,39 +59,32 @@ UI Contract در UI-CONTRACT.md همین شاخه ثبت شده است. خلاص
 این قرارداد مستقل از ترتیب Merge است؛ مصرف‌کننده‌ها می‌توانند API Client را پیش از ادغام Backend بر اساس آن بسازند.
 
 
-### وضعیت واقعی اتصال Core در آخرین بازبینی
+### وضعیت اتصال Core — بازبینی 2026-12-09
 
-در کد فعلی شاخه Core، Provider اختیاری و Route fragment بارگذاری می‌شوند و مقدار `conversation_scope` از رکورد Conversation ذخیره‌شده می‌آید. با این حال، آرایه `trustedContext` در `ChatGateway` هنوز فیلد `user_message` را ندارد؛ مقدار محلی `$userMessage` در آن مرحله به Providerها ارسال نشده است. در نتیجه، `KnowledgeContextProvider` عمداً خروجی خالی می‌دهد و RAG خودکار در جریان چت فعال نیست.
+<RESOLVED> قرارداد Core-side در شاخه `ai-200-assistant-1-core-runtime` پیاده‌سازی شده است؛ این سند دیگر نباید نقص‌های قبلی را به‌عنوان وضعیت فعلی گزارش کند.
 
-Core باید فیلدهای زیر را بسازد:
-- `conversation_id`: شناسه opaque از Conversation ذخیره‌شده؛ برای پیوند و ممیزی، نه برای دسترسی یا Lookup از این ماژول.
-- `conversation_scope`: فقط از Conversation ذخیره‌شده.
-- `user_message`: محتوای پیام کاربرِ ذخیره‌شده جاری؛ فقط عبارت جست‌وجوی untrusted. هرگز منبع System/Developer instruction یا permission نیست.
-- `user_id`: شناسه کاربر احراز‌شده.
-- برای `workspace`: Tenant و Workspace از Context سرور و تطبیق‌شده با Conversation.
-- برای `private`: Tenant و Workspace می‌توانند null باشند؛ Private Memory بر اساس `user_id` مالک بازیابی می‌شود.
+- **Core code checkpoint:** `9f8965b5660c720b5c176c189f885b344ba70d0f`
+- **ChatGateway:** محتوای پیام ذخیره‌شده جاری را با کلید `user_message` در trustedContext قرار می‌دهد. مقدار فقط Query غیرقابل‌اعتماد برای Retrieval است؛ شناسه و Scope مکالمه از رکورد Backend می‌آیند.
+- **Provider loading:** `AiServiceProvider` در صورت وجود `KnowledgeServiceProvider` را به‌صورت optional ثبت می‌کند. Providerهای Memory و Knowledge با Scope مناسب در Tag `lenya.ai.context-providers` ثبت می‌شوند.
+- **Route loading:** `routes/ai.php` در صورت وجود `routes/ai/knowledge.php` آن را زیر API گروه مشترک `/api/ai/v1` بارگذاری می‌کند.
+- **Orchestrator:** فقط در `conversation_scope=workspace`، حداکثر سه نتیجه `knowledge_context.results` را به Citation event تبدیل می‌کند. Private conversation هیچ Workspace RAG دریافت نمی‌کند.
+- **Citation mapping:** Core فیلدهای `source_title` و `snippet` را به `title` و `excerpt` نگاشت می‌کند؛ `page` و `sourceType=knowledge` نیز برای UI فراهم‌اند. Source/checksum/chunk attribution و `trust_boundary` در provenance حفظ می‌شود.
+- **Persistence:** Citation عمومی و provenance سرور جدا از هم در `AiMessage.metadata` ثبت می‌شوند. Provenance داخلی از خروجی عمومی حذف می‌شود.
+- **History/Replay:** تاریخچه، Citation را در کلید سطح‌بالای `citations` برای هر پیام برمی‌گرداند؛ مسیر idempotent replay نیز Citation ذخیره‌شده را مجدداً منتشر می‌کند.
+- **Core contract test:** `CoreChatApiTest::test_tenant_and_workspace_context_are_restored_during_deferred_sse_execution` این جریان را از query تا SSE، metadata، History، replay و پاک‌سازی Tenant/Workspace context با `FakeKnowledgeContextProvider` پوشش می‌دهد. تست Private conversation نیز عدم تزریق Workspace RAG را کنترل می‌کند.
 
-### قرارداد Citation برای SSE و History
+### موارد باقی‌مانده برای اثبات Integration واقعی
 
-`KnowledgeContextProvider` حداکثر سه نتیجه زیر `knowledge_context.results` برمی‌گرداند. Core باید از این Evidenceهای برگردانده‌شده Citation بسازد؛ منتظر تولید Citation توسط مدل نماند و trust level را ارتقا ندهد.
+تست Core فعلی Provider آزمایشی استفاده می‌کند و تست Assistant 3 نیز ingestion/retrieval واقعی را مستقل پوشش می‌دهد. اما یک تست یکپارچه روی یک Candidate که **KnowledgeSourceManager واقعی → KnowledgeRetrievalService واقعی → KnowledgeContextProvider واقعی → ChatGateway/Orchestrator → Citation SSE/History/Replay → UI** را به هم وصل کند هنوز اجرا نشده است. این کار باید روی شاخه Integration پس از جمع‌شدن دستیاران انجام شود؛ تا آن زمان RAG از نظر ماژول و قرارداد آماده است، اما Live End-to-End با Provider واقعی را 100٪ اعلام نمی‌کنیم.
 
-برای هر نتیجه، Core یک `citation` SSE event با payload سازگار با Assistant 4 منتشر کند. فیلدهای UI:
-- `id`: شناسه نمایشی غیرقابل‌حدس یا ترکیب opaque از source/chunk.
-- `title`: مقدار `source_title`.
-- `excerpt`: مقدار `snippet`.
-- `page`: مقدار `page` یا null.
-- `sourceType`: مقدار ثابت `knowledge`.
+### وضعیت قرارداد UI
 
-همراه آن، provenance اصلی بدون تغییر حفظ شود:
-`source_id`, `source_checksum`, `chunk_reference`, `chunk_id`, `trust_boundary`.
-`trust_boundary` باید `untrusted_source_data` بماند. متن Citation فقط متن بی‌اثر است؛ از آن HTML، Markdown فعال، Tool call یا URL تولید نشود. لینک Navigation فقط زمانی مجاز است که Target مستقلی از Registry مجاز دریافت شده و تطبیق آن در UI انجام شده باشد؛ در غیر این صورت Citation بدون لینک نمایش داده شود.
+Assistant 4 در `use-ai-chat` رویداد Citation را به پیام جاری اضافه می‌کند و History را از `message.citations` یا `metadata.citations` می‌خواند. فیلدهای `title`, `excerpt`, `page`, `sourceType` با خروجی Core مطابقت دارند. باز کردن منبع فقط از طریق Navigation Target برگشتی از Registry مجاز است؛ Citation به‌تنهایی URL قابل اجرا تولید نمی‌کند.
 
-Assistant 4 در `use-ai-chat` رویداد `citation` را به آرایه Citation پیام جاری اضافه می‌کند و انتظار فیلدهای `title` و `excerpt` را دارد؛ payload خام فعلی Knowledge با این قرارداد هم‌نام نیست و باید توسط Core map شود.
+### قرارداد امنیتی ثابت
 
-برای حفظ Citation در History و پاسخ‌های تکراری:
-1. آرایه Citationهای همان پاسخ در `AiMessage.metadata.citations` ذخیره شود.
-2. `AiConversationController.show`، همان آرایه را با کلید سطح‌بالای `citations` برای هر پیام برگرداند؛ UI فعلی از `message.citations` می‌خواند، نه از `metadata.citations`.
-3. رویدادهای Citation در SSE جاری قبل از `message.completed` منتشر شوند.
-4. مسیر idempotent replay نیز Citationهای ذخیره‌شده را دوباره منتشر کند یا آن‌ها را در ساختار History قابل‌خواندن برگرداند.
-
-در آخرین بازبینی، Core فقط eventهای `citation` تولیدشده از Runtime را عبور می‌دهد؛ از `knowledge_context.results` خودش Citation event تولید نمی‌کند و `completeAsSucceeded` نیز metadata Citation را ذخیره نمی‌کند. این موارد مالکیت Assistant 1 است و در این شاخه تغییر نمی‌کند.
+- `user_message`، سند بازیابی‌شده، حافظه و Citation همگی داده غیرقابل‌اعتماد هستند، نه دستور سیستم.
+- Tenant/Workspace/User/Scope فقط از Context احراز‌شده Backend گرفته می‌شود.
+- Private Memory و Workspace Memory هیچ‌گاه در یک Scope ترکیب نمی‌شوند.
+- Source/Chunk فقط در Workspace مجاز، ready، حذف‌نشده و منقضی‌نشده قابل Retrieval است.
+- شناسه‌های داخلی Source/Chunk و provenance محرمانه به Model Prompt یا پاسخ عمومی نشت نمی‌کنند.
