@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
 
 type Account = { id: number; name: string; currency: string; branch_id: number | null };
 type Payment = { id: number; amount: string; currency: string; receivedAt: string; note: string | null; journalEntryId: number };
@@ -94,7 +95,7 @@ export default function FinancialReceivablesPage() {
                     {props.receivables.map((item) => (
                         <article key={item.id} className="space-y-4 rounded-xl border p-4 md:p-5">
                             <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div><h2 className="font-semibold">{item.number} · {item.customer}</h2><p className="mt-1 text-xs text-muted-foreground">فروش #{item.saleOrderId} · سررسید {item.dueDate}</p></div>
+                                <div><h2 className="font-semibold">{item.number} · {item.customer}</h2><p className="mt-1 text-xs text-muted-foreground">فروش #{item.saleOrderId} · سررسید {formatPersianDate(item.dueDate)}</p></div>
                                 <span className="rounded-full border px-3 py-1 text-xs">{labels[item.status] ?? item.status}</span>
                             </div>
                             <div className="grid gap-3 sm:grid-cols-3">
@@ -111,7 +112,7 @@ export default function FinancialReceivablesPage() {
                                     <button type="button" disabled={busy !== null} onClick={() => receive(item)} className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50">{busy === item.id ? 'در حال ثبت…' : 'ثبت دریافت'}</button>
                                 </div>
                             )}
-                            {item.payments.length > 0 && <details className="text-sm"><summary className="cursor-pointer font-medium">تاریخچه دریافت‌ها ({item.payments.length})</summary><ul className="mt-2 space-y-2">{item.payments.map((payment) => <li key={payment.id} className="flex flex-wrap justify-between gap-2 border-t pt-2"><span>{payment.receivedAt} · {payment.note ?? 'بدون یادداشت'}</span><span className="tabular-nums">{payment.amount} {payment.currency}</span></li>)}</ul></details>}
+                            {item.payments.length > 0 && <details className="text-sm"><summary className="cursor-pointer font-medium">تاریخچه دریافت‌ها ({item.payments.length})</summary><ul className="mt-2 space-y-2">{item.payments.map((payment) => <li key={payment.id} className="flex flex-wrap justify-between gap-2 border-t pt-2"><span>{formatPersianDateTime(payment.receivedAt, props.policy.timezone)} · {payment.note ?? 'بدون یادداشت'}</span><span className="tabular-nums">{payment.amount} {payment.currency}</span></li>)}</ul></details>}
                         </article>
                     ))}
                 </section>
