@@ -23,8 +23,7 @@ class AdvancedFinancialController extends Controller
         FinancialDocumentService $documents,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
-    ): Response
-    {
+    ): Response {
         if ($unavailable = $this->unavailablePage(
             $workspace,
             $request,
@@ -73,8 +72,7 @@ class AdvancedFinancialController extends Controller
         FinancialDocumentService $documents,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
-    ): Response
-    {
+    ): Response {
         if ($unavailable = $this->unavailablePage(
             $workspace,
             $request,
@@ -112,8 +110,7 @@ class AdvancedFinancialController extends Controller
         FinancialDocumentService $documents,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
-    ): Response
-    {
+    ): Response {
         if ($unavailable = $this->unavailablePage(
             $workspace,
             $request,
@@ -249,8 +246,7 @@ class AdvancedFinancialController extends Controller
         FinancialDocumentService $documents,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
-    ): Response
-    {
+    ): Response {
         if ($unavailable = $this->unavailablePage(
             $workspace,
             $request,
@@ -418,8 +414,7 @@ class AdvancedFinancialController extends Controller
         FinancialDocumentService $documents,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
-    ): Response
-    {
+    ): Response {
         if ($unavailable = $this->unavailablePage(
             $workspace,
             $request,
