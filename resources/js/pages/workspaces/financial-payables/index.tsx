@@ -253,7 +253,7 @@ export default function FinancialPayablesPage() {
     return (
         <>
             <Head title={'حساب‌های پرداختنی | ' + props.workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main dir="rtl" className="financial-command-page financial-command-page--payables mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-2">
                         <Link
