@@ -1,3 +1,5 @@
+export {}; // Keep this entrypoint's declarations module-scoped.
+
 const root = document.documentElement;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = window.matchMedia(
