@@ -16,6 +16,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { formatCurrencyAmount } from '@/lib/finance';
 
 type JsonValue = string | number | boolean | null | JsonValue[] | JsonObject;
@@ -1880,11 +1881,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 {rule.reviewedBy ?? 'ثبت‌نشده'}
                                                 {' · '}
                                                 زمان تأیید:{' '}
-                                                {rule.reviewedAt
-                                                    ? new Date(
-                                                          rule.reviewedAt,
-                                                      ).toLocaleString('fa-IR')
-                                                    : 'ثبت‌نشده'}
+                                                {rule.reviewedAt ? formatPersianDateTime(rule.reviewedAt) : 'ثبت‌نشده'}
                                             </p>
                                         ) : null}
                                         {canManage &&
