@@ -67,7 +67,7 @@ await test('business type selection uses the supported canonical vertical catalo
         );
     }
 
-    assert.match(onboarding, /<select id="business-type" required/);
+    assert.match(onboarding, /<select\s+id="business-type"\s+required/);
     assert.match(onboarding, /businessTypeOptions\.map/);
     assert.match(organization, /field\.name === 'business_type' \?/);
     assert.match(organization, /businessTypeOptions\.map/);
@@ -441,7 +441,7 @@ await test('financial reports and ledger provide mobile record cards', () => {
 await test('workspace ledger renders event timestamps in the organization timezone', () => {
     const source = compact('resources/js/pages/workspaces/ledger/index.tsx');
     assert.match(source, /timezone: string/);
-    assert.match(source, /timeZone: workspace\.timezone/);
+    assert.match(source, /formatPersianDateTime\(entry\.occurredAt,\s*workspace\.timezone\)/);
 });
 
 await test('dashboard presents the immersive control center without replacing live tenancy contracts', () => {
