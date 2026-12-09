@@ -1,20 +1,29 @@
-<section id="how" class="scroll-mt-28 border-y border-border/70 bg-muted/40 py-20 sm:py-24">
+<section id="how" class="scroll-mt-28 bg-[#fbfcf9] pb-20 sm:pb-28 dark:bg-[#111a16]">
     <div class="mx-auto max-w-7xl px-4 sm:px-6">
-        <div class="mx-auto max-w-2xl text-center">
-            <span class="text-xs font-bold tracking-widest text-emerald-600 dark:text-emerald-400">شروع ساده</span>
-            <h2 class="mt-4 text-3xl font-black sm:text-4xl">از ایده تا مدیریت، در سه قدم</h2>
-            <p class="mt-4 leading-8 text-muted-foreground">ساختار اولیه را تنظیم کن و متناسب با نیازت پیش برو.</p>
-        </div>
+        <div class="relative overflow-hidden rounded-[2rem] bg-[#173529] px-6 py-14 text-white sm:px-10 sm:py-16 lg:px-14">
+            <div aria-hidden="true" class="pointer-events-none absolute -left-20 -top-28 size-80 rounded-full border-[55px] border-white/[0.035]"></div>
+            <div aria-hidden="true" class="pointer-events-none absolute -bottom-44 right-1/3 size-96 rounded-full bg-[#6dbb81]/10 blur-3xl"></div>
 
-        <div class="relative mt-14 grid gap-10 md:grid-cols-3 md:gap-6">
-            <div aria-hidden="true" class="absolute right-[16%] left-[16%] top-6 hidden border-t border-dashed border-emerald-500/40 md:block"></div>
-            @foreach ($steps as $step)
-                <article class="relative text-center">
-                    <div class="relative mx-auto flex size-12 items-center justify-center rounded-2xl border border-emerald-500/25 bg-card text-base font-black text-emerald-700 shadow-lg shadow-emerald-950/5 dark:text-emerald-300">{{ $loop->iteration }}</div>
-                    <h3 class="mt-5 text-lg font-extrabold">{{ $step['title'] }}</h3>
-                    <p class="mx-auto mt-2 max-w-xs text-sm leading-8 text-muted-foreground">{{ $step['text'] }}</p>
-                </article>
-            @endforeach
+            <div class="relative grid gap-12 lg:grid-cols-[.8fr_1.2fr] lg:items-end">
+                <div>
+                    <span class="text-xs font-black tracking-wide text-[#a8dfb2]">شروع ساده و مرحله‌به‌مرحله</span>
+                    <h2 class="mt-4 text-3xl leading-[1.5] font-black sm:text-4xl">از اولین ورود<br>تا مدیریت منظم.</h2>
+                    <p class="mt-5 max-w-sm text-sm leading-8 text-white/65">بدون پیچیدگی شروع کن؛ ساختار اولیه را ایجاد کن و متناسب با نیازت گسترش بده.</p>
+                </div>
+
+                <div class="grid gap-3 sm:grid-cols-3">
+                    @foreach ($steps as $step)
+                        <article class="rounded-2xl border border-white/10 bg-white/[0.055] p-5 transition-colors hover:bg-white/[0.09] sm:p-5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-3xl font-black text-[#a6dcb0]">۰{{ $loop->iteration }}</span>
+                                <span class="flex size-8 items-center justify-center rounded-full border border-white/15 text-xs text-white/70">{{ $loop->iteration }} <span class="sr-only">از ۳</span></span>
+                            </div>
+                            <h3 class="mt-8 text-sm font-black text-white">{{ $step['title'] }}</h3>
+                            <p class="mt-3 text-xs leading-7 text-white/60">{{ $step['text'] }}</p>
+                        </article>
+                    @endforeach
+                </div>
+            </div>
         </div>
     </div>
 </section>

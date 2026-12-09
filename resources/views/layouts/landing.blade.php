@@ -3,9 +3,12 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#0b1720">
+        <meta name="theme-color" content="#173529">
         <title>@yield('title', config('app.name'))</title>
         <meta name="description" content="@yield('description', 'لنیا؛ مدیریت یکپارچه امور مالی شخصی و عملیات کسب‌وکار.')">
+        <meta property="og:type" content="website">
+        <meta property="og:title" content="@yield('title', 'لنیا | مدیریت یکپارچه')">
+        <meta property="og:description" content="@yield('description', 'امور مالی و عملیات کسب‌وکار را در یک فضای منسجم مدیریت کن.')">
 
         <script>
             (function () {
@@ -17,17 +20,21 @@
         </script>
 
         <style>
-            html { background-color: oklch(0.985 0.008 85); scroll-behavior: smooth; }
-            html.dark { background-color: oklch(0.16 0.025 235); }
+            html { background-color: #f7f8f4; scroll-behavior: smooth; scroll-padding-top: 7rem; }
+            html.dark { background-color: #111a16; }
             body { min-width: 320px; }
-            ::selection { background: oklch(0.78 0.13 158 / .35); }
+            ::selection { background: rgba(91, 174, 111, .28); }
+            :focus-visible { outline: 3px solid #65a978; outline-offset: 3px; }
+            @media (prefers-reduced-motion: reduce) {
+                *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+            }
         </style>
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         @vite(['resources/css/app.css'])
     </head>
-    <body class="bg-background font-sans text-foreground antialiased">
+    <body class="bg-[#f7f8f4] font-sans text-[#172820] antialiased dark:bg-[#111a16] dark:text-[#eef5ef]">
         @include('landing.partials.header')
         <main id="main-content">
             @yield('content')

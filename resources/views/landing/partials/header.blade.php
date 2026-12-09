@@ -1,30 +1,37 @@
-<header class="sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-xl">
-    <div class="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+<header class="sticky top-0 z-50 border-b border-[#e6e9e2]/80 bg-[#f7f8f4]/90 backdrop-blur-2xl dark:border-white/10 dark:bg-[#111a16]/90">
+    <div class="mx-auto flex h-[4.75rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-20">
         <a href="{{ route('home') }}" class="group inline-flex shrink-0 items-center gap-3" aria-label="لنیا، صفحه اصلی">
-            <span class="flex size-10 items-center justify-center rounded-2xl bg-primary text-lg font-black text-primary-foreground shadow-lg shadow-primary/15 transition-transform group-hover:-rotate-6">ل</span>
-            <span class="text-xl font-black tracking-tight">لنیا</span>
+            <span class="relative flex size-10 items-center justify-center overflow-hidden rounded-[1.1rem] bg-[#15372c] text-xl font-black text-white shadow-lg shadow-emerald-950/15 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105">
+                ل
+                <span aria-hidden="true" class="absolute -bottom-3 -left-2 size-7 rounded-full bg-[#a7e7b5]/35 blur-md"></span>
+            </span>
+            <span class="text-xl font-black tracking-tight text-[#17231d] dark:text-white">لنیا</span>
+            <span class="hidden rounded-full border border-[#dce7dc] px-2.5 py-1 text-[10px] font-bold text-[#557061] sm:inline-flex dark:border-white/10 dark:text-[#b5c8bb]">مدیریت یکپارچه</span>
         </a>
 
-        <nav aria-label="ناوبری اصلی" class="hidden items-center gap-8 text-sm text-muted-foreground lg:flex">
-            <a href="#features" class="transition-colors hover:text-foreground">امکانات</a>
-            <a href="#how" class="transition-colors hover:text-foreground">شروع کار</a>
-            <a href="#faq" class="transition-colors hover:text-foreground">سوالات متداول</a>
+        <nav aria-label="ناوبری اصلی" class="hidden items-center gap-8 text-sm font-medium text-[#68766d] xl:flex dark:text-[#b2bdb5]">
+            <a href="#features" class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">امکانات</a>
+            <a href="#businesses" class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">برای کسب‌وکارها</a>
+            <a href="#how" class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">شروع کار</a>
+            <a href="#faq" class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">سوالات متداول</a>
         </nav>
 
-        <div class="flex shrink-0 items-center gap-2">
+        <div class="flex shrink-0 items-center gap-2 sm:gap-3">
             @auth
-                <x-landing.button :href="route('dashboard')" size="sm">ورود به داشبورد <span aria-hidden="true">←</span></x-landing.button>
+                <x-landing.button :href="route('dashboard')" size="sm" class="!h-10 !rounded-xl !bg-[#173b2e] !px-4 !text-white !shadow-md !shadow-emerald-950/10 hover:!bg-[#205541]">ورود به داشبورد <span aria-hidden="true">←</span></x-landing.button>
             @else
-                <x-landing.button :href="route('login')" variant="ghost" size="sm">ورود</x-landing.button>
+                <x-landing.button :href="route('login')" variant="ghost" size="sm" class="!h-10 !rounded-xl !px-3 !text-[#47564d] dark:!text-[#d4ded7]">ورود</x-landing.button>
                 @if ($canRegister)
-                    <x-landing.button :href="route('register')" size="sm">ساخت حساب <span aria-hidden="true">←</span></x-landing.button>
+                    <x-landing.button :href="route('register')" size="sm" class="!h-10 !rounded-xl !bg-[#173b2e] !px-4 !text-white !shadow-md !shadow-emerald-950/10 hover:!bg-[#205541]">شروع رایگان <span aria-hidden="true">←</span></x-landing.button>
                 @endif
             @endauth
         </div>
     </div>
-    <nav aria-label="پیوندهای صفحه" class="mx-auto flex max-w-7xl items-center justify-center gap-6 overflow-x-auto px-4 pb-3 text-xs text-muted-foreground lg:hidden">
-        <a href="#features" class="whitespace-nowrap hover:text-foreground">امکانات</a>
-        <a href="#how" class="whitespace-nowrap hover:text-foreground">شروع کار</a>
-        <a href="#faq" class="whitespace-nowrap hover:text-foreground">سوالات متداول</a>
+
+    <nav aria-label="پیوندهای صفحه" class="mx-auto flex max-w-7xl items-center justify-center gap-7 overflow-x-auto border-t border-[#e9ece6] px-4 py-2.5 text-xs font-medium text-[#68766d] xl:hidden dark:border-white/10 dark:text-[#b2bdb5]">
+        <a href="#features" class="whitespace-nowrap transition-colors hover:text-[#168453]">امکانات</a>
+        <a href="#businesses" class="whitespace-nowrap transition-colors hover:text-[#168453]">صنایع</a>
+        <a href="#how" class="whitespace-nowrap transition-colors hover:text-[#168453]">شروع کار</a>
+        <a href="#faq" class="whitespace-nowrap transition-colors hover:text-[#168453]">پرسش‌ها</a>
     </nav>
 </header>

@@ -1,23 +1,53 @@
-<section id="features" class="scroll-mt-28 py-20 sm:py-28">
+<section id="features" class="scroll-mt-28 bg-[#fbfcf9] py-20 sm:py-28 dark:bg-[#111a16]">
     <div class="mx-auto max-w-7xl px-4 sm:px-6">
-        <div class="mx-auto max-w-2xl text-center">
-            <span class="text-xs font-bold tracking-widest text-emerald-600 dark:text-emerald-400">امکانات لنیا</span>
-            <h2 class="mt-4 text-3xl leading-tight font-black sm:text-4xl">ابزارهای مهم، کنار هم</h2>
-            <p class="mt-5 leading-8 text-muted-foreground">به‌جای پراکندگی بین ابزارهای مختلف، بخش‌های اصلی مدیریت را در یک تجربه منسجم دنبال کن.</p>
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div class="max-w-2xl">
+                <span class="inline-flex items-center gap-2 text-xs font-black tracking-wide text-[#348256] dark:text-[#a8e7b8]"><span class="h-px w-7 bg-current"></span> امکانات لنیا</span>
+                <h2 class="mt-5 text-3xl leading-[1.5] font-black tracking-tight text-[#1d3024] sm:text-4xl lg:text-[2.8rem] dark:text-white">ابزارهای مهم،<br class="hidden sm:block"> در کنار هم معنا پیدا می‌کنند.</h2>
+            </div>
+            <p class="max-w-md text-sm leading-8 text-[#718077] sm:text-base dark:text-[#aebbb2]">به‌جای رفت‌وآمد میان ابزارهای پراکنده، بخش‌های اصلی مدیریت را در یک تجربه منسجم دنبال کن؛ ساده‌تر، شفاف‌تر و منظم‌تر.</p>
         </div>
 
-        <div class="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3">
             @foreach ($features as $feature)
-                <article class="group relative overflow-hidden rounded-3xl border border-border/80 bg-card p-6 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500/40 hover:shadow-xl hover:shadow-emerald-950/5 sm:p-7">
-                    <div class="flex items-center justify-between">
-                        <span class="flex size-11 items-center justify-center rounded-2xl bg-emerald-500/10 text-sm font-black text-emerald-700 dark:text-emerald-300">{{ $feature['number'] }}</span>
-                        <span class="rounded-full bg-muted px-3 py-1 text-[11px] font-semibold text-muted-foreground">{{ $feature['eyebrow'] }}</span>
+                <article class="group relative flex min-h-64 flex-col overflow-hidden rounded-[1.65rem] border border-[#e6ece4] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#b8d8bd] hover:shadow-[0_24px_60px_-36px_rgba(35,91,54,.28)] sm:p-7 dark:border-white/10 dark:bg-[#1a2821] dark:hover:border-emerald-800">
+                    <div aria-hidden="true" class="absolute -left-12 -top-12 size-36 rounded-full bg-[#e8f4e9] opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100 dark:bg-emerald-900/40"></div>
+                    <div class="relative flex items-center justify-between">
+                        <span class="flex size-12 items-center justify-center rounded-2xl bg-[#eaf4eb] text-sm font-black text-[#398052] dark:bg-emerald-900/45 dark:text-[#a8e7b8]">{{ $feature['number'] }}</span>
+                        <span class="rounded-full border border-[#e9eee7] px-3 py-1.5 text-[10px] font-bold text-[#738178] dark:border-white/10 dark:text-[#b5c2b8]">{{ $feature['eyebrow'] }}</span>
                     </div>
-                    <h3 class="mt-7 text-lg font-extrabold">{{ $feature['title'] }}</h3>
-                    <p class="mt-3 text-sm leading-8 text-muted-foreground">{{ $feature['text'] }}</p>
-                    <div aria-hidden="true" class="absolute -bottom-10 -left-10 size-28 rounded-full bg-emerald-500/5 blur-2xl transition-colors group-hover:bg-emerald-500/15"></div>
+                    <div class="relative mt-8">
+                        <h3 class="text-lg font-black text-[#263a2d] dark:text-[#eff5ef]">{{ $feature['title'] }}</h3>
+                        <p class="mt-3 text-sm leading-8 text-[#78867d] dark:text-[#adbbb1]">{{ $feature['text'] }}</p>
+                    </div>
+                    <div class="relative mt-auto flex items-center justify-between pt-7">
+                        <span class="text-[10px] font-bold text-[#8b9a90]">بخشی از تجربه لنیا</span>
+                        <span aria-hidden="true" class="flex size-8 items-center justify-center rounded-full bg-[#f1f6f0] text-sm text-[#43855a] transition-all duration-300 group-hover:-translate-x-1 group-hover:bg-[#dff0e1] dark:bg-white/5 dark:text-[#a8e7b8]">←</span>
+                    </div>
                 </article>
             @endforeach
+        </div>
+    </div>
+
+    <div id="businesses" class="mx-auto mt-24 max-w-7xl scroll-mt-28 px-4 sm:px-6 sm:mt-32">
+        <div class="rounded-[2rem] border border-[#e3eae1] bg-[#f1f5ef] p-6 sm:p-9 lg:p-11 dark:border-white/10 dark:bg-[#17251d]">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <span class="text-xs font-black tracking-wide text-[#43865a] dark:text-[#a8e7b8]">متناسب با نوع فعالیت</span>
+                    <h2 class="mt-3 text-2xl font-black text-[#263a2d] sm:text-3xl dark:text-white">هر کسب‌وکار، ابزار خودش را دارد.</h2>
+                </div>
+                <p class="max-w-md text-sm leading-8 text-[#758279] dark:text-[#adbbb1]">ساختار لنیا برای نیازهای متفاوت طراحی شده تا مدیریت فعالیت روزانه‌ات به جریان کاری واقعی نزدیک باشد.</p>
+            </div>
+
+            <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach ([['icon' => '▦', 'title' => 'فروشگاه', 'text' => 'فروش، موجودی و مدیریت کالا', 'tone' => 'bg-[#e2f0e4] text-[#36764b]'], ['icon' => '◒', 'title' => 'رستوران و کافه', 'text' => 'سفارش‌ها و عملیات روزانه', 'tone' => 'bg-[#f4eadb] text-[#987142]'], ['icon' => '▣', 'title' => 'مجموعه بازی', 'text' => 'مدیریت خدمات و مجموعه', 'tone' => 'bg-[#e4edf5] text-[#4f7795]'], ['icon' => '⌂', 'title' => 'اقامتگاه', 'text' => 'اتاق‌ها و مدیریت اقامت', 'tone' => 'bg-[#eee8f5] text-[#80689b]']] as $vertical)
+                    <article class="rounded-2xl border border-white/90 bg-white p-5 transition-transform duration-300 hover:-translate-y-1 dark:border-white/5 dark:bg-[#1d3025]">
+                        <span class="flex size-11 items-center justify-center rounded-xl {{ $vertical['tone'] }} text-xl font-bold">{{ $vertical['icon'] }}</span>
+                        <h3 class="mt-5 text-sm font-black text-[#2c4032] dark:text-white">{{ $vertical['title'] }}</h3>
+                        <p class="mt-2 text-xs leading-7 text-[#829087] dark:text-[#aebbb2]">{{ $vertical['text'] }}</p>
+                    </article>
+                @endforeach
+            </div>
         </div>
     </div>
 </section>
