@@ -478,3 +478,20 @@ await test('dashboard presents the immersive control center without replacing li
         /\bfetch\s*\(|\baxios\s*\.|localStorage|sessionStorage/,
     );
 });
+
+
+await test('application shell uses the responsive top navigation instead of a persistent sidebar', async () => {
+    const layout = read('resources/js/layouts/app/app-sidebar-layout.tsx');
+    const navigation = read('resources/js/components/app-top-navigation.tsx');
+
+    assert.match(layout, /AppShell variant="header"/);
+    assert.match(layout, /AppTopNavigation breadcrumbs=\{breadcrumbs\}/);
+    assert.doesNotMatch(layout, /<AppSidebar\s*\/>|variant="sidebar"/);
+    assert.match(navigation, /aria-label="ناوبری اصلی"/);
+    assert.match(navigation, /<Sheet>/);
+    assert.match(navigation, /SheetClose asChild/);
+    assert.match(navigation, /\/tenant\/switch/);
+    assert.match(navigation, /WorkspaceSwitcher/);
+    assert.match(navigation, /UserMenuContent/);
+    assert.match(navigation, /prefers-reduced-motion/);
+});
