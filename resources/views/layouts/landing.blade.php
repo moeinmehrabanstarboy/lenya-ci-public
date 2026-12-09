@@ -32,13 +32,18 @@
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        @vite(['resources/css/app.css'])
+        @vite(['resources/css/app.css', 'resources/css/landing.css', 'resources/js/landing.ts'])
     </head>
-    <body class="bg-[#f7f8f4] font-sans text-[#172820] antialiased dark:bg-[#111a16] dark:text-[#eef5ef]">
+    <body data-landing-page class="landing-page bg-[#f7f8f4] font-sans text-[#172820] antialiased dark:bg-[#111a16] dark:text-[#eef5ef]">
         @include('landing.partials.header')
         <main id="main-content">
             @yield('content')
         </main>
         @include('landing.partials.footer')
+        <button type="button" data-back-to-top class="landing-back-to-top" aria-label="بازگشت به بالای صفحه" title="بازگشت به بالا">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 19V5M5 12l7-7 7 7"/>
+            </svg>
+        </button>
     </body>
 </html>

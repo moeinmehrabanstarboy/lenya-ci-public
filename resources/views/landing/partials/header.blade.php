@@ -1,4 +1,4 @@
-<header class="sticky top-0 z-50 border-b border-[#e6e9e2]/80 bg-[#f7f8f4]/90 backdrop-blur-2xl dark:border-white/10 dark:bg-[#111a16]/90">
+<header data-landing-header class="relative sticky top-0 z-50 border-b border-[#e6e9e2]/80 bg-[#f7f8f4]/90 backdrop-blur-2xl dark:border-white/10 dark:bg-[#111a16]/90">
     <div class="mx-auto flex h-[4.75rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-20">
         <a href="{{ route('home') }}" class="group inline-flex shrink-0 items-center gap-3" aria-label="لنیا، صفحه اصلی">
             <span class="relative flex size-10 items-center justify-center overflow-hidden rounded-[1.1rem] bg-[#15372c] text-xl font-black text-white shadow-lg shadow-emerald-950/15 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105">
@@ -10,10 +10,10 @@
         </a>
 
         <nav aria-label="ناوبری اصلی" class="hidden items-center gap-8 text-sm font-medium text-[#68766d] xl:flex dark:text-[#b2bdb5]">
-            <a href="#features" class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">امکانات</a>
-            <a href="#businesses" class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">برای کسب‌وکارها</a>
-            <a href="#how" class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">شروع کار</a>
-            <a href="#faq" class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">سوالات متداول</a>
+            <a href="#features" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">امکانات</a>
+            <a href="#businesses" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">برای کسب‌وکارها</a>
+            <a href="#how" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">شروع کار</a>
+            <a href="#faq" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">سوالات متداول</a>
         </nav>
 
         <div class="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -29,9 +29,12 @@
     </div>
 
     <nav aria-label="پیوندهای صفحه" class="mx-auto flex max-w-7xl items-center justify-center gap-7 overflow-x-auto border-t border-[#e9ece6] px-4 py-2.5 text-xs font-medium text-[#68766d] xl:hidden dark:border-white/10 dark:text-[#b2bdb5]">
-        <a href="#features" class="whitespace-nowrap transition-colors hover:text-[#168453]">امکانات</a>
-        <a href="#businesses" class="whitespace-nowrap transition-colors hover:text-[#168453]">صنایع</a>
-        <a href="#how" class="whitespace-nowrap transition-colors hover:text-[#168453]">شروع کار</a>
-        <a href="#faq" class="whitespace-nowrap transition-colors hover:text-[#168453]">پرسش‌ها</a>
+        <a href="#features" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">امکانات</a>
+        <a href="#businesses" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">صنایع</a>
+        <a href="#how" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">شروع کار</a>
+        <a href="#faq" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">پرسش‌ها</a>
     </nav>
+    <span class="landing-scroll-progress-track" aria-hidden="true">
+        <span data-scroll-progress class="landing-scroll-progress-fill"></span>
+    </span>
 </header>

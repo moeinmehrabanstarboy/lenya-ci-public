@@ -1,4 +1,4 @@
-<section class="relative isolate overflow-hidden bg-[#f7f8f4] dark:bg-[#111a16]">
+<section data-landing-hero class="relative isolate overflow-hidden bg-[#f7f8f4] dark:bg-[#111a16]">
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div class="absolute -right-36 -top-48 size-[34rem] rounded-full bg-[#b7e9c5]/45 blur-[100px] dark:bg-emerald-900/30"></div>
         <div class="absolute -bottom-64 -left-36 size-[34rem] rounded-full bg-[#cce7df]/65 blur-[110px] dark:bg-teal-900/20"></div>
@@ -50,7 +50,7 @@
         <div class="relative mx-auto w-full max-w-[42rem] lg:me-0">
             <div aria-hidden="true" class="absolute -inset-5 rounded-[3rem] bg-gradient-to-br from-[#9bd9ab]/50 via-[#dcefe1]/20 to-[#9ecdc5]/50 blur-2xl dark:from-emerald-900/35 dark:to-teal-900/30"></div>
 
-            <div class="relative rotate-0 rounded-[1.8rem] border border-white/90 bg-white/90 p-2 shadow-[0_35px_90px_-38px_rgba(27,65,43,.38)] backdrop-blur-xl sm:rounded-[2.1rem] sm:p-3 dark:border-white/10 dark:bg-[#1b2922]/95">
+            <div data-tilt data-preview-panel class="relative rotate-0 rounded-[1.8rem] border border-white/90 bg-white/90 p-2 shadow-[0_35px_90px_-38px_rgba(27,65,43,.38)] backdrop-blur-xl sm:rounded-[2.1rem] sm:p-3 dark:border-white/10 dark:bg-[#1b2922]/95">
                 <div class="overflow-hidden rounded-[1.35rem] bg-[#f6f8f5] dark:bg-[#121d17]">
                     <div class="flex items-center justify-between border-b border-[#e8ede7] bg-white px-4 py-3.5 sm:px-5 dark:border-white/10 dark:bg-[#1b2922]">
                         <div class="flex items-center gap-2" dir="ltr">
@@ -78,8 +78,8 @@
                         <div class="min-w-0 flex-1 p-4 sm:p-5">
                             <div class="flex items-center justify-between gap-3">
                                 <div>
-                                    <p class="text-[10px] font-medium text-[#89978d]">چهارشنبه، نمای کلی</p>
-                                    <h3 class="mt-1 text-base font-black text-[#263b2e] sm:text-lg dark:text-[#eef5ef]">خلاصه فضای کاری</h3>
+                                    <p data-preview-caption class="text-[10px] font-medium text-[#89978d]">برای مشاهده پیش‌نمایش، یک حوزه را انتخاب کن</p>
+                                    <h3 data-preview-heading class="mt-1 text-base font-black text-[#263b2e] sm:text-lg dark:text-[#eef5ef]">خلاصه فضای کاری</h3>
                                 </div>
                                 <div class="flex size-9 items-center justify-center rounded-full border border-[#e2e9e1] bg-white text-xs font-black text-[#34754b] dark:border-white/10 dark:bg-white/5 dark:text-[#a8e7b8]">م</div>
                             </div>
@@ -109,7 +109,7 @@
                                     </div>
                                     <span class="rounded-full bg-[#edf6ee] px-2.5 py-1 text-[9px] font-bold text-[#3d8555] dark:bg-emerald-900/40 dark:text-[#a8e7b8]">یک محیط منسجم</span>
                                 </div>
-                                <div class="mt-4 flex h-24 items-end gap-2 rounded-xl bg-[#f6f9f5] px-3 pt-3 dark:bg-[#142019]">
+                                <div data-chart-bars class="mt-4 flex h-24 items-end gap-2 rounded-xl bg-[#f6f9f5] px-3 pt-3 dark:bg-[#142019]">
                                     @foreach ([34, 52, 43, 68, 55, 78, 61, 88, 72, 96, 76, 84] as $height)
                                         <span class="min-w-0 flex-1 rounded-t-md bg-gradient-to-t from-[#4b9d68] to-[#a5d9ae]" style="height: {{ $height }}%"></span>
                                     @endforeach
@@ -129,7 +129,7 @@
                 </div>
             </div>
 
-            <div class="absolute -bottom-6 -left-1 hidden items-center gap-3 rounded-2xl border border-white/80 bg-white/95 px-4 py-3 shadow-xl shadow-[#1d4930]/10 sm:flex dark:border-white/10 dark:bg-[#22352a]">
+            <div class="landing-float absolute -bottom-6 -left-1 hidden items-center gap-3 rounded-2xl border border-white/80 bg-white/95 px-4 py-3 shadow-xl shadow-[#1d4930]/10 sm:flex dark:border-white/10 dark:bg-[#22352a]">
                 <span class="flex size-9 items-center justify-center rounded-xl bg-[#e4f3e7] text-lg text-[#2e8651] dark:bg-emerald-900/60 dark:text-[#a8e7b8]">✳</span>
                 <span><span class="block text-[10px] font-bold text-[#2b4333] dark:text-white">یکپارچه و قابل‌فهم</span><span class="mt-1 block text-[9px] text-[#829087]">اطلاعات در جای درست خودش</span></span>
             </div>
