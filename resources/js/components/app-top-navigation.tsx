@@ -142,12 +142,12 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                     {currentTenant && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="outline" className="h-10 max-w-44 justify-start gap-2 rounded-xl px-3 sm:max-w-60">
+                                <Button variant="outline" className="size-10 max-w-10 justify-center gap-0 rounded-xl px-2 sm:h-10 sm:max-w-60 sm:justify-start sm:gap-2 sm:px-3">
                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                                         <Building2 className="size-4" />
                                     </span>
-                                    <span className="min-w-0 flex-1 truncate text-right text-xs font-semibold sm:text-sm">{currentTenant.name}</span>
-                                    <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
+                                    <span className="hidden min-w-0 flex-1 truncate text-right text-xs font-semibold sm:block sm:text-sm">{currentTenant.name}</span>
+                                    <ChevronsUpDown className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-64">
@@ -166,7 +166,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                     {auth.user && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-10 max-w-44 gap-2 rounded-xl px-2">
+                                <Button variant="ghost" className="h-10 max-w-10 gap-0 overflow-hidden rounded-xl px-1 sm:max-w-44 sm:gap-2 sm:px-2 [&>div:last-child]:hidden sm:[&>div:last-child]:grid">
                                     <UserInfo user={auth.user} />
                                     <ChevronsUpDown className="hidden size-3.5 text-muted-foreground sm:block" />
                                 </Button>
