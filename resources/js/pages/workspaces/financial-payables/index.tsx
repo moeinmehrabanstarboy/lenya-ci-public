@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     Card,
     CardContent,
@@ -453,7 +454,7 @@ export default function FinancialPayablesPage() {
                                                 سررسید
                                             </p>
                                             <p className="mt-1 font-semibold">
-                                                {item.dueDate}
+                                                {formatPersianDate(item.dueDate)}
                                             </p>
                                         </div>
                                     </div>
@@ -529,7 +530,7 @@ export default function FinancialPayablesPage() {
                                                     className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
                                                 >
                                                     <span>
-                                                        {payment.paidAt}
+                                                        {formatPersianDateTime(payment.paidAt, props.policy.timezone)}
                                                         {payment.note
                                                             ? ' · ' +
                                                               payment.note
