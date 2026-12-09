@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowRight, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 
 import { formatCurrencyAmount } from '@/lib/finance';
+import { Input } from '@/components/ui/input';
 
 type Branch = { id: number; name: string };
 type CostCenter = { id: number; name: string; branch_id: number | null };
@@ -102,7 +103,7 @@ export default function WorkspacePayrollReportsIndex({
                     >
                         <label className="space-y-2 text-sm">
                             <span className="font-medium">از تاریخ</span>
-                            <input
+                            <Input
                                 type="date"
                                 name="from"
                                 defaultValue={filters.from}
@@ -111,7 +112,7 @@ export default function WorkspacePayrollReportsIndex({
                         </label>
                         <label className="space-y-2 text-sm">
                             <span className="font-medium">تا تاریخ</span>
-                            <input
+                            <Input
                                 type="date"
                                 name="to"
                                 defaultValue={filters.to}
