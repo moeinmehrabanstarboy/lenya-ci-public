@@ -4801,7 +4801,7 @@ export default function OperationsLivePage({
                         <div className="min-w-0">
                             <div className="operations-page-eyebrow">
                                 <span className="operations-live-indicator" />
-                                مرکز عملیات <span aria-hidden="true">/</span> {props.workspace?.name}
+                                مرکز عملیات روزانه <span aria-hidden="true">/</span> {props.workspace?.name}
                             </div>
                             <div className="mt-3 flex items-center gap-3">
                                 <span className="operations-page-icon" aria-hidden="true">
