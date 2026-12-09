@@ -487,7 +487,7 @@ export default function DataExchangeIndex({
                                         {resources[item.resource_key]?.label ??
                                             item.resource_key}{' '}
                                         · {item.format.toUpperCase()} ·{' '}
-                                        {item.created_at}
+                                        {formatPersianDateTime(item.created_at)}
                                     </p>
                                 </div>
                                 <div className="text-left text-sm">
@@ -555,7 +555,7 @@ export default function DataExchangeIndex({
                                     </p>
                                     <p className="text-xs text-muted-foreground">
                                         {item.format.toUpperCase()} ·{' '}
-                                        {item.created_at}
+                                        {formatPersianDateTime(item.created_at)}
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-3 text-sm">
