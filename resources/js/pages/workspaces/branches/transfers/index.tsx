@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     ArrowRight,
     ArrowLeftRight,
@@ -373,7 +374,7 @@ export default function BranchTransfersPage({
                                             <p className="mt-1 text-sm text-muted-foreground">{transfer.reason}</p>
                                             {transfer.notes && <p className="mt-1 text-xs text-muted-foreground">{transfer.notes}</p>}
                                         </div>
-                                        <time className="shrink-0 text-xs text-muted-foreground" dateTime={transfer.created_at}>{new Date(transfer.created_at).toLocaleString('fa-IR')}</time>
+                                        <time className="shrink-0 text-xs text-muted-foreground" dateTime={transfer.created_at}>{formatPersianDateTime(transfer.created_at)}</time>
                                     </div>
 
                                     <div className="overflow-x-auto rounded-lg border">
