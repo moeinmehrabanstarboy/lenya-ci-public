@@ -1,4 +1,4 @@
-name: dashboard-format-one-time
+name: dashboard-format-one-time-rerun
 
 on:
   push:
