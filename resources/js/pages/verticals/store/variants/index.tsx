@@ -5,6 +5,7 @@ import { Layers3, Plus, Search, Tag, Warehouse } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Input } from '@/components/ui/input';
 import {
     Card,
@@ -1166,11 +1167,7 @@ export default function StoreVariants() {
                                                                           movement.referenceId
                                                                         : ''}{' '}
                                                                     ·{' '}
-                                                                    {new Date(
-                                                                        movement.createdAt,
-                                                                    ).toLocaleString(
-                                                                        'fa-IR',
-                                                                    )}
+                                                                    {formatPersianDateTime(movement.createdAt)}
                                                                 </p>
                                                             </div>
                                                             <span className="font-semibold tabular-nums">
@@ -1282,11 +1279,7 @@ export default function StoreVariants() {
                                                                 </Badge>
                                                             </div>
                                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                                {new Date(
-                                                                    event.occurredAt,
-                                                                ).toLocaleString(
-                                                                    'fa-IR',
-                                                                )}{' '}
+                                                                {formatPersianDateTime(event.occurredAt)}{' '}
                                                                 ·{' '}
                                                                 {event.actorName ??
                                                                     'کاربر'}
@@ -2455,11 +2448,7 @@ export default function StoreVariants() {
                                                                                             ? 'مصرف شد'
                                                                                             : event.toStatus}{' '}
                                                                                     ·{' '}
-                                                                                    {new Date(
-                                                                                        event.occurredAt,
-                                                                                    ).toLocaleString(
-                                                                                        'fa-IR',
-                                                                                    )}{' '}
+                                                                                    {formatPersianDateTime(event.occurredAt)}{' '}
                                                                                     ·{' '}
                                                                                     {event.actorName ??
                                                                                         'کاربر'}
