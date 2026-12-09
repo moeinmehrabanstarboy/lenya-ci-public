@@ -8,7 +8,7 @@
 - Status: **IN_PROGRESS**
 - Active stage: **1 — Assistant 1 Core Runtime**
 - Active code branch: `ai-200-assistant-1-core-runtime`
-- Active code branch HEAD: `b0c8219600dcfe1366bbc0dcc7c0fd3d49fbdd39`
+- Active code branch HEAD: `8cdb790d63c47993ec44242681839ab47a1cbbf8`
 - Active assistant progress: **95% implementation readiness**, **80% merge readiness** as reported in its source STATUS; mission gate remains open pending final operational verification.
 - Overall formal mission progress: **29%**. Calculation: Stage 0 is 5% of the mission and complete; Stage 1 is 25% of the mission with 95% evidence-backed implementation readiness (23.75 points); later stages are not formally accepted until their required order/gates are satisfied. Rounded total: 29%.
 
@@ -84,23 +84,30 @@ These percentages are reported module-readiness estimates from the respective ST
 
 ## 6. Completed actions in this checkpoint
 
-- Restored usable GitHub integration after transient internal tool errors.
-- Verified repository identity, visibility and connected permissions.
-- Enumerated 123 branches; did not delete or rewrite any ref.
-- Verified `development`, `main`, all four assistant branch heads, relevant PRs and candidate SHA.
-- Reviewed the assistant STATUS files and current PR #90 candidate CI jobs.
-- Created this dedicated orchestration branch from the verified `development` HEAD.
-- No code branch, `development` or `main` was modified by this checkpoint.
+- Restored usable GitHub integration and verified repository identity/permissions.
+- Enumerated 123 branches and verified source and candidate refs/PRs.
+- Reviewed A1 Core and A3 Knowledge security boundaries and the real citation/history/replay E2E test.
+- Hardened A1 `ConversationAccess` to require matching, non-archived Workspace; active `tenant_user`; active `workspace_user`; and `workspace.view` permission.
+- Added a Core regression test for allowed custom Workspace viewer, custom role without `workspace.view`, and active workspace pivot remaining after Tenant membership removal.
+- Committed code and tests as `8cdb790d63c47993ec44242681839ab47a1cbbf8` on `ai-200-assistant-1-core-runtime`.
+- Triggered exact-head PR CI; relevant jobs were still in progress at this checkpoint, so no result is reported as passed.
+- No change to `development`, `main`, candidate branch, or other source branches.
 
 ## 7. Exact next action
 
 Continue **Stage 1 / Assistant 1**:
-1. Review the current Core implementation at the latest code commits, including Gateway access, idempotency/replay, cancellation, SSE terminal handling, Runtime endpoint policy, local model router, and Extension/Provider loading.
-2. Verify the candidate's Core + RAG real-provider Citation E2E test is actually present and assertions cover private provenance boundaries.
-3. Re-run or inspect exact-head Core-focused CI if any code correction is required; do not weaken tests.
-4. Do not mark the operational model/capacity benchmark PASS without the actual target service/hardware.
-5. Once Stage 1's code acceptance is formally recorded, start Stage 2 / Assistant 3. Until then, do not claim Stage 1 is 100%.
+1. Inspect results for exact A1 Commit `8cdb790d63c47993ec44242681839ab47a1cbbf8`.
+2. Fix actual failures without weakening assertions or crossing module boundaries.
+3. Re-run the failing and full required matrix.
+4. Do not mark Stage 1 100% until exact-head CI and security checks pass; live Ollama and load testing remain separate hardware gates.
+5. Once Stage 1's code acceptance is formally recorded, start Stage 2 / Assistant 3.
 
-## 8. Resume protocol
+## 8. Current exact-head validation
+
+A1 Commit: `8cdb790d63c47993ec44242681839ab47a1cbbf8`. Actions observed in progress: tests `48420874479`, A1 Core `48420874491`, payment `48420874682`, non-Moadian `48420874763`, A2 validation `48420874551`, security `48420874552`, operations/MySQL `48420874504`. Read final job conclusions before accepting the change.
+
+## 9. Resume protocol
+
+
 
 On every restart, read this file, `MASTER-ORCHESTRATION-STATE.json` and `MASTER-ORCHESTRATION-LOG.md` from `ai-orchestration/resume-state`. Fetch the actual branch refs and PR/Actions state from GitHub; remote refs and commit history override stale values in this snapshot. Inspect any commits after the stored SHA before acting. Never reset, clean, force-push, delete unmerged branches, or repeat an action without checking whether it already succeeded.

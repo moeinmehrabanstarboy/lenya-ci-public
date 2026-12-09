@@ -17,3 +17,16 @@ Append-only mission log. Each entry records UTC, verified refs, completed action
 - Stage 0 is complete. Stage 1 Assistant 1 remains active at 95% implementation readiness according to its own STATUS; real target Ollama and 1–200 active-user capacity benchmark are not run.
 - No product code changed in this checkpoint. The only ref created is the dedicated checkpoint branch from development.
 - Next: inspect A1 Core security-sensitive code and the real A3-to-Core Citation/History/Replay E2E test on the candidate. Keep PR #90 open until all formal gates pass.
+
+
+## 2026-12-09T22:30:59.983Z — Assistant 1 Workspace authorization hardening
+
+- Source branch: `ai-200-assistant-1-core-runtime`.
+- Code commit: `8cdb790d63c47993ec44242681839ab47a1cbbf8`.
+- Files changed: `app/Ai/Core/Gateway/ConversationAccess.php`, `tests/Feature/Ai/CoreChatApiTest.php`.
+- Core now validates current Tenant match, Workspace non-archived state, active `tenant_user`, active `workspace_user`, and `workspace.view` through the existing `WorkspacePermission` catalog. Any failed check denies Workspace conversation access; private owner access remains unchanged.
+- Added regression coverage for custom role with `workspace.view` (allowed), custom role without it (denied), and an orphaned active Workspace pivot after Tenant membership removal (denied).
+- Exact-head GitHub Actions started: tests `48420874479`, A1 Core `48420874491`, payment `48420874682`, non-Moadian `48420874763`, A2 validation `48420874551`, security `48420874552`, operations/MySQL `48420874504`.
+- All runs were still in progress when this log entry was written; no result is reported as passed yet.
+- Development, main, Assistant 2/3/4 source branches and integration candidate were not changed.
+- Next: inspect exact-head CI, repair real failures, then accept Assistant 1 and begin Assistant 3.
