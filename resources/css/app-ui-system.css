@@ -44,7 +44,7 @@
     min-width: 0;
     border-color: color-mix(in srgb, var(--border) 82%, transparent);
     border-radius: 1.2rem;
-    background: linear-gradient(145deg, color-mix(in srgb, var(--card) 98%, white), var(--card));
+    background: linear-gradient(145deg, color-mix(in srgb, var(--card) 98%, var(--muted)), var(--card));
     box-shadow: var(--lenya-surface-shadow);
     transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
