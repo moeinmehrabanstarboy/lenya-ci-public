@@ -11,14 +11,20 @@ void test('landing-only motion assets are registered without replacing the Inert
 
     assert.ok(vite.includes("'resources/css/landing.css'"));
     assert.ok(vite.includes("'resources/js/landing.ts'"));
+    assert.ok(vite.includes("'resources/css/landing-experience.css'"));
+    assert.ok(vite.includes("'resources/js/landing-experience.ts'"));
     assert.ok(vite.includes("'resources/js/app.tsx'"));
     assert.ok(layout.includes("'resources/css/landing.css'"));
+    assert.ok(layout.includes("'resources/css/landing-experience.css'"));
     assert.ok(layout.includes("'resources/js/landing.ts'"));
+    assert.ok(layout.includes("'resources/js/landing-experience.ts'"));
 });
 
 void test('motion reveals are progressive and respect reduced-motion preferences', () => {
     const script = read('resources/js/landing.ts');
+    const experienceScript = read('resources/js/landing-experience.ts');
     const styles = read('resources/css/landing.css');
+    const experienceStyles = read('resources/css/landing-experience.css');
 
     assert.ok(
         script.includes("matchMedia('(prefers-reduced-motion: reduce)')"),
@@ -27,17 +33,26 @@ void test('motion reveals are progressive and respect reduced-motion preferences
     assert.ok(script.includes("setAttribute('data-step-card', '')"));
     assert.ok(script.includes("setAttribute('data-stat-icon', '')"));
     assert.ok(script.includes("root.classList.remove('landing-motion-ready')"));
+    assert.ok(experienceScript.includes('IntersectionObserver'));
+    assert.ok(experienceScript.includes("reducedMotion.matches"));
     assert.ok(styles.includes('@media (prefers-reduced-motion: reduce)'));
     assert.ok(styles.includes('landing-motion-ready [data-reveal]'));
+    assert.ok(experienceStyles.includes('@media (prefers-reduced-motion: reduce)'));
+    assert.ok(experienceStyles.includes('landing-experience-ready [data-experience-reveal]'));
 });
 
-void test('industry cards become keyboard-operable controls and update the live preview', () => {
+void test('industry cards update the live dashboard preview with clearly labeled sample metrics', () => {
     const hero = read('resources/views/landing/partials/hero.blade.php');
+    const features = read('resources/views/landing/partials/features.blade.php');
     const script = read('resources/js/landing.ts');
+    const experienceScript = read('resources/js/landing-experience.ts');
 
     assert.ok(hero.includes('data-preview-panel'));
     assert.ok(hero.includes('data-preview-heading'));
     assert.ok(hero.includes('data-preview-caption'));
+    assert.ok(features.includes('data-metric-one-label'));
+    assert.ok(features.includes('data-metric-two-value'));
+    assert.ok(features.includes('data-chart-values'));
     assert.ok(
         script.includes(
             "querySelectorAll<HTMLElement>('#businesses .grid > article')",
@@ -46,6 +61,8 @@ void test('industry cards become keyboard-operable controls and update the live 
     assert.ok(script.includes("choice.setAttribute('role', 'button')"));
     assert.ok(script.includes("choice.setAttribute('aria-pressed'"));
     assert.ok(script.includes("setAttribute('aria-live', 'polite')"));
+    assert.ok(experienceScript.includes('updateIndustryPreview'));
+    assert.ok(experienceScript.includes('card.dataset.chartValues'));
 });
 
 void test('navigation, scroll progress, FAQ and back-to-top interactions are wired', () => {
@@ -54,10 +71,42 @@ void test('navigation, scroll progress, FAQ and back-to-top interactions are wir
     const script = read('resources/js/landing.ts');
 
     assert.ok(header.includes('data-scroll-link'));
+    assert.ok(header.includes('href="#ecosystem"'));
+    assert.ok(header.includes('href="#flow"'));
+    assert.ok(header.includes('href="#structure"'));
     assert.ok(header.includes('data-scroll-progress'));
     assert.ok(layout.includes('data-back-to-top'));
     assert.ok(script.includes('scrollTo({'));
     assert.ok(
         script.includes("querySelectorAll<HTMLDetailsElement>('#faq details')"),
     );
+});
+
+void test('landing tells a product story through an ecosystem map and modular page sections', () => {
+    const index = read('resources/views/landing/index.blade.php');
+    const ecosystem = read('resources/views/landing/partials/ecosystem.blade.php');
+    const architecture = read('resources/views/landing/partials/architecture.blade.php');
+    const features = read('resources/views/landing/partials/features.blade.php');
+
+    assert.ok(index.includes("landing.partials.ecosystem"));
+    assert.ok(index.includes("landing.partials.flow-demo"));
+    assert.ok(index.includes("landing.partials.architecture"));
+    assert.ok(ecosystem.includes('ecosystem-core'));
+    assert.ok(ecosystem.includes('aria-hidden="true"'));
+    assert.ok(architecture.includes('اعضا و نقش‌ها'));
+    assert.ok(features.includes('پیش‌نمایش تعاملی صنایع'));
+});
+
+void test('interactive workflow demo is keyboard-accessible and explicitly presentation-only', () => {
+    const demo = read('resources/views/landing/partials/flow-demo.blade.php');
+    const script = read('resources/js/landing-experience.ts');
+
+    assert.ok(demo.includes('data-flow-demo'));
+    assert.ok(demo.includes('data-flow-step'));
+    assert.ok(demo.includes('aria-pressed="true"'));
+    assert.ok(demo.includes('aria-live="polite"'));
+    assert.ok(demo.includes('هیچ تراکنشی ثبت نمی‌کند'));
+    assert.ok(script.includes('activateFlowStep'));
+    assert.ok(script.includes("setAttribute('aria-pressed'"));
+    assert.ok(script.includes('data-flow-index'));
 });

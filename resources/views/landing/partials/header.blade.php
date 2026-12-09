@@ -9,11 +9,13 @@
             <span class="hidden rounded-full border border-[#dce7dc] px-2.5 py-1 text-[10px] font-bold text-[#557061] sm:inline-flex dark:border-white/10 dark:text-[#b5c8bb]">مدیریت یکپارچه</span>
         </a>
 
-        <nav aria-label="ناوبری اصلی" class="hidden items-center gap-8 text-sm font-medium text-[#68766d] xl:flex dark:text-[#b2bdb5]">
+        <nav aria-label="ناوبری اصلی" class="hidden items-center gap-6 text-sm font-medium text-[#68766d] xl:flex dark:text-[#b2bdb5]">
+            <a href="#ecosystem" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">هسته لنیا</a>
             <a href="#features" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">امکانات</a>
-            <a href="#businesses" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">برای کسب‌وکارها</a>
-            <a href="#how" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">شروع کار</a>
-            <a href="#faq" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">سوالات متداول</a>
+            <a href="#businesses" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">صنایع</a>
+            <a href="#flow" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">گردش کار</a>
+            <a href="#structure" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">ساختار</a>
+            <a href="#faq" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">پرسش‌ها</a>
         </nav>
 
         <div class="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -28,10 +30,12 @@
         </div>
     </div>
 
-    <nav aria-label="پیوندهای صفحه" class="mx-auto flex max-w-7xl items-center justify-center gap-7 overflow-x-auto border-t border-[#e9ece6] px-4 py-2.5 text-xs font-medium text-[#68766d] xl:hidden dark:border-white/10 dark:text-[#b2bdb5]">
+    <nav aria-label="پیوندهای صفحه" class="mx-auto flex max-w-7xl items-center justify-start gap-6 overflow-x-auto border-t border-[#e9ece6] px-4 py-2.5 text-xs font-medium text-[#68766d] xl:hidden dark:border-white/10 dark:text-[#b2bdb5]">
+        <a href="#ecosystem" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">هسته لنیا</a>
         <a href="#features" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">امکانات</a>
         <a href="#businesses" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">صنایع</a>
-        <a href="#how" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">شروع کار</a>
+        <a href="#flow" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">گردش کار</a>
+        <a href="#structure" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">ساختار</a>
         <a href="#faq" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">پرسش‌ها</a>
     </nav>
     <span class="landing-scroll-progress-track" aria-hidden="true">

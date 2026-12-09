@@ -32,7 +32,7 @@
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        @vite(['resources/css/app.css', 'resources/css/landing.css', 'resources/js/landing.ts'])
+        @vite(['resources/css/app.css', 'resources/css/landing.css', 'resources/css/landing-experience.css', 'resources/js/landing.ts', 'resources/js/landing-experience.ts'])
     </head>
     <body data-landing-page class="landing-page bg-[#f7f8f4] font-sans text-[#172820] antialiased dark:bg-[#111a16] dark:text-[#eef5ef]">
         @include('landing.partials.header')
