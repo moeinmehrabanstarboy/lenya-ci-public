@@ -39,12 +39,20 @@ class WorkspaceLedgerController extends Controller
         $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
 
         $canViewReports = false;
+        $canViewTaxInvoices = false;
 
         try {
             $authorization->assertCanView($workspace, $tenant, $request->user(), 'reports.view');
             $canViewReports = true;
         } catch (AuthorizationException) {
             // The Ledger remains readable without the separate reports capability.
+        }
+
+        try {
+            $authorization->assertCanView($workspace, $tenant, $request->user(), 'tax_invoices.view');
+            $canViewTaxInvoices = $workspace->isBusiness();
+        } catch (AuthorizationException) {
+            // Tax invoices require their own workspace permission.
         }
 
         $validatedFilters = $request->validate([
@@ -177,6 +185,7 @@ class WorkspaceLedgerController extends Controller
             'canManage' => $authorization->canManage($workspace, $tenant, $request->user()),
             'canManageWorkspaceWide' => $branchScope === null && $authorization->canManage($workspace, $tenant, $request->user()),
             'canViewReports' => $canViewReports,
+            'canViewTaxInvoices' => $canViewTaxInvoices,
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
