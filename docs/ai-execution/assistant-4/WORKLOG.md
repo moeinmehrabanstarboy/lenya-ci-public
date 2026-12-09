@@ -60,3 +60,21 @@
 - Tests for our new module are not yet confirmed executed.
 - Conservative completion estimate: 36%.
 - NEXT_ACTION: reopen draft PR #80 (do not merge) to trigger the full validation workflow on current HEAD; fix any remaining static/type/frontend/PHP issues.
+
+
+## 2026-12-09 — ارزیابی کامل A4 و ثبت شواهد واقعی CI
+
+- **Code/CI HEAD:** `9e598b8f2070700b4fa3205258646e283050ab58`; تغییر فعلی این checkpoint فقط STATUS/WORKLOG است.
+- **UI source review:** `/ai` page و AssistantShell واقعاً به Inertia app/layout متصل‌اند؛ API client و useAiChat برای conversation CRUD/history، SSE، retry/stop، memory/knowledge, navigation, forms/actions, citations و voice به endpointهای same-origin متصل هستند.
+- **Frontend validation:** run `48085350937` PASS؛ frontend static contract suite تعداد 27 تست و 0 شکست؛ formatter و Pint روی 7 فایل PHP موفق؛ `npm run check -- --no-fmt` و `npm run types:check` / `tsc --noEmit` موفق؛ Vite production build موفق.
+- **Voice PHP tests:** `LocalVoiceProviderTest` تعداد 8 تست و 16 assertion موفق؛ موارد public endpoint/metadata host/redirect/WAV و endpoint محلی پوشش داده شده‌اند.
+- **MySQL 8.4 full suite:** run `48085350852` موفق؛ 918 پاس، یک Skip، 7,132 assertion؛ rollback/reapply مهاجرت‌های اخیر موفق.
+- **Full SQLite suite:** run `48085351444` شکست: 681 تست، 5,239 assertion، 5 error، 15 failure و 13 skipped. خطاها در Project Accounting/Audit و شکست‌ها در Financial/Manufacturing/Operations هستند؛ نه تست اختصاصی A4.
+- **Security:** Security Audit run `48085351071` به علت Draft بودن PR #80 skipped؛ هیچ ادعای PASS وجود ندارد.
+- **UX verification limits:** browser/device E2E، visual inspection واقعی، axe accessibility و permission/recording test در مرورگر اجرا نشده‌اند.
+- **Voice verification limits:** LocalVoiceProvider adapter و تست‌های fake HTTP وجود دارند، اما ASR/TTS model server، Persian WER/quality benchmark و performance روی سخت‌افزار هدف هنوز نصب/اجرا نشده‌اند.
+- **Action/Form:** UI به APIهای approval/execute با snapshot hash و form draft/update/preview متصل است؛ integration Candidate با Assistant 2 برای تأیید endpoint response و backend واقعی لازم است.
+- **Citation:** UI فیلدهای title/excerpt/page/sourceType را normalize و نمایش می‌دهد؛ navigation فقط از target سروری مجاز و same-origin استفاده می‌کند.
+- **Progress:** 90% implementation readiness؛ 70% integration/final QA readiness. این اعداد تست مرورگری/Voice/Production را پوشش‌داده‌شده فرض نمی‌کنند.
+- **Git safety:** PR #80 همچنان Draft و باز است؛ شاخه‌های source، development و main دست‌نخورده‌اند؛ merge/rebase/force push یا حذف Branch انجام نشده است.
+- **NEXT ACTION:** انتقال source به Candidate مستقل پس از A1/A3، سپس Integration با A2 Tools/Forms و اجرای E2E/Browser/Security suite.
