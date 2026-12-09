@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Models\Workspace;
 use App\Services\Financial\FinancialDocumentService;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,8 +17,24 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdvancedFinancialController extends Controller
 {
-    public function payables(Workspace $workspace, Request $request, FinancialDocumentService $documents): Response
+    public function payables(
+        Workspace $workspace,
+        Request $request,
+        FinancialDocumentService $documents,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+    ): Response
     {
+        if ($unavailable = $this->unavailablePage(
+            $workspace,
+            $request,
+            $currentTenant,
+            $authorization,
+            'حساب‌های پرداختنی',
+        )) {
+            return $unavailable;
+        }
+
         return Inertia::render(
             'workspaces/financial-payables/index',
             $documents->payablePageData((int) $workspace->getKey(), $request->user()),
@@ -48,8 +67,24 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'پرداخت تأمین‌کننده و سند تسویه ثبت شد.');
     }
 
-    public function receivables(Workspace $workspace, Request $request, FinancialDocumentService $documents): Response
+    public function receivables(
+        Workspace $workspace,
+        Request $request,
+        FinancialDocumentService $documents,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+    ): Response
     {
+        if ($unavailable = $this->unavailablePage(
+            $workspace,
+            $request,
+            $currentTenant,
+            $authorization,
+            'حساب‌های دریافتنی',
+        )) {
+            return $unavailable;
+        }
+
         return Inertia::render(
             'workspaces/financial-receivables/index',
             $documents->receivablePageData((int) $workspace->getKey(), $request->user()),
@@ -71,8 +106,24 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'دریافت از مشتری و سند تسویه ثبت شد.');
     }
 
-    public function bankReconciliation(Workspace $workspace, Request $request, FinancialDocumentService $documents): Response
+    public function bankReconciliation(
+        Workspace $workspace,
+        Request $request,
+        FinancialDocumentService $documents,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+    ): Response
     {
+        if ($unavailable = $this->unavailablePage(
+            $workspace,
+            $request,
+            $currentTenant,
+            $authorization,
+            'تطبیق بانکی',
+        )) {
+            return $unavailable;
+        }
+
         $filters = $request->validate([
             'account_id' => ['nullable', 'integer', 'min:1'],
             'status' => ['nullable', Rule::in(['unmatched', 'matched', 'ignored'])],
@@ -192,8 +243,24 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'تراکنش بانکی به صف تطبیق بازگردانده شد.');
     }
 
-    public function balances(Workspace $workspace, Request $request, FinancialDocumentService $documents): Response
+    public function balances(
+        Workspace $workspace,
+        Request $request,
+        FinancialDocumentService $documents,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+    ): Response
     {
+        if ($unavailable = $this->unavailablePage(
+            $workspace,
+            $request,
+            $currentTenant,
+            $authorization,
+            'دارایی‌ها و بدهی‌ها',
+        )) {
+            return $unavailable;
+        }
+
         return Inertia::render(
             'workspaces/financial-balances/index',
             $documents->balanceItemsPageData((int) $workspace->getKey(), $request->user()),
@@ -345,8 +412,25 @@ class AdvancedFinancialController extends Controller
         ]);
     }
 
-    public function analytics(Workspace $workspace, Request $request, FinancialDocumentService $documents): Response
+    public function analytics(
+        Workspace $workspace,
+        Request $request,
+        FinancialDocumentService $documents,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+    ): Response
     {
+        if ($unavailable = $this->unavailablePage(
+            $workspace,
+            $request,
+            $currentTenant,
+            $authorization,
+            'تحلیل مالی',
+            'reports.view',
+        )) {
+            return $unavailable;
+        }
+
         $filters = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
@@ -361,4 +445,56 @@ class AdvancedFinancialController extends Controller
             $documents->analytics((int) $workspace->getKey(), $request->user(), $filters),
         );
     }
+
+    private function unavailablePage(
+        Workspace $workspace,
+        Request $request,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+        string $moduleTitle,
+        ?string $additionalPermission = null,
+    ): ?Response {
+        $tenant = $currentTenant->require();
+        $authorizedWorkspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey())
+            ->firstOrFail();
+
+        $authorization->assertCanView(
+            $authorizedWorkspace,
+            $tenant,
+            $request->user(),
+            $additionalPermission,
+        );
+
+        $hasOrganization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $authorizedWorkspace->getKey())
+            ->exists();
+
+        if ($authorizedWorkspace->isBusiness() && $hasOrganization) {
+            return null;
+        }
+
+        $isPersonal = $authorizedWorkspace->isPersonal();
+
+        return Inertia::render('workspaces/financial-module-unavailable', [
+            'workspace' => [
+                'id' => $authorizedWorkspace->getKey(),
+                'name' => $authorizedWorkspace->name,
+                'type' => $authorizedWorkspace->type,
+            ],
+            'moduleTitle' => $moduleTitle,
+            'message' => $isPersonal
+                ? 'این بخش برای عملیات مالی یک کسب‌وکار طراحی شده است. فضای کاری شخصی مسیر مالی جداگانه‌ای دارد؛ برای استفاده از این ماژول، یک فضای کسب‌وکار را انتخاب کنید.'
+                : 'برای این فضای کاری، اطلاعات سازمان ثبت نشده است. ابتدا مشخصات سازمان را تکمیل کنید تا ماژول مالی فعال شود.',
+            'actionUrl' => $isPersonal
+                ? '/personal-finance'
+                : '/workspaces/'.$authorizedWorkspace->getKey().'/organization',
+            'actionLabel' => $isPersonal
+                ? 'رفتن به امور مالی شخصی'
+                : 'تکمیل اطلاعات سازمان',
+        ]);
+    }
+
 }

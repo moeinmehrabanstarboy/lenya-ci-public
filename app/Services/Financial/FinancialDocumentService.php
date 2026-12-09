@@ -236,6 +236,23 @@ class FinancialDocumentService
             $this->authorization->assertCanView($workspace, $tenant, $actor, $additionalViewPermission);
         }
 
+        if (! $workspace->isBusiness()) {
+            throw ValidationException::withMessages([
+                'workspace' => 'این عملیات فقط در فضای کاری کسب‌وکار قابل انجام است.',
+            ]);
+        }
+
+        $hasOrganization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->exists();
+
+        if (! $hasOrganization) {
+            throw ValidationException::withMessages([
+                'workspace' => 'ابتدا اطلاعات سازمان این فضای کاری را تکمیل کنید.',
+            ]);
+        }
+
         return [$tenant, $workspace];
     }
 

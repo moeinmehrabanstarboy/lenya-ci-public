@@ -36,7 +36,7 @@ final class WorkspaceTaxInvoiceController extends Controller
             ->whereKey($workspace->getKey())
             ->firstOrFail();
 
-        abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+        abort_if($lockedWorkspace->isArchived(), 404);
 
         $membership = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
@@ -47,6 +47,35 @@ final class WorkspaceTaxInvoiceController extends Controller
 
         abort_unless($membership, 403);
         $role = (string) $membership->role;
+
+        $hasOrganization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->exists();
+
+        if (! $lockedWorkspace->isBusiness() || ! $hasOrganization) {
+            $permissions->assert($role, 'workspace.view', (int) $lockedWorkspace->getKey());
+            $isPersonal = $lockedWorkspace->isPersonal();
+
+            return Inertia::render('workspaces/financial-module-unavailable', [
+                'workspace' => [
+                    'id' => $lockedWorkspace->getKey(),
+                    'name' => $lockedWorkspace->name,
+                    'type' => $lockedWorkspace->type,
+                ],
+                'moduleTitle' => 'صورتحساب الکترونیکی',
+                'message' => $isPersonal
+                    ? 'صورتحساب الکترونیکی و فرایندهای مؤدی فقط برای فضای کاری کسب‌وکار فعال هستند.'
+                    : 'برای این فضای کاری، اطلاعات سازمان ثبت نشده است. ابتدا مشخصات سازمان را تکمیل کنید.',
+                'actionUrl' => $isPersonal
+                    ? '/personal-finance'
+                    : '/workspaces/'.$lockedWorkspace->getKey().'/organization',
+                'actionLabel' => $isPersonal
+                    ? 'رفتن به امور مالی شخصی'
+                    : 'تکمیل اطلاعات سازمان',
+            ]);
+        }
+
         $permissions->assert($role, 'tax_invoices.view', (int) $lockedWorkspace->getKey());
 
         $branchScope = in_array($role, ['owner', 'admin'], true)
