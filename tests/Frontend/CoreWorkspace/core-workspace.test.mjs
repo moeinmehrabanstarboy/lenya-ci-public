@@ -661,3 +661,10 @@ await test('finance and subscription pages share the responsive visual shell', (
         );
     }
 });
+
+await test('finance pages inherit the shared accessible command-page design', () => {
+    const styles = read('resources/css/workspace-command-page.css');
+    assert.match(styles, /workspace-command-page > header/);
+    assert.match(styles, /workspace-command-page :where\(/);
+    assert.match(styles, /prefers-reduced-motion/);
+});
