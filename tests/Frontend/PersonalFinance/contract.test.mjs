@@ -358,7 +358,8 @@ void test('Personal Finance dashboard formats date ranges and budget dates in Pe
     const calendar = read('resources/js/lib/persian-calendar.js');
     assert.match(source, /return formatPersianDate\(value\);/);
     assert.match(calendar, /new Date\(value \+ 'T12:00:00Z'\)/);
-    assert.match(calendar, /timeZone: 'Asia\/Tehran'/);
+    assert.match(calendar, /timeZone = 'Asia\/Tehran'/);
+    assert.match(calendar, /timeZone,/);
     assert.match(
         source,
         /hint=\{\s*dateLabel\(period\.from\)\s*\+\s*' تا '\s*\+\s*dateLabel\(period\.to\)\s*\}/,
