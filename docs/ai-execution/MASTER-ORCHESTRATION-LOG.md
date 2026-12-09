@@ -30,3 +30,13 @@ Append-only mission log. Each entry records UTC, verified refs, completed action
 - All runs were still in progress when this log entry was written; no result is reported as passed yet.
 - Development, main, Assistant 2/3/4 source branches and integration candidate were not changed.
 - Next: inspect exact-head CI, repair real failures, then accept Assistant 1 and begin Assistant 3.
+
+
+## 2026-12-09T22:32:22.278Z — Corrected A1 authorization regression test
+
+- Follow-up commit: `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96` on `ai-200-assistant-1-core-runtime`.
+- Corrected the final assertion: deleting `tenant_user` cascades to `workspace_user`; the test now asserts the Workspace pivot is absent. This reflects the actual schema behavior observed in the test run and does not weaken the access-denial assertions.
+- Previous exact-head Core run `48420874491`: static/frontend PASS; AI Core feature tests 24 passed, 1 failed at the incorrect cascade assertion. Security run `48420874552`: PASS.
+- Previous exact-head full SQLite run `48420874479`: 730 tests, 5 errors, 16 failures, 13 skipped. Failures other than the new assertion are in Projects, Financial, Manufacturing and Operations, outside A1 ownership; do not patch those from this branch. Earlier integrated PR #90 full SQLite + MySQL 8.4 runs were green.
+- New CI run set for 13734e8: tests `48421211244`, A1 Core `48421211296`, Vandar `48421211350`, security `48421211225`, non-Moadian `48421211155`. These were in progress when logged.
+- No merges to development/main. No other branch touched.

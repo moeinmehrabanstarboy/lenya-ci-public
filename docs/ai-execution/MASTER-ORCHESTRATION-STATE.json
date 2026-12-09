@@ -24,12 +24,12 @@
   },
   "overall_progress": 29,
   "progress_method": "Formal mission order: Stage 0 weighs 5 points and is complete; Stage 1 weighs 25 points and has 95% evidence-backed implementation readiness; later stages are not formally accepted before their ordered gates. Rounded: 5 + 23.75 = 29.",
-  "last_completed_action": "Reviewed Core/RAG security flow and strengthened Workspace access to require active Tenant membership, active Workspace membership, workspace.view permission, and non-archived Workspace.",
-  "current_action": "Assistant 1 Workspace authorization hardening committed; exact-head GitHub Actions validation is running.",
-  "last_code_commit": "8cdb790d63c47993ec44242681839ab47a1cbbf8",
-  "last_checkpoint_commit": "f10688e94b22144d4b2b6a5dcf7be83fb193136f",
+  "last_completed_action": "A1 Workspace access hardening committed as 8cdb790; the test exposed DB cascade semantics and was corrected in follow-up commit 13734e8.",
+  "current_action": "Corrected the A1 regression test to assert the observed tenant_user-to-workspace_user cascade; exact-head CI is running on 13734e8.",
+  "last_code_commit": "13734e88a31c3d5f8e792ccabfcb577ac6b1ed96",
+  "last_checkpoint_commit": "10358f4fddb59e3b660ee92b9cdd2cf1238ae576",
   "active_branch": "ai-200-assistant-1-core-runtime",
-  "active_branch_head": "8cdb790d63c47993ec44242681839ab47a1cbbf8",
+  "active_branch_head": "13734e88a31c3d5f8e792ccabfcb577ac6b1ed96",
   "checkpoint_branch": "ai-orchestration/resume-state",
   "checkpoint_branch_base": "8132e62810546ea866bd04ae9f0a5273017fde23",
   "development_head": "8132e62810546ea866bd04ae9f0a5273017fde23",
@@ -94,20 +94,27 @@
     "PR #90 Assistant 1 Core static/frontend and focused tests (Actions run 48411499634).",
     "PR #90 Assistant 3 dedicated validation: 27 tests / 177 assertions, migrations rollback/reapply (Actions run 48411499929).",
     "PR #90 Assistant 4 dedicated validation: 8 Voice tests / 16 assertions, 27 frontend contract tests, type/lint/build/Pint (Actions run 48411499873).",
-    "PR #90 Assistant 2 validation workflow (Actions run 48411499751)."
+    "PR #90 Assistant 2 validation workflow (Actions run 48411499751).",
+    "Commit 8cdb790 A1 static and frontend checks passed.",
+    "Commit 8cdb790 Security Audit passed.",
+    "Commit 8cdb790 existing Core feature suite: 24 tests passed; the single new test reached the final incorrect assertion only (the three access-control request assertions passed)."
   ],
   "tests_failed": [
-    "Current main HEAD 3e94414: GitHub Actions tests workflow failed during static-quality checks; the full SQLite PHPUnit step preceding it passed. MySQL and security jobs passed. Main was not modified."
+    "Current main HEAD 3e94414: GitHub Actions tests workflow failed during static-quality checks; the full SQLite PHPUnit step preceding it passed. MySQL and security jobs passed. Main was not modified.",
+    "Commit 8cdb790 Core feature run 48420874491: 24 passed, 1 failed; new test incorrectly expected workspace_user row to remain after tenant_user deletion. Actual DB cascade removed it. Corrected in 13734e8; awaiting rerun.",
+    "Commit 8cdb790 full SQLite run 48420874479: 730 tests, 5 errors, 16 failures, 13 skipped. One failure was the same new assertion; remaining unrelated failures/errors were in Projects, Financial, Manufacturing, Operations (not Assistant 1-owned)."
   ],
   "tests_not_run": [
-    "New A1 authorization regression test and full A1 CI for exact code HEAD 8cdb790 are running; no conclusion recorded yet.",
+    "Corrected A1 Core regression and full SQLite validation on exact HEAD 13734e88a31c3d5f8e792ccabfcb577ac6b1ed96 are running; no conclusion recorded yet.",
+    "Exact-head MySQL 8.4 and remaining security/payment validations for 13734e8 are in progress.",
     "Live Ollama smoke with target model/service and hardware.",
     "Staged 1–200 active-user benchmark with target shared-cache, PHP-FPM, worker and model topology.",
     "Real ASR/TTS service benchmark and Persian recognition/synthesis quality tests.",
     "Real browser/device E2E for microphone permissions, responsive/focus/scroll, and axe accessibility."
   ],
   "blockers": [
-    "Exact-head Assistant 1 validation is running; inspect outcomes before accepting Stage 1.",
+    "Exact-head Assistant 1 validation on 13734e8 is running.",
+    "The older Assistant 1 PR full SQLite baseline currently reports 5 errors and 16 failures in Project/Financial/Manufacturing/Operations outside Assistant 1 ownership; a prior integrated PR #90 exact-head full SQLite and MySQL run passed. Revalidate on the final integrated candidate.",
     "Target Ollama model/hardware/runtime is not available in remote GitHub environment; do not claim operational readiness.",
     "Real ASR/TTS and browser/device QA require the owner's target environment.",
     "main and development are 131 commits apart; no automatic reconciliation is authorized."
@@ -120,7 +127,7 @@
     "Use GitHub Actions as evidence for cloud CI; do not represent it as a local WAMP or live hardware test.",
     "Core Workspace AI access must require a current matching Tenant, active tenant_user membership, active workspace_user membership, workspace.view permission, and a non-archived Workspace. Deny by default when any check fails."
   ],
-  "next_action": "Inspect exact-head GitHub Actions for A1 commit 8cdb790; resolve failures and re-run.",
-  "next_action_instructions": "Read all runs and job steps attached to 8cdb790d63c47993ec44242681839ab47a1cbbf8, especially assistant1-core-validation, general tests, MySQL, security and operations. If any test fails, inspect full job logs, fix only A1-owned files, commit code first, then update this checkpoint. Do not start Assistant 3 until A1 acceptance gates are satisfied.",
-  "last_updated_utc": "2026-12-09T22:30:59.983Z"
+  "next_action": "Inspect corrected exact-head CI for A1 commit 13734e8; resolve all Core-specific failures and determine full-suite baseline on the integrated candidate.",
+  "next_action_instructions": "Read check runs for 13734e88a31c3d5f8e792ccabfcb577ac6b1ed96 and fetch each workflow's jobs. For Core feature suite, confirm the new test now passes and all A1 tests pass. For full SQLite failures outside A1 scope, preserve logs and avoid unrelated edits; later validate the fully integrated candidate, whose prior run was green. Continue A1 until focused Core/MySQL/security/static gates pass, then accept the module implementation stage while explicitly separating hardware operational gates.",
+  "last_updated_utc": "2026-12-09T22:32:22.278Z"
 }

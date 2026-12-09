@@ -8,7 +8,7 @@
 - Status: **IN_PROGRESS**
 - Active stage: **1 — Assistant 1 Core Runtime**
 - Active code branch: `ai-200-assistant-1-core-runtime`
-- Active code branch HEAD: `8cdb790d63c47993ec44242681839ab47a1cbbf8`
+- Active code branch HEAD: `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`
 - Active assistant progress: **95% implementation readiness**, **80% merge readiness** as reported in its source STATUS; mission gate remains open pending final operational verification.
 - Overall formal mission progress: **29%**. Calculation: Stage 0 is 5% of the mission and complete; Stage 1 is 25% of the mission with 95% evidence-backed implementation readiness (23.75 points); later stages are not formally accepted until their required order/gates are satisfied. Rounded total: 29%.
 
@@ -84,25 +84,32 @@ These percentages are reported module-readiness estimates from the respective ST
 
 ## 6. Completed actions in this checkpoint
 
-- Restored usable GitHub integration and verified repository identity/permissions.
-- Enumerated 123 branches and verified source and candidate refs/PRs.
+- Restored GitHub access, enumerated 123 branches and verified repository/PR/CI refs.
 - Reviewed A1 Core and A3 Knowledge security boundaries and the real citation/history/replay E2E test.
 - Hardened A1 `ConversationAccess` to require matching, non-archived Workspace; active `tenant_user`; active `workspace_user`; and `workspace.view` permission.
-- Added a Core regression test for allowed custom Workspace viewer, custom role without `workspace.view`, and active workspace pivot remaining after Tenant membership removal.
-- Committed code and tests as `8cdb790d63c47993ec44242681839ab47a1cbbf8` on `ai-200-assistant-1-core-runtime`.
-- Triggered exact-head PR CI; relevant jobs were still in progress at this checkpoint, so no result is reported as passed.
-- No change to `development`, `main`, candidate branch, or other source branches.
+- Added regression coverage for custom Workspace roles with and without `workspace.view`, and the Tenant membership lifecycle.
+- Code commit: `8cdb790d63c47993ec44242681839ab47a1cbbf8`.
+- Test correction commit: `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`. The first run showed that deleting a `tenant_user` row also deletes the related `workspace_user` membership; the assertion now verifies this database cascade rather than expecting an orphan.
+- Initial exact-head results on 8cdb790: Security Audit and A1 static/frontend passed; Core tests 24 passed/1 failed at the incorrect final assertion. Full older-branch SQLite run reported 5 errors and 16 failures across Project/Financial/Manufacturing/Operations, including the same assertion.
+- Corrected exact-head CI on 13734e8 is now running; no result declared yet.
+- No change to `development`, `main`, candidate branch, or other assistant branches.
 
 ## 7. Exact next action
 
 Continue **Stage 1 / Assistant 1**:
-1. Inspect results for exact A1 Commit `8cdb790d63c47993ec44242681839ab47a1cbbf8`.
-2. Fix actual failures without weakening assertions or crossing module boundaries.
-3. Re-run the failing and full required matrix.
-4. Do not mark Stage 1 100% until exact-head CI and security checks pass; live Ollama and load testing remain separate hardware gates.
-5. Once Stage 1's code acceptance is formally recorded, start Stage 2 / Assistant 3.
+1. Inspect results for exact A1 Commit `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`.
+2. Confirm the corrected Core regression passes and no Core-specific failures remain.
+3. Diagnose any MySQL, Security, Static or migration regressions.
+4. Revalidate full SQLite on the fully integrated candidate; do not modify Project/Financial/Manufacturing/Operations from the A1 branch.
+5. Keep live Ollama and capacity certification separate; no 100% operational claim without target hardware.
 
 ## 8. Current exact-head validation
+
+A1 Commit: `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`. PR #83 is updated to this SHA. Checks observed in progress: general tests `48421211244`, A1 Core validation `48421211296`, Vandar `48421211350`, security audit `48421211225`, non-Moadian `48421211155`. Inspect final conclusions before accepting the change.
+
+## 9. Resume protocol
+
+
 
 A1 Commit: `8cdb790d63c47993ec44242681839ab47a1cbbf8`. Actions observed in progress: tests `48420874479`, A1 Core `48420874491`, payment `48420874682`, non-Moadian `48420874763`, A2 validation `48420874551`, security `48420874552`, operations/MySQL `48420874504`. Read final job conclusions before accepting the change.
 
