@@ -468,7 +468,7 @@ await test('dashboard presents the immersive control center without replacing li
 
     assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
     assert.match(styles, /@media \(max-width: 767px\)/);
-    assert.match(card, /workspace\\.canViewFinancialAccounts/);
+    assert.ok(card.includes('workspace.canViewFinancialAccounts'));
     assert.match(card, /workspace\.canReadOperations/);
     assert.match(card, /workspace\.canViewMembers/);
     assert.doesNotMatch(
