@@ -78,7 +78,7 @@ class FormDraftWorkflowTest extends TestCase
 
     public function test_project_form_draft_requires_all_fields_and_executes_only_after_approval(): void
     {
-        [$tenant, $workspace, $context] = $this->createBusinessContext();
+        [, $tenant, $workspace, $context] = $this->createBusinessContext();
         $drafts = app(FormDraftService::class);
         $draft = $drafts->create(
             'projects.project.create',
