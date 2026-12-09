@@ -2123,7 +2123,7 @@ export default function ManufacturingOrderPage() {
                                                 {cost.ledger_entry_id.toLocaleString(
                                                     'fa-IR',
                                                 )}{' '}
-                                                · {cost.created_at}
+                                                · {formatPersianDateTime(cost.created_at)}
                                             </p>
                                         </div>
                                         <strong className="tabular-nums">
