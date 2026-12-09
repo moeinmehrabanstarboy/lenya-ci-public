@@ -337,15 +337,15 @@ void test('Personal Finance dashboard uses the shared exact-decimal currency for
     );
     assert.match(
         dashboard,
-        /formatCurrencyAmount\(row\.incomeTotal, row\.currency\)/,
+        /formatCurrencyAmount\(\s*row\.incomeTotal,\s*row\.currency\s*\)/,
     );
     assert.match(
         dashboard,
-        /formatCurrencyAmount\(row\.expenseTotal, row\.currency\)/,
+        /formatCurrencyAmount\(\s*row\.expenseTotal,\s*row\.currency\s*\)/,
     );
     assert.match(
         dashboard,
-        /formatCurrencyAmount\(row\.netTotal, row\.currency\)/,
+        /formatCurrencyAmount\(\s*row\.netTotal,\s*row\.currency\s*\)/,
     );
     assert.doesNotMatch(finance, /parseFloat|toFixed\(/);
 });
@@ -355,7 +355,10 @@ void test('Personal Finance dashboard formats date ranges and budget dates in Pe
         'resources/js/pages/verticals/personal-finance/index.tsx',
     );
     assert.match(source, /function dateLabel\(value: string\): string/);
-    assert.match(source, /new Date\(value \+ 'T12:00:00'\)/);
+    const calendar = read('resources/js/lib/persian-calendar.js');
+    assert.match(source, /return formatPersianDate\(value\);/);
+    assert.match(calendar, /new Date\(value \+ 'T12:00:00Z'\)/);
+    assert.match(calendar, /timeZone: 'Asia\/Tehran'/);
     assert.match(
         source,
         /hint=\{\s*dateLabel\(period\.from\)\s*\+\s*' تا '\s*\+\s*dateLabel\(period\.to\)\s*\}/,
