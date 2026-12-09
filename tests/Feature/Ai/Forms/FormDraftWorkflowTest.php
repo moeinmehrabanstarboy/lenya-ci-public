@@ -60,13 +60,13 @@ class FormDraftWorkflowTest extends TestCase
         $preview = $drafts->preview($draft->public_id, $context);
         $this->assertSame('previewed', $preview['draft']->status);
         $this->assertSame('pending_approval', $preview['action']->status);
-        $this->assertSame(0, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
+        $this->assertSame(0, $workspace->branches()->count());
 
         try {
             $drafts->update($draft->public_id, ['name' => 'تغییر پس از Preview'], $context);
             $this->fail('A previewed form draft must not be editable.');
         } catch (ValidationException) {
-            $this->assertSame(0, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
+            $this->assertSame(0, $workspace->branches()->count());
         }
 
         $approved = app(ActionLifecycleService::class)->approve(
