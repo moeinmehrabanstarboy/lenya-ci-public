@@ -359,9 +359,15 @@ export default function FinancialPayablesPage() {
 
                 {props.payables.length === 0 ? (
                     <Card>
-                        <CardContent className="p-10 text-center text-sm text-muted-foreground">
-                            هنوز سند پرداختنی خرید یا حقوق برای این فضای کاری
-                            ثبت نشده است.
+                        <CardContent className="p-8 text-center">
+                            <p className="font-semibold">سند پرداختنی برای این فضای کاری ثبت نشده است.</p>
+                            <p className="mt-1 text-sm text-muted-foreground">بدهی‌ها پس از ثبت رسید خرید یا اجرای فرایند حقوق ایجاد می‌شوند.</p>
+                            <Link
+                                className="mt-4 inline-flex h-10 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-muted"
+                                href={'/workspaces/' + props.workspace.id + '/operations/purchasing'}
+                            >
+                                رفتن به بخش خرید
+                            </Link>
                         </CardContent>
                     </Card>
                 ) : (
