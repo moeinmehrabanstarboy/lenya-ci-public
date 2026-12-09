@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router } from '@inertiajs/react';
-import {
-    CalendarDays,
-    ChevronLeft,
-    ChevronRight,
-    Clock3,
-} from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -92,10 +87,7 @@ function shiftPersianMonth(month: string, offset: number): string {
     return monthKey(nextYear, nextMonth);
 }
 
-function initialSelectedDate(
-    month: string,
-    events: CalendarEvent[],
-): string {
+function initialSelectedDate(month: string, events: CalendarEvent[]): string {
     const { year, month: monthNumber } = parsePersianMonth(month);
     const firstDay = persianToGregorianDate(year, monthNumber, 1);
 
@@ -178,7 +170,9 @@ export default function PersonalFinanceCalendar({
                             size="icon"
                             variant="outline"
                             aria-label="ماه قبل"
-                            onClick={() => navigate(shiftPersianMonth(month, -1))}
+                            onClick={() =>
+                                navigate(shiftPersianMonth(month, -1))
+                            }
                         >
                             <ChevronRight className="size-4" />
                         </Button>
@@ -190,7 +184,9 @@ export default function PersonalFinanceCalendar({
                             size="icon"
                             variant="outline"
                             aria-label="ماه بعد"
-                            onClick={() => navigate(shiftPersianMonth(month, 1))}
+                            onClick={() =>
+                                navigate(shiftPersianMonth(month, 1))
+                            }
                         >
                             <ChevronLeft className="size-4" />
                         </Button>
@@ -206,16 +202,13 @@ export default function PersonalFinanceCalendar({
                             {day}
                         </div>
                     ))}
-                    {Array.from(
-                        { length: firstWeekdayOffset },
-                        (_, index) => (
-                            <div
-                                key={'empty-' + index}
-                                aria-hidden="true"
-                                className="min-h-16 sm:min-h-20"
-                            />
-                        ),
-                    )}
+                    {Array.from({ length: firstWeekdayOffset }, (_, index) => (
+                        <div
+                            key={'empty-' + index}
+                            aria-hidden="true"
+                            className="min-h-16 sm:min-h-20"
+                        />
+                    ))}
                     {Array.from({ length: daysInMonth }, (_, index) => {
                         const day = index + 1;
                         const date = persianToGregorianDate(
@@ -236,10 +229,14 @@ export default function PersonalFinanceCalendar({
                                 aria-pressed={selected}
                                 aria-label={
                                     formatPersianDate(date) +
-                                    (count ? '، ' + toPersianDigits(count) + ' رویداد' : '')
+                                    (count
+                                        ? '، ' +
+                                          toPersianDigits(count) +
+                                          ' رویداد'
+                                        : '')
                                 }
                                 className={
-                                    'min-h-16 rounded-xl border p-1 text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-20 sm:p-2 ' +
+                                    'min-h-16 rounded-xl border p-1 text-sm tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-20 sm:p-2 ' +
                                     (selected
                                         ? 'border-primary bg-primary/10'
                                         : 'hover:bg-muted/50')
@@ -295,7 +292,10 @@ export default function PersonalFinanceCalendar({
                                               : 'بازه بودجه'}
                                         {event.amount && event.currency
                                             ? ' · ' +
-                                              amount(event.amount, event.currency)
+                                              amount(
+                                                  event.amount,
+                                                  event.currency,
+                                              )
                                             : ''}
                                     </p>
                                 </div>

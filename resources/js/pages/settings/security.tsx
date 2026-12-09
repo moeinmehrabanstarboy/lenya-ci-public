@@ -158,7 +158,9 @@ export default function Security(props: Props) {
                                         <div className="min-w-0 space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <p className="font-medium">
-                                                    {session.isCurrent ? 'This device' : 'Signed-in device'}
+                                                    {session.isCurrent
+                                                        ? 'This device'
+                                                        : 'Signed-in device'}
                                                 </p>
                                                 {session.isCurrent && (
                                                     <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
@@ -166,11 +168,17 @@ export default function Security(props: Props) {
                                                     </span>
                                                 )}
                                             </div>
-                                            <p className="break-words text-sm text-muted-foreground">
-                                                {session.userAgent || 'Unknown device'}
+                                            <p className="text-sm break-words text-muted-foreground">
+                                                {session.userAgent ||
+                                                    'Unknown device'}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {session.ipAddress || 'Unknown IP'} · {formatPersianDateTime(session.lastActiveAt)}
+                                                {session.ipAddress ||
+                                                    'Unknown IP'}{' '}
+                                                ·{' '}
+                                                {formatPersianDateTime(
+                                                    session.lastActiveAt,
+                                                )}
                                             </p>
                                         </div>
 
@@ -182,12 +190,19 @@ export default function Security(props: Props) {
                                                 <Form
                                                     action={`/settings/sessions/${session.reference}`}
                                                     method="delete"
-                                                    options={{ preserveScroll: true }}
+                                                    options={{
+                                                        preserveScroll: true,
+                                                    }}
                                                     className="mt-3 space-y-2"
                                                 >
-                                                    {({ processing, errors }) => (
+                                                    {({
+                                                        processing,
+                                                        errors,
+                                                    }) => (
                                                         <>
-                                                            <Label htmlFor={`session-password-${session.reference}`}>
+                                                            <Label
+                                                                htmlFor={`session-password-${session.reference}`}
+                                                            >
                                                                 Current password
                                                             </Label>
                                                             <PasswordInput
@@ -195,13 +210,20 @@ export default function Security(props: Props) {
                                                                 name="current_password"
                                                                 autoComplete="current-password"
                                                             />
-                                                            <InputError message={errors.current_password} />
+                                                            <InputError
+                                                                message={
+                                                                    errors.current_password
+                                                                }
+                                                            />
                                                             <Button
                                                                 type="submit"
                                                                 variant="outline"
-                                                                disabled={processing}
+                                                                disabled={
+                                                                    processing
+                                                                }
                                                             >
-                                                                Confirm revocation
+                                                                Confirm
+                                                                revocation
                                                             </Button>
                                                         </>
                                                     )}
@@ -237,11 +259,17 @@ export default function Security(props: Props) {
                                             name="current_password"
                                             autoComplete="current-password"
                                         />
-                                        <InputError message={errors.current_password} />
+                                        <InputError
+                                            message={errors.current_password}
+                                        />
                                         <Button
                                             type="submit"
                                             variant="destructive"
-                                            disabled={processing || props.activeSessions.length === 0}
+                                            disabled={
+                                                processing ||
+                                                props.activeSessions.length ===
+                                                    0
+                                            }
                                         >
                                             Confirm sign out everywhere
                                         </Button>
@@ -249,13 +277,16 @@ export default function Security(props: Props) {
                                 )}
                             </Form>
                             <p className="text-xs text-muted-foreground">
-                                This action also signs out the current device. Your current password is required.
+                                This action also signs out the current device.
+                                Your current password is required.
                             </p>
                         </details>
                     </>
                 ) : (
                     <p className="text-sm text-muted-foreground">
-                        Session management is unavailable because this environment is not using Laravel's database session driver.
+                        Session management is unavailable because this
+                        environment is not using Laravel's database session
+                        driver.
                     </p>
                 )}
             </section>

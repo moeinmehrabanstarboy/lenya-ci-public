@@ -940,7 +940,9 @@ export default function ManufacturingOrderPage() {
                                                     )}{' '}
                                                     تخصیص
                                                     {' · '}
-                                                    {formatPersianDateTime(revision.created_at)}
+                                                    {formatPersianDateTime(
+                                                        revision.created_at,
+                                                    )}
                                                 </span>
                                             </div>
                                         ))}
@@ -1314,7 +1316,11 @@ export default function ManufacturingOrderPage() {
                                         key={output.id}
                                         className="flex justify-between gap-3 border-b py-2 text-sm"
                                     >
-                                        <span>{formatPersianDateTime(output.created_at)}</span>
+                                        <span>
+                                            {formatPersianDateTime(
+                                                output.created_at,
+                                            )}
+                                        </span>
                                         <strong>
                                             مقدار {output.quantity} · ضایعات{' '}
                                             {output.scrap_quantity}
@@ -1893,7 +1899,10 @@ export default function ManufacturingOrderPage() {
                                                     {wipSourceLabels[
                                                         entry.source_type
                                                     ] ?? 'گردش WIP'}{' '}
-                                                    · {formatPersianDateTime(entry.created_at)}
+                                                    ·{' '}
+                                                    {formatPersianDateTime(
+                                                        entry.created_at,
+                                                    )}
                                                 </p>
                                                 {entry.ledger_entry_id ? (
                                                     <p className="mt-1 text-[11px] text-muted-foreground">
@@ -2151,7 +2160,9 @@ export default function ManufacturingOrderPage() {
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             {event.from_status ?? '—'} →{' '}
                                             {event.to_status ?? '—'} ·{' '}
-                                            {formatPersianDateTime(event.occurred_at)}
+                                            {formatPersianDateTime(
+                                                event.occurred_at,
+                                            )}
                                         </p>
                                     </div>
                                 ))
@@ -2172,7 +2183,13 @@ export default function ManufacturingOrderPage() {
                                             دقیقه
                                         </p>
                                         <p className="text-xs text-muted-foreground">
-                                            {formatPersianDateTime(log.started_at)} تا {formatPersianDateTime(log.ended_at)}
+                                            {formatPersianDateTime(
+                                                log.started_at,
+                                            )}{' '}
+                                            تا{' '}
+                                            {formatPersianDateTime(
+                                                log.ended_at,
+                                            )}
                                         </p>
                                     </div>
                                 ))

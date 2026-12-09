@@ -465,8 +465,17 @@ export default function ProjectsIndex() {
                                                         '—'}
                                                 </td>
                                                 <td className="px-3 py-3 text-xs">
-                                                    {project.starts_on ? formatPersianDate(project.starts_on) : '—'}{' '}
-                                                    تا {project.ends_on ? formatPersianDate(project.ends_on) : '—'}
+                                                    {project.starts_on
+                                                        ? formatPersianDate(
+                                                              project.starts_on,
+                                                          )
+                                                        : '—'}{' '}
+                                                    تا{' '}
+                                                    {project.ends_on
+                                                        ? formatPersianDate(
+                                                              project.ends_on,
+                                                          )
+                                                        : '—'}
                                                 </td>
                                                 {props.canViewFinance && (
                                                     <td className="px-3 py-3 tabular-nums">

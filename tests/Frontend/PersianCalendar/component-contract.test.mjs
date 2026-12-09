@@ -51,7 +51,8 @@ await test('all frontend page and component date/time inputs use the shared cont
         'resources/js/components',
         'resources/js/layouts',
     ];
-    const rawInput = /<input(?=[^>]*\btype\s*=\s*['"](?:date|datetime-local|time)['"])[^>]*>/gs;
+    const rawInput =
+        /<input(?=[^>]*\btype\s*=\s*['"](?:date|datetime-local|time)['"])[^>]*>/gs;
     const matches = [];
 
     for (const directory of directories) {
@@ -66,7 +67,9 @@ await test('all frontend page and component date/time inputs use the shared cont
 });
 
 await test('the personal finance calendar uses Persian months and ISO boundaries', () => {
-    const page = read('resources/js/pages/verticals/personal-finance/calendar/index.tsx');
+    const page = read(
+        'resources/js/pages/verticals/personal-finance/calendar/index.tsx',
+    );
     const controller = read(
         'app/Http/Controllers/PersonalFinance/PersonalFinanceCalendarController.php',
     );
@@ -84,7 +87,9 @@ await test('the personal finance calendar uses Persian months and ISO boundaries
 await test('high-visibility date activity uses an explicit Persian date formatter', () => {
     const security = read('resources/js/pages/settings/security.tsx');
     const project = read('resources/js/pages/workspaces/projects/show.tsx');
-    const manufacturing = read('resources/js/pages/workspaces/manufacturing/order.tsx');
+    const manufacturing = read(
+        'resources/js/pages/workspaces/manufacturing/order.tsx',
+    );
     const loyalty = read('resources/js/pages/workspaces/loyalty/member.tsx');
 
     assert.match(security, /formatPersianDateTime\(session\.lastActiveAt\)/);
