@@ -33,6 +33,8 @@ await test('business-only financial navigation follows the active workspace type
     assert.match(ledger, /workspace\.type === 'business'/);
     assert.match(ledger, /workspace\.id\s*\+\s*'\/financial-payables'/);
     assert.match(ledger, /workspace\.id\s*\+\s*'\/financial-receivables'/);
+    assert.match(controller, /'canViewTaxInvoices'\s*=>\s*\$canViewTaxInvoices/);
+    assert.match(ledger, /canViewTaxInvoices\s*&&\s*\(/);
 });
 
 await test('finance controls explain permission and missing-account prerequisites', () => {
