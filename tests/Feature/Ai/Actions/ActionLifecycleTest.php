@@ -175,6 +175,23 @@ class ActionLifecycleTest extends TestCase
         );
         $this->assertSame('medium', data_get($assistantMessage->metadata, 'action_preview.preview.risk'));
 
+        $replay = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'یک شعبه جدید ایجاد کن',
+                'client_request_id' => $requestId,
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+        $replay->assertOk();
+        $this->assertStringContainsString('event: action.preview_ready', $replay->streamedContent());
+        $this->assertStringContainsString('"replayed":true', $replay->streamedContent());
+        $this->assertSame(1, AiActionRun::query()
+            ->where('conversation_id', $conversation->getKey())
+            ->where('tool_key', 'workspace.branch.create')
+            ->count());
+        $this->assertSame(1, $runtime->calls);
+
         $this->postJson(
             '/api/ai/v1/actions/'.$action->public_id.'/approve',
             ['snapshot_hash' => $action->snapshot_hash],
@@ -205,6 +222,37 @@ class ActionLifecycleTest extends TestCase
             'public_id' => $action->public_id,
             'status' => 'completed',
         ]);
+    }
+
+    public function test_private_chat_cannot_create_a_workspace_write_action(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        $trustedContext = array_merge($context, [
+            'conversation_scope' => 'private',
+            'request_id' => (string) Str::uuid(),
+            'conversation_id' => (string) Str::uuid(),
+            'user' => $owner,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+        ]);
+
+        try {
+            app(ActionLifecycleService::class)->createForChat(
+                'workspace.branch.create',
+                [
+                    'name' => 'این عملیات نباید اجرا شود',
+                    'code' => 'PRIVATE-AI-BLOCKED-001',
+                ],
+                $trustedContext,
+            );
+            $this->fail('A private conversation must not create a workspace write action.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('ai_action_runs', 0);
+            $this->assertSame(0, DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count());
+        }
     }
 
     public function test_approval_is_bound_to_the_exact_preview_snapshot(): void
