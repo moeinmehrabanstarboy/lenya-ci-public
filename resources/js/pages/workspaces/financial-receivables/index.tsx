@@ -82,7 +82,15 @@ export default function FinancialReceivablesPage() {
                     <div className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">منطقه زمانی</p><p className="mt-1 text-sm font-medium">{props.policy.timezone}</p></div>
                 </section>
                 <section className="space-y-4">
-                    {props.receivables.length === 0 && <div className="rounded-xl border p-8 text-center text-muted-foreground">مطالبه‌ای برای نمایش وجود ندارد.</div>}
+                    {props.receivables.length === 0 && (
+                        <div className="rounded-xl border border-dashed p-8 text-center">
+                            <p className="font-semibold">مطالبه‌ای برای نمایش وجود ندارد.</p>
+                            <p className="mt-1 text-sm text-muted-foreground">مطالبات پس از ثبت و نهایی‌شدن فروش اعتباری ایجاد می‌شوند.</p>
+                            <Link className="mt-4 inline-flex h-10 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-muted" href={'/workspaces/' + props.workspace.id + '/operations/sales'}>
+                                رفتن به بخش فروش
+                            </Link>
+                        </div>
+                    )}
                     {props.receivables.map((item) => (
                         <article key={item.id} className="space-y-4 rounded-xl border p-4 md:p-5">
                             <div className="flex flex-wrap items-start justify-between gap-3">
