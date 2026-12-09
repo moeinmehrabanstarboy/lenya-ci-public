@@ -6,6 +6,7 @@ import { CalendarClock, RefreshCw, Search, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { getTehranTodayGregorianDate } from '@/lib/persian-calendar';
 import {
     Card,
     CardContent,
@@ -88,11 +89,7 @@ const deviceLabels: Record<string, string> = {
     console: 'کنسول',
     simulator: 'شبیه‌ساز',
 };
-const localDate = () => {
-    const date = new Date();
-    date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-    return date.toISOString().slice(0, 10);
-};
+const localDate = () => getTehranTodayGregorianDate();
 const instant = (value: string) => {
     const normalized = value.includes('T') ? value : value.replace(' ', 'T');
     return new Date(normalized.endsWith('Z') ? normalized : normalized + 'Z');
@@ -101,7 +98,7 @@ const formatTime = (value: string, timezone: string) => {
     const date = instant(value);
     return Number.isNaN(date.getTime())
         ? value
-        : new Intl.DateTimeFormat('fa-IR', {
+        : new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
               timeZone: timezone,
               dateStyle: 'medium',
               timeStyle: 'short',
