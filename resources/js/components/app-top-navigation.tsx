@@ -308,6 +308,12 @@ function buildShortcutGroups(
                         workspaceBase + '/store/suppliers',
                         Building2,
                     ),
+                    shortcut(
+                        'کاتالوگ پیشرفته',
+                        'تنوع کالا، فهرست قیمت و رزرو موجودی',
+                        workspaceBase + '/store-catalog',
+                        ClipboardList,
+                    ),
                 ],
             });
         }
@@ -368,6 +374,66 @@ function buildShortcutGroups(
                     'بودجه‌های سازمانی',
                     'برنامه‌ریزی و کنترل بودجه',
                     workspaceBase + '/budgets',
+                    PieChart,
+                ),
+                shortcut(
+                    'مدیریت چک‌ها',
+                    'ثبت، پیگیری و تسویه چک‌های دریافتی و پرداختی',
+                    workspaceBase + '/cheques',
+                    CreditCard,
+                ),
+                shortcut(
+                    'سررسید چک‌ها',
+                    'نمای سنی و سررسید تعهدات چکی',
+                    workspaceBase + '/cheques/aging',
+                    CalendarDays,
+                ),
+                shortcut(
+                    'یادآورهای مالی',
+                    'یادآوری سررسیدها و پیگیری تعهدات',
+                    workspaceBase + '/cheque-reminders',
+                    Activity,
+                ),
+                shortcut(
+                    'صورتحساب‌های مالیاتی',
+                    'مدیریت صورتحساب‌های الکترونیکی',
+                    workspaceBase + '/tax-invoices',
+                    FileText,
+                ),
+                shortcut(
+                    'مؤدیان و پرونده مالیاتی',
+                    'مدیریت اطلاعات و ثبت‌های مالیاتی',
+                    workspaceBase + '/tax-invoices/registry',
+                    Building2,
+                ),
+                shortcut(
+                    'پرداختنی‌ها',
+                    'تعهدات، بدهی‌ها و پرداخت به طرف حساب‌ها',
+                    workspaceBase + '/financial-payables',
+                    ShoppingCart,
+                ),
+                shortcut(
+                    'دریافتنی‌ها',
+                    'مطالبات و دریافت از طرف حساب‌ها',
+                    workspaceBase + '/financial-receivables',
+                    Wallet,
+                ),
+                shortcut(
+                    'مغایرت‌گیری بانکی',
+                    'تطبیق تراکنش‌های بانکی با اسناد مالی',
+                    workspaceBase + '/bank-reconciliation',
+                    GitBranch,
+                ),
+                shortcut(
+                    'مانده‌های مالی',
+                    'مرور مانده حساب‌ها و وضعیت مالی',
+                    workspaceBase + '/financial-balances',
+                    BarChart3,
+                ),
+                shortcut(
+                    'تحلیل مالی',
+                    'تحلیل روندها و جریان نقدی',
+                    workspaceBase + '/financial-analytics',
                     PieChart,
                 ),
             ];
