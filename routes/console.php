@@ -56,7 +56,6 @@ Schedule::command('data-exchange:prune-expired-imports --days=90')
     ->dailyAt('05:15')
     ->withoutOverlapping(120);
 
-
 Schedule::command('ai:knowledge-prune-expired')
     ->dailyAt('05:45')
     ->withoutOverlapping(120);
