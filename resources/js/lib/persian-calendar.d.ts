@@ -18,6 +18,7 @@ export function daysInPersianMonth(year: number, month: number): number;
 export function parsePersianDateInput(value: string): string | null;
 export function formatPersianDateInput(gregorianDate: string): string;
 export function getTehranTodayGregorianDate(now?: Date): string;
+export function getTehranNowDateTime(now?: Date): string;
 export function getTehranTodayPersianParts(now?: Date): PersianDateParts | null;
 export function normalizeTimeInput(value: string): string | null;
 export function formatPersianTimeInput(value: string): string;
