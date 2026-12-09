@@ -34,7 +34,7 @@ function AssistantLauncher() {
                 type="button"
                 onClick={() => setOpen((value) => !value)}
                 aria-expanded={open}
-                aria-controls="lenya-ai-floating-panel"
+                aria-controls={open ? 'lenya-ai-floating-panel' : undefined}
                 aria-label={
                     open ? 'بستن دستیار هوشمند' : 'باز کردن دستیار هوشمند'
                 }
