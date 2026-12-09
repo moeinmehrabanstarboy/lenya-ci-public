@@ -542,7 +542,6 @@ await test('top navigation is a searchable Lenya command center with capability-
     assert.match(styles, /\.lenya-command-sheet/);
 });
 
-
 await test('command center exposes advanced business finance and store catalog routes', () => {
     const navigation = read('resources/js/components/app-top-navigation.tsx');
     for (const token of [
@@ -558,6 +557,9 @@ await test('command center exposes advanced business finance and store catalog r
         '/financial-analytics',
         '/store-catalog',
     ]) {
-        assert.ok(navigation.includes(token), 'Missing product shortcut: ' + token);
+        assert.ok(
+            navigation.includes(token),
+            'Missing product shortcut: ' + token,
+        );
     }
 });
