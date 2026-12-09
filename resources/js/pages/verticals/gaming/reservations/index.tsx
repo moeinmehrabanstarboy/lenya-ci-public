@@ -5,6 +5,7 @@ import { CalendarClock, RefreshCw, Search, Users } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
     Card,
     CardContent,
@@ -472,7 +473,7 @@ export default function GamingReservations() {
                             </label>
                             <label className="grid gap-1 text-sm">
                                 تاریخ
-                                <input
+                                <Input
                                     required
                                     type="date"
                                     min={localDate()}
@@ -485,7 +486,7 @@ export default function GamingReservations() {
                             </label>
                             <label className="grid gap-1 text-sm">
                                 ساعت
-                                <input
+                                <Input
                                     required
                                     type="time"
                                     value={time}
