@@ -33,7 +33,10 @@ await test('the shared Input routes every date and time field through the Persia
     assert.match(input, /<PersianDateInput/);
     assert.match(picker, /فروردین/);
     assert.match(picker, /شنبه/);
-    assert.match(picker, /aria-haspopup=\{readOnly \|\| disabled \? undefined : 'dialog'\}/);
+    assert.match(
+        picker,
+        /aria-haspopup=\{readOnly \|\| disabled \? undefined : 'dialog'\}/,
+    );
     assert.match(picker, /role="dialog"/);
     assert.match(picker, /type="hidden"/);
     assert.match(picker, /parsePersianDateInput/);
@@ -147,7 +150,10 @@ await test('read-only Persian date inputs cannot open or change the calendar', (
     assert.match(picker, /if \(!disabled && !readOnly\) setOpen\(true\)/);
     assert.match(picker, /disabled=\{disabled \|\| readOnly\}/);
     assert.match(picker, /tabIndex=\{disabled \|\| readOnly \? -1 : 0\}/);
-    assert.match(picker, /aria-haspopup=\{readOnly \|\| disabled \? undefined : 'dialog'\}/);
+    assert.match(
+        picker,
+        /aria-haspopup=\{readOnly \|\| disabled \? undefined : 'dialog'\}/,
+    );
     assert.match(picker, /if \(disabled \|\| readOnly\) setOpen\(false\)/);
     assert.match(picker, /if \(!open \|\| disabled \|\| readOnly\) return/);
     assert.match(picker, /open && !disabled && !readOnly && \(/);
