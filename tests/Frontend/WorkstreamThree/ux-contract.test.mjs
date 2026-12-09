@@ -144,7 +144,7 @@ void test('personal finance monthly chart includes year and accessible bar label
     );
     assert.ok(
         source.includes('toPersianDigits(year)') &&
-            source.includes('monthNames[month - 1]'),
+            source.includes('months[month - 1]'),
         'Monthly Solar Hijri labels must include the Persian year and month name.',
     );
     assert.equal(
