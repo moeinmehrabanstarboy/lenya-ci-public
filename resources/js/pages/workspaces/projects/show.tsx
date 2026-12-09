@@ -4808,7 +4808,7 @@ export default function ProjectShow() {
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 {payment.financial_account_name}{' '}
-                                                · {payment.received_at}
+                                                · {formatPersianDateTime(payment.received_at)}
                                             </p>
                                             {payment.note && (
                                                 <p className="mt-1 text-sm text-muted-foreground">
