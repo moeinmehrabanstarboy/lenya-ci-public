@@ -599,3 +599,26 @@ await test('product-wide UI system styles all shared operational primitives', ()
         assert.ok(styles.includes(token), 'Missing UI system contract: ' + token);
     }
 });
+
+
+await test('workspace operations and administration pages share the focused UI system', () => {
+    const targets = [
+        'resources/js/pages/workspaces/manufacturing/index.tsx',
+        'resources/js/pages/workspaces/projects/index.tsx',
+        'resources/js/pages/workspaces/financial-reports/index.tsx',
+        'resources/js/pages/workspaces/settings/edit.tsx',
+        'resources/js/pages/workspaces/organization/edit.tsx',
+        'resources/js/pages/workspaces/branches/index.tsx',
+        'resources/js/pages/workspaces/members/index.tsx',
+    ];
+
+    for (const path of targets) {
+        assert.match(read(path), /workspace-command-page/, path + ' must use the shared workspace UI');
+    }
+
+    const stylesheet = read('resources/css/workspace-command-page.css');
+    assert.match(stylesheet, /workspace-command-page > header/);
+    assert.match(stylesheet, /workspace-command-page :where\(input/);
+    assert.match(stylesheet, /@media \(max-width: 640px\)/);
+    assert.match(stylesheet, /prefers-reduced-motion/);
+});
