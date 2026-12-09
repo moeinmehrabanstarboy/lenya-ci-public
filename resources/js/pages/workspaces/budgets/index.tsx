@@ -127,8 +127,11 @@ export default function WorkspaceBudgets({
     return (
         <>
             <Head title={'بودجه‌بندی ـ ' + workspace.name} />
-            <main dir="rtl" className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
-                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 sm:p-7">
+            <main
+                dir="rtl"
+                className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
+            >
+                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
                     <Link
                         href={
                             '/workspaces/' + workspace.id + '/financial-reports'
@@ -138,7 +141,9 @@ export default function WorkspaceBudgets({
                         <ArrowRight className="size-4" />
                         بازگشت به گزارش مالی
                     </Link>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">بودجه‌بندی</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+                        بودجه‌بندی
+                    </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         {workspace.name} ـ تعیین سقف هزینه برای دسته‌بندی‌ها و
                         بازه‌های مشخص

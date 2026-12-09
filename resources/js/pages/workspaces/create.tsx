@@ -36,7 +36,14 @@ type BusinessForm = {
 
 type CreatePageProps = { tenancy: Tenancy };
 
-const steps = ['فضای کاری', 'هویت سازمان', 'راه‌های تماس', 'نشانی', 'تنظیمات محلی', 'بازبینی'];
+const steps = [
+    'فضای کاری',
+    'هویت سازمان',
+    'راه‌های تماس',
+    'نشانی',
+    'تنظیمات محلی',
+    'بازبینی',
+];
 const businessTypeOptions = [
     { value: 'retail', label: 'فروشگاه' },
     { value: 'restaurant', label: 'رستوران' },
@@ -50,7 +57,7 @@ const legacyBusinessTypeAliases: Record<string, string> = {
     game_net: 'gaming_center',
     'game-net': 'gaming_center',
     'گیم نت': 'gaming_center',
-    'گیم‌نت': 'gaming_center',
+    گیم‌نت: 'gaming_center',
     hospitality: 'hotel',
     accommodation: 'hotel',
     lodging: 'hotel',
@@ -64,7 +71,10 @@ const legacyBusinessTypeAliases: Record<string, string> = {
 
 function businessTypeLabel(value: string): string {
     const canonical = legacyBusinessTypeAliases[value] ?? value;
-    return businessTypeOptions.find((option) => option.value === canonical)?.label ?? value;
+    return (
+        businessTypeOptions.find((option) => option.value === canonical)
+            ?.label ?? value
+    );
 }
 const emptyOrganization: BusinessForm['organization'] = {
     name: '',
@@ -84,15 +94,43 @@ const emptyOrganization: BusinessForm['organization'] = {
     currency: '',
 };
 
-function Field({ id, label, value, onChange, error, type = 'text', required = false, placeholder, maxLength }: {
-    id: string; label: string; value: string; onChange: (value: string) => void;
-    error?: string; type?: string; required?: boolean; placeholder?: string; maxLength?: number;
+function Field({
+    id,
+    label,
+    value,
+    onChange,
+    error,
+    type = 'text',
+    required = false,
+    placeholder,
+    maxLength,
+}: {
+    id: string;
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    error?: string;
+    type?: string;
+    required?: boolean;
+    placeholder?: string;
+    maxLength?: number;
 }) {
     return (
         <div className="space-y-2">
-            <Label htmlFor={id}>{label}{required ? ' *' : ''}</Label>
-            <Input id={id} type={type} value={value} required={required} placeholder={placeholder} maxLength={maxLength}
-                onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error)} />
+            <Label htmlFor={id}>
+                {label}
+                {required ? ' *' : ''}
+            </Label>
+            <Input
+                id={id}
+                type={type}
+                value={value}
+                required={required}
+                placeholder={placeholder}
+                maxLength={maxLength}
+                onChange={(event) => onChange(event.target.value)}
+                aria-invalid={Boolean(error)}
+            />
             <InputError message={error} />
         </div>
     );
@@ -113,16 +151,31 @@ export default function CreateBusinessWorkspace() {
     function goToStep(targetStep: number) {
         const firstMissingStep = !data.name.trim()
             ? 0
-            : !data.organization.name.trim() || !data.organization.business_type.trim()
-                ? 1
-                : null;
+            : !data.organization.name.trim() ||
+                !data.organization.business_type.trim()
+              ? 1
+              : null;
 
-        if (targetStep > activeStep && firstMissingStep !== null && targetStep > firstMissingStep) {
+        if (
+            targetStep > activeStep &&
+            firstMissingStep !== null &&
+            targetStep > firstMissingStep
+        ) {
             setLocalErrors((current) => ({
                 ...current,
-                ...(firstMissingStep === 0 ? { name: 'نام فضای کاری را وارد کنید.' } : {}),
-                ...(firstMissingStep === 1 && !data.organization.name.trim() ? { 'organization.name': 'نام سازمان را وارد کنید.' } : {}),
-                ...(firstMissingStep === 1 && !data.organization.business_type.trim() ? { 'organization.business_type': 'نوع فعالیت سازمان را وارد کنید.' } : {}),
+                ...(firstMissingStep === 0
+                    ? { name: 'نام فضای کاری را وارد کنید.' }
+                    : {}),
+                ...(firstMissingStep === 1 && !data.organization.name.trim()
+                    ? { 'organization.name': 'نام سازمان را وارد کنید.' }
+                    : {}),
+                ...(firstMissingStep === 1 &&
+                !data.organization.business_type.trim()
+                    ? {
+                          'organization.business_type':
+                              'نوع فعالیت سازمان را وارد کنید.',
+                      }
+                    : {}),
             }));
             setActiveStep(firstMissingStep);
             return;
@@ -131,7 +184,10 @@ export default function CreateBusinessWorkspace() {
         setActiveStep(targetStep);
     }
 
-    function updateOrganization(field: keyof BusinessForm['organization'], value: string) {
+    function updateOrganization(
+        field: keyof BusinessForm['organization'],
+        value: string,
+    ) {
         setData('organization', { ...data.organization, [field]: value });
     }
 
@@ -143,10 +199,38 @@ export default function CreateBusinessWorkspace() {
                 onError: (serverErrors) => {
                     const first = Object.keys(serverErrors)[0] ?? '';
                     if (first === 'name') setActiveStep(0);
-                    else if (['organization.name', 'legal_name', 'business_type', 'registration_number', 'tax_id'].some((key) => first.includes(key))) setActiveStep(1);
-                    else if (['email', 'phone', 'website'].some((key) => first.includes(key))) setActiveStep(2);
-                    else if (['province', 'city', 'address', 'postal_code', 'country_code'].some((key) => first.includes(key))) setActiveStep(3);
-                    else if (['timezone', 'currency'].some((key) => first.includes(key))) setActiveStep(4);
+                    else if (
+                        [
+                            'organization.name',
+                            'legal_name',
+                            'business_type',
+                            'registration_number',
+                            'tax_id',
+                        ].some((key) => first.includes(key))
+                    )
+                        setActiveStep(1);
+                    else if (
+                        ['email', 'phone', 'website'].some((key) =>
+                            first.includes(key),
+                        )
+                    )
+                        setActiveStep(2);
+                    else if (
+                        [
+                            'province',
+                            'city',
+                            'address',
+                            'postal_code',
+                            'country_code',
+                        ].some((key) => first.includes(key))
+                    )
+                        setActiveStep(3);
+                    else if (
+                        ['timezone', 'currency'].some((key) =>
+                            first.includes(key),
+                        )
+                    )
+                        setActiveStep(4);
                 },
             });
         }
@@ -159,13 +243,28 @@ export default function CreateBusinessWorkspace() {
     return (
         <>
             <Head title="ایجاد فضای کسب‌وکار" />
-            <main dir="rtl" className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6 lg:p-8">
-                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 sm:p-7">
+            <main
+                dir="rtl"
+                className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6 lg:p-8"
+            >
+                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
                     <Button variant="ghost" asChild className="mb-3">
-                        <Link href={dashboard()}><ArrowRight aria-hidden="true" className="ml-2 size-4" />بازگشت به داشبورد</Link>
+                        <Link href={dashboard()}>
+                            <ArrowRight
+                                aria-hidden="true"
+                                className="ml-2 size-4"
+                            />
+                            بازگشت به داشبورد
+                        </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">راه‌اندازی فضای کسب‌وکار</h1>
-                    <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">اطلاعات را در چند مرحله وارد کنید. تا پیش از ثبت نهایی می‌توانید بین مراحل جابه‌جا شوید و اطلاعات واردشده حفظ می‌شود.</p>
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+                        راه‌اندازی فضای کسب‌وکار
+                    </h1>
+                    <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
+                        اطلاعات را در چند مرحله وارد کنید. تا پیش از ثبت نهایی
+                        می‌توانید بین مراحل جابه‌جا شوید و اطلاعات واردشده حفظ
+                        می‌شود.
+                    </p>
                 </header>
 
                 <WorkspaceQuotaNotice
@@ -177,149 +276,488 @@ export default function CreateBusinessWorkspace() {
                 />
 
                 {!canCreate ? (
-                    <section className="rounded-2xl border border-slate-200/80 bg-white/85 p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/70" role="alert">
-                        <h2 className="font-semibold">ایجاد فضای کسب‌وکار در حال حاضر امکان‌پذیر نیست</h2>
-                        <p className="mt-2 text-sm leading-7 text-muted-foreground">محدودیت پلن یا وضعیت اشتراک اجازه ایجاد فضای جدید را نمی‌دهد. برای بررسی گزینه‌ها و شرایط سهمیه به صفحه پلن‌ها بروید.</p>
-                        <Button asChild className="mt-4"><Link href="/plans">مشاهده پلن‌ها<ChevronLeft className="mr-2 size-4" /></Link></Button>
+                    <section
+                        className="rounded-2xl border border-slate-200/80 bg-white/85 p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/70"
+                        role="alert"
+                    >
+                        <h2 className="font-semibold">
+                            ایجاد فضای کسب‌وکار در حال حاضر امکان‌پذیر نیست
+                        </h2>
+                        <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                            محدودیت پلن یا وضعیت اشتراک اجازه ایجاد فضای جدید را
+                            نمی‌دهد. برای بررسی گزینه‌ها و شرایط سهمیه به صفحه
+                            پلن‌ها بروید.
+                        </p>
+                        <Button asChild className="mt-4">
+                            <Link href="/plans">
+                                مشاهده پلن‌ها
+                                <ChevronLeft className="mr-2 size-4" />
+                            </Link>
+                        </Button>
                     </section>
                 ) : (
                     <form onSubmit={submit} className="space-y-6">
-                        <WorkspaceOnboardingStepper steps={steps} activeStep={activeStep} onStepChange={goToStep} />
+                        <WorkspaceOnboardingStepper
+                            steps={steps}
+                            activeStep={activeStep}
+                            onStepChange={goToStep}
+                        />
 
                         {activeStep === 0 && (
-                            <OrganizationSection title="اطلاعات پایه فضای کاری" description="این نام برای شناسایی فضای کسب‌وکار در لنیا استفاده می‌شود.">
-                                <Field id="workspace-name" label="نام فضای کاری" required maxLength={150} value={data.name}
-                                    onChange={(value) => { setData('name', value); setLocalErrors((current) => ({ ...current, name: '' })); }} error={errors.name ?? localErrors.name} placeholder="نام قابل نمایش فضای کاری" />
+                            <OrganizationSection
+                                title="اطلاعات پایه فضای کاری"
+                                description="این نام برای شناسایی فضای کسب‌وکار در لنیا استفاده می‌شود."
+                            >
+                                <Field
+                                    id="workspace-name"
+                                    label="نام فضای کاری"
+                                    required
+                                    maxLength={150}
+                                    value={data.name}
+                                    onChange={(value) => {
+                                        setData('name', value);
+                                        setLocalErrors((current) => ({
+                                            ...current,
+                                            name: '',
+                                        }));
+                                    }}
+                                    error={errors.name ?? localErrors.name}
+                                    placeholder="نام قابل نمایش فضای کاری"
+                                />
                             </OrganizationSection>
                         )}
 
                         {activeStep === 1 && (
-                            <OrganizationSection title="اطلاعات هویتی سازمان" description="مشخصات عمومی و حقوقی سازمان را ثبت کنید.">
+                            <OrganizationSection
+                                title="اطلاعات هویتی سازمان"
+                                description="مشخصات عمومی و حقوقی سازمان را ثبت کنید."
+                            >
                                 <FieldRow>
-                                    <Field id="organization-name" label="نام سازمان" required maxLength={150} value={data.organization.name}
-                                        onChange={(value) => { updateOrganization('name', value); setLocalErrors((current) => ({ ...current, 'organization.name': '' })); }} error={errors['organization.name'] ?? localErrors['organization.name']} />
-                                    <Field id="legal-name" label="نام حقوقی" maxLength={200} value={data.organization.legal_name}
-                                        onChange={(value) => updateOrganization('legal_name', value)} error={errors['organization.legal_name']} />
+                                    <Field
+                                        id="organization-name"
+                                        label="نام سازمان"
+                                        required
+                                        maxLength={150}
+                                        value={data.organization.name}
+                                        onChange={(value) => {
+                                            updateOrganization('name', value);
+                                            setLocalErrors((current) => ({
+                                                ...current,
+                                                'organization.name': '',
+                                            }));
+                                        }}
+                                        error={
+                                            errors['organization.name'] ??
+                                            localErrors['organization.name']
+                                        }
+                                    />
+                                    <Field
+                                        id="legal-name"
+                                        label="نام حقوقی"
+                                        maxLength={200}
+                                        value={data.organization.legal_name}
+                                        onChange={(value) =>
+                                            updateOrganization(
+                                                'legal_name',
+                                                value,
+                                            )
+                                        }
+                                        error={
+                                            errors['organization.legal_name']
+                                        }
+                                    />
                                     <div className="space-y-2">
-                                        <Label htmlFor="business-type">نوع کسب‌وکار *</Label>
-                                        <select id="business-type" required value={data.organization.business_type}
+                                        <Label htmlFor="business-type">
+                                            نوع کسب‌وکار *
+                                        </Label>
+                                        <select
+                                            id="business-type"
+                                            required
+                                            value={
+                                                data.organization.business_type
+                                            }
                                             onChange={(event) => {
-                                                updateOrganization('business_type', event.target.value);
-                                                setLocalErrors((current) => ({ ...current, 'organization.business_type': '' }));
+                                                updateOrganization(
+                                                    'business_type',
+                                                    event.target.value,
+                                                );
+                                                setLocalErrors((current) => ({
+                                                    ...current,
+                                                    'organization.business_type':
+                                                        '',
+                                                }));
                                             }}
-                                            aria-invalid={Boolean(errors['organization.business_type'] ?? localErrors['organization.business_type'])}
-                                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                                            <option value="">نوع فعالیت را انتخاب کنید</option>
-                                            {businessTypeOptions.map((option) => (
-                                                <option key={option.value} value={option.value}>{option.label}</option>
-                                            ))}
+                                            aria-invalid={Boolean(
+                                                errors[
+                                                    'organization.business_type'
+                                                ] ??
+                                                localErrors[
+                                                    'organization.business_type'
+                                                ],
+                                            )}
+                                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                        >
+                                            <option value="">
+                                                نوع فعالیت را انتخاب کنید
+                                            </option>
+                                            {businessTypeOptions.map(
+                                                (option) => (
+                                                    <option
+                                                        key={option.value}
+                                                        value={option.value}
+                                                    >
+                                                        {option.label}
+                                                    </option>
+                                                ),
+                                            )}
                                         </select>
-                                        <InputError message={errors['organization.business_type'] ?? localErrors['organization.business_type']} />
+                                        <InputError
+                                            message={
+                                                errors[
+                                                    'organization.business_type'
+                                                ] ??
+                                                localErrors[
+                                                    'organization.business_type'
+                                                ]
+                                            }
+                                        />
                                     </div>
-                                    <Field id="registration-number" label="شماره ثبت" maxLength={100} value={data.organization.registration_number}
-                                        onChange={(value) => updateOrganization('registration_number', value)} error={errors['organization.registration_number']} />
-                                    <Field id="tax-id" label="شناسه مالیاتی" maxLength={100} value={data.organization.tax_id}
-                                        onChange={(value) => updateOrganization('tax_id', value)} error={errors['organization.tax_id']} />
+                                    <Field
+                                        id="registration-number"
+                                        label="شماره ثبت"
+                                        maxLength={100}
+                                        value={
+                                            data.organization
+                                                .registration_number
+                                        }
+                                        onChange={(value) =>
+                                            updateOrganization(
+                                                'registration_number',
+                                                value,
+                                            )
+                                        }
+                                        error={
+                                            errors[
+                                                'organization.registration_number'
+                                            ]
+                                        }
+                                    />
+                                    <Field
+                                        id="tax-id"
+                                        label="شناسه مالیاتی"
+                                        maxLength={100}
+                                        value={data.organization.tax_id}
+                                        onChange={(value) =>
+                                            updateOrganization('tax_id', value)
+                                        }
+                                        error={errors['organization.tax_id']}
+                                    />
                                 </FieldRow>
                             </OrganizationSection>
                         )}
 
                         {activeStep === 2 && (
-                            <OrganizationSection title="راه‌های تماس" description="اطلاعات تماس برای ارتباطات سازمانی.">
+                            <OrganizationSection
+                                title="راه‌های تماس"
+                                description="اطلاعات تماس برای ارتباطات سازمانی."
+                            >
                                 <FieldRow>
-                                    <Field id="organization-phone" label="تلفن" maxLength={30} value={data.organization.phone}
-                                        onChange={(value) => updateOrganization('phone', value)} error={errors['organization.phone']} />
-                                    <Field id="organization-email" label="ایمیل" type="email" maxLength={150} value={data.organization.email}
-                                        onChange={(value) => updateOrganization('email', value)} error={errors['organization.email']} />
-                                    <Field id="organization-website" label="وب‌سایت" type="url" maxLength={255} value={data.organization.website}
-                                        onChange={(value) => updateOrganization('website', value)} error={errors['organization.website']} placeholder="https://..." />
+                                    <Field
+                                        id="organization-phone"
+                                        label="تلفن"
+                                        maxLength={30}
+                                        value={data.organization.phone}
+                                        onChange={(value) =>
+                                            updateOrganization('phone', value)
+                                        }
+                                        error={errors['organization.phone']}
+                                    />
+                                    <Field
+                                        id="organization-email"
+                                        label="ایمیل"
+                                        type="email"
+                                        maxLength={150}
+                                        value={data.organization.email}
+                                        onChange={(value) =>
+                                            updateOrganization('email', value)
+                                        }
+                                        error={errors['organization.email']}
+                                    />
+                                    <Field
+                                        id="organization-website"
+                                        label="وب‌سایت"
+                                        type="url"
+                                        maxLength={255}
+                                        value={data.organization.website}
+                                        onChange={(value) =>
+                                            updateOrganization('website', value)
+                                        }
+                                        error={errors['organization.website']}
+                                        placeholder="https://..."
+                                    />
                                 </FieldRow>
                             </OrganizationSection>
                         )}
 
                         {activeStep === 3 && (
-                            <OrganizationSection title="نشانی سازمان" description="نشانی را مطابق اطلاعات رسمی سازمان وارد کنید.">
+                            <OrganizationSection
+                                title="نشانی سازمان"
+                                description="نشانی را مطابق اطلاعات رسمی سازمان وارد کنید."
+                            >
                                 <FieldRow>
-                                    <Field id="country-code" label="کد کشور (دو حرفی)" maxLength={2} value={data.organization.country_code}
-                                        onChange={(value) => updateOrganization('country_code', value.toUpperCase())} error={errors['organization.country_code']} />
-                                    <Field id="province" label="استان / ایالت" maxLength={100} value={data.organization.province}
-                                        onChange={(value) => updateOrganization('province', value)} error={errors['organization.province']} />
-                                    <Field id="city" label="شهر" maxLength={100} value={data.organization.city}
-                                        onChange={(value) => updateOrganization('city', value)} error={errors['organization.city']} />
-                                    <Field id="postal-code" label="کد پستی" maxLength={20} value={data.organization.postal_code}
-                                        onChange={(value) => updateOrganization('postal_code', value)} error={errors['organization.postal_code']} />
+                                    <Field
+                                        id="country-code"
+                                        label="کد کشور (دو حرفی)"
+                                        maxLength={2}
+                                        value={data.organization.country_code}
+                                        onChange={(value) =>
+                                            updateOrganization(
+                                                'country_code',
+                                                value.toUpperCase(),
+                                            )
+                                        }
+                                        error={
+                                            errors['organization.country_code']
+                                        }
+                                    />
+                                    <Field
+                                        id="province"
+                                        label="استان / ایالت"
+                                        maxLength={100}
+                                        value={data.organization.province}
+                                        onChange={(value) =>
+                                            updateOrganization(
+                                                'province',
+                                                value,
+                                            )
+                                        }
+                                        error={errors['organization.province']}
+                                    />
+                                    <Field
+                                        id="city"
+                                        label="شهر"
+                                        maxLength={100}
+                                        value={data.organization.city}
+                                        onChange={(value) =>
+                                            updateOrganization('city', value)
+                                        }
+                                        error={errors['organization.city']}
+                                    />
+                                    <Field
+                                        id="postal-code"
+                                        label="کد پستی"
+                                        maxLength={20}
+                                        value={data.organization.postal_code}
+                                        onChange={(value) =>
+                                            updateOrganization(
+                                                'postal_code',
+                                                value,
+                                            )
+                                        }
+                                        error={
+                                            errors['organization.postal_code']
+                                        }
+                                    />
                                 </FieldRow>
                                 <div className="space-y-2">
-                                    <Label htmlFor="organization-address">نشانی کامل</Label>
-                                    <textarea id="organization-address" rows={4} maxLength={1000} value={data.organization.address}
-                                        onChange={(event) => updateOrganization('address', event.target.value)}
-                                        aria-invalid={Boolean(errors['organization.address'])}
-                                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                                    <InputError message={errors['organization.address']} />
+                                    <Label htmlFor="organization-address">
+                                        نشانی کامل
+                                    </Label>
+                                    <textarea
+                                        id="organization-address"
+                                        rows={4}
+                                        maxLength={1000}
+                                        value={data.organization.address}
+                                        onChange={(event) =>
+                                            updateOrganization(
+                                                'address',
+                                                event.target.value,
+                                            )
+                                        }
+                                        aria-invalid={Boolean(
+                                            errors['organization.address'],
+                                        )}
+                                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    />
+                                    <InputError
+                                        message={errors['organization.address']}
+                                    />
                                 </div>
                             </OrganizationSection>
                         )}
 
                         {activeStep === 4 && (
-                            <OrganizationSection title="تنظیمات محلی" description="این مقادیر را فقط در صورت اطلاع دقیق وارد کنید؛ هیچ مقدار پیش‌فرضی به فرم تحمیل نشده است.">
+                            <OrganizationSection
+                                title="تنظیمات محلی"
+                                description="این مقادیر را فقط در صورت اطلاع دقیق وارد کنید؛ هیچ مقدار پیش‌فرضی به فرم تحمیل نشده است."
+                            >
                                 <FieldRow>
-                                    <Field id="timezone" label="منطقه زمانی" maxLength={64} value={data.organization.timezone}
-                                        onChange={(value) => updateOrganization('timezone', value)} error={errors['organization.timezone']} placeholder="مثلاً نام منطقه زمانی IANA" />
-                                    <Field id="currency" label="واحد پول (سه حرفی)" maxLength={3} value={data.organization.currency}
-                                        onChange={(value) => updateOrganization('currency', value.toUpperCase())} error={errors['organization.currency']} placeholder="کد ارز مطابق استاندارد" />
+                                    <Field
+                                        id="timezone"
+                                        label="منطقه زمانی"
+                                        maxLength={64}
+                                        value={data.organization.timezone}
+                                        onChange={(value) =>
+                                            updateOrganization(
+                                                'timezone',
+                                                value,
+                                            )
+                                        }
+                                        error={errors['organization.timezone']}
+                                        placeholder="مثلاً نام منطقه زمانی IANA"
+                                    />
+                                    <Field
+                                        id="currency"
+                                        label="واحد پول (سه حرفی)"
+                                        maxLength={3}
+                                        value={data.organization.currency}
+                                        onChange={(value) =>
+                                            updateOrganization(
+                                                'currency',
+                                                value.toUpperCase(),
+                                            )
+                                        }
+                                        error={errors['organization.currency']}
+                                        placeholder="کد ارز مطابق استاندارد"
+                                    />
                                 </FieldRow>
                             </OrganizationSection>
                         )}
 
                         {activeStep === 5 && (
-                            <OrganizationSection title="بازبینی نهایی" description="پیش از ثبت، خلاصه اطلاعات را بررسی کنید. با انتخاب بازگشت می‌توانید هر بخش را اصلاح کنید.">
+                            <OrganizationSection
+                                title="بازبینی نهایی"
+                                description="پیش از ثبت، خلاصه اطلاعات را بررسی کنید. با انتخاب بازگشت می‌توانید هر بخش را اصلاح کنید."
+                            >
                                 <dl className="grid gap-4 sm:grid-cols-2">
                                     {[
                                         ['نام فضای کاری', data.name],
                                         ['نام سازمان', data.organization.name],
-                                        ['نام حقوقی', data.organization.legal_name],
-                                        ['نوع فعالیت', businessTypeLabel(data.organization.business_type)],
-                                        ['شماره ثبت', data.organization.registration_number],
-                                        ['شناسه مالیاتی', data.organization.tax_id],
+                                        [
+                                            'نام حقوقی',
+                                            data.organization.legal_name,
+                                        ],
+                                        [
+                                            'نوع فعالیت',
+                                            businessTypeLabel(
+                                                data.organization.business_type,
+                                            ),
+                                        ],
+                                        [
+                                            'شماره ثبت',
+                                            data.organization
+                                                .registration_number,
+                                        ],
+                                        [
+                                            'شناسه مالیاتی',
+                                            data.organization.tax_id,
+                                        ],
                                         ['تلفن', data.organization.phone],
                                         ['ایمیل', data.organization.email],
                                         ['وب‌سایت', data.organization.website],
-                                        ['کد کشور', data.organization.country_code],
-                                        ['استان / ایالت', data.organization.province],
+                                        [
+                                            'کد کشور',
+                                            data.organization.country_code,
+                                        ],
+                                        [
+                                            'استان / ایالت',
+                                            data.organization.province,
+                                        ],
                                         ['شهر', data.organization.city],
                                         ['نشانی', data.organization.address],
-                                        ['کد پستی', data.organization.postal_code],
-                                        ['منطقه زمانی', data.organization.timezone],
-                                        ['واحد پول', data.organization.currency],
+                                        [
+                                            'کد پستی',
+                                            data.organization.postal_code,
+                                        ],
+                                        [
+                                            'منطقه زمانی',
+                                            data.organization.timezone,
+                                        ],
+                                        [
+                                            'واحد پول',
+                                            data.organization.currency,
+                                        ],
                                     ].map(([label, value]) => (
-                                        <div key={label} className="min-w-0 rounded-lg bg-muted/50 p-3">
-                                            <dt className="text-xs text-muted-foreground">{label}</dt>
-                                            <dd className="mt-1 break-words text-sm font-medium">{value || 'وارد نشده'}</dd>
+                                        <div
+                                            key={label}
+                                            className="min-w-0 rounded-lg bg-muted/50 p-3"
+                                        >
+                                            <dt className="text-xs text-muted-foreground">
+                                                {label}
+                                            </dt>
+                                            <dd className="mt-1 text-sm font-medium break-words">
+                                                {value || 'وارد نشده'}
+                                            </dd>
                                         </div>
                                     ))}
                                 </dl>
                                 {Object.keys(errors).length > 0 && (
-                                    <p role="alert" className="text-sm text-destructive">برخی اطلاعات نیاز به اصلاح دارند. به مرحله دارای خطا بازگردید.</p>
+                                    <p
+                                        role="alert"
+                                        className="text-sm text-destructive"
+                                    >
+                                        برخی اطلاعات نیاز به اصلاح دارند. به مرحله
+                                        دارای خطا بازگردید.
+                                    </p>
                                 )}
                             </OrganizationSection>
                         )}
 
                         <div className="flex flex-col-reverse justify-between gap-3 sm:flex-row">
-                            <Button type="button" variant="outline" onClick={() => setActiveStep((step) => Math.max(0, step - 1))} disabled={activeStep === 0}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() =>
+                                    setActiveStep((step) =>
+                                        Math.max(0, step - 1),
+                                    )
+                                }
+                                disabled={activeStep === 0}
+                            >
                                 مرحله قبل
                             </Button>
                             {activeStep < steps.length - 1 ? (
-                                <Button type="button" onClick={() => goToStep(Math.min(steps.length - 1, activeStep + 1))}>
-                                    مرحله بعد<ChevronLeft aria-hidden="true" className="mr-2 size-4" />
+                                <Button
+                                    type="button"
+                                    onClick={() =>
+                                        goToStep(
+                                            Math.min(
+                                                steps.length - 1,
+                                                activeStep + 1,
+                                            ),
+                                        )
+                                    }
+                                >
+                                    مرحله بعد
+                                    <ChevronLeft
+                                        aria-hidden="true"
+                                        className="mr-2 size-4"
+                                    />
                                 </Button>
                             ) : (
                                 <Button type="submit" disabled={processing}>
-                                    {processing ? 'در حال ثبت اطلاعات...' : 'ثبت فضای کسب‌وکار'}
-                                    {processing ? null : <><Save aria-hidden="true" className="mr-2 size-4" /><Check aria-hidden="true" className="mr-1 size-4" /></>}
+                                    {processing
+                                        ? 'در حال ثبت اطلاعات...'
+                                        : 'ثبت فضای کسب‌وکار'}
+                                    {processing ? null : (
+                                        <>
+                                            <Save
+                                                aria-hidden="true"
+                                                className="mr-2 size-4"
+                                            />
+                                            <Check
+                                                aria-hidden="true"
+                                                className="mr-1 size-4"
+                                            />
+                                        </>
+                                    )}
                                 </Button>
                             )}
                         </div>
-                        <div className="text-center text-xs text-muted-foreground">مرحله {(activeStep + 1).toLocaleString('fa-IR')} از {steps.length.toLocaleString('fa-IR')}</div>
+                        <div className="text-center text-xs text-muted-foreground">
+                            مرحله {(activeStep + 1).toLocaleString('fa-IR')} از{' '}
+                            {steps.length.toLocaleString('fa-IR')}
+                        </div>
                     </form>
                 )}
             </main>

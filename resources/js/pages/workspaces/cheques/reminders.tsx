@@ -106,15 +106,18 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
     return (
         <>
             <Head title={'یادآوری چک‌ها ـ ' + props.workspace.name} />
-            <main dir="rtl" className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
-                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 sm:p-7">
+            <main
+                dir="rtl"
+                className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
+            >
+                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/cheques'}
                         className="text-sm text-muted-foreground hover:underline"
                     >
                         بازگشت به دفتر چک‌ها
                     </Link>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
                         یادآوری سررسید چک‌ها
                     </h1>
                     <p className="text-sm text-muted-foreground">
@@ -142,7 +145,7 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                 {props.canManage ? (
                     <form
                         onSubmit={createReminder}
-                        className="grid gap-4 rounded-2xl border border-slate-200/80 bg-white/85 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 md:grid-cols-3"
+                        className="grid gap-4 rounded-2xl border border-slate-200/80 bg-white/85 p-5 shadow-sm md:grid-cols-3 dark:border-slate-800 dark:bg-slate-900/70"
                     >
                         <div className="space-y-2 md:col-span-3">
                             <h2 className="font-semibold">ثبت یادآوری جدید</h2>
