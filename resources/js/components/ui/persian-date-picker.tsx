@@ -1,0 +1,739 @@
+import * as React from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+    CalendarDays,
+    ChevronLeft,
+    ChevronRight,
+    Clock3,
+} from 'lucide-react';
+
+import { cn } from '@/lib/utils';
+import {
+    daysInPersianMonth,
+    formatPersianDateInput,
+    formatPersianTimeInput,
+    getTehranTodayGregorianDate,
+    getTehranTodayPersianParts,
+    gregorianToPersianParts,
+    normalizeTimeInput,
+    parsePersianDateInput,
+    persianToGregorianDate,
+    toLatinDigits,
+    toPersianDigits,
+} from '@/lib/persian-calendar';
+
+type PersianInputType = 'date' | 'datetime-local' | 'time';
+
+type PersianDateInputProps = Omit<
+    React.ComponentProps<'input'>,
+    'type' | 'value' | 'defaultValue'
+> & {
+    type: PersianInputType;
+    value?: string | number | readonly string[];
+    defaultValue?: string | number | readonly string[];
+};
+
+const monthNames = [
+    'فروردین',
+    'اردیبهشت',
+    'خرداد',
+    'تیر',
+    'مرداد',
+    'شهریور',
+    'مهر',
+    'آبان',
+    'آذر',
+    'دی',
+    'بهمن',
+    'اسفند',
+];
+
+const weekDays = [
+    'شنبه',
+    'یکشنبه',
+    'دوشنبه',
+    'سه‌شنبه',
+    'چهارشنبه',
+    'پنجشنبه',
+    'جمعه',
+];
+
+const dateInputBaseClass =
+    'h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 py-1 text-sm tabular-nums shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50';
+
+function inputEvent(value: string): React.ChangeEvent<HTMLInputElement> {
+    return {
+        target: { value },
+        currentTarget: { value },
+    } as unknown as React.ChangeEvent<HTMLInputElement>;
+}
+
+function asString(value: PersianDateInputProps['value']): string {
+    if (Array.isArray(value)) return value.join(',');
+    return value == null ? '' : String(value);
+}
+
+function datePart(value: string): string {
+    return /^\d{4}-\d{2}-\d{2}/.test(value)
+        ? value.slice(0, 10)
+        : '';
+}
+
+function timePart(value: string): string {
+    const match = value.match(/[T ](\d{2}:\d{2})/);
+    return match?.[1] ?? '';
+}
+
+function shiftPersianMonth(
+    year: number,
+    month: number,
+    amount: number,
+): { year: number; month: number } {
+    let nextYear = year;
+    let nextMonth = month + amount;
+
+    while (nextMonth < 1) {
+        nextMonth += 12;
+        nextYear -= 1;
+    }
+
+    while (nextMonth > 12) {
+        nextMonth -= 12;
+        nextYear += 1;
+    }
+
+    return { year: nextYear, month: nextMonth };
+}
+
+function DateCalendar({
+    value,
+    min,
+    max,
+    onSelect,
+    onClose,
+}: {
+    value: string;
+    min?: string;
+    max?: string;
+    onSelect: (date: string) => void;
+    onClose: () => void;
+}) {
+    const selectedParts = gregorianToPersianParts(value);
+    const todayGregorian = getTehranTodayGregorianDate();
+    const todayParts = getTehranTodayPersianParts();
+    const initialParts = selectedParts ?? todayParts ?? { year: 1404, month: 1, day: 1 };
+    const [visible, setVisible] = useState(initialParts);
+
+    useEffect(() => {
+        if (selectedParts) setVisible(selectedParts);
+    }, [value]);
+
+    const firstGregorian = persianToGregorianDate(
+        visible.year,
+        visible.month,
+        1,
+    );
+    const monthLength = daysInPersianMonth(visible.year, visible.month);
+
+    const cells = useMemo(() => {
+        if (!firstGregorian || monthLength < 1) return [];
+
+        const firstDay = new Date(firstGregorian + 'T00:00:00Z');
+        const offset = (firstDay.getUTCDay() + 1) % 7;
+
+        return Array.from({ length: offset + monthLength }, (_, index) => {
+            const day = index - offset + 1;
+            return day > 0 ? day : null;
+        });
+    }, [firstGregorian, monthLength]);
+
+    const isInRange = (date: string) =>
+        (!min || date >= min.slice(0, 10)) &&
+        (!max || date <= max.slice(0, 10));
+
+    function choose(day: number) {
+        const date = persianToGregorianDate(
+            visible.year,
+            visible.month,
+            day,
+        );
+        if (date && isInRange(date)) onSelect(date);
+    }
+
+    function moveMonth(amount: number) {
+        setVisible((current) =>
+            shiftPersianMonth(current.year, current.month, amount),
+        );
+    }
+
+    return (
+        <div
+            role="dialog"
+            aria-label="تقویم خورشیدی"
+            className="absolute right-0 top-[calc(100%+0.5rem)] z-[70] w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl"
+        >
+            <div className="bg-gradient-to-l from-primary/15 via-primary/5 to-transparent p-3">
+                <div className="flex items-center justify-between gap-2">
+                    <button
+                        type="button"
+                        onClick={() => moveMonth(-1)}
+                        aria-label="ماه قبل"
+                        className="rounded-lg p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        <ChevronRight className="size-4" />
+                    </button>
+                    <div className="text-center">
+                        <p className="font-bold">
+                            {monthNames[visible.month - 1]}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                            {toPersianDigits(visible.year)}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => moveMonth(1)}
+                        aria-label="ماه بعد"
+                        className="rounded-lg p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        <ChevronLeft className="size-4" />
+                    </button>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1 px-3 pt-3">
+                {weekDays.map((day) => (
+                    <div
+                        key={day}
+                        className="py-1 text-center text-[0.68rem] font-semibold text-muted-foreground"
+                    >
+                        {day}
+                    </div>
+                ))}
+                {cells.map((day, index) => {
+                    if (day === null) {
+                        return <span key={'empty-' + index} />;
+                    }
+
+                    const gregorian = persianToGregorianDate(
+                        visible.year,
+                        visible.month,
+                        day,
+                    );
+                    const selected =
+                        selectedParts?.year === visible.year &&
+                        selectedParts.month === visible.month &&
+                        selectedParts.day === day;
+                    const today =
+                        todayParts?.year === visible.year &&
+                        todayParts.month === visible.month &&
+                        todayParts.day === day;
+                    const disabled = !gregorian || !isInRange(gregorian);
+
+                    return (
+                        <button
+                            key={day}
+                            type="button"
+                            disabled={disabled}
+                            aria-label={
+                                toPersianDigits(
+                                    visible.year +
+                                        '/' +
+                                        visible.month +
+                                        '/' +
+                                        day,
+                                )
+                            }
+                            aria-pressed={selected}
+                            aria-current={today ? 'date' : undefined}
+                            onClick={() => choose(day)}
+                            className={cn(
+                                'flex aspect-square items-center justify-center rounded-lg text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                selected
+                                    ? 'bg-primary font-bold text-primary-foreground shadow-sm'
+                                    : today
+                                      ? 'border border-primary/50 bg-primary/5 font-semibold text-primary'
+                                      : 'hover:bg-accent',
+                                disabled && 'cursor-not-allowed opacity-30',
+                            )}
+                        >
+                            {toPersianDigits(day)}
+                        </button>
+                    );
+                })}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 border-t border-border/70 p-3">
+                <button
+                    type="button"
+                    disabled={!isInRange(todayGregorian)}
+                    onClick={() => onSelect(todayGregorian)}
+                    className="rounded-lg px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                    امروز
+                </button>
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className="rounded-lg px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted"
+                >
+                    بستن
+                </button>
+            </div>
+        </div>
+    );
+}
+
+function PersianTimeField({
+    value,
+    onValueChange,
+    className,
+    disabled,
+    readOnly,
+    required,
+    id,
+    placeholder = 'ساعت و دقیقه',
+    onBlur,
+    onFocus,
+    onKeyDown,
+    autoComplete,
+    'aria-label': ariaLabel,
+    'aria-invalid': ariaInvalid,
+    'aria-describedby': ariaDescribedBy,
+}: {
+    value: string;
+    onValueChange: (value: string) => void;
+    className?: string;
+    disabled?: boolean;
+    readOnly?: boolean;
+    required?: boolean;
+    id?: string;
+    placeholder?: string;
+    onBlur?: React.FocusEventHandler<HTMLInputElement>;
+    onFocus?: React.FocusEventHandler<HTMLInputElement>;
+    onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
+    autoComplete?: string;
+    'aria-label'?: string;
+    'aria-invalid'?: React.AriaAttributes['aria-invalid'];
+    'aria-describedby'?: string;
+}) {
+    const [draft, setDraft] = useState(formatPersianTimeInput(value));
+
+    useEffect(() => {
+        setDraft(formatPersianTimeInput(value));
+    }, [value]);
+
+    function handleChange(next: string) {
+        setDraft(toPersianDigits(toLatinDigits(next)));
+        const normalized = normalizeTimeInput(next);
+        if (normalized !== null) onValueChange(normalized);
+    }
+
+    function normalizeDraft() {
+        const normalized = normalizeTimeInput(draft);
+        setDraft(
+            normalized
+                ? formatPersianTimeInput(normalized)
+                : formatPersianTimeInput(value),
+        );
+    }
+
+    return (
+        <div className="relative min-w-0">
+            <Clock3 className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+                id={id}
+                type="text"
+                inputMode="numeric"
+                dir="ltr"
+                maxLength={5}
+                autoComplete={autoComplete ?? 'off'}
+                placeholder={placeholder}
+                value={draft}
+                disabled={disabled}
+                readOnly={readOnly}
+                required={required}
+                aria-label={ariaLabel}
+                aria-invalid={ariaInvalid}
+                aria-describedby={ariaDescribedBy}
+                onChange={(event) => handleChange(event.target.value)}
+                onBlur={(event) => {
+                    normalizeDraft();
+                    onBlur?.(event);
+                }}
+                onFocus={onFocus}
+                onKeyDown={onKeyDown}
+                className={cn(
+                    dateInputBaseClass,
+                    'pr-9 text-center tracking-wider',
+                    className,
+                )}
+            />
+        </div>
+    );
+}
+
+function PersianDateField({
+    value,
+    onValueChange,
+    min,
+    max,
+    className,
+    disabled,
+    readOnly,
+    required,
+    id,
+    placeholder = 'سال / ماه / روز',
+    onBlur,
+    onFocus,
+    onKeyDown,
+    autoComplete,
+    'aria-label': ariaLabel,
+    'aria-invalid': ariaInvalid,
+    'aria-describedby': ariaDescribedBy,
+}: {
+    value: string;
+    onValueChange: (value: string) => void;
+    min?: string;
+    max?: string;
+    className?: string;
+    disabled?: boolean;
+    readOnly?: boolean;
+    required?: boolean;
+    id?: string;
+    placeholder?: string;
+    onBlur?: React.FocusEventHandler<HTMLInputElement>;
+    onFocus?: React.FocusEventHandler<HTMLInputElement>;
+    onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
+    autoComplete?: string;
+    'aria-label'?: string;
+    'aria-invalid'?: React.AriaAttributes['aria-invalid'];
+    'aria-describedby'?: string;
+}) {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [open, setOpen] = useState(false);
+    const [draft, setDraft] = useState(formatPersianDateInput(value));
+    const selectedParts = gregorianToPersianParts(value);
+
+    useEffect(() => {
+        setDraft(formatPersianDateInput(value));
+    }, [value]);
+
+    useEffect(() => {
+        if (!open) return;
+
+        const closeOnOutsideClick = (event: PointerEvent) => {
+            if (
+                event.target instanceof Node &&
+                !containerRef.current?.contains(event.target)
+            ) {
+                setOpen(false);
+            }
+        };
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setOpen(false);
+        };
+
+        document.addEventListener('pointerdown', closeOnOutsideClick);
+        document.addEventListener('keydown', closeOnEscape);
+
+        return () => {
+            document.removeEventListener('pointerdown', closeOnOutsideClick);
+            document.removeEventListener('keydown', closeOnEscape);
+        };
+    }, [open]);
+
+    function isInRange(next: string) {
+        return (!min || next >= min.slice(0, 10)) &&
+            (!max || next <= max.slice(0, 10));
+    }
+
+    function commit(next: string) {
+        if (next && !isInRange(next)) return;
+        onValueChange(next);
+        setDraft(formatPersianDateInput(next));
+    }
+
+    function handleTextChange(next: string) {
+        const normalized = toPersianDigits(toLatinDigits(next));
+        setDraft(normalized);
+
+        if (!normalized.trim()) {
+            commit('');
+            return;
+        }
+
+        const parsed = parsePersianDateInput(normalized);
+        if (parsed) commit(parsed);
+    }
+
+    function normalizeDraft() {
+        const parsed = parsePersianDateInput(draft);
+        if (parsed && isInRange(parsed)) {
+            setDraft(formatPersianDateInput(parsed));
+            commit(parsed);
+        } else {
+            setDraft(formatPersianDateInput(value));
+        }
+    }
+
+    return (
+        <div ref={containerRef} className="relative min-w-0 w-full">
+            <input
+                id={id}
+                type="text"
+                inputMode="numeric"
+                dir="ltr"
+                maxLength={10}
+                autoComplete={autoComplete ?? 'off'}
+                placeholder={placeholder}
+                value={draft}
+                disabled={disabled}
+                readOnly={readOnly}
+                required={required}
+                aria-label={ariaLabel}
+                aria-invalid={ariaInvalid}
+                aria-describedby={ariaDescribedBy}
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                onClick={() => {
+                    if (!disabled) setOpen(true);
+                }}
+                onChange={(event) => handleTextChange(event.target.value)}
+                onBlur={(event) => {
+                    normalizeDraft();
+                    onBlur?.(event);
+                }}
+                onFocus={onFocus}
+                onKeyDown={(event) => {
+                    if (event.key === 'Escape') setOpen(false);
+                    onKeyDown?.(event);
+                }}
+                className={cn(
+                    dateInputBaseClass,
+                    'pr-10 text-center tracking-wider',
+                    className,
+                )}
+            />
+            <button
+                type="button"
+                disabled={disabled}
+                tabIndex={disabled ? -1 : 0}
+                aria-label="باز کردن تقویم خورشیدی"
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                onClick={() => setOpen((current) => !current)}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+            >
+                <CalendarDays className="size-4" />
+            </button>
+            {open && (
+                <DateCalendar
+                    value={value}
+                    min={min}
+                    max={max}
+                    onSelect={(next) => {
+                        commit(next);
+                        setOpen(false);
+                    }}
+                    onClose={() => setOpen(false)}
+                />
+            )}
+            {selectedParts ? (
+                <span className="sr-only">
+                    تاریخ انتخاب‌شده: {monthNames[selectedParts.month - 1]}{' '}
+                    {toPersianDigits(selectedParts.day)}{' '}
+                    {toPersianDigits(selectedParts.year)}
+                </span>
+            ) : null}
+        </div>
+    );
+}
+
+export function PersianDateInput(props: PersianDateInputProps) {
+    const {
+        type,
+        name,
+        value,
+        defaultValue,
+        onChange,
+        min,
+        max,
+        step,
+        className,
+        disabled,
+        readOnly,
+        required,
+        id,
+        placeholder,
+        onBlur,
+        onFocus,
+        onKeyDown,
+        autoComplete,
+        ...rest
+    } = props;
+
+    const controlled = value !== undefined;
+    const [uncontrolledValue, setUncontrolledValue] = useState(
+        asString(defaultValue),
+    );
+
+    useEffect(() => {
+        if (!controlled) setUncontrolledValue(asString(defaultValue));
+    }, [controlled, defaultValue]);
+
+    const currentValue = controlled
+        ? asString(value)
+        : uncontrolledValue;
+
+    function updateValue(next: string) {
+        if (!controlled) setUncontrolledValue(next);
+        onChange?.(inputEvent(next));
+    }
+
+    if (type === 'date') {
+        return (
+            <>
+                {name ? (
+                    <input
+                        type="hidden"
+                        name={name}
+                        value={currentValue}
+                        disabled={disabled}
+                    />
+                ) : null}
+                <PersianDateField
+                    value={currentValue}
+                    onValueChange={updateValue}
+                    min={min}
+                    max={max}
+                    className={className}
+                    disabled={disabled}
+                    readOnly={readOnly}
+                    required={required}
+                    id={id}
+                    placeholder={placeholder ?? 'سال / ماه / روز'}
+                    onBlur={onBlur}
+                    onFocus={onFocus}
+                    onKeyDown={onKeyDown}
+                    autoComplete={autoComplete}
+                    aria-label={rest['aria-label']}
+                    aria-invalid={rest['aria-invalid']}
+                    aria-describedby={rest['aria-describedby']}
+                />
+            </>
+        );
+    }
+
+    if (type === 'time') {
+        return (
+            <>
+                {name ? (
+                    <input
+                        type="hidden"
+                        name={name}
+                        value={normalizeTimeInput(currentValue) ?? ''}
+                        disabled={disabled}
+                    />
+                ) : null}
+                <PersianTimeField
+                    value={currentValue}
+                    onValueChange={updateValue}
+                    className={className}
+                    disabled={disabled}
+                    readOnly={readOnly}
+                    required={required}
+                    id={id}
+                    placeholder={placeholder ?? 'ساعت و دقیقه'}
+                    onBlur={onBlur}
+                    onFocus={onFocus}
+                    onKeyDown={onKeyDown}
+                    autoComplete={autoComplete}
+                    aria-label={rest['aria-label']}
+                    aria-invalid={rest['aria-invalid']}
+                    aria-describedby={rest['aria-describedby']}
+                />
+            </>
+        );
+    }
+
+    const date = datePart(currentValue);
+    const selectedTime = timePart(currentValue);
+    const [pendingTime, setPendingTime] = useState(selectedTime);
+
+    useEffect(() => {
+        setPendingTime(selectedTime);
+    }, [selectedTime]);
+
+    const dateMin = min ? datePart(min) || min : undefined;
+    const dateMax = max ? datePart(max) || max : undefined;
+
+    function updateDate(nextDate: string) {
+        if (!nextDate) {
+            updateValue('');
+            return;
+        }
+        updateValue(nextDate + 'T' + (pendingTime || '00:00'));
+    }
+
+    function updateTime(nextTime: string) {
+        setPendingTime(nextTime);
+        if (date) updateValue(date + 'T' + nextTime);
+    }
+
+    const minTime = min && datePart(min) === date ? timePart(min) : undefined;
+    const maxTime = max && datePart(max) === date ? timePart(max) : undefined;
+
+    return (
+        <div className="flex min-w-0 w-full items-center gap-2">
+            {name ? (
+                <input
+                    type="hidden"
+                    name={name}
+                    value={date ? date + 'T' + (selectedTime || '00:00') : ''}
+                    disabled={disabled}
+                />
+            ) : null}
+            <div className="min-w-0 flex-1">
+                <PersianDateField
+                    value={date}
+                    onValueChange={updateDate}
+                    min={dateMin}
+                    max={dateMax}
+                    className={className}
+                    disabled={disabled}
+                    readOnly={readOnly}
+                    required={required}
+                    id={id}
+                    placeholder={placeholder ?? 'سال / ماه / روز'}
+                    onBlur={onBlur}
+                    onFocus={onFocus}
+                    onKeyDown={onKeyDown}
+                    autoComplete={autoComplete}
+                    aria-label={rest['aria-label']}
+                    aria-invalid={rest['aria-invalid']}
+                    aria-describedby={rest['aria-describedby']}
+                />
+            </div>
+            <div className="w-[7.5rem] shrink-0">
+                <PersianTimeField
+                    value={pendingTime}
+                    onValueChange={updateTime}
+                    disabled={disabled}
+                    readOnly={readOnly}
+                    required={required}
+                    placeholder="ساعت"
+                    aria-label="ساعت"
+                    className="pr-3"
+                />
+            </div>
+            {step ? <input type="hidden" value={step} /> : null}
+            {minTime || maxTime ? (
+                <span className="sr-only">
+                    محدودیت ساعت از {minTime ?? 'ابتدا'} تا{' '}
+                    {maxTime ?? 'انتها'}
+                </span>
+            ) : null}
+        </div>
+    );
+}
