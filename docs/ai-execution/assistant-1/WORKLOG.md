@@ -145,3 +145,21 @@ Verification remains pending: no PHP/PHPUnit/Pint/analysis or real Runtime/load 
 - **پیشرفت منصفانه:** 95% آمادگی پیاده‌سازی Core؛ مرحله هنوز 100% پذیرفته‌شده نیست تا آزمون Runtime/ظرفیت واقعی و Integration چهار دستیار تکمیل شود.
 - **ایمنی Git:** development، main و شاخه‌های دیگر تغییری نکرده‌اند؛ هیچ merge/rebase/force-push یا حذف شاخه انجام نشده است.
 - **NEXT_ACTION:** ادامه مرحله سوم پس از تکمیل بازبینی Memory/RAG؛ در Integration نهایی PRها روی شاخه کاندید مستقل و فقط بعد از رفع خطاهای test و سازگاری بررسی شوند.
+
+
+## 2026-12-09 — Workspace authorization hardening and exact-head CI
+
+**Branch:** `ai-200-assistant-1-core-runtime`  
+**Latest code HEAD:** `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`
+
+- Hardened `ConversationAccess`: Workspace conversations are visible only with a matching current Tenant, active `tenant_user`, active `workspace_user`, explicit `workspace.view` permission, and a non-archived Workspace. Private conversation owner access remains unchanged.
+- Added Core regression coverage for a custom Workspace Viewer role (allow), a custom Reports-only role without `workspace.view` (deny), and a Tenant membership removal.
+- First attempt at the new test expected an orphan Workspace membership row after deleting the Tenant pivot. GitHub Actions showed the relational cascade deletes the Workspace membership as well. The assertion was corrected to assert that the database removed the dependent Workspace pivot. No production code was weakened.
+- Final Core focused workflow `48421211296` passed: **25 CoreChatApi feature tests /139 assertions** and **32 Core unit tests /293 assertions** (Registry 7, PromptComposer 3, ConcurrencyGate 3, EndpointPolicy 4, OllamaRuntime 9, ModelRouter 6). Total: **57 tests /432 assertions**.
+- A1 static/frontend/format workflow passed. Security Audit `48421211225` passed. Non-Moadian SQLite + migrations `48421211155` passed. Payment/Vandar `48421211350` passed. Assistant 2 validation `48421211258` passed (not accepted as A1 module scope).
+- Full old-branch SQLite workflow `48421211244`: 730 tests, 5 errors, 15 failures, 13 skipped. Remaining failures are in Project Accounting (5 errors), Financial, Manufacturing and Operations (15 failures). No Core failure remains. Those modules are outside Assistant 1 ownership and are not changed here.
+- MySQL 8.4 run `48421211262`: migrations passed; complete Laravel suite still running at time of this log entry. No MySQL pass is claimed yet.
+- Prior integrated candidate PR #90 head `678d485...` had green full SQLite (1,043/8,460/13 skipped) and MySQL 8.4 (1,042/7,972/1 skipped) workflows, but it does not yet include this authorization patch and must be revalidated afterward.
+- PR #83 is open and unmerged. `development`, `main`, A2/A3/A4 branches and PR #90 candidate are unchanged. No force push, rebase or merge.
+- Live Ollama service/model, 1–200-user load benchmark, shared production cache topology, and real hardware remain unverified.
+- **NEXT_ACTION:** wait for exact-head MySQL 8.4 result, propagate the A1 authorization patch to an isolated validation copy of the integrated candidate and rerun full SQLite/MySQL/security; then complete formal Stage 1 acceptance before Assistant 3.

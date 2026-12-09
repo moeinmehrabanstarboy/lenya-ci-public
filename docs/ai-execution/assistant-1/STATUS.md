@@ -1,10 +1,10 @@
 # Assistant 1 — Core Runtime Status
 
-**Status:** CORE, STATIC, SECURITY AND MYSQL 8.4 VALIDATION GREEN — FULL SQLITE BASELINE, LIVE MODEL AND LOAD TESTS STILL BLOCK FINAL ACCEPTANCE  
+**Status:** CORE FOCUSED SQLITE, STATIC, SECURITY, NON-MOADIAN AND PAYMENT VALIDATION GREEN — FULL BRANCH SQLITE HAS OUT-OF-SCOPE FAILURES; MYSQL 8.4 IS RUNNING; LIVE MODEL AND LOAD TESTS PENDING  
 **Updated:** 2026-12-09  
 **Branch:** `ai-200-assistant-1-core-runtime`  
-**Latest code commit:** `9f8965b5660c720b5c176c189f885b344ba70d0f`  
-**Last code/CI-validated HEAD:** `94e660f66de1ae6c94f634ff22310e8f1dd99450` (subsequent commits update STATUS/WORKLOG only)  
+**Latest code commit:** `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`  
+**Last code/CI-validated HEAD:** `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96` (Core-focused SQLite, static/frontend, Security, Non-Moadian and Payment workflows passed; full branch SQLite and MySQL are tracked separately)  
 **Latest WORKLOG commit:** `b4ede545069c85ce7f9a9955cbdf2dfc643af770`  
 **Pinned base:** `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`  
 **Development HEAD observed:** `8132e62810546ea866bd04ae9f0a5273017fde23`  
@@ -14,7 +14,7 @@
 ## Delivered by Assistant 1
 
 - Immutable shared contracts: `AiContextProvider`, `AiToolProvider`, and `AiVoiceProvider`.
-- Core persistence for conversations/messages/UUID requests, request status, cancellation, idempotency and safe replay.
+- Core persistence for conversations/messages/UUID requests, request status, cancellation, idempotency and safe replay; Workspace authorization also enforces Tenant membership, active Workspace membership, `workspace.view` and non-archived state.
 - Session-authenticated API, CSRF-safe v1 error envelope, private-owner and active-Workspace membership isolation, request correlation and rate limiting.
 - SSE Gateway with typed Runtime chunks, persisted responses, action previews, per-conversation lifecycle locks and a shared-cache capacity semaphore.
 - Orchestrator and bounded Prompt/Context/history/tool payloads. Only registered `AiToolProvider::preview()` is called; Core does not approve or execute business writes.
@@ -46,8 +46,8 @@
 
 ## Focused tests authored
 
-**56 test methods across 7 files:**
-- Feature: `CoreChatApiTest` — 24
+**57 test methods across 7 files:**
+- Feature: `CoreChatApiTest` — 25
 - Unit: `AiExtensionRegistryTest` — 7
 - Unit: `PromptComposerTest` — 3
 - Unit: `RuntimeConcurrencyGateTest` — 3
@@ -57,7 +57,11 @@
 
 The Bootstrap capability assertions were aligned with the actual extension-count contract. New tests cover incomplete Ollama streams, terminal payloads without a newline, local-replica round-robin, pre-output failover, no restart after partial output, multi-replica health, and rejection of public Runtime endpoints.
 
-**Execution status on current branch HEAD `94e660f66de1ae6c94f634ff22310e8f1dd99450`:** Dedicated AI Core run `48089687255` passed all 56 focused methods: CoreChatApiTest 24, extension registry 7, prompt composer 3, concurrency gate 3, endpoint policy 4, Ollama runtime 9 and model router 6. The same run passed AI Core static/frontend checks. MySQL 8.4 full suite `48089687499` passed 966 tests, 1 skipped and 7,544 assertions; migration rollback/reapply passed. Security Audit `48089687375`, Non-Moadian review `48089687417`, Payment/Vandar `48089687453` and operations/MySQL validation passed. Full SQLite run `48089687242` remains red: 729 tests, 5 errors, 15 failures and 13 skipped; failures are in Project Accounting, Financial, Manufacturing and Operations, with no AI Core failure reported. These checks ran in GitHub Actions; no local WAMP, live Ollama or production-like load test was executed.
+**Execution status on current branch HEAD `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`:** Dedicated AI Core run `48421211296` passed **57 focused methods / 432 assertions**: CoreChatApiTest 25 / 139 assertions, extension registry 7 /20, prompt composer 3 /10, concurrency gate 3 /208, endpoint policy 4 /14, Ollama runtime 9 /17 and model router 6 /24. The run's AI Core static/frontend job passed. Security Audit `48421211225`, Non-Moadian SQLite suites and migration rollback/reapply `48421211155`, Payment/Vandar `48421211350` and Assistant 2 validation `48421211258` passed. Full branch SQLite run `48421211244` reports 730 tests, 5 errors, 15 failures and 13 skipped, all remaining errors/failures in Project Accounting, Financial, Manufacturing and Operations; no Core failure remains after the test-cascade correction in `13734e8`. MySQL 8.4 full Laravel suite `48421211262` has completed migrations successfully and is still running its full test step. These checks are GitHub Actions evidence, not local WAMP/live model/load tests.
+
+**Previous candidate evidence:** PR #90 exact head `678d48542995dce2856f31f2f4b577e1d5afd179` had a green full SQLite suite (1,043 tests /8,460 assertions /13 skipped) and full MySQL 8.4 suite (1,042 passed /1 skipped /7,972 assertions). It predates the new A1 authorization patch; revalidate the final candidate after propagating the change.
+
+**New Workspace access regression:** `ConversationAccess` now requires active Tenant membership, active Workspace membership, `workspace.view`, and non-archived Workspace. Core test validates allowed custom viewer, denied role without Workspace view permission, and database cascade when Tenant membership is removed. Initial test assumed an orphan Workspace pivot would remain; GitHub Actions showed the FK cascade removes it, so the assertion was corrected in `13734e8`.
 
 ## Branch and CI verification
 
@@ -67,11 +71,11 @@ The Bootstrap capability assertions were aligned with the actual extension-count
 - No UI, Voice, Actions, Memory, Knowledge or Navigation implementation from another assistant branch was taken over.
 - Direct push filters do not include this feature branch; PR event workflows run for PR #83. Security Audit intentionally skips Draft PRs.
 - PR #83 is open, ready for review and unmerged. GitHub reports mergeable=true. Current-head Core tests/static `48089687255`, MySQL 8.4 full suite `48089687499`, Payment/Vandar `48089687453`, Non-Moadian review `48089687417`, and Security Audit `48089687375` passed. Full SQLite suite `48089687242` remains red only in Project Accounting, Financial, Manufacturing and Operations.
-- Current `development` remains at `8132e62810546ea866bd04ae9f0a5273017fde23`; comparison is 240 ahead / 203 behind. `main` remains at `ec9e39e6d5ddc27091ce63eb21d246a198b039e1`. No merge, rebase or force-push was performed.
+- Current `development` remains at `8132e62810546ea866bd04ae9f0a5273017fde23`; comparison is 240 ahead / 203 behind. `main` remains at `3e94414c49caefcf777af38e15e54ad2e9843e0a`. No merge, rebase or force-push was performed.
 
 ## Remaining acceptance gates
 
-1. Coordinate the 5 Project Accounting errors and 15 Financial/Manufacturing/Operations failures with their owning branches; do not change those modules here.
+1. Coordinate the 5 Project Accounting errors and 15 Financial/Manufacturing/Operations failures with their owning branches; do not change those modules here. Re-run the full SQLite suite on the integrated candidate after propagating the Core patch.
 2. Re-run the full SQLite suite after those owners fix their failures; retain the green AI Core, MySQL, Static and Security checks.
 3. Complete a combined integration run after Assistant 2/3/4 PRs are integrated into an approved candidate.
 4. Select and benchmark the production Ollama model only with the actual target hardware, shared cache and runtime environment; run staged 1–200 active-user load tests.
@@ -87,4 +91,4 @@ Only `ai-200-assistant-1-core-runtime` has been modified by Assistant 1. `develo
 
 ## NEXT_ACTION
 
-Coordinate external SQLite failures and complete the combined four-assistant integration run. No merge or change to `development`/`main` without explicit user instruction.
+Confirm the result of MySQL 8.4 run `48421211262`; then validate the A1 authorization patch on the integrated candidate to ensure the full 1,000+ test SQLite/MySQL baselines remain green. Keep the 5 Project Accounting errors and 15 Financial/Manufacturing/Operations failures outside Assistant 1 ownership. No merge to `development` or change to `main`.
