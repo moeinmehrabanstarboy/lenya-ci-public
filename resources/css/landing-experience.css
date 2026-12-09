@@ -15,6 +15,7 @@
         opacity 720ms cubic-bezier(.2, .7, .2, 1),
         filter 720ms cubic-bezier(.2, .7, .2, 1),
         transform 720ms cubic-bezier(.2, .7, .2, 1);
+    transition-delay: var(--experience-delay, 0ms);
 }
 
 [data-experience-reveal].is-experience-visible {

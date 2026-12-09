@@ -19,7 +19,7 @@
             </div>
 
             <div class="relative mt-6 h-1.5 overflow-hidden rounded-full bg-[#dce7dc] dark:bg-white/10">
-                <span data-flow-progress class="flow-progress-fill block h-full w-1/4 rounded-full bg-gradient-to-l from-[#2f8750] to-[#9bd5a5]"></span>
+                <span data-flow-progress class="flow-progress-fill block h-full w-full rounded-full bg-gradient-to-l from-[#2f8750] to-[#9bd5a5]"></span>
             </div>
 
             <div class="relative mt-7 grid gap-6 lg:grid-cols-[.9fr_1.1fr]">
