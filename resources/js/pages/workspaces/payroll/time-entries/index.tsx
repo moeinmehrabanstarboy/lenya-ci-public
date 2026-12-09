@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
+import { formatPersianDate } from '@/lib/persian-calendar';
 import { Input } from '@/components/ui/input';
 
 type Employee = {
@@ -394,7 +395,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     · {typeLabels[entry.type]}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
-                                    {entry.date} · {minutesLabel(entry.minutes)}
+                                    {formatPersianDate(entry.date)} · {minutesLabel(entry.minutes)}
                                     {entry.branchName
                                         ? ' · ' + entry.branchName
                                         : ''}
