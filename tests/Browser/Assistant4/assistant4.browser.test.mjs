@@ -120,7 +120,7 @@ async function installApiMocks(targetPage, options = {}) {
             }
 
             const longReply = Array.from(
-                { length: 28 },
+                { length: 80 },
                 (_, index) => `خط ${index + 1} از پاسخ آزمایشی برای بررسی پیمایش.\n`,
             );
 

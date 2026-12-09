@@ -172,8 +172,8 @@ export default function AssistantComposer({
                 </button>
 
                 <button
-                    type={sending ? 'button' : 'submit'}
-                    onClick={sending ? onStop : undefined}
+                    type="button"
+                    onClick={() => void submit()}
                     disabled={!sending && (disabled || !draft.trim())}
                     aria-label={sending ? 'توقف پاسخ' : 'ارسال پیام'}
                     className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
