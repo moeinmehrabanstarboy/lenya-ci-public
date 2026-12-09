@@ -18,66 +18,117 @@ const pages = [
 
 await test('all finance pages use the shared finance command design', () => {
     for (const path of pages) {
-        assert.equal(existsSync(resolve(root, path)), true, path + ' must exist');
-        assert.match(read(path), /financial-command-page/, path + ' must use the shared finance design');
+        assert.equal(
+            existsSync(resolve(root, path)),
+            true,
+            path + ' must exist',
+        );
+        assert.match(
+            read(path),
+            /financial-command-page/,
+            path + ' must use the shared finance design',
+        );
     }
 
-    assert.match(read('resources/css/app.css'), /financial-command-page\.css/);
+    assert.match(
+        read('resources/css/app.css'),
+        /financial-command-page\\.css/,
+    );
 });
 
-await test('business-only financial navigation follows the active workspace type', () => {
-    const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
-    const controller = read('app/Http/Controllers/Workspaces/WorkspaceLedgerController.php');
+await test(
+    'business-only financial navigation follows the active workspace type',
+    () => {
+        const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
+        const controller = read(
+            'app/Http/Controllers/Workspaces/WorkspaceLedgerController.php',
+        );
 
-    assert.match(controller, /'type'\s*=>\s*\$workspace->type/);
-    assert.match(ledger, /workspace\.type === 'business'/);
-    assert.match(ledger, /workspace\.id\s*\+\s*'\/financial-payables'/);
-    assert.match(ledger, /workspace\.id\s*\+\s*'\/financial-receivables'/);
-    assert.match(controller, /'canViewTaxInvoices'\s*=>\s*\$canViewTaxInvoices/);
-    assert.match(ledger, /canViewTaxInvoices\s*&&\s*\(/);
-});
+        assert.match(controller, /'type'\\s*=>\\s*\\$workspace->type/);
+        assert.match(ledger, /workspace\\.type === 'business'/);
+        assert.match(
+            ledger,
+            /workspace\\.id\\s*\\+\\s*'\\/financial-payables'/,
+        );
+        assert.match(
+            ledger,
+            /workspace\\.id\\s*\\+\\s*'\\/financial-receivables'/,
+        );
+        assert.match(
+            controller,
+            /'canViewTaxInvoices'\\s*=>\\s*\\$canViewTaxInvoices/,
+        );
+        assert.match(ledger, /canViewTaxInvoices\\s*&&\\s*\\(/);
+    },
+);
 
-await test('ledger keeps branch-scoped accounts and transfers aligned with the selected branch', () => {
-    const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
+await test(
+    'ledger keeps branch-scoped accounts and transfers aligned with the selected branch',
+    () => {
+        const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
 
-    assert.match(ledger, /account\.branch_id === null/);
-    assert.match(ledger, /String\(account\.branch_id\)/);
-    assert.match(ledger, /selected\?\.branch_id === null/);
-    assert.match(ledger, /String\(sourceAccount\.branch_id\) !== nextBranchId/);
-    assert.match(ledger, /financial_account_id:\s*''/);
-    assert.match(ledger, /destination_account_id:\s*''/);
-});
+        assert.match(ledger, /account\\.branch_id === null/);
+        assert.match(ledger, /String\\(account\\.branch_id\\)/);
+        assert.match(ledger, /selected\\?\\.branch_id === null/);
+        assert.match(
+            ledger,
+            /String\\(sourceAccount\\.branch_id\\) !== nextBranchId/,
+        );
+        assert.match(ledger, /financial_account_id:\\s*''/);
+        assert.match(ledger, /destination_account_id:\\s*''/);
+    },
+);
 
-await test('ledger cost centers stay aligned with the selected branch', () => {
-    const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
+await test(
+    'ledger cost centers stay aligned with the selected branch',
+    () => {
+        const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
 
-    assert.match(ledger, /selectedCostCenter\.branch_id/);
-    assert.match(ledger, /center\.branch_id === null/);
-    assert.match(ledger, /String\(center\.branch_id\) ===/);
-    assert.match(ledger, /cost_center_id:\s*''/);
-});
+        assert.match(ledger, /selectedCostCenter\\?\\.branch_id/);
+        assert.match(ledger, /center\\.branch_id === null/);
+        assert.match(ledger, /String\\(center\\.branch_id\\) ===/);
+        assert.match(ledger, /cost_center_id:\\s*''/);
+    },
+);
 
-await test('finance controls explain permission and missing-account prerequisites', () => {
-    for (const path of pages.slice(0, 6)) {
-        const source = read(path);
-        assert.match(source, /finance-permission-notice/, path + ' must explain read-only access');
-    }
+await test(
+    'finance controls explain permission and missing-account prerequisites',
+    () => {
+        for (const path of pages.slice(0, 6)) {
+            const source = read(path);
+            assert.match(
+                source,
+                /finance-permission-notice/,
+                path + ' must explain read-only access',
+            );
+        }
 
-    for (const path of [
-        'resources/js/pages/workspaces/ledger/index.tsx',
-        'resources/js/pages/workspaces/financial-receivables/index.tsx',
-        'resources/js/pages/workspaces/financial-payables/index.tsx',
-        'resources/js/pages/workspaces/bank-reconciliation/index.tsx',
-    ]) {
-        assert.match(read(path), /finance-prerequisite-notice/, path + ' must explain account prerequisites');
-    }
-});
+        for (const path of [
+            'resources/js/pages/workspaces/ledger/index.tsx',
+            'resources/js/pages/workspaces/financial-receivables/index.tsx',
+            'resources/js/pages/workspaces/financial-payables/index.tsx',
+            'resources/js/pages/workspaces/bank-reconciliation/index.tsx',
+        ]) {
+            assert.match(
+                read(path),
+                /finance-prerequisite-notice/,
+                path + ' must explain account prerequisites',
+            );
+        }
+    },
+);
 
+await test(
+    'empty receivable and payable queues link to their source workflows',
+    () => {
+        const receivables = read(
+            'resources/js/pages/workspaces/financial-receivables/index.tsx',
+        );
+        const payables = read(
+            'resources/js/pages/workspaces/financial-payables/index.tsx',
+        );
 
-await test('empty receivable and payable queues link to their source workflows', () => {
-    const receivables = read('resources/js/pages/workspaces/financial-receivables/index.tsx');
-    const payables = read('resources/js/pages/workspaces/financial-payables/index.tsx');
-
-    assert.match(receivables, /operations\/sales/);
-    assert.match(payables, /operations\/purchasing/);
-});
+        assert.match(receivables, /operations\\/sales/);
+        assert.match(payables, /operations\\/purchasing/);
+    },
+);
