@@ -1,14 +1,14 @@
 # LENYA AI — Master Orchestration State
 
 - Mission: `LENYA-AI-UNIFIED`
-- Updated UTC: `2026-12-09T22:26:36.296Z`
+- Updated UTC: `2026-12-09T22:38:37.015Z`
 - Repository: `https://github.com/moeinmehrabanstarboy/lenya-ci-public`
 - State branch: `ai-orchestration/resume-state`
 - State branch base: `8132e62810546ea866bd04ae9f0a5273017fde23` (the current branch tip must always be fetched from GitHub during Resume; a commit cannot contain its own final SHA)
 - Status: **IN_PROGRESS**
 - Active stage: **1 — Assistant 1 Core Runtime**
 - Active code branch: `ai-200-assistant-1-core-runtime`
-- Active code branch HEAD: `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`
+- Active code branch HEAD: `a140692b44e851e69cf44db55a113a3c675eca44` (documentation; latest code SHA `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`)
 - Active assistant progress: **95% implementation readiness**, **80% merge readiness** as reported in its source STATUS; mission gate remains open pending final operational verification.
 - Overall formal mission progress: **29%**. Calculation: Stage 0 is 5% of the mission and complete; Stage 1 is 25% of the mission with 95% evidence-backed implementation readiness (23.75 points); later stages are not formally accepted until their required order/gates are satisfied. Rounded total: 29%.
 
@@ -26,11 +26,11 @@ Repository identity and permissions were verified through the connected GitHub i
 |---|---|---|
 | `development` | `8132e62810546ea866bd04ae9f0a5273017fde23` | Current development HEAD at checkpoint |
 | `main` | `3e94414c49caefcf777af38e15e54ad2e9843e0a` | Must remain untouched |
-| `ai-200-assistant-1-core-runtime` | `b0c8219600dcfe1366bbc0dcc7c0fd3d49fbdd39` | Active code branch |
+| `ai-200-assistant-1-core-runtime` | `a140692b44e851e69cf44db55a113a3c675eca44` (latest docs; code `13734e8`) | Active code branch |
 | `ai-200-assistant-2-tools-forms` | `50a07079a574fcf98d21d4b8d136b0cd444a4c86` | Preserve; Draft PR #84 |
 | `ai-200-assistant-3-memory-rag` | `9ff623ee38c0c8ca577c4b6386e7c9c24be509a4` | Preserve; Draft PR #81 |
 | `ai-200-assistant-4-ui-voice` | `82d0ea805a25cef6abb6f98de76970a7e4bfd062` | Preserve; Draft PR #80 |
-| Integration candidate source | `678d48542995dce2856f31f2f4b577e1d5afd179` | PR #90 head; base is current development |
+| Integration candidate source | `da535bdbcd542d210310936c010d8cad00784dd5` | PR #90 head; base is current development |
 
 **Important branch finding:** comparing `main` to `development` reports `development` 131 commits behind `main` and no commits ahead. Do not merge or rebase either branch automatically. The mission only promotes to `development`; `main` must not be changed.
 
@@ -40,7 +40,7 @@ Repository identity and permissions were verified through the connected GitHub i
 
 | PR | Head → Base | State | Current handling |
 |---|---|---|---|
-| #90 | `verify/lenya-ai-four-assistants-2026-12-09` → `development` | Open, mergeable, not Draft | Full integration candidate; do not merge until gates are explicitly accepted |
+| #90 | `verify/lenya-ai-four-assistants-2026-12-09` → `development` | Open, mergeable, not Draft | Head `da535bdb`; A1 authorization patch propagated, full CI running; do not merge until gates are explicitly accepted |
 | #84 | Assistant 2 → `development` | Open, Draft | Preserve source PR |
 | #83 | Assistant 1 → `development` | Open | Preserve source PR |
 | #81 | Assistant 3 → `development` | Open, Draft | Preserve source PR |
@@ -48,9 +48,9 @@ Repository identity and permissions were verified through the connected GitHub i
 
 PRs #86, #87, #88 and #89 were already merged into the isolated integration candidate branch, not into `development`. Their source branches remain preserved.
 
-## 3. Candidate CI evidence at exact PR #90 head
+## 3. Previous Candidate CI baseline before A1 authorization patch
 
-The PR #90 head is `678d48542995dce2856f31f2f4b577e1d5afd179`; its Actions runs are associated with that exact SHA.
+The current PR #90 head is `da535bdbcd542d210310936c010d8cad00784dd5`; its Actions runs are associated with that exact SHA. Previous head `678d485...` passed the full baseline before the A1 authorization patch; this current SHA is being revalidated.
 
 | Validation | Run | Observed result |
 |---|---:|---|
@@ -118,3 +118,21 @@ A1 Commit: `8cdb790d63c47993ec44242681839ab47a1cbbf8`. Actions observed in progr
 
 
 On every restart, read this file, `MASTER-ORCHESTRATION-STATE.json` and `MASTER-ORCHESTRATION-LOG.md` from `ai-orchestration/resume-state`. Fetch the actual branch refs and PR/Actions state from GitHub; remote refs and commit history override stale values in this snapshot. Inspect any commits after the stored SHA before acting. Never reset, clean, force-push, delete unmerged branches, or repeat an action without checking whether it already succeeded.
+
+
+## 3A. Current Candidate validation after A1 authorization patch
+
+- Current PR #90 head: `da535bdbcd542d210310936c010d8cad00784dd5`.
+- A1 `ConversationAccess.php` update and its new regression test were copied from the verified A1 source branch; the Candidate-specific RAG E2E test remains intact.
+- Exact-head runs currently active: tests `48422121898`, Assistant 3 `48422121885`, Payment `48422122020`, Security `48422121914`, MySQL `48422121841`, Assistant 1 `48422121892`, Non-Moadian `48422121864`, Assistant 4 `48422122152`, Assistant 2 `48422121876`. Push-triggered runs `48422108995`, `48422108978`, `48422108987` also active; push Security `48422109008` passed.
+- No current candidate result is declared passed until the final workflow conclusion is fetched.
+- PR #90 remains open and unmerged; no change to development/main.
+
+## 4. A1 exact-head validation after Workspace authorization hardening
+
+- A1 Core code SHA: `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`; latest A1 documentation HEAD: `a140692b44e851e69cf44db55a113a3c675eca44`.
+- Focused A1 suite: 57 tests /432 assertions PASS; static/frontend PASS.
+- Security, Non-Moadian migration and Payment/Vandar validation PASS.
+- Full MySQL 8.4: 967 passed, 1 skipped, 7,549 assertions; migrations + rollback/reapply PASS, run `48421211258`, job `148722841462`.
+- Branch-wide SQLite remains red on A1 source PR branch: 730 tests, 5 errors, 15 failures, 13 skipped; only Projects, Financial, Manufacturing, Operations failures remain. Updated full Candidate suite is now re-running.
+- A1 is **not yet formally accepted** pending the updated Candidate complete matrix and operational environment checks.

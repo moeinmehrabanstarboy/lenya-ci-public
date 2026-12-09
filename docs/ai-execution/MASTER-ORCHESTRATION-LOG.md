@@ -40,3 +40,14 @@ Append-only mission log. Each entry records UTC, verified refs, completed action
 - Previous exact-head full SQLite run `48420874479`: 730 tests, 5 errors, 16 failures, 13 skipped. Failures other than the new assertion are in Projects, Financial, Manufacturing and Operations, outside A1 ownership; do not patch those from this branch. Earlier integrated PR #90 full SQLite + MySQL 8.4 runs were green.
 - New CI run set for 13734e8: tests `48421211244`, A1 Core `48421211296`, Vandar `48421211350`, security `48421211225`, non-Moadian `48421211155`. These were in progress when logged.
 - No merges to development/main. No other branch touched.
+
+
+## 2026-12-09T22:38:37.015Z — A1 MySQL accepted; authorization patch propagated to Candidate
+
+- A1 source latest docs HEAD: `a140692b44e851e69cf44db55a113a3c675eca44`; last code commit: `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`.
+- Confirmed A1 full MySQL 8.4 passed in Assistant2 validation run `48421211258`, job `148722841462`: 967 passed, 1 skipped, 7,549 assertions; all migrations and rollback/reapply passed. Separate operations-mysql run `48421211262` was cancelled; the successful complete MySQL job above ran against the exact same A1 code SHA.
+- A1 focused Core tests: 57/432 pass; static/frontend, Security, Non-Moadian and Payment validations pass. Branch-wide SQLite remains 5 errors and 15 failures outside A1.
+- Propagated the A1 authorization change to Candidate PR #90 without overwriting its integration tests; Candidate commit `da535bdbcd542d210310936c010d8cad00784dd5`.
+- Current Candidate PR #90 still open/unmerged. Full SQLite/MySQL/security/static and Assistant 1/2/3/4 validation runs started on exact head da535bdb.
+- A1 is not yet formally accepted pending full Candidate validation. Production remains blocked on live Ollama/model hardware and staged 1–200 active-user benchmark.
+- Next: inspect the final check results for Candidate commit da535bdb, fix real failures within the appropriate module boundary, then complete A1 acceptance before moving to A3.
