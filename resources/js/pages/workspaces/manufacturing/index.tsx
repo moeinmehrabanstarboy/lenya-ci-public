@@ -892,7 +892,7 @@ export default function ManufacturingIndex() {
             <Head title={'تولید و کارخانه · ' + workspace.name} />
             <main
                 dir="rtl"
-                className="mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--manufacturing mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
                 <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                     <div className="space-y-2">
