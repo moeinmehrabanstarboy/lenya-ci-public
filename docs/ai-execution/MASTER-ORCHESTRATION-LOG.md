@@ -51,3 +51,22 @@ Append-only mission log. Each entry records UTC, verified refs, completed action
 - Current Candidate PR #90 still open/unmerged. Full SQLite/MySQL/security/static and Assistant 1/2/3/4 validation runs started on exact head da535bdb.
 - A1 is not yet formally accepted pending full Candidate validation. Production remains blocked on live Ollama/model hardware and staged 1–200 active-user benchmark.
 - Next: inspect the final check results for Candidate commit da535bdb, fix real failures within the appropriate module boundary, then complete A1 acceptance before moving to A3.
+
+
+## 2026-12-09T22:51:43.140Z — Assistant 3 durable cleanup and current Candidate validation
+
+- Active stage: Assistant 3 Memory/RAG.
+- A3 current branch docs HEAD: 316f497ff799c7431c99751ee56565026902fa45.
+- Latest A3 code/CI HEAD: 4efd2532c822084f53dadb017eb683f3b9821256.
+- A3 module adds daily 05:45 scheduled physical prune of expired Private/Workspace memories and Knowledge sources; removes chunks and encrypted files; retry-safe/idempotent. Explicit test verifies expired deletion, retention of active records/files and scheduler registration.
+- A3 workflow now watches routes/console.php, explicitly runs PruneExpiredAiKnowledgeTest and includes routes/console.php in Pint.
+- A3 dedicated PR run 48423836935 and push run 48423825400 passed 29 tests /192 assertions; Pint 26 files, PHP syntax and migration rollback/reapply passed.
+- Payment/Vandar 48423836760 passed 40 tests /237 assertions and Pint; Non-Moadian 48423836703 passed.
+- A3 full branch SQLite 48423836953 failed 5 errors and 15 failures (702 tests, 5,421 assertions, 13 skipped) in unrelated Project Accounting/Audit, Financial, Manufacturing and Operations. A3's own module suite is green.
+- A3 full MySQL 8.4 run 48423321328 was cancelled; no pass claim.
+- Candidate PR #90 updated with commit 014780e1dca1e22b006c68b8e072cab14e3fc508, adding routes/console.php scheduler command, updated A3 workflow and pruning test. Previous Candidate schedules preserved.
+- Candidate Security Audit 48424161449 passed; Candidate A3 48424161529 passed 13/13 steps; A1 Core run 48424161632 passed both jobs.
+- Candidate full SQLite run 48424161735 and MySQL 48424161364 (PR)/48424149321 (push) are in progress. A2, A4 and Payment runs are still in progress.
+- Development remains 8132e62810546ea866bd04ae9f0a5273017fde23.
+- Main moved externally to 5f26997b6d6902bec2d57a2af221663d629a8c51 and is 182 commits ahead of development. No action by mission changed main; no reconciliation performed.
+- Next: finish Candidate SQLite/MySQL and all dedicated assistant runs. On complete pass, accept A3 and start A4; keep PR #90 unmerged until final stage gates are accepted.

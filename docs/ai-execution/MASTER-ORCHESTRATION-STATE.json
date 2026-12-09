@@ -2,45 +2,52 @@
   "mission_id": "LENYA-AI-UNIFIED",
   "schema_version": 1,
   "status": "in_progress",
-  "active_stage": 1,
-  "active_assistant": 1,
-  "active_task": "core_runtime_completion_candidate_validation",
+  "active_stage": 2,
+  "active_assistant": 3,
+  "active_task": "memory_rag_module_validation_and_candidate_full_matrix",
   "stage_status": {
     "stage_0": "completed",
-    "assistant_1": "code_implementation_gates_passed_candidate_full_matrix_running_operational_hardware_blocked",
-    "assistant_2": "implemented_preserved_for_integration",
-    "assistant_3": "pending",
-    "assistant_4": "pending",
-    "integration": "pending",
+    "assistant_1": "completed_code_and_candidate_CI",
+    "assistant_2": "implemented_preserved_in_candidate_validation",
+    "assistant_3": "dedicated_module_CI_pass_candidate_full_matrix_pending",
+    "assistant_4": "pending_formal_stage",
+    "integration": "in_progress_candidate_validation",
     "development_promotion": "pending"
   },
   "stage_progress": {
     "stage_0": 100,
-    "assistant_1": 95,
-    "assistant_3": 0,
+    "assistant_1": 100,
+    "assistant_3": 95,
     "assistant_4": 0,
     "integration": 0,
     "development_promotion": 0
   },
-  "overall_progress": 29,
-  "progress_method": "Formal mission order: Stage 0 weighs 5 points and is complete; Stage 1 weighs 25 points and has 95% evidence-backed implementation readiness; later stages are not formally accepted before their ordered gates. Rounded: 5 + 23.75 = 29.",
-  "last_completed_action": "A1 Workspace access hardened and tested; Core focused tests/static, Security, Non-Moadian, Payment and full MySQL 8.4 passed. A1 fix propagated to PR #90 candidate without overwriting candidate E2E tests.",
-  "current_action": "Waiting for full integrated candidate CI at da535bdbcd542d210310936c010d8cad00784dd5, including SQLite, MySQL, A1/A2/A3/A4, security and build.",
-  "last_code_commit": "13734e88a31c3d5f8e792ccabfcb577ac6b1ed96",
-  "last_checkpoint_commit": "5646e27e4254b747e170704f302a073a18e2fc16",
-  "active_branch": "ai-200-assistant-1-core-runtime",
-  "active_branch_head": "a140692b44e851e69cf44db55a113a3c675eca44",
+  "overall_progress": 54,
+  "progress_method": "Weighted mission estimate: Stage 0 contributes 5 points (complete), Assistant 1 contributes 25 points (code + integrated CI accepted), Assistant 3 contributes 23.75 points (95% of its 25-point stage; module CI passed and candidate full matrix pending). Rounded total = 54%. Hardware/production certification is tracked separately and not implied by this estimate.",
+  "last_completed_action": "A3 expiration lifecycle fix, scheduler registration, physical deletion/idempotency test and CI coverage committed; dedicated A3 PR/push checks passed 29 tests /192 assertions. Changes propagated additively to Candidate PR #90.",
+  "current_action": "Validate updated integration Candidate PR #90 at 014780e1dca1e22b006c68b8e072cab14e3fc508; await full SQLite/MySQL and all assistant/security checks.",
+  "last_code_commit": "014780e1dca1e22b006c68b8e072cab14e3fc508",
+  "last_checkpoint_commit": "96902b10dbdc9e7028c2bddf3a7d0524fbbdb987",
+  "active_branch": "ai-200-assistant-3-memory-rag",
+  "active_branch_head": "316f497ff799c7431c99751ee56565026902fa45",
   "checkpoint_branch": "ai-orchestration/resume-state",
   "checkpoint_branch_base": "8132e62810546ea866bd04ae9f0a5273017fde23",
   "development_head": "8132e62810546ea866bd04ae9f0a5273017fde23",
-  "main_head": "3e94414c49caefcf777af38e15e54ad2e9843e0a",
+  "main_head": "5f26997b6d6902bec2d57a2af221663d629a8c51",
+  "development_main_compare": {
+    "development_ahead_by": 0,
+    "main_ahead_by": 182
+  },
+  "active_candidate_branch": "verify/lenya-ai-four-assistants-2026-12-09",
+  "active_candidate_head": "014780e1dca1e22b006c68b8e072cab14e3fc508",
   "related_pull_requests": [
     {
       "number": 90,
       "state": "open",
+      "draft": false,
       "base": "development",
       "head": "verify/lenya-ai-four-assistants-2026-12-09",
-      "head_sha": "da535bdbcd542d210310936c010d8cad00784dd5"
+      "head_sha": "014780e1dca1e22b006c68b8e072cab14e3fc508"
     },
     {
       "number": 84,
@@ -54,14 +61,14 @@
       "state": "open",
       "base": "development",
       "head": "ai-200-assistant-1-core-runtime",
-      "head_sha": "a140692b44e851e69cf44db55a113a3c675eca44"
+      "head_sha": "669064ab3eaa2098d9a587366fad2bcc36c5e938"
     },
     {
       "number": 81,
       "state": "open_draft",
       "base": "development",
       "head": "ai-200-assistant-3-memory-rag",
-      "head_sha": "9ff623ee38c0c8ca577c4b6386e7c9c24be509a4"
+      "head_sha": "316f497ff799c7431c99751ee56565026902fa45"
     },
     {
       "number": 80,
@@ -72,74 +79,78 @@
     }
   ],
   "completed_tasks": [
-    "Verified repository identity moeinmehrabanstarboy/lenya-ci-public and write permissions.",
-    "Enumerated all 123 branches across two pages; preserved all refs.",
-    "Verified development and main SHA and their 131-commit divergence.",
-    "Verified source heads for Assistants 1–4 and open AI PRs #80, #81, #83, #84, #90.",
-    "Verified candidate PR #90 exact head and passing GitHub Actions for full SQLite, MySQL 8.4, static/frontend/build, migrations, security, and dedicated assistant validations.",
-    "Created checkpoint branch ai-orchestration/resume-state from development HEAD.",
-    "Hardened A1 Workspace AI authorization to require active Tenant membership, active Workspace membership, workspace.view, and non-archived Workspace.",
-    "Added and executed new Workspace authorization regression; corrected assertion after observing FK cascade in CI.",
-    "A1 focused Core validation: 57 tests /432 assertions passed on code SHA 13734e8.",
-    "A1 Static/Frontend checks, Security Audit, Non-Moadian SQLite + migrations, Payment/Vandar all passed on code SHA 13734e8.",
-    "A1 full MySQL 8.4 suite passed on code SHA 13734e8: 967 passed, 1 skipped, 7,549 assertions; migrations and rollback/reapply passed.",
-    "Copied only the A1 authorization code and its new regression test into existing integrated Candidate; preserved existing Candidate tests and RAG E2E."
+    "Enumerated all 123 branches and preserved all refs.",
+    "Created durable orchestration branch and three persistent state/log files.",
+    "Verified current public repository identity and write access; no operation on private lenya-project.",
+    "Assistant 1 Core authorization requires current Tenant, active tenant_user, active workspace_user, workspace.view, and non-archived Workspace.",
+    "Assistant 1 Core focused tests: 57 /432 assertions pass; A1 static/frontend and Security pass; MySQL 8.4 full suite 967 pass/1 skipped/7549 assertions.",
+    "Assistant 1 fix propagated to Candidate PR #90; full candidate SQLite 1044 tests/8465 assertions/13 skipped pass and MySQL 1043/1 skipped/7977 assertions pass at prior candidate HEAD da535bdb.",
+    "Candidate A1/A2/A3/A4 dedicated tests, Security, Payment and Non-Moadian had passed at candidate HEAD da535bdb.",
+    "Assistant 3 existing ai:knowledge-prune-expired command now scheduled daily at 05:45 with withoutOverlapping(120).",
+    "Assistant 3 added explicit physical cleanup/idempotency/scheduler tests for expired private/workspace memories and knowledge source chunks/files.",
+    "Assistant 3 workflow now watches routes/console.php, explicitly executes the prune test and runs Pint on routes/console.php.",
+    "Assistant 3 exact-head dedicated validation at 4efd253: 29 tests/192 assertions pass; Pint on 26 files, PHP syntax and two AI migration rollback/reapply pass.",
+    "Assistant 3 Payment/Vandar validation: 40 tests/237 assertions pass; shared routes/console.php Pint passes after removing extra blank line.",
+    "Assistant 3 Non-Moadian SQLite validation passed.",
+    "Assistant 3 changes propagated additively to Candidate PR #90 as 014780e; existing candidate scheduler entries and previous E2E tests were preserved.",
+    "Candidate PR #90 new exact-head A3 validation passed (13 steps); Security Audit passed (9 steps); A1 Core SQLite tests and static/frontend passed."
   ],
   "pending_tasks": [
-    "Inspect full integrated Candidate CI at da535bdbcd542d210310936c010d8cad00784dd5 for full SQLite/MySQL/security/static/A1/A2/A3/A4 validations.",
-    "Fix genuine integration regressions on candidate-owned/appropriate source branches without weakening tests.",
-    "If candidate full SQLite/MySQL and all dedicated gates pass, formally record Assistant 1 code implementation acceptance; do not claim hardware production readiness.",
-    "Continue to Assistant 3 only after A1 code stage gates are accepted; preserve A2.",
-    "Complete actual Ollama model service smoke and 1–200 active-user benchmark on target hardware before production certification."
+    "Inspect exact-head Candidate PR #90 full SQLite run 48424161735.",
+    "Inspect exact-head Candidate PR #90 MySQL 8.4 runs 48424161364 (PR) and 48424149321 (push).",
+    "Inspect Candidate PR #90 A2, A3, A4, Payment and Non-Moadian runs 48424161464, 48424161529, 48424161422, 48424161541, 48424161423/49448.",
+    "A3 source branch complete MySQL run 48423321328 was cancelled; rely on updated full Candidate MySQL before formal Stage 2 acceptance.",
+    "After full candidate validation, formally accept Assistant 3 or repair failures within module boundaries; then begin Assistant 4.",
+    "Review Assistant 4 branch and implement outstanding browser/device, ASR/TTS and accessibility gaps without mock-only claims.",
+    "Final Integration E2E scenarios, create/retarget final integration branch/PR as appropriate, and merge only to development after complete acceptance.",
+    "Run actual local Ollama/model hardware smoke and 1–200 active-user benchmark before production readiness claim."
   ],
   "tests_passed": [
-    "PR #90 full SQLite suite: 1,043 tests; 8,460 assertions; 13 skipped (Actions run 48411499932).",
-    "PR #90 full MySQL 8.4 suite: 1,042 passed; 1 skipped; 7,972 assertions (Actions run 48411500410).",
-    "PR #90 dependency Security Audit (Actions run 48411499597).",
-    "PR #90 Assistant 1 Core static/frontend and focused tests (Actions run 48411499634).",
-    "PR #90 Assistant 3 dedicated validation: 27 tests / 177 assertions, migrations rollback/reapply (Actions run 48411499929).",
-    "PR #90 Assistant 4 dedicated validation: 8 Voice tests / 16 assertions, 27 frontend contract tests, type/lint/build/Pint (Actions run 48411499873).",
-    "PR #90 Assistant 2 validation workflow (Actions run 48411499751).",
-    "Commit 8cdb790 A1 static and frontend checks passed.",
-    "Commit 8cdb790 Security Audit passed.",
-    "Commit 8cdb790 existing Core feature suite: 24 tests passed; the single new test reached the final incorrect assertion only (the three access-control request assertions passed).",
-    "A1 code SHA 13734e88a31c3d5f8e792ccabfcb577ac6b1ed96: Core focused validation run 48421211296 passed 57 tests /432 assertions; static/frontend job passed.",
-    "A1 code SHA 13734e8: Security Audit run 48421211225 passed.",
-    "A1 code SHA 13734e8: Non-Moadian SQLite and migration rollback/reapply run 48421211155 passed.",
-    "A1 code SHA 13734e8: Payment/Vandar run 48421211350 passed.",
-    "A1 code SHA 13734e8: full MySQL 8.4 suite run 48421211258, job 148722841462, passed 967 tests, 1 skipped, 7,549 assertions, with migrations and rollback/reapply passing."
+    "A1 focused Core validation at code SHA 13734e8: 57 tests/432 assertions PASS; static/frontend PASS.",
+    "A1 Security Audit, Non-Moadian, Payment and MySQL 8.4 full suite: 967 passed/1 skipped/7549 assertions PASS.",
+    "Candidate PR #90 prior HEAD da535bdb full SQLite: 1044 tests/8465 assertions/13 skipped PASS.",
+    "Candidate PR #90 prior HEAD da535bdb full MySQL 8.4: 1043 passed/1 skipped/7977 assertions PASS; migrations and rollback/reapply pass.",
+    "Candidate prior HEAD da535bdb Security Audit, A1/A2/A3/A4 dedicated validations, Payment, Non-Moadian PASS.",
+    "A3 exact code/test SHA 4efd253: Memory 14/41, Knowledge 12/44, Navigation 1/92, Prune 2/15; total 29 tests/192 assertions PASS.",
+    "A3 4efd253 PHP syntax/Pint on 26 files PASS; two AI migrations rollback/reapply PASS.",
+    "A3 Payment/Vandar 40 tests/237 assertions and Payment Pint PASS.",
+    "A3 Non-Moadian review PASS.",
+    "Candidate PR #90 exact HEAD 014780e: A3 dedicated workflow 13/13 steps success; Security Audit 9/9 success; A1 Core SQLite 9/9 and static/frontend 10/10 success."
   ],
   "tests_failed": [
-    "Current main HEAD 3e94414: GitHub Actions tests workflow failed during static-quality checks; the full SQLite PHPUnit step preceding it passed. MySQL and security jobs passed. Main was not modified.",
-    "Commit 8cdb790 Core feature run 48420874491: 24 passed, 1 failed; new test incorrectly expected workspace_user row to remain after tenant_user deletion. Actual DB cascade removed it. Corrected in 13734e8; awaiting rerun.",
-    "A1 code SHA 13734e8 full branch SQLite run 48421211244: 730 tests, 5 errors, 15 failures, 13 skipped. Remaining failures/errors are in Projects, Financial, Manufacturing, Operations; Core-focused tests passed. Earlier integration candidate's entire SQLite matrix passed, so revalidate full suite on updated candidate da535bdb."
+    "A3 source branch full SQLite run 48423321203: 702 tests/5421 assertions/5 errors/15 failures/13 skipped; failures in Project Accounting/Audit, Financial, Manufacturing, Operations outside A3 ownership.",
+    "Earlier A3 Payment workflow had one Pint failure caused by the extra blank line in routes/console.php; fixed in 4efd253 and rerun passed 40/237 plus formatting."
   ],
   "tests_not_run": [
-    "Integrated Candidate full SQLite and MySQL validations at da535bdb are currently running; no outcomes recorded yet.",
+    "Candidate PR #90 full SQLite on 014780e is running in run 48424161735.",
+    "Candidate full MySQL 8.4 on 014780e: PR run 48424161364 and push run 48424149321 in progress.",
+    "Candidate PR #90 A2/A4/Payment/Non-Moadian validations still in progress at checkpoint time.",
+    "A3 source full MySQL run 48423321328 was cancelled after migration stage; not counted as passed.",
     "Live Ollama smoke with target model/service and hardware.",
     "Staged 1–200 active-user benchmark with target shared-cache, PHP-FPM, worker and model topology.",
     "Real ASR/TTS service benchmark and Persian recognition/synthesis quality tests.",
     "Real browser/device E2E for microphone permissions, responsive/focus/scroll, and axe accessibility."
   ],
   "blockers": [
-    "Full A1-source branch SQLite suite still has 5 errors and 15 failures in Projects, Financial, Manufacturing and Operations (outside A1 ownership); updated full integrated candidate is undergoing a new complete suite.",
-    "Candidate head da535bdb is under full CI; must pass SQLite, MySQL 8.4, security, static/build, and A1/A2/A3/A4 checks before stage gates are accepted.",
-    "Target Ollama model/hardware/runtime is not available in GitHub-only environment; no operational readiness claim.",
-    "Real ASR/TTS and browser/device QA require the owner's target environment.",
-    "main and development are 131 commits apart; no automatic reconciliation is authorized."
+    "Candidate full SQLite and MySQL 8.4 matrix at 014780e is still in progress; do not accept Stage 2 until final results.",
+    "A3 source branch full SQLite retains 5 errors and 15 failures in Projects/Financial/Manufacturing/Operations outside Assistant 3 ownership; candidate full matrix is the integration acceptance gate.",
+    "A3 source branch MySQL run was cancelled; Candidate PR MySQL full suite is the required fresh confirmation.",
+    "Assistant 3 PR #81 remains Draft, so its independent Security Audit is skipped; Candidate PR #90 Security Audit at exact new head passed.",
+    "Target Ollama service/model/hardware unavailable in GitHub-only environment.",
+    "Real ASR/TTS, microphone permissions, browser-device E2E and accessibility testing remain outstanding.",
+    "main changed externally to 5f26997b6d6902bec2d57a2af221663d629a8c51 and is now 182 commits ahead of development; the mission did not touch it. Do not modify or reconcile main."
   ],
   "technical_decisions": [
-    "Only moeinmehrabanstarboy/lenya-ci-public is the work repository; private lenya-project is not used.",
-    "No changes to main; future promotion target is development only.",
-    "Do not merge PR #90 until formal gates are accepted, even though its current CI is green.",
-    "Preserve every source branch and existing PR; no force push, rebase or history rewrite.",
-    "Use GitHub Actions as evidence for cloud CI; do not represent it as a local WAMP or live hardware test.",
-    "Core Workspace AI access must require a current matching Tenant, active tenant_user membership, active workspace_user membership, workspace.view permission, and a non-archived Workspace. Deny by default when any check fails.",
-    "The A1 authorization patch must be propagated to isolated PR #90 candidate with preserving existing candidate E2E tests; do not promote to development until full candidate CI passes."
+    "All mission changes and commits are confined to moeinmehrabanstarboy/lenya-ci-public.",
+    "No direct changes to development or main; final promotion target is development.",
+    "No force push, branch deletion, history rewrite, reset, clean or rebase.",
+    "Preserve all source branches, source PRs and existing Candidate E2E tests.",
+    "A1 Workspace Chat access requires matching current Tenant, active tenant_user, active workspace_user, workspace.view permission and non-archived Workspace.",
+    "Expired AI data is scheduled for daily deletion at 05:45; withoutOverlapping(120) prevents concurrent cleanup runs.",
+    "Do not represent GitHub Actions as local WAMP, live model or hardware tests.",
+    "Keep A3 PR #81 Draft until final unified candidate is accepted; Candidate PR #90 remains open/unmerged."
   ],
-  "next_action": "Inspect exact-head full Candidate CI at da535bdb; resolve real regressions and revalidate.",
-  "next_action_instructions": "Read Actions runs for da535bdbcd542d210310936c010d8cad00784dd5: tests 48422121898, A3 48422121885, payment 48422122020, security 48422121914, MySQL 48422121841, A1 Core 48422121892, non-Moadian 48422121864, A4 48422122152, A2 48422121876. Check final job conclusions and logs. If SQLite or MySQL fails, identify exact test/owner; do not modify modules outside the correct assistant branch. If all code gates pass, formally record Stage 1 code acceptance and proceed to Stage 2/A3 while leaving live Ollama and load testing as explicit production blockers.",
-  "last_updated_utc": "2026-12-09T22:38:37.015Z",
-  "active_candidate_branch": "verify/lenya-ai-four-assistants-2026-12-09",
-  "active_candidate_head": "da535bdbcd542d210310936c010d8cad00784dd5"
+  "next_action": "Inspect and complete Candidate PR #90 exact-head CI at 014780e; then formally accept Stage 2 and begin Assistant 4.",
+  "next_action_instructions": "Fetch actions/runs?head_sha=014780e1dca1e22b006c68b8e072cab14e3fc508. Inspect run 48424161735 full SQLite, 48424161364 MySQL PR, 48424149321 MySQL push, 48424161529 A3, 48424161632 A1, 48424161464 A2, 48424161422 A4, 48424161449 Security, 48424161541 Payment, 48424161423/49448 Non-Moadian. Fetch job logs when any failure occurs. Do not modify unrelated Project/Financial/Manufacturing/Operations modules from A3 ownership. If candidate full suite and MySQL pass, record Assistant 3 stage acceptance and start Assistant 4 on ai-200-assistant-4-ui-voice. Preserve all branches and keep development/main unchanged.",
+  "last_updated_utc": "2026-12-09T22:51:43.140Z"
 }
