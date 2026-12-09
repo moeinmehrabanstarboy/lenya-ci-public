@@ -33,7 +33,7 @@ await test('the shared Input routes every date and time field through the Persia
     assert.match(input, /<PersianDateInput/);
     assert.match(picker, /فروردین/);
     assert.match(picker, /شنبه/);
-    assert.match(picker, /aria-haspopup="dialog"/);
+    assert.match(picker, /aria-haspopup=\{readOnly \|\| disabled \? undefined : 'dialog'\}/);
     assert.match(picker, /role="dialog"/);
     assert.match(picker, /type="hidden"/);
     assert.match(picker, /parsePersianDateInput/);
