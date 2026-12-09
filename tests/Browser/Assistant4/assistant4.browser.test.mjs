@@ -409,7 +409,15 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             clientHeight: element.clientHeight,
             scrollTop: element.scrollTop,
         }));
-        assert.ok(scrollState.scrollHeight >= scrollState.clientHeight);
+        assert.ok(
+            scrollState.scrollHeight > scrollState.clientHeight,
+            'The long streamed response must make the chat region scrollable.',
+        );
+        assert.ok(
+            scrollState.scrollTop + scrollState.clientHeight >=
+                scrollState.scrollHeight - 2,
+            'The chat should follow the latest streamed content while the user is at the bottom.',
+        );
     });
 
     it('stops an in-flight response when the user presses Stop', async () => {
