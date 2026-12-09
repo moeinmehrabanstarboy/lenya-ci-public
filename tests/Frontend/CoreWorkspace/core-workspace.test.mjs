@@ -500,6 +500,10 @@ await test('top navigation is a searchable Lenya command center with capability-
 
     for (const token of [
         'buildShortcutGroups',
+        'workspace.isArchived',
+        'canCreateWorkspace',
+        'workspace.organization?.business_type',
+        'WorkspaceSwitcher',
         'workspace.canReadOperations',
         'workspace.canAccessStore',
         'workspace.canReadManufacturing',
