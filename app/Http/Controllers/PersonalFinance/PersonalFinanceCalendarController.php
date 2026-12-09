@@ -7,6 +7,7 @@ use App\Models\FinancialBudget;
 use App\Models\LedgerEntry;
 use App\Models\PersonalSavingGoal;
 use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Calendar\PersianCalendar;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class PersonalFinanceCalendarController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
+        PersianCalendar $persianCalendar,
     ): Response {
         $tenant = $currentTenant->require();
         $workspace = $tenant->personalWorkspace()->firstOrFail();
@@ -34,10 +36,14 @@ class PersonalFinanceCalendarController extends Controller
         $validated = $request->validate([
             'month' => ['nullable', 'regex:/^\\d{4}-(0[1-9]|1[0-2])$/'],
         ]);
-        [$month, $monthStart, $nextMonthStart] = $this->persianMonthBounds(
+        $monthBounds = $persianCalendar->monthBoundsForKey(
             $validated['month'] ?? null,
             $timezone,
+            CarbonImmutable::now($timezone),
         );
+        $month = $monthBounds['period'];
+        $monthStart = $monthBounds['start'];
+        $nextMonthStart = $monthBounds['end'];
         $monthEnd = $nextMonthStart->subDay();
         $startUtc = $monthStart->utc()->toDateTimeString();
         $endUtc = $nextMonthStart->utc()->toDateTimeString();
@@ -130,63 +136,6 @@ class PersonalFinanceCalendarController extends Controller
                 ->sortBy(fn (array $event): string => $event['date'].'|'.$event['id'])
                 ->values(),
         ]);
-    }
-
-    private function persianMonthBounds(
-        ?string $requestedMonth,
-        string $timezone,
-    ): array {
-        $calendar = \IntlCalendar::createInstance(
-            $timezone,
-            'fa_IR@calendar=persian',
-        );
-
-        if (! $calendar instanceof \IntlCalendar) {
-            throw new \RuntimeException('The PHP intl Persian calendar is required.');
-        }
-
-        if ($requestedMonth !== null) {
-            [$year, $month] = array_map('intval', explode('-', $requestedMonth));
-            $calendar->set(\IntlCalendar::FIELD_YEAR, $year);
-            $calendar->set(\IntlCalendar::FIELD_MONTH, $month - 1);
-            $calendar->set(\IntlCalendar::FIELD_DAY_OF_MONTH, 1);
-        } else {
-            $calendar->setTime(
-                (float) CarbonImmutable::now($timezone)->getTimestamp() * 1000,
-            );
-        }
-
-        $calendar->set(\IntlCalendar::FIELD_DAY_OF_MONTH, 1);
-        $calendar->set(\IntlCalendar::FIELD_HOUR_OF_DAY, 0);
-        $calendar->set(\IntlCalendar::FIELD_MINUTE, 0);
-        $calendar->set(\IntlCalendar::FIELD_SECOND, 0);
-        $calendar->set(\IntlCalendar::FIELD_MILLISECOND, 0);
-
-        $year = $calendar->get(\IntlCalendar::FIELD_YEAR);
-        $month = $calendar->get(\IntlCalendar::FIELD_MONTH) + 1;
-        $monthStart = CarbonImmutable::createFromTimestamp(
-            (int) floor($calendar->getTime() / 1000),
-            $timezone,
-        );
-
-        $nextCalendar = clone $calendar;
-        $nextCalendar->add(\IntlCalendar::FIELD_MONTH, 1);
-        $nextCalendar->set(\IntlCalendar::FIELD_DAY_OF_MONTH, 1);
-        $nextCalendar->set(\IntlCalendar::FIELD_HOUR_OF_DAY, 0);
-        $nextCalendar->set(\IntlCalendar::FIELD_MINUTE, 0);
-        $nextCalendar->set(\IntlCalendar::FIELD_SECOND, 0);
-        $nextCalendar->set(\IntlCalendar::FIELD_MILLISECOND, 0);
-
-        $nextMonthStart = CarbonImmutable::createFromTimestamp(
-            (int) floor($nextCalendar->getTime() / 1000),
-            $timezone,
-        );
-
-        return [
-            sprintf('%04d-%02d', $year, $month),
-            $monthStart,
-            $nextMonthStart,
-        ];
     }
 
 }
