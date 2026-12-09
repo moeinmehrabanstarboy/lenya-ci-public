@@ -2,41 +2,42 @@
   "mission_id": "LENYA-AI-UNIFIED",
   "schema_version": 1,
   "status": "in_progress",
-  "active_stage": 2,
-  "active_assistant": 3,
-  "active_task": "memory_rag_module_validation_and_candidate_full_matrix",
+  "active_stage": 3,
+  "active_assistant": 4,
+  "active_task": "assistant_4_browser_accessibility_and_live_voice_validation",
   "stage_status": {
     "stage_0": "completed",
-    "assistant_1": "completed_code_and_candidate_CI",
-    "assistant_2": "implemented_preserved_in_candidate_validation",
-    "assistant_3": "dedicated_module_CI_pass_candidate_full_matrix_pending",
-    "assistant_4": "pending_formal_stage",
-    "integration": "in_progress_candidate_validation",
+    "assistant_1": "accepted_code_and_candidate_CI",
+    "assistant_2": "implemented_preserved_and_candidate_CI_pass",
+    "assistant_3": "accepted_module_and_real_provider_chat_citation_history_replay_E2E",
+    "assistant_4": "in_progress_implementation_and_CI_pass_browser_accessibility_and_live_voice_pending",
+    "integration": "pending_final_multi-assistant_E2E",
     "development_promotion": "pending"
   },
   "stage_progress": {
     "stage_0": 100,
     "assistant_1": 100,
-    "assistant_3": 95,
-    "assistant_4": 0,
+    "assistant_2": 82,
+    "assistant_3": 100,
+    "assistant_4": 70,
     "integration": 0,
     "development_promotion": 0
   },
-  "overall_progress": 54,
-  "progress_method": "Weighted mission estimate: Stage 0 contributes 5 points (complete), Assistant 1 contributes 25 points (code + integrated CI accepted), Assistant 3 contributes 23.75 points (95% of its 25-point stage; module CI passed and candidate full matrix pending). Rounded total = 54%. Hardware/production certification is tracked separately and not implied by this estimate.",
-  "last_completed_action": "A3 expiration lifecycle fix, scheduler registration, physical deletion/idempotency test and CI coverage committed; dedicated A3 PR/push checks passed 29 tests /192 assertions. Changes propagated additively to Candidate PR #90.",
-  "current_action": "Validate updated integration Candidate PR #90 at 014780e1dca1e22b006c68b8e072cab14e3fc508; await full SQLite/MySQL and all assistant/security checks.",
+  "overall_progress": 73,
+  "progress_method": "Weighted estimate: Stage 0 contributes 5 points (complete), Assistant 1 contributes 25 points (implementation + exact-candidate CI accepted), Assistant 3 contributes 25 points (module CI plus real KnowledgeSourceManager/KnowledgeContextProvider -> Core Chat -> Citation -> History/Replay E2E and exact-candidate matrix accepted), Assistant 4 contributes 17.5 points (70% of its 25-point stage; code and dedicated CI are green, browser/accessibility/live ASR-TTS QA remains). Rounded total = 73%. Assistant 2 is carried as preserved scope and its dedicated Candidate validation passed; final UI/API E2E remains in integration. Hardware/production certification is tracked separately and is not implied.",
+  "last_completed_action": "Accepted Assistant 3: verified real KnowledgeSourceManager ingestion and real KnowledgeContextProvider through ChatGateway, Citation SSE, private provenance persistence, public History and idempotent Replay in KnowledgeLifecycleTest; Candidate PR #90 exact HEAD 014780e passed complete SQLite/MySQL/security/Assistant 1-4 workflows.",
+  "current_action": "Stage 3 — review and close Assistant 4 browser, accessibility, microphone interaction, and actual local ASR/TTS verification gaps; keep all new commits within the explicitly assigned Assistant 4 branch.",
   "last_code_commit": "014780e1dca1e22b006c68b8e072cab14e3fc508",
-  "last_checkpoint_commit": "96902b10dbdc9e7028c2bddf3a7d0524fbbdb987",
-  "active_branch": "ai-200-assistant-3-memory-rag",
-  "active_branch_head": "316f497ff799c7431c99751ee56565026902fa45",
+  "last_checkpoint_commit": "c7f1ddeacf047804819e82cda87402177e86f0c2",
+  "active_branch": "ai-200-assistant-4-ui-voice",
+  "active_branch_head": "82d0ea805a25cef6abb6f98de76970a7e4bfd062",
   "checkpoint_branch": "ai-orchestration/resume-state",
   "checkpoint_branch_base": "8132e62810546ea866bd04ae9f0a5273017fde23",
   "development_head": "8132e62810546ea866bd04ae9f0a5273017fde23",
-  "main_head": "5f26997b6d6902bec2d57a2af221663d629a8c51",
+  "main_head": "da34b5604b555e34b04d1eb2cc8a000e13e32526",
   "development_main_compare": {
     "development_ahead_by": 0,
-    "main_ahead_by": 182
+    "main_ahead_by": 191
   },
   "active_candidate_branch": "verify/lenya-ai-four-assistants-2026-12-09",
   "active_candidate_head": "014780e1dca1e22b006c68b8e072cab14e3fc508",
@@ -50,29 +51,33 @@
       "head_sha": "014780e1dca1e22b006c68b8e072cab14e3fc508"
     },
     {
-      "number": 84,
-      "state": "open_draft",
-      "base": "development",
-      "head": "ai-200-assistant-2-tools-forms",
-      "head_sha": "50a07079a574fcf98d21d4b8d136b0cd444a4c86"
-    },
-    {
       "number": 83,
       "state": "open",
+      "draft": false,
       "base": "development",
       "head": "ai-200-assistant-1-core-runtime",
       "head_sha": "669064ab3eaa2098d9a587366fad2bcc36c5e938"
     },
     {
+      "number": 84,
+      "state": "open_draft",
+      "draft": true,
+      "base": "development",
+      "head": "ai-200-assistant-2-tools-forms",
+      "head_sha": "50a07079a574fcf98d21d4b8d136b0cd444a4c86"
+    },
+    {
       "number": 81,
       "state": "open_draft",
-      "base": "development",
+      "draft": true,
+      "base": "development (base SHA stale at 7072be9)",
       "head": "ai-200-assistant-3-memory-rag",
-      "head_sha": "316f497ff799c7431c99751ee56565026902fa45"
+      "head_sha": "71c532946a0239cd1f9cb0c76c4481f00324a127"
     },
     {
       "number": 80,
       "state": "open_draft",
+      "draft": true,
       "base": "development",
       "head": "ai-200-assistant-4-ui-voice",
       "head_sha": "82d0ea805a25cef6abb6f98de76970a7e4bfd062"
@@ -93,17 +98,25 @@
     "Assistant 3 Payment/Vandar validation: 40 tests/237 assertions pass; shared routes/console.php Pint passes after removing extra blank line.",
     "Assistant 3 Non-Moadian SQLite validation passed.",
     "Assistant 3 changes propagated additively to Candidate PR #90 as 014780e; existing candidate scheduler entries and previous E2E tests were preserved.",
-    "Candidate PR #90 new exact-head A3 validation passed (13 steps); Security Audit passed (9 steps); A1 Core SQLite tests and static/frontend passed."
+    "Candidate PR #90 new exact-head A3 validation passed (13 steps); Security Audit passed (9 steps); A1 Core SQLite tests and static/frontend passed.",
+    "Re-verified all four AI source branch refs, development, main and Candidate PR #90 exact head; no branch deleted or rewritten.",
+    "Candidate PR #90 exact HEAD 014780e: full SQLite suite 1,046 tests / 8,480 assertions / 13 skipped — PASS.",
+    "Candidate PR #90 exact HEAD 014780e: full MySQL 8.4 suite 1,045 passed / 1 skipped / 7,992 assertions; migration rollback/reapply — PASS.",
+    "Candidate Security Audit: Composer and npm audits found zero vulnerabilities/advisories.",
+    "Candidate exact-head A1, A2, A3, A4, payment/Vandar and Non-Moadian dedicated GitHub Actions jobs passed.",
+    "Verified real RAG E2E in tests/Feature/Ai/KnowledgeLifecycleTest.php::test_real_workspace_knowledge_provider_flows_through_chat_citation_history_and_replay; uses real KnowledgeSourceManager and KnowledgeContextProvider, with FakeAiRuntime only for deterministic model transport.",
+    "Formally accepted Assistant 3 module/integration stage for this candidate; no merge to development performed.",
+    "Started Stage 3 Assistant 4 review; found existing frontend package scripts but no Playwright or Puppeteer dependency."
   ],
   "pending_tasks": [
-    "Inspect exact-head Candidate PR #90 full SQLite run 48424161735.",
-    "Inspect exact-head Candidate PR #90 MySQL 8.4 runs 48424161364 (PR) and 48424149321 (push).",
-    "Inspect Candidate PR #90 A2, A3, A4, Payment and Non-Moadian runs 48424161464, 48424161529, 48424161422, 48424161541, 48424161423/49448.",
-    "A3 source branch complete MySQL run 48423321328 was cancelled; rely on updated full Candidate MySQL before formal Stage 2 acceptance.",
-    "After full candidate validation, formally accept Assistant 3 or repair failures within module boundaries; then begin Assistant 4.",
-    "Review Assistant 4 branch and implement outstanding browser/device, ASR/TTS and accessibility gaps without mock-only claims.",
-    "Final Integration E2E scenarios, create/retarget final integration branch/PR as appropriate, and merge only to development after complete acceptance.",
-    "Run actual local Ollama/model hardware smoke and 1–200 active-user benchmark before production readiness claim."
+    "Review latest Assistant 4 page, Floating Assistant, Chat hook, PTT handling and VoiceController contracts for browser-visible defects.",
+    "Introduce an executable browser test harness for desktop/mobile, RTL, scroll, keyboard/focus, conversation streaming, stop/retry, citation display, form/action preview, and microphone permission denial/cancel; run it in GitHub Actions.",
+    "Run an accessibility audit (axe or equivalent) and address verified failures without removing existing controls or behaviors.",
+    "Verify actual local ASR/TTS endpoints and Persian recognition/synthesis quality, latency and resource usage on target hardware; blocked without the target service/device.",
+    "After Stage 3 acceptance, build a fresh ai-integration/final-unified candidate from current development as required by the mission; update governance/AGENTS in that candidate before creating new integration workflow refs.",
+    "Run final A1+A2+A3+A4 end-to-end scenarios, SQLite/MySQL 8.4, migrations, static checks, security, frontend, payment and non-Moadian checks.",
+    "Open final PR to development and merge only after all software gates pass; keep main untouched.",
+    "Actual local Ollama model smoke and staged 1–200 active-user benchmark before any production capacity claim."
   ],
   "tests_passed": [
     "A1 focused Core validation at code SHA 13734e8: 57 tests/432 assertions PASS; static/frontend PASS.",
@@ -115,30 +128,38 @@
     "A3 4efd253 PHP syntax/Pint on 26 files PASS; two AI migrations rollback/reapply PASS.",
     "A3 Payment/Vandar 40 tests/237 assertions and Payment Pint PASS.",
     "A3 Non-Moadian review PASS.",
-    "Candidate PR #90 exact HEAD 014780e: A3 dedicated workflow 13/13 steps success; Security Audit 9/9 success; A1 Core SQLite 9/9 and static/frontend 10/10 success."
+    "Candidate PR #90 exact HEAD 014780e: A3 dedicated workflow 13/13 steps success; Security Audit 9/9 success; A1 Core SQLite 9/9 and static/frontend 10/10 success.",
+    "A1 Core focused validation: 57 tests / 432 assertions PASS; exact-candidate A1 Core/static checks PASS.",
+    "A1 MySQL 8.4 full suite on A1 code HEAD: 967 passed / 1 skipped / 7,549 assertions; migrations rollback/reapply PASS.",
+    "A3 dedicated validation: 29 tests / 192 assertions PASS; PHP syntax/Pint and two AI migrations rollback/reapply PASS.",
+    "Candidate PR #90 exact HEAD 014780e — SQLite: 1,046 tests / 8,480 assertions / 13 skipped PASS.",
+    "Candidate PR #90 exact HEAD 014780e — MySQL 8.4: 1,045 passed / 1 skipped / 7,992 assertions PASS; migration rollback/reapply PASS.",
+    "Candidate PR #90 exact HEAD 014780e — security audit: no Composer advisories and no npm vulnerabilities.",
+    "Candidate exact-head run 48424161735: SQLite full suite, purchase integrity, operations regressions, migrations, static checks, OpenAPI lint, frontend contracts, build and loyalty regression all PASS.",
+    "Candidate exact-head run 48424161364/48424149321: MySQL 8.4 migrations, full suite and rollback/reapply PASS.",
+    "Candidate exact-head run 48424161529: A3 memory/knowledge/navigation/prune workflow PASS (29 tests / 192 assertions in dedicated source validation).",
+    "Candidate exact-head run 48424161464: A2 security, MySQL, SQLite Actions/Forms, frontend checks/build and payment job PASS.",
+    "Candidate exact-head run 48424161422: A4 voice unit tests, frontend contracts, PHP/TS checks and production build PASS.",
+    "Candidate exact-head run 48424161541: Payment/Vandar PASS; run 48424161423: Non-Moadian PASS.",
+    "Real RAG route test confirms Citation SSE, trust boundary, private provenance in metadata, public History strips internal source/chunk IDs, and idempotent Replay returns Citation."
   ],
   "tests_failed": [
     "A3 source branch full SQLite run 48423321203: 702 tests/5421 assertions/5 errors/15 failures/13 skipped; failures in Project Accounting/Audit, Financial, Manufacturing, Operations outside A3 ownership.",
     "Earlier A3 Payment workflow had one Pint failure caused by the extra blank line in routes/console.php; fixed in 4efd253 and rerun passed 40/237 plus formatting."
   ],
   "tests_not_run": [
-    "Candidate PR #90 full SQLite on 014780e is running in run 48424161735.",
-    "Candidate full MySQL 8.4 on 014780e: PR run 48424161364 and push run 48424149321 in progress.",
-    "Candidate PR #90 A2/A4/Payment/Non-Moadian validations still in progress at checkpoint time.",
-    "A3 source full MySQL run 48423321328 was cancelled after migration stage; not counted as passed.",
-    "Live Ollama smoke with target model/service and hardware.",
-    "Staged 1–200 active-user benchmark with target shared-cache, PHP-FPM, worker and model topology.",
-    "Real ASR/TTS service benchmark and Persian recognition/synthesis quality tests.",
-    "Real browser/device E2E for microphone permissions, responsive/focus/scroll, and axe accessibility."
+    "Live Ollama runtime/model smoke on the target device.",
+    "Staged 1–200 active-user capacity benchmark with production-like shared cache, PHP-FPM, worker and model topology.",
+    "Real local ASR/TTS provider execution and Persian WER/quality/latency benchmark.",
+    "Real browser/device E2E for microphone permissions, mobile/desktop responsive behavior, keyboard/focus and scroll.",
+    "Automated axe accessibility audit."
   ],
   "blockers": [
-    "Candidate full SQLite and MySQL 8.4 matrix at 014780e is still in progress; do not accept Stage 2 until final results.",
-    "A3 source branch full SQLite retains 5 errors and 15 failures in Projects/Financial/Manufacturing/Operations outside Assistant 3 ownership; candidate full matrix is the integration acceptance gate.",
-    "A3 source branch MySQL run was cancelled; Candidate PR MySQL full suite is the required fresh confirmation.",
-    "Assistant 3 PR #81 remains Draft, so its independent Security Audit is skipped; Candidate PR #90 Security Audit at exact new head passed.",
-    "Target Ollama service/model/hardware unavailable in GitHub-only environment.",
-    "Real ASR/TTS, microphone permissions, browser-device E2E and accessibility testing remain outstanding.",
-    "main changed externally to 5f26997b6d6902bec2d57a2af221663d629a8c51 and is now 182 commits ahead of development; the mission did not touch it. Do not modify or reconcile main."
+    "Live Ollama and 1–200 active-user benchmark require the actual target model/service/hardware; not available in GitHub-only environment.",
+    "A4 real ASR/TTS service and Persian quality/latency benchmark require target local service and microphone/audio hardware.",
+    "A4 browser/device and axe testing are not yet executed; package.json on Candidate has no Playwright/Puppeteer dependency.",
+    "Candidate PR #90 is green and mergeable but intentionally remains unmerged until Stage 3 and final integration acceptance.",
+    "main has advanced externally to da34b5604b555e34b04d1eb2cc8a000e13e32526 and is 191 commits ahead of development; mission did not modify main."
   ],
   "technical_decisions": [
     "All mission changes and commits are confined to moeinmehrabanstarboy/lenya-ci-public.",
@@ -148,9 +169,14 @@
     "A1 Workspace Chat access requires matching current Tenant, active tenant_user, active workspace_user, workspace.view permission and non-archived Workspace.",
     "Expired AI data is scheduled for daily deletion at 05:45; withoutOverlapping(120) prevents concurrent cleanup runs.",
     "Do not represent GitHub Actions as local WAMP, live model or hardware tests.",
-    "Keep A3 PR #81 Draft until final unified candidate is accepted; Candidate PR #90 remains open/unmerged."
+    "Keep A3 PR #81 Draft until final unified candidate is accepted; Candidate PR #90 remains open/unmerged.",
+    "Assistant 3 E2E acceptance is grounded in KnowledgeLifecycleTest::test_real_workspace_knowledge_provider_flows_through_chat_citation_history_and_replay; the runtime is fake only to keep the model transport deterministic, while source ingestion, retrieval provider, Core Gateway, Citation, History and replay are real.",
+    "A1 and A3 stage acceptance is software/code integration acceptance only; live model hardware and performance certification are separate.",
+    "The integrated Candidate PR #90 remains open and unmerged; the final mission integration branch will be created from the latest development only after Assistant 4 stage acceptance.",
+    "All original assistant, verification, frozen and unmerged branch refs remain preserved; no force push, reset, cleanup, history rewrite, deletion or main modification.",
+    "User's current mission explicitly reassigns the four ai-200-assistant-* branches for this sequential AI completion mission; no other frozen branch is resumed."
   ],
-  "next_action": "Inspect and complete Candidate PR #90 exact-head CI at 014780e; then formally accept Stage 2 and begin Assistant 4.",
-  "next_action_instructions": "Fetch actions/runs?head_sha=014780e1dca1e22b006c68b8e072cab14e3fc508. Inspect run 48424161735 full SQLite, 48424161364 MySQL PR, 48424149321 MySQL push, 48424161529 A3, 48424161632 A1, 48424161464 A2, 48424161422 A4, 48424161449 Security, 48424161541 Payment, 48424161423/49448 Non-Moadian. Fetch job logs when any failure occurs. Do not modify unrelated Project/Financial/Manufacturing/Operations modules from A3 ownership. If candidate full suite and MySQL pass, record Assistant 3 stage acceptance and start Assistant 4 on ai-200-assistant-4-ui-voice. Preserve all branches and keep development/main unchanged.",
-  "last_updated_utc": "2026-12-09T22:51:43.140Z"
+  "next_action": "Start Assistant 4 Stage 3: establish browser-based E2E and accessibility testing without degrading current UX contracts.",
+  "next_action_instructions": "Review package.json and the A4 page/chat/voice hooks on ai-200-assistant-4-ui-voice. Add a minimal, reproducible Playwright + axe test setup (including lockfile and CI workflow) and tests for RTL responsive shell, history/stream/stop, citation inert rendering, explicit PTT, mic permission denial/cancel, keyboard/focus/scroll, and form/action preview. Run the tests on GitHub Actions at the exact branch HEAD; fix failures and update A4 STATUS/WORKLOG. Do not claim real ASR/TTS until connected to actual local services.",
+  "last_updated_utc": "2026-12-09T23:02:15.585Z"
 }

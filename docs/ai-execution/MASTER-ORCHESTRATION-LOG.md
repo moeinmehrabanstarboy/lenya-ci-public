@@ -70,3 +70,16 @@ Append-only mission log. Each entry records UTC, verified refs, completed action
 - Development remains 8132e62810546ea866bd04ae9f0a5273017fde23.
 - Main moved externally to 5f26997b6d6902bec2d57a2af221663d629a8c51 and is 182 commits ahead of development. No action by mission changed main; no reconciliation performed.
 - Next: finish Candidate SQLite/MySQL and all dedicated assistant runs. On complete pass, accept A3 and start A4; keep PR #90 unmerged until final stage gates are accepted.
+
+
+## 2026-12-09T23:02:15.585Z — Candidate acceptance and Stage 3 handoff (Assistant 4)
+
+- Revalidated current source refs and PR metadata: A1 `669064a`, A2 `50a0707`, A3 `71c5329`, A4 `82d0ea8`; development `8132e62`; main `da34b56`; Candidate `014780e`.
+- Candidate PR #90 exact HEAD `014780e1dca1e22b006c68b8e072cab14e3fc508` full SQLite: **1,046 tests / 8,480 assertions / 13 skipped — PASS**.
+- Candidate exact-head MySQL 8.4: **1,045 passed / 1 skipped / 7,992 assertions — PASS**; migrations and rollback/reapply passed.
+- Candidate Security Audit found 0 Composer advisories and 0 npm vulnerabilities. Candidate full frontend checks/build and dedicated A1/A2/A3/A4, Payment/Vandar and Non-Moadian jobs passed.
+- Confirmed the real A3 E2E in `KnowledgeLifecycleTest::test_real_workspace_knowledge_provider_flows_through_chat_citation_history_and_replay`: actual source ingestion and actual KnowledgeContextProvider flow through Chat, Citation SSE, stored provenance, public History and idempotent replay. Only LocalModelRuntime is faked for deterministic testing. The fake-provider test in CoreChatApiTest is a separate context contract test, not the only evidence.
+- Assistant 3 formally accepted for module + integration E2E. No merge into development/main.
+- Assistant 4 is active. Its Candidate CI passes, but browser/device E2E, axe accessibility and actual ASR/TTS hardware tests remain open. No Playwright/Puppeteer dependency exists in Candidate package.json.
+- Main is now `da34b5604b555e34b04d1eb2cc8a000e13e32526`, 191 commits ahead of development due external changes; no mission action changed main.
+- Next: add reproducible browser and accessibility validation on the assigned A4 branch, run exact-head CI, preserve all original branches and keep Candidate PR #90 unmerged until final integration.
