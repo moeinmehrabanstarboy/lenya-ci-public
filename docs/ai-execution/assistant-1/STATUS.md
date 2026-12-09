@@ -4,8 +4,8 @@
 **Updated:** 2026-12-09  
 **Branch:** `ai-200-assistant-1-core-runtime`  
 **Latest code commit:** `9f8965b5660c720b5c176c189f885b344ba70d0f`  
-**Current branch HEAD (docs checkpoint):** `94e660f66de1ae6c94f634ff22310e8f1dd99450`  
-**Latest WORKLOG commit:** `490279cda0bb44b1f6cf90511e2879309da45d25`  
+**Last code/CI-validated HEAD:** `94e660f66de1ae6c94f634ff22310e8f1dd99450` (subsequent commits update STATUS/WORKLOG only)  
+**Latest WORKLOG commit:** `b4ede545069c85ce7f9a9955cbdf2dfc643af770`  
 **Pinned base:** `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`  
 **Development HEAD observed:** `8132e62810546ea866bd04ae9f0a5273017fde23`  
 **Branch comparison at 2026-12-09 audit:** 240 commits ahead / 203 behind; diverged  
