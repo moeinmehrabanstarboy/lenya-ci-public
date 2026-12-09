@@ -1,74 +1,66 @@
-# STATUS — دستیار دوم / Actions و Forms
+# STATUS — Assistant 2 / Tools, Actions and Forms
 
-- STATE: IN_PROGRESS
-- BRANCH: ai-200-assistant-2-tools-forms
-- ORIGINAL_BASE_SHA: 08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98
-- CURRENT_DEVELOPMENT_SHA: 8132e62810546ea866bd04ae9f0a5273017fde23
-- LAST_CODE_COMMIT: 4a7c4f164c9388d463fe09de9ae61908095694d0
-- CURRENT_STATUS_UPDATE: checkpoint after action/form security and idempotency hardening
-- CURRENT_PHASE: vertical slice ابزار، Action و فرم؛ آماده‌سازی اجرای CI روی PR
-- COMPLETION: 42٪
+- **STATE:** EXISTING DELIVERABLES VERIFIED; INTEGRATION-CANDIDATE E2E PENDING
+- **UPDATED:** 2026-12-09
+- **BRANCH:** `ai-200-assistant-2-tools-forms`
+- **CODE HEAD:** `00d17880bc70962644ab32a8e2c12a24a0843329`
+- **DEVELOPMENT HEAD OBSERVED:** `8132e62810546ea866bd04ae9f0a5273017fde23`
+- **PR #84:** original Draft PR to development, preserved
+- **PR #89:** open PR to `integration/lenya-ai-four-assistants-2026-12-09`
+- **BRANCH DIFF VS CANDIDATE:** 52 commits ahead / 564 behind (diverged); merge only via explicit candidate PR
+- **MODULE READINESS:** 82% — existing A2 scope, not a claim that every possible vertical write tool is implemented
+- **INTEGRATION READINESS:** 70% — real UI/Core round-trip and full suite still pending
 
-## NEXT_ACTION
-یک Draft PR به development بساز تا Workflowهای کیفیت، تست Laravel، مهاجرت MySQL 8.4 و Security Audit روی کد واقعی اجرا شوند. همه خطاهای همان SHA را رفع و Workflowها را دوباره اجرا کن. سپس پوشش Read-only را با Serviceهای واقعی Workspace/Store/Inventory و سایر Verticalهای موجود گسترش بده، فرم‌های متناسب را به Registry اضافه کن، و تست MySQL برای اجرای موازی، Retry، انقضا و جداسازی Tenant/Workspace را تکمیل کن. تا سبز شدن CI و تکمیل Deliverableهای مالکیت، READY_TO_MERGE اعلام نکن.
+## Delivered and preserved
 
-## Deliverables
+- Tool Registry with unique key/version registration, provider discovery, bounded schemas, fail-closed unknown tools, input/output validation and per-tool rate limits.
+- Read-only tools connected to existing service layer for financial reports/budgets, audit, vertical operational reports, projects and bounded manufacturing orders.
+- Action lifecycle with persisted preview, snapshot hash, explicit approval, expiry, authorization recheck and idempotent execution.
+- Real workspace branch creation through `CreateBranch`, with audit events and append-only action records.
+- Form Registry, encrypted Draft service, partial-field validation, updates, expiry, idempotency and server-side preview.
+- Existing Actions/Tools/Forms route fragment and service providers retained; no A2 feature was removed during the Core/RAG/UI source work.
+- Manufacturing DTO quantities now normalize to fixed four-decimal strings on SQLite and MySQL so the tool contract is driver-independent.
 
-| مورد | وضعیت | درصد |
-|---|---|---:|
-| Tool Registry و Schema validation | Provider discovery، کلید/نسخه یکتا، fail-closed، اعتبارسنجی ورودی/خروجی، محدودیت اندازه/عمق و کنترل نرخ per-tool پیاده شده؛ بررسی جامع Service/Permission همه ماژول‌ها باقی است | 65٪ |
-| Toolهای Read-only واقعی | finance.report.read به BuildFinancialReport متصل است؛ به علت محدودیت branch-scope در مسیر مبنای قدیمی، فعلاً فقط owner/admin مجازند؛ سایر ابزارهای ماژول‌ها باقی است | 20٪ |
-| Action lifecycle و Preview | ذخیره پایدار Action، preview خالص، API و اتصال workspace.branch.create به CreateBranch پیاده شده؛ سایر عملیات Write باقی است | 75٪ |
-| Approval / Snapshot / Expiry | Approval به User/Workspace/Tool version/Snapshot متصل است؛ Preview پانزده دقیقه و Approval پنج دقیقه اعتبار دارد؛ مجوز و تغییر Snapshot مجدداً بررسی می‌شوند | 75٪ |
-| Idempotency / Concurrency / Retry | HMAC idempotency، قید Unique، row lock و تراکنش، اجرای تکراری امن، retry کنترل‌شده و لغو پیاده شده؛ آزمون رقابت واقعی MySQL و سناریوهای شکست هنوز اجرا نشده‌اند | 60٪ |
-| Form Registry و Draft / Preview | Registry و Draft رمزنگاری‌شده با فیلدهای ناقص، اعتبارسنجی جزئی، انقضا، Idempotency و Preview برای ایجاد شعبه پیاده شده؛ فرم‌های بیشتر و Data Source فیلدها باقی است | 40٪ |
-| Audit و اتصال Serviceها | اجرای CreateBranch به Service واقعی و Audit موجود Lenya متصل است؛ Action Events اختصاصی Append-only ثبت می‌شوند؛ پوشش سایر عملیات و سیاست نگهداری هنوز باقی است | 50٪ |
-| API / Provider / Docs / Module tests | Route fragment و Provider اختصاصی، قراردادهای Action/Form و تست‌های Unit/Feature نوشته شده‌اند؛ اجرای واقعی تست‌ها و رفع CI هنوز انجام نشده است | 65٪ |
+## Corrective commits on this branch
 
-## تغییرات کد و مسیرهای اصلی
+- `58d14d388e6ae99f7239520125f847d6a18f0a8d` — import missing DB facade in the manufacturing read-tool test.
+- `2a9e23ffa5135d7f55154c462fc0e3e85f0af4bd` — fix four-value context destructuring in FormDraftWorkflowTest.
+- `1b3e16260bb032ce5905a87d8ce2942162b6f4a8` — approve the test BOM before creating a production order; the service correctly rejects draft BOMs.
+- `00d17880bc70962644ab32a8e2c12a24a0843329` — normalize manufacturing quantity DTO decimals; preserve four-place API contract across database drivers.
+- GitHub Pint/format workflow ran; no test assertions or product validations were weakened.
 
-- app/Ai/Actions/** — Registry، Schema validator، Permission Guard، Context، Action Lifecycle، Tool Provider، مدل‌ها، eventها و API helper.
-- app/Ai/Forms/** — Form Registry، Draft service و مدل Draft.
-- app/Http/Controllers/Ai/Actions/** — API ابزار، Action و فرم.
-- database/migrations/2026_12_08_060000_create_ai_action_lifecycle_tables.php
-- database/migrations/2026_12_08_061000_create_ai_form_drafts_table.php
-- routes/ai/actions.php
-- tests/Unit/Ai/Actions/ToolSchemaValidatorTest.php
-- tests/Feature/Ai/Actions/ActionLifecycleTest.php
-- tests/Feature/Ai/Forms/FormDraftWorkflowTest.php
-- docs/ai-execution/assistant-2/**
+## CI evidence on code HEAD
 
-## تست و اعتبارسنجی
+- **Assistant 2 dedicated validation:** [Run 48404101003 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48404101003)
+  - 37 dedicated Unit/Feature tests passed, **130 assertions**.
+  - Security job passed; payment job passed.
+  - MySQL 8.4 job: **947 passed, 1 skipped, 7,249 assertions**; latest migrations rollback/reapply passed.
+- **Operations/MySQL validation:** [Run 48404101128 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48404101128) — 947 passed, 1 skipped, 7,249 assertions; rollback/reapply passed.
+- **Static/Frontend quality:** PHPStan found no warnings/lint errors in 199 files; Pint 34 files; frontend Node suite **193 passed**; frontend build completed.
+- **Payment/Vandar:** [Run 48404101165 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48404101165).
+- **Full repository SQLite:** [Run 48404101203 — FAILURE](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48404101203): **710 tests, 5,360 assertions, 5 errors, 15 failures, 13 skipped**. No A2-owned test failed on the dedicated validation run. Baseline failures outside A2 remain:
+  - 5 Project Accounting errors: reused statement identifier validation, project-stage audit percentage validation, contract-guarantee release amount validation.
+  - 2 Financial decimal representation assertions.
+  - 10 Manufacturing decimal representation assertions.
+  - 3 Operations decimal representation assertions.
+  - SQLite returns numeric DECIMAL values as `2`, `100`, `10.5` etc. where some existing assertions/contracts expect fixed strings such as `2.0000`; A2's own DTO now normalizes this for its endpoint, but shared legacy service/report serialization still needs correction.
+- **Security note:** dedicated A2 security job passed. The general Draft PR security workflow was skipped; the dedicated pass is the evidence used here.
+- No local WAMP run, live production model run or concurrency benchmark was performed.
 
-تست نوشته‌شده، هنوز اجرا نشده:
-- 6 تست Unit برای Schema validator.
-- 8 تست Feature برای Action، Approval، Snapshot، لغو، rate limit، idempotency و لغو عضویت.
-- 4 تست Feature برای Form، فیلدهای ناقص، اعتبارسنجی و replay idempotency.
+## Remaining acceptance gates
 
-نتیجه CI:
-- تا این Checkpoint هیچ نتیجه سبز یا قرمز برای SHA نهایی اعلام نشده است.
-- Push workflow run برای SHAهای قبلی نیز خالی بود؛ PR هنوز ایجاد نشده و CI باید پس از ایجاد Draft PR اجرا شود.
-- PHP، Pint، PHPStan، مهاجرت SQLite/MySQL 8.4، تست کامل Laravel و Security Audit هنوز تأیید نشده‌اند.
-- تست رقابت هم‌زمان MySQL، benchmark و ظرفیت ۲۰۰ کاربر فعال هنوز انجام نشده است.
+1. Complete PR #89 merge into the isolated candidate after checking the exact latest source and base SHA.
+2. Run the new real-source Knowledge Provider → Core Chat → Citation → History/Replay integration test against the complete candidate.
+3. Verify A2 form/action preview, approval and execution end-to-end through A4 UI with current Core identity/scope.
+4. Resolve the 5 Project Accounting errors and the shared SQLite DECIMAL serialization failures; rerun the complete suite.
+5. Re-run security, migrations and MySQL/SQLite matrix on the final candidate; real concurrent MySQL tests remain required before any capacity claim.
 
-## وضعیت شاخه و مرز ادغام
+## Branch safety
 
-- HEAD کد: 4a7c4f164c9388d463fe09de9ae61908095694d0
-- development HEAD هنگام این Checkpoint: 8132e62810546ea866bd04ae9f0a5273017fde23
-- نسبت به development: 25 Commit جلو و 203 Commit عقب؛ وضعیت Git برابر diverged است.
-- Merge، rebase، cherry-pick به development یا main انجام نشده است.
-- main، شاخه‌های سایر دستیاران و منطق اصلی ماژول‌ها تغییر نکرده‌اند.
-- Interfaceهای مشترک AI تغییر نکرده‌اند؛ فایل‌های کپی‌شده قرارداد در مبنای مستقل شاخه باقی مانده‌اند.
-- شاخه‌های دیگر حذف یا جابه‌جا نشده‌اند.
+- Original PR #84 and this source branch are preserved.
+- No main/development merge, rebase, force-push or branch deletion was performed.
+- Changes from this branch are proposed only through PR #89 to the independent candidate.
 
-## Checkpoint log
+## NEXT ACTION
 
-| UTC | Code SHA | Status | خلاصه | NEXT_ACTION |
-|---|---|---|---|---|
-| 2026-12-07 | none | آماده‌سازی | مأموریت مستقل و پروتکل Resume ثبت شد | قرارداد v1 + Tool Registry |
-| 2026-12-08 | 0917b421bd7d75380cb3afd6d1fe413a9c772bea | IN_PROGRESS | Registry و finance.report.read اضافه شد؛ تست نوشته شد ولی اجرا نشده | Action persistence |
-| 2026-12-08 | 4a7c4f164c9388d463fe09de9ae61908095694d0 | IN_PROGRESS | Action/Approval/Snapshot/Idempotency، branch.create، Form Draft، API، تست‌ها، rate-limit، cancel و hardening ثبت شد | Draft PR و CI واقعی |
-
-## بازیابی و ادامه
-
-در Resume، این فایل، WORKLOG و آخرین HEAD واقعی GitHub را بخوان. از NEXT_ACTION ادامه بده؛ شروع از صفر ممنوع. Commitهای کد و Checkpoint مستندات باید مستقل باشند. هیچ ادغامی بدون دستور مالک محصول انجام نشود.
+Finish the candidate E2E tests for A3 RAG/Citations and A2 Action/Form approval, then repair and rerun the full SQLite suite before any development promotion.
