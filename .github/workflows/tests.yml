@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - development
+      - ai-global-ui-ux-system
       - 'feat/**'
       - assistant-3-customer-data-integrations
       - assistant-2-manufacturing-costing
