@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
 
@@ -1315,19 +1316,7 @@ export default function WorkspaceLedger({
                                         <div className="flex flex-wrap items-start justify-between gap-3">
                                             <div>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {new Intl.DateTimeFormat(
-                                                        'fa-IR',
-                                                        {
-                                                            dateStyle: 'medium',
-                                                            timeStyle: 'short',
-                                                            timeZone:
-                                                                workspace.timezone,
-                                                        },
-                                                    ).format(
-                                                        new Date(
-                                                            entry.occurredAt,
-                                                        ),
-                                                    )}
+                                                    {formatPersianDateTime(entry.occurredAt, workspace.timezone)}
                                                 </p>
                                                 <p className="mt-1 font-medium">
                                                     {typeLabels[entry.type]}
@@ -1462,19 +1451,7 @@ export default function WorkspaceLedger({
                                                 className="border-t"
                                             >
                                                 <td className="p-3 whitespace-nowrap">
-                                                    {new Intl.DateTimeFormat(
-                                                        'fa-IR',
-                                                        {
-                                                            dateStyle: 'medium',
-                                                            timeStyle: 'short',
-                                                            timeZone:
-                                                                workspace.timezone,
-                                                        },
-                                                    ).format(
-                                                        new Date(
-                                                            entry.occurredAt,
-                                                        ),
-                                                    )}
+                                                    {formatPersianDateTime(entry.occurredAt, workspace.timezone)}
                                                 </td>
                                                 <td className="p-3">
                                                     {typeLabels[entry.type]}
