@@ -32,7 +32,7 @@ await test('all finance pages use the shared finance command design', () => {
 
     assert.match(
         read('resources/css/app.css'),
-        /financial-command-page\\.css/,
+        /financial-command-page\.css/,
     );
 });
 
@@ -44,21 +44,21 @@ await test(
             'app/Http/Controllers/Workspaces/WorkspaceLedgerController.php',
         );
 
-        assert.match(controller, /'type'\\s*=>\\s*\\$workspace->type/);
-        assert.match(ledger, /workspace\\.type === 'business'/);
+        assert.match(controller, /'type'\s*=>\s*\$workspace->type/);
+        assert.match(ledger, /workspace\.type === 'business'/);
         assert.match(
             ledger,
-            /workspace\\.id\\s*\\+\\s*'\\/financial-payables'/,
+            /workspace\.id\s*\+\s*'\/financial-payables'/,
         );
         assert.match(
             ledger,
-            /workspace\\.id\\s*\\+\\s*'\\/financial-receivables'/,
+            /workspace\.id\s*\+\s*'\/financial-receivables'/,
         );
         assert.match(
             controller,
-            /'canViewTaxInvoices'\\s*=>\\s*\\$canViewTaxInvoices/,
+            /'canViewTaxInvoices'\s*=>\s*\$canViewTaxInvoices/,
         );
-        assert.match(ledger, /canViewTaxInvoices\\s*&&\\s*\\(/);
+        assert.match(ledger, /canViewTaxInvoices\s*&&\s*\(/);
     },
 );
 
@@ -67,15 +67,15 @@ await test(
     () => {
         const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
 
-        assert.match(ledger, /account\\.branch_id === null/);
-        assert.match(ledger, /String\\(account\\.branch_id\\)/);
-        assert.match(ledger, /selected\\?\\.branch_id === null/);
+        assert.match(ledger, /account\.branch_id === null/);
+        assert.match(ledger, /String\(account\.branch_id\)/);
+        assert.match(ledger, /selected\?\.branch_id === null/);
         assert.match(
             ledger,
-            /String\\(sourceAccount\\.branch_id\\) !== nextBranchId/,
+            /String\(sourceAccount\.branch_id\) !== nextBranchId/,
         );
-        assert.match(ledger, /financial_account_id:\\s*''/);
-        assert.match(ledger, /destination_account_id:\\s*''/);
+        assert.match(ledger, /financial_account_id:\s*''/);
+        assert.match(ledger, /destination_account_id:\s*''/);
     },
 );
 
@@ -84,10 +84,10 @@ await test(
     () => {
         const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
 
-        assert.match(ledger, /selectedCostCenter\\?\\.branch_id/);
-        assert.match(ledger, /center\\.branch_id === null/);
-        assert.match(ledger, /String\\(center\\.branch_id\\) ===/);
-        assert.match(ledger, /cost_center_id:\\s*''/);
+        assert.match(ledger, /selectedCostCenter\?\.branch_id/);
+        assert.match(ledger, /center\.branch_id === null/);
+        assert.match(ledger, /String\(center\.branch_id\) ===/);
+        assert.match(ledger, /cost_center_id:\s*''/);
     },
 );
 
@@ -128,7 +128,7 @@ await test(
             'resources/js/pages/workspaces/financial-payables/index.tsx',
         );
 
-        assert.match(receivables, /operations\\/sales/);
-        assert.match(payables, /operations\\/purchasing/);
+        assert.match(receivables, /operations\/sales/);
+        assert.match(payables, /operations\/purchasing/);
     },
 );
