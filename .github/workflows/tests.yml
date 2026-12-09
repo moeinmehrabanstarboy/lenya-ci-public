@@ -30,6 +30,7 @@ on:
       - 'package-lock.json'
       - 'tsconfig.json'
       - 'vite.config.ts'
+      - '.github/workflows/landing-motion-formatter.yml'
       - '.github/workflows/tests.yml'
   pull_request:
     branches:
