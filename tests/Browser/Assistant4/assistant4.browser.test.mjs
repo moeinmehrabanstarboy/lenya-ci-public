@@ -508,7 +508,7 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
     it('transcribes only after explicit push-to-talk release and never auto-sends', async () => {
         await context.grantPermissions(['microphone']);
         await page.addInitScript(() => {
-            window.__assistant4TrackEnded = false;
+            window.__assistant4TrackStopped = false;
             const originalGetUserMedia =
                 navigator.mediaDevices.getUserMedia.bind(
                     navigator.mediaDevices,
@@ -517,8 +517,13 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             navigator.mediaDevices.getUserMedia = async (...args) => {
                 const stream = await originalGetUserMedia(...args);
                 stream.getTracks().forEach((track) => {
-                    track.addEventListener('ended', () => {
-                        window.__assistant4TrackEnded = true;
+                    const originalStop = track.stop.bind(track);
+                    Object.defineProperty(track, 'stop', {
+                        configurable: true,
+                        value: () => {
+                            window.__assistant4TrackStopped = true;
+                            originalStop();
+                        },
                     });
                 });
                 return stream;
@@ -553,7 +558,7 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.equal(apiState.transcriptions, 1);
         assert.equal(apiState.messages, 0);
         await page.waitForFunction(
-            () => window.__assistant4TrackEnded === true,
+            () => window.__assistant4TrackStopped === true,
         );
     });
 
