@@ -124,7 +124,7 @@ await test('high-visibility date activity uses an explicit Persian date formatte
 
     assert.match(
         security,
-        /formatPersianDateTime\(\s*session\.lastActiveAt\s*\)/,
+        /formatPersianDateTime\(\s*session\.lastActiveAt\s*,?\s*\)/,
     );
     assert.match(project, /formatPersianDate\(\s*project\.starts_on\s*\)/);
     assert.match(project, /formatPersianDateTime\(\s*change\.created_at\s*\)/);
