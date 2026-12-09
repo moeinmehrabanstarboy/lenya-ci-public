@@ -514,7 +514,7 @@ function PersianDateField({
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 onClick={() => {
-                    if (!disabled) setOpen(true);
+                    if (!disabled && !readOnly) setOpen(true);
                 }}
                 onChange={(event) => handleTextChange(event.target.value)}
                 onBlur={(event) => {
@@ -534,10 +534,10 @@ function PersianDateField({
             />
             <button
                 type="button"
-                disabled={disabled}
-                tabIndex={disabled ? -1 : 0}
+                disabled={disabled || readOnly}
+                tabIndex={disabled || readOnly ? -1 : 0}
                 aria-label="باز کردن تقویم خورشیدی"
-                aria-haspopup="dialog"
+                aria-haspopup={readOnly ? undefined : 'dialog'}
                 aria-expanded={open}
                 onClick={() => setOpen((current) => !current)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
