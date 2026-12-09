@@ -16,6 +16,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { formatPersianDate, formatPersianDateTime, getTehranTodayGregorianDate } from '@/lib/persian-calendar';
 import {
     Card,
     CardContent,
@@ -223,8 +224,8 @@ const money = (amount: string | null, currency: string | null) =>
     amount === null ? '—' : amount + ' ' + (currency ?? '');
 
 const nightsBetween = (arrival: string, departure: string) => {
-    const start = new Date(arrival + 'T00:00:00');
-    const end = new Date(departure + 'T00:00:00');
+    const start = new Date(arrival + 'T00:00:00Z');
+    const end = new Date(departure + 'T00:00:00Z');
     return Math.max(
         0,
         Math.round((end.getTime() - start.getTime()) / 86400000),
@@ -288,7 +289,7 @@ export default function HospitalityLiveOperations() {
     const [rateName, setRateName] = useState('');
     const [nightlyRate, setNightlyRate] = useState('');
     const [rateValidFrom, setRateValidFrom] = useState(
-        new Date().toISOString().slice(0, 10),
+        getTehranTodayGregorianDate(),
     );
     const [rateValidUntil, setRateValidUntil] = useState('');
     const [minimumNights, setMinimumNights] = useState('1');
@@ -306,7 +307,7 @@ export default function HospitalityLiveOperations() {
         useState('');
     const [guestCount, setGuestCount] = useState('1');
     const [arrivalDate, setArrivalDate] = useState(
-        new Date().toISOString().slice(0, 10),
+        getTehranTodayGregorianDate(),
     );
     const [departureDate, setDepartureDate] = useState('');
     const [availabilityRooms, setAvailabilityRooms] = useState<
@@ -1592,9 +1593,7 @@ export default function HospitalityLiveOperations() {
                                         <Input
                                             required
                                             type="date"
-                                            min={new Date()
-                                                .toISOString()
-                                                .slice(0, 10)}
+                                            min={getTehranTodayGregorianDate()}
                                             value={arrivalDate}
                                             onChange={(event) => {
                                                 setArrivalDate(
@@ -1959,13 +1958,9 @@ export default function HospitalityLiveOperations() {
                                                         نفر
                                                     </p>
                                                     <p className="text-xs text-muted-foreground">
-                                                        {
-                                                            reservation.arrival_date
-                                                        }{' '}
+                                                        {formatPersianDate(reservation.arrival_date)}{' '}
                                                         تا{' '}
-                                                        {
-                                                            reservation.departure_date
-                                                        }{' '}
+                                                        {formatPersianDate(reservation.departure_date)}{' '}
                                                         ·{' '}
                                                         {nightsBetween(
                                                             reservation.arrival_date,
@@ -2370,11 +2365,7 @@ export default function HospitalityLiveOperations() {
                                                                         'fa-IR',
                                                                     )}
                                                                     {' · '}
-                                                                    {new Date(
-                                                                        refund.refundedAt,
-                                                                    ).toLocaleString(
-                                                                        'fa-IR',
-                                                                    )}
+                                                                    {formatPersianDateTime(refund.refundedAt)}
                                                                 </li>
                                                             ),
                                                         )}
@@ -2405,11 +2396,7 @@ export default function HospitalityLiveOperations() {
                                                                     ] ??
                                                                         event.toStatus}{' '}
                                                                     ·{' '}
-                                                                    {new Date(
-                                                                        event.occurredAt,
-                                                                    ).toLocaleString(
-                                                                        'fa-IR',
-                                                                    )}{' '}
+                                                                    {formatPersianDateTime(event.occurredAt)}{' '}
                                                                     ·{' '}
                                                                     {event.actorName ??
                                                                         'کاربر'}
@@ -2463,21 +2450,15 @@ export default function HospitalityLiveOperations() {
                                                 </h3>
                                                 <p className="text-sm text-muted-foreground">
                                                     اتاق {stay.room_number} ·{' '}
-                                                    {stay.arrival_date} تا{' '}
-                                                    {stay.departure_date}
+                                                    {formatPersianDate(stay.arrival_date)} تا{' '}
+                                                    {formatPersianDate(stay.departure_date)}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
                                                     پذیرش:{' '}
-                                                    {new Date(
-                                                        stay.checked_in_at,
-                                                    ).toLocaleString('fa-IR')}
+                                                    {formatPersianDateTime(stay.checked_in_at)}
                                                     {stay.checked_out_at
                                                         ? ' · خروج: ' +
-                                                          new Date(
-                                                              stay.checked_out_at,
-                                                          ).toLocaleString(
-                                                              'fa-IR',
-                                                          )
+                                                          formatPersianDateTime(stay.checked_out_at)
                                                         : ''}
                                                 </p>
                                             </div>
@@ -2741,11 +2722,7 @@ export default function HospitalityLiveOperations() {
                                                                         payment.ledger_entry_id
                                                                     }{' '}
                                                                     ·{' '}
-                                                                    {new Date(
-                                                                        payment.created_at,
-                                                                    ).toLocaleString(
-                                                                        'fa-IR',
-                                                                    )}
+                                                                    {formatPersianDateTime(payment.created_at)}
                                                                 </p>
                                                             ),
                                                         )}
@@ -3277,11 +3254,7 @@ export default function HospitalityLiveOperations() {
                                                                         ] ??
                                                                             event.toStatus}{' '}
                                                                         ·{' '}
-                                                                        {new Date(
-                                                                            event.occurredAt,
-                                                                        ).toLocaleString(
-                                                                            'fa-IR',
-                                                                        )}{' '}
+                                                                        {formatPersianDateTime(event.occurredAt)}{' '}
                                                                         ·{' '}
                                                                         {event.actorName ??
                                                                             'کاربر'}
