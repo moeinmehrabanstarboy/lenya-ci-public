@@ -1,0 +1,122 @@
+{
+  "mission_id": "LENYA-AI-UNIFIED",
+  "schema_version": 1,
+  "status": "in_progress",
+  "active_stage": 1,
+  "active_assistant": 1,
+  "active_task": "core_runtime_completion",
+  "stage_status": {
+    "stage_0": "completed",
+    "assistant_1": "in_progress",
+    "assistant_2": "implemented_preserved_for_integration",
+    "assistant_3": "pending",
+    "assistant_4": "pending",
+    "integration": "pending",
+    "development_promotion": "pending"
+  },
+  "stage_progress": {
+    "stage_0": 100,
+    "assistant_1": 95,
+    "assistant_3": 0,
+    "assistant_4": 0,
+    "integration": 0,
+    "development_promotion": 0
+  },
+  "overall_progress": 29,
+  "progress_method": "Formal mission order: Stage 0 weighs 5 points and is complete; Stage 1 weighs 25 points and has 95% evidence-backed implementation readiness; later stages are not formally accepted before their ordered gates. Rounded: 5 + 23.75 = 29.",
+  "last_completed_action": "Repository recovery and Stage 0 audit: confirmed public repo permissions, enumerated 123 branches, verified key HEADs, related PRs, and candidate CI runs.",
+  "current_action": "Reviewing Assistant 1 Core source and verifying candidate Core/RAG end-to-end assertions before formal Stage 1 acceptance.",
+  "last_code_commit": "678d48542995dce2856f31f2f4b577e1d5afd179",
+  "last_checkpoint_commit": "",
+  "active_branch": "ai-200-assistant-1-core-runtime",
+  "active_branch_head": "b0c8219600dcfe1366bbc0dcc7c0fd3d49fbdd39",
+  "checkpoint_branch": "ai-orchestration/resume-state",
+  "checkpoint_branch_base": "8132e62810546ea866bd04ae9f0a5273017fde23",
+  "development_head": "8132e62810546ea866bd04ae9f0a5273017fde23",
+  "main_head": "3e94414c49caefcf777af38e15e54ad2e9843e0a",
+  "related_pull_requests": [
+    {
+      "number": 90,
+      "state": "open",
+      "base": "development",
+      "head": "verify/lenya-ai-four-assistants-2026-12-09",
+      "head_sha": "678d48542995dce2856f31f2f4b577e1d5afd179"
+    },
+    {
+      "number": 84,
+      "state": "open_draft",
+      "base": "development",
+      "head": "ai-200-assistant-2-tools-forms",
+      "head_sha": "50a07079a574fcf98d21d4b8d136b0cd444a4c86"
+    },
+    {
+      "number": 83,
+      "state": "open",
+      "base": "development",
+      "head": "ai-200-assistant-1-core-runtime",
+      "head_sha": "b0c8219600dcfe1366bbc0dcc7c0fd3d49fbdd39"
+    },
+    {
+      "number": 81,
+      "state": "open_draft",
+      "base": "development",
+      "head": "ai-200-assistant-3-memory-rag",
+      "head_sha": "9ff623ee38c0c8ca577c4b6386e7c9c24be509a4"
+    },
+    {
+      "number": 80,
+      "state": "open_draft",
+      "base": "development",
+      "head": "ai-200-assistant-4-ui-voice",
+      "head_sha": "82d0ea805a25cef6abb6f98de76970a7e4bfd062"
+    }
+  ],
+  "completed_tasks": [
+    "Verified repository identity moeinmehrabanstarboy/lenya-ci-public and write permissions.",
+    "Enumerated all 123 branches across two pages; preserved all refs.",
+    "Verified development and main SHA and their 131-commit divergence.",
+    "Verified source heads for Assistants 1–4 and open AI PRs #80, #81, #83, #84, #90.",
+    "Verified candidate PR #90 exact head and passing GitHub Actions for full SQLite, MySQL 8.4, static/frontend/build, migrations, security, and dedicated assistant validations.",
+    "Created checkpoint branch ai-orchestration/resume-state from development HEAD."
+  ],
+  "pending_tasks": [
+    "Review Assistant 1 Core source at latest code HEAD; validate security-sensitive pathways and candidate E2E assertions.",
+    "Confirm real Ollama service smoke on target local hardware; currently unavailable in remote environment.",
+    "Run 1–200 active-user load/latency benchmark on target hardware and shared-cache topology.",
+    "Formally accept Stage 1 only after code-level review and all required test evidence is reconciled.",
+    "Then complete Assistant 3, Assistant 4 and final integration in the required order."
+  ],
+  "tests_passed": [
+    "PR #90 full SQLite suite: 1,043 tests; 8,460 assertions; 13 skipped (Actions run 48411499932).",
+    "PR #90 full MySQL 8.4 suite: 1,042 passed; 1 skipped; 7,972 assertions (Actions run 48411500410).",
+    "PR #90 dependency Security Audit (Actions run 48411499597).",
+    "PR #90 Assistant 1 Core static/frontend and focused tests (Actions run 48411499634).",
+    "PR #90 Assistant 3 dedicated validation: 27 tests / 177 assertions, migrations rollback/reapply (Actions run 48411499929).",
+    "PR #90 Assistant 4 dedicated validation: 8 Voice tests / 16 assertions, 27 frontend contract tests, type/lint/build/Pint (Actions run 48411499873).",
+    "PR #90 Assistant 2 validation workflow (Actions run 48411499751)."
+  ],
+  "tests_failed": [
+    "Current main HEAD 3e94414: GitHub Actions tests workflow failed during static-quality checks; the full SQLite PHPUnit step preceding it passed. MySQL and security jobs passed. Main was not modified."
+  ],
+  "tests_not_run": [
+    "Live Ollama smoke with target model/service and hardware.",
+    "Staged 1–200 active-user benchmark with target shared-cache, PHP-FPM, worker and model topology.",
+    "Real ASR/TTS service benchmark and Persian recognition/synthesis quality tests.",
+    "Real browser/device E2E for microphone permissions, responsive/focus/scroll, and axe accessibility."
+  ],
+  "blockers": [
+    "Target Ollama model/hardware/runtime is not available in the remote GitHub environment; do not claim operational readiness.",
+    "Actual ASR/TTS service and browser device QA require the owner's local/target environment.",
+    "main and development are 131 commits apart; no automatic reconciliation is authorized."
+  ],
+  "technical_decisions": [
+    "Only moeinmehrabanstarboy/lenya-ci-public is the work repository; private lenya-project is not used.",
+    "No changes to main; future promotion target is development only.",
+    "Do not merge PR #90 until formal gates are accepted, even though its current CI is green.",
+    "Preserve every source branch and existing PR; no force push, rebase or history rewrite.",
+    "Use GitHub Actions as evidence for cloud CI; do not represent it as a local WAMP or live hardware test."
+  ],
+  "next_action": "Review Assistant 1 Core implementation and exact candidate integration assertions.",
+  "next_action_instructions": "Inspect ChatGateway, ConversationAccess, RuntimeEndpointPolicy, OllamaChatRuntime, LocalModelRouter, RequestCancellationRegistry, RuntimeConcurrencyGate, extension registry/provider discovery and the corresponding tests at their latest heads. Compare A1 source branch and PR #90 candidate; inspect the real KnowledgeSourceManager→KnowledgeContextProvider→ChatGateway→Citation→History/Replay test for provenance and private-scope assertions. Record findings before any edits; if changes are made, commit code first and update this state branch immediately after.",
+  "last_updated_utc": "2026-12-09T22:26:36.296Z"
+}

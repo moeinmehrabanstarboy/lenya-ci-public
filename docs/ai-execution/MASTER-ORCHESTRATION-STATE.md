@@ -1,0 +1,106 @@
+# LENYA AI — Master Orchestration State
+
+- Mission: `LENYA-AI-UNIFIED`
+- Updated UTC: `2026-12-09T22:26:36.296Z`
+- Repository: `https://github.com/moeinmehrabanstarboy/lenya-ci-public`
+- State branch: `ai-orchestration/resume-state`
+- State branch base: `8132e62810546ea866bd04ae9f0a5273017fde23` (the current branch tip must always be fetched from GitHub during Resume; a commit cannot contain its own final SHA)
+- Status: **IN_PROGRESS**
+- Active stage: **1 — Assistant 1 Core Runtime**
+- Active code branch: `ai-200-assistant-1-core-runtime`
+- Active code branch HEAD: `b0c8219600dcfe1366bbc0dcc7c0fd3d49fbdd39`
+- Active assistant progress: **95% implementation readiness**, **80% merge readiness** as reported in its source STATUS; mission gate remains open pending final operational verification.
+- Overall formal mission progress: **29%**. Calculation: Stage 0 is 5% of the mission and complete; Stage 1 is 25% of the mission with 95% evidence-backed implementation readiness (23.75 points); later stages are not formally accepted until their required order/gates are satisfied. Rounded total: 29%.
+
+## 1. Repository recovery and current refs
+
+Repository identity and permissions were verified through the connected GitHub integration:
+- Public repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Connected account has Admin/Maintain/Push permissions.
+- Repository default branch: `main`.
+- All **123 branches** were enumerated across two pages; no branch was deleted or moved.
+- Open AI-related PRs were enumerated. The integration candidate is PR #90.
+- The private repository `moeinmehrabanstarboy/lenya-project` was visible to the connection but was not used.
+
+| Ref | Verified SHA | Notes |
+|---|---|---|
+| `development` | `8132e62810546ea866bd04ae9f0a5273017fde23` | Current development HEAD at checkpoint |
+| `main` | `3e94414c49caefcf777af38e15e54ad2e9843e0a` | Must remain untouched |
+| `ai-200-assistant-1-core-runtime` | `b0c8219600dcfe1366bbc0dcc7c0fd3d49fbdd39` | Active code branch |
+| `ai-200-assistant-2-tools-forms` | `50a07079a574fcf98d21d4b8d136b0cd444a4c86` | Preserve; Draft PR #84 |
+| `ai-200-assistant-3-memory-rag` | `9ff623ee38c0c8ca577c4b6386e7c9c24be509a4` | Preserve; Draft PR #81 |
+| `ai-200-assistant-4-ui-voice` | `82d0ea805a25cef6abb6f98de76970a7e4bfd062` | Preserve; Draft PR #80 |
+| Integration candidate source | `678d48542995dce2856f31f2f4b577e1d5afd179` | PR #90 head; base is current development |
+
+**Important branch finding:** comparing `main` to `development` reports `development` 131 commits behind `main` and no commits ahead. Do not merge or rebase either branch automatically. The mission only promotes to `development`; `main` must not be changed.
+
+**Historical main change:** PR #85 (`development → main`) was already merged on 2026-12-08, before this orchestration checkpoint. No new main mutation was performed in this mission.
+
+## 2. Open and related PRs
+
+| PR | Head → Base | State | Current handling |
+|---|---|---|---|
+| #90 | `verify/lenya-ai-four-assistants-2026-12-09` → `development` | Open, mergeable, not Draft | Full integration candidate; do not merge until gates are explicitly accepted |
+| #84 | Assistant 2 → `development` | Open, Draft | Preserve source PR |
+| #83 | Assistant 1 → `development` | Open | Preserve source PR |
+| #81 | Assistant 3 → `development` | Open, Draft | Preserve source PR |
+| #80 | Assistant 4 → `development` | Open, Draft | Preserve source PR |
+
+PRs #86, #87, #88 and #89 were already merged into the isolated integration candidate branch, not into `development`. Their source branches remain preserved.
+
+## 3. Candidate CI evidence at exact PR #90 head
+
+The PR #90 head is `678d48542995dce2856f31f2f4b577e1d5afd179`; its Actions runs are associated with that exact SHA.
+
+| Validation | Run | Observed result |
+|---|---:|---|
+| Full SQLite suite + static/frontend/build + migrations | 48411499932 | **PASS** — 1,043 tests, 8,460 assertions, 13 skipped; migration rollback/reapply passed |
+| Full MySQL 8.4 suite + migrations | 48411500410 | **PASS** — 1,042 passed, 1 skipped, 7,972 assertions; migration rollback/reapply passed |
+| Security dependency audit | 48411499597 | **PASS** |
+| Assistant 1 Core static/frontend + focused Core tests | 48411499634 | **PASS** |
+| Assistant 3 Memory/RAG dedicated validation | 48411499929 | **PASS** — 27 tests, 177 assertions; migration rollback/reapply passed |
+| Assistant 4 dedicated UI/Voice validation | 48411499873 | **PASS** — Voice 8 tests/16 assertions; frontend contracts 27 tests; type/lint/build and Pint passed |
+| Assistant 2 validation workflow | 48411499751 | **PASS** |
+
+The full SQLite job steps were inspected in the workflow job record and its log; the complete suite concluded successfully. The MySQL log shows 1,042 passed and 1 skipped. These are GitHub Actions results, not tests run on the owner's local WAMP environment.
+
+## 4. Assistant readiness snapshot from each branch's STATUS
+
+- **Assistant 1:** 95% Core implementation readiness / 80% merge readiness. Core Gateway, Orchestrator, prompt composer, Ollama adapter/router, SSE, idempotency, replay, cancellation, limits, optional providers, tenancy and Workspace isolation are implemented. The dedicated Core suite and static checks have passed; Candidate full SQLite, MySQL and Security checks are green. Live Ollama service smoke on target hardware and a production-like 1–200 active-user benchmark were not run.
+- **Assistant 2:** 82% module readiness / 70% integration readiness. Tools, schemas, permission guard, Action Preview/Approval/Snapshot/Idempotency/Execute, Forms and service-backed tools are present. Candidate validation is green; live UI round-trip and concurrency stress remain to be explicitly accepted.
+- **Assistant 3:** 94% module readiness / 60% integration readiness in its branch STATUS. Private/Workspace Memory, encrypted Knowledge ingestion, retrieval, provenance, citations and navigation are implemented. The final candidate description states that a real KnowledgeSourceManager → KnowledgeContextProvider → Chat Gateway → Citation SSE/History/Replay test is included; this requires review in the integration phase.
+- **Assistant 4:** 90% implementation readiness / 70% integration readiness. React/Inertia AI UI, SSE/history, Actions/Forms/Memory/Knowledge/Citations API client, PTT and local Voice adapters are present. TypeScript, frontend contracts, build, Voice unit tests and MySQL are green. Browser/device E2E, axe accessibility, actual microphone permission flow and real ASR/TTS service benchmarks remain unverified.
+
+These percentages are reported module-readiness estimates from the respective STATUS files, not mission acceptance percentages.
+
+## 5. Outstanding gates and blockers
+
+1. **Assistant 1 operational gate:** actual Ollama service/model smoke and target hardware benchmark unavailable in this remote GitHub-only environment. No claim of live model operation or 200-user capacity.
+2. **Assistant 4 operational gate:** real ASR/TTS engine, Persian quality/latency benchmark, browser microphone/device tests and axe accessibility run remain outstanding.
+3. **Integration acceptance:** inspect the candidate's real Knowledge/RAG-to-Citation test and Action/Form approval round-trip; verify replay, membership changes and per-Tenant/Workspace boundaries.
+4. **Development promotion:** PR #90 is not merged. Run/check exact-head gates again immediately before merge; retain all source branches and PRs.
+5. Current `main` HEAD has an Actions `tests` workflow failure at static-quality checks; the SQLite suite step passed before that failure, and MySQL/security jobs passed. Do not modify `main`; diagnose only if it becomes relevant to the `development` release plan.
+6. No owner-local WAMP test, real Ollama/ASR/TTS run, browser device run or real 200-user benchmark was performed here.
+
+## 6. Completed actions in this checkpoint
+
+- Restored usable GitHub integration after transient internal tool errors.
+- Verified repository identity, visibility and connected permissions.
+- Enumerated 123 branches; did not delete or rewrite any ref.
+- Verified `development`, `main`, all four assistant branch heads, relevant PRs and candidate SHA.
+- Reviewed the assistant STATUS files and current PR #90 candidate CI jobs.
+- Created this dedicated orchestration branch from the verified `development` HEAD.
+- No code branch, `development` or `main` was modified by this checkpoint.
+
+## 7. Exact next action
+
+Continue **Stage 1 / Assistant 1**:
+1. Review the current Core implementation at the latest code commits, including Gateway access, idempotency/replay, cancellation, SSE terminal handling, Runtime endpoint policy, local model router, and Extension/Provider loading.
+2. Verify the candidate's Core + RAG real-provider Citation E2E test is actually present and assertions cover private provenance boundaries.
+3. Re-run or inspect exact-head Core-focused CI if any code correction is required; do not weaken tests.
+4. Do not mark the operational model/capacity benchmark PASS without the actual target service/hardware.
+5. Once Stage 1's code acceptance is formally recorded, start Stage 2 / Assistant 3. Until then, do not claim Stage 1 is 100%.
+
+## 8. Resume protocol
+
+On every restart, read this file, `MASTER-ORCHESTRATION-STATE.json` and `MASTER-ORCHESTRATION-LOG.md` from `ai-orchestration/resume-state`. Fetch the actual branch refs and PR/Actions state from GitHub; remote refs and commit history override stale values in this snapshot. Inspect any commits after the stored SHA before acting. Never reset, clean, force-push, delete unmerged branches, or repeat an action without checking whether it already succeeded.
