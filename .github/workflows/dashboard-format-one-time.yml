@@ -1,0 +1,68 @@
+name: dashboard-format-one-time
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/dashboard-format-one-time.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  format-dashboard:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Apply repository formatter
+        run: |
+          ./node_modules/.bin/vp fmt \
+            resources/js/pages/dashboard.tsx \
+            resources/css/dashboard-experience.css \
+            tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+          ./node_modules/.bin/vp fmt --check \
+            resources/js/pages/dashboard.tsx \
+            resources/css/dashboard-experience.css \
+            tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+
+      - name: Verify dashboard contracts and production build
+        run: |
+          node --test tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+          npm run build
+
+      - name: Commit only the formatted dashboard files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add -- \
+            resources/js/pages/dashboard.tsx \
+            resources/css/dashboard-experience.css \
+            tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "style(dashboard): apply repository formatter"
+            git push origin HEAD:main
+          fi
+          gh workflow run tests.yml --ref main --repo "$GITHUB_REPOSITORY"
+          gh workflow run operations-mysql.yml --ref main --repo "$GITHUB_REPOSITORY"
+          gh workflow run security-audit.yml --ref main --repo "$GITHUB_REPOSITORY"
