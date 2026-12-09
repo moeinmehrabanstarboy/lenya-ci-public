@@ -1,0 +1,1150 @@
+<?php
+
+namespace App\Ai\Actions\Providers;
+
+use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
+use App\Models\Branch;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Audit\ListWorkspaceAuditEvents;
+use App\Services\Financial\BuildFinancialReport;
+use App\Services\Financial\ListWorkspaceBudgets;
+use App\Services\Manufacturing\ManufacturingService;
+use App\Services\Projects\ProjectAccountingService;
+use App\Services\Workspaces\BuildVerticalOperationalReport;
+use App\Services\Workspaces\CreateBranch;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use App\Support\Workspaces\WorkspaceAuthorization;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+
+final class ActionsToolProvider implements ExecutableAiToolProvider
+{
+    public function __construct(
+        private readonly BuildFinancialReport $financialReports,
+        private readonly ListWorkspaceBudgets $workspaceBudgets,
+        private readonly ListWorkspaceAuditEvents $workspaceAuditEvents,
+        private readonly BuildVerticalOperationalReport $verticalReports,
+        private readonly ManufacturingService $manufacturing,
+        private readonly ProjectAccountingService $projects,
+        private readonly CreateBranch $createBranch,
+        private readonly CurrentTenant $currentTenant,
+        private readonly CurrentWorkspace $currentWorkspace,
+        private readonly WorkspaceAuthorization $workspaceAuthorization,
+    ) {}
+
+    public function definitions(array $trustedContext = []): array
+    {
+        return [
+            [
+                'key' => 'finance.report.read',
+                'version' => '1.0.0',
+                'description' => 'Read the authorized financial summary and category totals for the active workspace.',
+                'operation' => 'read',
+                'permissions' => ['finance.view', 'reports.view'],
+                'allowed_roles' => ['owner', 'admin'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 10,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [
+                        'from' => ['type' => 'string', 'format' => 'date'],
+                        'to' => ['type' => 'string', 'format' => 'date'],
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['summary', 'categories'],
+                    'properties' => [
+                        'summary' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['currency', 'incomeTotal', 'expenseTotal', 'netTotal'],
+                                'properties' => [
+                                    'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                    'incomeTotal' => ['type' => 'string', 'maxLength' => 64],
+                                    'expenseTotal' => ['type' => 'string', 'maxLength' => 64],
+                                    'netTotal' => ['type' => 'string', 'maxLength' => 64],
+                                ],
+                            ],
+                        ],
+                        'categories' => [
+                            'type' => 'array',
+                            'maxItems' => 500,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'name', 'type', 'currency', 'total'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                    'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
+                                    'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                    'total' => ['type' => 'string', 'maxLength' => 64],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'finance.budgets.read',
+                'version' => '1.0.0',
+                'description' => 'Read workspace expense budgets, target amounts and current actuals. Available only to workspace owners and administrators.',
+                'operation' => 'read',
+                'permissions' => ['finance.view'],
+                'allowed_roles' => ['owner', 'admin'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 10,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['total', 'truncated', 'budgets'],
+                    'properties' => [
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'budgets' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => [
+                                    'id',
+                                    'name',
+                                    'categoryName',
+                                    'branchName',
+                                    'targetAmount',
+                                    'actualAmount',
+                                    'currency',
+                                    'startsOn',
+                                    'endsOn',
+                                    'isActive',
+                                ],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 150],
+                                    'categoryName' => ['type' => 'string', 'maxLength' => 150],
+                                    'branchName' => ['type' => 'string', 'maxLength' => 150],
+                                    'targetAmount' => ['type' => 'string', 'maxLength' => 64],
+                                    'actualAmount' => ['type' => 'string', 'maxLength' => 64],
+                                    'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                    'startsOn' => ['type' => 'string', 'format' => 'date'],
+                                    'endsOn' => ['type' => 'string', 'format' => 'date'],
+                                    'isActive' => ['type' => 'boolean'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'workspace.audit.read',
+                'version' => '1.0.0',
+                'description' => 'Read the latest workspace audit events visible to the active user. Sensitive event metadata is not exposed.',
+                'operation' => 'read',
+                'permissions' => ['members.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'workspace_audit',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 15,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['events'],
+                    'properties' => [
+                        'events' => [
+                            'type' => 'array',
+                            'maxItems' => 30,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => [
+                                    'id',
+                                    'event_key',
+                                    'subject_type',
+                                    'subject_id',
+                                    'actor_name',
+                                    'occurred_at',
+                                ],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'event_key' => ['type' => 'string', 'maxLength' => 80],
+                                    'subject_type' => ['type' => 'string', 'maxLength' => 50],
+                                    'subject_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'actor_name' => ['type' => 'string', 'maxLength' => 150],
+                                    'occurred_at' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'vertical.report.read',
+                'version' => '1.0.0',
+                'description' => 'Read a permission-scoped operational report for the active workspace: store, restaurant, gaming or hospitality.',
+                'operation' => 'read',
+                'permissions' => ['workspace.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'operational_report',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['vertical'],
+                    'properties' => [
+                        'vertical' => [
+                            'type' => 'string',
+                            'enum' => ['store', 'restaurant', 'gaming', 'hospitality'],
+                        ],
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'from' => ['type' => 'string', 'format' => 'date'],
+                        'to' => ['type' => 'string', 'format' => 'date'],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [
+                        'vertical',
+                        'title',
+                        'subtitle',
+                        'workspace_name',
+                        'branch_name',
+                        'from',
+                        'to',
+                        'can_view_financials',
+                        'metrics',
+                        'financial_totals',
+                        'trend',
+                    ],
+                    'properties' => [
+                        'vertical' => ['type' => 'string', 'enum' => ['store', 'restaurant', 'gaming', 'hospitality']],
+                        'title' => ['type' => 'string', 'maxLength' => 200],
+                        'subtitle' => ['type' => 'string', 'maxLength' => 250],
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                        'from' => ['type' => 'string', 'format' => 'date'],
+                        'to' => ['type' => 'string', 'format' => 'date'],
+                        'can_view_financials' => ['type' => 'boolean'],
+                        'metrics' => [
+                            'type' => 'array',
+                            'maxItems' => 10,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['label', 'value', 'hint'],
+                                'properties' => [
+                                    'label' => ['type' => 'string', 'maxLength' => 180],
+                                    'value' => ['type' => 'string', 'maxLength' => 80],
+                                    'hint' => ['type' => 'string', 'maxLength' => 220],
+                                ],
+                            ],
+                        ],
+                        'financial_totals' => [
+                            'type' => 'array',
+                            'maxItems' => 30,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['currency', 'amount', 'count'],
+                                'properties' => [
+                                    'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                    'amount' => ['type' => 'string', 'maxLength' => 64],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'trend' => [
+                            'type' => 'array',
+                            'maxItems' => 31,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['label', 'count'],
+                                'properties' => [
+                                    'label' => ['type' => 'string', 'maxLength' => 20],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'projects.list.read',
+                'version' => '1.0.0',
+                'description' => 'Read the first page of projects visible to the active workspace member without exposing project financial values.',
+                'operation' => 'read',
+                'permissions' => ['projects.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 10,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'total', 'truncated', 'projects'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'projects' => [
+                            'type' => 'array',
+                            'maxItems' => 15,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'code', 'title', 'status', 'starts_on', 'ends_on', 'client_name', 'contractor_name'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'code' => ['type' => 'string', 'maxLength' => 64],
+                                    'title' => ['type' => 'string', 'maxLength' => 180],
+                                    'status' => ['type' => 'string', 'maxLength' => 32],
+                                    'starts_on' => ['type' => 'string', 'maxLength' => 10],
+                                    'ends_on' => ['type' => 'string', 'maxLength' => 10],
+                                    'client_name' => ['type' => 'string', 'maxLength' => 180],
+                                    'contractor_name' => ['type' => 'string', 'maxLength' => 180],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'projects.project.create',
+                'version' => '1.0.0',
+                'description' => 'Create a project in the active workspace after an explicit preview and approval, without setting or exposing financial values.',
+                'operation' => 'write',
+                'permissions' => ['projects.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_write',
+                'requires_approval' => true,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 5,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['code', 'title'],
+                    'properties' => [
+                        'code' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64, 'pattern' => '/^[A-Za-z0-9._-]+$/'],
+                        'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'client_party_id' => ['type' => 'integer', 'minimum' => 1],
+                        'contractor_party_id' => ['type' => 'integer', 'minimum' => 1],
+                        'location' => ['type' => 'string', 'maxLength' => 180],
+                        'starts_on' => ['type' => 'string', 'format' => 'date'],
+                        'ends_on' => ['type' => 'string', 'format' => 'date'],
+                    ],
+                ],
+                'preview_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['summary', 'workspace_name', 'project'],
+                    'properties' => [
+                        'summary' => ['type' => 'string', 'maxLength' => 250],
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'project' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['code', 'title', 'branch_name', 'client_name', 'contractor_name', 'location', 'starts_on', 'ends_on'],
+                            'properties' => [
+                                'code' => ['type' => 'string', 'maxLength' => 64],
+                                'title' => ['type' => 'string', 'maxLength' => 180],
+                                'branch_name' => ['type' => 'string', 'maxLength' => 180],
+                                'client_name' => ['type' => 'string', 'maxLength' => 180],
+                                'contractor_name' => ['type' => 'string', 'maxLength' => 180],
+                                'location' => ['type' => 'string', 'maxLength' => 180],
+                                'starts_on' => ['type' => 'string', 'maxLength' => 10],
+                                'ends_on' => ['type' => 'string', 'maxLength' => 10],
+                            ],
+                        ],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id', 'code', 'title', 'status'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'code' => ['type' => 'string', 'maxLength' => 64],
+                        'title' => ['type' => 'string', 'maxLength' => 180],
+                        'status' => ['type' => 'string', 'enum' => ['active']],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'manufacturing.orders.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded list of production orders visible to the active workspace member, using the existing manufacturing service and branch scope.',
+                'operation' => 'read',
+                'permissions' => ['manufacturing.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'as_of_date', 'total', 'truncated', 'orders'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'as_of_date' => ['type' => 'string', 'format' => 'date'],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'orders' => [
+                            'type' => 'array',
+                            'maxItems' => 10,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'order_number', 'product_name', 'planned_quantity', 'produced_quantity', 'status', 'schedule_status', 'warehouse_name'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'order_number' => ['type' => 'string', 'maxLength' => 80],
+                                    'product_name' => ['type' => 'string', 'maxLength' => 180],
+                                    'planned_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                    'produced_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                    'status' => ['type' => 'string', 'maxLength' => 32],
+                                    'schedule_status' => ['type' => 'string', 'enum' => ['not_scheduled', 'late', 'early', 'on_time', 'overdue', 'on_track']],
+                                    'warehouse_name' => ['type' => 'string', 'maxLength' => 180],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'workspace.branch.create',
+                'version' => '1.0.0',
+                'description' => 'Prepare and, after explicit approval, create a branch in the active business workspace.',
+                'operation' => 'write',
+                'permissions' => ['branches.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_write',
+                'requires_approval' => true,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 5,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['name', 'code'],
+                    'properties' => [
+                        'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                        'code' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 50, 'pattern' => '/^[A-Za-z0-9._-]+$/'],
+                        'phone' => ['type' => 'string', 'maxLength' => 30],
+                        'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 150],
+                        'country_code' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 2, 'pattern' => '/^[A-Za-z]{2}$/'],
+                        'province' => ['type' => 'string', 'maxLength' => 100],
+                        'city' => ['type' => 'string', 'maxLength' => 100],
+                        'address' => ['type' => 'string', 'maxLength' => 1000],
+                        'postal_code' => ['type' => 'string', 'maxLength' => 20],
+                        'is_main' => ['type' => 'boolean'],
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                    ],
+                ],
+                'preview_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [
+                        'summary',
+                        'workspace_id',
+                        'workspace_name',
+                        'organization_id',
+                        'organization_name',
+                        'branch',
+                        'previous_main_branch',
+                    ],
+                    'properties' => [
+                        'summary' => ['type' => 'string', 'maxLength' => 250],
+                        'workspace_id' => ['type' => 'integer', 'minimum' => 1],
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'organization_id' => ['type' => 'integer', 'minimum' => 1],
+                        'organization_name' => ['type' => 'string', 'maxLength' => 180],
+                        'branch' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => [
+                                'name', 'code', 'status', 'is_main', 'phone', 'email',
+                                'country_code', 'province', 'city', 'address', 'postal_code',
+                            ],
+                            'properties' => [
+                                'name' => ['type' => 'string', 'maxLength' => 150],
+                                'code' => ['type' => 'string', 'maxLength' => 50],
+                                'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                                'is_main' => ['type' => 'boolean'],
+                                'phone' => ['type' => 'string', 'maxLength' => 30],
+                                'email' => ['type' => 'string', 'maxLength' => 150],
+                                'country_code' => ['type' => 'string', 'maxLength' => 2],
+                                'province' => ['type' => 'string', 'maxLength' => 100],
+                                'city' => ['type' => 'string', 'maxLength' => 100],
+                                'address' => ['type' => 'string', 'maxLength' => 1000],
+                                'postal_code' => ['type' => 'string', 'maxLength' => 20],
+                            ],
+                        ],
+                        'previous_main_branch' => [
+                            'type' => 'array',
+                            'maxItems' => 1,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['branch_id', 'name', 'code'],
+                                'properties' => [
+                                    'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 150],
+                                    'code' => ['type' => 'string', 'maxLength' => 50],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['branch_id', 'name', 'code', 'status', 'is_main'],
+                    'properties' => [
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'name' => ['type' => 'string', 'maxLength' => 150],
+                        'code' => ['type' => 'string', 'maxLength' => 50],
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                        'is_main' => ['type' => 'boolean'],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    public function preview(string $toolKey, array $arguments, array $trustedContext): array
+    {
+        return match ($toolKey) {
+            'finance.report.read' => $this->previewFinancialReport($arguments, $trustedContext),
+            'finance.budgets.read' => $this->previewWorkspaceBudgets($trustedContext),
+            'workspace.audit.read' => $this->previewWorkspaceAudit($trustedContext),
+            'vertical.report.read' => $this->previewVerticalReport($arguments, $trustedContext),
+            'projects.list.read' => $this->previewProjectList($trustedContext),
+            'projects.project.create' => $this->previewProjectCreation($arguments, $trustedContext),
+            'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
+            'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
+            default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
+        };
+    }
+
+    public function execute(string $toolKey, array $arguments, array $trustedContext): array
+    {
+        if ($toolKey === 'projects.project.create') {
+            return $this->executeProjectCreation($arguments, $trustedContext);
+        }
+
+        if ($toolKey !== 'workspace.branch.create') {
+            throw new AuthorizationException('This tool is not enabled for write execution.');
+        }
+
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        if (! $workspace->isBusiness()) {
+            throw ValidationException::withMessages([
+                'workspace' => 'ایجاد شعبه فقط در فضای کاری تجاری مجاز است.',
+            ]);
+        }
+
+        if ($workspace->isArchived()) {
+            throw (new ModelNotFoundException)->setModel(Workspace::class, [$workspace->getKey()]);
+        }
+
+        try {
+            $branch = $this->createBranch->execute(
+                $workspace,
+                $actor,
+                array_filter(
+                    $arguments,
+                    static fn (mixed $value): bool => $value !== null,
+                ),
+            );
+        } catch (HttpExceptionInterface $exception) {
+            $this->translateHttpException($exception);
+        }
+
+        if ((int) $branch->tenant_id !== (int) $tenant->getKey()
+            || (int) $branch->workspace_id !== (int) $workspace->getKey()) {
+            throw new AuthorizationException('The created branch is outside the authorized workspace.');
+        }
+
+        return [
+            'branch_id' => (int) $branch->getKey(),
+            'name' => (string) $branch->name,
+            'code' => (string) $branch->code,
+            'status' => (string) $branch->status,
+            'is_main' => (bool) $branch->is_main,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewVerticalReport(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $vertical = (string) $arguments['vertical'];
+
+        if ($vertical !== 'store' && ! isset($arguments['branch_id'])) {
+            throw ValidationException::withMessages([
+                'branch_id' => 'برای گزارش این بخش باید شعبه مشخص شود.',
+            ]);
+        }
+
+        $organization = $workspace->organization()->first();
+        $timezone = $organization?->timezone ?: (string) config('app.timezone', 'UTC');
+        $toDate = isset($arguments['to'])
+            ? CarbonImmutable::parse($arguments['to'], $timezone)
+            : CarbonImmutable::now($timezone);
+        $fromDate = isset($arguments['from'])
+            ? CarbonImmutable::parse($arguments['from'], $timezone)
+            : (isset($arguments['to']) ? $toDate->subDays(29) : $toDate->subDays(29));
+
+        if ($fromDate->greaterThan($toDate)) {
+            throw ValidationException::withMessages([
+                'to' => 'تاریخ پایان گزارش نباید قبل از تاریخ شروع باشد.',
+            ]);
+        }
+
+        if ($fromDate->addDays(366)->lessThan($toDate)) {
+            throw ValidationException::withMessages([
+                'from' => 'بازه گزارش نباید بیشتر از ۳۶۶ روز باشد.',
+            ]);
+        }
+
+        $from = $fromDate->toDateString();
+        $to = $toDate->toDateString();
+
+        try {
+            $report = $this->verticalReports->execute(
+                $vertical,
+                (int) $workspace->getKey(),
+                isset($arguments['branch_id']) ? (int) $arguments['branch_id'] : null,
+                $actor,
+                ['from' => $from, 'to' => $to],
+                '',
+            );
+        } catch (HttpExceptionInterface $exception) {
+            $this->translateHttpException($exception);
+        }
+
+        return [
+            'vertical' => $vertical,
+            'title' => (string) $report['title'],
+            'subtitle' => (string) $report['subtitle'],
+            'workspace_name' => (string) $report['workspace']['name'],
+            'branch_name' => (string) ($report['branch']['name'] ?? 'همه شعب مجاز'),
+            'from' => $from,
+            'to' => $to,
+            'can_view_financials' => (bool) $report['canViewFinancials'],
+            'metrics' => array_slice(array_map(static fn (array $metric): array => [
+                'label' => (string) ($metric['label'] ?? ''),
+                'value' => (string) ($metric['value'] ?? ''),
+                'hint' => (string) ($metric['hint'] ?? ''),
+            ], $report['metrics'] ?? []), 0, 10),
+            'financial_totals' => array_slice(array_map(static fn (array $total): array => [
+                'currency' => (string) $total['currency'],
+                'amount' => (string) $total['amount'],
+                'count' => (int) $total['count'],
+            ], $report['financialTotals'] ?? []), 0, 30),
+            'trend' => array_slice(array_map(static fn (array $point): array => [
+                'label' => (string) $point['label'],
+                'count' => (int) $point['count'],
+            ], $report['trend'] ?? []), 0, 31),
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewWorkspaceBudgets(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $budgets = $this->workspaceBudgets->execute($workspace, $actor);
+        $total = count($budgets);
+        $visible = array_slice($budgets, 0, 50);
+
+        return [
+            'total' => $total,
+            'truncated' => $total > count($visible),
+            'budgets' => array_map(static fn (array $budget): array => [
+                'id' => (int) $budget['id'],
+                'name' => (string) $budget['name'],
+                'categoryName' => (string) $budget['categoryName'],
+                'branchName' => (string) ($budget['branchName'] ?? 'همه شعب'),
+                'targetAmount' => (string) $budget['targetAmount'],
+                'actualAmount' => (string) $budget['actualAmount'],
+                'currency' => (string) $budget['currency'],
+                'startsOn' => (string) $budget['startsOn'],
+                'endsOn' => (string) $budget['endsOn'],
+                'isActive' => (bool) $budget['isActive'],
+            ], $visible),
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewWorkspaceAudit(array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+
+        $events = $this->workspaceAuditEvents->execute($workspace, $tenant, $actor);
+
+        return [
+            'events' => $events->map(static fn ($event): array => [
+                'id' => (int) $event->getKey(),
+                'event_key' => (string) $event->event_key,
+                'subject_type' => (string) $event->subject_type,
+                'subject_id' => (int) $event->subject_id,
+                'actor_name' => (string) ($event->actor?->name ?? 'کاربر حذف‌شده'),
+                'occurred_at' => $event->occurred_at->toIso8601String(),
+            ])->values()->all(),
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewFinancialReport(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+
+        if ($this->currentTenant->id() !== (int) $tenant->getKey()
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()) {
+            throw new AuthorizationException('The active tenant context does not match the requested workspace.');
+        }
+
+        if (isset($arguments['from'], $arguments['to']) && $arguments['from'] > $arguments['to']) {
+            throw ValidationException::withMessages([
+                'to' => 'تاریخ پایان باید بعد از تاریخ شروع باشد.',
+            ]);
+        }
+
+        if (isset($arguments['branch_id']) && ! Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($arguments['branch_id'])
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'branch_id' => 'شعبه انتخاب‌شده در این فضای کاری وجود ندارد.',
+            ]);
+        }
+
+        return $this->financialReports->execute($workspace, $actor, $arguments);
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewBranchCreation(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        if (! $workspace->isBusiness()) {
+            throw ValidationException::withMessages([
+                'workspace' => 'ایجاد شعبه فقط در فضای کاری تجاری مجاز است.',
+            ]);
+        }
+
+        if ($workspace->isArchived()) {
+            throw (new ModelNotFoundException)->setModel(Workspace::class, [$workspace->getKey()]);
+        }
+
+        try {
+            $this->workspaceAuthorization->assertCanManage(
+                $workspace,
+                $tenant,
+                $actor,
+                true,
+                'branches.manage',
+            );
+        } catch (HttpExceptionInterface $exception) {
+            $this->translateHttpException($exception);
+        }
+
+        $organization = $workspace->organization()->first();
+
+        if (! $organization) {
+            throw ValidationException::withMessages([
+                'workspace' => 'The workspace does not have an organization.',
+            ]);
+        }
+
+        if (! $organization->isActive()) {
+            throw ValidationException::withMessages([
+                'workspace' => 'برای ایجاد شعبه جدید، ابتدا سازمان را فعال کنید.',
+            ]);
+        }
+
+        $duplicateCode = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('organization_id', $organization->getKey())
+            ->where('code', $arguments['code'])
+            ->exists();
+
+        if ($duplicateCode) {
+            throw ValidationException::withMessages([
+                'code' => 'کد این شعبه قبلاً در سازمان استفاده شده است.',
+            ]);
+        }
+
+        $previousMainBranch = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('organization_id', $organization->getKey())
+            ->where('is_main', true)
+            ->first(['id', 'name', 'code']);
+        $willBeMain = $previousMainBranch === null || (bool) ($arguments['is_main'] ?? false);
+        $status = (string) ($arguments['status'] ?? 'active');
+
+        if ($willBeMain && $status !== 'active') {
+            throw ValidationException::withMessages([
+                'status' => 'شعبه اصلی باید فعال باشد.',
+            ]);
+        }
+
+        return [
+            'summary' => 'ایجاد شعبه جدید در فضای کاری فعال',
+            'workspace_id' => (int) $workspace->getKey(),
+            'workspace_name' => (string) $workspace->name,
+            'organization_id' => (int) $organization->getKey(),
+            'organization_name' => (string) $organization->name,
+            'branch' => [
+                'name' => (string) $arguments['name'],
+                'code' => (string) $arguments['code'],
+                'status' => $status,
+                'is_main' => $willBeMain,
+                'phone' => (string) ($arguments['phone'] ?? ''),
+                'email' => (string) ($arguments['email'] ?? ''),
+                'country_code' => (string) ($arguments['country_code'] ?? 'IR'),
+                'province' => (string) ($arguments['province'] ?? ''),
+                'city' => (string) ($arguments['city'] ?? ''),
+                'address' => (string) ($arguments['address'] ?? ''),
+                'postal_code' => (string) ($arguments['postal_code'] ?? ''),
+            ],
+            'previous_main_branch' => $willBeMain && $previousMainBranch !== null
+                ? [[
+                    'branch_id' => (int) $previousMainBranch->id,
+                    'name' => (string) $previousMainBranch->name,
+                    'code' => (string) $previousMainBranch->code,
+                ]]
+                : [],
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectCreation(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        if (! $workspace->isBusiness() || $workspace->isArchived()) {
+            throw (new ModelNotFoundException)->setModel(Workspace::class, [$workspace->getKey()]);
+        }
+
+        $data = $this->projects->pageData((int) $workspace->getKey(), $actor);
+        $code = strtoupper(trim((string) $arguments['code']));
+        $title = trim((string) $arguments['title']);
+
+        if (DB::table('project_accounting_projects')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', $code)
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'code' => 'کد این پروژه قبلاً در فضای کاری استفاده شده است.',
+            ]);
+        }
+
+        $branch = null;
+        if (isset($arguments['branch_id'])) {
+            $branch = collect($data['branches'])->first(
+                static fn (object $item): bool => (int) $item->id === (int) $arguments['branch_id'],
+            );
+            if ($branch === null) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'شعبه انتخاب‌شده در محدوده دسترسی این کاربر نیست.',
+                ]);
+            }
+        }
+
+        $client = null;
+        if (isset($arguments['client_party_id'])) {
+            $client = collect($data['parties'])->first(
+                static fn (object $item): bool => (int) $item->id === (int) $arguments['client_party_id']
+                    && in_array($item->type, ['customer', 'both'], true),
+            );
+            if ($client === null) {
+                throw ValidationException::withMessages([
+                    'client_party_id' => 'طرف‌حساب انتخاب‌شده مشتری معتبر همین فضای کاری نیست.',
+                ]);
+            }
+        }
+
+        $contractor = null;
+        if (isset($arguments['contractor_party_id'])) {
+            $contractor = collect($data['parties'])->first(
+                static fn (object $item): bool => (int) $item->id === (int) $arguments['contractor_party_id']
+                    && in_array($item->type, ['supplier', 'both'], true),
+            );
+            if ($contractor === null) {
+                throw ValidationException::withMessages([
+                    'contractor_party_id' => 'طرف‌حساب انتخاب‌شده پیمانکار معتبر همین فضای کاری نیست.',
+                ]);
+            }
+        }
+
+        $startsOn = (string) ($arguments['starts_on'] ?? '');
+        $endsOn = (string) ($arguments['ends_on'] ?? '');
+        if ($startsOn !== '' && $endsOn !== '' && $endsOn < $startsOn) {
+            throw ValidationException::withMessages([
+                'ends_on' => 'تاریخ پایان پروژه قبل از شروع آن است.',
+            ]);
+        }
+
+        return [
+            'summary' => 'ثبت پروژه پس از تأیید صریح شما انجام خواهد شد.',
+            'workspace_name' => (string) $workspace->name,
+            'project' => [
+                'code' => $code,
+                'title' => $title,
+                'branch_name' => (string) ($branch->name ?? ''),
+                'client_name' => (string) ($client->name ?? ''),
+                'contractor_name' => (string) ($contractor->name ?? ''),
+                'location' => trim((string) ($arguments['location'] ?? '')),
+                'starts_on' => $startsOn,
+                'ends_on' => $endsOn,
+            ],
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    private function executeProjectCreation(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $actionKey = $this->actionIdempotencyKey($trustedContext);
+        $data = $this->projects->pageData((int) $workspace->getKey(), $actor);
+
+        $projectId = $this->projects->createProject((int) $workspace->getKey(), $actor, [
+            'code' => $arguments['code'],
+            'title' => $arguments['title'],
+            'branch_id' => $arguments['branch_id'] ?? null,
+            'client_party_id' => $arguments['client_party_id'] ?? null,
+            'contractor_party_id' => $arguments['contractor_party_id'] ?? null,
+            'location' => $arguments['location'] ?? null,
+            'starts_on' => $arguments['starts_on'] ?? null,
+            'ends_on' => $arguments['ends_on'] ?? null,
+            'budget_amount' => '0.0000',
+            'currency' => (string) $data['workspace']['currency'],
+            'idempotency_key' => $actionKey,
+        ]);
+
+        return [
+            'project_id' => $projectId,
+            'code' => strtoupper(trim((string) $arguments['code'])),
+            'title' => trim((string) $arguments['title']),
+            'status' => 'active',
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectList(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $data = $this->projects->pageData((int) $workspace->getKey(), $actor);
+        $paginator = $data['projects'];
+        $projects = $paginator->getCollection()->take(15)->map(static fn (object $project): array => [
+            'id' => (int) $project->id,
+            'code' => (string) $project->code,
+            'title' => (string) $project->title,
+            'status' => (string) $project->status,
+            'starts_on' => (string) ($project->starts_on ?? ''),
+            'ends_on' => (string) ($project->ends_on ?? ''),
+            'client_name' => (string) ($project->client_name ?? ''),
+            'contractor_name' => (string) ($project->contractor_name ?? ''),
+        ])->values()->all();
+
+        return [
+            'workspace_name' => (string) $data['workspace']['name'],
+            'total' => (int) $paginator->total(),
+            'truncated' => (int) $paginator->total() > count($projects),
+            'projects' => $projects,
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewManufacturingOrders(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $data = $this->manufacturing->pageData((int) $workspace->getKey(), $actor);
+        $paginator = $data['orders'];
+        $orders = $paginator->getCollection()->take(10)->map(fn (object $order): array => [
+            'id' => (int) $order->id,
+            'order_number' => (string) $order->order_number,
+            'product_name' => (string) $order->product_name,
+            'planned_quantity' => $this->fixedDecimal($order->planned_quantity),
+            'produced_quantity' => $this->fixedDecimal($order->produced_quantity),
+            'status' => (string) $order->status,
+            'schedule_status' => (string) $order->schedule_status,
+            'warehouse_name' => (string) $order->warehouse_name,
+        ])->values()->all();
+
+        return [
+            'workspace_name' => (string) $data['workspace']['name'],
+            'as_of_date' => (string) $data['asOfDate'],
+            'total' => (int) $paginator->total(),
+            'truncated' => (int) $paginator->total() > count($orders),
+            'orders' => $orders,
+        ];
+    }
+
+    private function fixedDecimal(mixed $value, int $scale = 4): string
+    {
+        $decimal = trim((string) $value);
+
+        if (preg_match('/^(-?)([0-9]+)(?:\\.([0-9]+))?$/D', $decimal, $matches) !== 1) {
+            throw new InvalidArgumentException('A persisted manufacturing quantity must be a plain decimal value.');
+        }
+
+        $fraction = $matches[3] ?? '';
+
+        if (strlen($fraction) > $scale && trim(substr($fraction, $scale), '0') !== '') {
+            throw new InvalidArgumentException('A manufacturing quantity exceeds its declared decimal scale.');
+        }
+
+        $whole = ltrim($matches[2], '0');
+        $whole = $whole === '' ? '0' : $whole;
+        $fraction = str_pad(substr($fraction, 0, $scale), $scale, '0');
+        $isZero = $whole === '0' && trim($fraction, '0') === '';
+        $sign = ($matches[1] ?? '') === '-' && ! $isZero ? '-' : '';
+
+        return $sign.$whole.'.'.$fraction;
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function trustedModels(array $trustedContext): array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (! $actor instanceof User || ! $tenant instanceof Tenant || ! $workspace instanceof Workspace) {
+            throw new AuthorizationException('A trusted user, tenant and workspace context is required.');
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    private function assertCurrentWorkspace(Workspace $workspace): void
+    {
+        if ($this->currentWorkspace->id() !== (int) $workspace->getKey()
+            || $this->currentTenant->id() !== (int) $workspace->tenant_id) {
+            throw new AuthorizationException('The active tenant or workspace context is invalid.');
+        }
+    }
+
+    private function translateHttpException(HttpExceptionInterface $exception): never
+    {
+        match ($exception->getStatusCode()) {
+            403 => throw new AuthorizationException('The user is not authorized for this workspace operation.'),
+            404 => throw (new ModelNotFoundException)->setModel(Workspace::class),
+            422 => throw ValidationException::withMessages([
+                'workspace' => 'فضای کاری برای این عملیات در وضعیت مجاز قرار ندارد.',
+            ]),
+            default => throw $exception,
+        };
+    }
+}
