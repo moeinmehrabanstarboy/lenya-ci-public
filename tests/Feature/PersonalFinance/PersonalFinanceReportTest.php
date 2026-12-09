@@ -8,6 +8,8 @@ use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Calendar\PersianCalendar;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -22,6 +24,11 @@ class PersonalFinanceReportTest extends TestCase
         // CI may run on the first day of a month, which otherwise splits the report
         // into an extra monthly row and makes this fixture depend on the wall clock.
         $this->travelTo(now()->startOfMonth()->addDays(14)->setTime(12, 0));
+
+        $expectedPeriod = app(PersianCalendar::class)->monthBounds(
+            CarbonImmutable::instance(now()),
+            (string) config('app.timezone', 'UTC'),
+        )['period'];
 
         [$owner, $tenant, $workspace, $account, $usdAccount, $income, $expense] = $this->fixture();
 
@@ -63,6 +70,8 @@ class PersonalFinanceReportTest extends TestCase
                 ->where('summary.1.expenseTotal', fn ($value): bool => (float) $value === 12.5)
                 ->has('categories', 3)
                 ->has('monthly', 2)
+                ->where('monthly.0.period', $expectedPeriod)
+                ->where('monthly.1.period', $expectedPeriod)
                 ->where('monthly.0.currency', 'EUR')
                 ->where('monthly.0.incomeTotal', fn ($value): bool => (float) $value === 100.0)
                 ->where('monthly.0.expenseTotal', fn ($value): bool => (float) $value === 0.0)
