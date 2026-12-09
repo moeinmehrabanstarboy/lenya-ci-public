@@ -86,7 +86,7 @@ final class FormController
         }
     }
 
-    public function previewDraft(Request $request, string $draft, ActionsContextFactory $contextFactory, FormDraftService $drafts): JsonResponse
+    public function previewDraft(Request $request, string $draft, ActionsContextFactory $contextFactory, FormDraftService $drafts, ToolRegistry $tools): JsonResponse
     {
         try {
             $context = $contextFactory->fromRequest($request);
@@ -95,7 +95,7 @@ final class FormController
             return response()->json([
                 'data' => [
                     'draft' => $this->draftPayload($result['draft'], $drafts, $context),
-                    'action' => $this->actionPayload($result['action']),
+                    'action' => $this->actionPayload($result['action'], $tools),
                 ],
                 'meta' => ['request_id' => $context['request_id']],
                 'errors' => [],
@@ -122,13 +122,26 @@ final class FormController
     }
 
     /** @return array<string, mixed> */
-    private function actionPayload(AiActionRun $action): array
+    private function actionPayload(AiActionRun $action, ToolRegistry $tools): array
     {
+        $definition = $tools->definition($action->tool_key);
+        $preview = is_array($action->preview) ? $action->preview : [];
+        $title = (string) ($definition['title'] ?? $action->tool_key);
+        $summary = (string) ($preview['summary'] ?? $preview['message'] ?? $definition['description']);
+        $risk = (string) ($definition['risk'] ?? 'high');
+
         return [
             'id' => $action->public_id,
             'tool_key' => $action->tool_key,
+            'title' => $title,
+            'summary' => $summary,
+            'risk' => $risk,
             'status' => $action->status,
-            'preview' => $action->preview,
+            'preview' => array_merge($preview, [
+                'title' => $title,
+                'summary' => $summary,
+                'risk' => $risk,
+            ]),
             'snapshot_hash' => $action->snapshot_hash,
             'expires_at' => $action->expires_at?->toIso8601String(),
             'approval_expires_at' => $action->approval_expires_at?->toIso8601String(),
