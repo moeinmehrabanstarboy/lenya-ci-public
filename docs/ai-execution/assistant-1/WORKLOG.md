@@ -129,3 +129,19 @@ Verification remains pending: no PHP/PHPUnit/Pint/analysis or real Runtime/load 
 - PR #83 is Ready for Review, open, and not merged. GitHub reports mergeable=true / mergeable_state=clean; comparison is 238 commits ahead / 203 behind development. main remains at ec9e39e6d5ddc27091ce63eb21d246a198b039e1; development remains at 8132e62810546ea866bd04ae9f0a5273017fde23.
 - Cross-assistant contract review: the integration contract document is identical across the four AI branches; the three shared interface files differ only in PHPDoc spacing on Assistant 3. Core now implements the RAG query and Citation event/history/replay handshake. The four Draft/Review PRs have not been merged together, so a combined post-merge integration run remains outstanding.
 - No production Ollama model or real 200-user benchmark was run; no local model server, production hardware or shared cache environment was available. No production capacity claim is made.
+
+
+## 2026-12-09 — ارزیابی دقیق مأموریت و اعتبارسنجی Core روی HEAD فعلی
+
+- **Branch HEAD:** `94e660f66de1ae6c94f634ff22310e8f1dd99450`
+- **Code HEAD:** `9f8965b5660c720b5c176c189f885b344ba70d0f` (تغییرات بعدی روی این شاخه صرفاً مستندات/اعتبارسنجی بوده‌اند).
+- **development HEAD:** `8132e62810546ea866bd04ae9f0a5273017fde23`; شاخه Core در مقایسه فعلی 240 commit جلو و 203 commit عقب است.
+- **Dedicated Core CI روی HEAD فعلی:** run `48089687255` — هر 56 تست Core در 7 فایل موفق: 24 Feature و 32 Unit؛ Static/Frontend checks نیز موفق.
+- **MySQL 8.4 کامل روی HEAD فعلی:** run `48089687499` — 966 passed، 1 skipped، 7,544 assertions؛ migration rollback/reapply موفق.
+- **Security Audit:** run `48089687375` موفق؛ Non-Moadian review `48089687417` و Payment/Vandar `48089687453` نیز موفق.
+- **Full SQLite عمومی:** run `48089687242` همچنان 729 تست، 5 error، 15 failure و 13 skipped دارد. خطاها در Project Accounting و شکست‌ها در Financial/Manufacturing/Operations هستند؛ هیچ تست AI Core در فهرست شکست‌ها نیست. این شکست‌ها به‌عنوان سبز ثبت نشده‌اند.
+- **Core/RAG handshake بازبینی شد:** Core پیام ذخیره‌شده را صرفاً به‌عنوان `user_message` غیرقابل‌اعتماد به Context Provider می‌دهد؛ Retrieval فقط در Workspace conversation فعال است؛ Citation event نرمال‌سازی می‌شود، public citation و provenance جداگانه ذخیره می‌شوند، History و idempotent replay Citation را بازمی‌گردانند و Private conversation از Workspace RAG جدا می‌ماند. تست اختصاصی این جریان در CoreChatApiTest وجود دارد.
+- **محدودیت‌های باز:** مدل Ollama واقعی، سخت‌افزار/Cache تولیدی و Benchmark ظرفیت 1–200 کاربر در این محیط اجرا نشده‌اند؛ Clone محلی به علت عدم resolve شدن github.com ممکن نشد. هیچ ادعای ظرفیت یا اجرای محلی ثبت نمی‌شود.
+- **پیشرفت منصفانه:** 95% آمادگی پیاده‌سازی Core؛ مرحله هنوز 100% پذیرفته‌شده نیست تا آزمون Runtime/ظرفیت واقعی و Integration چهار دستیار تکمیل شود.
+- **ایمنی Git:** development، main و شاخه‌های دیگر تغییری نکرده‌اند؛ هیچ merge/rebase/force-push یا حذف شاخه انجام نشده است.
+- **NEXT_ACTION:** ادامه مرحله سوم پس از تکمیل بازبینی Memory/RAG؛ در Integration نهایی PRها روی شاخه کاندید مستقل و فقط بعد از رفع خطاهای test و سازگاری بررسی شوند.
