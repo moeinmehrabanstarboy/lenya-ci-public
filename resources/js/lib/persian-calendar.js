@@ -125,11 +125,7 @@ export function persianToGregorianDate(year, month, day) {
         const date = new Date(firstCandidate + offset * DAY_MS);
         const parts = partsToObject(persianPartsFormatter.formatToParts(date));
 
-        if (
-            parts.year === year &&
-            parts.month === month &&
-            parts.day === day
-        ) {
+        if (parts.year === year && parts.month === month && parts.day === day) {
             return [
                 String(date.getUTCFullYear()).padStart(4, '0'),
                 String(date.getUTCMonth() + 1).padStart(2, '0'),
@@ -153,8 +149,7 @@ export function daysInPersianMonth(year, month) {
     if (!first || !next) return 0;
 
     return Math.round(
-        (Date.parse(next + 'T00:00:00Z') -
-            Date.parse(first + 'T00:00:00Z')) /
+        (Date.parse(next + 'T00:00:00Z') - Date.parse(first + 'T00:00:00Z')) /
             DAY_MS,
     );
 }
@@ -163,17 +158,11 @@ export function parsePersianDateInput(value) {
     const normalized = toLatinDigits(value).trim();
     if (!normalized) return '';
 
-    const gregorianInput = normalized.match(
-        /^(\d{4})-(\d{2})-(\d{2})$/,
-    );
+    const gregorianInput = normalized.match(/^(\d{4})-(\d{2})-(\d{2})$/);
 
     if (gregorianInput && Number(gregorianInput[1]) >= 1700) {
         const [, year, month, day] = gregorianInput;
-        return isValidGregorianDate(
-            Number(year),
-            Number(month),
-            Number(day),
-        )
+        return isValidGregorianDate(Number(year), Number(month), Number(day))
             ? normalized
             : null;
     }
@@ -238,9 +227,7 @@ export function normalizeTimeInput(value) {
     if (hours > 23 || minutes > 59) return null;
 
     return (
-        String(hours).padStart(2, '0') +
-        ':' +
-        String(minutes).padStart(2, '0')
+        String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0')
     );
 }
 
