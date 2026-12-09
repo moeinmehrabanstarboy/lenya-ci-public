@@ -4,6 +4,7 @@ import { CalendarClock, CirclePause, CirclePlay, Eye, Pencil, Plus, Search, Skip
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
 import { Input } from '@/components/ui/input';
 import { formatCurrencyAmount } from '@/lib/finance';
 import { FinanceShell, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
@@ -131,11 +132,9 @@ function today(timezone?: string): string {
 function displayDate(value: string | null, timezone?: string): string {
     if (!value) return '—';
     const isCalendarDate = /^\d{4}-\d{2}-\d{2}$/.test(value);
-    const date = new Date(isCalendarDate ? value + 'T12:00:00Z' : value);
-    return new Intl.DateTimeFormat('fa-IR', {
-        dateStyle: 'medium',
-        ...(isCalendarDate ? { timeZone: 'UTC' } : timezone ? { timeZone: timezone } : {}),
-    }).format(date);
+    return isCalendarDate
+        ? formatPersianDate(value)
+        : formatPersianDateTime(value, timezone || 'Asia/Tehran');
 }
 
 function emptyForm(timezone: string): RuleForm {
