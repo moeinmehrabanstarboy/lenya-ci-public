@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
+import { Input } from '@/components/ui/input';
 
 type Employee = {
     id: number;
@@ -257,7 +258,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                             </label>
                             <label className="space-y-1 text-sm">
                                 تاریخ
-                                <input
+                                <Input
                                     required
                                     type="date"
                                     className="h-10 w-full rounded-md border bg-background px-3"
