@@ -55,6 +55,7 @@ class PersianCalendarTest extends TestCase
         $this->assertSame('1404-01', $bounds['period']);
         $this->assertSame('2025-03-21 00:00:00', $bounds['start']->format('Y-m-d H:i:s'));
         $this->assertSame('Asia/Tehran', $bounds['start']->timezoneName);
+        $this->assertSame('2025-03-20 20:30:00', $bounds['start']->utc()->format('Y-m-d H:i:s'));
         $this->assertSame('2025-04-21 00:00:00', $bounds['end']->format('Y-m-d H:i:s'));
     }
 }
