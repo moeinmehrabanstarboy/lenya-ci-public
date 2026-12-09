@@ -12,6 +12,7 @@ import {
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
     Card,
     CardContent,
@@ -597,7 +598,7 @@ export default function RestaurantReservations() {
                                 </label>
                                 <label className="grid gap-1 text-sm">
                                     تاریخ رزرو
-                                    <input
+                                    <Input
                                         required
                                         type="date"
                                         value={date}
@@ -624,7 +625,7 @@ export default function RestaurantReservations() {
                                 </label>
                                 <label className="grid gap-1 text-sm">
                                     ساعت شروع
-                                    <input
+                                    <Input
                                         required
                                         type="time"
                                         value={startTime}
@@ -636,7 +637,7 @@ export default function RestaurantReservations() {
                                 </label>
                                 <label className="grid gap-1 text-sm">
                                     ساعت پایان
-                                    <input
+                                    <Input
                                         required
                                         type="time"
                                         value={endTime}
