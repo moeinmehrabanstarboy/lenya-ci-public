@@ -5,6 +5,7 @@ on:
     branches:
       - assistant-2-manufacturing-project-accounting
       - assistant-2-manufacturing-costing
+      - main
     paths:
       - 'resources/js/**'
       - 'resources/css/**'
@@ -44,8 +45,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch origin development
-          mapfile -t files < <(git diff --name-only origin/development...HEAD | awk '/\.(js|jsx|ts|tsx|mjs|cjs|json|jsonc|css|html)$/ { print }')
+          if [[ "${GITHUB_REF_NAME}" == "main" ]]; then
+            base_sha="$(git rev-parse HEAD^)"
+            changed_paths="$(git diff --name-only --diff-filter=ACMR "$base_sha" HEAD)"
+            mapfile -t files < <(printf '%s\n' "$changed_paths" | awk '/\.(js|jsx|ts|tsx|mjs|cjs|json|jsonc|css|html)$/ { print }')
+
+            if grep -Fqx '.github/workflows/assistant2-frontend-format.yml' <<< "$changed_paths"; then
+              files+=(
+                resources/js/pages/plans/index.tsx
+                resources/js/pages/workspaces/budgets/index.tsx
+                resources/js/pages/workspaces/cheques/aging.tsx
+                resources/js/pages/workspaces/cheques/index.tsx
+                resources/js/pages/workspaces/cheques/reminders.tsx
+                resources/js/pages/workspaces/create.tsx
+                resources/js/pages/workspaces/financial-accounts/index.tsx
+                resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx
+                tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+              )
+            fi
+          else
+            git fetch origin development
+            mapfile -t files < <(git diff --name-only origin/development...HEAD | awk '/\.(js|jsx|ts|tsx|mjs|cjs|json|jsonc|css|html)$/ { print }')
+          fi
           if (("${#files[@]}" > 0)); then
             ./node_modules/.bin/vp fmt "${files[@]}"
           fi
