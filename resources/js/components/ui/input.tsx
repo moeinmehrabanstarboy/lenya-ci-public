@@ -16,7 +16,7 @@ function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
     ) {
         return (
             <PersianDateInput
-                type={type}
+                type={type as 'date' | 'datetime-local' | 'time'}
                 className={classes}
                 {...props}
             />
