@@ -108,5 +108,5 @@ void test('interactive workflow demo is keyboard-accessible and explicitly prese
     assert.ok(demo.includes('هیچ تراکنشی ثبت نمی‌کند'));
     assert.ok(script.includes('activateFlowStep'));
     assert.ok(script.includes("setAttribute('aria-pressed'"));
-    assert.ok(script.includes('data-flow-index'));
+    assert.ok(script.includes('dataset.flowIndex'));
 });
