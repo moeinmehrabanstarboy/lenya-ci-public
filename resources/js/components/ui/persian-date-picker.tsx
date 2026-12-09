@@ -538,13 +538,13 @@ function PersianDateField({
                 tabIndex={disabled || readOnly ? -1 : 0}
                 aria-label="باز کردن تقویم خورشیدی"
                 aria-haspopup={readOnly ? undefined : 'dialog'}
-                aria-expanded={open}
+                aria-expanded={open && !disabled && !readOnly}
                 onClick={() => setOpen((current) => !current)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
             >
                 <CalendarDays className="size-4" />
             </button>
-            {open && (
+            {open && !disabled && !readOnly && (
                 <DateCalendar
                     value={value}
                     min={min}
