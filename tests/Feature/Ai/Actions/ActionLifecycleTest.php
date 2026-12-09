@@ -20,6 +20,7 @@ use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\Support\FakeAiRuntime;
@@ -67,7 +68,7 @@ class ActionLifecycleTest extends TestCase
 
         $this->assertSame($preview->public_id, $duplicatePreview->public_id);
         $this->assertSame('pending_approval', $preview->status);
-        $this->assertSame(0, $workspace->branches()->count());
+        $this->assertSame(0, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
         $this->assertSame('شعبه هوشمند', $preview->preview['branch']['name']);
         $this->assertSame('IR', $preview->preview['branch']['country_code']);
 
@@ -87,7 +88,7 @@ class ActionLifecycleTest extends TestCase
 
         $this->assertSame('completed', $completed->status);
         $this->assertSame($completed->result, $again->result);
-        $this->assertSame(1, $workspace->branches()->count());
+        $this->assertSame(1, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
         $this->assertDatabaseHas('branches', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -156,7 +157,7 @@ class ActionLifecycleTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame('pending_approval', $action->status);
-        $this->assertSame(0, $workspace->branches()->count());
+        $this->assertSame(0, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $action->snapshot_hash);
         $this->assertStringContainsString('"id":"'.$action->public_id.'"', $stream);
         $this->assertStringContainsString('"snapshot_hash":"'.$action->snapshot_hash.'"', $stream);
@@ -179,21 +180,21 @@ class ActionLifecycleTest extends TestCase
             ['snapshot_hash' => $action->snapshot_hash],
         )->assertOk()->assertJsonPath('data.status', 'approved');
 
-        $this->assertSame(0, $workspace->branches()->count());
+        $this->assertSame(0, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
 
         $this->postJson(
             '/api/ai/v1/actions/'.$action->public_id.'/execute',
             ['snapshot_hash' => $action->snapshot_hash],
         )->assertOk()->assertJsonPath('data.status', 'completed');
 
-        $this->assertSame(1, $workspace->branches()->count());
+        $this->assertSame(1, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
 
         $this->postJson(
             '/api/ai/v1/actions/'.$action->public_id.'/execute',
             ['snapshot_hash' => $action->snapshot_hash],
         )->assertOk()->assertJsonPath('data.status', 'completed');
 
-        $this->assertSame(1, $workspace->branches()->count());
+        $this->assertSame(1, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
         $this->assertDatabaseHas('branches', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -376,7 +377,7 @@ class ActionLifecycleTest extends TestCase
         $completed = $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
 
         $this->assertSame('completed', $completed->status);
-        $this->assertSame(1, $workspace->branches()->count());
+        $this->assertSame(1, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
     }
 
     public function test_approved_snapshot_is_invalidated_when_current_preview_changes(): void
