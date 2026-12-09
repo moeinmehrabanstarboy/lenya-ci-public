@@ -4,13 +4,13 @@
   "status": "in_progress",
   "active_stage": 3,
   "active_assistant": 4,
-  "active_task": "assistant_4_browser_qa_exact_head_validation",
+  "active_task": "assistant_4_exact_head_browser_scroll_and_quality_revalidation",
   "stage_status": {
     "stage_0": "completed",
     "assistant_1": "accepted_code_and_candidate_CI",
     "assistant_2": "implemented_preserved_and_candidate_CI_pass",
     "assistant_3": "accepted_module_and_real_provider_chat_citation_history_replay_E2E",
-    "assistant_4": "in_progress_implementation_and_CI_pass_browser_accessibility_and_live_voice_pending",
+    "assistant_4": "in_progress_browser_qa_fix_revalidation",
     "integration": "pending_final_multi-assistant_E2E",
     "development_promotion": "pending"
   },
@@ -24,20 +24,21 @@
     "development_promotion": 0
   },
   "overall_progress": 73,
-  "progress_method": "Overall progress remains 73% (Stage 0 5 + Assistant 1 25 + Assistant 3 25 + 70% of the 25-point A4 stage = 72.5 rounded). The A4 browser harness is implemented but has not been executed on its new exact head, so the stage estimate was not increased.",
-  "last_completed_action": "Added Playwright browser fixture/tests and axe scan for A4; corrected launcher aria-controls to reference the floating panel only while mounted; integrated browser job into the existing Assistant 4 validation workflow; committed on the A4 branch.",
-  "current_action": "Obtain fresh exact-head GitHub Actions execution for Assistant 4 browser/axe tests, review failures, and continue live/browser QA.",
-  "last_code_commit": "f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6",
+  "progress_method": "Overall progress remains 73% (A4 contributes 70% of its weighted stage). Browser and axe tests now execute on exact candidate commits, but latest browser test and Oxfmt correction are being revalidated. Do not increase progress until browser/axe, static checks, build, and the required exact-head A4 checks pass.",
+  "last_completed_action": "Implemented ResizeObserver-backed chat auto-follow, corrected streaming test placement to assert at stream completion before user-driven citation/action/form interactions, and corrected the Oxfmt indentation in AssistantChat.",
+  "current_action": "Validate candidate commit 61895e1 in GitHub Actions: browser/axe, full SQLite/static/frontend build, MySQL 8.4, Non-Moadian and dependency audit; fix any real failures.",
+  "last_code_commit": "984bed2ec32f86cc2f1756502980917d3d79ae71",
   "last_checkpoint_commit": "13904f6b74f123160458c7ca43b43082c461f6c8",
   "active_branch": "ai-200-assistant-4-ui-voice",
-  "active_branch_head": "f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6",
+  "active_branch_head": "984bed2ec32f86cc2f1756502980917d3d79ae71",
   "checkpoint_branch": "ai-orchestration/resume-state",
   "checkpoint_branch_base": "8132e62810546ea866bd04ae9f0a5273017fde23",
-  "development_head": "8132e62810546ea866bd04ae9f0a5273017fde23",
-  "main_head": "da34b5604b555e34b04d1eb2cc8a000e13e32526",
+  "development_head": "a425389ce5b5b74296b17941b9c98b21623370e9",
+  "main_head": "394252a6ce51542bc50d41fa0722941f31daacd2",
   "development_main_compare": {
     "development_ahead_by": 0,
-    "main_ahead_by": 191
+    "main_ahead_by": null,
+    "main_external_movement": true
   },
   "active_candidate_branch": "verify/lenya-ai-four-assistants-2026-12-09",
   "active_candidate_head": "014780e1dca1e22b006c68b8e072cab14e3fc508",
@@ -60,7 +61,7 @@
     },
     {
       "number": 84,
-      "state": "open_draft",
+      "state": "open",
       "draft": true,
       "base": "development",
       "head": "ai-200-assistant-2-tools-forms",
@@ -68,43 +69,28 @@
     },
     {
       "number": 81,
-      "state": "open_draft",
+      "state": "open",
       "draft": true,
-      "base": "development (base SHA stale at 7072be9)",
+      "base": "development",
       "head": "ai-200-assistant-3-memory-rag",
       "head_sha": "71c532946a0239cd1f9cb0c76c4481f00324a127"
     },
     {
       "number": 80,
-      "state": "open_draft",
+      "state": "open",
       "draft": true,
       "base": "development",
       "head": "ai-200-assistant-4-ui-voice",
-      "head_sha": "82d0ea805a25cef6abb6f98de76970a7e4bfd062"
-    },
-    {
-      "number": 80,
-      "state": "open_draft",
-      "draft": true,
-      "base": "development",
-      "head": "ai-200-assistant-4-ui-voice",
-      "head_sha": "f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6"
+      "head_sha": "984bed2ec32f86cc2f1756502980917d3d79ae71"
     },
     {
       "number": 91,
-      "state": "open_draft_validation_only",
-      "draft": true,
-      "base": "development",
-      "head": "verify/assistant4-browser-qa-2026-12-09",
-      "head_sha": "f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6"
-    },
-    {
-      "number": 90,
       "state": "open",
       "draft": false,
       "base": "development",
-      "head": "verify/lenya-ai-four-assistants-2026-12-09",
-      "head_sha": "014780e1dca1e22b006c68b8e072cab14e3fc508"
+      "head": "verify/assistant4-browser-qa-2026-12-09",
+      "head_sha": "523667247a68b5125ae5032d6ce56426e2fc199c",
+      "validation_only": true
     }
   ],
   "completed_tasks": [
@@ -135,7 +121,13 @@
     "Assistant 4: added browser scenarios for RTL/mobile overflow, chat SSE/citations inert rendering, action approval, form draft save/preview, stop, denied microphone permission, permission-release race, explicit recording/transcription without auto-submit, keyboard focus restore and axe WCAG 2.1 A/AA scan.",
     "Assistant 4: fixed dangling aria-controls relation while floating panel is not mounted.",
     "Assistant 4: added browser QA job to assistant4-validation workflow and pinned Playwright 1.65.2 / axe-core Playwright 4.14.1.",
-    "Assistant 4 browser QA source commits are present on source branch: bb69b576 and f8e3be2d."
+    "Assistant 4 browser QA source commits are present on source branch: bb69b576 and f8e3be2d.",
+    "Assistant 4 browser suite has been executed on exact candidate heads; desktop/mobile RTL, stop behavior, microphone permission denial/cancellation, push-to-talk explicit release, axe page/panel scan and Escape focus restoration passed in recorded attempts. The overall browser run remains failing only on the auto-follow assertion, which was being measured after user-initiated clicks.",
+    "Fixed duplicate Stop click causing a second message submission by making the composer send/stop control a stable non-submit button.",
+    "Added ResizeObserver to track actual streamed chat content height and auto-follow only while the user remains at the bottom.",
+    "Full SQLite suite and migration rollback/reapply passed on candidate SHA eb1c550; static checks found 0 lint warnings but Oxfmt flagged assistant-chat.tsx.",
+    "Corrected AssistantChat Oxfmt indentation; moved the scroll assertion to immediately after final SSE content is rendered, before citation, action and form interaction.",
+    "Started exact candidate CI for SHA 61895e1: security audit passed; tests, full MySQL 8.4 and Non-Moadian jobs are running."
   ],
   "pending_tasks": [
     "Review latest Assistant 4 page, Floating Assistant, Chat hook, PTT handling and VoiceController contracts for browser-visible defects.",
@@ -170,12 +162,17 @@
     "Candidate exact-head run 48424161464: A2 security, MySQL, SQLite Actions/Forms, frontend checks/build and payment job PASS.",
     "Candidate exact-head run 48424161422: A4 voice unit tests, frontend contracts, PHP/TS checks and production build PASS.",
     "Candidate exact-head run 48424161541: Payment/Vandar PASS; run 48424161423: Non-Moadian PASS.",
-    "Real RAG route test confirms Citation SSE, trust boundary, private provenance in metadata, public History strips internal source/chunk IDs, and idempotent Replay returns Citation."
+    "Real RAG route test confirms Citation SSE, trust boundary, private provenance in metadata, public History strips internal source/chunk IDs, and idempotent Replay returns Citation.",
+    "Candidate SHA eb1c550c2e91533dbe833e747e6e4922a4a8b086: full SQLite suite, purchase receipt tests, workflow regression tests and migration rollback/reapply passed.",
+    "Candidate SHA eb1c550: axe scan passed on both the AI page and floating panel; microphone, PTT, Stop after duplicate-submit fix, desktop/mobile layout and Escape focus tests passed; the enclosing browser job failed only on the scroll-position assertion after interactive clicks.",
+    "Candidate SHA 61895e1: dependency security audit workflow 48434742408 passed (latest result before checkpoint)."
   ],
   "tests_failed": [
     "A3 source branch full SQLite run 48423321203: 702 tests/5421 assertions/5 errors/15 failures/13 skipped; failures in Project Accounting/Audit, Financial, Manufacturing, Operations outside A3 ownership.",
     "Earlier A3 Payment workflow had one Pint failure caused by the extra blank line in routes/console.php; fixed in 4efd253 and rerun passed 40/237 plus formatting.",
-    "Previous A4 source-head full SQLite workflow 48403098163 at SHA 82d0ea805a25cef6abb6f98de76970a7e4bfd062 failed: 681 tests / 5,239 assertions / 5 errors / 15 failures / 13 skipped; failures were in existing Project Accounting, Financial, Manufacturing and Operations decimal/validation contracts. This is not a run of the new browser harness; Candidate exact-head suite subsequently passed."
+    "Previous A4 source-head full SQLite workflow 48403098163 at SHA 82d0ea805a25cef6abb6f98de76970a7e4bfd062 failed: 681 tests / 5,239 assertions / 5 errors / 15 failures / 13 skipped; failures were in existing Project Accounting, Financial, Manufacturing and Operations decimal/validation contracts. This is not a run of the new browser harness; Candidate exact-head suite subsequently passed.",
+    "Candidate SHA eb1c550 browser workflow 48434115192 failed because the scroll assertion was placed after opening citation and interacting with action/form controls; the measured distance from bottom was 342px. The test was moved to the moment the final stream line appears, before user-driven scrolling.",
+    "Candidate SHA eb1c550 quality job 148768217718 passed SQLite and migration checks and static lint (0 warnings/errors), but failed Oxfmt formatting of resources/js/components/ai/assistant-chat.tsx. The formatting was corrected in the next commit."
   ],
   "tests_not_run": [
     "Live Ollama runtime/model smoke on the target device.",
@@ -186,16 +183,17 @@
     "New Playwright browser suite at A4 HEAD f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6 — no matching GitHub Actions run is recorded yet.",
     "New axe accessibility scans of the A4 page and floating panel — not executed.",
     "Latest A4-specific PHP/TypeScript/frontend/build workflows have not been re-run at HEAD f8e3be2d.",
-    "Actual local Persian ASR/TTS and hardware latency/quality benchmarks remain unexecuted."
+    "Actual local Persian ASR/TTS and hardware latency/quality benchmarks remain unexecuted.",
+    "Browser auto-follow and full static/build revalidation at candidate SHA 61895e1 — in progress.",
+    "Latest MySQL 8.4 full suite and Non-Moadian dedicated suite at candidate SHA 61895e1 — in progress."
   ],
   "blockers": [
-    "Live Ollama and 1–200 active-user benchmark require the actual target model/service/hardware; not available in GitHub-only environment.",
-    "A4 real ASR/TTS service and Persian quality/latency benchmark require target local service and microphone/audio hardware.",
-    "A4 browser/device and axe testing are not yet executed; package.json on Candidate has no Playwright/Puppeteer dependency.",
-    "Candidate PR #90 is green and mergeable but intentionally remains unmerged until Stage 3 and final integration acceptance.",
-    "main has advanced externally to da34b5604b555e34b04d1eb2cc8a000e13e32526 and is 191 commits ahead of development; mission did not modify main.",
-    "GitHub Actions has no run associated with the latest A4 SHA f8e3be2d, despite the code and workflow commits being present and PR #80/#91 updated. Do not mark browser, axe, formatter/typecheck/build, or latest A4 validation green until an exact-head run is visible.",
-    "No actual microphone device, local ASR/TTS service or target hardware benchmark is available in this hosted review environment."
+    "Assistant 4 browser/axe suite and quality/static/build need a green exact-head run after the latest scroll-test placement and formatting fixes.",
+    "Latest MySQL 8.4 and Non-Moadian runs for candidate SHA 61895e1 are still in progress.",
+    "Actual local ASR/TTS service execution, Persian recognition quality/latency and microphone hardware checks require target services/devices not attached to this environment.",
+    "No staged 1–200 active-user model/runtime benchmark has been run.",
+    "Candidate PR #90 remains unmerged; the exact candidate verification changes should be propagated into it only after the current gates pass.",
+    "main has advanced externally; this mission does not modify main."
   ],
   "technical_decisions": [
     "All mission changes and commits are confined to moeinmehrabanstarboy/lenya-ci-public.",
@@ -212,7 +210,15 @@
     "All original assistant, verification, frozen and unmerged branch refs remain preserved; no force push, reset, cleanup, history rewrite, deletion or main modification.",
     "User's current mission explicitly reassigns the four ai-200-assistant-* branches for this sequential AI completion mission; no other frozen branch is resumed."
   ],
-  "next_action": "Get exact-head CI execution for A4 browser QA and existing Assistant 4 validation; inspect and fix all test, formatter, TypeScript, build and axe failures.",
-  "next_action_instructions": "A4 source branch now contains browser fixture and tests. The latest code HEAD is f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6. First confirm GitHub Actions has a run for this exact SHA; no current run exists. Use the existing validation PR/workflow once a fresh run is produced; do not infer success from tests authored or the earlier Candidate run. Fix any reported failures in ai-200-assistant-4-ui-voice only and update the status/worklog and this checkpoint. Once browser, axe, and A4 exact-head checks pass, continue to final integration per mission. Keep main and all historical refs untouched.",
-  "last_updated_utc": "2026-12-09T23:11:48.252Z"
+  "next_action": "Finish exact-head GitHub Actions for candidate SHA 61895e1; inspect browser, quality, MySQL and Non-Moadian results. Fix only verified defects, then promote the tested A4 changes into Candidate PR #90 and run the complete integration validation.",
+  "next_action_instructions": "Read exact check-runs for SHA 61895e1 and corresponding run logs. Do not treat earlier green subtests as a green overall job. If tests/quality/MySQL/Non-Moadian are green, create a fast-forward commit on verify/lenya-ai-four-assistants-2026-12-09 using the tested candidate tree, updating only that PR #90 head; do not merge yet. Verify PR #90 base development and rerun pull_request workflows (A1/A2/A3/A4 dedicated, SQLite, MySQL 8.4, security, payments and non-Moadian). Keep PR #80/#81/#83/#84/#91 and all branches preserved; main stays untouched. Actual local ASR/TTS/hardware and 1–200 concurrency benchmark remain separate blockers.",
+  "last_updated_utc": "2026-12-09T23:55:05.208Z",
+  "verification_branch": "verify/assistant4-browser-candidate-2026-12-09",
+  "verification_branch_head": "61895e1cf01584250f674b715777972612a16e04",
+  "verification_run_ids": {
+    "tests": 48434742458,
+    "operations_mysql": 48434742429,
+    "non_moadian": 48434742431,
+    "security": 48434742408
+  }
 }

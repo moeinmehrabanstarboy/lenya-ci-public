@@ -96,3 +96,17 @@ Append-only mission log. Each entry records UTC, verified refs, completed action
 - Previous A4 source full SQLite run `48403098163` (SHA `82d0ea8`) failed at 681 tests / 5,239 assertions / 5 errors / 15 failures / 13 skipped in existing Project Accounting and decimal/Operations/Financial/Manufacturing baseline tests. Candidate full SQLite on SHA `014780e` subsequently passed 1,046 tests / 8,480 assertions / 13 skipped.
 - Main/development unchanged; all branch refs preserved.
 - Next: obtain exact SHA CI run for `f8e3be2d`, fix all browser/axe/build errors, then resume Stage 3 acceptance.
+
+
+## 2026-12-09T23:55:05.208Z — Assistant 4 scroll behavior and exact-head revalidation
+
+- A4 source branch latest HEAD: `984bed2ec32f86cc2f1756502980917d3d79ae71`.
+- Browser/integration verification branch latest HEAD: `61895e1cf01584250f674b715777972612a16e04`.
+- Implemented `ResizeObserver` on the inner chat content wrapper; auto-follow remains enabled only while the user is at/near the bottom, preserving manual scroll-back.
+- Fixed duplicate submit caused by a stop click invoking a form-submit path; the send/stop button now has a stable button type and explicit action.
+- Latest browser attempt showed the scroll assertion ran after the user opened a citation and interacted with Action/Form controls, so the scroll position was no longer expected to stay at bottom. The assertion was relocated to the final SSE line, before those interactions.
+- Latest prior Candidate quality job: SQLite full suite PASS; workflow regression/purchase integrity PASS; migration rollback/reapply PASS; static lint PASS with 0 warnings/errors; Oxfmt failed one file, `assistant-chat.tsx`, now corrected.
+- axe WCAG 2.1 A/AA scan passed for the AI page and floating panel; microphone denial/cancel, PTT release, Stop, responsive layout and keyboard focus subtests passed in the last browser run. Overall browser suite not yet green pending the corrected scroll assertion.
+- Exact candidate CI for `61895e1`: dependency security audit PASS; full tests, MySQL 8.4 and Non-Moadian workflows are running. No merge to development yet.
+- Verified refs at checkpoint: development `a425389ce5b5b74296b17941b9c98b21623370e9`; main `394252a6ce51542bc50d41fa0722941f31daacd2` (external movement only; untouched). Candidate PR #90 remains at `014780e1dca1e22b006c68b8e072cab14e3fc508`, A4 PR #80 at `984bed2ec32f86cc2f1756502980917d3d79ae71`, validation PR #91 at `523667247a68b5125ae5032d6ce56426e2fc199c`.
+- Overall progress remains 73%; Assistant 4 remains 70%. Next action: inspect all exact-head checks for `61895e1`, repair actual failures, then promote tested changes into PR #90 without merging until complete integration validation passes.

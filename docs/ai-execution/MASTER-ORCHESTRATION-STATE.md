@@ -9,15 +9,28 @@
 - Status: **IN PROGRESS**
 - Active stage: **3 — Assistant 4 Frontend / UX / Voice**
 - Active branch: `ai-200-assistant-4-ui-voice`
-- Active branch HEAD: `f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6`
+- Active branch HEAD: `984bed2ec32f86cc2f1756502980917d3d79ae71`
 - Latest A4 feature commit: `bb69b5767e2c1adc84636ce63c60289a32e0ec90`
-- Latest A4 workflow commit: `f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6`
+- Latest A4 workflow/test commit: `984bed2ec32f86cc2f1756502980917d3d79ae71`
 - A4 source PR #80: open Draft, unmerged.
 - A4 validation mirror PR #91: open Draft, validation-only, unmerged; branch `verify/assistant4-browser-qa-2026-12-09` points to the exact A4 HEAD.
 - Final-so-far candidate PR #90: open, mergeable, unmerged; Candidate HEAD `014780e1dca1e22b006c68b8e072cab14e3fc508`.
-- `development`: `8132e62810546ea866bd04ae9f0a5273017fde23`.
-- `main`: `da34b5604b555e34b04d1eb2cc8a000e13e32526`; it is externally 191 commits ahead of development and remains untouched.
-- Overall formal progress: **73%** (weighted estimate); A4 stage remains **70%** because the new browser/axe suite has not executed.
+- `development`: `a425389ce5b5b74296b17941b9c98b21623370e9`.
+- `main`: `394252a6ce51542bc50d41fa0722941f31daacd2`; external movement observed, main untouched.nally 191 commits ahead of development and remains untouched.
+- Overall formal progress: **73%** (weighted estimate); A4 stage remains **70%** until latest browser/axe + quality gates pass.ns **70%** because the new browser/axe suite has not executed.
+
+
+## Latest recovery checkpoint — 2026-12-09T23:55:05.208Z
+
+- Source A4 branch `ai-200-assistant-4-ui-voice` HEAD: `984bed2ec32f86cc2f1756502980917d3d79ae71`.
+- Integrated verification branch `verify/assistant4-browser-candidate-2026-12-09` HEAD: `61895e1cf01584250f674b715777972612a16e04`.
+- Current `development`: `a425389ce5b5b74296b17941b9c98b21623370e9`; current `main`: `394252a6ce51542bc50d41fa0722941f31daacd2` (main advanced externally and was not modified).
+- Candidate PR #90 remains open/unmerged at `014780e1dca1e22b006c68b8e072cab14e3fc508`; A4 PR #80 remains draft/open at `984bed2ec32f86cc2f1756502980917d3d79ae71`; PR #91 remains validation-only and must not be merged.
+- On prior exact candidate `eb1c550`, the full SQLite suite, receipt/workflow regressions and migration rollback/reapply passed. The static linter reported zero warnings/errors; Oxfmt identified only `resources/js/components/ai/assistant-chat.tsx`, now formatted.
+- axe page and floating panel scans passed. The browser suite still failed because auto-scroll was measured after user interactions that could intentionally change scroll position. The assertion has been moved to the completion of the final SSE line before those interactions.
+- ResizeObserver now observes the inner chat-content wrapper and follows appended stream content only while the user remains near the bottom. A stable non-submit Stop/send button prevents duplicate submission on Stop.
+- Exact-head CI for `61895e1`: security audit passed; tests, MySQL 8.4 and Non-Moadian jobs are in progress. Do not promote/merge until their final check conclusions are green.
+- Progress remains **73% overall / 70% Assistant 4**. Live ASR/TTS and Persian quality/device checks plus 1–200 active-user benchmarking remain unavailable in this hosted environment.
 
 ## Accepted stages and preserved deliverables
 
