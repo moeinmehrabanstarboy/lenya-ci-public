@@ -16,7 +16,11 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatPersianDate, formatPersianDateTime, getTehranTodayGregorianDate } from '@/lib/persian-calendar';
+import {
+    formatPersianDate,
+    formatPersianDateTime,
+    getTehranTodayGregorianDate,
+} from '@/lib/persian-calendar';
 import {
     Card,
     CardContent,
@@ -1958,9 +1962,13 @@ export default function HospitalityLiveOperations() {
                                                         نفر
                                                     </p>
                                                     <p className="text-xs text-muted-foreground">
-                                                        {formatPersianDate(reservation.arrival_date)}{' '}
+                                                        {formatPersianDate(
+                                                            reservation.arrival_date,
+                                                        )}{' '}
                                                         تا{' '}
-                                                        {formatPersianDate(reservation.departure_date)}{' '}
+                                                        {formatPersianDate(
+                                                            reservation.departure_date,
+                                                        )}{' '}
                                                         ·{' '}
                                                         {nightsBetween(
                                                             reservation.arrival_date,
@@ -2365,7 +2373,9 @@ export default function HospitalityLiveOperations() {
                                                                         'fa-IR',
                                                                     )}
                                                                     {' · '}
-                                                                    {formatPersianDateTime(refund.refundedAt)}
+                                                                    {formatPersianDateTime(
+                                                                        refund.refundedAt,
+                                                                    )}
                                                                 </li>
                                                             ),
                                                         )}
@@ -2396,7 +2406,9 @@ export default function HospitalityLiveOperations() {
                                                                     ] ??
                                                                         event.toStatus}{' '}
                                                                     ·{' '}
-                                                                    {formatPersianDateTime(event.occurredAt)}{' '}
+                                                                    {formatPersianDateTime(
+                                                                        event.occurredAt,
+                                                                    )}{' '}
                                                                     ·{' '}
                                                                     {event.actorName ??
                                                                         'کاربر'}
@@ -2450,15 +2462,24 @@ export default function HospitalityLiveOperations() {
                                                 </h3>
                                                 <p className="text-sm text-muted-foreground">
                                                     اتاق {stay.room_number} ·{' '}
-                                                    {formatPersianDate(stay.arrival_date)} تا{' '}
-                                                    {formatPersianDate(stay.departure_date)}
+                                                    {formatPersianDate(
+                                                        stay.arrival_date,
+                                                    )}{' '}
+                                                    تا{' '}
+                                                    {formatPersianDate(
+                                                        stay.departure_date,
+                                                    )}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
                                                     پذیرش:{' '}
-                                                    {formatPersianDateTime(stay.checked_in_at)}
+                                                    {formatPersianDateTime(
+                                                        stay.checked_in_at,
+                                                    )}
                                                     {stay.checked_out_at
                                                         ? ' · خروج: ' +
-                                                          formatPersianDateTime(stay.checked_out_at)
+                                                          formatPersianDateTime(
+                                                              stay.checked_out_at,
+                                                          )
                                                         : ''}
                                                 </p>
                                             </div>
@@ -2722,7 +2743,9 @@ export default function HospitalityLiveOperations() {
                                                                         payment.ledger_entry_id
                                                                     }{' '}
                                                                     ·{' '}
-                                                                    {formatPersianDateTime(payment.created_at)}
+                                                                    {formatPersianDateTime(
+                                                                        payment.created_at,
+                                                                    )}
                                                                 </p>
                                                             ),
                                                         )}
@@ -3254,7 +3277,9 @@ export default function HospitalityLiveOperations() {
                                                                         ] ??
                                                                             event.toStatus}{' '}
                                                                         ·{' '}
-                                                                        {formatPersianDateTime(event.occurredAt)}{' '}
+                                                                        {formatPersianDateTime(
+                                                                            event.occurredAt,
+                                                                        )}{' '}
                                                                         ·{' '}
                                                                         {event.actorName ??
                                                                             'کاربر'}
