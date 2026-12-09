@@ -50,3 +50,12 @@ await test('finance controls explain permission and missing-account prerequisite
         assert.match(read(path), /finance-prerequisite-notice/, path + ' must explain account prerequisites');
     }
 });
+
+
+await test('empty receivable and payable queues link to their source workflows', () => {
+    const receivables = read('resources/js/pages/workspaces/financial-receivables/index.tsx');
+    const payables = read('resources/js/pages/workspaces/financial-payables/index.tsx');
+
+    assert.match(receivables, /operations\/sales/);
+    assert.match(payables, /operations\/purchasing/);
+});
