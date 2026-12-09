@@ -436,7 +436,11 @@ function PersianDateField({
     }, [value]);
 
     useEffect(() => {
-        if (!open) return;
+        if (disabled || readOnly) setOpen(false);
+    }, [disabled, readOnly]);
+
+    useEffect(() => {
+        if (!open || disabled || readOnly) return;
 
         const closeOnOutsideClick = (event: PointerEvent) => {
             if (
@@ -511,8 +515,8 @@ function PersianDateField({
                 aria-label={ariaLabel}
                 aria-invalid={ariaInvalid}
                 aria-describedby={ariaDescribedBy}
-                aria-haspopup="dialog"
-                aria-expanded={open}
+                aria-haspopup={readOnly || disabled ? undefined : 'dialog'}
+                aria-expanded={open && !disabled && !readOnly}
                 onClick={() => {
                     if (!disabled && !readOnly) setOpen(true);
                 }}
