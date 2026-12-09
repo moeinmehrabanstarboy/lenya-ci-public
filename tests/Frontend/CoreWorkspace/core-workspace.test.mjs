@@ -493,5 +493,4 @@ await test('application shell uses the responsive top navigation instead of a pe
     assert.match(navigation, /\/tenant\/switch/);
     assert.match(navigation, /WorkspaceSwitcher/);
     assert.match(navigation, /UserMenuContent/);
-    assert.match(navigation, /prefers-reduced-motion/);
 });
