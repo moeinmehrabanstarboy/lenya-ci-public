@@ -628,3 +628,27 @@ await test('workspace operations and administration pages share the focused UI s
     assert.match(stylesheet, /@media \(max-width: 640px\)/);
     assert.match(stylesheet, /prefers-reduced-motion/);
 });
+
+await test('finance and subscription pages share the responsive visual shell', () => {
+    const targets = [
+        'resources/js/pages/plans/index.tsx',
+        'resources/js/pages/workspaces/budgets/index.tsx',
+        'resources/js/pages/workspaces/cheques/aging.tsx',
+        'resources/js/pages/workspaces/cheques/index.tsx',
+        'resources/js/pages/workspaces/cheques/reminders.tsx',
+        'resources/js/pages/workspaces/create.tsx',
+        'resources/js/pages/workspaces/financial-accounts/index.tsx',
+        'resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx',
+    ];
+
+    for (const path of targets) {
+        const source = compact(path);
+        assert.match(source, /p-4 sm:p-6 lg:p-8/, path + ' must be responsive');
+        assert.match(
+            source,
+            /rounded-3xl border border-slate-200\\/80 bg-gradient-to-br/,
+            path + ' must use the shared page header',
+        );
+        assert.match(source, /dark:border-slate-800/, path + ' must support dark mode');
+    }
+});
