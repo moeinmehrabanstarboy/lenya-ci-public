@@ -311,14 +311,14 @@ function DataTable({
                     <Layers className="size-6" />
                 </span>
                 <strong className="text-sm font-bold text-foreground">{empty}</strong>
-                <span className="text-xs">با ثبت اولین مورد، اطلاعات این بخش در همین‌جا نمایش داده می‌شود.</span>
+                <span className="text-xs">وقتی موردی برای نمایش وجود داشته باشد، اطلاعات آن را اینجا می‌بینید.</span>
             </div>
         );
 
     return (
         <div className="operations-data-table space-y-3">
             <div className="operations-table-summary">
-                <span className="text-xs text-muted-foreground">موارد ثبت‌شده</span>
+                <span className="text-xs text-muted-foreground">تعداد در این صفحه</span>
                 <span className="operations-table-count">{data.length.toLocaleString('fa-IR')} مورد</span>
             </div>
             <div className="operations-data-table-desktop hidden overflow-x-auto rounded-xl border md:block">
