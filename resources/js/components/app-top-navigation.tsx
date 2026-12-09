@@ -31,6 +31,7 @@ import {
     Utensils,
     Users,
     Wallet,
+    Zap,
     type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
