@@ -276,14 +276,25 @@ async function installApiMocks(targetPage, options = {}) {
 
 async function openFixture(options = {}) {
     apiState = await installApiMocks(page, options);
+    page.on('pageerror', (error) => {
+        console.error(`[Assistant 4 browser page error] ${error.stack ?? error.message}`);
+    });
     await page.goto(fixtureUrl);
     await page
         .getByRole('region', { name: 'گفتگوی Lenya AI' })
         .waitFor({ state: 'visible' });
-    await page.getByLabel('پیام خود را بنویسید').waitFor({ state: 'visible' });
+    await page.locator('#ai-message-composer').waitFor({
+        state: 'visible',
+        timeout: 60000,
+    });
+    assert.equal(
+        await page.getByLabel('پیام خود را بنویسید').count(),
+        1,
+        'The composer must expose its accessible Persian label.',
+    );
 }
 
-describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
+void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
     before(async () => {
         browser = await chromium.launch({
             headless: true,
@@ -310,7 +321,7 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await context?.close();
     });
 
-    it('renders RTL on desktop and mobile without horizontal overflow', async () => {
+    void it('renders RTL on desktop and mobile without horizontal overflow', async () => {
         await openFixture();
 
         assert.equal(
@@ -352,7 +363,7 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.ok(bounds.y + bounds.height <= 813);
     });
 
-    it('streams chat, keeps citations inert, preserves action approval and form preview', async () => {
+    void it('streams chat, keeps citations inert, preserves action approval and form preview', async () => {
         await openFixture();
 
         const composer = page.getByLabel('پیام خود را بنویسید');
@@ -424,7 +435,7 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         );
     });
 
-    it('stops an in-flight response when the user presses Stop', async () => {
+    void it('stops an in-flight response when the user presses Stop', async () => {
         await openFixture({ messageMode: 'stall' });
 
         await page.getByLabel('پیام خود را بنویسید').fill('پاسخ طولانی بده');
@@ -442,7 +453,7 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         );
     });
 
-    it('reports microphone permission denial without submitting a message', async () => {
+    void it('reports microphone permission denial without submitting a message', async () => {
         await page.addInitScript(() => {
             Object.defineProperty(navigator, 'mediaDevices', {
                 configurable: true,
@@ -473,7 +484,7 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.equal(apiState.transcriptions, 0);
     });
 
-    it('cancels a pending microphone permission request and releases the granted stream', async () => {
+    void it('cancels a pending microphone permission request and releases the granted stream', async () => {
         await page.addInitScript(() => {
             window.__assistant4TrackStopped = false;
             window.__assistant4ResolveMic = null;
@@ -521,7 +532,7 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.equal(apiState.transcriptions, 0);
     });
 
-    it('transcribes only after explicit push-to-talk release and never auto-sends', async () => {
+    void it('transcribes only after explicit push-to-talk release and never auto-sends', async () => {
         await context.grantPermissions(['microphone']);
         await page.addInitScript(() => {
             window.__assistant4TrackStopped = false;
@@ -578,7 +589,7 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         );
     });
 
-    it('passes the automated axe accessibility scan on the page and floating panel', async () => {
+    void it('passes the automated axe accessibility scan on the page and floating panel', async () => {
         await openFixture();
 
         const pageScan = await new AxeBuilder({ page })
@@ -625,7 +636,7 @@ describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         );
     });
 
-    it('returns keyboard focus to the launcher after Escape closes the panel', async () => {
+    void it('returns keyboard focus to the launcher after Escape closes the panel', async () => {
         await openFixture();
 
         const launcher = page.getByRole('button', {

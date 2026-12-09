@@ -120,7 +120,7 @@ export default function AssistantChat({
     const shellClass =
         variant === 'panel'
             ? 'flex h-full min-h-0 flex-col overflow-hidden'
-            : 'flex min-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-2xl border bg-card shadow-sm';
+            : 'flex h-[calc(100dvh-7rem)] min-h-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-sm';
 
     return (
         <>
