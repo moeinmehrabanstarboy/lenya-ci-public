@@ -1,5 +1,6 @@
 name: assistant-2-frontend-format
 # Main branch formatting also normalizes the current finance-page design batch.
+# Keep formatter execution tied to an explicit commit so it can self-validate.
 
 on:
   push:
