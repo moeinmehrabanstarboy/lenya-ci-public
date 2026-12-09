@@ -5,6 +5,7 @@ import { decimalFromUnits, decimalUnits, formatCurrencyAmount, percentOfAmount, 
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { toPersianDigits } from '@/lib/persian-calendar';
 import { FinanceShell, MetricCard, ProgressLine, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
 
 type Summary = { currency: string; incomeTotal: string; expenseTotal: string; netTotal: string };
@@ -60,7 +61,13 @@ export default function PersonalFinanceReports({
 
     function monthLabel(period: string): string {
         const [year, month] = period.split('-').map(Number);
-        return new Intl.DateTimeFormat('fa-IR', { month: 'short', year: 'numeric' }).format(new Date(year, month - 1, 1));
+        const months = [
+            'فروردین', 'اردیبهشت', 'خرداد', 'تیر',
+            'مرداد', 'شهریور', 'مهر', 'آبان',
+            'آذر', 'دی', 'بهمن', 'اسفند',
+        ];
+
+        return (months[month - 1] ?? '') + ' ' + toPersianDigits(year);
     }
 
     const query = new URLSearchParams({ from, to }).toString();
