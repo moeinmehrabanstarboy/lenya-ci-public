@@ -573,3 +573,29 @@ await test('command shortcut imports and landing scripts use module scope', () =
     assert.match(landing, /^export \{\};/);
     assert.match(experience, /^export \{\};/);
 });
+
+await test('product-wide UI system styles all shared operational primitives', () => {
+    const styles = read('resources/css/app-ui-system.css');
+    const appStyles = read('resources/css/app.css');
+    const content = read('resources/js/components/app-content.tsx');
+
+    assert.match(appStyles, /@import '\.\/app-ui-system\.css';/);
+    assert.match(content, /lenya-app-content/);
+    for (const token of [
+        '[data-slot="card"]',
+        '[data-slot="input"]',
+        '[data-slot="select-trigger"]',
+        '[data-slot="button"]',
+        '[data-slot="badge"]',
+        'table thead th',
+        'table tbody tr:hover',
+        '.lenya-form-grid',
+        '.lenya-filter-bar',
+        '.lenya-table-shell',
+        '.lenya-empty-state',
+        '@media (max-width: 640px)',
+        '@media (prefers-reduced-motion: reduce)',
+    ]) {
+        assert.ok(styles.includes(token), 'Missing UI system contract: ' + token);
+    }
+});
