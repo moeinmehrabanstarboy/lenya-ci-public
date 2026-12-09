@@ -643,6 +643,7 @@ await test('finance and subscription pages share the responsive visual shell', (
 
     for (const path of targets) {
         const source = compact(path);
+        assert.match(source, /workspace-command-page/, path + ' must use the shared finance design');
         assert.match(source, /p-4 sm:p-6 lg:p-8/, path + ' must be responsive');
         assert.match(
             source,
