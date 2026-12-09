@@ -136,6 +136,7 @@ function normalizeMessage(value: unknown): AiChatMessage | null {
         citations: normalizeCitations(
             value.citations ?? metadata.citations ?? metadata.sources,
         ),
+        actionPreview: normalizeActionPreview(metadata.action_preview) ?? undefined,
     };
 }
 
@@ -177,9 +178,13 @@ function normalizeActionPreview(value: unknown): AiActionPreview | null {
         : isRecord(value.preview)
           ? value.preview
           : action;
-    const id = asId(action.id ?? value.id);
+    const id = asId(action.id ?? value.id ?? preview.id);
     const snapshotHash = asString(
-        action.snapshot_hash ?? action.snapshotHash ?? value.snapshot_hash,
+        action.snapshot_hash ??
+            action.snapshotHash ??
+            value.snapshot_hash ??
+            preview.snapshot_hash ??
+            preview.snapshotHash,
     );
     const rawImpact = Array.isArray(preview.impact)
         ? preview.impact
@@ -211,7 +216,7 @@ function normalizeActionPreview(value: unknown): AiActionPreview | null {
         ),
         summary: asString(preview.summary ?? preview.description),
         risk: asString(preview.risk ?? preview.risk_level ?? action.risk),
-        status: asString(action.status ?? value.status),
+        status: asString(action.status ?? value.status ?? preview.status),
         snapshot_hash: snapshotHash,
         impact,
     };
