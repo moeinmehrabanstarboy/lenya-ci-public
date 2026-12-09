@@ -4,12 +4,14 @@ namespace App\Ai\Actions;
 
 use App\Ai\Actions\Models\AiActionEvent;
 use App\Ai\Actions\Models\AiActionRun;
+use App\Ai\Contracts\AiActionLifecycleProvider;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -17,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 use JsonException;
 use Throwable;
 
-final class ActionLifecycleService
+final class ActionLifecycleService implements AiActionLifecycleProvider
 {
     private const PREVIEW_TTL_MINUTES = 15;
 
@@ -29,6 +31,65 @@ final class ActionLifecycleService
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
     ) {}
+
+    public function supports(string $toolKey): bool
+    {
+        try {
+            $definition = $this->tools->definition($toolKey);
+        } catch (ModelNotFoundException) {
+            return false;
+        }
+
+        return ($definition['operation'] ?? null) === 'write'
+            && ($definition['requires_approval'] ?? false) === true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    public function createForChat(string $toolKey, array $arguments, array $trustedContext): array
+    {
+        if (($trustedContext['conversation_scope'] ?? null) !== 'workspace') {
+            throw new AuthorizationException('Write actions are available only in an authorized workspace conversation.');
+        }
+
+        $requestId = $trustedContext['request_id'] ?? null;
+
+        if (! is_string($requestId) || trim($requestId) === '') {
+            throw new AuthorizationException('A trusted chat request identifier is required for action idempotency.');
+        }
+
+        $conversationId = $trustedContext['conversation_id'] ?? null;
+
+        if (! is_string($conversationId) || trim($conversationId) === '') {
+            throw new AuthorizationException('A trusted workspace conversation is required for write actions.');
+        }
+
+        $idempotencyKey = hash('sha256', implode(':', [
+            'lenya-ai-chat-action',
+            $conversationId,
+            $requestId,
+        ]));
+
+        $action = $this->createPreview($toolKey, $arguments, $idempotencyKey, $trustedContext);
+        $definition = $this->tools->definition($toolKey);
+        $preview = is_array($action->preview) ? $action->preview : [];
+        $impact = $preview['impact'] ?? $preview['effects'] ?? [];
+
+        return [
+            'id' => (string) $action->public_id,
+            'tool_key' => $toolKey,
+            'title' => (string) ($definition['title'] ?? $toolKey),
+            'summary' => (string) ($preview['summary'] ?? $preview['message'] ?? $definition['description']),
+            'risk' => (string) ($definition['risk'] ?? 'high'),
+            'status' => (string) $action->status,
+            'snapshot_hash' => (string) $action->snapshot_hash,
+            'expiresAt' => $action->expires_at?->toIso8601String(),
+            'impact' => is_array($impact) ? array_values($impact) : [],
+        ];
+    }
 
     /**
      * @param  array<string, mixed>  $arguments
