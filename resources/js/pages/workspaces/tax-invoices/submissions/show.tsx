@@ -687,7 +687,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                             {attempt.status}
                                         </strong>
                                         <span className="text-xs text-muted-foreground">
-                                            {attempt.claimedAt ?? '—'}
+                                            {attempt.claimedAt ? formatPersianDateTime(attempt.claimedAt) : '—'}
                                         </span>
                                     </div>
                                     {attempt.requestTraceId ? (
