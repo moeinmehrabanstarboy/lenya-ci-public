@@ -137,3 +137,17 @@
 - **اسناد:** `CORE-INTEGRATION-HANDSHAKE.md` از حالت قدیمی/حل‌نشده به وضعیت واقعی و موارد باقی‌مانده Integration بازنویسی شد؛ `STATUS.md` نیز به‌روزرسانی شد.
 - **Progress:** 94% آمادگی ماژول؛ تست Provider واقعی در Chat، UI E2E، Security Audit و Full Suite نهایی هنوز باز هستند.
 - **NEXT ACTION:** در Integration Candidate، KnowledgeSourceManager و KnowledgeContextProvider واقعی را به Chat Gateway وصل و Citation تا History/replay/UI را یکپارچه تست کن؛ سپس Security Audit و full-suite QA را اجرا کن.
+
+
+## 2026-12-09T22:49:38.996Z — Expiration scheduler, physical cleanup test and CI coverage
+
+- Source A3 commit afc6ecbe2bf951a8c740ca9c0f56909f01b1ad65: daily 05:45 scheduler registration and new physical cleanup/idempotency test.
+- Follow-up A3 commit 4efd2532c822084f53dadb017eb683f3b9821256: workflow now runs the pruning test explicitly; watches routes/console.php for push/PR triggers; Pint covers routes/console.php. Removed extra blank line in schedule file after Payment workflow found a Pint issue.
+- A3 dedicated PR run 48423836935 and push run 48423825400: 29 tests /192 assertions PASS (Memory 14/41; Knowledge 12/44; Navigation 1/92; Prune 2/15). Syntax/Pint 26 files PASS; two AI migrations rollback/reapply PASS.
+- Payment/Vandar run 48423836760: 40 tests /237 assertions PASS; Payment Pint including routes/console.php PASS.
+- Non-Moadian run 48423836703 PASS.
+- A3 full SQLite run 48423836953: 702 tests /5,421 assertions /5 errors /15 failures /13 skipped. Errors/failures are Project Accounting/Audit, Financial, Manufacturing and Operations outside A3 ownership; all A3 dedicated tests pass.
+- A3 full MySQL 8.4 run 48423836792 was in progress at checkpoint time; no completion claim.
+- Candidate PR #90 updated with commit 014780e1dca1e22b006c68b8e072cab14e3fc508, preserving existing route schedules and adding the A3 pruning workflow and test. PR #90 remains open/unmerged.
+- Candidate CI started exact-head: tests 48424149402, MySQL 48424149321, security push 48424149348, non-Moadian 48424149448, PR A1 48424161632, PR A2 48424161464, PR A3 48424161529, PR A4 48424161422, PR Security 48424161449, PR Payment 48424161541, PR MySQL 48424161364.
+- NEXT: inspect exact-head Candidate CI; do not mark Stage 2 accepted until candidate full matrix passes. Preserve development and main.

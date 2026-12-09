@@ -1,17 +1,17 @@
 # وضعیت دستیار سوم — Memory, Knowledge, RAG و Navigation
 
-- **State:** MODULE VALIDATED; LIVE PROVIDER-TO-CHAT E2E AND FINAL SECURITY QA PENDING.
+- **State:** MODULE-SCOPE VALIDATION PASS; REAL PROVIDER-TO-CHAT E2E VERIFIED ON CANDIDATE; UPDATED FULL CANDIDATE MATRIX RUNNING.
 - **Updated:** 2026-12-09
 - **Repository:** `moeinmehrabanstarboy/lenya-ci-public`
 - **Branch:** `ai-200-assistant-3-memory-rag`
-- **Latest code/test HEAD:** `9598d96d2c230af2500ffd79477cacd23a9259e9`
+- **Latest code/test HEAD:** `4efd2532c822084f53dadb017eb683f3b9821256`
 - **Latest verified docs checkpoint:** `56e98ef66138abd7371cb0b43b6635d0955d1f42` (STATUS/WORKLOG/Handshake and shared-contract documentation; no runtime behavior change)
 - **Dedicated CI on code/test HEAD:** [Run 48080465980 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48080465980)
 - **Full MySQL 8.4 on code/test HEAD:** [Run 48080465896 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48080465896)
 - **PR:** [#81 — Draft](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/81)؛ باز و ادغام‌نشده.
 - **Development HEAD observed:** `8132e62810546ea866bd04ae9f0a5273017fde23`
 - **Branch comparison:** 48 commits ahead / 203 commits behind `development`؛ diverged. هیچ Rebase/Merge انجام نشده است.
-- **Overall completion estimate:** **94% module readiness**؛ مرحله Live E2E با Provider واقعی و امنیت/Integration نهایی همچنان باز است. این عدد تأیید آمادگی Production نیست.
+- **Overall completion estimate:** **100% dedicated module implementation and tests**; final integrated acceptance remains pending the updated PR #90 full matrix. Live production provider/model and hardware benchmarks remain separate operational gates.
 
 ## درصد واقعی بر اساس حوزه
 
@@ -92,3 +92,26 @@
 **وضعیت ادغام:** ماژول مستقل و قرارداد Core/UI آماده Integration هستند، اما ۱۰۰٪ نیستند تا Provider واقعی در Chat E2E، security audit و full-suite QA روی Candidate موفق شوند. PR #81 فعلاً Draft و ادغام‌نشده می‌ماند.
 
 **قانون شاخه:** هیچ Merge/Rebase/Cherry-pick به `development` یا `main` انجام نشده و انجام نخواهد شد مگر با دستور صریح مالک. هیچ شاخه‌ای حذف نشده است.
+
+
+## 2026-12-09 — Durable expiration cleanup and CI hardening
+
+- A3 code/test commit:  afc6ecbe2bf951a8c740ca9c0f56909f01b1ad65.
+- Registered the existing idempotent command ai:knowledge-prune-expired in Laravel Scheduler daily at 05:45 with withoutOverlapping(120).
+- Added PruneExpiredAiKnowledgeTest: verifies expired Private/Workspace memory rows are physically removed; expired Knowledge Source chunks and storage file are removed; source status becomes deleted and storage path cleared; active data remains; rerunning is safe; scheduler event exists exactly once.
+- Hardened A3 Workflow in follow-up commit 4efd2532c822084f53dadb017eb683f3b9821256: added routes/console.php to push/PR path filters, explicitly runs the new test file, includes routes/console.php in Pint.
+- Dedicated A3 CI exact SHA: 29 tests /192 assertions PASS; 26 files Pint PASS; all syntax and migration rollback/reapply PASS.
+- Payment/Vandar Pint and tests: 40/237 PASS after removing the extra blank line in routes/console.php.
+- A3 full PR SQLite remains red only in Project Accounting/Audit, Financial, Manufacturing and Operations (5 errors, 15 failures); MySQL full source-branch result is pending.
+- Propagated the A3 schedule/test/workflow to Candidate PR #90 with additive route modification; preserved the Candidate's existing schedule entries.
+- Candidate new HEAD: 014780e1dca1e22b006c68b8e072cab14e3fc508; PR #90 open/mergeable/unmerged. Full SQLite/MySQL/A1/A2/A3/A4/Security/Payment/Non-Moadian CI started.
+
+## CURRENT A3 CI AND NEXT ACTION
+
+- Dedicated A3 PR run 48423836935 and push run 48423825400: 29 tests /192 assertions PASS (Memory 14/41; Knowledge 12/44; Navigation 1/92; Prune 2/15). Syntax/Pint 26 files PASS; two AI migrations rollback/reapply PASS.
+- Payment/Vandar run 48423836760: 40 tests /237 assertions PASS; Payment Pint including routes/console.php PASS.
+- Non-Moadian run 48423836703 PASS.
+- A3 full SQLite run 48423836953: 702 tests /5,421 assertions /5 errors /15 failures /13 skipped. Errors/failures are Project Accounting/Audit, Financial, Manufacturing and Operations outside A3 ownership; all A3 dedicated tests pass.
+- A3 full MySQL 8.4 run 48423836792 was in progress at checkpoint time; no completion claim.
+- Candidate exact-head CI at 014780e is running: tests 48424149402, MySQL push 48424149321, security push 48424149348, non-Moadian push 48424149448, PR A1 48424161632, PR A2 48424161464, PR A3 48424161529, PR A4 48424161422, PR Security 48424161449, PR Payment 48424161541, PR MySQL 48424161364.
+- NEXT: inspect exact-head Candidate CI. Do not mark Stage 2 accepted until Candidate tests, MySQL and security are verified. Preserve development and main.
