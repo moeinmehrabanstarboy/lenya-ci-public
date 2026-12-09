@@ -1086,7 +1086,7 @@ export default function OperationsLivePage({
                     <CardDescription>{description}</CardDescription>
                 </div>
             </CardHeader>
-            <CardContent className="operations-panel-content space-y-4">{children}</CardContent>
+            <CardContent className="operations-panel-content">{children}</CardContent>
         </Card>
     );
     const optionRows = (source: Row[]) => toOptions(source);
