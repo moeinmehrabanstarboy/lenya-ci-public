@@ -10,6 +10,7 @@ on:
       - 'app/Ai/Navigation/**'
       - 'app/Http/Controllers/Ai/Knowledge/**'
       - 'app/Console/Commands/PruneExpiredAiKnowledge.php'
+      - 'routes/console.php'
       - 'database/migrations/2026_12_07_21*.php'
       - 'routes/ai/knowledge.php'
       - 'tests/Feature/Ai/**'
@@ -24,6 +25,7 @@ on:
       - 'app/Ai/Navigation/**'
       - 'app/Http/Controllers/Ai/Knowledge/**'
       - 'app/Console/Commands/PruneExpiredAiKnowledge.php'
+      - 'routes/console.php'
       - 'database/migrations/2026_12_07_21*.php'
       - 'routes/ai/knowledge.php'
       - 'tests/Feature/Ai/**'
@@ -77,11 +79,14 @@ jobs:
       - name: Test allowlisted Navigation Registry
         run: php artisan test tests/Feature/Ai/NavigationTargetRegistryTest.php
 
+      - name: Test expired AI memory and knowledge pruning
+        run: php artisan test tests/Feature/Ai/PruneExpiredAiKnowledgeTest.php
+
       - name: Check PHP syntax and formatting in owned files
         run: |
           set -euo pipefail
           find app/Ai/Knowledge app/Ai/Memory app/Http/Controllers/Ai/Knowledge tests/Feature/Ai -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
-          vendor/bin/pint --test app/Ai/Knowledge app/Ai/Memory app/Http/Controllers/Ai/Knowledge app/Console/Commands/PruneExpiredAiKnowledge.php database/migrations/2026_12_07_210000_create_ai_memory_tables.php database/migrations/2026_12_07_210100_create_ai_knowledge_tables.php routes/ai/knowledge.php tests/Feature/Ai
+          vendor/bin/pint --test app/Ai/Knowledge app/Ai/Memory app/Http/Controllers/Ai/Knowledge app/Console/Commands/PruneExpiredAiKnowledge.php database/migrations/2026_12_07_210000_create_ai_memory_tables.php database/migrations/2026_12_07_210100_create_ai_knowledge_tables.php routes/ai/knowledge.php routes/console.php tests/Feature/Ai
 
       - name: Verify the two AI migrations roll back and reapply
         run: |
