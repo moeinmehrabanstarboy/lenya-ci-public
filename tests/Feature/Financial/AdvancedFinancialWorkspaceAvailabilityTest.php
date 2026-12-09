@@ -31,7 +31,8 @@ class AdvancedFinancialWorkspaceAvailabilityTest extends TestCase
             'workspaces.tax-invoices.index',
         ];
 
-        $this->actingAs($owner);
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()]);
 
         foreach ($pages as $routeName) {
             $this->get(route($routeName, $workspace))
@@ -53,6 +54,7 @@ class AdvancedFinancialWorkspaceAvailabilityTest extends TestCase
             ->firstOrFail();
 
         $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->withHeaders(['Accept' => 'application/json'])
             ->post(route('workspaces.financial-balances.store', $workspace), [
                 'kind' => 'asset',
