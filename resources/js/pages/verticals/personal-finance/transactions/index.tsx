@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import { ArrowLeftRight, Plus, Search, Undo2 } from 'lucide-react';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FinanceShell, SectionCard, TypeBadge } from '@/components/verticals/personal-finance/finance-kit';
@@ -64,11 +65,7 @@ function formatAmount(amount: string, currency: string): string {
 }
 
 function formatDate(value: string, timezone: string): string {
-    return new Intl.DateTimeFormat('fa-IR', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: timezone,
-    }).format(new Date(value));
+    return formatPersianDateTime(value, timezone);
 }
 
 export default function PersonalFinanceTransactions({ workspace, accounts, categories, entries, filters }: Props) {
