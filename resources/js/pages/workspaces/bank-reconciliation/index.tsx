@@ -205,6 +205,21 @@ export default function BankReconciliationPage() {
                         نیاز description, reference وارد کنید.
                     </p>
                 </header>
+                {!props.canManage ? (
+                    <p className="finance-permission-notice" role="status">
+                        تراکنش‌های بانکی قابل مشاهده‌اند؛ برای ورود فایل، تطبیق یا اصلاح وضعیت، مجوز مدیریت مالی و دسترسی نوشتن لازم است.
+                    </p>
+                ) : props.accounts.filter((account) => account.is_active).length === 0 ? (
+                    <div className="finance-prerequisite-notice" role="status">
+                        <div>
+                            <p className="font-semibold">حساب بانکی فعالی در این فضای کاری ثبت نشده است.</p>
+                            <p className="mt-1 text-sm">برای ورود صورت‌حساب، ابتدا یک حساب از نوع بانکی بسازید.</p>
+                        </div>
+                        <Link className="finance-prerequisite-link" href={'/workspaces/' + props.workspace.id + '/financial-accounts'}>
+                            مدیریت حساب‌های مالی
+                        </Link>
+                    </div>
+                ) : null}
                 {notice && (
                     <p role="status" className="rounded-lg border p-3 text-sm">
                         {notice}
