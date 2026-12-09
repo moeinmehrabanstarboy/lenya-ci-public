@@ -813,11 +813,11 @@ class CoreChatApiTest extends TestCase
             ->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
             ->assertNotFound();
 
-        $this->assertDatabaseHas('workspace_user', [
+        // Tenant membership removal cascades to its Workspace membership pivot.
+        $this->assertDatabaseMissing('workspace_user', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'user_id' => $tenantMembershipRevoked->getKey(),
-            'status' => 'active',
         ]);
     }
 
