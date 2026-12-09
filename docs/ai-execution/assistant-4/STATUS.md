@@ -1,72 +1,69 @@
-# STATUS — دستیار چهارم / Frontend و Voice
+# STATUS — Assistant 4 / Frontend, UX and Voice
 
-- STATE: IN_PROGRESS
-- BRANCH: ai-200-assistant-4-ui-voice
-- BASE_SHA: 08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98
-- LAST_CODE_COMMIT: 1c8a9b4427cf606f8650c782b437cfc88d920f0f
-- LAST_STATUS_UPDATE: 2026-12-08
-- CURRENT_PHASE: UI/Voice vertical slice + CI style remediation
-- COMPLETION: 36٪ (قابلیت‌های اصلی UI و Voice اولیه نوشته شده‌اند؛ اتصال Backend، تست‌های جامع و QA هنوز تأیید نشده است)
+- **STATE:** IMPLEMENTATION AND DEDICATED CI GREEN; LIVE ASR/TTS AND BROWSER/ACCESSIBILITY QA PENDING
+- **UPDATED:** 2026-12-09
+- **BRANCH:** `ai-200-assistant-4-ui-voice`
+- **CODE / CI HEAD:** `9e598b8f2070700b4fa3205258646e283050ab58`
+- **DEVELOPMENT HEAD OBSERVED:** `8132e62810546ea866bd04ae9f0a5273017fde23`
+- **BRANCH COMPARISON:** 54 commits ahead / 203 commits behind; diverged
+- **PR:** #80, open Draft, unmerged; GitHub reports mergeable
+- **IMPLEMENTATION READINESS:** 90% (not production acceptance)
+- **INTEGRATION / FINAL QA READINESS:** 70%
 
-## NEXT_ACTION
-۱) PR #80 را با HEAD فعلی دوباره برای CI فعال کن (بستن و بازگشایی همان PR؛ ادغام ممنوع) و نتیجه Static checks، Frontend contracts، Build، PHP Unit و Security را بررسی کن.
-۲) هر خطای تازه را فقط در محدوده AI UI/Voice اصلاح و دوباره CI را اجرا کن.
-۳) API payloadهای واقعی را پس از آماده‌شدن شاخه‌های دستیاران ۱ تا ۳ تطبیق بده؛ Backend آن‌ها را بازنویسی نکن.
-۴) تعامل پیش‌نمایش فرم و Navigation/Citation را مطابق contractهای واقعی کامل کن؛ سپس UX/Responsive/Accessibility و امنیت را در QA انتهایی بررسی کن.
-۵) مدل‌های محلی ASR/TTS را انتخاب و Benchmark کن؛ تا زمان نصب/تست مدل، LocalVoiceProvider صرفاً Adapter است.
+## Delivered
 
-## Deliverables
-| مورد | وضعیت | درصد |
-|---|---|---:|
-| صفحه AI و پنل شناور | صفحه مستقل، route fragment، پنل شناور و لینک به صفحه کامل؛ نیازمند تأیید Core loader | 70٪ |
-| Composer/History/Streaming | API Client، SSE parser، گفتگوها، ارسال، stop/retry و History اولیه؛ تست قراردادی در انتظار CI | 45٪ |
-| RTL/Responsive/Scroll/Accessibility | RTL، breakpoints، scroll-follow، keyboard basics، focus restore و ARIA اولیه؛ QA تصویری نهایی باقی است | 45٪ |
-| Action/Approval و Form UI | Preview/checkbox approval، high-risk fail-closed، Draft، فیلدها و validation؛ preview response و API واقعی نیازمند تکمیل | 30٪ |
-| Citation/Knowledge UI | نمایش Citation/Snippet و Tool timeline اولیه؛ Source navigation هنوز متصل نیست | 20٪ |
-| Voice UI/Push-to-talk | ضبط صریح press-and-hold، توقف/لغو و cleanup، افزودن transcript بدون auto-send، TTS با کلیک و کنترل پخش native | 85٪ |
-| Local ASR/TTS Adapter | Provider interface، URL allowlist محلی/خصوصی، عدم دنبال‌کردن redirect، WAV-only، Controller، Route و config؛ موتور/Benchmark نصب نشده | 75٪ |
-| API Client/Docs/Module tests | Chat/Voice Client، مستندات و تست‌های Frontend/PHP نوشته شده؛ اجرای تست‌های خود ما هنوز تأیید نشده | 45٪ |
+- Dedicated `/ai` Inertia page and app-wide floating AssistantShell on regular and settings layouts, with a separate full-page experience.
+- Same-origin, session/CSRF-aware API client for bootstrap, conversation CRUD/history, messages/SSE, memory, knowledge, navigation, forms, form drafts, action approval/execution, ASR and TTS.
+- Streaming parser supports incremental SSE, multiple data lines, terminal dispatch, request cancellation and safe error envelopes.
+- Chat hook covers persisted history, new/select/delete conversation, private/workspace scope, retry, request idempotency, action/form/citation normalization, timeline and error states.
+- Composer supports Enter/Shift+Enter, Stop, explicit Push-to-talk, cancellation and transcript insertion without automatic message submission.
+- Citation display treats source excerpts as inert text; links are allowed only through a returned server-side navigation target validated as same-origin.
+- Action UI requires explicit review/approval and snapshot hash; high-risk/unknown cases fail closed. Form draft creation, updates and server preview are separate from action execution.
+- Context panel exposes Memory and Knowledge source/query operations behind the real API client.
+- Voice adapter enforces local/private endpoint allowlist, rejects public and unlisted metadata endpoints, disables redirects, bounds uploads, accepts WAV TTS only, and avoids persisting audio. Browser audio playback is only prepared after a user click; native controls retain playback control.
+- Floating panel supports Escape, focus entry/restore, ARIA labels, RTL, scroll-follow and responsive sizing.
 
-## آخرین کد ثبت‌شده
-- Commit: 1c8a9b4427cf606f8650c782b437cfc88d920f0f
-- پیام: style(ai-for-lenya): apply PHP contract formatting
-- Commitهای قابلیت:
-  - 2bbd47a9be53d1aae6dcdb80af6672661c37b59b — UI foundation
-  - 08225c8102427c2b22bc5e9ce0d70011e0bd753b — Push-to-talk + local voice adapter
-  - c6fd14abf7e72090b7be9a7a27f6dbcf9eb909c9 — TTS playback + tests
-  - aa3cd5450a98856e0b566508e702af5f628f31a4 — اصلاح assertionهای مسیر API
-  - 982082eb8e9ab1c06a4c833e86110a35e5916733 — UX پنل و سخت‌سازی خروجی WAV
-  - 1c8a9b4427cf606f8650c782b437cfc88d920f0f — رفع قالب‌بندی Pint
-- PR پیش‌نویس: #80 → development؛ merge نشده و باید draft بماند تا QA و هماهنگی نهایی.
-- فایل‌های تغییر‌یافته شامل app/Ai/Voice، Controller/route fragment، config، React components/hooks/client، صفحه /ai، تست‌های Assistant4 و docs.
-- فقط فایل‌های قرارداد مشترک از پیش موجود، در Commit اخیر با قالب‌بندی Pint اصلاح شده‌اند؛ امضاها و رفتار Interfaceها بدون تغییرند.
-- فایل‌های مرکزی routes/ai.php، routes/api.php، routes/web.php، bootstrap/providers.php و Layout/Sidebar عمومی تغییر نکرده‌اند.
+## Deliverables and evidence
 
-## تست‌ها و CI
-- نوشته‌شده:
-  - tests/Frontend/Assistant4/vertical-ux-contract.test.mjs شامل تست‌های static قرارداد AI UI، SSE، Push-to-talk، عدم auto-submit، TTS دستی، Preview/Form و LocalVoice.
-  - tests/Unit/Ai/Voice/LocalVoiceProviderTest.php شامل URL عمومی، local ASR، WAV TTS، رد non-WAV و عدم دنبال‌کردن redirect.
-- اجراشده:
-  - PR #80 در Commit قبلی، SQLite non-Moadian feature suites موفق و SQLite rollback/reapply موفق.
-  - Security dependency audit موفق.
-  - Static checks در اولین اجرا شکست خورد: فقط ۵ ایراد Pint در DocBlockها، hex case، new parentheses و line formatting؛ اصلاح قالب‌بندی در 1c8a9b4427cf606f8650c782b437cfc88d920f0f ثبت شده است.
-- اجرا نشده/نیازمند CI دوباره:
-  - تست‌های Frontend contract و Vite build در Run قبلی به علت شکست Static checks اجرا نشدند.
-  - تست‌های LocalVoiceProviderTest هنوز گزارش Run ندارند.
-  - TypeScript/ESLint/format، full PHP suite، MySQL کامل، و visual browser checks روی HEAD اصلاح‌شده هنوز سبز نشده‌اند.
-- Workflow runهای قبلی مربوط به HEAD قدیمی‌تر از اصلاحات هستند؛ بعد از Push توسط GitHub connector Run جدید به‌صورت خودکار برنگشت. PR باید reopen شود تا دوباره اجرا شوند.
+| Area | Status | Evidence / remaining gate |
+|---|---:|---|
+| AI page and floating shell | 95% | Mounted by `resources/js/app.tsx`; browser visual QA pending |
+| Chat, History, SSE, retry/stop | 90% | Dedicated frontend contracts pass; combined live chat QA pending |
+| RTL, responsive, scroll and keyboard | 85% | Static contracts and code review; browser/device and axe audit pending |
+| Actions, approval and forms | 85% | Client uses server snapshot/idempotency and separate draft preview; integration with A2 on candidate pending |
+| Memory, Knowledge and citations | 85% | API calls and citation/history normalizers present; complete A3→Core→UI E2E pending |
+| Push-to-talk and TTS UI | 95% | Explicit capture, cancel/cleanup, manual synthesis/playback; real browser microphone QA pending |
+| Local ASR/TTS adapter | 80% | Provider and 8 unit tests; actual ASR/TTS services/model and Persian quality benchmark unavailable |
+| API client, types and docs | 95% | TypeScript and lint/check workflow pass |
 
-## Checkpoint log
-| UTC | Code SHA | Status | خلاصه | NEXT_ACTION |
-|---|---|---|---|---|
-| 2026-12-07 | none | آماده‌سازی | مأموریت و پروتکل Resume ثبت شد | AI UI + floating panel + API client |
-| 2026-12-08 | 2bbd47a9be53d1aae6dcdb80af6672661c37b59b | UI foundation | صفحه AI، پنل شناور، API client، SSE، History و کارت‌های اولیه Action/Form/Citation | Push-to-talk + Local Voice |
-| 2026-12-08 | 08225c8102427c2b22bc5e9ce0d70011e0bd753b | Voice foundation | Push-to-talk صریح، local ASR/TTS adapter، Controller/Provider/Route fragment و مستندات | TTS + tests |
-| 2026-12-08 | c6fd14abf7e72090b7be9a7a27f6dbcf9eb909c9 | TTS + tests | TTS با تولید صوت پس از کلیک، Frontend contract tests و PHP LocalVoiceProvider tests | CI + Pint remediation |
-| 2026-12-08 | 1c8a9b4427cf606f8650c782b437cfc88d920f0f | CI remediation | اصلاح قالب‌بندی Pint فقط؛ رفتار Interfaceهای مشترک ثابت ماند | اجرای مجدد CI روی HEAD جدید و رفع نتایج |
+## GitHub Actions — exact code head
 
-## الزام به‌روزرسانی
-هر ۱ تا ۳ کار منطقی: Commit کد، سپس Commit جداگانه STATUS. آخرین Code SHA، Deliverableها، درصد واقعی، فایل بعدی، تست‌های نوشته‌شده/اجراشده/موکول‌شده و یک NEXT_ACTION دقیق را ثبت کن. قبل از توقف اجباری Checkpoint باید روی GitHub ثبت شود.
+- **Assistant 4 dedicated validation:** [Run 48085350937 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48085350937)
+  - `LocalVoiceProviderTest`: **8 passed / 16 assertions**.
+  - Frontend contract suite `vertical-ux-contract.test.mjs`: **27 passed / 0 failed**.
+  - PHP Pint: **7 files PASS**.
+  - Frontend formatter: PASS.
+  - `npm run check -- --no-fmt`: PASS.
+  - `npm run types:check` / `tsc --noEmit`: PASS.
+  - `npm run build` / Vite production build: PASS.
+- **Full MySQL 8.4 suite:** [Run 48085350852 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48085350852): **918 passed / 1 skipped / 7,132 assertions**; latest migrations rollback/reapply passed.
+- **Full SQLite suite:** [Run 48085351444 — FAILURE](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48085351444): **681 tests / 5,239 assertions / 5 errors / 15 failures / 13 skipped**. Errors/failures are in Project Accounting/Audit, Financial, Manufacturing and Operations, not Assistant 4-owned tests.
+- Payment Gateway and Assistant 1 non-Moadian review: PASS.
+- Security Audit: skipped because PR #80 is Draft; no Security Audit PASS is claimed.
+- Assistant 2 validation: cancelled in this run; Assistant 2 has its own focused CI failures and will be repaired/verified during Integration.
 
-## بازیابی
-در Resume، این فایل را با HEAD واقعی GitHub تطبیق بده. Commitهای پس از آخرین Code SHA را بررسی و اگر STATUS عقب مانده آن را از روی diff ترمیم کن. شروع مجدد از صفر ممنوع است.
+## Remaining acceptance gates
+
+1. Run browser-based end-to-end tests for desktop/mobile layout, keyboard/focus, mic permission denial/cancel, stop/retry, citation rendering and form/action approval.
+2. Run an accessibility audit (axe or equivalent) and inspect real visual overflow, scroll and responsive behavior.
+3. Connect and benchmark real local Persian ASR/TTS engines on the target machine; record WER/quality, latency and resource use. This is currently blocked by absent local service/hardware.
+4. Integrate with A1 Core, A3 Memory/RAG and A2 Tools/Forms on a dedicated Integration candidate; run full real API E2E.
+5. Re-run Security Audit on a non-Draft integration PR and the full repository test matrix.
+
+## Branch safety
+
+Only Assistant 4-owned STATUS documentation is being refreshed at this checkpoint. The feature code head remains `9e598b8f2070700b4fa3205258646e283050ab58`. No merge/rebase/force push or branch deletion has been performed. `development` and `main` remain untouched.
+
+## NEXT ACTION
+
+Integrate the verified UI/Voice source into the isolated Integration candidate after A1 and A3, then resolve the Assistant 2 endpoint/contract gaps and run browser/API/security QA. Do not mark the module 100% until those gates are executed.
