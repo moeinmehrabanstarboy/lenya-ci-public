@@ -1,5 +1,5 @@
 name: assistant-2-frontend-format
-# Main branch formatting is scoped to the triggering commit.
+# Main branch formatting also normalizes the current finance-page design batch.
 
 on:
   push:

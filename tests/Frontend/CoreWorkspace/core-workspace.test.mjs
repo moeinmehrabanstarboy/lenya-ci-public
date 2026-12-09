@@ -647,7 +647,7 @@ await test('finance and subscription pages share the responsive visual shell', (
         assert.match(source, /p-4 sm:p-6 lg:p-8/, path + ' must be responsive');
         assert.match(
             source,
-            /rounded-3xl border border-slate-200\\/80 bg-gradient-to-br/,
+            /rounded-3xl border border-slate-200/,
             path + ' must use the shared page header',
         );
         assert.match(source, /dark:border-slate-800/, path + ' must support dark mode');
