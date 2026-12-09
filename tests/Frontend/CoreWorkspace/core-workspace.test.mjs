@@ -541,3 +541,23 @@ await test('top navigation is a searchable Lenya command center with capability-
     assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
     assert.match(styles, /\.lenya-command-sheet/);
 });
+
+
+await test('command center exposes advanced business finance and store catalog routes', () => {
+    const navigation = read('resources/js/components/app-top-navigation.tsx');
+    for (const token of [
+        '/cheques',
+        '/cheques/aging',
+        '/cheque-reminders',
+        '/tax-invoices',
+        '/tax-invoices/registry',
+        '/financial-payables',
+        '/financial-receivables',
+        '/bank-reconciliation',
+        '/financial-balances',
+        '/financial-analytics',
+        '/store-catalog',
+    ]) {
+        assert.ok(navigation.includes(token), 'Missing product shortcut: ' + token);
+    }
+});
