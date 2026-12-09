@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 
 type ProfileOption = { id: number; label: string };
 
@@ -66,8 +67,7 @@ const credentialStatusLabels: Record<string, string> = {
 
 function formatDate(value: string | null): string {
     if (!value) return '—';
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('fa-IR');
+    return formatPersianDateTime(value);
 }
 
 export default function FiscalMemoriesPage(props: Props) {
