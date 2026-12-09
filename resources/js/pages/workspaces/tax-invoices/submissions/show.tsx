@@ -450,7 +450,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             Schema صورتحساب تأیید اپراتور شده است
                         </h2>
                         <p className="text-sm text-muted-foreground">
-                            زمان تأیید: {item.providerSchemaVerifiedAt}
+                            زمان تأیید: {formatPersianDateTime(item.providerSchemaVerifiedAt)}
                         </p>
                         <p className="font-mono text-xs break-all">
                             taxid: {item.providerTaxId ?? '—'}
@@ -504,7 +504,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 <dt className="text-xs text-muted-foreground">
                                     زمان ثبت اتصال
                                 </dt>
-                                <dd>{props.fiscalAssignment.createdAt}</dd>
+                                <dd>{formatPersianDateTime(props.fiscalAssignment.createdAt)}</dd>
                             </div>
                             <div className="sm:col-span-2">
                                 <dt className="text-xs text-muted-foreground">
@@ -640,7 +640,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 لغو Snapshot داخلی
                             </h2>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                زمان لغو: {item.cancelledAt}
+                                زمان لغو: {formatPersianDateTime(item.cancelledAt)}
                             </p>
                             {item.cancelledBy ? (
                                 <p className="mt-1 text-xs text-muted-foreground">
@@ -701,18 +701,18 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     ) : null}
                                     {attempt.nextRetryAt ? (
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            تلاش بعدی: {attempt.nextRetryAt}
+                                            تلاش بعدی: {formatPersianDateTime(attempt.nextRetryAt)}
                                         </p>
                                     ) : null}
                                     {attempt.completedAt ? (
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            پایان: {attempt.completedAt}
+                                            پایان: {formatPersianDateTime(attempt.completedAt)}
                                         </p>
                                     ) : null}
                                     {attempt.nextInquiryAt ? (
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             استعلام بعدی پس از:{' '}
-                                            {attempt.nextInquiryAt}
+                                            {formatPersianDateTime(attempt.nextInquiryAt)}
                                         </p>
                                     ) : null}
                                     {props.canReconcile &&
@@ -898,7 +898,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                             {event.eventKey}
                                         </p>
                                         <time className="text-xs text-muted-foreground tabular-nums">
-                                            {event.occurredAt}
+                                            {formatPersianDateTime(event.occurredAt)}
                                         </time>
                                     </div>
                                     <p className="mt-2 text-sm">
