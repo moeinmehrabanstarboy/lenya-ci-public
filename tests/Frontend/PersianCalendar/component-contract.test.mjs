@@ -104,3 +104,17 @@ await test('high-visibility date activity uses an explicit Persian date formatte
     );
     assert.match(loyalty, /formatPersianDateTime\(\s*entry\.occurred_at\s*\)/);
 });
+
+await test('Persian date and time inputs keep canonical ISO form values', () => {
+    const picker = read('resources/js/components/ui/persian-date-picker.tsx');
+
+    assert.match(picker, /name=\{name\}/);
+    assert.match(picker, /value=\{currentValue\}/);
+    assert.match(picker, /normalizeTimeInput\(currentValue\)\s*\?\?\s*''/);
+    assert.match(
+        picker,
+        /nextDate\s*\+\s*'T'\s*\+\s*\(pendingTime\s*\|\|\s*'00:00'\)/,
+    );
+    assert.match(picker, /const normalized = normalizeTimeInput\(next\)/);
+    assert.match(picker, /onValueChange\(normalized\)/);
+});
