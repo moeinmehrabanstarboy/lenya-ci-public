@@ -885,9 +885,10 @@ class LedgerTransactionTest extends TestCase
 
     public function test_all_financial_module_pages_render_for_the_same_business_workspace(): void
     {
-        [$owner, , $workspace] = $this->createFinancialWorkspace();
+        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
 
-        $this->actingAs($owner);
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()]);
 
         $pages = [
             'workspaces.ledger.index' => 'workspaces/ledger/index',
@@ -910,9 +911,10 @@ class LedgerTransactionTest extends TestCase
 
     public function test_ledger_page_exposes_tax_invoice_shortcut_permission_for_authorized_business_owner(): void
     {
-        [$owner, , $workspace] = $this->createFinancialWorkspace();
+        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
 
         $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.ledger.index', $workspace))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
