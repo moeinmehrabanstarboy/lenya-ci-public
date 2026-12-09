@@ -143,8 +143,9 @@ void test('personal finance monthly chart includes year and accessible bar label
         'resources/js/pages/verticals/personal-finance/reports/index.tsx',
     );
     assert.ok(
-        source.includes("year: 'numeric'"),
-        'Monthly labels must distinguish the same month across years.',
+        source.includes('toPersianDigits(year)') &&
+            source.includes('monthNames[month - 1]'),
+        'Monthly Solar Hijri labels must include the Persian year and month name.',
     );
     assert.equal(
         (source.match(/role="img"/g) ?? []).length,
