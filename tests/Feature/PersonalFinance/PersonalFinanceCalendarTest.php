@@ -20,11 +20,11 @@ class PersonalFinanceCalendarTest extends TestCase
     public function test_calendar_uses_transactions_goals_and_budget_dates_for_the_selected_month(): void
     {
         [$owner, $tenant, $workspace, $account, $income, $expense] = $this->fixture();
-        $monthStart = now()->startOfMonth();
-        $transactionDate = $monthStart->copy()->addDays(1);
-        $goalDate = $monthStart->copy()->addDays(3);
-        $budgetStart = $monthStart->copy()->addDays(5);
-        $budgetEnd = $monthStart->copy()->addDays(10);
+        $monthStart = now()->parse('2025-03-21 00:00:00');
+        $transactionDate = now()->parse('2025-03-22 12:00:00');
+        $goalDate = now()->parse('2025-03-24 00:00:00');
+        $budgetStart = now()->parse('2025-03-26 00:00:00');
+        $budgetEnd = now()->parse('2025-03-31 00:00:00');
 
         app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
             'type' => 'income',
@@ -54,12 +54,12 @@ class PersonalFinanceCalendarTest extends TestCase
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->get(route('personal-finance.calendar.index', ['month' => $monthStart->format('Y-m')]))
+            ->get(route('personal-finance.calendar.index', ['month' => '1404-01']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('verticals/personal-finance/calendar/index')
                 ->where('workspace.id', $workspace->getKey())
-                ->where('month', $monthStart->format('Y-m'))
+                ->where('month', '1404-01')
                 ->has('events', 4)
                 ->where('events.0.kind', 'transaction')
                 ->where('events.0.date', $transactionDate->toDateString())
