@@ -20,6 +20,7 @@ use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\Support\FakeAiRuntime;
 use Tests\TestCase;
@@ -131,7 +132,7 @@ class ActionLifecycleTest extends TestCase
         ];
         $this->actingAs($owner)->withSession($session);
 
-        $requestId = (string) \Illuminate\Support\Str::uuid();
+        $requestId = (string) Str::uuid();
         $chat = $this->post(
             '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
             [
