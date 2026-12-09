@@ -382,7 +382,7 @@ export default function WorkspaceLedger({
     return (
         <>
             <Head title={'دفترکل ـ ' + workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
+            <main dir="rtl" className="financial-command-page financial-command-page--ledger mx-auto max-w-6xl space-y-6 p-4 md:p-8">
                 <header>
                     <Link
                         href={
