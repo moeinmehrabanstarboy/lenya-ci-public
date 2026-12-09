@@ -4,6 +4,10 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Core\Runtime\LocalModelRuntime;
+use App\Ai\Core\Runtime\RuntimeChunk;
+use App\Models\AiActionRun;
+use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -17,6 +21,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Tests\Support\FakeAiRuntime;
 use Tests\TestCase;
 
 class ActionLifecycleTest extends TestCase
@@ -95,6 +100,109 @@ class ActionLifecycleTest extends TestCase
             'subject_id' => $completed->result['branch_id'],
         ]);
         $this->assertDatabaseCount('ai_action_events', 4);
+    }
+
+    public function test_chat_write_tool_creates_a_persisted_preview_and_executes_only_after_ui_approval(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessContext();
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+
+        $runtime = new FakeAiRuntime;
+        $runtime->chunks = [
+            RuntimeChunk::toolCall('workspace.branch.create', [
+                'name' => 'شعبه ایجادشده توسط دستیار',
+                'code' => 'AI-CHAT-BRANCH-001',
+            ]),
+        ];
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Chat action integration',
+        ]);
+
+        $session = [
+            'current_tenant_id' => $tenant->getKey(),
+            'current_workspace_id' => $workspace->getKey(),
+        ];
+        $this->actingAs($owner)->withSession($session);
+
+        $requestId = (string) \Illuminate\Support\Str::uuid();
+        $chat = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'یک شعبه جدید ایجاد کن',
+                'client_request_id' => $requestId,
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $chat->assertOk();
+        $stream = $chat->streamedContent();
+        $this->assertStringContainsString('event: action.preview_ready', $stream);
+        $this->assertStringContainsString('"status":"pending_approval"', $stream);
+        $this->assertStringContainsString('"risk":"medium"', $stream);
+
+        $action = AiActionRun::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->where('tool_key', 'workspace.branch.create')
+            ->firstOrFail();
+
+        $this->assertSame('pending_approval', $action->status);
+        $this->assertSame(0, $workspace->branches()->count());
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $action->snapshot_hash);
+        $this->assertStringContainsString('"id":"'.$action->public_id.'"', $stream);
+        $this->assertStringContainsString('"snapshot_hash":"'.$action->snapshot_hash.'"', $stream);
+
+        $assistantMessage = $conversation->messages()
+            ->where('role', 'assistant')
+            ->firstOrFail();
+        $this->assertSame(
+            $action->public_id,
+            data_get($assistantMessage->metadata, 'action_preview.preview.id'),
+        );
+        $this->assertSame(
+            $action->snapshot_hash,
+            data_get($assistantMessage->metadata, 'action_preview.preview.snapshot_hash'),
+        );
+        $this->assertSame('medium', data_get($assistantMessage->metadata, 'action_preview.preview.risk'));
+
+        $this->postJson(
+            '/api/ai/v1/actions/'.$action->public_id.'/approve',
+            ['snapshot_hash' => $action->snapshot_hash],
+        )->assertOk()->assertJsonPath('data.status', 'approved');
+
+        $this->assertSame(0, $workspace->branches()->count());
+
+        $this->postJson(
+            '/api/ai/v1/actions/'.$action->public_id.'/execute',
+            ['snapshot_hash' => $action->snapshot_hash],
+        )->assertOk()->assertJsonPath('data.status', 'completed');
+
+        $this->assertSame(1, $workspace->branches()->count());
+
+        $this->postJson(
+            '/api/ai/v1/actions/'.$action->public_id.'/execute',
+            ['snapshot_hash' => $action->snapshot_hash],
+        )->assertOk()->assertJsonPath('data.status', 'completed');
+
+        $this->assertSame(1, $workspace->branches()->count());
+        $this->assertDatabaseHas('branches', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'AI-CHAT-BRANCH-001',
+            'name' => 'شعبه ایجادشده توسط دستیار',
+        ]);
+        $this->assertDatabaseHas('ai_action_runs', [
+            'public_id' => $action->public_id,
+            'status' => 'completed',
+        ]);
     }
 
     public function test_approval_is_bound_to_the_exact_preview_snapshot(): void
