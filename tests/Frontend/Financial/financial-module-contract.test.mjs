@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import test from 'node:test';
+
+const root = process.cwd();
+const read = (path) => readFileSync(resolve(root, path), 'utf8');
+
+const pages = [
+    'resources/js/pages/workspaces/ledger/index.tsx',
+    'resources/js/pages/workspaces/financial-receivables/index.tsx',
+    'resources/js/pages/workspaces/financial-payables/index.tsx',
+    'resources/js/pages/workspaces/bank-reconciliation/index.tsx',
+    'resources/js/pages/workspaces/tax-invoices/index.tsx',
+    'resources/js/pages/workspaces/financial-balances/index.tsx',
+    'resources/js/pages/workspaces/financial-analytics/index.tsx',
+];
+
+await test('all finance pages use the shared finance command design', () => {
+    for (const path of pages) {
+        assert.equal(existsSync(resolve(root, path)), true, path + ' must exist');
+        assert.match(read(path), /financial-command-page/, path + ' must use the shared finance design');
+    }
+
+    assert.match(read('resources/css/app.css'), /financial-command-page\.css/);
+});
+
+await test('business-only financial navigation follows the active workspace type', () => {
+    const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/WorkspaceLedgerController.php');
+
+    assert.match(controller, /'type'\s*=>\s*\$workspace->type/);
+    assert.match(ledger, /workspace\.type === 'business'/);
+    assert.match(ledger, /workspace\.id\s*\+\s*'\/financial-payables'/);
+    assert.match(ledger, /workspace\.id\s*\+\s*'\/financial-receivables'/);
+});
+
+await test('finance controls explain permission and missing-account prerequisites', () => {
+    for (const path of pages.slice(0, 6)) {
+        const source = read(path);
+        assert.match(source, /finance-permission-notice/, path + ' must explain read-only access');
+    }
+
+    for (const path of [
+        'resources/js/pages/workspaces/ledger/index.tsx',
+        'resources/js/pages/workspaces/financial-receivables/index.tsx',
+        'resources/js/pages/workspaces/financial-payables/index.tsx',
+        'resources/js/pages/workspaces/bank-reconciliation/index.tsx',
+    ]) {
+        assert.match(read(path), /finance-prerequisite-notice/, path + ' must explain account prerequisites');
+    }
+});
