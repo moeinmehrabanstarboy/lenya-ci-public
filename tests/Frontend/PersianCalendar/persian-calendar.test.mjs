@@ -7,6 +7,7 @@ import {
     formatPersianDateTime,
     formatPersianTimeInput,
     getTehranTodayGregorianDate,
+    getTehranNowDateTime,
     gregorianToPersianParts,
     normalizeTimeInput,
     parsePersianDateInput,
@@ -72,6 +73,13 @@ await test('Tehran date boundaries are evaluated in the Iran timezone', () => {
     assert.equal(
         getTehranTodayGregorianDate(new Date('2025-03-20T19:00:00.000Z')),
         '2025-03-20',
+    );
+});
+
+await test('Tehran date-time defaults are generated in the Iran timezone', () => {
+    assert.equal(
+        getTehranNowDateTime(new Date('2025-03-20T20:59:00.000Z')),
+        '2025-03-21T00:29',
     );
 });
 
