@@ -15,6 +15,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -118,6 +119,64 @@ class FormDraftWorkflowTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'code' => 'AI-FORM-PRJ-001',
+        ]);
+    }
+
+    public function test_form_preview_api_returns_a_reviewable_action_and_executes_after_approval(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessContext();
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+        $this->actingAs($owner)->withSession([
+            'current_tenant_id' => $tenant->getKey(),
+            'current_workspace_id' => $workspace->getKey(),
+        ]);
+
+        $created = $this->postJson('/api/ai/v1/forms/workspace.branch.create/drafts', [
+            'idempotency_key' => (string) Str::uuid(),
+            'fields' => [
+                'name' => 'شعبه فرم API',
+                'code' => 'AI-FORM-API-001',
+            ],
+        ])->assertCreated()
+            ->assertJsonPath('data.status', 'draft');
+
+        $draftId = $created->json('data.id');
+        $previewResponse = $this->postJson('/api/ai/v1/form-drafts/'.$draftId.'/preview', [])
+            ->assertOk()
+            ->assertJsonPath('data.draft.status', 'previewed')
+            ->assertJsonPath('data.action.status', 'pending_approval')
+            ->assertJsonPath('data.action.preview.title', 'ایجاد شعبه جدید')
+            ->assertJsonPath('data.action.preview.risk', 'medium');
+
+        $actionId = $previewResponse->json('data.action.id');
+        $snapshotHash = $previewResponse->json('data.action.snapshot_hash');
+
+        $this->assertIsString($actionId);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string) $snapshotHash);
+        $this->assertSame(0, $workspace->branches()->count());
+
+        $replayedPreview = $this->postJson('/api/ai/v1/form-drafts/'.$draftId.'/preview', [])
+            ->assertOk()
+            ->assertJsonPath('data.action.id', $actionId);
+        $this->assertSame($snapshotHash, $replayedPreview->json('data.action.snapshot_hash'));
+
+        $this->postJson('/api/ai/v1/actions/'.$actionId.'/approve', [
+            'snapshot_hash' => $snapshotHash,
+        ])->assertOk()->assertJsonPath('data.status', 'approved');
+
+        $this->assertSame(0, $workspace->branches()->count());
+
+        $this->postJson('/api/ai/v1/actions/'.$actionId.'/execute', [
+            'snapshot_hash' => $snapshotHash,
+        ])->assertOk()->assertJsonPath('data.status', 'completed');
+
+        $this->assertSame(1, $workspace->branches()->count());
+        $this->assertDatabaseHas('branches', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'AI-FORM-API-001',
+            'name' => 'شعبه فرم API',
         ]);
     }
 
