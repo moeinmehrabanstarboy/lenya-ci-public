@@ -141,6 +141,15 @@ await test('high-visibility date activity uses an explicit Persian date formatte
     );
 });
 
+await test('read-only Persian date inputs cannot open or change the calendar', () => {
+    const picker = read('resources/js/components/ui/persian-date-picker.tsx');
+
+    assert.match(picker, /if \(!disabled && !readOnly\) setOpen\(true\)/);
+    assert.match(picker, /disabled=\{disabled \|\| readOnly\}/);
+    assert.match(picker, /tabIndex=\{disabled \|\| readOnly \? -1 : 0\}/);
+    assert.match(picker, /aria-haspopup=\{readOnly \? undefined : 'dialog'\}/);
+});
+
 await test('Persian date and time inputs keep canonical ISO form values', () => {
     const picker = read('resources/js/components/ui/persian-date-picker.tsx');
 
