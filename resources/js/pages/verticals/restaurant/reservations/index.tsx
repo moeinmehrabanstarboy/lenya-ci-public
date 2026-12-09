@@ -121,7 +121,7 @@ function formatDateTime(value: string, timezone: string): string {
         normalized.endsWith('Z') ? normalized : normalized + 'Z',
     );
     if (Number.isNaN(date.getTime())) return value;
-    return new Intl.DateTimeFormat('fa-IR', {
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
         timeZone: timezone,
         dateStyle: 'medium',
         timeStyle: 'short',
