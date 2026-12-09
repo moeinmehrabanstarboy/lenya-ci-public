@@ -30,6 +30,21 @@ class PersianCalendarTest extends TestCase
         $this->assertSame('2025-04-21 00:00:00', $firstDayOf1404['end']->format('Y-m-d H:i:s'));
     }
 
+
+    public function test_it_uses_the_correct_leap_and_common_esfand_boundaries(): void
+    {
+        $calendar = app(PersianCalendar::class);
+        $fallback = CarbonImmutable::parse('2026-12-09 12:00:00', 'UTC');
+
+        $leapEsfand = $calendar->monthBoundsForKey('1403-12', 'UTC', $fallback);
+        $commonEsfand = $calendar->monthBoundsForKey('1404-12', 'UTC', $fallback);
+
+        $this->assertSame('2025-02-19 00:00:00', $leapEsfand['start']->format('Y-m-d H:i:s'));
+        $this->assertSame('2025-03-21 00:00:00', $leapEsfand['end']->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-02-20 00:00:00', $commonEsfand['start']->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-03-21 00:00:00', $commonEsfand['end']->format('Y-m-d H:i:s'));
+    }
+
     public function test_it_resolves_a_requested_solar_hijri_month_key_in_the_workspace_timezone(): void
     {
         $bounds = app(PersianCalendar::class)->monthBoundsForKey(
