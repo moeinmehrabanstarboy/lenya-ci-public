@@ -27,7 +27,7 @@
   "last_completed_action": "Repository recovery and Stage 0 audit: confirmed public repo permissions, enumerated 123 branches, verified key HEADs, related PRs, and candidate CI runs.",
   "current_action": "Reviewing Assistant 1 Core source and verifying candidate Core/RAG end-to-end assertions before formal Stage 1 acceptance.",
   "last_code_commit": "678d48542995dce2856f31f2f4b577e1d5afd179",
-  "last_checkpoint_commit": "",
+  "last_checkpoint_commit": "1323ab3314aa6fc07609c62819825f205a4b7109",
   "active_branch": "ai-200-assistant-1-core-runtime",
   "active_branch_head": "b0c8219600dcfe1366bbc0dcc7c0fd3d49fbdd39",
   "checkpoint_branch": "ai-orchestration/resume-state",
@@ -118,5 +118,5 @@
   ],
   "next_action": "Review Assistant 1 Core implementation and exact candidate integration assertions.",
   "next_action_instructions": "Inspect ChatGateway, ConversationAccess, RuntimeEndpointPolicy, OllamaChatRuntime, LocalModelRouter, RequestCancellationRegistry, RuntimeConcurrencyGate, extension registry/provider discovery and the corresponding tests at their latest heads. Compare A1 source branch and PR #90 candidate; inspect the real KnowledgeSourceManager→KnowledgeContextProvider→ChatGateway→Citation→History/Replay test for provenance and private-scope assertions. Record findings before any edits; if changes are made, commit code first and update this state branch immediately after.",
-  "last_updated_utc": "2026-12-09T22:26:36.296Z"
+  "last_updated_utc": "2026-12-09T22:27:02.322Z"
 }
