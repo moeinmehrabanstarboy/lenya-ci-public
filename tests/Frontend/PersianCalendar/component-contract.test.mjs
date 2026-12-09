@@ -23,7 +23,7 @@ await test('the shared Input routes every date and time field through the Persia
     assert.match(input, /type === 'date'/);
     assert.match(input, /type === 'datetime-local'/);
     assert.match(input, /type === 'time'/);
-    assert.match(picker, /type: 'date' \| 'datetime-local' \| 'time'/);
+    assert.match(picker, /type PersianInputType = 'date' \| 'datetime-local' \| 'time'/);
     assert.match(picker, /type === 'date'/);
     assert.match(picker, /type === 'time'/);
 
@@ -131,7 +131,7 @@ await test('Persian date and time inputs keep canonical ISO form values', () => 
     assert.match(picker, /normalizeTimeInput\(currentValue\)\s*\?\?\s*''/);
     assert.match(
         picker,
-        /nextDate\s*\+\s*'T'\s*\+\s*\(pendingTime\s*\|\|\s*'00:00'\)/,
+        /const nextTime = pendingTime \|\| '00:00'[\s\S]*nextDate\s*\+\s*'T'\s*\+\s*nextTime/,
     );
     assert.match(picker, /const normalized = normalizeTimeInput\(next\)/);
     assert.match(picker, /onValueChange\(normalized\)/);
