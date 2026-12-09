@@ -150,8 +150,8 @@ final class ToolRegistry
         $registered = [];
 
         foreach ($this->app->tagged(self::PROVIDER_TAG) as $provider) {
-            if (! $provider instanceof AiToolProvider) {
-                throw new LogicException('Every tagged AI tool provider must implement AiToolProvider.');
+            if (! $provider instanceof ExecutableAiToolProvider) {
+                continue;
             }
 
             foreach ($provider->definitions([]) as $definition) {
