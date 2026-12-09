@@ -157,7 +157,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
     return (
         <>
             <Head title="تنظیمات سازمان" />
-            <main dir="rtl" className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
+            <main dir="rtl" className="workspace-command-page workspace-command-page--organization mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
                 <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-bold">تنظیمات سازمان</h1>
