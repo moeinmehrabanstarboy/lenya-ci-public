@@ -1,7 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     Activity,
-    ArrowLeft,
     ArrowUpLeft,
     BarChart3,
     BedDouble,
