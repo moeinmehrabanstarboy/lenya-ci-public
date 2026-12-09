@@ -321,6 +321,22 @@ export default function FinancialPayablesPage() {
                     </Button>
                 </header>
 
+                {!props.canManage ? (
+                    <p className="finance-permission-notice" role="status">
+                        مشاهده بدهی‌ها فعال است؛ برای ثبت سند پرداخت یا پرداخت بدهی، مجوز مدیریت مالی و دسترسی نوشتن این فضای کاری لازم است.
+                    </p>
+                ) : props.accounts.length === 0 ? (
+                    <div className="finance-prerequisite-notice" role="status">
+                        <div>
+                            <p className="font-semibold">حساب فعالی برای ثبت پرداخت وجود ندارد.</p>
+                            <p className="mt-1 text-sm">ابتدا یک حساب بانکی یا صندوق فعال ایجاد کنید.</p>
+                        </div>
+                        <Link className="finance-prerequisite-link" href={'/workspaces/' + props.workspace.id + '/financial-accounts'}>
+                            مدیریت حساب‌های مالی
+                        </Link>
+                    </div>
+                ) : null}
+
                 {notice && (
                     <p
                         role="status"
