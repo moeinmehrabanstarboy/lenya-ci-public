@@ -377,7 +377,7 @@ class ActionLifecycleTest extends TestCase
         $completed = $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
 
         $this->assertSame('completed', $completed->status);
-        $this->assertSame(1, DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
+        $this->assertSame(1, $workspace->branches()->count());
     }
 
     public function test_approved_snapshot_is_invalidated_when_current_preview_changes(): void
