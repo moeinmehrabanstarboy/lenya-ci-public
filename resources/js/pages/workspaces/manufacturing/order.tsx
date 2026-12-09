@@ -13,7 +13,7 @@ import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatPersianDateTime } from '@/lib/persian-calendar';
+import { formatPersianDateTime, getTehranNowDateTime } from '@/lib/persian-calendar';
 import {
     Card,
     CardContent,
@@ -351,7 +351,7 @@ export default function ManufacturingOrderPage() {
         financial_account_id: '',
         category_id: '',
         description: '',
-        occurred_at: new Date().toISOString().slice(0, 16),
+        occurred_at: getTehranNowDateTime(),
         currency: props.currency,
         idempotency_key: key('mfg-cost'),
     });
