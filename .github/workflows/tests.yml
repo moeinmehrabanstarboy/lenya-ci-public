@@ -345,7 +345,7 @@ jobs:
 
 
   assistant4-browser:
-    if: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-qa-2026-12-09') }}
+    if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-qa-2026-12-09')) || (github.event_name == 'push' && github.ref == 'refs/heads/verify/assistant4-browser-qa-2026-12-09') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -354,8 +354,8 @@ jobs:
       - name: Checkout exact Assistant 4 PR head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 1
           persist-credentials: false
 
