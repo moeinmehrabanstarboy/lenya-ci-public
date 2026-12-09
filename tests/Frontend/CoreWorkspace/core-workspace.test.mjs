@@ -447,7 +447,9 @@ await test('workspace ledger renders event timestamps in the organization timezo
 await test('dashboard presents the immersive control center without replacing live tenancy contracts', () => {
     const dashboard = read(pages.dashboard);
     const styles = read('resources/css/dashboard-experience.css');
-    const card = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    const card = read(
+        'resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    );
 
     for (const token of [
         'DashboardHero',
@@ -476,4 +478,3 @@ await test('dashboard presents the immersive control center without replacing li
         /\bfetch\s*\(|\baxios\s*\.|localStorage|sessionStorage/,
     );
 });
-

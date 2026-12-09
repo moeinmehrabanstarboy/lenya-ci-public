@@ -44,10 +44,12 @@ function StatCard({
                 <div className="dashboard-stat-icon">{icon}</div>
                 <div className="min-w-0">
                     <p className="text-sm text-muted-foreground">{title}</p>
-                    <p className="mt-1 text-2xl font-black tabular-nums tracking-tight">
+                    <p className="mt-1 text-2xl font-black tracking-tight tabular-nums">
                         {value.toLocaleString('fa-IR')}
                     </p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">{caption}</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                        {caption}
+                    </p>
                 </div>
             </CardContent>
         </Card>
@@ -76,16 +78,24 @@ function WorkspaceGroup({
                     <div className="flex items-center gap-2">
                         <span className="dashboard-section-marker">
                             {kind === 'personal' ? (
-                                <CircleUserRound aria-hidden="true" className="size-4" />
+                                <CircleUserRound
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             ) : (
                                 <Store aria-hidden="true" className="size-4" />
                             )}
                         </span>
-                        <h2 id={kind + '-workspaces-title'} className="text-lg font-black tracking-tight">
+                        <h2
+                            id={kind + '-workspaces-title'}
+                            className="text-lg font-black tracking-tight"
+                        >
                             {title}
                         </h2>
                     </div>
-                    <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                        {description}
+                    </p>
                 </div>
                 <span className="dashboard-count-pill">
                     {workspaces.length.toLocaleString('fa-IR')} فضا
@@ -101,7 +111,10 @@ function WorkspaceGroup({
             ) : (
                 <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
                     {workspaces.map((workspace) => (
-                        <div className="dashboard-workspace-card" key={workspace.id}>
+                        <div
+                            className="dashboard-workspace-card"
+                            key={workspace.id}
+                        >
                             <WorkspaceCard workspace={workspace} />
                         </div>
                     ))}
@@ -128,8 +141,14 @@ function DashboardHero({
             data-dashboard-reveal
         >
             <div className="dashboard-hero-noise" aria-hidden="true" />
-            <div className="dashboard-hero-glow dashboard-hero-glow-one" aria-hidden="true" />
-            <div className="dashboard-hero-glow dashboard-hero-glow-two" aria-hidden="true" />
+            <div
+                className="dashboard-hero-glow dashboard-hero-glow-one"
+                aria-hidden="true"
+            />
+            <div
+                className="dashboard-hero-glow dashboard-hero-glow-two"
+                aria-hidden="true"
+            />
 
             <div className="dashboard-hero-grid">
                 <div className="dashboard-hero-copy">
@@ -137,31 +156,55 @@ function DashboardHero({
                         <Sparkles aria-hidden="true" className="size-3.5" />
                         مرکز فرمان فضای کاری لنیا
                     </span>
-                    <p className="dashboard-hero-overline">WORKSPACE CONTROL CENTER</p>
+                    <p className="dashboard-hero-overline">
+                        WORKSPACE CONTROL CENTER
+                    </p>
                     <h1 id="dashboard-title">
                         همه‌چیز از اینجا،
                         <span>در جریان است.</span>
                     </h1>
                     <p className="dashboard-hero-description">
-                        از فضای شخصی تا کسب‌وکارها؛ فضاها، شعب و مسیرهای مدیریتی‌ات را
-                        در یک نمای روشن دنبال کن و مستقیم به کاری که نیاز داری برو.
+                        از فضای شخصی تا کسب‌وکارها؛ فضاها، شعب و مسیرهای
+                        مدیریتی‌ات را در یک نمای روشن دنبال کن و مستقیم به کاری
+                        که نیاز داری برو.
                     </p>
 
                     <div className="dashboard-hero-actions">
                         <Button asChild className="dashboard-primary-action">
-                            <Link href={canCreate ? '/workspaces/business' : '/plans'}>
-                                <Plus aria-hidden="true" className="ml-2 size-4" />
-                                {canCreate ? 'ایجاد فضای کسب‌وکار' : 'بررسی پلن‌ها'}
-                                <ArrowLeft aria-hidden="true" className="mr-2 size-4" />
+                            <Link
+                                href={
+                                    canCreate
+                                        ? '/workspaces/business'
+                                        : '/plans'
+                                }
+                            >
+                                <Plus
+                                    aria-hidden="true"
+                                    className="ml-2 size-4"
+                                />
+                                {canCreate
+                                    ? 'ایجاد فضای کسب‌وکار'
+                                    : 'بررسی پلن‌ها'}
+                                <ArrowLeft
+                                    aria-hidden="true"
+                                    className="mr-2 size-4"
+                                />
                             </Link>
                         </Button>
-                        <Button asChild variant="outline" className="dashboard-secondary-action">
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="dashboard-secondary-action"
+                        >
                             <Link href="#workspaces">مشاهده فضاهای من</Link>
                         </Button>
                     </div>
 
                     <div className="dashboard-hero-context" aria-live="polite">
-                        <span className="dashboard-context-dot" aria-hidden="true" />
+                        <span
+                            className="dashboard-context-dot"
+                            aria-hidden="true"
+                        />
                         <span>
                             {activeWorkspace
                                 ? 'فضای فعال: ' + activeWorkspace.name
@@ -172,21 +215,56 @@ function DashboardHero({
                     </div>
                 </div>
 
-                <div
-                    className="dashboard-network-scene"
-                    aria-hidden="true"
-                >
-                    <svg className="dashboard-network-lines" viewBox="0 0 560 440" fill="none">
+                <div className="dashboard-network-scene" aria-hidden="true">
+                    <svg
+                        className="dashboard-network-lines"
+                        viewBox="0 0 560 440"
+                        fill="none"
+                    >
                         <defs>
-                            <linearGradient id="dashboard-flow-line" x1="30" y1="30" x2="530" y2="410" gradientUnits="userSpaceOnUse">
+                            <linearGradient
+                                id="dashboard-flow-line"
+                                x1="30"
+                                y1="30"
+                                x2="530"
+                                y2="410"
+                                gradientUnits="userSpaceOnUse"
+                            >
                                 <stop stopColor="#B9F2C5" stopOpacity=".08" />
-                                <stop offset=".5" stopColor="#A7E9B5" stopOpacity=".75" />
-                                <stop offset="1" stopColor="#B9F2C5" stopOpacity=".08" />
+                                <stop
+                                    offset=".5"
+                                    stopColor="#A7E9B5"
+                                    stopOpacity=".75"
+                                />
+                                <stop
+                                    offset="1"
+                                    stopColor="#B9F2C5"
+                                    stopOpacity=".08"
+                                />
                             </linearGradient>
                         </defs>
-                        <path d="M280 220 90 83M280 220 280 42M280 220 470 83M280 220 90 357M280 220 280 398M280 220 470 357" stroke="url(#dashboard-flow-line)" strokeWidth="1.7" strokeDasharray="5 8" className="dashboard-network-dash" />
-                        <circle cx="280" cy="220" r="118" stroke="#A8E8B6" strokeOpacity=".22" />
-                        <circle cx="280" cy="220" r="158" stroke="#A8E8B6" strokeOpacity=".12" strokeDasharray="3 9" />
+                        <path
+                            d="M280 220 90 83M280 220 280 42M280 220 470 83M280 220 90 357M280 220 280 398M280 220 470 357"
+                            stroke="url(#dashboard-flow-line)"
+                            strokeWidth="1.7"
+                            strokeDasharray="5 8"
+                            className="dashboard-network-dash"
+                        />
+                        <circle
+                            cx="280"
+                            cy="220"
+                            r="118"
+                            stroke="#A8E8B6"
+                            strokeOpacity=".22"
+                        />
+                        <circle
+                            cx="280"
+                            cy="220"
+                            r="158"
+                            stroke="#A8E8B6"
+                            strokeOpacity=".12"
+                            strokeDasharray="3 9"
+                        />
                     </svg>
 
                     <div className="dashboard-network-core">
@@ -197,22 +275,28 @@ function DashboardHero({
                     </div>
 
                     <div className="dashboard-network-node dashboard-network-node-top-right">
-                        <span>◈</span><strong>امور مالی</strong>
+                        <span>◈</span>
+                        <strong>امور مالی</strong>
                     </div>
                     <div className="dashboard-network-node dashboard-network-node-top-center">
-                        <span>▥</span><strong>گزارش‌ها</strong>
+                        <span>▥</span>
+                        <strong>گزارش‌ها</strong>
                     </div>
                     <div className="dashboard-network-node dashboard-network-node-top-left">
-                        <span>▦</span><strong>عملیات</strong>
+                        <span>▦</span>
+                        <strong>عملیات</strong>
                     </div>
                     <div className="dashboard-network-node dashboard-network-node-bottom-right">
-                        <span>♧</span><strong>اعضا و نقش‌ها</strong>
+                        <span>♧</span>
+                        <strong>اعضا و نقش‌ها</strong>
                     </div>
                     <div className="dashboard-network-node dashboard-network-node-bottom-center">
-                        <span>⌂</span><strong>فضاها و شعب</strong>
+                        <span>⌂</span>
+                        <strong>فضاها و شعب</strong>
                     </div>
                     <div className="dashboard-network-node dashboard-network-node-bottom-left">
-                        <span>▤</span><strong>موجودی</strong>
+                        <span>▤</span>
+                        <strong>موجودی</strong>
                     </div>
                 </div>
             </div>
@@ -228,7 +312,10 @@ function DashboardHero({
                 </div>
                 <div>
                     <span>پلن فعلی</span>
-                    <strong>{tenancy.subscription?.plan.name ?? 'اطلاعات در دسترس نیست'}</strong>
+                    <strong>
+                        {tenancy.subscription?.plan.name ??
+                            'اطلاعات در دسترس نیست'}
+                    </strong>
                 </div>
             </div>
         </section>
@@ -237,7 +324,8 @@ function DashboardHero({
 
 export default function Dashboard() {
     const { tenancy } = usePage<DashboardProps>().props;
-    const [workspaceFilter, setWorkspaceFilter] = useState<WorkspaceFilter>('all');
+    const [workspaceFilter, setWorkspaceFilter] =
+        useState<WorkspaceFilter>('all');
 
     const workspaces = tenancy.workspaces ?? [];
     const subscription = tenancy.subscription;
@@ -312,20 +400,29 @@ export default function Dashboard() {
 
         return () => {
             observer.disconnect();
-            motionPreference.removeEventListener?.('change', handleMotionChange);
+            motionPreference.removeEventListener?.(
+                'change',
+                handleMotionChange,
+            );
             document.documentElement.classList.remove('dashboard-motion-ready');
         };
     }, []);
 
     const visibleGroups = useMemo(
         () => ({
-            personal: workspaceFilter === 'all' || workspaceFilter === 'personal',
-            business: workspaceFilter === 'all' || workspaceFilter === 'business',
+            personal:
+                workspaceFilter === 'all' || workspaceFilter === 'personal',
+            business:
+                workspaceFilter === 'all' || workspaceFilter === 'business',
         }),
         [workspaceFilter],
     );
 
-    const filterOptions: { value: WorkspaceFilter; label: string; count: number }[] = [
+    const filterOptions: {
+        value: WorkspaceFilter;
+        label: string;
+        count: number;
+    }[] = [
         { value: 'all', label: 'همه فضاها', count: workspaces.length },
         { value: 'personal', label: 'شخصی', count: personal.length },
         { value: 'business', label: 'کسب‌وکار', count: business.length },
@@ -334,7 +431,10 @@ export default function Dashboard() {
     return (
         <>
             <Head title="داشبورد" />
-            <main dir="rtl" className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8">
+            <main
+                dir="rtl"
+                className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"
+            >
                 <DashboardHero tenancy={tenancy} canCreate={canCreate} />
 
                 <section
@@ -347,7 +447,9 @@ export default function Dashboard() {
                             <Building2 aria-hidden="true" className="size-5" />
                         </div>
                         <div className="min-w-0 flex-1">
-                            <p className="dashboard-account-label">حساب انتخاب‌شده</p>
+                            <p className="dashboard-account-label">
+                                حساب انتخاب‌شده
+                            </p>
                             <WorkspaceTenantSwitcher
                                 currentTenant={tenancy.currentTenant}
                                 tenants={tenancy.tenants ?? []}
@@ -360,18 +462,21 @@ export default function Dashboard() {
                             <Wallet aria-hidden="true" className="size-5" />
                         </div>
                         <div className="min-w-0 flex-1">
-                            <p className="dashboard-account-label">وضعیت اشتراک فعال</p>
+                            <p className="dashboard-account-label">
+                                وضعیت اشتراک فعال
+                            </p>
                             <p className="mt-1 truncate text-sm font-bold">
                                 {subscription
-                                    ? 'پلن ' + subscription.plan.name + ' · وضعیت ' + subscription.status
+                                    ? 'پلن ' +
+                                      subscription.plan.name +
+                                      ' · وضعیت ' +
+                                      subscription.status
                                     : 'اطلاعات اشتراک در دسترس نیست'}
                             </p>
                         </div>
-                        <Link
-                            href="/plans"
-                            className="dashboard-plan-link"
-                        >
-                            پلن‌ها <ArrowLeft aria-hidden="true" className="size-4" />
+                        <Link href="/plans" className="dashboard-plan-link">
+                            پلن‌ها{' '}
+                            <ArrowLeft aria-hidden="true" className="size-4" />
                         </Link>
                     </div>
                 </section>
@@ -384,13 +489,20 @@ export default function Dashboard() {
                         title="کل فضاهای کاری"
                         value={workspaces.length}
                         caption="فضاهای در دسترس حساب"
-                        icon={<Building2 aria-hidden="true" className="size-5" />}
+                        icon={
+                            <Building2 aria-hidden="true" className="size-5" />
+                        }
                     />
                     <StatCard
                         title="فضاهای شخصی"
                         value={personal.length}
                         caption="مدیریت امور شخصی"
-                        icon={<CircleUserRound aria-hidden="true" className="size-5" />}
+                        icon={
+                            <CircleUserRound
+                                aria-hidden="true"
+                                className="size-5"
+                            />
+                        }
                     />
                     <StatCard
                         title="کسب‌وکارها"
@@ -402,7 +514,9 @@ export default function Dashboard() {
                         title="مجموع شعب"
                         value={totalBranches}
                         caption="شعب ثبت‌شده در فضاها"
-                        icon={<Activity aria-hidden="true" className="size-5" />}
+                        icon={
+                            <Activity aria-hidden="true" className="size-5" />
+                        }
                     />
                 </section>
 
@@ -428,8 +542,14 @@ export default function Dashboard() {
                                     ? 'برای شروع، اولین فضای کسب‌وکار خود را بسازید. اطلاعات سازمان و شعب بعداً از بخش تنظیمات قابل مدیریت هستند.'
                                     : 'برای آشنایی با امکان ایجاد فضای کسب‌وکار، پلن‌های موجود را بررسی کنید.'
                             }
-                            actionHref={canCreate ? '/workspaces/business' : '/plans'}
-                            actionLabel={canCreate ? 'ایجاد اولین کسب‌وکار' : 'مشاهده پلن‌ها'}
+                            actionHref={
+                                canCreate ? '/workspaces/business' : '/plans'
+                            }
+                            actionLabel={
+                                canCreate
+                                    ? 'ایجاد اولین کسب‌وکار'
+                                    : 'مشاهده پلن‌ها'
+                            }
                         />
                     </section>
                 ) : (
@@ -444,27 +564,46 @@ export default function Dashboard() {
                         >
                             <div>
                                 <span className="dashboard-section-kicker">
-                                    <Workflow aria-hidden="true" className="size-3.5" />
+                                    <Workflow
+                                        aria-hidden="true"
+                                        className="size-3.5"
+                                    />
                                     WORKSPACE OVERVIEW
                                 </span>
-                                <h2 id="workspaces-heading" className="mt-2 text-2xl font-black tracking-tight">
+                                <h2
+                                    id="workspaces-heading"
+                                    className="mt-2 text-2xl font-black tracking-tight"
+                                >
                                     فضاهای کاری شما
                                 </h2>
                                 <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                                    فضای موردنظرت را انتخاب کن تا به ابزارها و بخش‌های مجاز همان فضا دسترسی پیدا کنی.
+                                    فضای موردنظرت را انتخاب کن تا به ابزارها و
+                                    بخش‌های مجاز همان فضا دسترسی پیدا کنی.
                                 </p>
                             </div>
-                            <div className="flex flex-wrap gap-2" role="group" aria-label="فیلتر فضاهای کاری">
+                            <div
+                                className="flex flex-wrap gap-2"
+                                role="group"
+                                aria-label="فیلتر فضاهای کاری"
+                            >
                                 {filterOptions.map((option) => (
                                     <button
                                         key={option.value}
                                         type="button"
                                         className="dashboard-filter-button"
-                                        aria-pressed={workspaceFilter === option.value}
-                                        onClick={() => setWorkspaceFilter(option.value)}
+                                        aria-pressed={
+                                            workspaceFilter === option.value
+                                        }
+                                        onClick={() =>
+                                            setWorkspaceFilter(option.value)
+                                        }
                                     >
                                         {option.label}
-                                        <span>{option.count.toLocaleString('fa-IR')}</span>
+                                        <span>
+                                            {option.count.toLocaleString(
+                                                'fa-IR',
+                                            )}
+                                        </span>
                                     </button>
                                 ))}
                             </div>
@@ -491,16 +630,20 @@ export default function Dashboard() {
                     </section>
                 )}
 
-                <section className="dashboard-security-note" data-dashboard-reveal>
+                <section
+                    className="dashboard-security-note"
+                    data-dashboard-reveal
+                >
                     <span className="dashboard-security-icon">
                         <ShieldCheck aria-hidden="true" className="size-5" />
                     </span>
                     <div>
                         <h2>هر فضا، محدوده و دسترسی مشخص خودش را دارد.</h2>
                         <p>
-                            مسیرهای مالی، عملیاتی و مدیریتی هر فضای کاری بر اساس دسترسی‌هایی
-                            نمایش داده می‌شوند که سرور برای همان فضا تعیین کرده است.
-                            تغییر فضای حساب و فضای کاری نیز از مسیرهای فعلی سیستم انجام می‌شود.
+                            مسیرهای مالی، عملیاتی و مدیریتی هر فضای کاری بر اساس
+                            دسترسی‌هایی نمایش داده می‌شوند که سرور برای همان فضا
+                            تعیین کرده است. تغییر فضای حساب و فضای کاری نیز از
+                            مسیرهای فعلی سیستم انجام می‌شود.
                         </p>
                     </div>
                 </section>
