@@ -4,6 +4,7 @@ namespace App\Services\Financial;
 
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Calendar\PersianCalendar;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
@@ -28,8 +29,12 @@ class BuildPersonalFinanceReport
             ->first(['timezone']);
         $timezone = $organization?->timezone ?: (string) config('app.timezone', 'UTC');
 
+        $currentMonth = $this->persianCalendar->monthBounds(
+            CarbonImmutable::now($timezone),
+            $timezone,
+        );
         $fromLocal = CarbonImmutable::parse(
-            $filters['from'] ?? now($timezone)->startOfMonth()->toDateString(),
+            $filters['from'] ?? $currentMonth['start']->toDateString(),
             $timezone,
         )->startOfDay();
         $toExclusiveLocal = CarbonImmutable::parse(
@@ -68,12 +73,10 @@ class BuildPersonalFinanceReport
             $monthQueries = [];
         };
 
-        for (
-            $monthStart = $fromLocal->startOfMonth();
-            $monthStart->lessThan($toExclusiveLocal);
-            $monthStart = $monthStart->addMonth()->startOfMonth()
-        ) {
-            $monthEnd = $monthStart->addMonth()->startOfMonth();
+        for ($cursor = $fromLocal; $cursor->lessThan($toExclusiveLocal);) {
+            $monthBounds = $this->persianCalendar->monthBounds($cursor, $timezone);
+            $monthStart = $monthBounds['start'];
+            $monthEnd = $monthBounds['end'];
             $periodStart = $monthStart->greaterThan($fromLocal)
                 ? $monthStart
                 : $fromLocal;
@@ -83,7 +86,7 @@ class BuildPersonalFinanceReport
 
             $periodStartUtc = $periodStart->utc()->toDateTimeString();
             $periodEndUtc = $periodEnd->utc()->toDateTimeString();
-            $period = $monthStart->format('Y-m');
+            $period = $monthBounds['period'];
 
             $monthQueries[] = DB::table('ledger_entries as entries')
                 ->leftJoin('ledger_entries as original', function ($join): void {
@@ -132,6 +135,8 @@ class BuildPersonalFinanceReport
             if (count($monthQueries) === 50) {
                 $flushMonthQueries();
             }
+
+            $cursor = $monthEnd;
         }
 
         $flushMonthQueries();
