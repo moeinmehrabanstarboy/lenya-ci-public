@@ -563,3 +563,14 @@ await test('command center exposes advanced business finance and store catalog r
         );
     }
 });
+
+
+await test('command center icon is imported and standalone landing scripts are TypeScript modules', () => {
+    const navigation = read('resources/js/components/app-top-navigation.tsx');
+    const landing = read('resources/js/landing.ts');
+    const experience = read('resources/js/landing-experience.ts');
+
+    assert.match(navigation, /\bZap,/);
+    assert.match(landing, /^export \{\};/);
+    assert.match(experience, /^export \{\};/);
+});
