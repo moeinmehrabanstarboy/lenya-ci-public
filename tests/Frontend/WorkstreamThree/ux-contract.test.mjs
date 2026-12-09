@@ -297,9 +297,9 @@ void test('live operations render readable record cards on mobile and tables on 
     );
     assert.match(
         source,
-        /className="hidden overflow-x-auto rounded-xl border md:block"/,
+        /className="operations-data-table-desktop hidden overflow-x-auto rounded-xl border md:block"/,
     );
-    assert.match(source, /className="divide-y rounded-xl border md:hidden"/);
+    assert.match(source, /className="operations-data-table-mobile divide-y rounded-xl border md:hidden"/);
     assert.match(source, /<dl className="space-y-3">/);
     assert.match(
         source,
