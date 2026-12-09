@@ -575,7 +575,6 @@ export function PersianDateInput(props: PersianDateInputProps) {
         onChange,
         min,
         max,
-        step,
         className,
         disabled,
         readOnly,
