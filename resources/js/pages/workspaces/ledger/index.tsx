@@ -66,6 +66,7 @@ type Props = {
     canManage: boolean;
     canManageWorkspaceWide: boolean;
     canViewReports: boolean;
+    canViewTaxInvoices: boolean;
     workspace: {
         id: number;
         name: string;
@@ -141,6 +142,7 @@ export default function WorkspaceLedger({
     canManage,
     canManageWorkspaceWide,
     canViewReports,
+    canViewTaxInvoices,
     workspace,
     accounts,
     categories,
@@ -447,14 +449,16 @@ export default function WorkspaceLedger({
                         >
                             تطبیق بانکی
                         </Link>
-                        <Link
-                            className="rounded-md border px-3 py-2 hover:bg-muted"
-                            href={
-                                '/workspaces/' + workspace.id + '/tax-invoices'
-                            }
-                        >
-                            صورتحساب الکترونیکی
-                        </Link>
+                        {canViewTaxInvoices && (
+                            <Link
+                                className="rounded-md border px-3 py-2 hover:bg-muted"
+                                href={
+                                    '/workspaces/' + workspace.id + '/tax-invoices'
+                                }
+                            >
+                                صورتحساب الکترونیکی
+                            </Link>
+                        )}
                         <Link
                             className="rounded-md border px-3 py-2 hover:bg-muted"
                             href={
