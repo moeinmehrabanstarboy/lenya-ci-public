@@ -303,6 +303,8 @@ function PersianTimeField({
 }: {
     value: string;
     onValueChange: (value: string) => void;
+    min?: string;
+    max?: string;
     className?: string;
     disabled?: boolean;
     readOnly?: boolean;
@@ -326,13 +328,23 @@ function PersianTimeField({
     function handleChange(next: string) {
         setDraft(toPersianDigits(toLatinDigits(next)));
         const normalized = normalizeTimeInput(next);
-        if (normalized !== null) onValueChange(normalized);
+        if (
+            normalized !== null &&
+            (!min || normalized >= min.slice(0, 5)) &&
+            (!max || normalized <= max.slice(0, 5))
+        ) {
+            onValueChange(normalized);
+        }
     }
 
     function normalizeDraft() {
         const normalized = normalizeTimeInput(draft);
+        const withinRange =
+            normalized !== null &&
+            (!min || normalized >= min.slice(0, 5)) &&
+            (!max || normalized <= max.slice(0, 5));
         setDraft(
-            normalized
+            withinRange
                 ? formatPersianTimeInput(normalized)
                 : formatPersianTimeInput(value),
         );
@@ -346,6 +358,7 @@ function PersianTimeField({
                 type="text"
                 inputMode="numeric"
                 dir="ltr"
+                data-slot="input"
                 maxLength={5}
                 autoComplete={autoComplete ?? 'off'}
                 placeholder={placeholder}
@@ -484,6 +497,7 @@ function PersianDateField({
                 type="text"
                 inputMode="numeric"
                 dir="ltr"
+                data-slot="input"
                 maxLength={10}
                 autoComplete={autoComplete ?? 'off'}
                 placeholder={placeholder}
@@ -591,6 +605,14 @@ export function PersianDateInput(props: PersianDateInputProps) {
         onChange?.(inputEvent(next));
     }
 
+    const date = datePart(currentValue);
+    const selectedTime = timePart(currentValue);
+    const [pendingTime, setPendingTime] = useState(selectedTime);
+
+    useEffect(() => {
+        setPendingTime(selectedTime);
+    }, [selectedTime]);
+
     if (type === 'date') {
         return (
             <>
@@ -639,6 +661,8 @@ export function PersianDateInput(props: PersianDateInputProps) {
                 <PersianTimeField
                     value={currentValue}
                     onValueChange={updateValue}
+                    min={min}
+                    max={max}
                     className={className}
                     disabled={disabled}
                     readOnly={readOnly}
@@ -656,14 +680,6 @@ export function PersianDateInput(props: PersianDateInputProps) {
             </>
         );
     }
-
-    const date = datePart(currentValue);
-    const selectedTime = timePart(currentValue);
-    const [pendingTime, setPendingTime] = useState(selectedTime);
-
-    useEffect(() => {
-        setPendingTime(selectedTime);
-    }, [selectedTime]);
 
     const dateMin = min ? datePart(min) || min : undefined;
     const dateMax = max ? datePart(max) || max : undefined;
@@ -719,6 +735,8 @@ export function PersianDateInput(props: PersianDateInputProps) {
                 <PersianTimeField
                     value={pendingTime}
                     onValueChange={updateTime}
+                    min={minTime}
+                    max={maxTime}
                     disabled={disabled}
                     readOnly={readOnly}
                     required={required}
@@ -727,7 +745,6 @@ export function PersianDateInput(props: PersianDateInputProps) {
                     className="pr-3"
                 />
             </div>
-            {step ? <input type="hidden" value={step} /> : null}
             {minTime || maxTime ? (
                 <span className="sr-only">
                     محدودیت ساعت از {minTime ?? 'ابتدا'} تا{' '}
