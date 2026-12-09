@@ -1,0 +1,314 @@
+/* Lenya's product navigation and command center. */
+.lenya-app-nav {
+    isolation: isolate;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+    background:
+        linear-gradient(
+            112deg,
+            color-mix(in srgb, var(--background) 94%, var(--primary) 6%),
+            color-mix(in srgb, var(--background) 98%, transparent)
+        );
+    box-shadow: 0 10px 32px rgb(15 23 42 / 4%);
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
+}
+
+.lenya-app-nav::before {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in srgb, var(--primary) 78%, white),
+        transparent
+    );
+    content: "";
+    opacity: 0.72;
+}
+
+.lenya-app-nav-main {
+    min-height: 4.5rem;
+}
+
+.lenya-app-nav-brand {
+    min-width: 0;
+    border-radius: 0.9rem;
+}
+
+.lenya-app-nav-links {
+    padding-inline: clamp(0.5rem, 2vw, 2rem);
+}
+
+.lenya-app-nav-link {
+    position: relative;
+    display: inline-flex;
+    min-height: 2.6rem;
+    align-items: center;
+    gap: 0.55rem;
+    border: 1px solid transparent;
+    border-radius: 0.9rem;
+    padding: 0.55rem 0.8rem;
+    color: var(--muted-foreground);
+    font-size: 0.78rem;
+    font-weight: 750;
+    white-space: nowrap;
+    transition:
+        color 180ms ease,
+        background-color 180ms ease,
+        border-color 180ms ease,
+        transform 180ms ease;
+}
+
+.lenya-app-nav-link:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--border) 80%, transparent);
+    background: color-mix(in srgb, var(--muted) 72%, transparent);
+    color: var(--foreground);
+}
+
+.lenya-app-nav-link.is-active {
+    border-color: color-mix(in srgb, var(--primary) 18%, transparent);
+    background: color-mix(in srgb, var(--primary) 10%, var(--background));
+    color: var(--primary);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 4%, transparent);
+}
+
+.lenya-command-trigger {
+    border-color: color-mix(in srgb, var(--primary) 26%, var(--border));
+    background: color-mix(in srgb, var(--primary) 5%, var(--background));
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 8%, transparent);
+    transition:
+        transform 180ms ease,
+        box-shadow 180ms ease,
+        border-color 180ms ease;
+}
+
+.lenya-command-trigger:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.lenya-command-kbd {
+    display: inline-flex;
+    min-height: 1.45rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    border-radius: 0.45rem;
+    padding: 0.1rem 0.38rem;
+    background: color-mix(in srgb, var(--muted) 68%, transparent);
+    color: var(--muted-foreground);
+    font-size: 0.65rem;
+    font-weight: 750;
+    line-height: 1;
+}
+
+.lenya-nav-tenant,
+.lenya-nav-user {
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.lenya-nav-tenant:hover,
+.lenya-nav-user:hover {
+    border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+    box-shadow: 0 5px 16px rgb(15 23 42 / 5%);
+}
+
+.lenya-app-nav-context {
+    background: color-mix(in srgb, var(--muted) 28%, var(--background));
+}
+
+.lenya-nav-active-workspace {
+    max-width: 13rem;
+    color: var(--muted-foreground);
+}
+
+.lenya-nav-live-dot {
+    width: 0.42rem;
+    height: 0.42rem;
+    flex: 0 0 auto;
+    border-radius: 999px;
+    background: #16a34a;
+    box-shadow: 0 0 0 3px rgb(22 163 74 / 12%);
+}
+
+.lenya-command-sheet {
+    width: min(94vw, 760px) !important;
+    max-width: none !important;
+    border-color: color-mix(in srgb, var(--border) 82%, transparent);
+    background: var(--background);
+    box-shadow: -24px 0 80px rgb(2 6 23 / 18%);
+}
+
+.lenya-command-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+        radial-gradient(
+            circle at 10% 12%,
+            rgb(34 197 94 / 22%),
+            transparent 34%
+        ),
+        radial-gradient(
+            circle at 88% 90%,
+            rgb(16 185 129 / 18%),
+            transparent 35%
+        ),
+        linear-gradient(132deg, #071b16 0%, #0c3025 52%, #102b25 100%);
+}
+
+.lenya-command-hero::before,
+.lenya-command-hero::after {
+    position: absolute;
+    z-index: -1;
+    border: 1px solid rgb(187 247 208 / 12%);
+    border-radius: 999px;
+    content: "";
+    pointer-events: none;
+}
+
+.lenya-command-hero::before {
+    top: -9rem;
+    left: -6rem;
+    width: 24rem;
+    height: 24rem;
+}
+
+.lenya-command-hero::after {
+    top: -5rem;
+    left: -2rem;
+    width: 16rem;
+    height: 16rem;
+}
+
+.lenya-command-eyebrow {
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.45rem;
+    border: 1px solid rgb(187 247 208 / 20%);
+    border-radius: 999px;
+    padding: 0.32rem 0.65rem;
+    background: rgb(187 247 208 / 8%);
+    color: #bbf7d0;
+    font-size: 0.65rem;
+    font-weight: 850;
+    letter-spacing: 0.12em;
+}
+
+.lenya-command-search-wrap {
+    display: flex;
+    min-height: 3.65rem;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+    border-radius: 1rem;
+    padding-inline: 1rem;
+    background: color-mix(in srgb, var(--muted) 32%, var(--background));
+    box-shadow:
+        0 12px 30px rgb(15 23 42 / 5%),
+        inset 0 1px 0 rgb(255 255 255 / 55%);
+    transition:
+        border-color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.lenya-command-search-wrap:focus-within {
+    border-color: color-mix(in srgb, var(--primary) 62%, var(--border));
+    box-shadow:
+        0 0 0 4px color-mix(in srgb, var(--primary) 10%, transparent),
+        0 14px 32px rgb(15 23 42 / 7%);
+}
+
+.lenya-command-card {
+    min-height: 5.2rem;
+    border-color: color-mix(in srgb, var(--border) 82%, transparent);
+    background:
+        linear-gradient(
+            145deg,
+            color-mix(in srgb, var(--card) 98%, var(--primary) 2%),
+            var(--card)
+        );
+    box-shadow: 0 3px 12px rgb(15 23 42 / 2%);
+    transition:
+        transform 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease,
+        background-color 180ms ease;
+}
+
+.lenya-command-card:hover,
+.lenya-command-card:focus-visible {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--primary) 34%, var(--border));
+    background: color-mix(in srgb, var(--primary) 4%, var(--card));
+    box-shadow: 0 12px 26px rgb(15 23 42 / 7%);
+}
+
+.lenya-command-card.is-active {
+    border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+    background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+
+.lenya-command-icon {
+    border: 1px solid color-mix(in srgb, var(--primary) 12%, transparent);
+    background:
+        linear-gradient(
+            145deg,
+            color-mix(in srgb, var(--primary) 14%, var(--background)),
+            color-mix(in srgb, var(--primary) 5%, var(--background))
+        );
+    color: var(--primary);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 42%);
+}
+
+.lenya-command-empty {
+    background: color-mix(in srgb, var(--muted) 30%, var(--background));
+}
+
+@media (max-width: 639px) {
+    .lenya-app-nav-main {
+        gap: 0.45rem;
+        padding-inline: 0.7rem;
+    }
+
+    .lenya-command-trigger {
+        min-width: 2.65rem;
+        padding-inline: 0.65rem;
+    }
+
+    .lenya-command-hero {
+        padding-top: 3.5rem;
+    }
+
+    .lenya-command-sheet {
+        width: min(96vw, 760px) !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-app-nav-link,
+    .lenya-command-trigger,
+    .lenya-nav-tenant,
+    .lenya-nav-user,
+    .lenya-command-search-wrap,
+    .lenya-command-card {
+        transition: none !important;
+    }
+
+    .lenya-app-nav-link:hover,
+    .lenya-command-trigger:hover,
+    .lenya-command-card:hover {
+        transform: none;
+    }
+}
