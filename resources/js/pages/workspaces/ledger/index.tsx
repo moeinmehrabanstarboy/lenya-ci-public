@@ -339,7 +339,8 @@ export default function WorkspaceLedger({
             ? accounts.filter(
                   (account) =>
                       account.currency === sourceAccount?.currency &&
-                      account.id !== sourceAccount?.id,
+                      account.id !== sourceAccount?.id &&
+                      account.branch_id === sourceAccount?.branch_id,
               )
             : accounts;
 
@@ -608,6 +609,13 @@ export default function WorkspaceLedger({
                                                 currency:
                                                     selected?.currency ??
                                                     data.currency,
+                                                branch_id:
+                                                    event.target.value === ''
+                                                        ? ''
+                                                        : selected?.branch_id === null ||
+                                                            selected?.branch_id === undefined
+                                                          ? data.branch_id
+                                                          : String(selected.branch_id),
                                                 destination_account_id: '',
                                             }));
                                         }}
@@ -725,12 +733,24 @@ export default function WorkspaceLedger({
                                         id="branch_id"
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                         value={transaction.data.branch_id}
-                                        onChange={(event) =>
-                                            transaction.setData(
-                                                'branch_id',
-                                                event.target.value,
-                                            )
-                                        }
+                                        onChange={(event) => {
+                                            const nextBranchId = event.target.value;
+                                            const sourceAccountHasAnotherBranch =
+                                                sourceAccount?.branch_id !== null &&
+                                                sourceAccount?.branch_id !== undefined &&
+                                                String(sourceAccount.branch_id) !== nextBranchId;
+
+                                            transaction.setData((data) => ({
+                                                ...data,
+                                                branch_id: nextBranchId,
+                                                ...(sourceAccountHasAnotherBranch
+                                                    ? {
+                                                          financial_account_id: '',
+                                                          destination_account_id: '',
+                                                      }
+                                                    : {}),
+                                            }));
+                                        }}
                                     >
                                         <option value="">
                                             بدون محدودیت شعبه

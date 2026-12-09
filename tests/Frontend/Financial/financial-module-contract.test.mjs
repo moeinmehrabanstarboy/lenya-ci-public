@@ -37,6 +37,16 @@ await test('business-only financial navigation follows the active workspace type
     assert.match(ledger, /canViewTaxInvoices\s*&&\s*\(/);
 });
 
+await test('ledger keeps branch-scoped accounts and transfers aligned with the selected branch', () => {
+    const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
+
+    assert.match(ledger, /branch_id\s*===\s*sourceAccount\?\.branch_id/);
+    assert.match(ledger, /selected\?\.branch_id === null/);
+    assert.match(ledger, /String\(sourceAccount\.branch_id\) !== nextBranchId/);
+    assert.match(ledger, /financial_account_id:\s*''/);
+    assert.match(ledger, /destination_account_id:\s*''/);
+});
+
 await test('finance controls explain permission and missing-account prerequisites', () => {
     for (const path of pages.slice(0, 6)) {
         const source = read(path);
