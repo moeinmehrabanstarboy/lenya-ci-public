@@ -139,6 +139,11 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
 
         $publicId = (string) Str::uuid();
         $preview = $this->tools->preview($toolKey, $arguments, $trustedContext);
+        $preview = array_merge($preview, [
+            'title' => (string) ($definition['title'] ?? $toolKey),
+            'summary' => (string) ($preview['summary'] ?? $preview['message'] ?? $definition['description']),
+            'risk' => (string) ($definition['risk'] ?? 'high'),
+        ]);
         $snapshotHash = $this->snapshotHash(
             $publicId,
             $toolKey,
