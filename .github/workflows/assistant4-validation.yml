@@ -16,6 +16,9 @@ on:
       - 'routes/ai/ui.php'
       - 'routes/ai/voice.php'
       - 'tests/Frontend/Assistant4/**'
+      - 'tests/Browser/Assistant4/**'
+      - 'package.json'
+      - '.github/workflows/assistant4-browser-qa.yml'
       - 'tests/Unit/Ai/Voice/**'
       - 'docs/ai-execution/assistant-4/**'
       - '.github/workflows/assistant4-validation.yml'
@@ -164,3 +167,57 @@ jobs:
 
       - name: Build frontend
         run: npm run build
+
+
+  browser:
+    needs: format-owned-frontend
+    if: always() && needs.format-owned-frontend.result != 'failure' && needs.format-owned-frontend.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout assistant branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm ci
+
+      - name: Install pinned browser QA tools
+        run: npm install --no-save --package-lock=false playwright@1.65.2 @axe-core/playwright@4.14.1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start Vite fixture server
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run dev -- --host 127.0.0.1 --port 4173 > /tmp/lenya-ai-vite.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:4173/tests/Browser/Assistant4/fixture.html >/dev/null; then
+              echo "Vite fixture is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/lenya-ai-vite.log
+          exit 1
+
+      - name: Run real Assistant 4 browser and accessibility tests
+        run: npm run test:browser:assistant4
+
+      - name: Show Vite logs on failure
+        if: failure()
+        run: cat /tmp/lenya-ai-vite.log
