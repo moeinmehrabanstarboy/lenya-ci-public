@@ -362,6 +362,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'projects.project.create',
                 'version' => '1.0.0',
+                'title' => 'ایجاد پروژه جدید',
+                'risk' => 'medium',
                 'description' => 'Create a project in the active workspace after an explicit preview and approval, without setting or exposing financial values.',
                 'operation' => 'write',
                 'permissions' => ['projects.manage'],
@@ -474,6 +476,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'workspace.branch.create',
                 'version' => '1.0.0',
+                'title' => 'ایجاد شعبه جدید',
+                'risk' => 'medium',
                 'description' => 'Prepare and, after explicit approval, create a branch in the active business workspace.',
                 'operation' => 'write',
                 'permissions' => ['branches.manage'],
