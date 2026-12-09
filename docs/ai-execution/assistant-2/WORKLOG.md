@@ -78,3 +78,20 @@
 - هیچ Merge/Force push/Rebase به development یا main انجام نشد. هیچ شاخه دیگری تغییر نکرد.
 - پیشرفت اجرایی تخمینی: 42٪؛ به دلیل فقط یک Read tool و یک فرم/Write tool، عدم اجرای تست‌ها و باقی‌ماندن CI، MySQL concurrency، گسترش پوشش ماژول‌ها و QA ظرفیت.
 - NEXT_ACTION: ثبت Draft PR به development، اجرای CI واقعی و رفع خطاهای دقیق همان HEAD؛ سپس گسترش Catalog واقعی ابزارها و Forms.
+
+
+## 2026-12-09 — تکمیل رفع خطاهای اختصاصی و اجرای CI دستیار دوم
+
+- **Code HEAD:** `00d17880bc70962644ab32a8e2c12a24a0843329`
+- **Dedicated Assistant 2 CI:** run `48404101003` موفق؛ 37 تست اختصاصی Unit/Feature با 130 assertion.
+- **MySQL 8.4:** همان Run تعداد 947 تست موفق، 1 Skip و 7,249 assertion؛ rollback/reapply مهاجرت‌های اخیر موفق.
+- **Operations/MySQL validation:** run `48404101128` موفق، 947 پاس، 1 Skip، 7,249 assertion.
+- **Security:** job اختصاصی A2 موفق؛ Payment/Vandar run `48404101165` موفق.
+- **Static/Frontend:** PHPStan بدون warning/lint روی 199 فایل؛ Pint روی 34 فایل؛ frontend Node tests تعداد 193 پاس؛ build انجام شد.
+- **اصلاح تست Manufacturing:** Facade دیتابیس به تست import شد و BOM قبل از ایجاد Production Order به‌درستی Approve شد؛ رفتار سرویس یا Assertion حذف نشد.
+- **اصلاح تست Forms:** آرایه چهارعضوی helper به‌شکل درست destructure شد؛ FormDraftWorkflowTest اکنون در CI موفق است.
+- **اصلاح قرارداد DECIMAL:** مقدار planned/produced quantity در ManufacturingOrdersReadTool به رشته 4 رقم اعشار normalize می‌شود تا تفاوت SQLite و MySQL باعث تغییر قرارداد ابزار نشود. تست Manufacturing read tool نیز اکنون سبز است.
+- **Full SQLite suite عمومی:** run `48404101203` شکست: 710 تست، 5,360 assertion، 5 error، 15 failure و 13 skipped. پنج Error در ProjectAccountingWorkflowTest (تکرار شناسه صورت‌وضعیت، درصد Audit مرحله پروژه، و مبلغ Release تضمین) است. 15 failure شامل 2 Financial، 10 Manufacturing و 3 Operations بوده و عمدتاً نمایش DECIMAL در SQLite را به‌صورت عدد به‌جای رشته چهاررقمی نشان می‌دهد. خطاها خارج از تست‌های اختصاصی A2 هستند و برای پذیرش کل Candidate هنوز باید ریشه‌یابی شوند.
+- **PRها:** PR اصلی #84 همچنان حفظ است؛ PR #89 برای انتقال A2 به integration candidate باز است و هنوز ادغام نشده.
+- **Progress:** حدود 82% آمادگی ماژول/70% یکپارچگی؛ این مرحله به‌عنوان 100% ثبت نمی‌شود تا A2 UI/API E2E و full-suite QA موفق شوند.
+- **NEXT ACTION:** ادغام PR #89 فقط پس از تطبیق SHAها در Candidate؛ اجرای واقعی RAG→Chat→Citation→History/Replay و Action/Form approval در Candidate؛ سپس رفع خطاهای Full SQLite و تکرار تست.
