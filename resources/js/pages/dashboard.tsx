@@ -420,16 +420,18 @@ export default function Dashboard() {
                 />
 
                 {workspaces.length === 0 ? (
-                    <WorkspaceEmptyState
-                        title="هنوز فضای کاری ندارید"
-                        description={
-                            canCreate
-                                ? 'برای شروع، اولین فضای کسب‌وکار خود را بسازید. اطلاعات سازمان و شعب بعداً از بخش تنظیمات قابل مدیریت هستند.'
-                                : 'برای آشنایی با امکان ایجاد فضای کسب‌وکار، پلن‌های موجود را بررسی کنید.'
-                        }
-                        actionHref={canCreate ? '/workspaces/business' : '/plans'}
-                        actionLabel={canCreate ? 'ایجاد اولین کسب‌وکار' : 'مشاهده پلن‌ها'}
-                    />
+                    <section id="workspaces" data-dashboard-reveal>
+                        <WorkspaceEmptyState
+                            title="هنوز فضای کاری ندارید"
+                            description={
+                                canCreate
+                                    ? 'برای شروع، اولین فضای کسب‌وکار خود را بسازید. اطلاعات سازمان و شعب بعداً از بخش تنظیمات قابل مدیریت هستند.'
+                                    : 'برای آشنایی با امکان ایجاد فضای کسب‌وکار، پلن‌های موجود را بررسی کنید.'
+                            }
+                            actionHref={canCreate ? '/workspaces/business' : '/plans'}
+                            actionLabel={canCreate ? 'ایجاد اولین کسب‌وکار' : 'مشاهده پلن‌ها'}
+                        />
+                    </section>
                 ) : (
                     <section
                         id="workspaces"
