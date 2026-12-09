@@ -8,8 +8,10 @@ use App\Models\LedgerEntry;
 use App\Models\Workspace;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\ListWorkspaceBudgets;
+use App\Support\Calendar\PersianCalendar;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +26,7 @@ class ShowPersonalFinanceDashboardController extends Controller
         FinancialAccountAuthorization $authorization,
         BuildFinancialReport $buildReport,
         ListWorkspaceBudgets $listBudgets,
+        PersianCalendar $persianCalendar,
     ): Response {
         $tenant = $currentTenant->require();
         $workspace = $tenant->personalWorkspace()->firstOrFail();
@@ -32,8 +35,12 @@ class ShowPersonalFinanceDashboardController extends Controller
 
         $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
         $today = now($timezone);
+        $currentMonth = $persianCalendar->monthBounds(
+            CarbonImmutable::instance($today),
+            $timezone,
+        );
         $period = [
-            'from' => $today->copy()->startOfMonth()->toDateString(),
+            'from' => $currentMonth['start']->toDateString(),
             'to' => $today->toDateString(),
         ];
 
