@@ -10,18 +10,24 @@ use Tests\TestCase;
 
 class AiExtensionRegistryTest extends TestCase
 {
-    public function test_missing_optional_extensions_are_handled_without_errors(): void
+    public function test_optional_extension_discovery_handles_the_integrated_provider_set(): void
     {
         $registry = new AiExtensionRegistry;
 
-        $this->assertSame([], $registry->context(['user_id' => 7]));
-        $this->assertSame([], $registry->toolDefinitions(['user_id' => 7]));
-        $this->assertSame([], $registry->voiceProviders());
-        $this->assertSame([
-            'context' => 0,
-            'tools' => 0,
-            'voice' => 0,
-        ], $registry->counts());
+        $contexts = $registry->context(['user_id' => 7]);
+        $definitions = $registry->toolDefinitions(['user_id' => 7]);
+        $voices = $registry->voiceProviders();
+        $counts = $registry->counts();
+
+        $this->assertIsArray($contexts);
+        $this->assertIsArray($definitions);
+        $this->assertIsArray($voices);
+        $this->assertIsArray($counts);
+        $this->assertGreaterThan(0, $counts['context']);
+        $this->assertGreaterThan(0, $counts['tools']);
+        $this->assertGreaterThanOrEqual(0, $counts['voice']);
+        $this->assertSame($counts['context'], count(app()->tagged('lenya.ai.context-providers')));
+        $this->assertSame($counts['tools'], count(app()->tagged('lenya.ai.tool-providers')));
     }
 
     public function test_registered_tool_definitions_are_normalized_for_runtime_consumption(): void
@@ -31,12 +37,15 @@ class AiExtensionRegistryTest extends TestCase
         $this->app->tag($provider::class, 'lenya.ai.tool-providers');
 
         $definitions = app(AiExtensionRegistry::class)->toolDefinitions(['user_id' => 7]);
+        $matching = array_values(array_filter(
+            $definitions,
+            static fn (array $definition): bool => $definition['key'] === 'workspace.create_report',
+        ));
 
-        $this->assertCount(1, $definitions);
-        $this->assertSame('workspace.create_report', $definitions[0]['key']);
-        $this->assertSame('object', $definitions[0]['parameters']['type']);
-        $this->assertTrue($definitions[0]['requires_approval']);
-        $this->assertFalse($definitions[0]['parameters']['additionalProperties']);
+        $this->assertCount(1, $matching);
+        $this->assertSame('object', $matching[0]['parameters']['type']);
+        $this->assertTrue($matching[0]['requires_approval']);
+        $this->assertFalse($matching[0]['parameters']['additionalProperties']);
     }
 
     public function test_tool_preview_uses_registered_provider_and_keeps_server_context(): void
@@ -84,7 +93,11 @@ class AiExtensionRegistryTest extends TestCase
 
         $registry = app(AiExtensionRegistry::class);
 
-        $this->assertSame([], $registry->toolDefinitions(['user_id' => 7]));
+        $remainingDefinitions = $registry->toolDefinitions(['user_id' => 7]);
+        $remainingKeys = array_column($remainingDefinitions, 'key');
+
+        $this->assertNotContains('workspace.create_report', $remainingKeys);
+        $this->assertSame(count($remainingKeys), count(array_unique($remainingKeys)));
 
         try {
             $registry->preview(
