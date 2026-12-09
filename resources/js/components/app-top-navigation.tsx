@@ -1,20 +1,48 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
-    BookOpen,
+    Activity,
+    ArrowLeft,
+    ArrowUpLeft,
+    BarChart3,
+    BedDouble,
+    Boxes,
     Building2,
+    CalendarDays,
     Check,
     ChevronsUpDown,
-    FolderGit2,
-    LayoutGrid,
-    Menu,
+    ClipboardList,
+    Command,
+    CreditCard,
+    Factory,
+    FileText,
+    FolderKanban,
+    Gamepad2,
+    GitBranch,
+    LayoutDashboard,
+    Package,
+    PieChart,
+    Plus,
+    Repeat,
+    Search,
+    Settings,
+    ShoppingBag,
+    ShoppingCart,
+    Store,
+    Target,
+    Utensils,
+    Users,
+    Wallet,
+    type LucideIcon,
 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+
+import '../../css/app-navigation.css';
 
 import AppLogo from '@/components/app-logo';
 import { Breadcrumbs } from '@/components/breadcrumbs';
-import { UserInfo } from '@/components/user-info';
-import { UserMenuContent } from '@/components/user-menu-content';
-import WorkspaceSwitcher from '@/components/workspaces/core/WorkspaceSwitcher';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -27,25 +55,464 @@ import {
     Sheet,
     SheetClose,
     SheetContent,
+    SheetDescription,
     SheetHeader,
     SheetTitle,
-    SheetTrigger,
 } from '@/components/ui/sheet';
+import { UserInfo } from '@/components/user-info';
+import { UserMenuContent } from '@/components/user-menu-content';
+import WorkspaceSwitcher from '@/components/workspaces/core/WorkspaceSwitcher';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { dashboard } from '@/routes';
-import type { BreadcrumbItem, Tenancy, User } from '@/types';
+import type {
+    BreadcrumbItem,
+    Tenancy,
+    User,
+    WorkspaceSummary,
+} from '@/types';
 
-const navigation = [{ title: 'داشبورد', href: dashboard(), icon: LayoutGrid }];
-const resources = [
-    { title: 'مستندات', href: 'https://laravel.com/docs', icon: BookOpen },
-    {
-        title: 'مخزن پروژه',
-        href: 'https://github.com/moeinmehrabanstarboy/lenya-ci-public',
-        icon: FolderGit2,
-    },
-];
+type ShortcutItem = {
+    title: string;
+    description: string;
+    href: string;
+    icon: LucideIcon;
+    keywords?: string;
+};
+
+type ShortcutGroup = {
+    id: string;
+    title: string;
+    description: string;
+    items: ShortcutItem[];
+};
 
 type Props = { breadcrumbs?: BreadcrumbItem[] };
+
+function shortcut(
+    title: string,
+    description: string,
+    href: string,
+    icon: LucideIcon,
+    keywords = '',
+): ShortcutItem {
+    return { title, description, href, icon, keywords };
+}
+
+function buildShortcutGroups(
+    workspace: WorkspaceSummary | null,
+    canCreateWorkspace: boolean,
+): ShortcutGroup[] {
+    const groups: ShortcutGroup[] = [
+        {
+            id: 'core',
+            title: 'مرکز مدیریت',
+            description: 'دسترسی‌های عمومی حساب و فضای کاری',
+            items: [
+                shortcut(
+                    'داشبورد مرکزی',
+                    'نمای کلی فضاها، اشتراک و وضعیت حساب',
+                    '/dashboard',
+                    LayoutDashboard,
+                    'خانه نمای اصلی',
+                ),
+                ...(canCreateWorkspace
+                    ? [
+                          shortcut(
+                              'ساخت فضای کسب‌وکار',
+                              'افزودن یک محیط کاری جدید به حساب',
+                              '/workspaces/business',
+                              Plus,
+                              'سازمان جدید ایجاد',
+                          ),
+                      ]
+                    : []),
+                shortcut(
+                    'پلن‌ها و امکانات',
+                    'مشاهده سطح اشتراک و قابلیت‌های فعال',
+                    '/plans',
+                    CreditCard,
+                    'اشتراک تعرفه پرداخت',
+                ),
+            ],
+        },
+    ];
+
+    if (!workspace || workspace.isArchived) {
+        return groups;
+    }
+
+    const workspaceBase = '/workspaces/' + workspace.id;
+
+    if (workspace.type === 'personal') {
+        if (workspace.canViewFinancialAccounts) {
+            groups.push({
+                id: 'personal-finance',
+                title: 'امور مالی شخصی',
+                description: 'مدیریت مالی روزمره، برنامه‌ریزی و گزارش‌ها',
+                items: [
+                    shortcut(
+                        'نمای کلی مالی',
+                        'نمای اصلی درآمدها، هزینه‌ها و وضعیت مالی',
+                        '/personal-finance',
+                        Wallet,
+                    ),
+                    shortcut(
+                        'حساب‌های شخصی',
+                        'حساب‌ها و محل نگهداری موجودی',
+                        '/personal-finance/accounts',
+                        CreditCard,
+                    ),
+                    shortcut(
+                        'تراکنش‌ها',
+                        'ثبت و مرور درآمدها و هزینه‌ها',
+                        '/personal-finance/transactions',
+                        Activity,
+                    ),
+                    shortcut(
+                        'بودجه‌بندی',
+                        'کنترل بودجه‌ها و سقف هزینه‌ها',
+                        '/personal-finance/budgets',
+                        PieChart,
+                    ),
+                    shortcut(
+                        'اهداف پس‌انداز',
+                        'تعریف و پیگیری هدف‌های مالی',
+                        '/personal-finance/goals',
+                        Target,
+                    ),
+                    shortcut(
+                        'تراکنش‌های دوره‌ای',
+                        'مدیریت پرداخت‌ها و دریافت‌های تکرارشونده',
+                        '/personal-finance/recurring',
+                        Repeat,
+                    ),
+                    shortcut(
+                        'تقویم مالی',
+                        'رویدادها و سررسیدهای مالی',
+                        '/personal-finance/calendar',
+                        CalendarDays,
+                    ),
+                    shortcut(
+                        'گزارش‌های شخصی',
+                        'تحلیل و خروجی گزارش‌های مالی',
+                        '/personal-finance/reports',
+                        BarChart3,
+                    ),
+                ],
+            });
+        }
+    } else {
+        if (workspace.canReadOperations) {
+            groups.push({
+                id: 'operations',
+                title: 'عملیات و بازرگانی',
+                description: 'گردش‌کارهای فروش، خرید، انبار و صندوق',
+                items: [
+                    shortcut(
+                        'مرکز عملیات',
+                        'نمای زنده فعالیت‌های فضای کاری',
+                        workspaceBase + '/operations',
+                        Activity,
+                    ),
+                    shortcut(
+                        'کالا و خدمات',
+                        'کاتالوگ کالاها، خدمات و واحدها',
+                        workspaceBase + '/operations/catalog',
+                        Package,
+                    ),
+                    shortcut(
+                        'انبار و موجودی',
+                        'موجودی، گردش کالا و انتقال‌ها',
+                        workspaceBase + '/operations/inventory',
+                        Boxes,
+                    ),
+                    shortcut(
+                        'ثبت فروش',
+                        'سفارش‌های فروش و برگشت از فروش',
+                        workspaceBase + '/operations/sales',
+                        ShoppingBag,
+                    ),
+                    shortcut(
+                        'خرید و تأمین',
+                        'سفارش‌های خرید و دریافت کالا',
+                        workspaceBase + '/operations/purchasing',
+                        ShoppingCart,
+                    ),
+                    shortcut(
+                        'فروش سریع',
+                        'صندوق فروش و ثبت سریع سفارش',
+                        workspaceBase + '/operations/pos',
+                        CreditCard,
+                    ),
+                    shortcut(
+                        'طرف حساب‌ها',
+                        'مشتریان و تأمین‌کنندگان',
+                        workspaceBase + '/operations/parties',
+                        Users,
+                    ),
+                    shortcut(
+                        'صندوق و گردش نقدی',
+                        'شیفت‌های صندوق و ثبت دریافت یا پرداخت',
+                        workspaceBase + '/operations/cash-register',
+                        Wallet,
+                    ),
+                ],
+            });
+        }
+
+        if (workspace.canAccessStore) {
+            groups.push({
+                id: 'store',
+                title: 'مدیریت فروشگاه',
+                description: 'ابزارهای اختصاصی فروش و مدیریت خرده‌فروشی',
+                items: [
+                    shortcut(
+                        'نمای کلی فروشگاه',
+                        'ورود به محیط اصلی فروشگاه',
+                        workspaceBase + '/store',
+                        Store,
+                    ),
+                    shortcut(
+                        'محصولات',
+                        'کاتالوگ و اطلاعات محصولات',
+                        workspaceBase + '/store/products',
+                        Package,
+                    ),
+                    shortcut(
+                        'موجودی فروشگاه',
+                        'کنترل موجودی کالاها',
+                        workspaceBase + '/store/inventory',
+                        Boxes,
+                    ),
+                    shortcut(
+                        'خریدهای فروشگاه',
+                        'تأمین و سفارش‌های خرید',
+                        workspaceBase + '/store/purchases',
+                        ShoppingCart,
+                    ),
+                    shortcut(
+                        'فروش‌های فروشگاه',
+                        'سفارش‌ها و عملیات فروش',
+                        workspaceBase + '/store/sales',
+                        ShoppingBag,
+                    ),
+                    shortcut(
+                        'سفارش‌ها',
+                        'پیگیری سفارش‌های ثبت‌شده',
+                        workspaceBase + '/store/orders',
+                        ClipboardList,
+                    ),
+                    shortcut(
+                        'مشتریان',
+                        'پرونده و فهرست مشتریان',
+                        workspaceBase + '/store/customers',
+                        Users,
+                    ),
+                    shortcut(
+                        'تأمین‌کنندگان',
+                        'مدیریت فهرست تأمین‌کنندگان',
+                        workspaceBase + '/store/suppliers',
+                        Building2,
+                    ),
+                ],
+            });
+        }
+
+        if (workspace.canReadManufacturing) {
+            groups.push({
+                id: 'manufacturing',
+                title: 'تولید و کارخانه',
+                description: 'برنامه‌ریزی تولید، سفارش‌ها و بهای تمام‌شده',
+                items: [
+                    shortcut(
+                        'مرکز تولید',
+                        'ورود به محیط مدیریت تولید و کارخانه',
+                        workspaceBase + '/manufacturing',
+                        Factory,
+                    ),
+                ],
+            });
+        }
+
+        if (workspace.canReadProjects) {
+            groups.push({
+                id: 'projects',
+                title: 'پروژه و پیمانکاری',
+                description: 'مدیریت پروژه‌ها، قراردادها و گزارش دوره‌ای',
+                items: [
+                    shortcut(
+                        'مرکز پروژه‌ها',
+                        'پروژه‌ها و وضعیت اجرایی',
+                        workspaceBase + '/projects',
+                        FolderKanban,
+                    ),
+                    shortcut(
+                        'گزارش دوره‌ای پروژه‌ها',
+                        'مرور عملکرد و پیشرفت دوره‌ای',
+                        workspaceBase + '/projects/reports/period',
+                        BarChart3,
+                    ),
+                ],
+            });
+        }
+
+        if (workspace.canViewFinancialAccounts) {
+            const financeItems = [
+                shortcut(
+                    'حساب‌های مالی',
+                    'حساب‌ها، صندوق‌ها و موجودی مالی',
+                    workspaceBase + '/financial-accounts',
+                    Wallet,
+                ),
+                shortcut(
+                    'دفتر کل و گردش‌ها',
+                    'ثبت و مرور رویدادهای مالی',
+                    workspaceBase + '/ledger',
+                    FileText,
+                ),
+                shortcut(
+                    'بودجه‌های سازمانی',
+                    'برنامه‌ریزی و کنترل بودجه',
+                    workspaceBase + '/budgets',
+                    PieChart,
+                ),
+            ];
+
+            if (workspace.canViewReports) {
+                financeItems.push(
+                    shortcut(
+                        'گزارش‌های مالی',
+                        'گزارش‌های تجمیعی و تحلیلی',
+                        workspaceBase + '/financial-reports',
+                        BarChart3,
+                    ),
+                );
+            }
+
+            groups.push({
+                id: 'business-finance',
+                title: 'مالی و حسابداری',
+                description: 'حساب‌ها، دفتر کل، بودجه و گزارش‌های مالی',
+                items: financeItems,
+            });
+        }
+
+        const businessType = workspace.organization?.business_type;
+
+        if (
+            workspace.canReadRestaurant &&
+            (businessType === 'restaurant' || businessType === 'cafe')
+        ) {
+            groups.push({
+                id: 'restaurant',
+                title: businessType === 'cafe' ? 'مدیریت کافه' : 'مدیریت رستوران',
+                description: 'عملیات شعبه، میزها، سفارش و آشپزخانه',
+                items: [
+                    shortcut(
+                        businessType === 'cafe' ? 'مرکز کافه' : 'مرکز رستوران',
+                        'ورود به محیط تخصصی این کسب‌وکار',
+                        workspaceBase + '/restaurant',
+                        Utensils,
+                    ),
+                ],
+            });
+        }
+
+        if (businessType === 'gaming_center') {
+            groups.push({
+                id: 'gaming',
+                title: 'مدیریت گیم‌سنتر',
+                description: 'ایستگاه‌ها، نشست‌ها، تعرفه و رزرو',
+                items: [
+                    shortcut(
+                        'مرکز گیم‌سنتر',
+                        'ورود به محیط تخصصی مدیریت گیم‌سنتر',
+                        workspaceBase + '/gaming',
+                        Gamepad2,
+                    ),
+                ],
+            });
+        }
+
+        if (businessType === 'hotel' || businessType === 'guest_house') {
+            groups.push({
+                id: 'hospitality',
+                title: 'مدیریت اقامتگاه',
+                description: 'اتاق‌ها، پذیرش، رزرو و خانه‌داری',
+                items: [
+                    shortcut(
+                        'مرکز اقامتگاه',
+                        'ورود به محیط تخصصی هتل و اقامتگاه',
+                        workspaceBase + '/hospitality',
+                        BedDouble,
+                    ),
+                ],
+            });
+        }
+
+        const administration: ShortcutItem[] = [];
+
+        if (workspace.canViewWorkspaceSettings) {
+            administration.push(
+                shortcut(
+                    'تنظیمات فضای کاری',
+                    'مشخصات و پیکربندی محیط کاری',
+                    workspaceBase + '/settings',
+                    Settings,
+                ),
+                shortcut(
+                    'اطلاعات سازمان',
+                    'اطلاعات هویتی و مشخصات کسب‌وکار',
+                    workspaceBase + '/organization',
+                    Building2,
+                ),
+            );
+        }
+
+        if (workspace.canViewBranches) {
+            administration.push(
+                shortcut(
+                    'مدیریت شعب',
+                    'شعب، موقعیت‌ها و اطلاعات عملیاتی',
+                    workspaceBase + '/branches',
+                    GitBranch,
+                ),
+            );
+        }
+
+        if (workspace.canViewMembers) {
+            administration.push(
+                shortcut(
+                    'اعضا و دسترسی‌ها',
+                    'اعضای فضا، دعوت‌ها و نقش‌ها',
+                    workspaceBase + '/members',
+                    Users,
+                ),
+            );
+        }
+
+        if (workspace.canViewReports && workspace.canViewBranches) {
+            administration.push(
+                shortcut(
+                    'گزارش شعب',
+                    'مرور عملکرد و وضعیت شعب',
+                    workspaceBase + '/branch-reports',
+                    BarChart3,
+                ),
+            );
+        }
+
+        if (administration.length > 0) {
+            groups.push({
+                id: 'administration',
+                title: 'مدیریت سازمان',
+                description: 'پیکربندی، شعب، اعضا و گزارش‌های سازمانی',
+                items: administration,
+            });
+        }
+    }
+
+    return groups.filter((group) => group.items.length > 0);
+}
 
 export function AppTopNavigation({ breadcrumbs = [] }: Props) {
     const { tenancy, auth } = usePage<{
@@ -53,7 +520,69 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
         auth: { user: User | null };
     }>().props;
     const { isCurrentUrl } = useCurrentUrl();
+    const [commandOpen, setCommandOpen] = useState(false);
+    const [search, setSearch] = useState('');
     const currentTenant = tenancy.currentTenant;
+    const activeWorkspace =
+        tenancy.workspaces.find(
+            (workspace) => workspace.id === tenancy.currentWorkspaceId,
+        ) ?? null;
+    const canCreateWorkspace =
+        tenancy.subscription?.businessWorkspace.canCreate ?? false;
+
+    const shortcutGroups = useMemo(
+        () => buildShortcutGroups(activeWorkspace, canCreateWorkspace),
+        [activeWorkspace, canCreateWorkspace],
+    );
+
+    const visibleGroups = useMemo(() => {
+        const query = search.trim().toLocaleLowerCase('fa-IR');
+
+        if (!query) return shortcutGroups;
+
+        return shortcutGroups
+            .map((group) => ({
+                ...group,
+                items: group.items.filter((item) =>
+                    [
+                        item.title,
+                        item.description,
+                        item.keywords ?? '',
+                        item.href,
+                        group.title,
+                    ]
+                        .join(' ')
+                        .toLocaleLowerCase('fa-IR')
+                        .includes(query),
+                ),
+            }))
+            .filter((group) => group.items.length > 0);
+    }, [search, shortcutGroups]);
+
+    const shortcutCount = shortcutGroups.reduce(
+        (total, group) => total + group.items.length,
+        0,
+    );
+    const featuredShortcuts = shortcutGroups
+        .filter((group) => group.id !== 'core')
+        .map((group) => group.items[0])
+        .filter((item): item is ShortcutItem => Boolean(item))
+        .slice(0, 3);
+
+    useEffect(() => {
+        const handleShortcut = (event: KeyboardEvent) => {
+            if (
+                (event.ctrlKey || event.metaKey) &&
+                event.key.toLocaleLowerCase() === 'k'
+            ) {
+                event.preventDefault();
+                setCommandOpen(true);
+            }
+        };
+
+        window.addEventListener('keydown', handleShortcut);
+        return () => window.removeEventListener('keydown', handleShortcut);
+    }, []);
 
     function switchTenant(tenantId: number) {
         if (tenantId !== currentTenant?.id) {
@@ -61,112 +590,136 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
         }
     }
 
-    return (
-        <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/90 shadow-sm shadow-black/[0.02] backdrop-blur-xl">
-            <div className="mx-auto flex min-h-16 w-full max-w-[1600px] items-center gap-3 px-4 sm:px-6 lg:px-8">
-                <div className="flex shrink-0 items-center gap-2">
-                    <div className="lg:hidden">
-                        <Sheet>
-                            <SheetTrigger asChild>
-                                <Button variant="outline" size="icon" aria-label="باز کردن منوی ناوبری">
-                                    <Menu className="size-5" />
-                                </Button>
-                            </SheetTrigger>
-                            <SheetContent side="right" className="w-[min(88vw,360px)] gap-0 p-0">
-                                <SheetHeader className="border-b px-5 py-5 text-right">
-                                    <SheetTitle className="text-right">ناوبری لنیا</SheetTitle>
-                                    <div className="pt-2">
-                                        <AppLogo />
-                                    </div>
-                                </SheetHeader>
-                                <nav aria-label="ناوبری اصلی" className="flex flex-col gap-2 p-4">
-                                    {navigation.map((item) => {
-                                        const Icon = item.icon;
-                                        const active = isCurrentUrl(item.href);
-                                        return (
-                                            <SheetClose asChild key={item.title}>
-                                                <Link
-                                                    href={item.href}
-                                                    prefetch
-                                                    aria-current={active ? 'page' : undefined}
-                                                    className={`flex min-h-12 items-center gap-3 rounded-xl px-4 text-sm font-semibold transition-colors ${active ? 'bg-primary text-primary-foreground shadow-sm' : 'text-foreground hover:bg-muted'}`}
-                                                >
-                                                    <Icon className="size-5" />
-                                                    {item.title}
-                                                </Link>
-                                            </SheetClose>
-                                        );
-                                    })}
-                                </nav>
-                                <div className="mt-auto border-t p-4">
-                                    <p className="mb-3 px-2 text-xs font-semibold text-muted-foreground">دسترسی سریع</p>
-                                    {resources.map((item) => {
-                                        const Icon = item.icon;
-                                        return (
-                                            <a key={item.title} href={item.href} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
-                                                <Icon className="size-4" />
-                                                {item.title}
-                                            </a>
-                                        );
-                                    })}
-                                </div>
-                            </SheetContent>
-                        </Sheet>
-                    </div>
-                    <Link href={dashboard()} prefetch aria-label="رفتن به داشبورد لنیا" className="flex min-w-0 items-center gap-2">
-                        <AppLogo />
-                    </Link>
-                </div>
+    function closeCommandCenter() {
+        setCommandOpen(false);
+        setSearch('');
+    }
 
-                <nav aria-label="ناوبری اصلی" className="hidden h-16 items-center gap-1 lg:flex">
-                    {navigation.map((item) => {
+    return (
+        <header dir="rtl" className="lenya-app-nav sticky top-0 z-40 w-full">
+            <div className="lenya-app-nav-main mx-auto flex min-h-[4.5rem] w-full max-w-[1680px] items-center gap-3 px-3 sm:px-6 xl:px-8">
+                <Link
+                    href="/dashboard"
+                    prefetch
+                    aria-label="رفتن به داشبورد لنیا"
+                    className="lenya-app-nav-brand flex shrink-0 items-center gap-2"
+                >
+                    <AppLogo />
+                </Link>
+
+                <nav
+                    aria-label="میانبرهای منتخب"
+                    className="lenya-app-nav-links hidden min-w-0 flex-1 items-center gap-1 xl:flex"
+                >
+                    <Link
+                        href="/dashboard"
+                        prefetch
+                        aria-current={
+                            isCurrentUrl('/dashboard') ? 'page' : undefined
+                        }
+                        className={
+                            'lenya-app-nav-link ' +
+                            (isCurrentUrl('/dashboard') ? 'is-active' : '')
+                        }
+                    >
+                        <LayoutDashboard className="size-4" />
+                        داشبورد
+                    </Link>
+                    {featuredShortcuts.map((item) => {
                         const Icon = item.icon;
                         const active = isCurrentUrl(item.href);
+
                         return (
                             <Link
-                                key={item.title}
+                                key={item.href}
                                 href={item.href}
                                 prefetch
                                 aria-current={active ? 'page' : undefined}
-                                className={`relative inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition-all ${active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                                className={
+                                    'lenya-app-nav-link ' +
+                                    (active ? 'is-active' : '')
+                                }
                             >
                                 <Icon className="size-4" />
-                                {item.title}
-                                {active && <span className="absolute inset-x-4 -bottom-3 h-0.5 rounded-full bg-primary" />}
+                                <span className="max-w-28 truncate">
+                                    {item.title}
+                                </span>
                             </Link>
                         );
                     })}
                 </nav>
 
-                <div className="mr-auto flex min-w-0 items-center gap-2 sm:gap-3">
+                <div className="mr-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setCommandOpen(true)}
+                        aria-haspopup="dialog"
+                        aria-expanded={commandOpen}
+                        aria-label="جست‌وجو و باز کردن میانبرهای لنیا"
+                        className="lenya-command-trigger h-10 gap-2 rounded-xl px-3"
+                    >
+                        <Search className="size-4" />
+                        <span className="hidden text-sm font-semibold sm:inline">
+                            مرکز فرمان
+                        </span>
+                        <kbd className="lenya-command-kbd hidden md:inline-flex">
+                            <Command className="size-3" /> K
+                        </kbd>
+                    </Button>
+
                     {currentTenant && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="outline" className="size-10 max-w-10 justify-center gap-0 rounded-xl px-2 sm:h-10 sm:max-w-60 sm:justify-start sm:gap-2 sm:px-3">
+                                <Button
+                                    variant="outline"
+                                    aria-label={
+                                        'تغییر فضای حساب؛ فضای فعلی ' +
+                                        currentTenant.name
+                                    }
+                                    className="lenya-nav-tenant h-10 max-w-12 gap-2 rounded-xl px-2 sm:max-w-56 sm:px-3"
+                                >
                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                                         <Building2 className="size-4" />
                                     </span>
-                                    <span className="hidden min-w-0 flex-1 truncate text-right text-xs font-semibold sm:block sm:text-sm">{currentTenant.name}</span>
+                                    <span className="hidden min-w-0 flex-1 truncate text-right text-xs font-semibold sm:block sm:text-sm">
+                                        {currentTenant.name}
+                                    </span>
                                     <ChevronsUpDown className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-64">
-                                <DropdownMenuLabel>انتخاب فضای حساب</DropdownMenuLabel>
+                                <DropdownMenuLabel>
+                                    انتخاب فضای حساب
+                                </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 {tenancy.tenants.map((tenant) => (
-                                    <DropdownMenuItem key={tenant.id} onSelect={() => switchTenant(tenant.id)} className="gap-2">
+                                    <DropdownMenuItem
+                                        key={tenant.id}
+                                        onSelect={() => switchTenant(tenant.id)}
+                                        className="gap-2"
+                                    >
                                         <Building2 className="size-4 text-muted-foreground" />
-                                        <span className="flex-1 truncate">{tenant.name}</span>
-                                        {tenant.id === currentTenant.id && <Check className="size-4" />}
+                                        <span className="flex-1 truncate">
+                                            {tenant.name}
+                                        </span>
+                                        {tenant.id === currentTenant.id && (
+                                            <Check className="size-4" />
+                                        )}
                                     </DropdownMenuItem>
                                 ))}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
+
                     {auth.user && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-10 max-w-10 gap-0 overflow-hidden rounded-xl px-1 sm:max-w-44 sm:gap-2 sm:px-2 [&>div:last-child]:hidden sm:[&>div:last-child]:grid">
+                                <Button
+                                    variant="ghost"
+                                    aria-label="منوی حساب کاربری"
+                                    className="lenya-nav-user h-10 max-w-11 gap-2 overflow-hidden rounded-xl px-1 sm:max-w-44 sm:px-2"
+                                >
                                     <UserInfo user={auth.user} />
                                     <ChevronsUpDown className="hidden size-3.5 text-muted-foreground sm:block" />
                                 </Button>
@@ -179,12 +732,23 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                 </div>
             </div>
 
-            <div className="border-t border-border/50 bg-muted/[0.18]">
-                <div className="mx-auto flex min-h-12 w-full max-w-[1600px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
+            <div className="lenya-app-nav-context border-t border-border/50">
+                <div className="mx-auto flex min-h-12 w-full max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-6 xl:px-8">
                     <div className="min-w-0">
                         <Breadcrumbs breadcrumbs={breadcrumbs} />
                     </div>
-                    <div className="ml-auto min-w-0 max-w-full">
+                    <div className="mr-auto flex min-w-0 flex-wrap items-center justify-end gap-3">
+                        {activeWorkspace && (
+                            <span
+                                className="lenya-nav-active-workspace hidden items-center gap-2 lg:inline-flex"
+                                title={activeWorkspace.name}
+                            >
+                                <span className="lenya-nav-live-dot" />
+                                <span className="max-w-44 truncate text-xs font-semibold">
+                                    {activeWorkspace.name}
+                                </span>
+                            </span>
+                        )}
                         <WorkspaceSwitcher
                             currentWorkspaceId={tenancy.currentWorkspaceId}
                             workspaces={tenancy.workspaces ?? []}
@@ -192,6 +756,173 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                     </div>
                 </div>
             </div>
+
+            <Sheet
+                open={commandOpen}
+                onOpenChange={(open) => {
+                    setCommandOpen(open);
+                    if (!open) setSearch('');
+                }}
+            >
+                <SheetContent
+                    side="right"
+                    className="lenya-command-sheet gap-0 overflow-y-auto p-0"
+                >
+                    <SheetHeader className="lenya-command-hero border-b border-white/10 px-6 pb-6 pt-10 text-right sm:px-8">
+                        <span className="lenya-command-eyebrow">
+                            <Command className="size-3.5" />
+                            LENYA COMMAND CENTER
+                        </span>
+                        <SheetTitle className="mt-3 text-right text-2xl font-black tracking-tight text-white sm:text-3xl">
+                            همه ابزارها، یک دسترسی
+                        </SheetTitle>
+                        <SheetDescription className="max-w-xl text-right text-sm leading-7 text-white/70">
+                            قابلیت‌های فعال فضای کاری را جست‌وجو کن و مستقیم
+                            وارد همان بخش شو. فقط مسیرهای مجاز فضای انتخاب‌شده
+                            نمایش داده می‌شوند.
+                        </SheetDescription>
+                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                            <Badge className="border-white/15 bg-white/10 text-white hover:bg-white/10">
+                                {shortcutCount.toLocaleString('fa-IR')} میانبر فعال
+                            </Badge>
+                            {activeWorkspace && (
+                                <Badge className="border-white/15 bg-white/10 text-white hover:bg-white/10">
+                                    {activeWorkspace.name}
+                                </Badge>
+                            )}
+                        </div>
+                    </SheetHeader>
+
+                    <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-7">
+                        <div className="lenya-command-search-wrap">
+                            <Search className="size-5 shrink-0 text-muted-foreground" />
+                            <Input
+                                autoFocus
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                placeholder="جست‌وجوی قابلیت، بخش یا عملیات..."
+                                aria-label="جست‌وجو در میانبرهای لنیا"
+                                className="h-12 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
+                            />
+                            <kbd className="lenya-command-kbd">
+                                ESC
+                            </kbd>
+                        </div>
+
+                        {visibleGroups.length > 0 ? (
+                            <div className="space-y-7">
+                                {visibleGroups.map((group) => (
+                                    <section
+                                        key={group.id}
+                                        aria-labelledby={
+                                            'lenya-shortcut-group-' + group.id
+                                        }
+                                        className="space-y-3"
+                                    >
+                                        <div className="flex items-end justify-between gap-3">
+                                            <div>
+                                                <h3
+                                                    id={
+                                                        'lenya-shortcut-group-' +
+                                                        group.id
+                                                    }
+                                                    className="text-sm font-extrabold"
+                                                >
+                                                    {group.title}
+                                                </h3>
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    {group.description}
+                                                </p>
+                                            </div>
+                                            <span className="text-xs tabular-nums text-muted-foreground">
+                                                {group.items.length.toLocaleString(
+                                                    'fa-IR',
+                                                )}
+                                            </span>
+                                        </div>
+
+                                        <div className="grid gap-2 sm:grid-cols-2">
+                                            {group.items.map((item) => {
+                                                const Icon = item.icon;
+                                                const active = isCurrentUrl(
+                                                    item.href,
+                                                );
+
+                                                return (
+                                                    <SheetClose
+                                                        asChild
+                                                        key={item.href}
+                                                    >
+                                                        <Link
+                                                            href={item.href}
+                                                            prefetch
+                                                            aria-current={
+                                                                active
+                                                                    ? 'page'
+                                                                    : undefined
+                                                            }
+                                                            onClick={
+                                                                closeCommandCenter
+                                                            }
+                                                            className={
+                                                                'lenya-command-card group flex min-w-0 items-center gap-3 rounded-2xl border p-3.5 text-right ' +
+                                                                (active
+                                                                    ? 'is-active'
+                                                                    : '')
+                                                            }
+                                                        >
+                                                            <span className="lenya-command-icon flex size-11 shrink-0 items-center justify-center rounded-xl">
+                                                                <Icon className="size-5" />
+                                                            </span>
+                                                            <span className="min-w-0 flex-1">
+                                                                <span className="block truncate text-sm font-bold">
+                                                                    {item.title}
+                                                                </span>
+                                                                <span className="mt-1 block line-clamp-2 text-xs leading-5 text-muted-foreground">
+                                                                    {item.description}
+                                                                </span>
+                                                            </span>
+                                                            <ArrowUpLeft className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
+                                                        </Link>
+                                                    </SheetClose>
+                                                );
+                                            })}
+                                        </div>
+                                    </section>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="lenya-command-empty rounded-2xl border border-dashed px-5 py-12 text-center">
+                                <Search className="mx-auto size-8 text-muted-foreground/60" />
+                                <p className="mt-3 font-bold">
+                                    نتیجه‌ای پیدا نشد
+                                </p>
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    عبارت دیگری جست‌وجو کن یا نام بخش موردنظر را
+                                    کوتاه‌تر بنویس.
+                                </p>
+                                <Button
+                                    variant="outline"
+                                    className="mt-4"
+                                    onClick={() => setSearch('')}
+                                >
+                                    پاک‌کردن جست‌وجو
+                                </Button>
+                            </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs text-muted-foreground">
+                            <span>
+                                دسترسی‌ها بر اساس فضای کاری فعال تنظیم می‌شوند.
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <Zap className="size-3.5 text-primary" />
+                                میانبر صفحه‌کلید: Ctrl + K
+                            </span>
+                        </div>
+                    </div>
+                </SheetContent>
+            </Sheet>
         </header>
     );
 }
