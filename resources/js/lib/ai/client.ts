@@ -1,0 +1,425 @@
+import type { AiApiEnvelope, AiScope, AiStreamEvent } from '@/lib/ai/types';
+
+export class AiApiError extends Error {
+    readonly status: number;
+    readonly code: string;
+
+    constructor(message: string, status = 0, code = 'request_failed') {
+        super(message);
+        this.name = 'AiApiError';
+        this.status = status;
+        this.code = code;
+    }
+}
+
+function csrfHeaders(): Headers {
+    const headers = new Headers({
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+    });
+
+    if (typeof document === 'undefined') {
+        return headers;
+    }
+
+    const metaToken = document.querySelector<HTMLMetaElement>(
+        'meta[name="csrf-token"]',
+    )?.content;
+
+    if (metaToken) {
+        headers.set('X-CSRF-TOKEN', metaToken);
+        return headers;
+    }
+
+    const cookie = document.cookie
+        .split('; ')
+        .find((item) => item.startsWith('XSRF-TOKEN='))
+        ?.slice('XSRF-TOKEN='.length);
+
+    if (cookie) {
+        try {
+            headers.set('X-XSRF-TOKEN', decodeURIComponent(cookie));
+        } catch {
+            // An invalid cookie must not prevent the request from being made.
+        }
+    }
+
+    return headers;
+}
+
+function readEnvelopeData<T>(payload: unknown, status: number): T {
+    const envelope = payload as AiApiEnvelope<T> | null;
+    const firstError = envelope?.errors?.[0];
+
+    if (status < 200 || status >= 300 || firstError || !envelope) {
+        throw new AiApiError(
+            firstError?.message ||
+                'ارتباط با دستیار برقرار نشد. دوباره تلاش کنید.',
+            status,
+            firstError?.code || 'request_failed',
+        );
+    }
+
+    if (envelope.data === null || envelope.data === undefined) {
+        return {} as T;
+    }
+
+    return envelope.data;
+}
+
+async function parseJson<T>(response: Response): Promise<T> {
+    const payload = await response.json().catch(() => null);
+    return readEnvelopeData<T>(payload, response.status);
+}
+
+class AiClient {
+    private readonly basePath = '/api/ai/v1';
+
+    private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+        const headers = csrfHeaders();
+        new Headers(init.headers).forEach((value, key) =>
+            headers.set(key, value),
+        );
+
+        const isFormData =
+            typeof FormData !== 'undefined' && init.body instanceof FormData;
+
+        if (init.body && !isFormData && !headers.has('Content-Type')) {
+            headers.set('Content-Type', 'application/json');
+        }
+
+        const response = await fetch(`${this.basePath}${path}`, {
+            ...init,
+            headers,
+            credentials: 'same-origin',
+        });
+
+        return parseJson<T>(response);
+    }
+
+    bootstrap<T = Record<string, unknown>>(): Promise<T> {
+        return this.request<T>('/bootstrap');
+    }
+
+    listConversations<T = unknown>(): Promise<T> {
+        return this.request<T>('/conversations');
+    }
+
+    createConversation<T = unknown>(scope: AiScope): Promise<T> {
+        return this.request<T>('/conversations', {
+            method: 'POST',
+            body: JSON.stringify({ scope }),
+        });
+    }
+
+    getConversation<T = unknown>(id: string): Promise<T> {
+        return this.request<T>(`/conversations/${encodeURIComponent(id)}`);
+    }
+
+    deleteConversation<T = unknown>(id: string): Promise<T> {
+        return this.request<T>(`/conversations/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+        });
+    }
+
+    listNavigationTargets<T = unknown>(): Promise<T> {
+        return this.request<T>('/navigation/targets');
+    }
+
+    listMemories<T = unknown>(scope: AiScope): Promise<T> {
+        return this.request<T>(`/memory?scope=${encodeURIComponent(scope)}`);
+    }
+
+    createMemory<T = unknown>(payload: {
+        scope: AiScope;
+        title: string;
+        content: string;
+        consent: true;
+        source_type: 'manual';
+        sensitivity: 'normal';
+    }): Promise<T> {
+        return this.request<T>('/memory', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+        });
+    }
+
+    deleteMemory<T = unknown>(id: string, scope: AiScope): Promise<T> {
+        return this.request<T>(
+            `/memory/${encodeURIComponent(id)}?scope=${encodeURIComponent(scope)}`,
+            { method: 'DELETE' },
+        );
+    }
+
+    listKnowledgeSources<T = unknown>(): Promise<T> {
+        return this.request<T>('/knowledge/sources');
+    }
+
+    uploadKnowledgeSource<T = unknown>(file: File, title: string): Promise<T> {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('title', title);
+        form.append('consent', '1');
+
+        return this.request<T>('/knowledge/sources', {
+            method: 'POST',
+            body: form,
+        });
+    }
+
+    deleteKnowledgeSource<T = unknown>(id: string): Promise<T> {
+        return this.request<T>(`/knowledge/sources/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+        });
+    }
+
+    queryKnowledge<T = unknown>(query: string, limit = 5): Promise<T> {
+        return this.request<T>('/knowledge/query', {
+            method: 'POST',
+            body: JSON.stringify({ query, limit }),
+        });
+    }
+
+    listForms<T = unknown>(): Promise<T> {
+        return this.request<T>('/forms');
+    }
+
+    getFormDefinition<T = unknown>(formKey: string): Promise<T> {
+        return this.request<T>(`/forms/${encodeURIComponent(formKey)}`);
+    }
+
+    createFormDraft<T = unknown>(
+        formKey: string,
+        idempotencyKey: string,
+        fields: Record<string, string | number | boolean> = {},
+    ): Promise<T> {
+        if (idempotencyKey.length < 16 || idempotencyKey.length > 128) {
+            throw new AiApiError(
+                'شناسه جلوگیری از ثبت تکراری پیش‌نویس معتبر نیست.',
+                0,
+                'invalid_idempotency_key',
+            );
+        }
+
+        return this.request<T>(`/forms/${encodeURIComponent(formKey)}/drafts`, {
+            method: 'POST',
+            body: JSON.stringify({
+                idempotency_key: idempotencyKey,
+                fields,
+            }),
+        });
+    }
+
+    async streamMessage(
+        conversationId: string,
+        content: string,
+        clientRequestId: string,
+        signal: AbortSignal,
+        onEvent: (event: AiStreamEvent) => void,
+    ): Promise<void> {
+        const headers = csrfHeaders();
+        headers.set('Accept', 'text/event-stream, application/json');
+        headers.set('Content-Type', 'application/json');
+
+        const response = await fetch(
+            `${this.basePath}/conversations/${encodeURIComponent(conversationId)}/messages`,
+            {
+                method: 'POST',
+                credentials: 'same-origin',
+                signal,
+                headers,
+                body: JSON.stringify({
+                    content,
+                    client_request_id: clientRequestId,
+                }),
+            },
+        );
+
+        if (!response.ok) {
+            const payload = await response.json().catch(() => null);
+            readEnvelopeData(payload, response.status);
+            return;
+        }
+
+        const contentType = response.headers.get('content-type') || '';
+
+        if (contentType.includes('application/json')) {
+            const payload = await parseJson<unknown>(response);
+            onEvent({ type: 'message.completed', data: payload });
+            return;
+        }
+
+        if (!response.body) {
+            throw new AiApiError(
+                'جریان پاسخ از سرور دریافت نشد.',
+                response.status,
+            );
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let eventName = '';
+        let dataLines: string[] = [];
+
+        const dispatch = () => {
+            if (dataLines.length === 0) {
+                eventName = '';
+                return;
+            }
+
+            const raw = dataLines.join('\n');
+            let data: unknown = raw;
+
+            try {
+                data = JSON.parse(raw);
+            } catch {
+                data = { text: raw };
+            }
+
+            onEvent({ type: eventName || 'message', data });
+            eventName = '';
+            dataLines = [];
+        };
+
+        const processLine = (line: string) => {
+            if (line === '') {
+                dispatch();
+                return;
+            }
+
+            if (line.startsWith(':')) {
+                return;
+            }
+
+            const separator = line.indexOf(':');
+            const field = separator === -1 ? line : line.slice(0, separator);
+            const value =
+                separator === -1
+                    ? ''
+                    : line.slice(separator + 1).replace(/^ /, '');
+
+            if (field === 'event') {
+                eventName = value;
+            } else if (field === 'data') {
+                dataLines.push(value);
+            }
+        };
+
+        try {
+            while (true) {
+                const { done, value } = await reader.read();
+
+                if (done) {
+                    break;
+                }
+
+                buffer += decoder.decode(value, { stream: true });
+                let newline = buffer.indexOf('\n');
+
+                while (newline !== -1) {
+                    processLine(buffer.slice(0, newline).replace(/\r$/, ''));
+                    buffer = buffer.slice(newline + 1);
+                    newline = buffer.indexOf('\n');
+                }
+            }
+
+            buffer += decoder.decode();
+
+            if (buffer.length > 0) {
+                processLine(buffer.replace(/\r$/, ''));
+            }
+
+            dispatch();
+        } finally {
+            reader.releaseLock();
+        }
+    }
+
+    async transcribeAudio(
+        audio: Blob,
+        signal?: AbortSignal,
+    ): Promise<{ transcript: string }> {
+        const form = new FormData();
+        const extension = audio.type.includes('ogg')
+            ? 'ogg'
+            : audio.type.includes('mp4')
+              ? 'm4a'
+              : 'webm';
+        form.append('audio', audio, `voice-message.${extension}`);
+
+        return this.request<{ transcript: string }>('/voice/transcriptions', {
+            method: 'POST',
+            body: form,
+            signal,
+        });
+    }
+
+    async synthesizeSpeech(text: string): Promise<Blob> {
+        const headers = csrfHeaders();
+        headers.set('Accept', 'audio/wav');
+        headers.set('Content-Type', 'application/json');
+
+        const response = await fetch(`${this.basePath}/voice/speech`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers,
+            body: JSON.stringify({ text }),
+        });
+
+        if (!response.ok) {
+            const payload = await response.json().catch(() => null);
+            readEnvelopeData(payload, response.status);
+            throw new AiApiError('تولید گفتار انجام نشد.', response.status);
+        }
+
+        return response.blob();
+    }
+
+    approveAction<T = unknown>(id: string, snapshotHash: string): Promise<T> {
+        this.assertSnapshotHash(snapshotHash);
+
+        return this.request<T>(`/actions/${encodeURIComponent(id)}/approve`, {
+            method: 'POST',
+            body: JSON.stringify({ snapshot_hash: snapshotHash }),
+        });
+    }
+
+    executeAction<T = unknown>(id: string, snapshotHash: string): Promise<T> {
+        this.assertSnapshotHash(snapshotHash);
+
+        return this.request<T>(`/actions/${encodeURIComponent(id)}/execute`, {
+            method: 'POST',
+            body: JSON.stringify({ snapshot_hash: snapshotHash }),
+        });
+    }
+
+    private assertSnapshotHash(snapshotHash: string): void {
+        if (!/^[a-f0-9]{64}$/.test(snapshotHash)) {
+            throw new AiApiError(
+                'نسخه پیش‌نمایش برای تأیید معتبر نیست؛ پیش‌نمایش تازه دریافت کنید.',
+                0,
+                'invalid_snapshot_hash',
+            );
+        }
+    }
+
+    updateFormDraft<T = unknown>(
+        id: string,
+        fields: Record<string, string | number | boolean>,
+    ): Promise<T> {
+        return this.request<T>(`/form-drafts/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ fields }),
+        });
+    }
+
+    previewFormDraft<T = unknown>(id: string): Promise<T> {
+        return this.request<T>(
+            `/form-drafts/${encodeURIComponent(id)}/preview`,
+            { method: 'POST', body: JSON.stringify({}) },
+        );
+    }
+}
+
+export const aiClient = new AiClient();
