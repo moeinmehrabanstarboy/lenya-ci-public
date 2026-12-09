@@ -1,5 +1,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { Input } from '@/components/ui/input';
 
 type Account = { id: number; code: string; name: string; account_type: string };
 type Item = {
@@ -188,7 +189,7 @@ export default function FinancialBalancesPage() {
                         </label>
                         <label className="space-y-1 text-sm">
                             تاریخ مؤثر ({props.workspace.timezone})
-                            <input
+                            <Input
                                 required
                                 type="date"
                                 className="h-10 w-full rounded-md border bg-background px-3"
