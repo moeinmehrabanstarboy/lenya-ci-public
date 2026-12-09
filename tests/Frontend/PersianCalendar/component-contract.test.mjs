@@ -126,13 +126,13 @@ await test('high-visibility date activity uses an explicit Persian date formatte
         security,
         /formatPersianDateTime\(\s*session\.lastActiveAt\s*,?\s*\)/,
     );
-    assert.match(project, /formatPersianDate\(\s*project\.starts_on\s*\)/);
-    assert.match(project, /formatPersianDateTime\(\s*change\.created_at\s*\)/);
+    assert.match(project, /formatPersianDate\(\s*project\.starts_on\s*,?\s*\)/);
+    assert.match(project, /formatPersianDateTime\(\s*change\.created_at\s*,?\s*\)/);
     assert.match(
         manufacturing,
-        /formatPersianDateTime\(\s*event\.occurred_at\s*\)/,
+        /formatPersianDateTime\(\s*event\.occurred_at\s*,?\s*\)/,
     );
-    assert.match(loyalty, /formatPersianDateTime\(\s*entry\.occurred_at\s*\)/);
+    assert.match(loyalty, /formatPersianDateTime\(\s*entry\.occurred_at\s*,?\s*\)/);
 });
 
 await test('Persian date and time inputs keep canonical ISO form values', () => {
