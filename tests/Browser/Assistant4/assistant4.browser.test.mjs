@@ -363,7 +363,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.ok(bounds.y + bounds.height <= 813);
     });
 
-    void it('streams chat, keeps citations inert, preserves action approval and form preview', async () => {
+    void it('streams chat and verifies citation, action, and form safety', async () => {
         await openFixture();
 
         const composer = page.getByLabel('پیام خود را بنویسید');
@@ -398,7 +398,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             scrollState.scrollTop;
         assert.ok(
             distanceFromBottom <= 2,
-            `The chat should follow the final streamed content; distance from bottom: ${distanceFromBottom}px; state: ${JSON.stringify(scrollState)}`,
+            'The chat must follow the final streamed response.',
         );
         await page.getByText('راهنمای آزمایشی', { exact: true }).click();
         await page.getByText(hostileCitation, { exact: true }).waitFor({
@@ -459,11 +459,11 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.equal(
             apiState.messages,
             1,
-            `Stopping one response must issue exactly one message request; request IDs: ${JSON.stringify(apiState.messageRequestIds)}`,
+            'Stop must not submit a second message.',
         );
     });
 
-    void it('reports microphone permission denial without submitting a message', async () => {
+    void it('handles microphone permission denial without sending', async () => {
         await page.addInitScript(() => {
             Object.defineProperty(navigator, 'mediaDevices', {
                 configurable: true,
@@ -494,7 +494,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.equal(apiState.transcriptions, 0);
     });
 
-    void it('cancels a pending microphone permission request and releases the granted stream', async () => {
+    void it('cancels pending mic permission and releases the stream', async () => {
         await page.addInitScript(() => {
             window.__assistant4TrackStopped = false;
             window.__assistant4ResolveMic = null;
@@ -542,7 +542,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.equal(apiState.transcriptions, 0);
     });
 
-    void it('transcribes only after explicit push-to-talk release and never auto-sends', async () => {
+    void it('transcribes after push-to-talk release without auto-send', async () => {
         await context.grantPermissions(['microphone']);
         await page.addInitScript(() => {
             window.__assistant4TrackStopped = false;
@@ -599,7 +599,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         );
     });
 
-    void it('passes the automated axe accessibility scan on the page and floating panel', async () => {
+    void it('passes axe scans on the page and floating panel', async () => {
         await openFixture();
 
         const pageScan = await new AxeBuilder({ page })
@@ -642,11 +642,11 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                 })),
             })),
             [],
-            'The floating Assistant 4 panel must not introduce axe accessibility violations.',
+            'The floating panel must have no axe violations.',
         );
     });
 
-    void it('returns keyboard focus to the launcher after Escape closes the panel', async () => {
+    void it('returns focus to the launcher after Escape', async () => {
         await openFixture();
 
         const launcher = page.getByRole('button', {
