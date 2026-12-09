@@ -73,13 +73,14 @@ await test('the personal finance calendar uses Persian months and ISO boundaries
     const controller = read(
         'app/Http/Controllers/PersonalFinance/PersonalFinanceCalendarController.php',
     );
+    const calendar = read('app/Support/Calendar/PersianCalendar.php');
 
     assert.match(page, /فروردین/);
     assert.match(page, /daysInPersianMonth/);
     assert.match(page, /persianToGregorianDate/);
     assert.match(page, /shiftPersianMonth/);
-    assert.match(controller, /fa_IR@calendar=persian/);
-    assert.match(controller, /persianMonthBounds/);
+    assert.match(calendar, /fa_IR@calendar=persian/);
+    assert.match(controller, /monthBoundsForKey/);
     assert.match(controller, /->utc\(\)/);
     assert.match(controller, /'month' => \['nullable', 'regex:/);
 });
