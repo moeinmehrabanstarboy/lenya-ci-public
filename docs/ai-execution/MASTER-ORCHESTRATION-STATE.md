@@ -1,6 +1,6 @@
 # LENYA AI — Master Orchestration State
 
-**Current update (UTC): 2026-12-09T23:02:15.585Z**
+**Updated (UTC): 2026-12-09T23:11:48.252Z**
 
 ## Mission snapshot
 
@@ -8,88 +8,82 @@
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Status: **IN PROGRESS**
 - Active stage: **3 — Assistant 4 Frontend / UX / Voice**
-- Active code branch: `ai-200-assistant-4-ui-voice`
-- Active branch HEAD: `82d0ea805a25cef6abb6f98de76970a7e4bfd062`
-- Latest candidate code HEAD: `014780e1dca1e22b006c68b8e072cab14e3fc508`
-- Candidate PR #90: open, mergeable, not merged; `verify/lenya-ai-four-assistants-2026-12-09` → `development`
-- Development HEAD: `8132e62810546ea866bd04ae9f0a5273017fde23`
-- Main HEAD: `da34b5604b555e34b04d1eb2cc8a000e13e32526`; externally advanced, now **191 commits ahead** of development. Mission has not modified main.
-- Branch inventory: 123 branch refs observed; all existing refs preserved.
-- Stage 0: 100%; Assistant 1: 100% code/candidate acceptance; Assistant 3: 100% module and RAG/Core E2E candidate acceptance; Assistant 4: 70% stage estimate and now active; final integration: pending.
-- Overall formal progress: **73%** (weighted estimate: 5 + 25 + 25 + 17.5 points, rounded). This does not certify target hardware, real model quality, or 200-user capacity.
+- Active branch: `ai-200-assistant-4-ui-voice`
+- Active branch HEAD: `f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6`
+- Latest A4 feature commit: `bb69b5767e2c1adc84636ce63c60289a32e0ec90`
+- Latest A4 workflow commit: `f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6`
+- A4 source PR #80: open Draft, unmerged.
+- A4 validation mirror PR #91: open Draft, validation-only, unmerged; branch `verify/assistant4-browser-qa-2026-12-09` points to the exact A4 HEAD.
+- Final-so-far candidate PR #90: open, mergeable, unmerged; Candidate HEAD `014780e1dca1e22b006c68b8e072cab14e3fc508`.
+- `development`: `8132e62810546ea866bd04ae9f0a5273017fde23`.
+- `main`: `da34b5604b555e34b04d1eb2cc8a000e13e32526`; it is externally 191 commits ahead of development and remains untouched.
+- Overall formal progress: **73%** (weighted estimate); A4 stage remains **70%** because the new browser/axe suite has not executed.
 
-## Acceptance decisions
+## Accepted stages and preserved deliverables
 
 ### Assistant 1 — accepted for code integration
 
-- Core runtime, session authentication, private/workspace scope, active Tenant and Workspace membership, permission checks, request lifecycle, idempotency/replay, SSE and local endpoint allowlisting are implemented.
-- Focused Core suite: **57 tests / 432 assertions — PASS**.
-- A1 static/frontend checks and security validation passed.
-- A1 MySQL 8.4 full suite on its validated code HEAD: **967 passed / 1 skipped / 7,549 assertions**; migrations and rollback/reapply passed.
-- Exact Candidate A1 validation on HEAD `014780e` passed.
-- Still blocked for production certification: actual Ollama model/service smoke on target hardware and staged 1–200 active-user benchmark.
+Core chat/runtime, authenticated API, Private/Workspace scope, membership/permission checks, idempotency/replay, SSE, endpoint allowlisting, focused test suite and candidate validation are accepted for software integration. Live local Ollama/model and 1–200 active-user benchmarking remain separate hardware gates.
 
 ### Assistant 3 — accepted for module and real provider-to-chat E2E
 
-- Private and Workspace Memory isolation, consent, encryption, retention/expiry, Knowledge ingestion/retrieval, Citation provenance, Navigation allowlist and scheduled pruning are implemented.
-- Dedicated A3 validation: **29 tests / 192 assertions — PASS**; PHP syntax/Pint and AI migration rollback/reapply passed.
-- The real end-to-end test is:
-  `tests/Feature/Ai/KnowledgeLifecycleTest.php::test_real_workspace_knowledge_provider_flows_through_chat_citation_history_and_replay`.
-- That test uses the real `KnowledgeSourceManager`, the registered real `KnowledgeContextProvider`, real Chat Gateway/API, Citation SSE, persisted private provenance, public History and idempotent replay. `FakeAiRuntime` replaces only model transport for deterministic testing.
-- It verifies internal source/chunk identifiers do not leak through Citation SSE or public History; history and replay return Citation data.
-- Candidate exact-head full SQLite and MySQL, security and A1–A4 dedicated checks passed.
+Private/Workspace Memory, Knowledge ingestion/retrieval, Citation provenance, Navigation allowlist and expiry lifecycle are accepted. The real integration test is `KnowledgeLifecycleTest::test_real_workspace_knowledge_provider_flows_through_chat_citation_history_and_replay`; source ingestion, `KnowledgeContextProvider`, Core Chat/Gateway, Citation SSE, history and replay are real. Only model transport is replaced by a deterministic fake.
 
 ### Assistant 2 — preserved and validated in Candidate
 
-- Tool Registry, schema validation, Permission Guard, read-only tools, action lifecycle, snapshot approval, expiry, idempotent execution, Form Registry/drafts and service-backed branch creation remain present.
-- Candidate A2 validation passed, including SQLite Actions/Forms, MySQL 8.4, security, payment and frontend checks.
-- Prior dedicated A2 code evidence: 37 tests / 130 assertions, full MySQL 8.4 **947 passed / 1 skipped / 7,249 assertions**.
-- Final real UI ↔ Actions/Forms approval/execution flow remains part of Stage 4 integration E2E.
+Tool Registry, schema validation, Permission Guard, read-only tools, action lifecycle, snapshot approval, expiry, idempotency, Forms and service-backed actions remain in Candidate and passed dedicated Candidate validation. Final UI/API action and form round-trip remains part of final integration.
 
 ### Candidate PR #90 — exact HEAD `014780e1`
 
-- Full SQLite suite: **1,046 tests / 8,480 assertions / 13 skipped — PASS**.
-- Full MySQL 8.4 suite: **1,045 passed / 1 skipped / 7,992 assertions — PASS**.
-- Latest MySQL migrations and rollback/reapply: PASS.
-- Security audit: Composer advisories = 0; npm vulnerabilities = 0.
-- A1, A2, A3, A4, Payment/Vandar and Non-Moadian validations: PASS.
-- Static checks found no warnings/lint errors in 213 files; frontend tests: 211 passed / 0 failed; production build passed.
-- Candidate PR #90 remains **open and unmerged**. No merge to `development` or `main`.
+- SQLite full suite: **1,046 tests / 8,480 assertions / 13 skipped — PASS**.
+- MySQL 8.4 full suite: **1,045 passed / 1 skipped / 7,992 assertions — PASS**.
+- Migration rollback/reapply: PASS.
+- Security audit: zero Composer advisories and zero npm vulnerabilities.
+- A1/A2/A3/A4 dedicated validations, Payment/Vandar and Non-Moadian checks: PASS.
+- Static analysis: no warnings/lint errors in 213 files; frontend tests: 211 passed / 0 failed; production build passed.
+- Candidate remains open and unmerged. Candidate results are not a substitute for new A4 browser tests.
 
-## Stage 3 — Assistant 4 status
+## Assistant 4 — current state
 
-Source branch: `ai-200-assistant-4-ui-voice`, HEAD `82d0ea805a25cef6abb6f98de76970a7e4bfd062`; PR #80 remains open Draft.
+### Delivered on source branch
 
-Delivered: standalone `/ai` page, floating assistant shell, same-origin authenticated API client, conversation/history/SSE/retry/stop, citation and allowlisted navigation, Actions/Forms clients, Memory/Knowledge controls, explicit push-to-talk, cancellation/track cleanup, user-triggered TTS playback, local voice endpoint policy, RTL, focus handling and responsive shell.
+- Existing AI page, floating assistant shell, authenticated API client, Chat/History/SSE/retry/stop, citation/history normalization, Action preview, Forms, Memory/Knowledge client, explicit push-to-talk, cancellation and local voice adapter.
+- Fixed the floating launcher’s `aria-controls` so it only references the panel while the panel exists.
+- Added a Vite-served Inertia fixture mounting the actual `ai/index` page and `AssistantShell`.
+- Added Playwright tests for RTL, desktop/mobile overflow, floating panel bounds, Chat streaming, inert citation rendering, Action preview/approval, Form draft save and preview, stopping an in-flight response, microphone permission denial, permission-release race, explicit recording/transcription without automatic message send, Escape/focus restoration, and axe WCAG 2.1 A/AA scans of the page and floating panel.
+- Added `test:browser:assistant4` package script and browser QA workflow using pinned Playwright 1.65.2 and `@axe-core/playwright` 4.14.1.
+- Integrated a browser job into `.github/workflows/assistant4-validation.yml`.
 
-Exact Candidate A4 validation (run `48424161422`) passed: local voice tests, frontend contracts, formatting, TypeScript/lint checks and production build. Previous A4 source evidence: 8 voice unit tests / 16 assertions and 27 frontend contract tests.
+### Git commits
 
-Remaining: real browser/device E2E, responsive/scroll/focus verification, microphone permission denial/cancel and recording cleanup in browser, axe accessibility, and actual local ASR/TTS Persian quality/latency. Candidate `package.json` currently does not declare Playwright or Puppeteer.
+| Commit | Description |
+|---|---|
+| `bb69b5767e2c1adc84636ce63c60289a32e0ec90` | Browser fixture/tests, axe tests, package script, launcher ARIA fix, browser workflow |
+| `f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6` | Add browser/axe QA job to Assistant 4 validation workflow |
 
-## Branch and PR inventory
+### Validation truth
 
-| Ref | Verified HEAD | State |
-|---|---|---|
-| `development` | `8132e62810546ea866bd04ae9f0a5273017fde23` | unchanged by mission |
-| `main` | `da34b5604b555e34b04d1eb2cc8a000e13e32526` | external changes only; untouched |
-| A1 `ai-200-assistant-1-core-runtime` | `669064ab3eaa2098d9a587366fad2bcc36c5e938` | PR #83 open |
-| A2 `ai-200-assistant-2-tools-forms` | `50a07079a574fcf98d21d4b8d136b0cd444a4c86` | PR #84 open Draft |
-| A3 `ai-200-assistant-3-memory-rag` | `71c532946a0239cd1f9cb0c76c4481f00324a127` | PR #81 open Draft; base SHA stale |
-| A4 `ai-200-assistant-4-ui-voice` | `82d0ea805a25cef6abb6f98de76970a7e4bfd062` | PR #80 open Draft |
-| Candidate `verify/lenya-ai-four-assistants-2026-12-09` | `014780e1dca1e22b006c68b8e072cab14e3fc508` | PR #90 open, mergeable, unmerged |
-| Resume `ai-orchestration/resume-state` | parent `c7f1ddeacf047804819e82cda87402177e86f0c2` | current checkpoint publication |
+- Candidate A4 exact-head workflow at `014780e1` passed (voice tests, frontend contracts, formatter, PHP/TS checks and build).
+- Previous A4 source HEAD `82d0ea805a25cef6abb6f98de76970a7e4bfd062` full SQLite run `48403098163` failed: **681 tests / 5,239 assertions / 5 errors / 15 failures / 13 skipped**. Errors/failures are the existing Project Accounting / Financial / Manufacturing / Operations test baseline and decimal representation expectations. The later exact Candidate full SQLite suite passed.
+- **No GitHub Actions run is currently associated with the new A4 SHA `f8e3be2d`.** Therefore the new Playwright suite, axe scan, and latest exact-head A4 workflow are **NOT RUN / NOT VERIFIED**. They are not reported as passing.
+- Live ASR/TTS services, Persian recognition quality/latency and actual target-device microphone checks remain unverified.
 
-No source, verification, frozen or unmerged branch has been deleted, rewritten or force-pushed.
+## Branch safety
 
-## Blockers and non-claims
+- No merge, rebase, force-push, reset, deletion, or history rewrite was performed.
+- All existing source, integration, verification and frozen branches remain preserved.
+- PR #91 is an exact-head validation mirror only; do not merge it.
+- PR #80 remains the canonical A4 source proposal.
+- PR #90 remains the integrated Candidate; do not merge until A4 Stage 3 acceptance and final integration gates.
+- `development` and `main` were not modified by this mission. `main` has external movement and must remain untouched.
 
-- No live Ollama target service/model run; no 1–200 active-user benchmark.
-- No actual local ASR/TTS provider or Persian WER/quality/latency benchmark.
-- Browser/device microphone, responsive, keyboard/focus/scroll and axe checks are not yet executed.
-- Green Candidate CI is software/test acceptance, not production or hardware capacity certification.
-- Main moved externally and is 191 commits ahead of development; do not reconcile or modify it during this mission.
+## Blockers
+
+1. A fresh exact-head GitHub Actions run for `f8e3be2d` is missing. All browser/axe and latest A4 quality results remain unverified.
+2. Actual local ASR/TTS and target microphone/audio hardware are unavailable here.
+3. No 1–200 active-user model/runtime benchmark has been run.
+4. Final integration branch `ai-integration/final-unified` is not yet created; mission requires it only after Assistant 4 acceptance.
 
 ## Next action
 
-Review the A4 chat/page/voice code on the assigned branch. Add a minimal reproducible browser test harness (Playwright) and accessibility checks (axe), covering RTL/responsive UI, conversation history and stream/stop, citations as inert content, Actions/Forms preview, keyboard/focus/scroll, explicit microphone start, permission denial/cancel and cleanup. Run exact-head GitHub Actions and repair any failures without removing existing functionality. Update A4 STATUS/WORKLOG after each logical step.
-
+Obtain an exact-head run for `f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6`. Review the browser job, axe violations, formatter, TypeScript and build outputs. Fix any defects on `ai-200-assistant-4-ui-voice` only. Do not raise progress until those runs are green. Then perform the real local ASR/TTS checks if the target service/device can be reached, accept Stage 3 only when justified, and create the final integration branch from the latest verified development head.

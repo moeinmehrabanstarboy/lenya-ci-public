@@ -4,7 +4,7 @@
   "status": "in_progress",
   "active_stage": 3,
   "active_assistant": 4,
-  "active_task": "assistant_4_browser_accessibility_and_live_voice_validation",
+  "active_task": "assistant_4_browser_qa_exact_head_validation",
   "stage_status": {
     "stage_0": "completed",
     "assistant_1": "accepted_code_and_candidate_CI",
@@ -24,13 +24,13 @@
     "development_promotion": 0
   },
   "overall_progress": 73,
-  "progress_method": "Weighted estimate: Stage 0 contributes 5 points (complete), Assistant 1 contributes 25 points (implementation + exact-candidate CI accepted), Assistant 3 contributes 25 points (module CI plus real KnowledgeSourceManager/KnowledgeContextProvider -> Core Chat -> Citation -> History/Replay E2E and exact-candidate matrix accepted), Assistant 4 contributes 17.5 points (70% of its 25-point stage; code and dedicated CI are green, browser/accessibility/live ASR-TTS QA remains). Rounded total = 73%. Assistant 2 is carried as preserved scope and its dedicated Candidate validation passed; final UI/API E2E remains in integration. Hardware/production certification is tracked separately and is not implied.",
-  "last_completed_action": "Accepted Assistant 3: verified real KnowledgeSourceManager ingestion and real KnowledgeContextProvider through ChatGateway, Citation SSE, private provenance persistence, public History and idempotent Replay in KnowledgeLifecycleTest; Candidate PR #90 exact HEAD 014780e passed complete SQLite/MySQL/security/Assistant 1-4 workflows.",
-  "current_action": "Stage 3 — review and close Assistant 4 browser, accessibility, microphone interaction, and actual local ASR/TTS verification gaps; keep all new commits within the explicitly assigned Assistant 4 branch.",
-  "last_code_commit": "014780e1dca1e22b006c68b8e072cab14e3fc508",
-  "last_checkpoint_commit": "c7f1ddeacf047804819e82cda87402177e86f0c2",
+  "progress_method": "Overall progress remains 73% (Stage 0 5 + Assistant 1 25 + Assistant 3 25 + 70% of the 25-point A4 stage = 72.5 rounded). The A4 browser harness is implemented but has not been executed on its new exact head, so the stage estimate was not increased.",
+  "last_completed_action": "Added Playwright browser fixture/tests and axe scan for A4; corrected launcher aria-controls to reference the floating panel only while mounted; integrated browser job into the existing Assistant 4 validation workflow; committed on the A4 branch.",
+  "current_action": "Obtain fresh exact-head GitHub Actions execution for Assistant 4 browser/axe tests, review failures, and continue live/browser QA.",
+  "last_code_commit": "f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6",
+  "last_checkpoint_commit": "13904f6b74f123160458c7ca43b43082c461f6c8",
   "active_branch": "ai-200-assistant-4-ui-voice",
-  "active_branch_head": "82d0ea805a25cef6abb6f98de76970a7e4bfd062",
+  "active_branch_head": "f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6",
   "checkpoint_branch": "ai-orchestration/resume-state",
   "checkpoint_branch_base": "8132e62810546ea866bd04ae9f0a5273017fde23",
   "development_head": "8132e62810546ea866bd04ae9f0a5273017fde23",
@@ -81,6 +81,30 @@
       "base": "development",
       "head": "ai-200-assistant-4-ui-voice",
       "head_sha": "82d0ea805a25cef6abb6f98de76970a7e4bfd062"
+    },
+    {
+      "number": 80,
+      "state": "open_draft",
+      "draft": true,
+      "base": "development",
+      "head": "ai-200-assistant-4-ui-voice",
+      "head_sha": "f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6"
+    },
+    {
+      "number": 91,
+      "state": "open_draft_validation_only",
+      "draft": true,
+      "base": "development",
+      "head": "verify/assistant4-browser-qa-2026-12-09",
+      "head_sha": "f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6"
+    },
+    {
+      "number": 90,
+      "state": "open",
+      "draft": false,
+      "base": "development",
+      "head": "verify/lenya-ai-four-assistants-2026-12-09",
+      "head_sha": "014780e1dca1e22b006c68b8e072cab14e3fc508"
     }
   ],
   "completed_tasks": [
@@ -106,7 +130,12 @@
     "Candidate exact-head A1, A2, A3, A4, payment/Vandar and Non-Moadian dedicated GitHub Actions jobs passed.",
     "Verified real RAG E2E in tests/Feature/Ai/KnowledgeLifecycleTest.php::test_real_workspace_knowledge_provider_flows_through_chat_citation_history_and_replay; uses real KnowledgeSourceManager and KnowledgeContextProvider, with FakeAiRuntime only for deterministic model transport.",
     "Formally accepted Assistant 3 module/integration stage for this candidate; no merge to development performed.",
-    "Started Stage 3 Assistant 4 review; found existing frontend package scripts but no Playwright or Puppeteer dependency."
+    "Started Stage 3 Assistant 4 review; found existing frontend package scripts but no Playwright or Puppeteer dependency.",
+    "Assistant 4: added Playwright browser fixture mounting the real Inertia React page and floating shell.",
+    "Assistant 4: added browser scenarios for RTL/mobile overflow, chat SSE/citations inert rendering, action approval, form draft save/preview, stop, denied microphone permission, permission-release race, explicit recording/transcription without auto-submit, keyboard focus restore and axe WCAG 2.1 A/AA scan.",
+    "Assistant 4: fixed dangling aria-controls relation while floating panel is not mounted.",
+    "Assistant 4: added browser QA job to assistant4-validation workflow and pinned Playwright 1.65.2 / axe-core Playwright 4.14.1.",
+    "Assistant 4 browser QA source commits are present on source branch: bb69b576 and f8e3be2d."
   ],
   "pending_tasks": [
     "Review latest Assistant 4 page, Floating Assistant, Chat hook, PTT handling and VoiceController contracts for browser-visible defects.",
@@ -145,21 +174,28 @@
   ],
   "tests_failed": [
     "A3 source branch full SQLite run 48423321203: 702 tests/5421 assertions/5 errors/15 failures/13 skipped; failures in Project Accounting/Audit, Financial, Manufacturing, Operations outside A3 ownership.",
-    "Earlier A3 Payment workflow had one Pint failure caused by the extra blank line in routes/console.php; fixed in 4efd253 and rerun passed 40/237 plus formatting."
+    "Earlier A3 Payment workflow had one Pint failure caused by the extra blank line in routes/console.php; fixed in 4efd253 and rerun passed 40/237 plus formatting.",
+    "Previous A4 source-head full SQLite workflow 48403098163 at SHA 82d0ea805a25cef6abb6f98de76970a7e4bfd062 failed: 681 tests / 5,239 assertions / 5 errors / 15 failures / 13 skipped; failures were in existing Project Accounting, Financial, Manufacturing and Operations decimal/validation contracts. This is not a run of the new browser harness; Candidate exact-head suite subsequently passed."
   ],
   "tests_not_run": [
     "Live Ollama runtime/model smoke on the target device.",
     "Staged 1–200 active-user capacity benchmark with production-like shared cache, PHP-FPM, worker and model topology.",
     "Real local ASR/TTS provider execution and Persian WER/quality/latency benchmark.",
     "Real browser/device E2E for microphone permissions, mobile/desktop responsive behavior, keyboard/focus and scroll.",
-    "Automated axe accessibility audit."
+    "Automated axe accessibility audit.",
+    "New Playwright browser suite at A4 HEAD f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6 — no matching GitHub Actions run is recorded yet.",
+    "New axe accessibility scans of the A4 page and floating panel — not executed.",
+    "Latest A4-specific PHP/TypeScript/frontend/build workflows have not been re-run at HEAD f8e3be2d.",
+    "Actual local Persian ASR/TTS and hardware latency/quality benchmarks remain unexecuted."
   ],
   "blockers": [
     "Live Ollama and 1–200 active-user benchmark require the actual target model/service/hardware; not available in GitHub-only environment.",
     "A4 real ASR/TTS service and Persian quality/latency benchmark require target local service and microphone/audio hardware.",
     "A4 browser/device and axe testing are not yet executed; package.json on Candidate has no Playwright/Puppeteer dependency.",
     "Candidate PR #90 is green and mergeable but intentionally remains unmerged until Stage 3 and final integration acceptance.",
-    "main has advanced externally to da34b5604b555e34b04d1eb2cc8a000e13e32526 and is 191 commits ahead of development; mission did not modify main."
+    "main has advanced externally to da34b5604b555e34b04d1eb2cc8a000e13e32526 and is 191 commits ahead of development; mission did not modify main.",
+    "GitHub Actions has no run associated with the latest A4 SHA f8e3be2d, despite the code and workflow commits being present and PR #80/#91 updated. Do not mark browser, axe, formatter/typecheck/build, or latest A4 validation green until an exact-head run is visible.",
+    "No actual microphone device, local ASR/TTS service or target hardware benchmark is available in this hosted review environment."
   ],
   "technical_decisions": [
     "All mission changes and commits are confined to moeinmehrabanstarboy/lenya-ci-public.",
@@ -176,7 +212,7 @@
     "All original assistant, verification, frozen and unmerged branch refs remain preserved; no force push, reset, cleanup, history rewrite, deletion or main modification.",
     "User's current mission explicitly reassigns the four ai-200-assistant-* branches for this sequential AI completion mission; no other frozen branch is resumed."
   ],
-  "next_action": "Start Assistant 4 Stage 3: establish browser-based E2E and accessibility testing without degrading current UX contracts.",
-  "next_action_instructions": "Review package.json and the A4 page/chat/voice hooks on ai-200-assistant-4-ui-voice. Add a minimal, reproducible Playwright + axe test setup (including lockfile and CI workflow) and tests for RTL responsive shell, history/stream/stop, citation inert rendering, explicit PTT, mic permission denial/cancel, keyboard/focus/scroll, and form/action preview. Run the tests on GitHub Actions at the exact branch HEAD; fix failures and update A4 STATUS/WORKLOG. Do not claim real ASR/TTS until connected to actual local services.",
-  "last_updated_utc": "2026-12-09T23:02:15.585Z"
+  "next_action": "Get exact-head CI execution for A4 browser QA and existing Assistant 4 validation; inspect and fix all test, formatter, TypeScript, build and axe failures.",
+  "next_action_instructions": "A4 source branch now contains browser fixture and tests. The latest code HEAD is f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6. First confirm GitHub Actions has a run for this exact SHA; no current run exists. Use the existing validation PR/workflow once a fresh run is produced; do not infer success from tests authored or the earlier Candidate run. Fix any reported failures in ai-200-assistant-4-ui-voice only and update the status/worklog and this checkpoint. Once browser, axe, and A4 exact-head checks pass, continue to final integration per mission. Keep main and all historical refs untouched.",
+  "last_updated_utc": "2026-12-09T23:11:48.252Z"
 }

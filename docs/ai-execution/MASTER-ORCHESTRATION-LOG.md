@@ -83,3 +83,16 @@ Append-only mission log. Each entry records UTC, verified refs, completed action
 - Assistant 4 is active. Its Candidate CI passes, but browser/device E2E, axe accessibility and actual ASR/TTS hardware tests remain open. No Playwright/Puppeteer dependency exists in Candidate package.json.
 - Main is now `da34b5604b555e34b04d1eb2cc8a000e13e32526`, 191 commits ahead of development due external changes; no mission action changed main.
 - Next: add reproducible browser and accessibility validation on the assigned A4 branch, run exact-head CI, preserve all original branches and keep Candidate PR #90 unmerged until final integration.
+
+
+## 2026-12-09T23:11:48.252Z — Assistant 4 browser QA implementation checkpoint
+
+- Source branch HEAD is now `f8e3be2dfcd61a61c8a656d39cb26cfd0ef5d2d6`; feature/testing commit `bb69b57`, workflow integration commit `f8e3be2`.
+- Added a real Vite/Inertia browser fixture, Playwright tests for Chat/SSE/Citation/Actions/Forms/Stop/Push-to-talk/microphone permission/keyboard-focus/responsive layout, and axe WCAG 2.1 A/AA scans.
+- Corrected dangling `aria-controls` on the launcher when the dialog is unmounted.
+- Added pinned browser dependencies to the workflow and integrated a browser job into the existing Assistant 4 validation workflow.
+- Opened PR #91 `verify/assistant4-browser-qa-2026-12-09` as a draft exact-head validation mirror pointing to the same SHA; PR #80 remains canonical. PR #91 is expressly not for merging.
+- GitHub Actions has not yet produced a run for the new A4 SHA. The new tests and updated workflow remain NOT RUN; no green claim is made.
+- Previous A4 source full SQLite run `48403098163` (SHA `82d0ea8`) failed at 681 tests / 5,239 assertions / 5 errors / 15 failures / 13 skipped in existing Project Accounting and decimal/Operations/Financial/Manufacturing baseline tests. Candidate full SQLite on SHA `014780e` subsequently passed 1,046 tests / 8,480 assertions / 13 skipped.
+- Main/development unchanged; all branch refs preserved.
+- Next: obtain exact SHA CI run for `f8e3be2d`, fix all browser/axe/build errors, then resume Stage 3 acceptance.
