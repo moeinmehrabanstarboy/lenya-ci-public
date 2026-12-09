@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
+import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
 
 type ChequeEvent = {
     fromStatus: string | null;
@@ -139,7 +140,9 @@ function printableDate(value: string | null): string {
         return '—';
     }
 
-    return value.replace('T', ' ').replace('Z', '');
+    return /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
+        ? formatPersianDate(value)
+        : formatPersianDateTime(value);
 }
 
 export default function ChequePrintPage() {
@@ -208,7 +211,7 @@ export default function ChequePrintPage() {
                             </p>
                             <p className="text-xs text-muted-foreground">
                                 تاریخ تهیه:{' '}
-                                {printableDate(new Date().toISOString())}
+                                {formatPersianDateTime(new Date())}
                             </p>
                         </div>
                     </header>
@@ -303,7 +306,7 @@ export default function ChequePrintPage() {
                                     تاریخ صدور
                                 </dt>
                                 <dd className="mt-1 tabular-nums">
-                                    {cheque.issueDate ?? '—'}
+                                    {cheque.issueDate ? formatPersianDate(cheque.issueDate) : '—'}
                                 </dd>
                             </div>
                             <div>
@@ -311,7 +314,7 @@ export default function ChequePrintPage() {
                                     تاریخ سررسید
                                 </dt>
                                 <dd className="mt-1 tabular-nums">
-                                    {cheque.dueDate}
+                                    {formatPersianDate(cheque.dueDate)}
                                 </dd>
                             </div>
                             <div>
