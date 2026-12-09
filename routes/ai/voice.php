@@ -1,0 +1,17 @@
+<?php
+
+use App\Http\Controllers\Ai\Voice\VoiceController;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/voice/transcriptions', [VoiceController::class, 'transcribe'])
+    ->middleware('throttle:10,1')
+    ->name('ai.voice.transcriptions');
+
+Route::post('/voice/speech', [VoiceController::class, 'speech'])
+    ->middleware('throttle:20,1')
+    ->name('ai.voice.speech');
+
+Route::delete('/voice/sessions/{session}', [VoiceController::class, 'destroySession'])
+    ->whereUuid('session')
+    ->middleware('throttle:20,1')
+    ->name('ai.voice.sessions.destroy');
