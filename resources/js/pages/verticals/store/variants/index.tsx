@@ -5,6 +5,7 @@ import { Layers3, Plus, Search, Tag, Warehouse } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
     Card,
     CardContent,
@@ -2153,7 +2154,7 @@ export default function StoreVariants() {
                                     <div className="grid gap-3 sm:grid-cols-2">
                                         <label className="grid gap-1 text-sm">
                                             شروع اعتبار
-                                            <input
+                                            <Input
                                                 type="date"
                                                 value={validFrom}
                                                 onChange={(event) =>
@@ -2166,7 +2167,7 @@ export default function StoreVariants() {
                                         </label>
                                         <label className="grid gap-1 text-sm">
                                             پایان اعتبار
-                                            <input
+                                            <Input
                                                 type="date"
                                                 min={validFrom || undefined}
                                                 value={validUntil}
