@@ -56,18 +56,23 @@ class CoreChatApiTest extends TestCase
             ->assertHeader('X-Correlation-Id');
     }
 
-    public function test_bootstrap_exposes_protocol_and_runs_without_optional_extensions(): void
+    public function test_bootstrap_exposes_protocol_and_reports_registered_extensions(): void
     {
         $this->app->instance(LocalModelRuntime::class, new FakeAiRuntime);
 
-        $this->actingAs(User::factory()->create())
+        $response = $this->actingAs(User::factory()->create())
             ->getJson('/api/ai/v1/bootstrap')
             ->assertOk()
             ->assertJsonPath('data.protocol_version', '1')
-            ->assertJsonPath('data.capabilities.chat', true)
-            ->assertJsonPath('data.capabilities.context_extensions', 0)
-            ->assertJsonPath('data.capabilities.tool_extensions', 0)
-            ->assertJsonPath('data.capabilities.voice_extensions', 0);
+            ->assertJsonPath('data.capabilities.chat', true);
+
+        foreach (['context_extensions', 'tool_extensions', 'voice_extensions'] as $capability) {
+            $this->assertIsInt($response->json('data.capabilities.'.$capability));
+            $this->assertGreaterThanOrEqual(0, $response->json('data.capabilities.'.$capability));
+        }
+
+        $this->assertGreaterThan(0, $response->json('data.capabilities.context_extensions'));
+        $this->assertGreaterThan(0, $response->json('data.capabilities.tool_extensions'));
     }
 
     public function test_runtime_health_is_ready_only_when_the_local_model_is_available(): void
