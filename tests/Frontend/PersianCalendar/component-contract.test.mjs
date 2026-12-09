@@ -92,9 +92,9 @@ await test('high-visibility date activity uses an explicit Persian date formatte
     );
     const loyalty = read('resources/js/pages/workspaces/loyalty/member.tsx');
 
-    assert.match(security, /formatPersianDateTime\(session\.lastActiveAt\)/);
-    assert.match(project, /formatPersianDate\(project\.starts_on\)/);
-    assert.match(project, /formatPersianDateTime\(change\.created_at\)/);
-    assert.match(manufacturing, /formatPersianDateTime\(event\.occurred_at\)/);
-    assert.match(loyalty, /formatPersianDateTime\(entry\.occurred_at\)/);
+    assert.match(security, /formatPersianDateTime\(\s*session\.lastActiveAt\s*\)/);
+    assert.match(project, /formatPersianDate\(\s*project\.starts_on\s*\)/);
+    assert.match(project, /formatPersianDateTime\(\s*change\.created_at\s*\)/);
+    assert.match(manufacturing, /formatPersianDateTime\(\s*event\.occurred_at\s*\)/);
+    assert.match(loyalty, /formatPersianDateTime\(\s*entry\.occurred_at\s*\)/);
 });
