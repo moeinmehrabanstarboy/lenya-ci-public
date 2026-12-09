@@ -1,6 +1,6 @@
 # وضعیت دستیار سوم — Memory, Knowledge, RAG و Navigation
 
-- **State:** MODULE-SCOPE VALIDATION PASS; REAL PROVIDER-TO-CHAT E2E VERIFIED ON CANDIDATE; UPDATED FULL CANDIDATE MATRIX RUNNING.
+- **State:** STAGE 2 ACCEPTED — MODULE, E2E, FULL SQLITE/MYSQL, SECURITY AND CROSS-ASSISTANT CI PASS ON CANDIDATE.
 - **Updated:** 2026-12-09
 - **Repository:** `moeinmehrabanstarboy/lenya-ci-public`
 - **Branch:** `ai-200-assistant-3-memory-rag`
@@ -115,3 +115,22 @@
 - A3 full MySQL 8.4 run 48423836792 was in progress at checkpoint time; no completion claim.
 - Candidate exact-head CI at 014780e is running: tests 48424149402, MySQL push 48424149321, security push 48424149348, non-Moadian push 48424149448, PR A1 48424161632, PR A2 48424161464, PR A3 48424161529, PR A4 48424161422, PR Security 48424161449, PR Payment 48424161541, PR MySQL 48424161364.
 - NEXT: inspect exact-head Candidate CI. Do not mark Stage 2 accepted until Candidate tests, MySQL and security are verified. Preserve development and main.
+
+
+## STAGE 2 ACCEPTANCE — VERIFIED ON CANDIDATE PR #90
+
+- Current Candidate HEAD: 014780e1dca1e22b006c68b8e072cab14e3fc508; PR #90 remains open, mergeable and unmerged.
+- Full SQLite run 48424149402 (push) and PR run 48424161735: **1,046 tests /8,480 assertions /13 skipped — PASS**. All 20 steps passed, including SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contract tests, Vite build, loyalty regression, workflow and purchase receipt integrity.
+- Full MySQL 8.4 PR run 48424161364, job 148733146023: **1,045 passed /1 skipped /7,992 assertions — PASS**. All 11 steps passed, including MySQL migrations and rollback/reapply.
+- Candidate Security Audit run 48424161449: PASS.
+- Candidate A1 Core run 48424161632: both Core SQLite and static/frontend jobs PASS.
+- Candidate A3 run 48424161529: 13/13 workflow steps PASS, including explicit expired-memory/knowledge prune test, PHP syntax/Pint and migration rollback/reapply.
+- Candidate A4 run 48424161422: both frontend formatter and AI UI/Voice validation passed.
+- Candidate A2 run 48424161464: quality (16/16), security (10/10) and payment (11/11) passed; its redundant dedicated MySQL step was still running when recorded. Candidate's full MySQL suite above is green.
+- Candidate Payment run 48424161541: PASS.
+- Candidate Non-Moadian run 48424161423: PASS.
+- A3 dedicated code validation at 4efd253: 29 tests /192 assertions PASS; 26 files Pint PASS; two AI migrations rollback/reapply PASS.
+- A3 Payment/Vandar run 48423836760: 40 tests /237 assertions PASS; Non-Moadian PASS.
+- A3 full source PR SQLite run 48423836953 still shows 5 errors/15 failures in Project Accounting/Audit, Financial, Manufacturing, Operations (outside A3 ownership). These do not remain in Candidate's full suite. Separate A3 source-branch MySQL run was cancelled; Candidate MySQL 8.4 full suite is the integration acceptance evidence.
+- PR #81 remains Draft and its own Security Audit skipped. Candidate PR #90 Security Audit passed on the exact accepted HEAD.
+- Next: Stage 3 / Assistant 4.

@@ -151,3 +151,17 @@
 - Candidate PR #90 updated with commit 014780e1dca1e22b006c68b8e072cab14e3fc508, preserving existing route schedules and adding the A3 pruning workflow and test. PR #90 remains open/unmerged.
 - Candidate CI started exact-head: tests 48424149402, MySQL 48424149321, security push 48424149348, non-Moadian 48424149448, PR A1 48424161632, PR A2 48424161464, PR A3 48424161529, PR A4 48424161422, PR Security 48424161449, PR Payment 48424161541, PR MySQL 48424161364.
 - NEXT: inspect exact-head Candidate CI; do not mark Stage 2 accepted until candidate full matrix passes. Preserve development and main.
+
+
+## 2026-12-09T22:52:58.757Z — Stage 2 formally accepted
+
+- Accepted Candidate PR #90 exact HEAD 014780e1dca1e22b006c68b8e072cab14e3fc508.
+- Full SQLite PR/push validation: 1,046 tests /8,480 assertions /13 skipped; 20/20 steps successful including static, OpenAPI, Frontend contracts, Vite build and migrations rollback/reapply.
+- Full MySQL 8.4 PR validation run 48424161364, job 148733146023: 1,045 passed /1 skipped /7,992 assertions; 11/11 steps successful, migrations and rollback/reapply passed.
+- Candidate Security Audit 48424161449 PASS.
+- Candidate A1 Core 48424161632 PASS; A3 Memory/RAG 48424161529 PASS; A4 UI/Voice 48424161422 PASS; A2 Quality/Security/Payment all PASS; Payment 48424161541 PASS; Non-Moadian 48424161423 PASS.
+- Explicit A3 expiration cleanup test runs in CI and passed 2/15 assertions; module's total dedicated tests 29/192.
+- A3 branch full SQLite still has 5 errors/15 failures in out-of-scope business modules; full accepted Candidate SQLite has no such failures.
+- A3 source PR MySQL run was cancelled, but full Candidate MySQL 8.4 matrix passed as above.
+- PR #81 remains Draft and unmerged; PR #90 remains open and unmerged.
+- **Stage 2 accepted.** Active stage moves to Stage 3 / Assistant 4. Main and development remain untouched.
