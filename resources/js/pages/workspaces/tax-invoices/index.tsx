@@ -212,6 +212,11 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                         </Link>
                     </div>
                 </header>
+                {!props.canManage && (
+                    <p className="finance-permission-notice" role="status">
+                        این بخش در حالت مشاهده است. برای ایجاد پروفایل مؤدی یا تغییر وضعیت صورتحساب‌ها، مجوز مدیریت صورتحساب الکترونیکی لازم است.
+                    </p>
+                )}
 
                 <section className="rounded-xl border p-4 text-sm leading-7">
                     <h2 className="font-semibold">وضعیت اتصال</h2>
