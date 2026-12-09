@@ -1,5 +1,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { Input } from '@/components/ui/input';
 
 type AccountRow = {
     id: number;
@@ -152,7 +153,7 @@ export default function FinancialAnalyticsPage() {
                 >
                     <label className="space-y-1 text-sm">
                         از تاریخ
-                        <input
+                        <Input
                             type="date"
                             className="block h-10 rounded-md border bg-background px-3"
                             value={form.data.from}
@@ -163,7 +164,7 @@ export default function FinancialAnalyticsPage() {
                     </label>
                     <label className="space-y-1 text-sm">
                         تا تاریخ
-                        <input
+                        <Input
                             type="date"
                             className="block h-10 rounded-md border bg-background px-3"
                             value={form.data.to}
