@@ -161,9 +161,10 @@ function DateCalendar({
     }
 
     function moveMonth(amount: number) {
-        setVisible((current) =>
-            shiftPersianMonth(current.year, current.month, amount),
-        );
+        setVisible((current) => ({
+            ...shiftPersianMonth(current.year, current.month, amount),
+            day: 1,
+        }));
     }
 
     return (
@@ -546,8 +547,8 @@ function PersianDateField({
             {open && (
                 <DateCalendar
                     value={value}
-                    min={min}
-                    max={max}
+                    min={minValue}
+                    max={maxValue}
                     onSelect={(next) => {
                         commit(next);
                         setOpen(false);
@@ -600,6 +601,8 @@ export function PersianDateInput(props: PersianDateInputProps) {
     const currentValue = controlled
         ? asString(value)
         : uncontrolledValue;
+    const minValue = min == null ? undefined : String(min);
+    const maxValue = max == null ? undefined : String(max);
 
     function updateValue(next: string) {
         if (!controlled) setUncontrolledValue(next);
@@ -628,8 +631,8 @@ export function PersianDateInput(props: PersianDateInputProps) {
                 <PersianDateField
                     value={currentValue}
                     onValueChange={updateValue}
-                    min={min}
-                    max={max}
+                    min={minValue}
+                    max={maxValue}
                     className={className}
                     disabled={disabled}
                     readOnly={readOnly}
@@ -662,8 +665,8 @@ export function PersianDateInput(props: PersianDateInputProps) {
                 <PersianTimeField
                     value={currentValue}
                     onValueChange={updateValue}
-                    min={min}
-                    max={max}
+                    min={minValue}
+                    max={maxValue}
                     className={className}
                     disabled={disabled}
                     readOnly={readOnly}
@@ -682,15 +685,17 @@ export function PersianDateInput(props: PersianDateInputProps) {
         );
     }
 
-    const dateMin = min ? datePart(min) || min : undefined;
-    const dateMax = max ? datePart(max) || max : undefined;
+    const dateMin = minValue ? datePart(minValue) || minValue : undefined;
+    const dateMax = maxValue ? datePart(maxValue) || maxValue : undefined;
 
     function updateDate(nextDate: string) {
         if (!nextDate) {
             updateValue('');
             return;
         }
-        updateValue(nextDate + 'T' + (pendingTime || '00:00'));
+        const nextTime = pendingTime || '00:00';
+        setPendingTime(nextTime);
+        updateValue(nextDate + 'T' + nextTime);
     }
 
     function updateTime(nextTime: string) {
@@ -698,8 +703,8 @@ export function PersianDateInput(props: PersianDateInputProps) {
         if (date) updateValue(date + 'T' + nextTime);
     }
 
-    const minTime = min && datePart(min) === date ? timePart(min) : undefined;
-    const maxTime = max && datePart(max) === date ? timePart(max) : undefined;
+    const minTime = minValue && datePart(minValue) === date ? timePart(minValue) : undefined;
+    const maxTime = maxValue && datePart(maxValue) === date ? timePart(maxValue) : undefined;
 
     return (
         <div className="flex min-w-0 w-full items-center gap-2">
