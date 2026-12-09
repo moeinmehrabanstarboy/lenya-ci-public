@@ -154,8 +154,8 @@ export default function FiscalMemoriesPage(props: Props) {
     return (
         <>
             <Head title={'حافظه‌های مالیاتی ـ ' + props.workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
-                <header className="space-y-2">
+            <main dir="rtl" className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 sm:p-7">
                     <Link
                         href={
                             '/workspaces/' +
@@ -166,7 +166,7 @@ export default function FiscalMemoriesPage(props: Props) {
                     >
                         بازگشت به صورتحساب‌های الکترونیکی
                     </Link>
-                    <h1 className="text-2xl font-bold md:text-3xl">
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
                         حافظه‌های مالیاتی و اعتبارنامه‌ها
                     </h1>
                     <p className="text-sm text-muted-foreground">
@@ -175,7 +175,7 @@ export default function FiscalMemoriesPage(props: Props) {
                     </p>
                 </header>
 
-                <section className="rounded-xl border bg-card p-4 shadow-sm md:p-6">
+                <section className="rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 md:p-6">
                     <div className="mb-4 space-y-1">
                         <h2 className="text-lg font-semibold">
                             وضعیت زیرساخت امنیتی
@@ -210,7 +210,7 @@ export default function FiscalMemoriesPage(props: Props) {
                 </section>
 
                 {props.canManage && (
-                    <section className="rounded-xl border bg-card p-4 shadow-sm md:p-6">
+                    <section className="rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 md:p-6">
                         <h2 className="mb-4 text-lg font-semibold">
                             ثبت حافظه مالیاتی
                         </h2>
@@ -353,7 +353,7 @@ export default function FiscalMemoriesPage(props: Props) {
                                 return (
                                     <article
                                         key={memory.id}
-                                        className="space-y-4 rounded-xl border bg-card p-4 shadow-sm md:p-6"
+                                        className="space-y-4 rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 md:p-6"
                                     >
                                         <div className="flex flex-col justify-between gap-3 md:flex-row md:items-start">
                                             <div className="space-y-1">

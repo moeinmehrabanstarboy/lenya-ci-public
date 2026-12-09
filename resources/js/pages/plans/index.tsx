@@ -131,8 +131,8 @@ export default function PlansIndex({
         <>
             <Head title="پلن‌های لنیا" />
 
-            <main dir="rtl" className="mx-auto max-w-6xl space-y-8 p-4 md:p-8">
-                <header className="space-y-4">
+            <main dir="rtl" className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 sm:p-7">
                     <Button variant="ghost" asChild>
                         <Link href="/dashboard">
                             <ArrowRight className="ml-2 size-4" />
@@ -145,7 +145,7 @@ export default function PlansIndex({
                             <Layers3 className="size-4" />
                             پلن‌های لنیا
                         </div>
-                        <h1 className="text-3xl font-bold tracking-tight">
+                        <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
                             پلنی متناسب با مرحله فعلی کارتان انتخاب کنید
                         </h1>
                         <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
@@ -554,7 +554,7 @@ export default function PlansIndex({
                 )}
 
                 {plans.length > 0 && (
-                    <section className="rounded-xl border p-5">
+                    <section className="rounded-2xl border border-slate-200/80 bg-white/85 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/70">
                         <h2 className="font-semibold">
                             چطور پلن مناسب را انتخاب کنیم؟
                         </h2>

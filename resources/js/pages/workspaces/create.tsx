@@ -160,11 +160,11 @@ export default function CreateBusinessWorkspace() {
         <>
             <Head title="ایجاد فضای کسب‌وکار" />
             <main dir="rtl" className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6 lg:p-8">
-                <header>
+                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 sm:p-7">
                     <Button variant="ghost" asChild className="mb-3">
                         <Link href={dashboard()}><ArrowRight aria-hidden="true" className="ml-2 size-4" />بازگشت به داشبورد</Link>
                     </Button>
-                    <h1 className="text-2xl font-bold">راه‌اندازی فضای کسب‌وکار</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">راه‌اندازی فضای کسب‌وکار</h1>
                     <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">اطلاعات را در چند مرحله وارد کنید. تا پیش از ثبت نهایی می‌توانید بین مراحل جابه‌جا شوید و اطلاعات واردشده حفظ می‌شود.</p>
                 </header>
 
@@ -177,7 +177,7 @@ export default function CreateBusinessWorkspace() {
                 />
 
                 {!canCreate ? (
-                    <section className="rounded-xl border bg-card p-6" role="alert">
+                    <section className="rounded-2xl border border-slate-200/80 bg-white/85 p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/70" role="alert">
                         <h2 className="font-semibold">ایجاد فضای کسب‌وکار در حال حاضر امکان‌پذیر نیست</h2>
                         <p className="mt-2 text-sm leading-7 text-muted-foreground">محدودیت پلن یا وضعیت اشتراک اجازه ایجاد فضای جدید را نمی‌دهد. برای بررسی گزینه‌ها و شرایط سهمیه به صفحه پلن‌ها بروید.</p>
                         <Button asChild className="mt-4"><Link href="/plans">مشاهده پلن‌ها<ChevronLeft className="mr-2 size-4" /></Link></Button>
