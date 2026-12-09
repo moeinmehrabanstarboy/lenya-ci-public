@@ -40,7 +40,8 @@ await test('business-only financial navigation follows the active workspace type
 await test('ledger keeps branch-scoped accounts and transfers aligned with the selected branch', () => {
     const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
 
-    assert.match(ledger, /branch_id\s*===\s*sourceAccount\?\.branch_id/);
+    assert.match(ledger, /account\.branch_id === null/);
+    assert.match(ledger, /String\(account\.branch_id\)/);
     assert.match(ledger, /selected\?\.branch_id === null/);
     assert.match(ledger, /String\(sourceAccount\.branch_id\) !== nextBranchId/);
     assert.match(ledger, /financial_account_id:\s*''/);

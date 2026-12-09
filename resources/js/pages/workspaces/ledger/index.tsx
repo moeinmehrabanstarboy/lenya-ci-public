@@ -343,7 +343,10 @@ export default function WorkspaceLedger({
                   (account) =>
                       account.currency === sourceAccount?.currency &&
                       account.id !== sourceAccount?.id &&
-                      account.branch_id === sourceAccount?.branch_id,
+                      (account.branch_id === null ||
+                          (transaction.data.branch_id !== '' &&
+                              String(account.branch_id) ===
+                                  transaction.data.branch_id)),
               )
             : accounts;
 
