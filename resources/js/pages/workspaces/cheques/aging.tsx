@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { Input } from '@/components/ui/input';
 
 type AgingBucket = {
     direction: 'incoming' | 'outgoing';
@@ -323,7 +324,7 @@ export default function ChequeAgingPage() {
                                     <span className="block text-xs text-muted-foreground">
                                         تاریخ
                                     </span>
-                                    <input
+                                    <Input
                                         type="date"
                                         required
                                         value={overrideForm.data.calendar_date}
