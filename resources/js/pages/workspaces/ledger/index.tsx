@@ -477,6 +477,22 @@ export default function WorkspaceLedger({
                         )}
                     </nav>
                 </header>
+                {!canManage && (
+                    <p className="finance-permission-notice" role="status">
+                        دفترکل در حالت فقط‌خواندنی است. برای ثبت، برگشت یا مدیریت دسته‌ها، نقش شما باید مجوز مدیریت مالی داشته باشد و فضای کاری امکان ثبت اطلاعات را داشته باشد.
+                    </p>
+                )}
+                {canManage && accounts.length === 0 && (
+                    <div className="finance-prerequisite-notice" role="status">
+                        <div>
+                            <p className="font-semibold">برای ثبت تراکنش ابتدا یک حساب مالی بسازید.</p>
+                            <p className="mt-1 text-sm">بدون حساب فعال، ثبت درآمد، هزینه و انتقال وجه ممکن نیست.</p>
+                        </div>
+                        <Link className="finance-prerequisite-link" href={'/workspaces/' + workspace.id + '/financial-accounts'}>
+                            مدیریت حساب‌های مالی
+                        </Link>
+                    </div>
+                )}
                 {statusFeedback && (
                     <p
                         role={statusFeedback.type}
