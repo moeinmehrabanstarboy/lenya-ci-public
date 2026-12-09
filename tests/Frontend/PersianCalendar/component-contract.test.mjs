@@ -117,7 +117,7 @@ await test('high-visibility date activity uses an explicit Persian date formatte
     );
     assert.match(
         hospitality,
-        /formatPersianDateTime\(\s*stay\.checked_in_at\s*\)/,
+        /formatPersianDateTime\(\s*stay\.checked_in_at\s*,?\s*\)/,
     );
     assert.match(gaming, /getTehranTodayGregorianDate\(\)/);
     assert.match(manufacturingOrder, /getTehranNowDateTime\(\)/);
