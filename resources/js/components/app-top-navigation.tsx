@@ -62,12 +62,7 @@ import { UserInfo } from '@/components/user-info';
 import { UserMenuContent } from '@/components/user-menu-content';
 import WorkspaceSwitcher from '@/components/workspaces/core/WorkspaceSwitcher';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import type {
-    BreadcrumbItem,
-    Tenancy,
-    User,
-    WorkspaceSummary,
-} from '@/types';
+import type { BreadcrumbItem, Tenancy, User, WorkspaceSummary } from '@/types';
 
 type ShortcutItem = {
     title: string;
@@ -403,7 +398,8 @@ function buildShortcutGroups(
         ) {
             groups.push({
                 id: 'restaurant',
-                title: businessType === 'cafe' ? 'مدیریت کافه' : 'مدیریت رستوران',
+                title:
+                    businessType === 'cafe' ? 'مدیریت کافه' : 'مدیریت رستوران',
                 description: 'عملیات شعبه، میزها، سفارش و آشپزخانه',
                 items: [
                     shortcut(
@@ -767,7 +763,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                     side="right"
                     className="lenya-command-sheet gap-0 overflow-y-auto p-0"
                 >
-                    <SheetHeader className="lenya-command-hero border-b border-white/10 px-6 pb-6 pt-10 text-right sm:px-8">
+                    <SheetHeader className="lenya-command-hero border-b border-white/10 px-6 pt-10 pb-6 text-right sm:px-8">
                         <span className="lenya-command-eyebrow">
                             <Command className="size-3.5" />
                             LENYA COMMAND CENTER
@@ -776,13 +772,14 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                             همه ابزارها، یک دسترسی
                         </SheetTitle>
                         <SheetDescription className="max-w-xl text-right text-sm leading-7 text-white/70">
-                            قابلیت‌های فعال فضای کاری را جست‌وجو کن و مستقیم
-                            وارد همان بخش شو. فقط مسیرهای مجاز فضای انتخاب‌شده
-                            نمایش داده می‌شوند.
+                            قابلیت‌های فعال فضای کاری را جست‌وجو کن و مستقیم وارد
+                            همان بخش شو. فقط مسیرهای مجاز فضای انتخاب‌شده نمایش
+                            داده می‌شوند.
                         </SheetDescription>
                         <div className="mt-4 flex flex-wrap items-center gap-2">
                             <Badge className="border-white/15 bg-white/10 text-white hover:bg-white/10">
-                                {shortcutCount.toLocaleString('fa-IR')} میانبر فعال
+                                {shortcutCount.toLocaleString('fa-IR')} میانبر
+                                فعال
                             </Badge>
                             {activeWorkspace && (
                                 <Badge className="border-white/15 bg-white/10 text-white hover:bg-white/10">
@@ -798,14 +795,14 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                             <Input
                                 autoFocus
                                 value={search}
-                                onChange={(event) => setSearch(event.target.value)}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
                                 placeholder="جست‌وجوی قابلیت، بخش یا عملیات..."
                                 aria-label="جست‌وجو در میانبرهای لنیا"
                                 className="h-12 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
                             />
-                            <kbd className="lenya-command-kbd">
-                                ESC
-                            </kbd>
+                            <kbd className="lenya-command-kbd">ESC</kbd>
                         </div>
 
                         {visibleGroups.length > 0 ? (
@@ -833,7 +830,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                                                     {group.description}
                                                 </p>
                                             </div>
-                                            <span className="text-xs tabular-nums text-muted-foreground">
+                                            <span className="text-xs text-muted-foreground tabular-nums">
                                                 {group.items.length.toLocaleString(
                                                     'fa-IR',
                                                 )}
@@ -877,8 +874,10 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                                                                 <span className="block truncate text-sm font-bold">
                                                                     {item.title}
                                                                 </span>
-                                                                <span className="mt-1 block line-clamp-2 text-xs leading-5 text-muted-foreground">
-                                                                    {item.description}
+                                                                <span className="mt-1 line-clamp-2 block text-xs leading-5 text-muted-foreground">
+                                                                    {
+                                                                        item.description
+                                                                    }
                                                                 </span>
                                                             </span>
                                                             <ArrowUpLeft className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />

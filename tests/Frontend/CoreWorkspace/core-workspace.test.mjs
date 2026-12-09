@@ -479,7 +479,6 @@ await test('dashboard presents the immersive control center without replacing li
     );
 });
 
-
 await test('application shell uses the responsive top navigation instead of a persistent sidebar', async () => {
     const layout = read('resources/js/layouts/app/app-sidebar-layout.tsx');
     const navigation = read('resources/js/components/app-top-navigation.tsx');
@@ -494,7 +493,6 @@ await test('application shell uses the responsive top navigation instead of a pe
     assert.match(navigation, /WorkspaceSwitcher/);
     assert.match(navigation, /UserMenuContent/);
 });
-
 
 await test('top navigation is a searchable Lenya command center with capability-gated product shortcuts', () => {
     const navigation = read('resources/js/components/app-top-navigation.tsx');
@@ -524,7 +522,10 @@ await test('top navigation is a searchable Lenya command center with capability-
         'SheetContent',
         'جست‌وجوی قابلیت',
     ]) {
-        assert.ok(navigation.includes(token), 'Missing command-center contract: ' + token);
+        assert.ok(
+            navigation.includes(token),
+            'Missing command-center contract: ' + token,
+        );
     }
 
     assert.doesNotMatch(
