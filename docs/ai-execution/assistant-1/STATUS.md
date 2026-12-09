@@ -1,13 +1,14 @@
 # Assistant 1 — Core Runtime Status
 
-**Status:** CORE TESTS, MYSQL, STATIC AND SECURITY GREEN — FULL SQLITE BASELINE AND PRODUCTION GATES STILL BLOCK MERGE  
-**Updated:** 2026-12-08  
+**Status:** CORE, STATIC, SECURITY AND MYSQL 8.4 VALIDATION GREEN — FULL SQLITE BASELINE, LIVE MODEL AND LOAD TESTS STILL BLOCK FINAL ACCEPTANCE  
+**Updated:** 2026-12-09  
 **Branch:** `ai-200-assistant-1-core-runtime`  
 **Latest code commit:** `9f8965b5660c720b5c176c189f885b344ba70d0f`  
+**Current branch HEAD (docs checkpoint):** `94e660f66de1ae6c94f634ff22310e8f1dd99450`  
 **Latest WORKLOG commit:** `490279cda0bb44b1f6cf90511e2879309da45d25`  
 **Pinned base:** `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`  
 **Development HEAD observed:** `8132e62810546ea866bd04ae9f0a5273017fde23`  
-**Branch comparison at checkpoint:** 239 commits ahead / 203 behind; diverged  
+**Branch comparison at 2026-12-09 audit:** 240 commits ahead / 203 behind; diverged  
 **Progress estimate:** 95% Core implementation readiness; 80% merge readiness. These are engineering estimates, not test results, production-readiness claims, or capacity certification.
 
 ## Delivered by Assistant 1
@@ -56,7 +57,7 @@
 
 The Bootstrap capability assertions were aligned with the actual extension-count contract. New tests cover incomplete Ollama streams, terminal payloads without a newline, local-replica round-robin, pre-output failover, no restart after partial output, multi-replica health, and rejection of public Runtime endpoints.
 
-**Execution status:** Dedicated AI Core run `48088509200` passed `CoreChatApiTest` and all six AI Core Unit suites. Static/frontend checks passed; Pint reported 48 files PASS. MySQL 8.4 full suite `48087847299` passed 966 tests, 1 skipped and 7,544 assertions; rollback/reapply of the latest three migrations passed. Payment/Vandar `48088509258` and Non-Moadian SQLite `48088509185` passed. Security Audit `48089310825` passed with no Composer advisories and 0 npm vulnerabilities. Full SQLite `48088509323` remains at 729 tests, 5 errors, 15 failures and 13 skipped, all in Project Accounting, Financial, Manufacturing and Operations; no AI Core failures were reported. These checks ran in GitHub Actions; no local WAMP command was executed.
+**Execution status on current branch HEAD `94e660f66de1ae6c94f634ff22310e8f1dd99450`:** Dedicated AI Core run `48089687255` passed all 56 focused methods: CoreChatApiTest 24, extension registry 7, prompt composer 3, concurrency gate 3, endpoint policy 4, Ollama runtime 9 and model router 6. The same run passed AI Core static/frontend checks. MySQL 8.4 full suite `48089687499` passed 966 tests, 1 skipped and 7,544 assertions; migration rollback/reapply passed. Security Audit `48089687375`, Non-Moadian review `48089687417`, Payment/Vandar `48089687453` and operations/MySQL validation passed. Full SQLite run `48089687242` remains red: 729 tests, 5 errors, 15 failures and 13 skipped; failures are in Project Accounting, Financial, Manufacturing and Operations, with no AI Core failure reported. These checks ran in GitHub Actions; no local WAMP, live Ollama or production-like load test was executed.
 
 ## Branch and CI verification
 
@@ -65,8 +66,8 @@ The Bootstrap capability assertions were aligned with the actual extension-count
 - Current change set contains 57 paths and remains within Assistant 1 ownership: Core, shared AI contracts, AI bootstrap/config/routes, AI migration, focused tests, independent Core validation workflow and Assistant 1 documentation.
 - No UI, Voice, Actions, Memory, Knowledge or Navigation implementation from another assistant branch was taken over.
 - Direct push filters do not include this feature branch; PR event workflows run for PR #83. Security Audit intentionally skips Draft PRs.
-- PR #83 is Ready for Review, open and unmerged. GitHub reports mergeable=true / mergeable_state=clean. Dedicated Core tests/static `48088509200`, MySQL 8.4 full suite `48087847299`, Payment/Vandar `48088509258`, Non-Moadian SQLite `48088509185`, and Security Audit `48089310825` passed. Full SQLite suite `48088509323` is red only in Project Accounting, Financial, Manufacturing and Operations.
-- Current `development` remains at `8132e62810546ea866bd04ae9f0a5273017fde23`; comparison is 239 ahead / 203 behind. `main` remains at `ec9e39e6d5ddc27091ce63eb21d246a198b039e1`. No merge, rebase or force-push was performed.
+- PR #83 is open, ready for review and unmerged. GitHub reports mergeable=true. Current-head Core tests/static `48089687255`, MySQL 8.4 full suite `48089687499`, Payment/Vandar `48089687453`, Non-Moadian review `48089687417`, and Security Audit `48089687375` passed. Full SQLite suite `48089687242` remains red only in Project Accounting, Financial, Manufacturing and Operations.
+- Current `development` remains at `8132e62810546ea866bd04ae9f0a5273017fde23`; comparison is 240 ahead / 203 behind. `main` remains at `ec9e39e6d5ddc27091ce63eb21d246a198b039e1`. No merge, rebase or force-push was performed.
 
 ## Remaining acceptance gates
 
@@ -74,7 +75,7 @@ The Bootstrap capability assertions were aligned with the actual extension-count
 2. Re-run the full SQLite suite after those owners fix their failures; retain the green AI Core, MySQL, Static and Security checks.
 3. Complete a combined integration run after Assistant 2/3/4 PRs are integrated into an approved candidate.
 4. Select and benchmark the production Ollama model only with the actual target hardware, shared cache and runtime environment; run staged 1–200 active-user load tests.
-4. Review PR mergeability and resolve any integration conflicts only on the dedicated feature branch or a separately approved integration branch. Do not modify `development` or `main` directly.
+5. Reconcile this branch against current development only on the dedicated Integration branch; keep this source branch and main unchanged.
 5. Validate the shared lock-capable Cache, PHP-FPM, proxy, worker and Runtime topology in a production-like environment.
 6. Select a model, version, quantization and hardware only after license and Persian quality/latency benchmarking.
 7. Execute staged 1–200 active-user load tests and record TTFT, P50/P95/P99, tokens/sec, failures, CPU/RAM/VRAM, DB/FPM saturation and lock behavior.
