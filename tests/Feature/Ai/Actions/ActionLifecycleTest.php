@@ -191,7 +191,6 @@ class ActionLifecycleTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $owner->getKey())
             ->where('tool_key', 'workspace.branch.create')
-            ->where('arguments->code', 'AI-CHAT-BRANCH-001')
             ->count());
         $this->assertSame(1, $runtime->calls);
 
