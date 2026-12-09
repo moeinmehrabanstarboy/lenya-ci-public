@@ -416,71 +416,49 @@ export default function WorkspaceLedger({
                     )}
                     {workspace.type === 'business' && (
                         <nav
-                        aria-label="بخش‌های تکمیلی مالی"
-                        className="mt-4 flex flex-wrap gap-2 text-sm"
-                    >
-                        <Link
-                            className="rounded-md border px-3 py-2 hover:bg-muted"
-                            href={
-                                '/workspaces/' +
-                                workspace.id +
-                                '/financial-payables'
-                            }
+                            aria-label="بخش‌های تکمیلی مالی"
+                            className="mt-4 flex flex-wrap gap-2 text-sm"
                         >
-                            پرداختنی‌ها و تأمین‌کنندگان
-                        </Link>
-                        <Link
-                            className="rounded-md border px-3 py-2 hover:bg-muted"
-                            href={
-                                '/workspaces/' +
-                                workspace.id +
-                                '/financial-receivables'
-                            }
-                        >
-                            دریافتنی‌ها
-                        </Link>
-                        <Link
-                            className="rounded-md border px-3 py-2 hover:bg-muted"
-                            href={
-                                '/workspaces/' +
-                                workspace.id +
-                                '/bank-reconciliation'
-                            }
-                        >
-                            تطبیق بانکی
-                        </Link>
-                        {canViewTaxInvoices && (
                             <Link
                                 className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={
-                                    '/workspaces/' + workspace.id + '/tax-invoices'
-                                }
+                                href={'/workspaces/' + workspace.id + '/financial-payables'}
                             >
-                                صورتحساب الکترونیکی
+                                پرداختنی‌ها و تأمین‌کنندگان
                             </Link>
-                        )}
-                        <Link
-                            className="rounded-md border px-3 py-2 hover:bg-muted"
-                            href={
-                                '/workspaces/' +
-                                workspace.id +
-                                '/financial-balances'
-                            }
-                        >
-                            دارایی‌ها و بدهی‌ها
-                        </Link>
-                        {canViewReports && workspace.type === 'business' && (
                             <Link
                                 className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={
-                                    '/workspaces/' +
-                                    workspace.id +
-                                    '/financial-analytics'
-                                }
+                                href={'/workspaces/' + workspace.id + '/financial-receivables'}
                             >
-                                تحلیل مالی
+                                دریافتنی‌ها
                             </Link>
-                        )}
+                            <Link
+                                className="rounded-md border px-3 py-2 hover:bg-muted"
+                                href={'/workspaces/' + workspace.id + '/bank-reconciliation'}
+                            >
+                                تطبیق بانکی
+                            </Link>
+                            {canViewTaxInvoices && (
+                                <Link
+                                    className="rounded-md border px-3 py-2 hover:bg-muted"
+                                    href={'/workspaces/' + workspace.id + '/tax-invoices'}
+                                >
+                                    صورتحساب الکترونیکی
+                                </Link>
+                            )}
+                            <Link
+                                className="rounded-md border px-3 py-2 hover:bg-muted"
+                                href={'/workspaces/' + workspace.id + '/financial-balances'}
+                            >
+                                دارایی‌ها و بدهی‌ها
+                            </Link>
+                            {canViewReports && (
+                                <Link
+                                    className="rounded-md border px-3 py-2 hover:bg-muted"
+                                    href={'/workspaces/' + workspace.id + '/financial-analytics'}
+                                >
+                                    تحلیل مالی
+                                </Link>
+                            )}
                         </nav>
                     )}
                 </header>
