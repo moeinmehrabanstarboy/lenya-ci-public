@@ -78,6 +78,8 @@ class ManufacturingOrdersReadToolTest extends TestCase
             ]],
             'idempotency_key' => 'ai-reader-bom-create-000001',
         ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
+
         $orderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
             'product_id' => $finishedProductId,
             'bom_id' => $bomId,
