@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 
 type Member = {
     id: number;
@@ -183,10 +184,10 @@ export default function LoyaltyMember({
                                             {entry.source_id ?? '—'}
                                         </td>
                                         <td className="px-3 py-3">
-                                            {entry.expires_at ?? 'بدون انقضا'}
+                                            {entry.expires_at ? formatPersianDateTime(entry.expires_at) : 'بدون انقضا'}
                                         </td>
                                         <td className="px-3 py-3">
-                                            {entry.occurred_at}
+                                            {formatPersianDateTime(entry.occurred_at)}
                                         </td>
                                     </tr>
                                 ))}
@@ -248,7 +249,7 @@ export default function LoyaltyMember({
                                         {item.reward_name ?? 'تخفیف امتیازی'}
                                     </p>
                                     <p className="text-xs text-muted-foreground">
-                                        {item.redeemed_at}
+                                        {formatPersianDateTime(item.redeemed_at)}
                                     </p>
                                 </div>
                                 <div className="text-left">
