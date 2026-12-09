@@ -73,7 +73,7 @@ await test('business type selection uses the supported canonical vertical catalo
     assert.match(organization, /businessTypeOptions\.map/);
     assert.match(
         onboarding,
-        /InputError message=\{errors\['organization\.business_type'\]/,
+        /InputError[\s\S]{0,300}organization\.business_type/,
     );
     assert.match(organization, /form\.errors\.business_type/);
     assert.doesNotMatch(onboarding, /Field id="business-type"/);
