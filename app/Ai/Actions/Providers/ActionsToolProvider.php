@@ -898,7 +898,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewProjectCreation(array $arguments, array $trustedContext): array
@@ -987,7 +987,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function executeProjectCreation(array $arguments, array $trustedContext): array

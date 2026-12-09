@@ -4,7 +4,6 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
-use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;

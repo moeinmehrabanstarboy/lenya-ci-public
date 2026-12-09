@@ -75,7 +75,6 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertSame('approved', $approved->status);
     }
 
-
     public function test_project_form_draft_requires_all_fields_and_executes_only_after_approval(): void
     {
         [, $tenant, $workspace, $context] = $this->createBusinessContext();
