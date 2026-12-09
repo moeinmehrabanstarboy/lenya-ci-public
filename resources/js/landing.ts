@@ -4,10 +4,23 @@ const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matc
 
 const revealElements = [
     ...document.querySelectorAll<HTMLElement>('#main-content > section'),
-    ...document.querySelectorAll<HTMLElement>('#features .grid > article, #businesses .grid > article, #how article, #faq details'),
+    ...document.querySelectorAll<HTMLElement>('#features .grid > article, #businesses .grid > article, #faq details'),
+    ...document.querySelectorAll<HTMLElement>('#main-content > section:nth-of-type(2) .mx-auto > div, #how article'),
     ...document.querySelectorAll<HTMLElement>('footer > div > div'),
 ];
 const uniqueRevealElements = Array.from(new Set(revealElements));
+const featureCards = Array.from(document.querySelectorAll<HTMLElement>('#features .grid > article'));
+
+featureCards.forEach((card) => {
+    card.setAttribute('data-tilt', '');
+    card.setAttribute('data-feature-card', '');
+});
+document.querySelectorAll<HTMLElement>('#how article').forEach((card) => {
+    card.setAttribute('data-step-card', '');
+});
+document.querySelectorAll<HTMLElement>('#main-content > section:nth-of-type(2) .mx-auto > div > span').forEach((icon) => {
+    icon.setAttribute('data-stat-icon', '');
+});
 let revealObserver: IntersectionObserver | null = null;
 
 if (!reducedMotion.matches && 'IntersectionObserver' in window && uniqueRevealElements.length > 0) {
@@ -151,8 +164,7 @@ if (!reducedMotion.matches && finePointer) {
         });
     });
 
-    document.querySelectorAll<HTMLElement>('#features .grid > article').forEach((card) => {
-        card.setAttribute('data-feature-card', '');
+    featureCards.forEach((card) => {
         card.addEventListener('pointermove', (event) => {
             const rect = card.getBoundingClientRect();
             card.style.setProperty('--pointer-x', String(event.clientX - rect.left) + 'px');

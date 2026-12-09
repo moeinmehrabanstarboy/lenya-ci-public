@@ -21,6 +21,8 @@ void test('motion reveals are progressive and respect reduced-motion preferences
 
     assert.ok(script.includes("matchMedia('(prefers-reduced-motion: reduce)')"));
     assert.ok(script.includes('IntersectionObserver'));
+    assert.ok(script.includes("setAttribute('data-step-card', '')"));
+    assert.ok(script.includes("setAttribute('data-stat-icon', '')"));
     assert.ok(script.includes("root.classList.remove('landing-motion-ready')"));
     assert.ok(styles.includes('@media (prefers-reduced-motion: reduce)'));
     assert.ok(styles.includes('landing-motion-ready [data-reveal]'));

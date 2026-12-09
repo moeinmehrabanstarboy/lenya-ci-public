@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - development
+      - 'feat/**'
       - assistant-3-customer-data-integrations
       - assistant-2-manufacturing-costing
       - 'verify/**'
