@@ -70,6 +70,11 @@ export default function FinancialBalancesPage() {
                         {props.workspace.currency}
                     </p>
                 </header>
+                {!props.canManage && (
+                    <p className="finance-permission-notice" role="status">
+                        مانده‌های ثبت‌شده قابل مشاهده‌اند؛ برای ثبت دارایی، بدهی یا سند افتتاحیه، مجوز مدیریت مالی لازم است.
+                    </p>
+                )}
                 {props.flash?.success && (
                     <p role="status" className="rounded-lg border p-3 text-sm">
                         {props.flash.success}
