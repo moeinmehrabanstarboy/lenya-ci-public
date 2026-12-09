@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use Illuminate\\Contracts\\View\\View;
-use Illuminate\\Support\\Facades\\Route;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Route;
 
 class LandingController extends Controller
 {
