@@ -2,6 +2,7 @@
 
 namespace App\Ai\Core\Orchestration;
 
+use App\Ai\Contracts\AiActionLifecycleProvider;
 use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
@@ -16,6 +17,7 @@ class Orchestrator
         private readonly LocalModelRuntime $runtime,
         private readonly PromptComposer $promptComposer,
         private readonly AiExtensionRegistry $extensions,
+        private readonly ?AiActionLifecycleProvider $actionLifecycle = null,
     ) {}
 
     /**
@@ -164,12 +166,16 @@ class Orchestrator
                 'status' => 'previewing',
             ]);
 
-            $preview = $this->extensions->preview($toolKey, $chunk->arguments, $trustedContext);
+            $requiresApproval = $definitionByKey[$toolKey]['requires_approval'];
+            $preview = $requiresApproval
+                && $this->actionLifecycle?->supports($toolKey)
+                    ? $this->actionLifecycle->createForChat($toolKey, $chunk->arguments, $trustedContext)
+                    : $this->extensions->preview($toolKey, $chunk->arguments, $trustedContext);
 
             yield RuntimeChunk::actionPreview(
                 $toolKey,
                 $preview,
-                $definitionByKey[$toolKey]['requires_approval'],
+                $requiresApproval,
             );
 
             return;
