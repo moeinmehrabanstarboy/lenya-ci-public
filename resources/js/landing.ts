@@ -1,6 +1,8 @@
 const root = document.documentElement;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+const finePointer = window.matchMedia(
+    '(hover: hover) and (pointer: fine)',
+).matches;
 
 const revealElements = [
     ...document.querySelectorAll<HTMLElement>('#main-content > section'),
@@ -22,11 +24,9 @@ featureCards.forEach((card) => {
     card.setAttribute('data-feature-card', '');
 });
 
-document
-    .querySelectorAll<HTMLElement>('#how article')
-    .forEach((card) => {
-        card.setAttribute('data-step-card', '');
-    });
+document.querySelectorAll<HTMLElement>('#how article').forEach((card) => {
+    card.setAttribute('data-step-card', '');
+});
 
 document
     .querySelectorAll<HTMLElement>(
@@ -44,34 +44,37 @@ if (
     uniqueRevealElements.length > 0
 ) {
     root.classList.add('landing-motion-ready');
-    revealObserver = new IntersectionObserver((entries, observer) => {
-        entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
+    revealObserver = new IntersectionObserver(
+        (entries, observer) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
 
-            const element = entry.target as HTMLElement;
-            element.classList.add('is-visible');
+                const element = entry.target as HTMLElement;
+                element.classList.add('is-visible');
 
-            element
-                .querySelectorAll<HTMLElement>('[data-chart-bars]')
-                .forEach((chart) => {
-                    chart.classList.add('is-animated');
+                element
+                    .querySelectorAll<HTMLElement>('[data-chart-bars]')
+                    .forEach((chart) => {
+                        chart.classList.add('is-animated');
 
-                    chart
-                        .querySelectorAll<HTMLElement>('span')
-                        .forEach((bar, index) => {
-                            bar.style.setProperty(
-                                '--bar-delay',
-                                String(index * 38) + 'ms',
-                            );
-                        });
-                });
+                        chart
+                            .querySelectorAll<HTMLElement>('span')
+                            .forEach((bar, index) => {
+                                bar.style.setProperty(
+                                    '--bar-delay',
+                                    String(index * 38) + 'ms',
+                                );
+                            });
+                    });
 
-            observer.unobserve(element);
-        });
-    }, {
-        threshold: 0.14,
-        rootMargin: '0px 0px -44px 0px',
-    });
+                observer.unobserve(element);
+            });
+        },
+        {
+            threshold: 0.14,
+            rootMargin: '0px 0px -44px 0px',
+        },
+    );
 
     uniqueRevealElements.forEach((element, index) => {
         element.setAttribute('data-reveal', '');
@@ -126,15 +129,14 @@ if (hero) {
 }
 
 const header = document.querySelector<HTMLElement>('[data-landing-header]');
-const backToTop = document.querySelector<HTMLButtonElement>('[data-back-to-top]');
+const backToTop =
+    document.querySelector<HTMLButtonElement>('[data-back-to-top]');
 let scrollFrame = 0;
 
 const updateScrollState = () => {
     const maximum = document.documentElement.scrollHeight - window.innerHeight;
     const progress =
-        maximum > 0
-            ? Math.min(1, Math.max(0, window.scrollY / maximum))
-            : 0;
+        maximum > 0 ? Math.min(1, Math.max(0, window.scrollY / maximum)) : 0;
 
     header?.style.setProperty('--landing-scroll-progress', String(progress));
     header?.classList.toggle('is-scrolled', window.scrollY > 18);
@@ -180,32 +182,33 @@ if (
     'IntersectionObserver' in window &&
     observedSections.length > 0
 ) {
-    const sectionObserver = new IntersectionObserver((entries) => {
-        const current = entries
-            .filter((entry) => entry.isIntersecting)
-            .sort(
-                (a, b) => b.intersectionRatio - a.intersectionRatio,
-            )[0];
+    const sectionObserver = new IntersectionObserver(
+        (entries) => {
+            const current = entries
+                .filter((entry) => entry.isIntersecting)
+                .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
 
-        if (!current) return;
+            if (!current) return;
 
-        const activeId = (current.target as HTMLElement).id;
+            const activeId = (current.target as HTMLElement).id;
 
-        scrollLinks.forEach((link) => {
-            const active = link.hash === '#' + activeId;
+            scrollLinks.forEach((link) => {
+                const active = link.hash === '#' + activeId;
 
-            if (active) {
-                link.setAttribute('aria-current', 'location');
-                link.classList.add('is-active');
-            } else {
-                link.removeAttribute('aria-current');
-                link.classList.remove('is-active');
-            }
-        });
-    }, {
-        rootMargin: '-18% 0px -64% 0px',
-        threshold: [0.05, 0.2, 0.45, 0.7],
-    });
+                if (active) {
+                    link.setAttribute('aria-current', 'location');
+                    link.classList.add('is-active');
+                } else {
+                    link.removeAttribute('aria-current');
+                    link.classList.remove('is-active');
+                }
+            });
+        },
+        {
+            rootMargin: '-18% 0px -64% 0px',
+            threshold: [0.05, 0.2, 0.45, 0.7],
+        },
+    );
 
     observedSections.forEach((section) => {
         sectionObserver.observe(section);
@@ -255,11 +258,15 @@ if (!reducedMotion.matches && finePointer) {
     });
 }
 
-const previewPanel = document.querySelector<HTMLElement>('[data-preview-panel]');
-const previewHeading =
-    previewPanel?.querySelector<HTMLElement>('[data-preview-heading]');
-const previewCaption =
-    previewPanel?.querySelector<HTMLElement>('[data-preview-caption]');
+const previewPanel = document.querySelector<HTMLElement>(
+    '[data-preview-panel]',
+);
+const previewHeading = previewPanel?.querySelector<HTMLElement>(
+    '[data-preview-heading]',
+);
+const previewCaption = previewPanel?.querySelector<HTMLElement>(
+    '[data-preview-caption]',
+);
 const businessGrid = document.querySelector<HTMLElement>('#businesses .grid');
 const industryAnnouncement = document.createElement('p');
 
