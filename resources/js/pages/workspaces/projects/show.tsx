@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
 
 type Project = {
     id: number;
@@ -1063,8 +1064,8 @@ export default function ProjectShow() {
                     </div>
                     <p className="text-sm text-muted-foreground">
                         {project.location ?? 'محل پروژه ثبت نشده'} ·{' '}
-                        {project.starts_on ?? 'شروع نامشخص'} تا{' '}
-                        {project.ends_on ?? 'پایان نامشخص'}
+                        {project.starts_on ? formatPersianDate(project.starts_on) : 'شروع نامشخص'} تا{' '}
+                        {project.ends_on ? formatPersianDate(project.ends_on) : 'پایان نامشخص'}
                     </p>
                 </header>
                 {props.flash?.success && (
@@ -1833,13 +1834,11 @@ export default function ProjectShow() {
                                                                         </p>
                                                                         <p>
                                                                             قبلی:{' '}
-                                                                            {previousRevision.starts_on ??
-                                                                                'ثبت نشده'}
+                                                                            {previousRevision.starts_on ? formatPersianDate(previousRevision.starts_on) : 'ثبت نشده'}
                                                                         </p>
                                                                         <p className="font-medium">
                                                                             جدید:{' '}
-                                                                            {revision.starts_on ??
-                                                                                'ثبت نشده'}
+                                                                            {revision.starts_on ? formatPersianDate(revision.starts_on) : 'ثبت نشده'}
                                                                         </p>
                                                                     </div>
                                                                     <div>
@@ -1849,13 +1848,11 @@ export default function ProjectShow() {
                                                                         </p>
                                                                         <p>
                                                                             قبلی:{' '}
-                                                                            {previousRevision.ends_on ??
-                                                                                'ثبت نشده'}
+                                                                            {previousRevision.ends_on ? formatPersianDate(previousRevision.ends_on) : 'ثبت نشده'}
                                                                         </p>
                                                                         <p className="font-medium">
                                                                             جدید:{' '}
-                                                                            {revision.ends_on ??
-                                                                                'ثبت نشده'}
+                                                                            {revision.ends_on ? formatPersianDate(revision.ends_on) : 'ثبت نشده'}
                                                                         </p>
                                                                     </div>
                                                                 </div>
@@ -1923,8 +1920,7 @@ export default function ProjectShow() {
                                                                                     }{' '}
                                                                                     ·
                                                                                     سررسید{' '}
-                                                                                    {milestone.planned_on ??
-                                                                                        'بدون تاریخ'}
+                                                                                    {milestone.planned_on ? formatPersianDate(milestone.planned_on) : 'بدون تاریخ'}
                                                                                 </p>
                                                                                 <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                                                                                     <div>
@@ -2350,8 +2346,8 @@ export default function ProjectShow() {
                                             <p className="text-sm text-muted-foreground">
                                                 {guarantee.amount}{' '}
                                                 {guarantee.currency} · صدور{' '}
-                                                {guarantee.issued_on} · انقضا{' '}
-                                                {guarantee.expires_on}
+                                                {formatPersianDate(guarantee.issued_on)} · انقضا{' '}
+                                                {formatPersianDate(guarantee.expires_on)}
                                             </p>
                                             {guarantee.contract_milestone_title && (
                                                 <p className="text-xs text-muted-foreground">
@@ -2578,7 +2574,7 @@ export default function ProjectShow() {
                                                             '—',
                                                     )}
                                                     ٪{' · '}
-                                                    {change.created_at}
+                                                    {formatPersianDateTime(change.created_at)}
                                                 </p>
                                             </div>
                                         ))}
