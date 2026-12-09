@@ -9,6 +9,7 @@ use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\CreatePersonalSavingGoal;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -20,11 +21,11 @@ class PersonalFinanceCalendarTest extends TestCase
     public function test_calendar_uses_transactions_goals_and_budget_dates_for_the_selected_month(): void
     {
         [$owner, $tenant, $workspace, $account, $income, $expense] = $this->fixture();
-        $monthStart = now()->parse('2025-03-21 00:00:00');
-        $transactionDate = now()->parse('2025-03-22 12:00:00');
-        $goalDate = now()->parse('2025-03-24 00:00:00');
-        $budgetStart = now()->parse('2025-03-26 00:00:00');
-        $budgetEnd = now()->parse('2025-03-31 00:00:00');
+        $monthStart = CarbonImmutable::parse('2025-03-21 00:00:00', 'UTC');
+        $transactionDate = CarbonImmutable::parse('2025-03-22 12:00:00', 'UTC');
+        $goalDate = CarbonImmutable::parse('2025-03-24 00:00:00', 'UTC');
+        $budgetStart = CarbonImmutable::parse('2025-03-26 00:00:00', 'UTC');
+        $budgetEnd = CarbonImmutable::parse('2025-03-31 00:00:00', 'UTC');
 
         app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
             'type' => 'income',
