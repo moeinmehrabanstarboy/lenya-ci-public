@@ -9,7 +9,7 @@
         "check": "vp check",
         "check:fix": "vp check --fix",
         "types:check": "tsc --noEmit",
-        "test:frontend:contracts": "node --test tests/Frontend/PersonalFinance/contract.test.mjs tests/Frontend/SharedOperations/contract.test.mjs tests/Frontend/CoreWorkspace/core-workspace.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/Assistant2/extension-contract.test.mjs tests/Frontend/SpecializedOperations/specialized-operations.test.mjs tests/Frontend/Financial/payables-contract.test.mjs tests/Frontend/Financial/financial-module-contract.test.mjs tests/Frontend/Landing/landing-motion.test.mjs",
+        "test:frontend:contracts": "node --test tests/Frontend/PersonalFinance/contract.test.mjs tests/Frontend/SharedOperations/contract.test.mjs tests/Frontend/CoreWorkspace/core-workspace.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/Assistant2/extension-contract.test.mjs tests/Frontend/SpecializedOperations/specialized-operations.test.mjs tests/Frontend/Financial/payables-contract.test.mjs tests/Frontend/Financial/financial-module-contract.test.mjs tests/Frontend/Landing/landing-motion.test.mjs tests/Frontend/PersianCalendar/persian-calendar.test.mjs",
         "format:check:changed": "node scripts/check-changed-frontend-format.mjs"
     },
     "dependencies": {
