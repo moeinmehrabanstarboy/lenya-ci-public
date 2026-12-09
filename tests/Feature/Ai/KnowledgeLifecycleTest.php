@@ -277,6 +277,12 @@ class KnowledgeLifecycleTest extends TestCase
         $history->assertOk()
             ->assertJsonPath('data.messages.items.1.citations.0.title', 'Receiving procedure')
             ->assertJsonPath('data.messages.items.1.citations.0.sourceType', 'knowledge');
+        $publicCitation = $history->json('data.messages.items.1.citations.0');
+        $this->assertIsArray($publicCitation);
+        $this->assertArrayNotHasKey('source_id', $publicCitation);
+        $this->assertArrayNotHasKey('chunk_id', $publicCitation);
+        $this->assertArrayNotHasKey('sourceId', $publicCitation);
+        $this->assertArrayNotHasKey('chunkId', $publicCitation);
         $this->assertArrayNotHasKey(
             'citation_provenance',
             $history->json('data.messages.items.1.metadata'),
