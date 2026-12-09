@@ -491,5 +491,4 @@ class AdvancedFinancialController extends Controller
                 : 'تکمیل اطلاعات سازمان',
         ]);
     }
-
 }
