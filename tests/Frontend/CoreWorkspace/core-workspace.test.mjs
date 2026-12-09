@@ -462,13 +462,13 @@ await test('dashboard presents the immersive control center without replacing li
         'data-dashboard-reveal',
         'tenancy.currentWorkspace',
         'tenancy.subscription',
-        'workspace.canViewFinancialAccounts',
     ]) {
         assert.ok(dashboard.includes(token), 'Dashboard is missing ' + token);
     }
 
     assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
     assert.match(styles, /@media \(max-width: 767px\)/);
+    assert.match(card, /workspace\\.canViewFinancialAccounts/);
     assert.match(card, /workspace\.canReadOperations/);
     assert.match(card, /workspace\.canViewMembers/);
     assert.doesNotMatch(

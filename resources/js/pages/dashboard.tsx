@@ -347,7 +347,7 @@ export default function Dashboard() {
                             <Building2 aria-hidden="true" className="size-5" />
                         </div>
                         <div className="min-w-0 flex-1">
-                            <p className="dashboard-account-label">فضای حساب فعال</p>
+                            <p className="dashboard-account-label">حساب انتخاب‌شده</p>
                             <WorkspaceTenantSwitcher
                                 currentTenant={tenancy.currentTenant}
                                 tenants={tenancy.tenants ?? []}
@@ -378,7 +378,7 @@ export default function Dashboard() {
 
                 <section
                     aria-label="خلاصه فضاهای کاری"
-                    className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4"
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
                 >
                     <StatCard
                         title="کل فضاهای کاری"
