@@ -236,7 +236,7 @@ export function formatPersianTimeInput(value) {
     return normalized ? toPersianDigits(normalized) : '';
 }
 
-export function formatPersianDate(value, timeZone = 'UTC') {
+export function formatPersianDate(value, timeZone = 'Asia/Tehran') {
     if (!value) return '—';
 
     const date =
