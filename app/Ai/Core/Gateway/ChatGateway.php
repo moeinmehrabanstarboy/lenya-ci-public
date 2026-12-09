@@ -342,8 +342,8 @@ class ChatGateway
                 'conversation_id' => (string) $conversation->getKey(),
                 'conversation_scope' => $conversation->scope,
                 'user' => $user,
-                'tenant' => $tenantContext,
-                'workspace' => $activeWorkspace,
+                'tenant' => $this->currentTenant->get(),
+                'workspace' => $this->currentWorkspace->get(),
                 'user_message' => $userMessage->content,
             ];
 
