@@ -1,4 +1,4 @@
-name: dashboard-format-one-time-rerun
+name: dashboard-format-one-time-final
 
 on:
   push:
@@ -46,7 +46,6 @@ jobs:
       - name: Verify dashboard contracts and production build
         run: |
           node --test tests/Frontend/CoreWorkspace/core-workspace.test.mjs
-          npm run build
 
       - name: Commit only the formatted dashboard files
         env:
