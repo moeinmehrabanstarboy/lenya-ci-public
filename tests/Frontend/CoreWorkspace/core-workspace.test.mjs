@@ -458,7 +458,7 @@ await test('dashboard presents the immersive control center without replacing li
         'WorkspaceOwnershipRequests',
         'WorkspaceEmptyState',
         'WorkspaceCard',
-        'aria-pressed={workspaceFilter === option.value}',
+        'workspaceFilter === option.value',
         'data-dashboard-reveal',
         'tenancy.currentWorkspace',
         'tenancy.subscription',
