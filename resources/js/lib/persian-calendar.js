@@ -168,7 +168,7 @@ export function parsePersianDateInput(value) {
     }
 
     const match = normalized.match(
-        /^(\d{3,4})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{1,2})$/,
+        /^(\d{3,4})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})$/,
     );
 
     if (!match) return null;
