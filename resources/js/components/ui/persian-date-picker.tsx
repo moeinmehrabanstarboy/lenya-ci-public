@@ -287,6 +287,8 @@ function DateCalendar({
 function PersianTimeField({
     value,
     onValueChange,
+    min,
+    max,
     className,
     disabled,
     readOnly,
