@@ -92,6 +92,21 @@ await test('high-visibility date activity uses an explicit Persian date formatte
         'resources/js/pages/workspaces/manufacturing/order.tsx',
     );
     const loyalty = read('resources/js/pages/workspaces/loyalty/member.tsx');
+    const hospitality = read(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
+    const gaming = read(
+        'resources/js/pages/verticals/gaming/reservations/index.tsx',
+    );
+    const manufacturingOrder = read(
+        'resources/js/pages/workspaces/manufacturing/order.tsx',
+    );
+
+    assert.match(hospitality, /getTehranTodayGregorianDate\(\)/);
+    assert.match(hospitality, /formatPersianDate\(reservation\.arrival_date\)/);
+    assert.match(hospitality, /formatPersianDateTime\(stay\.checked_in_at\)/);
+    assert.match(gaming, /getTehranTodayGregorianDate\(\)/);
+    assert.match(manufacturingOrder, /getTehranNowDateTime\(\)/);
 
     assert.match(
         security,
