@@ -1,3 +1,5 @@
+export {}; // Keep this entrypoint's declarations module-scoped.
+
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const revealTargets = Array.from(
