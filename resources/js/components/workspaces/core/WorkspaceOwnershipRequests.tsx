@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import type { WorkspaceOwnershipTransferSummary } from '@/types';
@@ -128,7 +129,7 @@ export default function WorkspaceOwnershipRequests({ transfers, currentTenantId 
                         )}
                         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                             <Clock3 aria-hidden="true" className="size-3" />
-                            مهلت پاسخ: {new Date(transfer.expiresAt).toLocaleString('fa-IR')}
+                            مهلت پاسخ: {formatPersianDateTime(transfer.expiresAt)}
                         </p>
                     </div>
                     <div className="flex shrink-0 gap-2">
