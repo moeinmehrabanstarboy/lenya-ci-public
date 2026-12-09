@@ -32,4 +32,4 @@ npm run test:browser:assistant4
 
 The test server URL can be overridden with `LENYA_AI_BROWSER_URL`.
 
-The browser suite uses mocked API responses; it validates the actual React/Inertia interface and client behavior, not production AI model quality, server authorization, or real Persian ASR/TTS quality. Those remain separate integration and hardware acceptance gates.
+The focused Assistant 4 validation workflow is registered on the `development` branch so GitHub can load it for pull-request events. The browser job also runs from the shared development `tests` workflow and checks out the exact PR head SHA.\n\nThe browser suite uses mocked API responses; it validates the actual React/Inertia interface and client behavior, not production AI model quality, server authorization, or real Persian ASR/TTS quality. Those remain separate integration and hardware acceptance gates.
