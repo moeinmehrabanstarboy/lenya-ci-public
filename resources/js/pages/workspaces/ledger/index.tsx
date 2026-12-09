@@ -69,6 +69,7 @@ type Props = {
     workspace: {
         id: number;
         name: string;
+        type: 'personal' | 'business';
         defaultCurrency: string | null;
         timezone: string;
     };
@@ -399,7 +400,7 @@ export default function WorkspaceLedger({
                     <p className="mt-1 text-sm text-muted-foreground">
                         {workspace.name} ـ ثبت دوطرفه درآمد، هزینه و انتقال وجه
                     </p>
-                    {canViewReports && (
+                    {canViewReports && workspace.type === 'business' && (
                         <Link
                             href={
                                 '/workspaces/' +
@@ -411,7 +412,8 @@ export default function WorkspaceLedger({
                             مشاهده گزارش مالی
                         </Link>
                     )}
-                    <nav
+                    {workspace.type === 'business' && (
+                        <nav
                         aria-label="بخش‌های تکمیلی مالی"
                         className="mt-4 flex flex-wrap gap-2 text-sm"
                     >
@@ -463,7 +465,7 @@ export default function WorkspaceLedger({
                         >
                             دارایی‌ها و بدهی‌ها
                         </Link>
-                        {canViewReports && (
+                        {canViewReports && workspace.type === 'business' && (
                             <Link
                                 className="rounded-md border px-3 py-2 hover:bg-muted"
                                 href={
@@ -475,7 +477,8 @@ export default function WorkspaceLedger({
                                 تحلیل مالی
                             </Link>
                         )}
-                    </nav>
+                        </nav>
+                    )}
                 </header>
                 {!canManage && (
                     <p className="finance-permission-notice" role="status">
