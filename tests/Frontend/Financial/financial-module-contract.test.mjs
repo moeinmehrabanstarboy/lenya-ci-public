@@ -47,6 +47,15 @@ await test('ledger keeps branch-scoped accounts and transfers aligned with the s
     assert.match(ledger, /destination_account_id:\s*''/);
 });
 
+await test('ledger cost centers stay aligned with the selected branch', () => {
+    const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
+
+    assert.match(ledger, /selectedCostCenter\.branch_id/);
+    assert.match(ledger, /center\.branch_id === null/);
+    assert.match(ledger, /String\(center\.branch_id\) ===/);
+    assert.match(ledger, /cost_center_id:\s*''/);
+});
+
 await test('finance controls explain permission and missing-account prerequisites', () => {
     for (const path of pages.slice(0, 6)) {
         const source = read(path);

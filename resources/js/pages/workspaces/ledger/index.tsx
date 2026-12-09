@@ -334,6 +334,9 @@ export default function WorkspaceLedger({
         (account) =>
             String(account.id) === transaction.data.financial_account_id,
     );
+    const selectedCostCenter = costCenters.find(
+        (center) => String(center.id) === transaction.data.cost_center_id,
+    );
     const currencyAccounts =
         transaction.data.type === 'transfer'
             ? accounts.filter(
@@ -739,6 +742,10 @@ export default function WorkspaceLedger({
                                                 sourceAccount?.branch_id !== null &&
                                                 sourceAccount?.branch_id !== undefined &&
                                                 String(sourceAccount.branch_id) !== nextBranchId;
+                                            const costCenterHasAnotherBranch =
+                                                selectedCostCenter?.branch_id !== null &&
+                                                selectedCostCenter?.branch_id !== undefined &&
+                                                String(selectedCostCenter.branch_id) !== nextBranchId;
 
                                             transaction.setData((data) => ({
                                                 ...data,
@@ -748,6 +755,9 @@ export default function WorkspaceLedger({
                                                           financial_account_id: '',
                                                           destination_account_id: '',
                                                       }
+                                                    : {}),
+                                                ...(costCenterHasAnotherBranch
+                                                    ? { cost_center_id: '' }
                                                     : {}),
                                             }));
                                         }}
@@ -793,7 +803,11 @@ export default function WorkspaceLedger({
                                             {costCenters
                                                 .filter(
                                                     (center) =>
-                                                        center.is_active,
+                                                        center.is_active &&
+                                                        (center.branch_id === null ||
+                                                            (transaction.data.branch_id !== '' &&
+                                                                String(center.branch_id) ===
+                                                                    transaction.data.branch_id)),
                                                 )
                                                 .map((center) => (
                                                     <option
