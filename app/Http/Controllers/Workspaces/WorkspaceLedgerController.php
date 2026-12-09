@@ -180,6 +180,7 @@ class WorkspaceLedgerController extends Controller
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
+                'type' => $workspace->type,
                 'defaultCurrency' => $workspace->organization?->currency,
                 'timezone' => $timezone,
             ],
