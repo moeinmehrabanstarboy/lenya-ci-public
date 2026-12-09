@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { edit } from '@/routes/security';
 /* @chisel-passkeys */
 import type { Props as ManagePasskeysProps } from '@/components/manage-passkeys';
@@ -169,7 +170,7 @@ export default function Security(props: Props) {
                                                 {session.userAgent || 'Unknown device'}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {session.ipAddress || 'Unknown IP'} · {new Date(session.lastActiveAt).toLocaleString()}
+                                                {session.ipAddress || 'Unknown IP'} · {formatPersianDateTime(session.lastActiveAt)}
                                             </p>
                                         </div>
 
