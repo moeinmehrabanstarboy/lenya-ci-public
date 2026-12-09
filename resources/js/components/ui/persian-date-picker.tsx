@@ -547,8 +547,8 @@ function PersianDateField({
             {open && (
                 <DateCalendar
                     value={value}
-                    min={minValue}
-                    max={maxValue}
+                    min={min}
+                    max={max}
                     onSelect={(next) => {
                         commit(next);
                         setOpen(false);
