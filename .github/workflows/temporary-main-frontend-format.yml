@@ -1,0 +1,63 @@
+name: temporary-main-frontend-format
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'resources/js/components/app-top-navigation.tsx'
+      - 'resources/js/landing.ts'
+      - 'resources/js/landing-experience.ts'
+      - 'tests/Frontend/CoreWorkspace/core-workspace.test.mjs'
+      - '.github/workflows/temporary-main-frontend-format.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: temporary-main-frontend-format-main
+  cancel-in-progress: true
+
+jobs:
+  format:
+    if: ${{ !contains(github.event.head_commit.message, '[temporary-main-frontend-format]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Format updated frontend files
+        run: |
+          ./node_modules/.bin/vp fmt \
+            resources/js/components/app-top-navigation.tsx \
+            resources/js/landing.ts \
+            resources/js/landing-experience.ts \
+            tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+          git diff --check
+
+      - name: Commit formatter output
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add resources/js/components/app-top-navigation.tsx resources/js/landing.ts resources/js/landing-experience.ts tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+          if git diff --cached --quiet; then
+            echo "Files already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "style(ui): format command center modules [temporary-main-frontend-format]"
+          git push origin main
