@@ -187,8 +187,11 @@ class ActionLifecycleTest extends TestCase
         $this->assertStringContainsString('event: action.preview_ready', $replay->streamedContent());
         $this->assertStringContainsString('"replayed":true', $replay->streamedContent());
         $this->assertSame(1, AiActionRun::query()
-            ->where('conversation_id', $conversation->getKey())
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
             ->where('tool_key', 'workspace.branch.create')
+            ->where('arguments->code', 'AI-CHAT-BRANCH-001')
             ->count());
         $this->assertSame(1, $runtime->calls);
 
