@@ -443,3 +443,37 @@ await test('workspace ledger renders event timestamps in the organization timezo
     assert.match(source, /timezone: string/);
     assert.match(source, /timeZone: workspace\.timezone/);
 });
+
+await test('dashboard presents the immersive control center without replacing live tenancy contracts', () => {
+    const dashboard = read(pages.dashboard);
+    const styles = read('resources/css/dashboard-experience.css');
+    const card = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+
+    for (const token of [
+        'DashboardHero',
+        'dashboard-network-scene',
+        'dashboard-hero-footer',
+        'WorkspaceTenantSwitcher',
+        'WorkspaceQuotaNotice',
+        'WorkspaceOwnershipRequests',
+        'WorkspaceEmptyState',
+        'WorkspaceCard',
+        'aria-pressed={workspaceFilter === option.value}',
+        'data-dashboard-reveal',
+        'tenancy.currentWorkspace',
+        'tenancy.subscription',
+        'workspace.canViewFinancialAccounts',
+    ]) {
+        assert.ok(dashboard.includes(token), 'Dashboard is missing ' + token);
+    }
+
+    assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
+    assert.match(styles, /@media \(max-width: 767px\)/);
+    assert.match(card, /workspace\.canReadOperations/);
+    assert.match(card, /workspace\.canViewMembers/);
+    assert.doesNotMatch(
+        dashboard,
+        /\bfetch\s*\(|\baxios\s*\.|localStorage|sessionStorage/,
+    );
+});
+
