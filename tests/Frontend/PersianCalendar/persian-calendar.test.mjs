@@ -75,6 +75,13 @@ await test('Tehran date boundaries are evaluated in the Iran timezone', () => {
     );
 });
 
+await test('date-only formatting defaults to the Tehran calendar day at midnight boundaries', () => {
+    const formatted = formatPersianDate('2025-03-20T21:30:00.000Z');
+    assert.match(formatted, /۱۴۰۴/);
+    assert.match(formatted, /فروردین/);
+    assert.doesNotMatch(formatted, /۱۴۰۳|اسفند/);
+});
+
 await test('Persian date-time formatting is explicit and timezone aware', () => {
     const formatted = formatPersianDateTime(
         '2025-03-20T21:30:00.000Z',
