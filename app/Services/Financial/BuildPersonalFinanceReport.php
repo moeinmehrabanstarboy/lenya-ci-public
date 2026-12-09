@@ -15,6 +15,7 @@ class BuildPersonalFinanceReport
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
+        private readonly PersianCalendar $persianCalendar,
     ) {
     }
 
