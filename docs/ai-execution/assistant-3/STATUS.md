@@ -5,7 +5,7 @@
 - **Repository:** `moeinmehrabanstarboy/lenya-ci-public`
 - **Branch:** `ai-200-assistant-3-memory-rag`
 - **Latest code/test HEAD:** `9598d96d2c230af2500ffd79477cacd23a9259e9`
-- **Latest verified docs checkpoint before status refresh:** `0fc71ce340c4146e3a5f72ba63a1d9373b5fecf0` (handshake/docblock alignment; no runtime behavior change)
+- **Latest verified docs checkpoint:** `56e98ef66138abd7371cb0b43b6635d0955d1f42` (STATUS/WORKLOG/Handshake and shared-contract documentation; no runtime behavior change)
 - **Dedicated CI on code/test HEAD:** [Run 48080465980 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48080465980)
 - **Full MySQL 8.4 on code/test HEAD:** [Run 48080465896 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48080465896)
 - **PR:** [#81 — Draft](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/81)؛ باز و ادغام‌نشده.
