@@ -178,3 +178,17 @@ Verification remains pending: no PHP/PHPUnit/Pint/analysis or real Runtime/load 
 - No merge, rebase or change to development/main. Source branches A2/A3/A4 preserved.
 - Remaining hardware gates: target Ollama/model smoke, shared cache/PHP-FPM/worker production topology, staged 1–200 user benchmark; no production readiness/capacity claim.
 - NEXT_ACTION: inspect exact candidate CI on `da535bdb`; resolve actual candidate regressions and formally accept A1 code stage before starting Assistant 3.
+
+
+## 2026-12-09 — Assistant 1 code acceptance on integrated candidate
+
+- Candidate PR #90 exact HEAD: `da535bdbcd542d210310936c010d8cad00784dd5`; A1 authorization patch and regression test are included.
+- Full SQLite run `48422121898`, job `148725910337`: **1,044 tests /8,465 assertions /13 skipped — PASS**. All workflow steps passed: purchase receipt, workflow regression, migrations rollback/reapply, static quality, OpenAPI lint, frontend contracts, Vite production build and loyalty regression.
+- Full MySQL 8.4 push run `48422108987`, job `148725860789`: **1,043 passed /1 skipped /7,977 assertions — PASS**; full migration apply and rollback/reapply succeeded.
+- Candidate Core run `48422121892`: Core feature 25/147 assertions, units 32/299 assertions, Core static/frontend PASS.
+- Candidate Security `48422121914`, Non-Moadian `48422121864`, Payment `48422122020`, A3 Memory/RAG `48422121885`, A4 UI/Voice `48422122152` all passed.
+- A3 end-to-end source test `test_real_workspace_knowledge_provider_flows_through_chat_citation_history_and_replay` exists and passed in KnowledgeLifecycleTest; it exercises source→provider→Chat→Citation→History/Replay. Action lifecycle tests also include persisted preview/explicit approval/idempotent execution and revoked membership checks.
+- Assistant 1 code implementation and candidate CI acceptance are **100% complete**. This does not certify local/hardware operation: live Ollama model smoke, shared production cache/worker topology and staged 1–200-user load testing remain NOT RUN/BLOCKED.
+- PR #83 and PR #90 remain open/unmerged. No changes were made to `development` or `main` by Assistant 1.
+- During the audit, `main` advanced externally from `3e94414` to `29c04b6` by 21 commits. The latest commit is authored as Moein Mehraban and adds Persian-calendar tests; no mission action changed `main`, and none of those commits was reverted.
+- **NEXT_ACTION:** proceed to Stage 2 — inspect A3 STATUS/WORKLOG/current SHA, then complete outstanding Memory/RAG gaps on `ai-200-assistant-3-memory-rag`.

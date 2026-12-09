@@ -1,6 +1,6 @@
 # Assistant 1 — Core Runtime Status
 
-**Status:** CORE FOCUSED SQLITE, STATIC, SECURITY, NON-MOADIAN AND PAYMENT VALIDATION GREEN — FULL BRANCH SQLITE HAS OUT-OF-SCOPE FAILURES; MYSQL 8.4 GREEN; LIVE MODEL AND LOAD TESTS PENDING  
+**Status:** CORE CODE ACCEPTANCE COMPLETE ON INTEGRATION CANDIDATE — FULL SQLITE/MYSQL, STATIC, SECURITY AND ASSISTANT VALIDATIONS GREEN; TARGET HARDWARE MODEL/LOAD GATES BLOCKED  
 **Updated:** 2026-12-09  
 **Branch:** `ai-200-assistant-1-core-runtime`  
 **Latest code commit:** `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`  
@@ -9,7 +9,7 @@
 **Pinned base:** `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`  
 **Development HEAD observed:** `8132e62810546ea866bd04ae9f0a5273017fde23`  
 **Branch comparison at 2026-12-09 audit:** 240 commits ahead / 203 behind; diverged  
-**Progress estimate:** 95% Core implementation readiness; 80% merge readiness. These are engineering estimates, not test results, production-readiness claims, or capacity certification.
+**Progress estimate:** 100% Core code implementation and CI acceptance on the integration candidate. The Assistant 1 source PR remains unmerged; promotion is through final Integration PR #90 after remaining stages. Live model/hardware, production topology and 1–200-user capacity are NOT ACCEPTED.
 
 ## Delivered by Assistant 1
 
@@ -65,25 +65,30 @@ The Bootstrap capability assertions were aligned with the actual extension-count
 
 ## Branch and CI verification
 
-- Latest Core code commit and Core CI target: `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`.
-- Current branch HEAD is a later documentation checkpoint; the current branch HEAD is authoritative for latest STATUS/WORKLOG content.
-- Current change set contains 57 paths and remains within Assistant 1 ownership: Core, shared AI contracts, AI bootstrap/config/routes, AI migration, focused tests, independent Core validation workflow and Assistant 1 documentation.
-- No UI, Voice, Actions, Memory, Knowledge or Navigation implementation from another assistant branch was taken over.
-- Direct push filters do not include this feature branch; PR event workflows run for PR #83. Security Audit intentionally skips Draft PRs.
-- PR #83 is open, ready for review and unmerged. Current A1 branch code HEAD `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96` passed focused Core tests/static (run `48421211296`), MySQL 8.4 full suite (run `48421211258`, job `148722841462`: 967 passed, 1 skipped, 7,549 assertions), Security Audit (`48421211225`), Non-Moadian review (`48421211155`) and Payment/Vandar (`48421211350`). Full branch SQLite suite (`48421211244`) remains red only in Project Accounting, Financial, Manufacturing and Operations: 5 errors, 15 failures, 13 skipped. No Core failure remains.
-- Current `development` remains at `8132e62810546ea866bd04ae9f0a5273017fde23`; comparison was 240 ahead / 203 behind at the audit. `main` remains at `3e94414c49caefcf777af38e15e54ad2e9843e0a`. No merge, rebase or force-push was performed.
+- Latest Core code commit: `13734e88a31c3d5f8e792ccabfcb577ac6b1ed96`; latest A1 documentation HEAD is updated in this checkpoint.
+- A1 source PR #83 remains open and unmerged; GitHub reports mergeable=true. No direct merge into development is intended before final four-assistant integration.
+- Candidate PR #90 full SQLite suite `48422121898`, job `148725910337`: **1,044 tests, 8,465 assertions, 13 skipped — PASS**.
+- Candidate PR #90 MySQL 8.4 suite `48422108987`, job `148725860789`: **1,043 passed, 1 skipped, 7,977 assertions — PASS**; migrations and rollback/reapply passed.
+- Candidate full workflow also passed SQLite purchase-receipt integrity, workflow regression, migrations rollback/reapply, static quality, OpenAPI lint, frontend contract tests, Vite build and separate loyalty regression.
+- Candidate A1 Core validation `48422121892`: CoreChatApiTest 25 /147 assertions; Unit tests 32 /299 assertions; Core static/frontend checks PASS.
+- Candidate Security Audit `48422121914`, Non-Moadian SQLite+migrations `48422121864`, Payment/Vandar `48422122020`, Assistant3 Memory/RAG `48422121885`, Assistant4 UI/Voice `48422122152` all PASS. Assistant2 dedicated quality/security/payment steps passed; its redundant MySQL subjob was still running when this status was written, but candidate full MySQL already passed.
+- Candidate exact HEAD: `da535bdbcd542d210310936c010d8cad00784dd5`; PR #90 remains open, mergeable and unmerged.
+- A1 source branch wide SQLite workflow earlier reported 5 errors/15 failures in Projects, Financial, Manufacturing and Operations, outside A1 scope. These failures do not remain in the fully integrated Candidate: complete Candidate SQLite suite is green.
+- No local WAMP, live Ollama target service, real ASR/TTS engine or 1–200-user capacity benchmark was run. Cloud CI must not be presented as local/hardware proof.
+- `development` remains `8132e62810546ea866bd04ae9f0a5273017fde23`. No merge/rebase/force-push performed by Assistant 1.
+- `main` advanced externally from `3e94414c49caefcf777af38e15e54ad2e9843e0a` to `29c04b6812e835c779dab25c741801f5c885afb4` (21 fast-forward commits, 2026-12-09; latest includes Persian calendar/i18n and UI formatting work). No Assistant 1 operation targeted `main`; it was not reverted or altered by this mission.
+
 
 ## Remaining acceptance gates
 
-1. Coordinate the 5 Project Accounting errors and 15 Financial/Manufacturing/Operations failures with their owning branches; do not change those modules here. Re-run the full SQLite suite on the integrated candidate after propagating the Core patch.
-2. Re-run the full SQLite suite after those owners fix their failures; retain the green AI Core, MySQL, Static and Security checks.
-3. Complete a combined integration run after Assistant 2/3/4 PRs are integrated into an approved candidate.
-4. Select and benchmark the production Ollama model only with the actual target hardware, shared cache and runtime environment; run staged 1–200 active-user load tests.
-5. Reconcile this branch against current development only on the dedicated Integration branch; keep this source branch and main unchanged.
-5. Validate the shared lock-capable Cache, PHP-FPM, proxy, worker and Runtime topology in a production-like environment.
-6. Select a model, version, quantization and hardware only after license and Persian quality/latency benchmarking.
-7. Execute staged 1–200 active-user load tests and record TTFT, P50/P95/P99, tokens/sec, failures, CPU/RAM/VRAM, DB/FPM saturation and lock behavior.
-8. Complete cross-assistant contract checks and the final privacy/security audit.
+1. Live Ollama health/generation smoke with the selected target model is pending on the owner's real local/target host; this environment cannot access that local service.
+2. Validate shared lock-capable Cache, PHP-FPM, proxy, workers, Runtime topology and model replicas in a production-like environment.
+3. Benchmark staged 1–200 active users and record TTFT, P50/P95/P99, tokens/sec, failures, CPU/RAM/VRAM, DB/FPM saturation, cache locks and model queue behavior.
+4. Production model/license/quantization selection requires Persian quality, latency and resource testing on target hardware.
+5. The final cross-assistant Integration PR must still pass complete scenarios for A2 tools/actions/forms, A3 Memory/RAG, A4 UI/Voice, citation replay and isolation.
+6. Actual ASR/TTS service benchmarks, Persian recognition/synthesis quality, microphone permission and browser/device accessibility runs are outstanding.
+7. Only final Integration PR #90 may promote the approved unified result to `development`; preserve source branches/PRs. No change to `main`.
+
 
 ## Branch safety
 
@@ -91,4 +96,4 @@ Only `ai-200-assistant-1-core-runtime` has been modified by Assistant 1. `develo
 
 ## NEXT_ACTION
 
-Validate the A1 Workspace authorization patch on the integrated candidate PR #90 at `da535bdbcd542d210310936c010d8cad00784dd5`. Exact-head full SQLite, MySQL 8.4, security, static/build, A2/A3/A4 dedicated tests are currently running. If those pass, formally accept Assistant 1 code implementation and keep real Ollama/model hardware and 1–200-user benchmark as separate production-operational blockers. Do not edit Project/Financial/Manufacturing/Operations from A1 ownership; do not merge to `development` or change `main`.
+Assistant 1 code implementation is accepted at 100% on Candidate PR #90 head `da535bdbcd542d210310936c010d8cad00784dd5`: full SQLite/MySQL 8.4, migrations, Core-focused tests, static/frontend, Security, payment, Non-Moadian, A3 and A4 validation passed. Continue Stage 2 / Assistant 3 Memory/RAG on `ai-200-assistant-3-memory-rag` after reading its STATUS/WORKLOG and verifying its live branch/PR refs. Keep Ollama target-hardware smoke and 1–200-user benchmark separately BLOCKED; do not claim production-ready. No merge to development or change to main.
