@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FinanceShell, MetricCard, ProgressLine, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
 import { decimalFromUnits, decimalUnits as toUnits, formatCurrencyAmount, percentOfAmount } from '@/lib/finance';
+import { daysInPersianMonth, formatPersianDate, getTehranTodayPersianParts, persianToGregorianDate } from '@/lib/persian-calendar';
 
 type Category = { id: number; name: string };
 type Budget = {
@@ -28,17 +29,19 @@ type Props = {
 
 
 function formatDate(value: string): string {
-    return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(new Date(value + 'T12:00:00'));
+    return formatPersianDate(value);
 }
 
 function monthStart(): string {
-    const date = new Date();
-    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), '01'].join('-');
+    const current = getTehranTodayPersianParts();
+    return current ? persianToGregorianDate(current.year, current.month, 1) ?? '' : '';
 }
 
 function monthEnd(): string {
-    const date = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0);
-    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+    const current = getTehranTodayPersianParts();
+    if (!current) return '';
+    const lastDay = daysInPersianMonth(current.year, current.month);
+    return persianToGregorianDate(current.year, current.month, lastDay) ?? '';
 }
 
 function usagePercent(actual: string, target: string): number {
