@@ -494,3 +494,45 @@ await test('application shell uses the responsive top navigation instead of a pe
     assert.match(navigation, /WorkspaceSwitcher/);
     assert.match(navigation, /UserMenuContent/);
 });
+
+
+await test('top navigation is a searchable Lenya command center with capability-gated product shortcuts', () => {
+    const navigation = read('resources/js/components/app-top-navigation.tsx');
+    const styles = read('resources/css/app-navigation.css');
+
+    for (const token of [
+        'buildShortcutGroups',
+        'workspace.canReadOperations',
+        'workspace.canAccessStore',
+        'workspace.canReadManufacturing',
+        'workspace.canReadProjects',
+        'workspace.canViewFinancialAccounts',
+        'workspace.canViewWorkspaceSettings',
+        'workspace.canViewBranches',
+        'workspace.canViewMembers',
+        'workspace.canReadRestaurant',
+        '/personal-finance/transactions',
+        '/personal-finance/recurring',
+        '/operations/inventory',
+        '/store/products',
+        '/projects/reports/period',
+        '/restaurant',
+        '/gaming',
+        '/hospitality',
+        'event.ctrlKey',
+        'event.metaKey',
+        'SheetContent',
+        'جست‌وجوی قابلیت',
+    ]) {
+        assert.ok(navigation.includes(token), 'Missing command-center contract: ' + token);
+    }
+
+    assert.doesNotMatch(
+        navigation,
+        /laravel\.com\/docs|github\.com\/moeinmehrabanstarboy/,
+        'External documentation and repository links must not appear in product navigation.',
+    );
+    assert.match(styles, /\.lenya-command-card:hover/);
+    assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
+    assert.match(styles, /\.lenya-command-sheet/);
+});
