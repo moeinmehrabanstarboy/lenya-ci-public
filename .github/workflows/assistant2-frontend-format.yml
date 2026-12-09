@@ -1,5 +1,5 @@
 name: assistant-2-frontend-format
-# Main branch formatting also normalizes the current finance-page design batch.
+# Main branch formatting normalizes the current finance and Persian calendar batches.
 # Keep formatter execution tied to an explicit commit so it can self-validate.
 
 on:
@@ -63,6 +63,26 @@ jobs:
                 resources/js/pages/workspaces/financial-accounts/index.tsx
                 resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx
                 tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+                resources/js/lib/persian-calendar.js
+                resources/js/lib/persian-calendar.d.ts
+                resources/js/components/ui/persian-date-picker.tsx
+                resources/js/components/ui/input.tsx
+                resources/js/pages/verticals/gaming/reservations/index.tsx
+                resources/js/pages/verticals/restaurant/reservations/index.tsx
+                resources/js/pages/verticals/hospitality/live/index.tsx
+                resources/js/pages/verticals/personal-finance/calendar/index.tsx
+                resources/js/pages/workspaces/projects/index.tsx
+                resources/js/pages/workspaces/projects/show.tsx
+                resources/js/pages/workspaces/manufacturing/order.tsx
+                resources/js/pages/workspaces/loyalty/member.tsx
+                resources/js/pages/workspaces/data-exchange/index.tsx
+                resources/js/pages/settings/security.tsx
+                resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx
+                resources/js/pages/workspaces/cheques/print.tsx
+                resources/js/pages/workspaces/tax-invoices/submissions/show.tsx
+                tests/Frontend/PersianCalendar/persian-calendar.test.mjs
+                tests/Frontend/PersianCalendar/component-contract.test.mjs
+                package.json
               )
             fi
           else
