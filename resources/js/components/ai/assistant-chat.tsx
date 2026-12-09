@@ -33,6 +33,7 @@ export default function AssistantChat({
     const { tenancy } = usePage<SharedProps>().props;
     const currentWorkspace = tenancy?.currentWorkspace ?? null;
     const scrollRef = useRef<HTMLDivElement>(null);
+    const scrollContentRef = useRef<HTMLDivElement>(null);
     const shouldFollowRef = useRef(true);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [formsOpen, setFormsOpen] = useState(false);
@@ -70,6 +71,29 @@ export default function AssistantChat({
             element.scrollTop = element.scrollHeight;
         }
     }, [chat.messages]);
+
+    useEffect(() => {
+        const scrollElement = scrollRef.current;
+        const contentElement = scrollContentRef.current;
+
+        if (
+            !scrollElement ||
+            !contentElement ||
+            typeof ResizeObserver === 'undefined'
+        ) {
+            return;
+        }
+
+        const observer = new ResizeObserver(() => {
+            if (shouldFollowRef.current) {
+                scrollElement.scrollTop = scrollElement.scrollHeight;
+            }
+        });
+
+        observer.observe(contentElement);
+
+        return () => observer.disconnect();
+    }, []);
 
     useEffect(() => {
         if (!historyOpen && !formsOpen && !contextOpen) {
@@ -403,11 +427,15 @@ export default function AssistantChat({
                         <div
                             ref={scrollRef}
                             onScroll={handleScroll}
-                            className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-5 sm:px-5"
+                            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5 sm:px-5"
                             aria-live="polite"
                             aria-relevant="additions text"
                         >
-                            {chat.messages.length === 0 ? (
+                            <div
+                                ref={scrollContentRef}
+                                className="min-h-full space-y-5"
+                            >
+                                {chat.messages.length === 0 ? (
                                 <div className="mx-auto flex min-h-full max-w-xl flex-col items-center justify-center py-8 text-center">
                                     <div className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                                         <MessageCircle
@@ -452,7 +480,8 @@ export default function AssistantChat({
                                         navigationTargets={navigationTargets}
                                     />
                                 ))
-                            )}
+                                )}
+                            </div>
                         </div>
 
                         {chat.error ? (
