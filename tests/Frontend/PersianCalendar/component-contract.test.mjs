@@ -35,6 +35,8 @@ await test('the shared Input routes every date and time field through the Persia
     assert.match(picker, /type="hidden"/);
     assert.match(picker, /parsePersianDateInput/);
     assert.match(picker, /formatPersianDateInput/);
+    assert.match(picker, /min=\{min\}/);
+    assert.match(picker, /max=\{max\}/);
 });
 
 await test('application locale and document language default to Persian Iran', () => {
