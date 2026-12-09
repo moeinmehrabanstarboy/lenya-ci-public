@@ -1,5 +1,6 @@
 import { Activity, ArrowDownLeft, ArrowUpRight, Wallet } from 'lucide-react';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
 
 import { FinanceShell, MetricCard, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
 
@@ -66,9 +67,7 @@ const accountTypeLabels: Record<string, string> = {
 
 
 function dateLabel(value: string): string {
-    return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(
-        new Date(value + 'T12:00:00'),
-    );
+    return formatPersianDate(value);
 }
 
 export default function PersonalFinanceDashboard({
@@ -201,7 +200,7 @@ export default function PersonalFinanceDashboard({
                                     <p className="mt-1 text-xs text-muted-foreground">
                                         {transaction.categoryName ?? transaction.accountName ?? 'بدون دسته'}
                                         {' · '}
-                                        {new Date(transaction.occurredAt).toLocaleString('fa-IR')}
+                                        {formatPersianDateTime(transaction.occurredAt)}
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-3">
