@@ -428,10 +428,13 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             scrollState.scrollHeight > scrollState.clientHeight,
             'The long streamed response must make the chat region scrollable.',
         );
+        const distanceFromBottom =
+            scrollState.scrollHeight -
+            scrollState.clientHeight -
+            scrollState.scrollTop;
         assert.ok(
-            scrollState.scrollTop + scrollState.clientHeight >=
-                scrollState.scrollHeight - 2,
-            'The chat should follow the latest streamed content while the user is at the bottom.',
+            distanceFromBottom <= 2,
+            `The chat should follow the latest streamed content; distance from bottom: ${distanceFromBottom}px; state: ${JSON.stringify(scrollState)}`,
         );
     });
 
