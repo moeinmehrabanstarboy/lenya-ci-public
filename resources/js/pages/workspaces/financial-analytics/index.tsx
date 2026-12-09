@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { Input } from '@/components/ui/input';
+import { formatPersianDate } from '@/lib/persian-calendar';
 
 type AccountRow = {
     id: number;
@@ -384,7 +385,7 @@ export default function FinancialAnalyticsPage() {
                                     className="flex justify-between gap-2 border-b pb-2 text-sm"
                                 >
                                     <span>
-                                        {item.number} · {item.dueDate}
+                                        {item.number} · {formatPersianDate(item.dueDate)}
                                         {item.daysOverdue
                                             ? ' · ' +
                                               item.daysOverdue +
@@ -411,7 +412,7 @@ export default function FinancialAnalyticsPage() {
                                     className="flex justify-between gap-2 border-b pb-2 text-sm"
                                 >
                                     <span>
-                                        {item.number} · {item.dueDate}
+                                        {item.number} · {formatPersianDate(item.dueDate)}
                                         {item.daysOverdue
                                             ? ' · ' +
                                               item.daysOverdue +
