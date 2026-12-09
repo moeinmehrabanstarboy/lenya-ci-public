@@ -883,6 +883,31 @@ class LedgerTransactionTest extends TestCase
         $this->assertDatabaseCount('ledger_lines', 2);
     }
 
+    public function test_all_financial_module_pages_render_for_the_same_business_workspace(): void
+    {
+        [$owner, , $workspace] = $this->createFinancialWorkspace();
+
+        $this->actingAs($owner);
+
+        $pages = [
+            'workspaces.ledger.index' => 'workspaces/ledger/index',
+            'workspaces.financial-receivables.index' => 'workspaces/financial-receivables/index',
+            'workspaces.financial-payables.index' => 'workspaces/financial-payables/index',
+            'workspaces.bank-reconciliation.index' => 'workspaces/bank-reconciliation/index',
+            'workspaces.tax-invoices.index' => 'workspaces/tax-invoices/index',
+            'workspaces.financial-balances.index' => 'workspaces/financial-balances/index',
+            'workspaces.financial-analytics.index' => 'workspaces/financial-analytics/index',
+        ];
+
+        foreach ($pages as $routeName => $component) {
+            $this->get(route($routeName, $workspace))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component($component)
+                    ->where('workspace.id', $workspace->getKey()));
+        }
+    }
+
     private function createFinancialWorkspace(): array
     {
         $owner = User::factory()->create();
