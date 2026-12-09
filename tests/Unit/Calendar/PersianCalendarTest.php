@@ -30,7 +30,6 @@ class PersianCalendarTest extends TestCase
         $this->assertSame('2025-04-21 00:00:00', $firstDayOf1404['end']->format('Y-m-d H:i:s'));
     }
 
-
     public function test_it_uses_the_correct_leap_and_common_esfand_boundaries(): void
     {
         $calendar = app(PersianCalendar::class);
