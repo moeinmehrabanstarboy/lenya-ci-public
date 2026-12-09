@@ -344,3 +344,54 @@ void test('POS loads active price lists and enforces branch, currency and date c
         /برای یکی از کالاهای سفارش در قیمت‌نامه انتخاب‌شده قیمت ثبت نشده است/,
     );
 });
+
+
+void test('all seven operations sections share the simplified responsive workspace UI', () => {
+    const component = source(componentPath);
+    const stylesheet = source('resources/css/operations-workspace.css');
+    const appStyles = source('resources/css/app.css');
+
+    for (const token of [
+        'sectionMeta',
+        'operations-page-header',
+        'operations-section-nav',
+        'operations-panel',
+        'operations-field-label',
+        'operations-required',
+        'operations-table-summary',
+        'operations-record-card',
+        'operations-empty-state',
+    ]) {
+        assert.ok(
+            component.includes(token),
+            'Missing shared operations UI element: ' + token,
+        );
+    }
+
+    assert.match(appStyles, /@import '\.\/operations-workspace\.css';/);
+    for (const token of [
+        '.operations-page-header',
+        '.operations-page-description',
+        '.operations-section-link.is-active',
+        '.operations-panel-content',
+        '.operations-field-input',
+        '.operations-field-select',
+        '.operations-data-table-mobile',
+        '.operations-empty-state',
+        '@media (max-width: 640px)',
+        '@media (prefers-reduced-motion: reduce)',
+    ]) {
+        assert.ok(
+            stylesheet.includes(token),
+            'Missing responsive operations style: ' + token,
+        );
+    }
+
+    for (const [page, section] of pages) {
+        const content = source(
+            `resources/js/pages/workspaces/operations/${page}/index.tsx`,
+        );
+        assert.match(content, new RegExp(`section="${section}"`));
+        assert.match(content, /OperationsLivePage/);
+    }
+});
