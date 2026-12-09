@@ -169,6 +169,8 @@
 /* Operational cards are clearly separated without visual noise */
 .operations-live-page .operations-panel {
     overflow: hidden;
+    gap: 0;
+    padding: 0;
     border-color: color-mix(in srgb, var(--border) 84%, transparent);
     border-radius: 1.3rem;
     background: var(--card);
