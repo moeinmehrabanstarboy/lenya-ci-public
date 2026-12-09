@@ -136,7 +136,8 @@ function normalizeMessage(value: unknown): AiChatMessage | null {
         citations: normalizeCitations(
             value.citations ?? metadata.citations ?? metadata.sources,
         ),
-        actionPreview: normalizeActionPreview(metadata.action_preview) ?? undefined,
+        actionPreview:
+            normalizeActionPreview(metadata.action_preview) ?? undefined,
     };
 }
 
