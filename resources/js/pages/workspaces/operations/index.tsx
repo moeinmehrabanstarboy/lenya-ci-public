@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     Card,
     CardContent,
@@ -66,7 +67,7 @@ const statusLabels: Record<string, string> = {
 };
 
 const formatDate = (value?: string | null) =>
-    value ? new Date(value).toLocaleString('fa-IR') : '—';
+    value ? formatPersianDateTime(value) : '—';
 
 function MetricCard({
     title,
