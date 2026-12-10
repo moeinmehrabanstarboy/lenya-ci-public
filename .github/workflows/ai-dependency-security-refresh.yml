@@ -73,7 +73,8 @@ jobs:
           fi
 
           gh workflow run security-audit.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
-          gh workflow run tests.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          gh workflow run assistant1-non-moadian-review.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          gh workflow run assistant2-validation.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
           gh workflow run operations-mysql.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
           gh workflow run ai-live-validation.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
           gh workflow run ai-persian-voice-validation.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
