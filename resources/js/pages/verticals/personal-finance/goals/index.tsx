@@ -3,6 +3,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { Archive, CalendarClock, CheckCircle2, Flag, Plus, Target, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { FinanceShell, MetricCard, ProgressLine, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
@@ -169,7 +170,7 @@ export default function PersonalFinanceGoals({ workspace, goals, accounts }: Pro
                                 <Input type="number" inputMode="decimal" min="0.0001" step="0.0001" value={form.data.target_amount} onChange={(event) => form.setData('target_amount', event.target.value)} required placeholder="0.00" />
                             </label>
                             <label className="space-y-1 text-sm">تاریخ هدف (اختیاری)
-                                <Input type="date" value={form.data.target_date} onChange={(event) => form.setData('target_date', event.target.value)} />
+                                <PersianDateInput type="date" value={form.data.target_date} onChange={(event) => form.setData('target_date', event.target.value)} />
                             </label>
                             {Object.values(form.errors).length > 0 && <p role="alert" className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{Object.values(form.errors).join(' · ')}</p>}
                             <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">

@@ -3,6 +3,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, CalendarClock, CheckCircle2, Plus, SlidersHorizontal, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { FinanceShell, MetricCard, ProgressLine, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
 import { decimalFromUnits, decimalUnits as toUnits, formatCurrencyAmount, percentOfAmount } from '@/lib/finance';
 import { daysInPersianMonth, formatPersianDate, getTehranTodayPersianParts, persianToGregorianDate } from '@/lib/persian-calendar';
@@ -171,10 +172,10 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                                 <Input value={form.data.currency} onChange={(event) => form.setData('currency', event.target.value.toUpperCase().slice(0, 3))} maxLength={3} minLength={3} required placeholder={currencies[0] ?? 'EUR'} />
                             </label>
                             <label className="space-y-1 text-sm">شروع دوره
-                                <Input type="date" value={form.data.starts_on} onChange={(event) => form.setData('starts_on', event.target.value)} required />
+                                <PersianDateInput type="date" value={form.data.starts_on} onChange={(event) => form.setData('starts_on', event.target.value)} required />
                             </label>
                             <label className="space-y-1 text-sm">پایان دوره
-                                <Input type="date" min={form.data.starts_on} value={form.data.ends_on} onChange={(event) => form.setData('ends_on', event.target.value)} required />
+                                <PersianDateInput type="date" min={form.data.starts_on} value={form.data.ends_on} onChange={(event) => form.setData('ends_on', event.target.value)} required />
                             </label>
                             {Object.values(form.errors).length > 0 && <p role="alert" className="text-sm text-destructive sm:col-span-2 lg:col-span-3">{Object.values(form.errors).join(' · ')}</p>}
                             <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3">

@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatCurrencyAmount } from '@/lib/finance';
 import { FinanceShell, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
 
@@ -412,10 +413,10 @@ export default function PersonalFinanceRecurring(props: Props) {
                         </select>
                     </label>
                     <label className="grid gap-1.5 text-sm font-medium">تاریخ شروع
-                        <Input type="date" value={form.data.start_date} required disabled={Boolean(editing)} onChange={(event) => form.setData('start_date', event.target.value)} />
+                        <PersianDateInput type="date" value={form.data.start_date} required disabled={Boolean(editing)} onChange={(event) => form.setData('start_date', event.target.value)} />
                     </label>
                     <label className="grid gap-1.5 text-sm font-medium">تاریخ پایان (اختیاری)
-                        <Input type="date" value={form.data.end_date} min={form.data.start_date} onChange={(event) => form.setData('end_date', event.target.value)} />
+                        <PersianDateInput type="date" value={form.data.end_date} min={form.data.start_date} onChange={(event) => form.setData('end_date', event.target.value)} />
                     </label>
                     <label className="grid gap-1.5 text-sm font-medium">منطقه زمانی
                         <Input value={form.data.timezone} maxLength={64} required onChange={(event) => form.setData('timezone', event.target.value)} placeholder="Europe/Berlin" />
