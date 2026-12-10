@@ -6,6 +6,7 @@ on:
       - feat/ai-live-inference-e2e-2026-12-10
     paths:
       - '.github/workflows/ai-live-inference.yml'
+      - '.github/workflows/tests.yml'
       - 'tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs'
       - 'tests/Integration/Ai/**'
       - 'tests/Support/LiveSpeechService/**'
@@ -34,7 +35,6 @@ concurrency:
 jobs:
   format-ai-browser-test:
     name: Format and freeze browser E2E source
-    if: ${{ (github.event_name == 'push' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -78,7 +78,6 @@ jobs:
   qwen3-persian-and-tools:
     needs: format-ai-browser-test
     name: Qwen3 Persian inference and structured tool calls
-    if: ${{ needs.format-ai-browser-test.result == 'success' && ((github.event_name == 'push' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -151,7 +150,6 @@ jobs:
   piper-persian-speech-roundtrip:
     needs: format-ai-browser-test
     name: Piper Persian TTS and Faster-Whisper ASR round trip
-    if: ${{ needs.format-ai-browser-test.result == 'success' && ((github.event_name == 'push' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
