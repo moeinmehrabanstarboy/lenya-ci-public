@@ -625,7 +625,8 @@ class PersonalFinanceRecurringService
                 ->where('id', $ruleId)
                 ->update(['status' => $nextStatus, 'revision' => DB::raw('revision + 1'), 'updated_at' => now()]);
             $this->recordEvent($tenant->getKey(), $workspace->getKey(), $ruleId, $actor,
-                'status_changed', $rule->status, $nextStatus, $rule->next_due_date, $idempotencyKey, $hash, $reason ?: null);
+                'status_changed', $rule->status, $nextStatus, $rule->next_due_date, $idempotencyKey, $hash,
+                $reason ?: null, (string) ($rule->due_time ?? '00:00:00'));
             $this->audit($tenant, $workspace, $actor, 'personal_finance.recurring.status_changed', $ruleId, [
                 'from' => $rule->status, 'to' => $nextStatus,
             ]);
@@ -734,6 +735,7 @@ class PersonalFinanceRecurringService
                 $enabled
                     ? 'کاربر با اطلاع از ثبت سند دفترکل، ثبت خودکار را برای این قاعده فعال کرد.'
                     : 'کاربر ثبت خودکار را غیرفعال کرد.',
+                (string) ($rule->due_time ?? '00:00:00'),
             );
             $this->audit(
                 $tenant,
@@ -817,6 +819,12 @@ class PersonalFinanceRecurringService
                 return ['status' => 'retry_scheduled', 'occurrenceId' => (int) $occurrence->id];
             }
 
+            $dueTime = substr((string) ($occurrence?->due_time ?? $rule->due_time ?? '00:00:00'), 0, 8);
+            $dueAt = CarbonImmutable::parse($dueDate.' '.$dueTime, (string) $rule->timezone);
+            if ($dueAt->greaterThan(CarbonImmutable::now((string) $rule->timezone))) {
+                return ['status' => 'not_due'];
+            }
+
             $attempt = (int) ($occurrence->posting_attempts ?? 0) + 1;
             $postingKey = 'pfr-'.substr(hash('sha256', implode('|', [
                 $tenant->getKey(),
@@ -843,7 +851,7 @@ class PersonalFinanceRecurringService
                         : (int) $rule->destination_account_id,
                     'category_id' => $rule->category_id === null ? null : (int) $rule->category_id,
                     'description' => $amountDescription,
-                    'occurred_at' => CarbonImmutable::parse($dueDate, (string) $rule->timezone)->startOfDay(),
+                    'occurred_at' => $dueAt,
                     'idempotency_key' => $postingKey,
                 ]);
             } catch (\Throwable $exception) {
@@ -855,6 +863,7 @@ class PersonalFinanceRecurringService
                 $hash = hash('sha256', json_encode([
                     'rule_id' => $ruleId,
                     'due_date' => $dueDate,
+                    'due_time' => $dueTime,
                     'posting_key' => $postingKey,
                     'attempt' => $attempt,
                     'status' => $needsReview ? 'needs_review' : 'retry_scheduled',
@@ -865,6 +874,7 @@ class PersonalFinanceRecurringService
                     'workspace_id' => $workspace->getKey(),
                     'rule_id' => $ruleId,
                     'due_date' => $dueDate,
+                    'due_time' => $dueTime,
                     'status' => 'pending',
                     'revision' => 1,
                     'idempotency_key' => $postingKey,
@@ -884,7 +894,7 @@ class PersonalFinanceRecurringService
                 ];
 
                 if ($occurrence) {
-                    unset($values['tenant_id'], $values['workspace_id'], $values['rule_id'], $values['due_date'], $values['created_at']);
+                    unset($values['tenant_id'], $values['workspace_id'], $values['rule_id'], $values['due_date'], $values['due_time'], $values['created_at']);
                     DB::table('personal_finance_recurring_occurrences')
                         ->where('tenant_id', $tenant->getKey())
                         ->where('workspace_id', $workspace->getKey())
@@ -908,6 +918,7 @@ class PersonalFinanceRecurringService
                     $eventIdempotencyKey,
                     $hash,
                     $needsReview ? 'حداکثر تلاش خودکار انجام شد؛ بررسی دستی لازم است.' : 'تلاش مجدد با تأخیر افزایشی زمان‌بندی شد.',
+                    $dueTime,
                 );
                 $this->audit(
                     $tenant,
@@ -936,6 +947,7 @@ class PersonalFinanceRecurringService
             $hash = hash('sha256', json_encode([
                 'rule_id' => $ruleId,
                 'due_date' => $dueDate,
+                'due_time' => $dueTime,
                 'ledger_entry_id' => (int) $entry->getKey(),
                 'posting_key' => $postingKey,
             ], JSON_THROW_ON_ERROR));
@@ -945,6 +957,7 @@ class PersonalFinanceRecurringService
                 'workspace_id' => $workspace->getKey(),
                 'rule_id' => $ruleId,
                 'due_date' => $dueDate,
+                'due_time' => $dueTime,
                 'status' => 'posted',
                 'revision' => 1,
                 'idempotency_key' => $postingKey,
@@ -964,7 +977,7 @@ class PersonalFinanceRecurringService
             ];
 
             if ($occurrence) {
-                unset($values['tenant_id'], $values['workspace_id'], $values['rule_id'], $values['due_date'], $values['created_at']);
+                unset($values['tenant_id'], $values['workspace_id'], $values['rule_id'], $values['due_date'], $values['due_time'], $values['created_at']);
                 DB::table('personal_finance_recurring_occurrences')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -1003,6 +1016,7 @@ class PersonalFinanceRecurringService
                 'pfr-e-'.substr(hash('sha256', $postingKey.'|posted'), 0, 58),
                 $hash,
                 'سند دفترکل ثبت شد؛ وجهی به حساب بانکی پرداخت یا دریافت نشده است.',
+                $dueTime,
             );
             $this->audit(
                 $tenant,
@@ -1038,7 +1052,8 @@ class PersonalFinanceRecurringService
             $note = trim((string) $note);
             $hash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(), 'rule_id' => $ruleId,
-                'due_date' => $dueDate, 'action' => $action, 'note' => $note,
+                'due_date' => $dueDate, 'due_time' => (string) ($rule->due_time ?? '00:00:00'),
+                'action' => $action, 'note' => $note,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $existing = DB::table('personal_finance_recurring_occurrences')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
@@ -1058,10 +1073,16 @@ class PersonalFinanceRecurringService
             if ($dueDate !== $rule->next_due_date || ($rule->end_date !== null && $dueDate > $rule->end_date)) {
                 throw ValidationException::withMessages(['due_date' => 'این موعد، موعد بعدی فعال قاعده نیست.']);
             }
+            $dueTime = (string) ($rule->due_time ?? '00:00:00');
+            $dueAt = CarbonImmutable::parse($dueDate.' '.$dueTime, (string) $rule->timezone);
+            if ($dueAt->greaterThan(CarbonImmutable::now((string) $rule->timezone))) {
+                throw ValidationException::withMessages(['due_date' => 'هنوز به ساعت تعیین‌شده برای این موعد نرسیده است.']);
+            }
 
             $occurrenceId = (int) DB::table('personal_finance_recurring_occurrences')->insertGetId([
                 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
-                'rule_id' => $ruleId, 'due_date' => $dueDate, 'status' => $action,
+                'rule_id' => $ruleId, 'due_date' => $dueDate, 'due_time' => $dueTime,
+                'status' => $action,
                 'revision' => 1, 'idempotency_key' => $idempotencyKey, 'payload_hash' => $hash,
                 'reviewed_by' => $actor->getKey(), 'reviewed_at' => now(),
                 'note' => $note ?: null, 'created_at' => now(), 'updated_at' => now(),
@@ -1083,9 +1104,10 @@ class PersonalFinanceRecurringService
                 ]);
 
             $this->recordEvent($tenant->getKey(), $workspace->getKey(), $ruleId, $actor,
-                'occurrence_'.$action, $rule->status, $nextStatus, $dueDate, $idempotencyKey, $hash, $note ?: null);
+                'occurrence_'.$action, $rule->status, $nextStatus, $dueDate, $idempotencyKey, $hash,
+                $note ?: null, $dueTime);
             $this->audit($tenant, $workspace, $actor, 'personal_finance.recurring.occurrence_'.$action, $ruleId, [
-                'occurrence_id' => $occurrenceId, 'due_date' => $dueDate,
+                'occurrence_id' => $occurrenceId, 'due_date' => $dueDate, 'due_time' => $dueTime,
             ]);
 
             return $occurrenceId;
