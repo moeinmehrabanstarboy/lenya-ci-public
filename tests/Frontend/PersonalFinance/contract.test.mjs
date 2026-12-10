@@ -219,10 +219,15 @@ void test('Personal Finance empty-state cross-links use Inertia navigation', () 
     assert.doesNotMatch(goals, /<a[^>]*href="\/personal-finance\/accounts"/);
 });
 
-void test('Personal Finance recurring rules use persisted API and manual reminder reviews', () => {
+void test('Personal Finance recurring rules use persisted API, explicit ledger consent and manual reviews', () => {
     const source = read(
         'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
     );
+    const service = read(
+        'app/Services/Financial/PersonalFinanceRecurringService.php',
+    );
+    const route = read('routes/personal-finance-recurring.php');
+    const config = read('config/personal-finance.php');
     assert.match(source, /useForm/);
     assert.match(source, /form\.post\('\/personal-finance\/recurring'/);
     assert.match(
@@ -249,10 +254,24 @@ void test('Personal Finance recurring rules use persisted API and manual reminde
     assert.match(source, /props\.occurrences/);
     assert.match(source, /active="\/personal-finance\/recurring"/);
     assert.match(source, /live/);
-    assert.match(
-        source,
-        /هیچ پرداخت، انتقال، ثبت دفترکل یا اجرای خودکاری انجام نمی‌شود/,
-    );
+    assert.match(source, /automaticPostingFeatureEnabled/);
+    assert.match(source, /automaticPostingEnabled/);
+    assert.match(source, /automatic-posting/);
+    assert.match(source, /consent:\s*true/);
+    assert.match(source, /window\.confirm\(message\)/);
+    assert.match(source, /سند حسابداری نوبت از سرویس دفترکل ثبت می‌شود/);
+    assert.match(source, /هیچ پرداخت واقعی بانکی انجام نمی‌شود/);
+    assert.match(source, /هیچ سند یا پرداختی ساخته نمی‌شود/);
+    assert.match(route, /Route::patch\('\/\{rule\}\/automatic-posting'/);
+    assert.match(config, /automatic_posting_enabled'\s*=>\s*\(bool\) env\('LENYA_PERSONAL_FINANCE_AUTOMATIC_POSTING', false\)/);
+    assert.match(service, /'automaticPostingEnabled'\s*=>\s*false/);
+    assert.match(service, /'automaticPostingFeatureEnabled'\s*=>/);
+    assert.match(service, /'mode'\s*=>\s*'reminder_only'/);
+    assert.match(service, /'ledgerEntryCreated'\s*=>\s*false/);
+    assert.match(service, /'automaticPaymentEnabled'\s*=>\s*false/);
+    assert.match(service, /processDueAutomaticOccurrence/);
+    assert.match(service, /\$this->transactions->execute/);
+    assert.match(service, /posting_status/);
     assert.doesNotMatch(
         source,
         /initialRules|resetDemo|confirmCreate|RR-001|localStorage|sessionStorage/,
