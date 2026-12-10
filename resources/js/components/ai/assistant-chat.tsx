@@ -447,9 +447,9 @@ export default function AssistantChat({
                                             چطور کمکتان کنم؟
                                         </h2>
                                         <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                                            به فارسی بنویسید؛ می‌توانید درباره اطلاعات
-                                            مجاز، گزارش‌ها، فرم‌ها و عملیات قابل تأیید
-                                            گفتگو کنید.
+                                            به فارسی بنویسید؛ می‌توانید درباره
+                                            اطلاعات مجاز، گزارش‌ها، فرم‌ها و عملیات
+                                            قابل تأیید گفتگو کنید.
                                         </p>
                                         <div className="mt-5 grid w-full gap-2 sm:grid-cols-2">
                                             {[
@@ -477,7 +477,9 @@ export default function AssistantChat({
                                         <AssistantMessage
                                             key={message.id}
                                             message={message}
-                                            navigationTargets={navigationTargets}
+                                            navigationTargets={
+                                                navigationTargets
+                                            }
                                         />
                                     ))
                                 )}
