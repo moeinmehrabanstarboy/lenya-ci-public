@@ -349,8 +349,11 @@ Artisan::command('personal-finance:process-recurring {--limit=100}', function ()
                     return false;
                 }
 
-                if ((string) $candidate->next_due_date
-                    > CarbonImmutable::now((string) $candidate->timezone)->toDateString()) {
+                $candidateDueAt = CarbonImmutable::parse(
+                    (string) $candidate->next_due_date.' '.(string) ($candidate->due_time ?? '00:00:00'),
+                    (string) $candidate->timezone,
+                );
+                if ($candidateDueAt->greaterThan(CarbonImmutable::now((string) $candidate->timezone))) {
                     continue;
                 }
 
@@ -398,7 +401,7 @@ Artisan::command('personal-finance:process-recurring {--limit=100}', function ()
 })->purpose('Post explicitly consented personal recurring transactions to the ledger');
 
 Schedule::command('personal-finance:process-recurring --limit=100')
-    ->everyFiveMinutes()
+    ->everyMinute()
     ->withoutOverlapping(10)
     ->when(fn (): bool => (bool) config('personal-finance.automatic_posting_enabled', false));
 
