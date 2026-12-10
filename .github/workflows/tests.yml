@@ -446,6 +446,9 @@ jobs:
       - name: Run Assistant 4 browser and axe validation
         run: npm run test:browser:assistant4
 
+      - name: Check AI load runner syntax
+        run: node --check tests/Load/Ai/load.js
+
       - name: Run unmocked browser-to-Laravel AI API validation
         env:
           LENYA_AI_APP_URL: http://127.0.0.1:8000
