@@ -172,7 +172,7 @@ class AdvancedFinancialController extends Controller
         FinancialDocumentService $documents,
     ): RedirectResponse {
         $data = $request->validate([
-            'allocations' => ['required', 'array', 'min:2', 'max:20'],
+            'allocations' => ['required', 'array', 'min:1', 'max:20'],
             'allocations.*.ledger_entry_id' => ['required', 'integer', 'min:1', 'distinct'],
             'allocations.*.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
         ]);
