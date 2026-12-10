@@ -21,11 +21,11 @@ jobs:
       APP_ENV: testing
       AI_ASR_MODEL: small
       PIPER_MODEL_REVISION: cafdcbdb455e4a9ab2ef18dccb3e21dce6a25ee9
-      AI_TTS_MODEL_PATH: ${{ github.workspace }}/tests/Support/LiveSpeechService/models/fa_IR-mana-medium.onnx
+      AI_TTS_MODEL_PATH: "${{ github.workspace }}/tests/Support/LiveSpeechService/models/fa_IR-mana-medium.onnx"
       LIVE_VOICE_BASE_URL: http://127.0.0.1:8090
       AI_VOICE_HOST: 127.0.0.1
       AI_VOICE_PORT: '8090'
-      HF_HOME: ${{ runner.temp }}/huggingface
+      HF_HOME: "${{ runner.temp }}/huggingface"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
