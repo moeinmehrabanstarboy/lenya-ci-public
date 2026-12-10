@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -44,8 +45,13 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('personal_finance_recurring_occurrences', function (Blueprint $table): void {
-            $table->dropForeign(['tenant_id', 'workspace_id', 'ledger_entry_id']);
+        $driver = DB::getDriverName();
+        Schema::table('personal_finance_recurring_occurrences', function (Blueprint $table) use ($driver): void {
+            if ($driver === 'sqlite') {
+                $table->dropForeign(['tenant_id', 'workspace_id', 'ledger_entry_id']);
+            } else {
+                $table->dropForeign('personal_recurring_ledger_entry_fk');
+            }
             $table->dropUnique('personal_recurring_posting_idem_unique');
             $table->dropIndex('personal_recurring_posting_retry_index');
             $table->dropColumn([
@@ -59,8 +65,12 @@ return new class extends Migration
             ]);
         });
 
-        Schema::table('personal_finance_recurring_rules', function (Blueprint $table): void {
-            $table->dropForeign(['automatic_posting_consented_by']);
+        Schema::table('personal_finance_recurring_rules', function (Blueprint $table) use ($driver): void {
+            if ($driver === 'sqlite') {
+                $table->dropForeign(['automatic_posting_consented_by']);
+            } else {
+                $table->dropForeign('personal_recurring_consent_user_fk');
+            }
             $table->dropIndex('personal_recurring_auto_due_index');
             $table->dropColumn([
                 'automatic_posting_enabled',
