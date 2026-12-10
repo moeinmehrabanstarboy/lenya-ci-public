@@ -92,3 +92,14 @@ Every assistant must:
 ## 8. One-time coordinator integration exception — Self-TSP (2026-12-08)
 
 At the project owner's request to reconcile all non-AI branches into `development`, the coordinator created `coordinator/moadian-development-reconciliation-2026-12-08` from development HEAD `809db4b57c62fabd4b1579e72e5e9a31207a279a`. Its sole purpose is to construct and validate a reconciled Self-TSP integration candidate from PR #71. It is not an active assistant feature branch and must not be used for ongoing development. The source branch `assistant-1-moadian-self-tsp` remains preserved and frozen. The candidate must not be merged until exact-HEAD CI passes; any accepted changes go only to `development`. `main` remains untouched. External protocol conformance and production key/provider approvals remain separate blockers; sending defaults stay disabled.
+
+## 9. One-time Lenya AI integration staging exception
+
+The project owner authorized the coordinator to complete and integrate the four-assistant Lenya AI system into `development`. Because the historical source candidate `coordinator/ai-integration-final-2026-12-10` is highly divergent from the current integration branch, it must not be merged directly.
+
+The safe staging branch is `coordinator/ai-development-integration-2026-12-10`, created from the verified `development` baseline `e8a458e96ed9d49595469aaa0a87c5961a044729`. The coordinator selectively transfers the AI implementation and reconciles shared configuration while preserving all newer non-AI `development` files. Its scope is limited to this one-time AI reconciliation, validation, and a reviewed PR into `development`.
+
+The source candidate `coordinator/ai-integration-final-2026-12-10`, PR #102, PR #90, PRs #80/#81/#83/#84/#91, and all assistant source/verification branches remain preserved as historical audit/recovery refs. No frozen branch is to be deleted, rewritten, renamed, or force-pushed. The staging branch is not a general-purpose assistant workstream and should be frozen after the integration decision.
+
+Exact-head CI and security checks must pass on the staging PR before merging to `development`. Do not directly push to `development`. The `main` branch remains untouched until the project owner completes local acceptance and separately authorizes a release.
+
