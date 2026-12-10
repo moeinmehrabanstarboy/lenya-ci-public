@@ -1195,14 +1195,59 @@ class PersonalFinanceRecurringService
                 throw ValidationException::withMessages(['due_date' => 'هنوز به ساعت تعیین‌شده برای این موعد نرسیده است.']);
             }
 
-            $occurrenceId = (int) DB::table('personal_finance_recurring_occurrences')->insertGetId([
-                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
-                'rule_id' => $ruleId, 'due_date' => $dueDate, 'due_time' => $dueTime,
-                'status' => $action,
-                'revision' => 1, 'idempotency_key' => $idempotencyKey, 'payload_hash' => $hash,
-                'reviewed_by' => $actor->getKey(), 'reviewed_at' => now(),
-                'note' => $note ?: null, 'created_at' => now(), 'updated_at' => now(),
-            ]);
+            $occurrence = DB::table('personal_finance_recurring_occurrences')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('rule_id', $ruleId)
+                ->where('due_date', $dueDate)
+                ->lockForUpdate()
+                ->first();
+
+            if ($occurrence && $occurrence->posting_status === 'posted') {
+                throw ValidationException::withMessages([
+                    'due_date' => 'این موعد قبلاً در دفترکل ثبت شده و از مسیر بازبینی دستی قابل تغییر نیست.',
+                ]);
+            }
+            if ($occurrence && in_array($occurrence->status, ['reviewed', 'skipped'], true)) {
+                throw ValidationException::withMessages([
+                    'due_date' => 'این موعد قبلاً تعیین تکلیف شده است.',
+                ]);
+            }
+
+            $timestamp = now();
+            if ($occurrence) {
+                DB::table('personal_finance_recurring_occurrences')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $occurrence->id)
+                    ->update([
+                        'due_time' => $dueTime,
+                        'status' => $action,
+                        'revision' => DB::raw('revision + 1'),
+                        'idempotency_key' => $idempotencyKey,
+                        'payload_hash' => $hash,
+                        'reviewed_by' => $actor->getKey(),
+                        'reviewed_at' => $timestamp,
+                        'note' => $note ?: null,
+                        'posting_status' => 'not_applicable',
+                        'next_posting_attempt_at' => null,
+                        'updated_at' => $timestamp,
+                    ]);
+                $occurrenceId = (int) $occurrence->id;
+            } else {
+                $occurrenceId = (int) DB::table('personal_finance_recurring_occurrences')->insertGetId([
+                    'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                    'rule_id' => $ruleId, 'due_date' => $dueDate, 'due_time' => $dueTime,
+                    'status' => $action,
+                    'revision' => 1, 'idempotency_key' => $idempotencyKey, 'payload_hash' => $hash,
+                    'reviewed_by' => $actor->getKey(), 'reviewed_at' => $timestamp,
+                    'note' => $note ?: null, 'posting_status' => 'not_applicable',
+                    'posting_attempts' => 0, 'posting_idempotency_key' => null,
+                    'next_posting_attempt_at' => null, 'last_posting_error' => null,
+                    'posted_at' => null, 'ledger_entry_id' => null,
+                    'created_at' => $timestamp, 'updated_at' => $timestamp,
+                ]);
+            }
 
             $next = $this->nextDate($dueDate, $rule->cadence, $rule->timezone, $rule->start_date);
             $nextStatus = $rule->status;
