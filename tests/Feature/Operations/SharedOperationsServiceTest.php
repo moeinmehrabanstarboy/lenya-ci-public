@@ -2998,4 +2998,159 @@ class SharedOperationsServiceTest extends TestCase
             'base_amount' => '4.4000',
         ]);
     }
+    public function test_price_list_item_changes_are_versioned_idempotent_and_immutable(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('نسخه‌بندی قیمت‌نامه');
+        $productId = $this->product($owner, $workspace, 'PRICE-HISTORY-PRODUCT');
+        $catalog = app(StoreCatalogExtensionService::class);
+        $priceListId = $catalog->createPriceList($workspace->getKey(), $owner, [
+            'code' => 'PRICE-HISTORY',
+            'name' => 'قیمت‌نامه تاریخچه‌دار',
+            'currency' => 'USD',
+            'branch_id' => null,
+            'valid_from' => null,
+            'valid_until' => null,
+            'idempotency_key' => 'price-history-list-0001',
+        ]);
+
+        $createdRevision = $catalog->setPriceListItem(
+            $workspace->getKey(),
+            $priceListId,
+            $productId,
+            $owner,
+            '12.0000',
+            0,
+            'price-history-create-0001',
+        );
+        $this->assertSame(1, $createdRevision);
+        $this->assertDatabaseHas('operations_price_list_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'price_list_id' => $priceListId,
+            'product_id' => $productId,
+            'unit_price' => '12.0000',
+            'revision' => 1,
+        ]);
+
+        $this->assertSame(
+            1,
+            $catalog->setPriceListItem(
+                $workspace->getKey(),
+                $priceListId,
+                $productId,
+                $owner,
+                '12.0000',
+                0,
+                'price-history-create-0001',
+            ),
+        );
+        $this->assertSame(1, DB::table('operations_price_list_item_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('price_list_id', $priceListId)
+            ->where('product_id', $productId)
+            ->count());
+
+        $updatedRevision = $catalog->setPriceListItem(
+            $workspace->getKey(),
+            $priceListId,
+            $productId,
+            $owner,
+            '15.0000',
+            1,
+            'price-history-update-0001',
+        );
+        $this->assertSame(2, $updatedRevision);
+        $this->assertSame(
+            2,
+            $catalog->setPriceListItem(
+                $workspace->getKey(),
+                $priceListId,
+                $productId,
+                $owner,
+                '15.0000',
+                1,
+                'price-history-update-0001',
+            ),
+        );
+
+        $this->assertDatabaseHas('operations_price_list_item_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'price_list_id' => $priceListId,
+            'product_id' => $productId,
+            'revision' => 2,
+            'event_key' => 'price_updated',
+            'from_unit_price' => '12.0000',
+            'to_unit_price' => '15.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'price-history-update-0001',
+        ]);
+
+        try {
+            $catalog->setPriceListItem(
+                $workspace->getKey(),
+                $priceListId,
+                $productId,
+                $owner,
+                '16.0000',
+                1,
+                'price-history-stale-0001',
+            );
+            $this->fail('A stale price revision must not overwrite a newer value.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(409, $exception->getStatusCode());
+        }
+
+        try {
+            $catalog->setPriceListItem(
+                $workspace->getKey(),
+                $priceListId,
+                $productId,
+                $owner,
+                '18.0000',
+                1,
+                'price-history-update-0001',
+            );
+            $this->fail('An idempotency key cannot be reused with a different price payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_price_list_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'price_list_id' => $priceListId,
+            'product_id' => $productId,
+            'unit_price' => '15.0000',
+            'revision' => 2,
+        ]);
+        $this->assertSame(2, DB::table('operations_price_list_item_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('price_list_id', $priceListId)
+            ->where('product_id', $productId)
+            ->count());
+
+        try {
+            DB::table('operations_price_list_item_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('price_list_id', $priceListId)
+                ->where('product_id', $productId)
+                ->where('revision', 1)
+                ->update(['to_unit_price' => '0.0000']);
+            $this->fail('Price history must reject direct mutation.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('operations_price_list_item_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'price_list_id' => $priceListId,
+                'product_id' => $productId,
+                'revision' => 1,
+                'to_unit_price' => '12.0000',
+            ]);
+        }
+    }
+
 }
