@@ -321,7 +321,7 @@ class BankReconciliationTest extends TestCase
 
         $this->assertDatabaseCount('financial_bank_transaction_allocations', 2);
         $this->assertDatabaseHas('financial_bank_transactions', [
-            'id' => $bankTransactions->get('1.0000')->id,
+            'id' => $bankByAmount['1.0000']->id,
             'status' => 'unmatched',
         ]);
     }
