@@ -1061,3 +1061,11 @@ The temporary validation ref `verify/assistant-4-20261206` is separate from the 
 - CI on exact current development SHA `87d7ae09174a1340859eb62db6145fef002b9f37`: security audit passed; MySQL 8.4 migrations passed and the Laravel suite was still running at the last poll; full tests workflow had not started its quality job at the last poll. These are development baseline results, not the new merged branch's results.
 - Next: verify the two-parent commit and tree, then poll exact-merge-SHA Actions. Do not claim final validation until frontend contracts, build, Laravel suite and MySQL rollback/reapply all complete.
 - `main` remains untouched. No local WAMP/browser acceptance has been run.
+
+
+## Checkpoint — include the development browser-E2E workflow update (2026-12-10)
+
+- After the first synchronization merge `1a926ba572c7d182acda6b1bdef3fbe336934c43`, `development` advanced by one commit `8a470512270bf07a3f3308b44fc75bd38865e4c0`.
+- Three-way comparison from the first synchronization base confirms the new development commit changes only `.github/workflows/tests.yml`; it does not overlap any Assistant 4 branch changes.
+- This commit is included through a second ordinary two-parent merge, preserving the existing Assistant 4 branch history and all merged governance documents. No rebase or force-push is used.
+- PR #105 stays open Draft; this synchronization does not merge Assistant 4 changes into development. `main` remains untouched.
