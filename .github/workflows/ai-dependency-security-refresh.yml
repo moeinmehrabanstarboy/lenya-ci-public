@@ -37,7 +37,7 @@ jobs:
           coverage: none
 
       - name: Resolve patched Laravel and Guzzle versions
-        run: composer update laravel/framework guzzlehttp/guzzle --with-all-dependencies --no-interaction --prefer-dist
+        run: composer update laravel/framework guzzlehttp/guzzle --with-all-dependencies --no-interaction --prefer-dist --no-scripts
 
       - name: Require a clean Composer security audit
         run: composer audit --locked --no-interaction --abandoned=report
