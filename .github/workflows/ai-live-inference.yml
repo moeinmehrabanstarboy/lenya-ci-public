@@ -149,8 +149,9 @@ jobs:
           if [ -f /tmp/lenya-ollama.log ]; then tail -n 160 /tmp/lenya-ollama.log; fi
 
   piper-persian-speech-roundtrip:
+    needs: format-ai-browser-test
     name: Piper Persian TTS and Faster-Whisper ASR round trip
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' }}
+    if: ${{ needs.format-ai-browser-test.result == 'success' && ((github.event_name == 'push' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -165,6 +166,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.format-ai-browser-test.outputs.sha }}
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
