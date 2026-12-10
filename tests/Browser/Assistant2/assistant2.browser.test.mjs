@@ -137,7 +137,9 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
         assert.equal(await dueTimeInput.getAttribute('inputmode'), 'numeric');
         assert.equal(await dueTimeInput.inputValue(), '۰۹:۰۰');
         assert.ok(
-            await page.getByText('ساعت بر اساس منطقه زمانی انتخاب‌شده محاسبه می‌شود.').isVisible(),
+            await page
+                .getByText('ساعت بر اساس منطقه زمانی انتخاب‌شده محاسبه می‌شود.')
+                .isVisible(),
         );
 
         await page.setViewportSize({ width: 375, height: 812 });
