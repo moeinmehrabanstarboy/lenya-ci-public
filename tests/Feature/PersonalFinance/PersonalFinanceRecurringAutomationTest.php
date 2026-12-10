@@ -36,7 +36,14 @@ class PersonalFinanceRecurringAutomationTest extends TestCase
         return [$owner, $tenant, $workspace, $account, $category];
     }
 
-    private function createRule(User $owner, int $tenantId, int $accountId, int $categoryId): int
+    private function createRule(
+        User $owner,
+        int $tenantId,
+        int $accountId,
+        int $categoryId,
+        string $startDate = '2026-12-01',
+        string $dueTime = '11:30',
+    ): int
     {
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenantId])
@@ -46,8 +53,9 @@ class PersonalFinanceRecurringAutomationTest extends TestCase
                 'amount' => '25.0000',
                 'currency' => 'USD',
                 'cadence' => 'monthly',
-                'start_date' => '2026-12-01',
+                'start_date' => $startDate,
                 'end_date' => null,
+                'due_time' => $dueTime,
                 'timezone' => 'Europe/Berlin',
                 'financial_account_id' => $accountId,
                 'category_id' => $categoryId,
@@ -168,6 +176,61 @@ class PersonalFinanceRecurringAutomationTest extends TestCase
             ->where('rule_id', $ruleId)
             ->where('posting_status', 'posted')
             ->count());
+    }
+
+    public function test_scheduler_waits_until_the_exact_rule_local_due_time_and_posts_at_that_time(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-10 10:29:00', 'Europe/Berlin'));
+        config(['personal-finance.automatic_posting_enabled' => true]);
+        [$owner, $tenant, $workspace, $account, $category] = $this->fixture();
+        $ruleId = $this->createRule(
+            $owner,
+            (int) $tenant->getKey(),
+            (int) $account->getKey(),
+            (int) $category->getKey(),
+            '2026-12-10',
+            '10:30',
+        );
+        $this->enable($owner, (int) $tenant->getKey(), $ruleId);
+
+        Artisan::call('personal-finance:process-recurring');
+        $this->assertSame(0, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        Carbon::setTestNow(Carbon::parse('2026-12-10 10:30:00', 'Europe/Berlin'));
+        Artisan::call('personal-finance:process-recurring');
+
+        $entry = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'expense')
+            ->where('amount', '25.0000')
+            ->first();
+
+        $this->assertNotNull($entry);
+        $this->assertSame(
+            '10:30:00',
+            Carbon::parse((string) $entry->occurred_at, 'Europe/Berlin')->format('H:i:s'),
+        );
+        $this->assertDatabaseHas('personal_finance_recurring_occurrences', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'rule_id' => $ruleId,
+            'due_date' => '2026-12-10',
+            'due_time' => '10:30:00',
+            'posting_status' => 'posted',
+            'ledger_entry_id' => $entry->id,
+        ]);
+        $this->assertDatabaseHas('personal_finance_recurring_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'rule_id' => $ruleId,
+            'event_key' => 'automatic_posting_succeeded',
+            'due_date' => '2026-12-10',
+            'due_time' => '10:30:00',
+        ]);
     }
 
     public function test_automatic_posting_failure_is_audited_and_does_not_advance_the_due_date(): void
