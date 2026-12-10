@@ -2,6 +2,11 @@
 
 use App\Jobs\Tax\DispatchTaxInvoiceSubmission;
 use App\Jobs\Tax\ReconcileTaxInvoiceSubmission;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\Financial\PersonalFinanceRecurringService;
+use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -308,3 +313,91 @@ Schedule::command('data-exchange:prune-expired-imports --days=90')
 Schedule::command('ai:knowledge-prune-expired')
     ->dailyAt('05:45')
     ->withoutOverlapping(120);
+
+
+Artisan::command('personal-finance:process-recurring {--limit=100}', function (): int {
+    if (! (bool) config('personal-finance.automatic_posting_enabled', false)) {
+        $this->comment('Automatic personal recurring posting is disabled; no ledger entries were created.');
+
+        return 0;
+    }
+
+    $limit = max(1, min(1000, (int) $this->option('limit')));
+    $currentTenant = app(CurrentTenant::class);
+    $recurring = app(PersonalFinanceRecurringService::class);
+    $processed = 0;
+    $posted = 0;
+    $retrying = 0;
+    $needsReview = 0;
+
+    DB::table('personal_finance_recurring_rules')
+        ->where('automatic_posting_enabled', true)
+        ->where('status', 'active')
+        ->orderBy('id')
+        ->chunkById(100, function ($rules) use (
+            $limit,
+            $currentTenant,
+            $recurring,
+            &$processed,
+            &$posted,
+            &$retrying,
+            &$needsReview,
+        ): bool {
+            foreach ($rules as $candidate) {
+                if ($processed >= $limit) {
+                    return false;
+                }
+
+                if ((string) $candidate->next_due_date
+                    > CarbonImmutable::now((string) $candidate->timezone)->toDateString()) {
+                    continue;
+                }
+
+                $tenant = Tenant::query()->find((int) $candidate->tenant_id);
+                $actor = User::query()->find((int) $candidate->created_by);
+                if (! $tenant || ! $actor) {
+                    Log::warning('Personal recurring posting skipped because its consenting owner is unavailable.', [
+                        'tenant_id' => (int) $candidate->tenant_id,
+                        'workspace_id' => (int) $candidate->workspace_id,
+                        'rule_id' => (int) $candidate->id,
+                    ]);
+                    continue;
+                }
+
+                $currentTenant->set($tenant);
+                try {
+                    $result = $recurring->processDueAutomaticOccurrence($actor, (int) $candidate->id);
+                    $processed++;
+                    if ($result['status'] === 'posted') {
+                        $posted++;
+                    } elseif (in_array($result['status'], ['retry_scheduled', 'needs_review'], true)) {
+                        $retrying++;
+                        if ($result['status'] === 'needs_review') {
+                            $needsReview++;
+                        }
+                    }
+                } catch (\Throwable $exception) {
+                    Log::warning('Personal recurring posting worker failed; stable idempotency protects retries.', [
+                        'tenant_id' => (int) $candidate->tenant_id,
+                        'workspace_id' => (int) $candidate->workspace_id,
+                        'rule_id' => (int) $candidate->id,
+                        'exception' => get_class($exception),
+                    ]);
+                } finally {
+                    $currentTenant->set(null);
+                }
+            }
+
+            return true;
+        });
+
+    $this->info("Processed {$processed}; posted {$posted}; retry/review {$retrying}; needs review {$needsReview}.");
+
+    return 0;
+})->purpose('Post explicitly consented personal recurring transactions to the ledger');
+
+Schedule::command('personal-finance:process-recurring --limit=100')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10)
+    ->when(fn (): bool => (bool) config('personal-finance.automatic_posting_enabled', false));
+
