@@ -1,8 +1,8 @@
 # LENYA AI — قرارداد یکپارچه‌سازی مستقل چهار شاخه (v1)
 
-تاریخ: 2026-12-07
-Base: development@08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98
-ظرفیت هدف نسخه جاری: ۲۰۰ کاربر فعال هم‌زمان AI
+تاریخ: 2026-12-07  
+Base: development@08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98  
+ظرفیت هدف محصول: حداقل ۱۰۰۰ کاربر هم‌زمان AI (ظرفیت اثبات‌نشده تا اجرای Load Test)
 
 ## اصل استقلال
 هر دستیار باید تمام Deliverableهای مالکیت خودش را در شاخه خودش به ۱۰۰٪ برساند. هیچ دستیار منتظر Merge یا کد دستیار دیگر نمی‌ماند. اتصال فقط بر اساس API، Schema، Route fragment، Container Tag و Interfaceهای همین سند است.
@@ -14,7 +14,7 @@ Base: development@08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98
 - عملیات Write فقط از Backend مجاز و با Preview → Approval متصل به Snapshot → Execute؛ Idempotency الزامی.
 - مکالمه Private و حافظه Workspace دارای Scope جدا هستند؛ مدیر Workspace دسترسی ضمنی به مکالمات خصوصی اعضا ندارد.
 - خرابی AI نباید عملیات عادی غیر AI Lenya را متوقف کند.
-- ظرفیت ۲۰۰ نفر تا اجرای Load Test نهایی اثبات‌شده محسوب نمی‌شود.
+- ظرفیت ۱۰۰۰ کاربر هم‌زمان هدف محصول است، نه ادعای ظرفیت فعلی؛ فقط Load Test واقعی با گزارش P95/P99، نرخ خطا و منابع مصرفی می‌تواند آن را تأیید کند.
 
 ## قرارداد HTTP
 Base path: /api/ai/v1. از Session Auth و Middlewareهای معتبر Lenya استفاده شود. Tenant و Workspace فقط از Context سمت سرور resolve شوند. هویت و مجوز ارسالی مدل/مرورگر قابل اعتماد نیست.
