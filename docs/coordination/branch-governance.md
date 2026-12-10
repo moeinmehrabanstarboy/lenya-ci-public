@@ -1,10 +1,10 @@
 # Lenya Branch Governance and Active Workstreams
 
-**Audit date:** 2026-12-06  
+**Audit date:** 2026-12-10 (UTC)  
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Integration branch:** `development`  
 **Release branch:** `main`  
-**Status:** Four active workstream branches are authorized. Every other existing branch is frozen for new development.
+**Status:** Four active workstream branches are authorized. Every other existing branch is frozen for new development. Assistant 4 was reassigned to its v2 branch with project-owner approval.
 
 ## 1. Authorized active branches
 
@@ -15,9 +15,11 @@ Only the following branches may receive new assistant development work:
 | 1 | Payroll, insurance, tax, cheques, bank reconciliation and liquidity | `assistant-1-compliance-operations` | No open PR at audit time |
 | 2 | Manufacturing, factory, costing, WIP and project accounting | `assistant-2-manufacturing-costing` | No open PR at audit time |
 | 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | Draft PR #68 |
-| 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux` | Draft PR #67 |
+| 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-v2` | Draft PR #104 |
 
 The four workstream branches are distinct and must not be used by another assistant.
+
+The project owner explicitly authorized the new Assistant 4 branch `assistant-4-operations-vertical-ux-v2`, created directly from `development` HEAD `6dd1aa82c28366068237c1ae730ca42c3d38c676`. It replaces the prior Assistant 4 branch for new work. The previous branch remains preserved and frozen.
 
 ## 2. Frozen branches
 
@@ -56,17 +58,19 @@ Some non-active branches still contain unique commits or have diverged from `dev
 - `assistant-1-platform-security-ci` — 17 commits ahead and 2,525 behind the audited `development` baseline.
 - `assistant-3-specialized-backend` — 91 commits ahead and 2,525 behind the audited `development` baseline.
 - `assistant-4-vertical-ux` — 42 commits ahead and 2,525 behind the audited `development` baseline.
+- `assistant-4-operations-vertical-ux` — 328 commits ahead and 703 behind `development` HEAD `6dd1aa82c28366068237c1ae730ca42c3d38c676`; PR #67 is closed without merge. Preserve this branch unchanged; do not resume development on it.
 
 Their unique work must be reconciled by the coordinator before any future integration decision. Do not resume work on them.
 
 ## 5. Pull request state at audit time
 
-The repository query returned exactly two open PRs, both attached to authorized active workstreams:
+Current PR status at this governance update:
 
-- PR #67 — Assistant 4 — Draft — `assistant-4-operations-vertical-ux` → `development`
-- PR #68 — Assistant 3 — Draft — `assistant-3-billing-customer-ux` → `development`
+- PR #67 — Assistant 4 — closed without merge; its head branch `assistant-4-operations-vertical-ux` is frozen and preserved.
+- PR #68 — Assistant 3 — Draft — `assistant-3-billing-customer-ux` → `development`.
+- PR #104 — Assistant 4 v2 — Draft — `assistant-4-operations-vertical-ux-v2` → `development`; exact-head CI and coordinator review are pending.
 
-No other open PR was returned at audit time. Keep these two drafts open while their workstreams continue. Do not merge either without coordinator review and explicit owner approval.
+Do not merge any workstream PR without coordinator review and explicit project-owner approval.
 
 ## 6. Meaning of "frozen" and branch retention
 

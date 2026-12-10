@@ -5,14 +5,18 @@
 ## Mission and boundaries
 
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
-- Working branch: `assistant-4-operations-vertical-ux`
-- Mission base commit: `77be2108a658aa12c58c828d0fa9e76277bc105c`
+- Working branch: `assistant-4-operations-vertical-ux-v2` (current QA/recovery branch)
+- Mission base commit: `6dd1aa82c28366068237c1ae730ca42c3d38c676` (v2 starts from current development; earlier branch-specific work remains preserved separately)
 - Latest checkpoint: `17f975274b06e0867c05e9dda3c01e15aafaada3` (corrected the Audit resolver parse error with a strict Restaurant menu-table allowlist and removed the duplicate Gaming subject resolver).
 - Scope: shared operations, customers/suppliers, Store, Restaurant, Gaming Center, Hospitality, and UX.
 - Exclusions: payroll/tax/cheques; manufacturing/WIP/project accounting; subscriptions, external payments, loyalty, API, webhooks and import/export except documented consumer contracts.
 - Do not modify `development`, `main`, or any other assistant branch. No branch deletion or force push.
 
-## Current status
+## Pre-v2 workstream history (preserved snapshot; not a claim that unique old-branch commits are in v2)
+
+The following implementation/test notes describe the former Assistant 4 workstream history. The old branch remains frozen and unchanged; unique work has not been imported into v2 without reconciliation.
+
+## Historical status at last pre-v2 checkpoint
 
 - Mission state: party/customer/supplier UI and backend revision-safe history completed; Hospitality reservation/availability/branch coverage added and passed on MySQL 8.4; Restaurant reservation/Waitlist tests added; Restaurant reservation, Waitlist, menu and dining-table Audit events registered with Tenant/Workspace subject checks and allowlisted metadata; stale Store/Hospitality prototype aliases now point to canonical backend pages; Store returns slug routes to persisted sales-return workflow.
 - Actual overall progress: **62%** (latest formally recorded implementation estimate; not release readiness or test completion). Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
@@ -1035,3 +1039,14 @@ The temporary validation ref `verify/assistant-4-20261206` is separate from the 
 - CI status on exact HEAD `96bcc96a5d76a65c54acad6a7373f9d4cef1c502`: GitHub reports no workflow runs and zero check-runs. Source-level verification passed 5/5; no CI, build, Node test runner, local WAMP, or browser pass is claimed for these commits.
 - PR #67 remains open Draft and unmerged. `development`, `main`, and other assistant branches were not modified. Keep the existing integration hold until exact-head CI and five-file conflict reconciliation are completed.
 - The overall mission estimate remains **62%**, the latest established estimate; this focused UX checkpoint is not enough to justify a new overall percentage without a full requirement inventory.
+
+
+## V2 transition and current checkpoint — business-specific dashboard navigation QA
+
+- Owner-approved active branch: `assistant-4-operations-vertical-ux-v2`.
+- Branch base: `development` SHA `6dd1aa82c28366068237c1ae730ca42c3d38c676`.
+- Former branch `assistant-4-operations-vertical-ux` is frozen and preserved; PR #67 is closed without merge. It was 328 commits ahead / 703 behind development at transition.
+- Business-specific workspace-card shortcuts already exist in the development base. Current supported verticals: retail/store, restaurant, cafe, gaming center, hotel, and guest house. Personal Finance remains separate.
+- Current remediation adds fail-closed frontend contract coverage and extends the guarded GitHub Actions formatter workflow to handle the v2 branch and Core Workspace test file.
+- PR #104 is open as Draft into `development`. Formatter and exact-head CI validation are still required. Do not mark complete based on CI for a different SHA.
+- Do not merge this or any workstream PR without explicit project-owner approval. `main` remains unchanged.

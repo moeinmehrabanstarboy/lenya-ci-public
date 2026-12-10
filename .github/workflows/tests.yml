@@ -62,7 +62,7 @@ permissions:
 
 jobs:
   format:
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux-v2' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -102,11 +102,13 @@ jobs:
           operations_path="resources/js/components/workspaces/operations/operations-live-page.tsx"
           hospitality_path="resources/js/pages/verticals/hospitality/live/index.tsx"
           restaurant_path="resources/js/pages/verticals/restaurant/live/index.tsx"
+          core_workspace_path="tests/Frontend/CoreWorkspace/core-workspace.test.mjs"
           assistant4_blob_sha="$(git rev-parse "HEAD:$assistant4_path")"
           verticals_blob_sha="$(git rev-parse "HEAD:$verticals_path")"
           operations_blob_sha="$(git rev-parse "HEAD:$operations_path")"
           hospitality_blob_sha="$(git rev-parse "HEAD:$hospitality_path")"
           restaurant_blob_sha="$(git rev-parse "HEAD:$restaurant_path")"
+          core_workspace_blob_sha="$(git rev-parse "HEAD:$core_workspace_path")"
 
           mapfile -t changed_files < <(
             git diff --name-only --diff-filter=ACMR "$base_ref_sha"...HEAD -- \
@@ -114,7 +116,8 @@ jobs:
               "$verticals_path" \
               "$operations_path" \
               "$hospitality_path" \
-              "$restaurant_path"
+              "$restaurant_path" \
+              "$core_workspace_path"
           )
 
           if [ "${#changed_files[@]}" -gt 0 ]; then
@@ -135,11 +138,13 @@ jobs:
           mkdir -p assistant4-format-output/resources/js/components/workspaces/operations
           mkdir -p assistant4-format-output/resources/js/pages/verticals/hospitality/live
           mkdir -p assistant4-format-output/resources/js/pages/verticals/restaurant/live
+          mkdir -p assistant4-format-output/tests/Frontend/CoreWorkspace
           cp "$assistant4_path" assistant4-format-output/tests/Frontend/Assistant4/
           cp "$verticals_path" assistant4-format-output/tests/Frontend/BusinessVerticals/
           cp "$operations_path" assistant4-format-output/resources/js/components/workspaces/operations/
           cp "$hospitality_path" assistant4-format-output/resources/js/pages/verticals/hospitality/live/
           cp "$restaurant_path" assistant4-format-output/resources/js/pages/verticals/restaurant/live/
+          cp "$core_workspace_path" assistant4-format-output/tests/Frontend/CoreWorkspace/
           printf '%s\n' "$base_head_sha" > assistant4-format-output/BASE_HEAD_SHA
           printf '%s\n' "$base_tree_sha" > assistant4-format-output/BASE_TREE_SHA
           printf '%s\n' "$assistant4_blob_sha" > assistant4-format-output/BASE_ASSISTANT4_BLOB_SHA
@@ -147,6 +152,7 @@ jobs:
           printf '%s\n' "$operations_blob_sha" > assistant4-format-output/BASE_OPERATIONS_BLOB_SHA
           printf '%s\n' "$hospitality_blob_sha" > assistant4-format-output/BASE_HOSPITALITY_BLOB_SHA
           printf '%s\n' "$restaurant_blob_sha" > assistant4-format-output/BASE_RESTAURANT_BLOB_SHA
+          printf '%s\n' "$core_workspace_blob_sha" > assistant4-format-output/BASE_CORE_WORKSPACE_BLOB_SHA
 
       - name: Upload formatted Assistant 4 contract files
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -158,7 +164,7 @@ jobs:
 
   format-commit:
     needs: format
-    if: ${{ needs.format.result == 'success' && needs.format.outputs.needs_commit == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
+    if: ${{ needs.format.result == 'success' && needs.format.outputs.needs_commit == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux-v2' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -180,7 +186,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$GITHUB_HEAD_REF" in
-            assistant-4-operations-vertical-ux|assistant-4-merge-candidate) ;;
+            assistant-4-operations-vertical-ux-v2|assistant-4-merge-candidate) ;;
             *) echo "Unexpected Assistant 4 head branch: $GITHUB_HEAD_REF" >&2; exit 1 ;;
           esac
 
@@ -190,11 +196,13 @@ jobs:
           operations_path="resources/js/components/workspaces/operations/operations-live-page.tsx"
           hospitality_path="resources/js/pages/verticals/hospitality/live/index.tsx"
           restaurant_path="resources/js/pages/verticals/restaurant/live/index.tsx"
+          core_workspace_path="tests/Frontend/CoreWorkspace/core-workspace.test.mjs"
           test -s "$root/$assistant4_path"
           test -s "$root/$verticals_path"
           test -s "$root/$operations_path"
           test -s "$root/$hospitality_path"
           test -s "$root/$restaurant_path"
+          test -s "$root/$core_workspace_path"
           test -s "$root/BASE_HEAD_SHA"
           test -s "$root/BASE_TREE_SHA"
           test -s "$root/BASE_ASSISTANT4_BLOB_SHA"
@@ -202,7 +210,8 @@ jobs:
           test -s "$root/BASE_OPERATIONS_BLOB_SHA"
           test -s "$root/BASE_HOSPITALITY_BLOB_SHA"
           test -s "$root/BASE_RESTAURANT_BLOB_SHA"
-          test "$(find "$root" -type f | wc -l | tr -d ' ')" = "12"
+          test -s "$root/BASE_CORE_WORKSPACE_BLOB_SHA"
+          test "$(find "$root" -type f | wc -l | tr -d ' ')" = "14"
 
           base_head_sha="$(cat "$root/BASE_HEAD_SHA")"
           base_tree_sha="$(cat "$root/BASE_TREE_SHA")"
@@ -211,6 +220,7 @@ jobs:
           expected_operations_blob="$(cat "$root/BASE_OPERATIONS_BLOB_SHA")"
           expected_hospitality_blob="$(cat "$root/BASE_HOSPITALITY_BLOB_SHA")"
           expected_restaurant_blob="$(cat "$root/BASE_RESTAURANT_BLOB_SHA")"
+          expected_core_workspace_blob="$(cat "$root/BASE_CORE_WORKSPACE_BLOB_SHA")"
           current_head_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_HEAD_REF" --jq '.object.sha')"
           test "$current_head_sha" = "$base_head_sha"
 
@@ -219,17 +229,20 @@ jobs:
           current_operations_blob="$(gh api "repos/$GITHUB_REPOSITORY/contents/$operations_path?ref=$GITHUB_HEAD_REF" --jq '.sha')"
           current_hospitality_blob="$(gh api "repos/$GITHUB_REPOSITORY/contents/$hospitality_path?ref=$GITHUB_HEAD_REF" --jq '.sha')"
           current_restaurant_blob="$(gh api "repos/$GITHUB_REPOSITORY/contents/$restaurant_path?ref=$GITHUB_HEAD_REF" --jq '.sha')"
+          current_core_workspace_blob="$(gh api "repos/$GITHUB_REPOSITORY/contents/$core_workspace_path?ref=$GITHUB_HEAD_REF" --jq '.sha')"
           test "$current_assistant4_blob" = "$expected_assistant4_blob"
           test "$current_verticals_blob" = "$expected_verticals_blob"
           test "$current_operations_blob" = "$expected_operations_blob"
           test "$current_hospitality_blob" = "$expected_hospitality_blob"
           test "$current_restaurant_blob" = "$expected_restaurant_blob"
+          test "$current_core_workspace_blob" = "$expected_core_workspace_blob"
 
           assistant4_blob="$(base64 -w 0 "$root/$assistant4_path" | jq -Rs '{content:.,encoding:"base64"}' | gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq '.sha')"
           verticals_blob="$(base64 -w 0 "$root/$verticals_path" | jq -Rs '{content:.,encoding:"base64"}' | gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq '.sha')"
           operations_blob="$(base64 -w 0 "$root/$operations_path" | jq -Rs '{content:.,encoding:"base64"}' | gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq '.sha')"
           hospitality_blob="$(base64 -w 0 "$root/$hospitality_path" | jq -Rs '{content:.,encoding:"base64"}' | gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq '.sha')"
           restaurant_blob="$(base64 -w 0 "$root/$restaurant_path" | jq -Rs '{content:.,encoding:"base64"}' | gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq '.sha')"
+          core_workspace_blob="$(base64 -w 0 "$root/$core_workspace_path" | jq -Rs '{content:.,encoding:"base64"}' | gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq '.sha')"
 
           tree_payload="$(jq -cn \
             --arg base "$base_tree_sha" \
@@ -238,7 +251,8 @@ jobs:
             --arg p3 "$operations_path" --arg s3 "$operations_blob" \
             --arg p4 "$hospitality_path" --arg s4 "$hospitality_blob" \
             --arg p5 "$restaurant_path" --arg s5 "$restaurant_blob" \
-            '{base_tree:$base,tree:[{path:$p1,mode:"100644",type:"blob",sha:$s1},{path:$p2,mode:"100644",type:"blob",sha:$s2},{path:$p3,mode:"100644",type:"blob",sha:$s3},{path:$p4,mode:"100644",type:"blob",sha:$s4},{path:$p5,mode:"100644",type:"blob",sha:$s5}]}')"
+            --arg p6 "$core_workspace_path" --arg s6 "$core_workspace_blob" \
+            '{base_tree:$base,tree:[{path:$p1,mode:"100644",type:"blob",sha:$s1},{path:$p2,mode:"100644",type:"blob",sha:$s2},{path:$p3,mode:"100644",type:"blob",sha:$s3},{path:$p4,mode:"100644",type:"blob",sha:$s4},{path:$p5,mode:"100644",type:"blob",sha:$s5},{path:$p6,mode:"100644",type:"blob",sha:$s6}]}')"
           tree_sha="$(printf '%s' "$tree_payload" | gh api --method POST "repos/$GITHUB_REPOSITORY/git/trees" --input - --jq '.sha')"
 
           commit_payload="$(jq -cn \
