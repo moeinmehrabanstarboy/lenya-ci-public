@@ -280,13 +280,20 @@ export default function PayrollContractRevisionsPage(props: Props) {
                             <div className="grid gap-3 rounded-lg bg-muted/40 p-3 text-sm sm:grid-cols-3">
                                 <p>
                                     شروع فعلی:{' '}
-                                    <strong>{formatPersianDate(selectedContract.startsOn)}</strong>
+                                    <strong>
+                                        {formatPersianDate(
+                                            selectedContract.startsOn,
+                                        )}
+                                    </strong>
                                 </p>
                                 <p>
                                     پایان فعلی:{' '}
                                     <strong>
-                                        {selectedContract.endsOn ? formatPersianDate(selectedContract.endsOn) :
-                                            'بدون پایان'}
+                                        {selectedContract.endsOn
+                                            ? formatPersianDate(
+                                                  selectedContract.endsOn,
+                                              )
+                                            : 'بدون پایان'}
                                     </strong>
                                 </p>
                                 <p>

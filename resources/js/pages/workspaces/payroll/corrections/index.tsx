@@ -482,7 +482,9 @@ export default function PayrollCorrectionsIndex(props: Props) {
                             <p>
                                 تاریخ پایان:{' '}
                                 <strong>
-                                    {formatPersianDate(props.selectedRun.periodEndsOn)}
+                                    {formatPersianDate(
+                                        props.selectedRun.periodEndsOn,
+                                    )}
                                 </strong>
                             </p>
                             <p>
