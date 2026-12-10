@@ -23,15 +23,15 @@ class LiveOllamaRuntimeTest extends TestCase
         $chunks = iterator_to_array($runtime->stream([
             [
                 'role' => 'system',
-                'content' => 'به زبان فارسی پاسخ بده. پاسخ را کوتاه و مستقیم بنویس. هیچ توضیح پنهان یا زنجیره استدلالی را نمایش نده.',
+                'content' => 'You are a concise Persian assistant. Do not reveal hidden reasoning. Return only the exact Persian sentence requested by the user, with no preface or extra explanation.',
             ],
             [
                 'role' => 'user',
-                'content' => 'فقط همین جمله را با همین معنا به فارسی پاسخ بده: «پاسخ واقعی مدل آماده است».',
+                'content' => 'Return exactly this Persian sentence and nothing else: «پاسخ واقعی مدل آماده است».',
             ],
         ], [
             'temperature' => 0.0,
-            'max_tokens' => 96,
+            'max_tokens' => 48,
         ]), false);
         $elapsedMs = (hrtime(true) - $startedAt) / 1_000_000;
 
@@ -41,14 +41,16 @@ class LiveOllamaRuntimeTest extends TestCase
             ->implode('');
 
         $this->assertNotSame('', trim($answer), 'The actual Ollama model returned no text.');
-        $this->assertStringContainsString('پاسخ', $answer);
+        $this->assertStringContainsString('پاسخ واقعی مدل آماده است', $answer);
+        $this->assertLessThanOrEqual(140, mb_strlen(trim($answer), 'UTF-8'), 'The Persian answer should stay concise.');
         $this->assertLessThan(180_000, $elapsedMs, 'The live Persian response exceeded the CI latency ceiling.');
 
         fwrite(STDOUT, sprintf(
-            "\nLIVE_OLLAMA model=%s elapsed_ms=%.0f output_chars=%d\n",
+            "\nLIVE_OLLAMA model=%s elapsed_ms=%.0f output_chars=%d answer=%s\n",
             (string) config('ai.runtime.model'),
             $elapsedMs,
             mb_strlen($answer, 'UTF-8'),
+            trim($answer),
         ));
     }
 
