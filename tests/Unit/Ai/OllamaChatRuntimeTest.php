@@ -62,11 +62,12 @@ class OllamaChatRuntimeTest extends TestCase
 
     public function test_ollama_tool_call_is_parsed_as_data_and_not_executed(): void
     {
+        $toolFunctionName = 'lenya_workspace_create_report_'.substr(hash('sha256', 'workspace.create_report'), 0, 8);
         $body = json_encode([
             'message' => [
                 'tool_calls' => [[
                     'function' => [
-                        'name' => 'workspace.create_report',
+                        'name' => $toolFunctionName,
                         'arguments' => ['period' => 'month'],
                     ],
                 ]],
@@ -97,6 +98,8 @@ class OllamaChatRuntimeTest extends TestCase
         $this->assertSame('tool_call', $chunks[0]->type);
         $this->assertSame('workspace.create_report', $chunks[0]->toolKey);
         $this->assertSame(['period' => 'month'], $chunks[0]->arguments);
+
+        Http::assertSent(static fn (Request $request): bool => data_get($request->data(), 'tools.0.function.name') === $toolFunctionName);
     }
 
     public function test_multiple_tool_calls_in_a_single_turn_fail_closed(): void
