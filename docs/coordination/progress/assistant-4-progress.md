@@ -1069,3 +1069,12 @@ The temporary validation ref `verify/assistant-4-20261206` is separate from the 
 - Three-way comparison from the first synchronization base confirms the new development commit changes only `.github/workflows/tests.yml`; it does not overlap any Assistant 4 branch changes.
 - This commit is included through a second ordinary two-parent merge, preserving the existing Assistant 4 branch history and all merged governance documents. No rebase or force-push is used.
 - PR #105 stays open Draft; this synchronization does not merge Assistant 4 changes into development. `main` remains untouched.
+
+
+## Checkpoint — CI branch registration for the new Assistant 4 workstream (2026-12-10)
+
+- Updated `.github/workflows/tests.yml` so `assistant-4-operations-vertical-ux-2026-12-10` is included in the push validation allowlist.
+- Updated both Assistant 4 formatter job guards and the formatter commit's exact branch allowlist from the retired branch name to the new authorized branch.
+- The formatting scope remains unchanged: Assistant 4 contracts, BusinessVerticals contracts, shared Operations live page, Hospitality live page and Restaurant live page. No workflow permissions or unrelated job behavior were broadened.
+- This workflow change is included in PR #105 and causes its full PR validation path to be evaluated; it does not alter application behavior.
+- Exact branch HEAD after this commit is subject to fresh Actions validation. The last confirmed baseline checks belong to development: MySQL 8.4 full Laravel suite and rollback/reapply passed on `87d7ae09174a1340859eb62db6145fef002b9f37`; the newer `8a470512270bf07a3f3308b44fc75bd38865e4c0` run `48459676463` was still running.
