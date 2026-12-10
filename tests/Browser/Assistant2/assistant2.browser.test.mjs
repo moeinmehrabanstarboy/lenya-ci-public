@@ -14,6 +14,15 @@ let page;
 
 async function openFixture(query) {
     await page.goto(fixtureUrl + query, { waitUntil: 'domcontentloaded' });
+    await page.locator('#app main').waitFor({ state: 'visible', timeout: 20000 });
+
+    const expectedHeading = query.includes('page=bank')
+        ? 'تطبیق بانکی و ورود تراکنش‌ها'
+        : 'تراکنش‌های تکرارشونده';
+    await page.getByRole('heading', { name: expectedHeading }).waitFor({
+        state: 'visible',
+        timeout: 20000,
+    });
 }
 
 async function assertNoHorizontalOverflow() {
