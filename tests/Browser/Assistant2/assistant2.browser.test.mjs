@@ -101,6 +101,12 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
             0,
         );
 
+        const historyRegion = page.getByRole('region', {
+            name: 'جدول سوابق اجرا و بازبینی موعدها',
+        });
+        assert.ok(await historyRegion.isVisible());
+        assert.equal(await historyRegion.getAttribute('tabindex'), '0');
+
         await page.setViewportSize({ width: 375, height: 812 });
         await assertNoHorizontalOverflow();
         await assertAccessible();
