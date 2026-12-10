@@ -243,7 +243,7 @@ export default function FinancialBalancesPage() {
                                 </p>
                                 <p className="text-sm text-muted-foreground">
                                     {item.account_code} · {item.account_name} ·{' '}
-                                    {item.effective_date}
+                                    {formatPersianDate(item.effective_date)}
                                 </p>
                                 {item.reference && (
                                     <p className="text-xs text-muted-foreground">
