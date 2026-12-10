@@ -1196,12 +1196,12 @@ export default function PersonalFinanceRecurring(props: Props) {
             </SectionCard>
 
             <SectionCard
-                title="سوابق بازبینی موعدها"
-                description="تاریخچه فقط تأیید یا رد یادآوری را ثبت می‌کند؛ هیچ ردیف آن تراکنش مالی نیست."
+                title="سوابق اجرا و بازبینی موعدها"
+                description="تاریخچه بازبینی دستی، ثبت سند دفترکل، تلاش مجدد و موارد نیازمند بررسی را نگه می‌دارد."
             >
                 {props.occurrences.length ? (
                     <div className="overflow-x-auto rounded-xl border">
-                        <table className="w-full min-w-[680px] text-right text-sm">
+                        <table className="w-full min-w-[820px] text-right text-sm">
                             <thead className="bg-muted/60 text-muted-foreground">
                                 <tr>
                                     <th
@@ -1227,6 +1227,12 @@ export default function PersonalFinanceRecurring(props: Props) {
                                         className="px-4 py-3 font-medium"
                                     >
                                         نتیجه
+                                    </th>
+                                    <th
+                                        scope="col"
+                                        className="px-4 py-3 font-medium"
+                                    >
+                                        وضعیت دفترکل
                                     </th>
                                     <th
                                         scope="col"
@@ -1261,6 +1267,18 @@ export default function PersonalFinanceRecurring(props: Props) {
                                             >
                                                 {occurrenceLabels[item.status]}
                                             </Badge>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            {item.postingStatus === 'posted'
+                                                ? 'سند ثبت شد · '+(item.ledgerEntryId ?? '—')
+                                                : item.postingStatus === 'retry_scheduled'
+                                                  ? 'در صف تلاش مجدد ('+item.postingAttempts+')'
+                                                  : item.postingStatus === 'needs_review'
+                                                    ? 'نیازمند بررسی دستی'
+                                                    : 'فقط یادآوری / بازبینی'}
+                                            {item.lastPostingError && (
+                                                <p className="mt-1 text-xs text-destructive">{item.lastPostingError}</p>
+                                            )}
                                         </td>
                                         <td className="px-4 py-3 text-muted-foreground">
                                             {item.note || '—'}
