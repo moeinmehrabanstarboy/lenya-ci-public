@@ -472,6 +472,17 @@ await test('workspace cards gate navigation with server-resolved capabilities', 
     }
     assert.match(card, /workspace\.canReadStore/);
     assert.doesNotMatch(card, /workspace\.role|permissions\.includes/);
+
+    const resolverStart = card.indexOf('const businessDashboard =');
+    const resolverEnd = card.indexOf('return (', resolverStart);
+    const dashboardResolver = card.slice(resolverStart, resolverEnd);
+
+    assert.ok(resolverStart >= 0);
+    assert.match(
+        dashboardResolver,
+        /if \(isPersonal \|\| workspace\.isArchived\) return null;/,
+    );
+    assert.match(dashboardResolver, /return null;\s*\}\)\(\);/);
 });
 
 await test('read-only workspaces explain preserved data and disabled writes', () => {
