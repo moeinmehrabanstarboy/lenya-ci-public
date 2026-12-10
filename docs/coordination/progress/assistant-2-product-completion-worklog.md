@@ -130,3 +130,10 @@
 - The MySQL 8.4 run `48675691000` was still running during this checkpoint. Its result remains unverified until the workflow finishes.
 - The latest branch head at the start of this checkpoint was `9043beaa178f5e9b440e289f32d49426c65b39b7`; this includes the ordinary formatter-output normalization commit and is preserved.
 - Corrected the PHP style issues in `routes/console.php`; rerun exact-head static, SQLite, Playwright/Axe, MySQL 8.4 and security validation.
+
+
+## 2026-12-10 — Checkpoint 5: fix bootstrap warning in global console routes
+
+- The exact-HEAD dependency installation failure on `7dd22d025ed783b7d72f04b45fbf4a18fd16f15b` was not an advisory: PHP reported that `use Throwable;` has no effect in the global namespace at `routes/console.php:15`. Laravel converted that warning to an ErrorException during `artisan package:discover`, blocking Composer install, the security audit and the test jobs before they could run.
+- Removed the redundant global import. The unqualified `Throwable` catch continues to resolve to PHP's global Throwable type without emitting the warning. No exception handling behavior is weakened.
+- Fresh Composer install, static quality, SQLite, Playwright/Axe, MySQL 8.4 and both dependency audits must validate the corrected SHA.

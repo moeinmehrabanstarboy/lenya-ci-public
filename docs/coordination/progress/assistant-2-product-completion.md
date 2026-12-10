@@ -103,3 +103,8 @@ The MySQL 8.4 suite exposed two DST tests that passed on SQLite but had no occur
 ## Static QA follow-up — 2026-12-10
 
 The first CI after the DST scheduler change exposed a PHP formatter-only failure in `routes/console.php`. The style corrections are applied; do not treat the SQLite or MySQL matrix as accepted until a fresh exact-HEAD run passes. The Assistant 2 browser/Axe job passed on the preceding tested SHA.
+
+
+## Bootstrap blocker correction — 2026-12-10
+
+CI on `7dd22d0` failed before tests because `use Throwable;` in global `routes/console.php` emitted a no-effect warning, raised by Laravel as ErrorException during Composer's package discovery. The redundant import has been removed; the global `Throwable` catch remains. Exact-HEAD Composer, test and security runs are required to confirm recovery.
