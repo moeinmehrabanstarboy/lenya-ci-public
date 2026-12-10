@@ -441,9 +441,29 @@ class StoreCatalogExtensionService
             ->get([
                 'price_list_id',
                 'product_id',
+                'revision',
                 ...($canViewFinance ? ['unit_price'] : []),
             ])
             ->groupBy('price_list_id');
+
+        $priceItemEvents = DB::table('operations_price_list_item_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->whereIn('events.price_list_id', $priceLists->pluck('id'))
+            ->orderBy('events.occurred_at')
+            ->get([
+                'events.price_list_id',
+                'events.product_id',
+                'events.revision',
+                'events.event_key',
+                'events.from_unit_price',
+                'events.to_unit_price',
+                'events.currency',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ])
+            ->groupBy(fn (object $event): string => (int) $event->price_list_id.':'.(int) $event->product_id);
 
         $branchMemberships = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
@@ -667,7 +687,7 @@ class StoreCatalogExtensionService
             ],
             'warehouses' => $warehouses,
             'balances' => $balances,
-            'priceLists' => $priceLists->map(function (object $list) use ($priceItems, $canViewFinance): array {
+            'priceLists' => $priceLists->map(function (object $list) use ($priceItems, $priceItemEvents, $canViewFinance): array {
                 return [
                     'id' => (int) $list->id,
                     'branchId' => $list->branch_id === null ? null : (int) $list->branch_id,
@@ -677,9 +697,26 @@ class StoreCatalogExtensionService
                     'validFrom' => $list->valid_from,
                     'validUntil' => $list->valid_until,
                     'status' => $list->status,
-                    'items' => $priceItems->get($list->id, collect())->map(function (object $item) use ($canViewFinance): array {
+                    'items' => $priceItems->get($list->id, collect())->map(function (object $item) use ($list, $priceItemEvents, $canViewFinance): array {
+                        $history = $priceItemEvents->get((int) $list->id.':'.(int) $item->product_id, collect())
+                            ->map(function (object $event) use ($canViewFinance): array {
+                                return [
+                                    'revision' => (int) $event->revision,
+                                    'eventKey' => $event->event_key,
+                                    'currency' => $event->currency,
+                                    'actorName' => $event->actor_name,
+                                    'occurredAt' => $event->occurred_at,
+                                    ...($canViewFinance ? [
+                                        'fromUnitPrice' => $event->from_unit_price === null ? null : (string) $event->from_unit_price,
+                                        'toUnitPrice' => (string) $event->to_unit_price,
+                                    ] : []),
+                                ];
+                            })->values();
+
                         return [
                             'productId' => (int) $item->product_id,
+                            'revision' => (int) $item->revision,
+                            'events' => $history,
                             ...($canViewFinance ? ['unitPrice' => (string) $item->unit_price] : []),
                         ];
                     })->values(),
@@ -865,25 +902,62 @@ class StoreCatalogExtensionService
             ->orderBy('lists.name')
             ->get([
                 'items.product_id',
+                'items.revision',
                 ...($canViewFinance ? ['items.unit_price'] : []),
                 'lists.id as price_list_id',
                 'lists.code', 'lists.name', 'lists.currency', 'lists.branch_id',
                 'lists.valid_from', 'lists.valid_until',
+            ]);
+
+        $priceDetailEvents = DB::table('operations_price_list_item_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->whereIn('events.product_id', $productIds)
+            ->orderBy('events.occurred_at')
+            ->get([
+                'events.price_list_id',
+                'events.product_id',
+                'events.revision',
+                'events.event_key',
+                'events.from_unit_price',
+                'events.to_unit_price',
+                'events.currency',
+                'events.occurred_at',
+                'actors.name as actor_name',
             ])
-            ->map(function (object $item) use ($canViewFinance): array {
-                return [
-                    'productId' => (int) $item->product_id,
-                    'priceListId' => (int) $item->price_list_id,
-                    'priceListCode' => $item->code,
-                    'priceListName' => $item->name,
-                    'currency' => $item->currency,
-                    'branchId' => $item->branch_id === null ? null : (int) $item->branch_id,
-                    'validFrom' => $item->valid_from,
-                    'validUntil' => $item->valid_until,
-                    ...($canViewFinance ? ['unitPrice' => (string) $item->unit_price] : []),
-                ];
-            })
-            ->values();
+            ->groupBy(fn (object $event): string => (int) $event->price_list_id.':'.(int) $event->product_id);
+
+        $priceLists = $priceLists->map(function (object $item) use ($priceDetailEvents, $canViewFinance): array {
+            $history = $priceDetailEvents->get((int) $item->price_list_id.':'.(int) $item->product_id, collect())
+                ->map(function (object $event) use ($canViewFinance): array {
+                    return [
+                        'revision' => (int) $event->revision,
+                        'eventKey' => $event->event_key,
+                        'currency' => $event->currency,
+                        'actorName' => $event->actor_name,
+                        'occurredAt' => $event->occurred_at,
+                        ...($canViewFinance ? [
+                            'fromUnitPrice' => $event->from_unit_price === null ? null : (string) $event->from_unit_price,
+                            'toUnitPrice' => (string) $event->to_unit_price,
+                        ] : []),
+                    ];
+                })->values();
+
+            return [
+                'productId' => (int) $item->product_id,
+                'priceListId' => (int) $item->price_list_id,
+                'priceListCode' => $item->code,
+                'priceListName' => $item->name,
+                'currency' => $item->currency,
+                'branchId' => $item->branch_id === null ? null : (int) $item->branch_id,
+                'validFrom' => $item->valid_from,
+                'validUntil' => $item->valid_until,
+                'revision' => (int) $item->revision,
+                'events' => $history,
+                ...($canViewFinance ? ['unitPrice' => (string) $item->unit_price] : []),
+            ];
+        })->values();
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
@@ -1698,9 +1772,23 @@ class StoreCatalogExtensionService
     }
 
     public function setPriceListItem(
-        int $workspaceId, int $priceListId, int $productId, User $actor, string $unitPrice,
-    ): void {
-        DB::transaction(function () use ($workspaceId, $priceListId, $productId, $actor, $unitPrice): void {
+        int $workspaceId,
+        int $priceListId,
+        int $productId,
+        User $actor,
+        string $unitPrice,
+        int $expectedRevision,
+        string $idempotencyKey,
+    ): int {
+        return DB::transaction(function () use (
+            $workspaceId,
+            $priceListId,
+            $productId,
+            $actor,
+            $unitPrice,
+            $expectedRevision,
+            $idempotencyKey,
+        ): int {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
             $listScope = DB::table('operations_price_lists')
                 ->where('tenant_id', $tenant->getKey())
@@ -1716,44 +1804,157 @@ class StoreCatalogExtensionService
                 true,
                 $listScope->branch_id === null ? null : (int) $listScope->branch_id,
             );
-            $price = trim($unitPrice);
-            if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $price)
-                || ! preg_match('/[1-9]/', $price)) {
-                throw ValidationException::withMessages(['unit_price' => 'قیمت باید مثبت و با حداکثر چهار رقم اعشار باشد.']);
-            }
-            $list = DB::table('operations_price_lists')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('id', $priceListId)->where('status', 'active')->lockForUpdate()->first();
-            abort_unless($list, 404);
-            if ($list->branch_id !== null) {
-                $this->assertBranchManage($tenant->getKey(), $workspace->getKey(), (int) $list->branch_id, $actor);
-            }
-            $product = DB::table('operations_products')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('id', $productId)->where('status', 'active')->lockForUpdate()->first();
-            abort_unless($product, 404);
 
-            $existing = DB::table('operations_price_list_items')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('price_list_id', $priceListId)->where('product_id', $productId)->lockForUpdate()->first();
-
-            if ($existing) {
-                DB::table('operations_price_list_items')
-                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                    ->where('id', $existing->id)->update(['unit_price' => $price, 'updated_at' => now()]);
-            } else {
-                DB::table('operations_price_list_items')->insert([
-                    'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
-                    'price_list_id' => $priceListId, 'product_id' => $productId,
-                    'unit_price' => $price, 'created_at' => now(), 'updated_at' => now(),
+            $idempotencyKey = trim($idempotencyKey);
+            $this->key($idempotencyKey);
+            if ($expectedRevision < 0) {
+                throw ValidationException::withMessages([
+                    'expected_revision' => 'نسخه مورد انتظار قیمت معتبر نیست.',
                 ]);
             }
 
-            $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.price_list.item_set', 'operations_price_list', $priceListId, [
-                'branch_id' => $list->branch_id === null ? null : (int) $list->branch_id,
-                'product_id' => $productId, 'unit_price' => $price, 'currency' => $list->currency,
+            $price = trim($unitPrice);
+            if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $price)
+                || ! preg_match('/[1-9]/', $price)) {
+                throw ValidationException::withMessages([
+                    'unit_price' => 'قیمت باید مثبت و با حداکثر چهار رقم اعشار باشد.',
+                ]);
+            }
+
+            $list = DB::table('operations_price_lists')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $priceListId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($list, 404);
+            if ($list->branch_id !== null) {
+                $this->assertBranchManage(
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    (int) $list->branch_id,
+                    $actor,
+                );
+            }
+
+            $product = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $productId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($product, 404);
+
+            $existing = DB::table('operations_price_list_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('price_list_id', $priceListId)
+                ->where('product_id', $productId)
+                ->lockForUpdate()
+                ->first();
+
+            $currentRevision = $existing ? (int) $existing->revision : 0;
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'price_list_id' => $priceListId,
+                'product_id' => $productId,
+                'unit_price' => $price,
+                'expected_revision' => $expectedRevision,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $priorEvent = DB::table('operations_price_list_item_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($priorEvent) {
+                if (! hash_equals((string) $priorEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه برای تغییر قیمت دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $priorEvent->revision;
+            }
+
+            if ($currentRevision !== $expectedRevision) {
+                abort(409, 'قیمت‌نامه توسط کاربر دیگری تغییر کرده است؛ فهرست را تازه‌سازی کنید.');
+            }
+
+            $previousPrice = $existing ? (string) $existing->unit_price : null;
+            $priceChanged = $previousPrice === null || Decimal::compare($previousPrice, $price) !== 0;
+            $nextRevision = $priceChanged ? $currentRevision + 1 : $currentRevision;
+            $eventKey = $previousPrice === null
+                ? 'price_created'
+                : ($priceChanged ? 'price_updated' : 'price_confirmed');
+
+            if ($existing) {
+                if ($priceChanged) {
+                    DB::table('operations_price_list_items')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $existing->id)
+                        ->update([
+                            'unit_price' => $price,
+                            'revision' => $nextRevision,
+                            'updated_at' => now(),
+                        ]);
+                }
+            } else {
+                DB::table('operations_price_list_items')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'price_list_id' => $priceListId,
+                    'product_id' => $productId,
+                    'unit_price' => $price,
+                    'revision' => $nextRevision,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $timestamp = now();
+            DB::table('operations_price_list_item_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'price_list_id' => $priceListId,
+                'product_id' => $productId,
+                'actor_user_id' => $actor->getKey(),
+                'revision' => $nextRevision,
+                'event_key' => $eventKey,
+                'from_unit_price' => $previousPrice,
+                'to_unit_price' => $price,
+                'currency' => $list->currency,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'occurred_at' => $timestamp,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
             ]);
-        });
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor,
+                'operations.price_list.item_set',
+                'operations_price_list',
+                $priceListId,
+                [
+                    'branch_id' => $list->branch_id === null ? null : (int) $list->branch_id,
+                    'product_id' => $productId,
+                    'revision' => $nextRevision,
+                    'event_key' => $eventKey,
+                    'currency' => $list->currency,
+                ],
+            );
+
+            return $nextRevision;
+        }, 3);
     }
 
     public function reserveSaleOrder(int $workspaceId, int $orderId, User $actor, string $requestKey): array
