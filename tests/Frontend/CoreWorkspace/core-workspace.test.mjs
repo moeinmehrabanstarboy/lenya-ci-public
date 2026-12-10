@@ -244,19 +244,19 @@ await test('business workspace cards expose the dedicated dashboard for every su
 
     assert.match(
         read('routes/operations.php'),
-        /workspaces\\/\\{workspace\\}\\/store/,
+        /workspaces\/\{workspace\}\/store/,
     );
     assert.match(
         read('routes/restaurant.php'),
-        /get\\('\\/workspaces\\/\\{workspace\\}\\/restaurant'/,
+        /get\('\/workspaces\/\{workspace\}\/restaurant'/,
     );
     assert.match(
         read('routes/gaming.php'),
-        /get\\('\\/workspaces\\/\\{workspace\\}\\/gaming'/,
+        /get\('\/workspaces\/\{workspace\}\/gaming'/,
     );
     assert.match(
         read('routes/hospitality.php'),
-        /get\\('\\/workspaces\\/\\{workspace\\}\\/hospitality'/,
+        /get\('\/workspaces\/\{workspace\}\/hospitality'/,
     );
 
     const inertia = compact('app/Http/Middleware/HandleInertiaRequests.php');
