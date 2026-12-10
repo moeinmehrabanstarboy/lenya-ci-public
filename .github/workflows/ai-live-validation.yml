@@ -4,14 +4,78 @@ name: ai-live-validation
   push:
     branches:
       - feat/ai-live-inference-e2e-final-2026-12-10
+  pull_request:
+    branches:
+      - development
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  workflow-smoke:
+  live-qwen3:
+    name: Live Qwen3 Persian inference and structured tool calls
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      APP_ENV: testing
+      AI_RUNTIME_DRIVER: ollama
+      AI_RUNTIME_BASE_URL: http://127.0.0.1:11434
+      AI_RUNTIME_MODEL: qwen3:4b
+      AI_RUNTIME_THINK: 'false'
+      AI_RUNTIME_CONNECT_TIMEOUT: '5'
+      AI_RUNTIME_TIMEOUT: '180'
+      AI_RUNTIME_HEALTH_TIMEOUT: '5'
+      AI_RUNTIME_CONTEXT_TOKENS: '8192'
+      AI_RUNTIME_MAX_TOKENS: '192'
+      AI_RUNTIME_TEMPERATURE: '0'
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_KEEP_ALIVE: 10m
     steps:
-      - name: Confirm workflow syntax and execution
-        run: echo "AI live validation workflow started successfully."
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Prepare Laravel environment
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan config:clear
+
+      - name: Install and start Ollama
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve > /tmp/lenya-ollama.log 2>&1 &
+          for attempt in {1..90}; do
+            if curl --fail --silent --connect-timeout 2 --max-time 5 http://127.0.0.1:11434/api/version >/dev/null; then
+              echo "Ollama API is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/lenya-ollama.log
+          exit 1
+
+      - name: Pull and verify exact Qwen3 model
+        run: |
+          set -euo pipefail
+          ollama pull qwen3:4b
+          curl --fail --silent --show-error http://127.0.0.1:11434/api/tags |
+            jq -e --arg model 'qwen3:4b' '.models[] | select(.name == $model)' >/dev/null
+
+      - name: Run real Persian generation and function-call tests
+        run: php artisan test tests/Integration/Ai/LiveOllamaRuntimeTest.php --no-coverage
+
+      - name: Show Ollama logs on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/lenya-ollama.log ]; then tail -n 160 /tmp/lenya-ollama.log; fi
