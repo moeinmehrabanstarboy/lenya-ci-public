@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
@@ -836,7 +837,7 @@ export default function WorkspaceLedger({
                                     <Label htmlFor="occurred_at">
                                         تاریخ و ساعت تراکنش
                                     </Label>
-                                    <Input
+                                    <PersianDateInput
                                         id="occurred_at"
                                         type="datetime-local"
                                         value={transaction.data.occurred_at}
@@ -1179,7 +1180,7 @@ export default function WorkspaceLedger({
                         </div>
                         <div className="space-y-1">
                             <Label htmlFor="ledger-from">از تاریخ</Label>
-                            <Input
+                            <PersianDateInput
                                 id="ledger-from"
                                 type="date"
                                 value={ledgerFilters.from}
@@ -1193,7 +1194,7 @@ export default function WorkspaceLedger({
                         </div>
                         <div className="space-y-1">
                             <Label htmlFor="ledger-to">تا تاریخ</Label>
-                            <Input
+                            <PersianDateInput
                                 id="ledger-to"
                                 type="date"
                                 value={ledgerFilters.to}
