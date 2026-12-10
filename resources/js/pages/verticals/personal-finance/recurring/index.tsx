@@ -1200,7 +1200,12 @@ export default function PersonalFinanceRecurring(props: Props) {
                 description="تاریخچه بازبینی دستی، ثبت سند دفترکل، تلاش مجدد و موارد نیازمند بررسی را نگه می‌دارد."
             >
                 {props.occurrences.length ? (
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div
+                        className="overflow-x-auto rounded-xl border"
+                        role="region"
+                        aria-label="جدول سوابق اجرا و بازبینی موعدها"
+                        tabIndex={0}
+                    >
                         <table className="w-full min-w-[820px] text-right text-sm">
                             <thead className="bg-muted/60 text-muted-foreground">
                                 <tr>
