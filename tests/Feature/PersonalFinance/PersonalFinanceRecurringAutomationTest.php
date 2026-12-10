@@ -212,7 +212,9 @@ class PersonalFinanceRecurringAutomationTest extends TestCase
         $this->assertNotNull($entry);
         $this->assertSame(
             '10:30:00',
-            Carbon::parse((string) $entry->occurred_at, 'Europe/Berlin')->format('H:i:s'),
+            Carbon::parse((string) $entry->occurred_at, 'UTC')
+                ->setTimezone('Europe/Berlin')
+                ->format('H:i:s'),
         );
         $this->assertDatabaseHas('personal_finance_recurring_occurrences', [
             'tenant_id' => $tenant->getKey(),
