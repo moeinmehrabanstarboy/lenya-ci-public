@@ -42,6 +42,7 @@ type Rule = {
     startDate: string;
     nextDueDate: string;
     nextDuePreview: string | null;
+    dueTime: string;
     endDate: string | null;
     timezone: string;
     financialAccountId: number | null;
@@ -61,6 +62,7 @@ type Occurrence = {
     amount: string;
     currency: string;
     dueDate: string;
+    dueTime: string;
     status: OccurrenceStatus;
     revision: number;
     reviewedAt: string | null;
@@ -91,6 +93,7 @@ type RuleForm = {
     cadence: Cadence;
     start_date: string;
     end_date: string;
+    due_time: string;
     timezone: string;
     financial_account_id: string;
     destination_account_id: string;
@@ -158,6 +161,26 @@ function today(timezone?: string): string {
     return localDate.toISOString().slice(0, 10);
 }
 
+function isDueAtLocalTime(date: string | null, time: string, timezone: string): boolean {
+    if (!date) return false;
+
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(new Date());
+    const part = (type: string) =>
+        parts.find((item) => item.type === type)?.value ?? '';
+    const localNow = part('year') + '-' + part('month') + '-' + part('day') +
+        ' ' + part('hour') + ':' + part('minute');
+
+    return date + ' ' + time <= localNow;
+}
+
 function displayDate(value: string | null, timezone?: string): string {
     if (!value) return '—';
     const isCalendarDate = /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -175,6 +198,7 @@ function emptyForm(timezone: string): RuleForm {
         cadence: 'monthly',
         start_date: today(timezone),
         end_date: '',
+        due_time: '09:00',
         timezone,
         financial_account_id: '',
         destination_account_id: '',
@@ -226,8 +250,7 @@ export default function PersonalFinanceRecurring(props: Props) {
     const reviewCount = props.rules.filter(
         (rule) =>
             rule.status === 'active' &&
-            rule.nextDuePreview !== null &&
-            rule.nextDuePreview <= today(rule.timezone),
+            isDueAtLocalTime(rule.nextDuePreview, rule.dueTime, rule.timezone),
     ).length;
     const nextDue =
         props.rules
@@ -270,6 +293,7 @@ export default function PersonalFinanceRecurring(props: Props) {
             cadence: rule.cadence,
             start_date: rule.startDate,
             end_date: rule.endDate ?? '',
+            due_time: rule.dueTime || '00:00',
             timezone: rule.timezone,
             financial_account_id: rule.financialAccountId
                 ? String(rule.financialAccountId)
@@ -443,8 +467,11 @@ export default function PersonalFinanceRecurring(props: Props) {
         rule: Rule,
         action: 'reviewed' | 'skipped',
     ) => {
-        if (actionLock.current || busyRuleId !== null || !rule.nextDuePreview)
-            return;
+        if (
+            actionLock.current ||
+            busyRuleId !== null ||
+            !isDueAtLocalTime(rule.nextDuePreview, rule.dueTime, rule.timezone)
+        ) return;
 
         const label = action === 'reviewed' ? 'بازبینی و تأیید' : 'ردکردن';
         if (
@@ -752,6 +779,18 @@ export default function PersonalFinanceRecurring(props: Props) {
                             />
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">
+                            ساعت اجرا در منطقه زمانی قاعده
+                            <Input
+                                type="time"
+                                step={60}
+                                value={form.data.due_time}
+                                required
+                                onChange={(event) =>
+                                    form.setData('due_time', event.target.value)
+                                }
+                            />
+                        </label>
+                        <label className="grid gap-1.5 text-sm font-medium">
                             منطقه زمانی
                             <Input
                                 value={form.data.timezone}
@@ -936,7 +975,7 @@ export default function PersonalFinanceRecurring(props: Props) {
                         </div>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-                        <span>حالت یادآوری دستی · بدون ثبت دفترکل</span>
+                        <span>ساعت موعد: {preview.rule.dueTime} · منطقه زمانی: {preview.timezone} · حالت یادآوری دستی بدون ثبت دفترکل</span>
                         <Button
                             type="button"
                             size="sm"
@@ -1046,6 +1085,7 @@ export default function PersonalFinanceRecurring(props: Props) {
                                                       rule.timezone,
                                                   )
                                                 : '—'}
+                                            {rule.status === 'active' ? ' · ساعت ' + rule.dueTime : ''}
                                         </p>
                                     </div>
                                 </div>
@@ -1073,7 +1113,8 @@ export default function PersonalFinanceRecurring(props: Props) {
                                                         )
                                                     }
                                                     disabled={
-                                                        busyRuleId !== null
+                                                        busyRuleId !== null ||
+                                                        !isDueAtLocalTime(rule.nextDuePreview, rule.dueTime, rule.timezone)
                                                     }
                                                 >
                                                     <CalendarClock className="size-4" />{' '}
@@ -1090,7 +1131,8 @@ export default function PersonalFinanceRecurring(props: Props) {
                                                         )
                                                     }
                                                     disabled={
-                                                        busyRuleId !== null
+                                                        busyRuleId !== null ||
+                                                        !isDueAtLocalTime(rule.nextDuePreview, rule.dueTime, rule.timezone)
                                                     }
                                                 >
                                                     <SkipForward className="size-4" />{' '}
@@ -1283,7 +1325,7 @@ export default function PersonalFinanceRecurring(props: Props) {
                                             {item.title}
                                         </td>
                                         <td className="px-4 py-3">
-                                            {displayDate(item.dueDate)}
+                                            {displayDate(item.dueDate)} · ساعت {item.dueTime}
                                         </td>
                                         <td className="px-4 py-3 tabular-nums">
                                             {formatCurrencyAmount(
