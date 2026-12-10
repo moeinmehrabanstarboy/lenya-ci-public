@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
+import { formatPersianDate } from '@/lib/persian-calendar';
 
 type Row = {
     project_id: number;
@@ -137,7 +138,7 @@ export default function ProjectPeriodReport() {
                     <CardHeader>
                         <CardTitle>خلاصه عملکرد مالی پروژه‌ها</CardTitle>
                         <CardDescription>
-                            {props.filters.starts_on} تا {props.filters.ends_on}
+                            {formatPersianDate(props.filters.starts_on)} تا {formatPersianDate(props.filters.ends_on)}
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
