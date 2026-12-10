@@ -510,6 +510,8 @@ jobs:
           if [ -f /tmp/lenya-ollama.log ]; then tail -n 160 /tmp/lenya-ollama.log; fi
 
       - name: Install speech runtime dependencies
+        id: piper_install
+        if: always()
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg libespeak-ng1
@@ -519,6 +521,10 @@ jobs:
           .venv/bin/python -c "from piper_tts import PiperVoice; assert callable(getattr(PiperVoice, 'synthesize_wav', None)); print('PiperVoice 1.9.0 API import OK')"
 
       - name: Download pinned Persian Piper voice
+        id: piper_download
+        if: always() && steps.piper_install.outcome == 'success'
+        env:
+          PIPER_MODEL_REVISION: cafdcbdb455e4a9ab2ef18dccb3e21dce6a25ee9
         shell: bash
         run: |
           set -euo pipefail
@@ -532,6 +538,8 @@ jobs:
           sha256sum "$model_dir/fa_IR-mana-medium.onnx" "$model_dir/fa_IR-mana-medium.onnx.json"
 
       - name: Start real Piper and Faster-Whisper service
+        id: piper_service
+        if: always() && steps.piper_install.outcome == 'success' && steps.piper_download.outcome == 'success'
         env:
           APP_ENV: testing
           AI_ASR_MODEL: small
@@ -556,6 +564,7 @@ jobs:
           done
 
       - name: Run real Persian Piper to Whisper round-trip test
+        if: always() && steps.piper_service.outcome == 'success'
         env:
           APP_ENV: testing
           AI_ASR_MODEL: small
@@ -564,7 +573,7 @@ jobs:
         run: php artisan test tests/Integration/Ai/LiveVoiceProviderTest.php --no-coverage
 
       - name: Show speech service logs on failure
-        if: failure()
+        if: always() && failure()
         run: |
           if [ -f /tmp/lenya-live-speech.log ]; then tail -n 200 /tmp/lenya-live-speech.log; fi
 
