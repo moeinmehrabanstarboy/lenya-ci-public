@@ -4,9 +4,19 @@ name: ai-live-validation
   push:
     branches:
       - feat/ai-live-inference-e2e-final-2026-12-10
+    paths:
+      - 'app/Ai/Core/**'
+      - 'config/ai.php'
+      - 'tests/Integration/Ai/LiveOllamaRuntimeTest.php'
+      - '.github/workflows/ai-live-validation.yml'
   pull_request:
     branches:
       - development
+    paths:
+      - 'app/Ai/Core/**'
+      - 'config/ai.php'
+      - 'tests/Integration/Ai/LiveOllamaRuntimeTest.php'
+      - '.github/workflows/ai-live-validation.yml'
   workflow_dispatch:
 
 permissions:
