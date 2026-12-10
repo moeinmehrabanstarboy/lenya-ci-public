@@ -15,12 +15,12 @@ The runtime recognizes only these free model routes and fixed HTTPS provider hos
 |---|---|---|
 | `openrouter` | `openrouter/free` | Automatically selects a free model supporting request features such as tools; free account currently has a 50 request/day cap. |
 | `gemini` | `gemini-3.8-flash` | Requires `AI_GEMINI_FREE_TIER_CONFIRMED=true`; free-tier prompts may be used to improve Google's products. |
-| `groq` | `openai/gpt-oss-20b` | Requires explicit confirmation that the account stays on Groq's Free plan. |
-| `cloudflare` | `@hf/nousresearch/hermes-2-pro-mistral-7b` | Requires explicit confirmation that the account stays on Workers Free; the free allocation is 10,000 Neurons/day. |
+| `groq` | `openai/gpt-oss-20b` | Current Groq free-plan model limits are account-level (currently 30 RPM, 1,000 RPD, 8K TPM and 200K TPD); confirm the account remains on the Free plan. |
+| `cloudflare` | `@cf/zai-org/glm-4.7-flash` | A currently listed multilingual model with multi-turn tool calling; requires explicit confirmation that the account stays on Workers Free. The free allocation is 10,000 Neurons/day. |
 
 These are provider quota tiers, not unlimited public capacity. Quotas, model availability and terms can change. They do not guarantee capacity for 100 simultaneous AI generations. The provider order is a best-effort failover chain; a 429, authentication/model error, timeout, provider outage or malformed response causes the next configured provider to be tried before any visible output is emitted.
 
-The runtime never retries on another provider after visible answer text has started, because doing so could duplicate content. It also never routes to DeepSeek or another paid model in this free-only runtime. DeepSeek API is a separate paid option and is intentionally excluded from this chain.
+The runtime never retries on another provider after visible answer text has started, because doing so could duplicate content. A provider returning 429 or an outage is cached in a shared circuit breaker to avoid repeatedly consuming that provider's limited free quota. It also never routes to DeepSeek or another paid model in this free-only runtime. DeepSeek API is a separate paid option and is intentionally excluded from this chain.
 
 ## Required operator configuration
 
@@ -38,10 +38,10 @@ The default `.env.example` deliberately leaves all secrets empty, third-party pr
 - API keys are loaded from environment variables, never returned from health output, never written to logs and never sent to the browser.
 - Provider URLs are fixed HTTPS hostnames; custom endpoints and arbitrary hosts are rejected to avoid SSRF.
 - Only allowlisted model IDs are eligible; unknown/paid model names are ignored.
-- Provider errors are logged with provider ID and stable failure code only.
+- Provider errors are logged with provider ID and stable failure code only. A shared-cache circuit breaker temporarily skips providers after authentication/model failures, rate limits, network errors or upstream outages; `Retry-After` is respected when present.
 - Tool-call requests are parsed as data and passed to the existing orchestrator. This runtime never executes tools. The application still performs schema validation and its existing approval lifecycle.
 - Multiple tool calls in a single model response fail closed, matching the current orchestrator contract.
-- The API runtime's health status means at least one provider is configured; it does not claim that a remote provider is currently healthy.
+- The API runtime's `ready` status means at least one provider is configured and not in its local cooldown window; it does not send a billable health probe and does not guarantee that the provider is currently healthy. `cooldown` means configured providers are temporarily being skipped.
 
 ## Official provider references
 

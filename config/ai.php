@@ -80,7 +80,7 @@ return [
                 'base_url' => env('CLOUDFLARE_ACCOUNT_ID')
                     ? 'https://api.cloudflare.com/client/v4/accounts/'.trim((string) env('CLOUDFLARE_ACCOUNT_ID')).'/ai/v1'
                     : null,
-                'model' => env('CLOUDFLARE_AI_MODEL', '@hf/nousresearch/hermes-2-pro-mistral-7b'),
+                'model' => env('CLOUDFLARE_AI_MODEL', '@cf/zai-org/glm-4.7-flash'),
                 'api_key' => env('CLOUDFLARE_API_TOKEN'),
                 'free_tier_confirmed' => filter_var(env('AI_CLOUDFLARE_FREE_PLAN_CONFIRMED', false), FILTER_VALIDATE_BOOLEAN),
             ],

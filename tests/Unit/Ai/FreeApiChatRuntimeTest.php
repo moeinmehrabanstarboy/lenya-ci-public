@@ -6,6 +6,7 @@ use App\Ai\Core\Runtime\FreeApiChatRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -179,4 +180,86 @@ class FreeApiChatRuntimeTest extends TestCase
         $this->assertSame(['openrouter', 'gemini'], $health['configured_providers']);
         $this->assertArrayNotHasKey('api_key', $health);
     }
+
+    public function test_rate_limited_provider_is_skipped_during_its_shared_cooldown_window(): void
+    {
+        config(['ai.concurrency.cache_store' => 'array']);
+        Cache::store('array')->flush();
+
+        $success = "data: ".json_encode([
+            'choices' => [['delta' => ['content' => 'پاسخ جایگزین'], 'finish_reason' => null]],
+        ], JSON_UNESCAPED_UNICODE)."\n\n";
+        $success .= "data: ".json_encode([
+            'choices' => [['delta' => new \stdClass, 'finish_reason' => 'stop']],
+        ])."\n\n";
+        $success .= "data: [DONE]\n\n";
+
+        Http::fake([
+            'https://openrouter.ai/api/v1/chat/completions' => Http::response([
+                'error' => ['message' => 'Rate limit exceeded'],
+            ], 429),
+            'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' => Http::response($success, 200),
+        ]);
+
+        $runtime = app(FreeApiChatRuntime::class);
+        $message = [['role' => 'user', 'content' => 'سلام']];
+
+        $first = iterator_to_array($runtime->stream($message), false);
+        $second = iterator_to_array($runtime->stream($message), false);
+
+        $this->assertSame('پاسخ جایگزین', $first[0]->text);
+        $this->assertSame('پاسخ جایگزین', $second[0]->text);
+        Http::assertSentCount(3);
+        Http::assertSent(static fn (Request $request): bool => $request->url() === 'https://openrouter.ai/api/v1/chat/completions');
+
+        $health = $runtime->health();
+        $this->assertSame('ready', $health['status']);
+        $this->assertSame(['openrouter', 'gemini'], $health['configured_providers']);
+        $this->assertSame(['gemini'], $health['available_providers']);
+    }
+
+    public function test_only_currently_documented_free_cloudflare_function_model_is_allowed(): void
+    {
+        config([
+            'ai.api.provider_order' => ['cloudflare'],
+            'ai.api.providers' => [
+                'cloudflare' => [
+                    'base_url' => 'https://api.cloudflare.com/client/v4/accounts/test-account/ai/v1',
+                    'model' => '@cf/zai-org/glm-4.7-flash',
+                    'api_key' => 'cloudflare-test-token',
+                    'free_tier_confirmed' => true,
+                ],
+            ],
+        ]);
+
+        $health = app(FreeApiChatRuntime::class)->health();
+
+        $this->assertSame('ready', $health['status']);
+        $this->assertSame(['cloudflare'], $health['configured_providers']);
+
+        config(['ai.api.providers.cloudflare.model' => '@hf/nousresearch/hermes-2-pro-mistral-7b']);
+        $this->assertSame('unconfigured', app(FreeApiChatRuntime::class)->health()['status']);
+    }
+
+    public function test_groq_paid_or_unlisted_models_are_not_eligible_for_the_free_chain(): void
+    {
+        config([
+            'ai.api.provider_order' => ['groq'],
+            'ai.api.providers' => [
+                'groq' => [
+                    'base_url' => 'https://api.groq.com/openai/v1',
+                    'model' => 'qwen/qwen3.8-27b',
+                    'api_key' => 'groq-test-key',
+                    'free_tier_confirmed' => true,
+                ],
+            ],
+        ]);
+
+        $health = app(FreeApiChatRuntime::class)->health();
+
+        $this->assertSame('unconfigured', $health['status']);
+        $this->assertSame([], $health['configured_providers']);
+        Http::assertNothingSent();
+    }
+
 }

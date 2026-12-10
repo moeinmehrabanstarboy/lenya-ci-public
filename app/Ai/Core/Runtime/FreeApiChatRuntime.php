@@ -3,9 +3,10 @@
 namespace App\Ai\Core\Runtime;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Psr\Http\Message\StreamInterface;
+use Throwable;
 
 class FreeApiChatRuntime implements LocalModelRuntime
 {
@@ -13,8 +14,8 @@ class FreeApiChatRuntime implements LocalModelRuntime
     private const FREE_PROVIDER_MODELS = [
         'openrouter' => [],
         'gemini' => ['gemini-3.8-flash'],
-        'groq' => ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b'],
-        'cloudflare' => ['@hf/nousresearch/hermes-2-pro-mistral-7b'],
+        'groq' => ['openai/gpt-oss-20b'],
+        'cloudflare' => ['@cf/zai-org/glm-4.7-flash'],
     ];
 
     /**
@@ -34,6 +35,10 @@ class FreeApiChatRuntime implements LocalModelRuntime
 
         foreach ($providers as $providerId => $provider) {
             $emitted = false;
+            Log::debug('ai.api_provider.attempt', [
+                'provider' => $providerId,
+                'model' => $provider['model'],
+            ]);
 
             try {
                 foreach ($this->streamFromProvider($providerId, $provider, $messages, $options) as $chunk) {
@@ -47,6 +52,8 @@ class FreeApiChatRuntime implements LocalModelRuntime
 
                 $lastFailure = new RuntimeUnavailableException('empty_response');
             } catch (RuntimeUnavailableException $exception) {
+                $this->cooldownAfterFailure($providerId, $provider['model'], $exception);
+
                 // Restarting on another provider after visible output would duplicate user-visible text/actions.
                 if ($emitted) {
                     throw $exception;
@@ -66,13 +73,21 @@ class FreeApiChatRuntime implements LocalModelRuntime
     /** @return array<string, mixed> */
     public function health(): array
     {
-        $providers = $this->configuredProviders();
+        $configured = $this->configuredProviders(false);
+        $available = array_filter(
+            $configured,
+            fn (array $provider, string $providerId): bool => ! $this->isCoolingDown($providerId, $provider['model']),
+            ARRAY_FILTER_USE_BOTH,
+        );
 
         return [
-            'status' => $providers === [] ? 'unconfigured' : 'ready',
+            'status' => $configured === []
+                ? 'unconfigured'
+                : ($available === [] ? 'cooldown' : 'ready'),
             'driver' => 'free-api-failover',
-            'configured_providers' => array_keys($providers),
-            'provider_count' => count($providers),
+            'configured_providers' => array_keys($configured),
+            'available_providers' => array_keys($available),
+            'provider_count' => count($available),
             'data_processing_approved' => (bool) config('ai.api.data_processing_approved', false),
         ];
     }
@@ -80,7 +95,7 @@ class FreeApiChatRuntime implements LocalModelRuntime
     /**
      * @return array<string, array{base_url: string, model: string, api_key: string, free_tier_confirmed: bool}>
      */
-    private function configuredProviders(): array
+    private function configuredProviders(bool $skipCoolingDown = true): array
     {
         if (! config('ai.api.data_processing_approved', false)) {
             return [];
@@ -116,6 +131,10 @@ class FreeApiChatRuntime implements LocalModelRuntime
                 || ! is_string($apiKey)
                 || trim($apiKey) === ''
                 || ! (bool) ($provider['free_tier_confirmed'] ?? false)) {
+                continue;
+            }
+
+            if ($skipCoolingDown && $this->isCoolingDown($providerId, trim($model))) {
                 continue;
             }
 
@@ -202,11 +221,18 @@ class FreeApiChatRuntime implements LocalModelRuntime
                 ->withOptions(['stream' => true, 'allow_redirects' => false])
                 ->post($provider['base_url'].'/chat/completions', $payload);
         } catch (ConnectionException) {
+            $this->cooldownProvider($providerId, $provider['model'], 60);
             throw new RuntimeUnavailableException('api_provider_connection_failed');
         }
 
         if (! $response->successful()) {
-            throw $this->exceptionForStatus($response->status());
+            $status = $response->status();
+            $this->cooldownProvider(
+                $providerId,
+                $provider['model'],
+                $this->retryAfterSeconds($response->header('Retry-After'), $status),
+            );
+            throw $this->exceptionForStatus($status);
         }
 
         $body = $response->toPsrResponse()->getBody();
@@ -314,6 +340,7 @@ class FreeApiChatRuntime implements LocalModelRuntime
                 }
             }
         } catch (ConnectionException) {
+            $this->cooldownProvider($providerId, $provider['model'], 60);
             throw new RuntimeUnavailableException(
                 $emittedText || $toolCalls !== []
                     ? 'api_provider_stream_interrupted'
@@ -413,6 +440,84 @@ class FreeApiChatRuntime implements LocalModelRuntime
         } elseif (! $emittedText) {
             throw new RuntimeUnavailableException('api_provider_empty_response');
         }
+    }
+
+
+    private function cooldownKey(string $providerId, string $model): string
+    {
+        return 'lenya-ai:api-provider-cooldown:'.$providerId.':'.hash('sha256', $model);
+    }
+
+    private function isCoolingDown(string $providerId, string $model): bool
+    {
+        try {
+            return Cache::store($this->cacheStoreName())->has($this->cooldownKey($providerId, $model));
+        } catch (Throwable) {
+            // Provider routing remains available if an optional cache backend is temporarily unavailable.
+            return false;
+        }
+    }
+
+    private function cooldownProvider(string $providerId, string $model, int $seconds): void
+    {
+        if ($seconds < 1) {
+            return;
+        }
+
+        try {
+            Cache::store($this->cacheStoreName())->add(
+                $this->cooldownKey($providerId, $model),
+                true,
+                now()->addSeconds(min(86400, $seconds)),
+            );
+        } catch (Throwable) {
+            // Failure to cache a circuit state must not hide a provider response or break failover.
+        }
+    }
+
+    private function cooldownAfterFailure(
+        string $providerId,
+        string $model,
+        RuntimeUnavailableException $exception,
+    ): void {
+        $seconds = match ($exception->stableCode()) {
+            'api_provider_auth_failed', 'api_provider_model_unavailable' => 3600,
+            'api_provider_unavailable' => 300,
+            'api_provider_connection_failed', 'api_provider_stream_interrupted' => 60,
+            default => 0,
+        };
+
+        $this->cooldownProvider($providerId, $model, $seconds);
+    }
+
+    private function cacheStoreName(): ?string
+    {
+        $store = config('ai.concurrency.cache_store');
+
+        return is_string($store) && trim($store) !== '' ? $store : null;
+    }
+
+    private function retryAfterSeconds(?string $retryAfter, int $status): int
+    {
+        if (is_string($retryAfter) && trim($retryAfter) !== '') {
+            $value = trim($retryAfter);
+
+            if (ctype_digit($value)) {
+                return min(86400, max(5, (int) $value));
+            }
+
+            $timestamp = strtotime($value);
+
+            if ($timestamp !== false) {
+                return min(86400, max(5, $timestamp - time()));
+            }
+        }
+
+        return match (true) {
+            $status === 401, $status === 403, $status === 404 => 3600,
+            in_array($status, [402, 408, 409, 425, 429], true), $status >= 500 => 300,
+            default => 0,
+        };
     }
 
     private function exceptionForStatus(int $status): RuntimeUnavailableException
