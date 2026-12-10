@@ -5,7 +5,10 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
-import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
+import {
+    formatPersianDate,
+    formatPersianDateTime,
+} from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 
 type Cheque = {
@@ -254,8 +257,12 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                             {item.body}
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            تاریخ یادآوری: {formatPersianDate(item.remindOn)} ·
-                                            ثبت: {formatPersianDateTime(item.createdAt)}
+                                            تاریخ یادآوری:{' '}
+                                            {formatPersianDate(item.remindOn)} ·
+                                            ثبت:{' '}
+                                            {formatPersianDateTime(
+                                                item.createdAt,
+                                            )}
                                         </p>
                                     </div>
                                     {item.readAt ? (
@@ -313,10 +320,14 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                                 {item.amount} {item.currency}
                                             </td>
                                             <td className="p-3 tabular-nums">
-                                                {formatPersianDate(item.dueDate)}
+                                                {formatPersianDate(
+                                                    item.dueDate,
+                                                )}
                                             </td>
                                             <td className="p-3 tabular-nums">
-                                                {formatPersianDate(item.remindOn)}
+                                                {formatPersianDate(
+                                                    item.remindOn,
+                                                )}
                                             </td>
                                             <td className="p-3">
                                                 {statusLabels[item.status]}
@@ -351,7 +362,10 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                                     </div>
                                                 ) : item.notifiedAt ? (
                                                     <span className="text-xs text-muted-foreground">
-                                                        اعلان: {formatPersianDateTime(item.notifiedAt)}
+                                                        اعلان:{' '}
+                                                        {formatPersianDateTime(
+                                                            item.notifiedAt,
+                                                        )}
                                                     </span>
                                                 ) : (
                                                     '—'
