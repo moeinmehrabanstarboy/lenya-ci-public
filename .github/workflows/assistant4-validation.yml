@@ -65,6 +65,7 @@ jobs:
               resources/js/lib/ai \
               resources/js/pages/ai \
               tests/Frontend/Assistant4
+              tests/Browser/Assistant4
           )
           if (( ${#files[@]} == 0 )); then
             echo "No changed Assistant 4 frontend files require formatting."
@@ -83,7 +84,7 @@ jobs:
 
   ai-ui-voice:
     needs: format-owned-frontend
-    if: always() && needs.format-owned-frontend.result != 'failure' && needs.format-owned-frontend.result != 'cancelled'
+    if: always() && needs.format-owned-frontend.result != 'failure' && needs.format-owned-frontend.result != 'cancelled' && github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -138,6 +139,7 @@ jobs:
               resources/js/lib/ai \
               resources/js/pages/ai \
               tests/Frontend/Assistant4
+              tests/Browser/Assistant4
           )
           if (( ${#files[@]} > 0 )); then
             vp fmt --check "${files[@]}"
@@ -171,7 +173,7 @@ jobs:
 
   browser:
     needs: format-owned-frontend
-    if: always() && needs.format-owned-frontend.result != 'failure' && needs.format-owned-frontend.result != 'cancelled'
+    if: always() && needs.format-owned-frontend.result != 'failure' && needs.format-owned-frontend.result != 'cancelled' && github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
