@@ -243,7 +243,7 @@ await test('business workspace cards expose the dedicated dashboard for every su
     }
 
     const routeContracts = [
-        ['routes/operations.php', "/workspaces/{workspace}/store"],
+        ['routes/operations.php', '/workspaces/{workspace}/store'],
         ['routes/restaurant.php', "get('/workspaces/{workspace}/restaurant'"],
         ['routes/gaming.php', "get('/workspaces/{workspace}/gaming'"],
         ['routes/hospitality.php', "get('/workspaces/{workspace}/hospitality'"],
