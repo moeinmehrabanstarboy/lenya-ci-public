@@ -1,8 +1,8 @@
 <?php
 
-use App\\Models\\User;
-use Illuminate\\Contracts\\Console\\Kernel;
-use Illuminate\\Support\\Facades\\Hash;
+use App\Models\User;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Hash;
 
 require dirname(__DIR__, 2).'/vendor/autoload.php';
 
@@ -15,7 +15,7 @@ $password = (string) env('AI_BROWSER_QA_PASSWORD', 'browser-qa-only-password');
 $user = User::query()->where('email', $email)->first();
 
 if (! $user) {
-    $user = User::factory()->create([
+    User::factory()->create([
         'name' => 'Lenya AI Browser QA',
         'email' => $email,
         'password' => Hash::make($password),
