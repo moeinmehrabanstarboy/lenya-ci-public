@@ -9,7 +9,7 @@ const email =
 const password =
     process.env.AI_BROWSER_QA_PASSWORD ?? 'browser-qa-only-password';
 
-test('authenticated browser chat reaches the real Laravel AI API and persists history', async () => {
+void test('authenticated browser chat reaches the real Laravel AI API and persists history', async () => {
     const browser = await chromium.launch({
         headless: true,
         args: ['--no-sandbox'],
