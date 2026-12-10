@@ -1,15 +1,15 @@
 <?php
 
-use App\\Models\\Plan;
-use App\\Models\\Tenant;
-use App\\Models\\User;
-use App\\Models\\Workspace;
-use App\\Services\\Tenancy\\ProvisionPersonalTenant;
-use App\\Services\\Workspaces\\CreateBusinessWorkspace;
-use App\\Support\\Tenancy\\CurrentTenant;
-use Illuminate\\Contracts\\Console\\Kernel;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Hash;
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 require dirname(__DIR__, 2).'/vendor/autoload.php';
 
@@ -81,5 +81,5 @@ if (is_string($githubEnv) && $githubEnv !== '') {
     );
 }
 
-fwrite(STDOUT, "AI browser QA user and business workspace are ready.\\n");
-fwrite(STDOUT, "AI_BROWSER_QA_WORKSPACE_ID={$workspaceId}\\n");
+fwrite(STDOUT, "AI browser QA user and business workspace are ready.\n");
+fwrite(STDOUT, "AI_BROWSER_QA_WORKSPACE_ID={$workspaceId}\n");
