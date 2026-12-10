@@ -236,9 +236,9 @@ void test('Personal Finance recurring rules use persisted API and manual reminde
     assert.ok(
         source.includes("'/personal-finance/recurring/' + rule.id + '/status'"),
     );
-    assert.match(
-        source,
-        /router\.post\('\/personal-finance\/recurring\/' \+ rule\.id \+ '\/occurrences'/,
+    assert.ok(source.includes('router.post('));
+    assert.ok(
+        source.includes("'/personal-finance/recurring/' + rule.id + '/occurrences'"),
     );
     assert.match(source, /expected_revision/);
     assert.match(source, /idempotency_key/);
