@@ -134,8 +134,8 @@ if (stderr) {
 }
 
 const outputLines = output
-    .split(/\r?\n/)
-    .map((line) => line.trim())
+    .split('\n')
+    .map((line) => line.replace(/\r$/, '').trim())
     .filter(Boolean);
 const ignoredOnlyMessage =
     'Expected at least one target file. All matched files may have been excluded by ignore rules.';
