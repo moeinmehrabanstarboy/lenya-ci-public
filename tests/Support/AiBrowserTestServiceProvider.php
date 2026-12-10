@@ -1,9 +1,9 @@
 <?php
 
-namespace Tests\\Support;
+namespace Tests\Support;
 
-use App\\Ai\\Core\\Runtime\\LocalModelRuntime;
-use Illuminate\\Support\\ServiceProvider;
+use App\Ai\Core\Runtime\LocalModelRuntime;
+use Illuminate\Support\ServiceProvider;
 
 final class AiBrowserTestServiceProvider extends ServiceProvider
 {
