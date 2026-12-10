@@ -145,8 +145,16 @@ class AdvancedFinancialController extends Controller
             $data['file'],
             (int) $data['financial_account_id'],
         );
+        $autoMatched = $documents->autoMatchImportedBankTransactions(
+            (int) $workspace->getKey(),
+            (int) $result['importId'],
+            $request->user(),
+        );
 
-        return back()->with('success', "ورود فایل انجام شد: {$result['imported']} تراکنش جدید و {$result['duplicates']} مورد تکراری.");
+        return back()->with(
+            'success',
+            "ورود فایل انجام شد: {$result['imported']} تراکنش جدید، {$result['duplicates']} تکراری و {$autoMatched} تطبیق دقیق و یکتا.",
+        );
     }
 
     public function matchBankTransaction(Workspace $workspace, int $transaction, Request $request, FinancialDocumentService $documents): RedirectResponse
