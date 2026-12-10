@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { PersianDateInput } from '@/components/ui/persian-date-picker';
+import { formatPersianDate } from '@/lib/persian-calendar';
 
 type Account = {
     id: number;
@@ -376,7 +376,7 @@ export default function BankReconciliationPage() {
                                     </span>
                                 </p>
                                 <p className="text-sm text-muted-foreground">
-                                    {item.date} ·{' '}
+                                    {formatPersianDate(item.date)} ·{' '}
                                     {item.description ?? 'بدون شرح'} ·{' '}
                                     {item.reference ?? 'بدون مرجع'}
                                 </p>
