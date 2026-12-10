@@ -205,7 +205,7 @@ class FreeApiChatRuntimeTest extends TestCase
             'https://openrouter.ai/api/v1/chat/completions' => Http::response([
                 'error' => ['message' => 'Rate limit exceeded'],
             ], 429),
-            'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' => Http::response($success, 200),
+            'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' => fn (Request $request) => Http::response($success, 200),
         ]);
 
         $runtime = app(FreeApiChatRuntime::class);
