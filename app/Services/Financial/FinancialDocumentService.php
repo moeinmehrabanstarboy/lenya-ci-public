@@ -2554,6 +2554,172 @@ class FinancialDocumentService
         });
     }
 
+    /**
+     * Automatically reconcile only a single exact ledger candidate for a
+     * single, non-duplicated bank statement row. Ambiguous and near matches
+     * remain unmatched for a human review.
+     */
+    public function autoMatchImportedBankTransactions(
+        int $workspaceId,
+        int $importId,
+        User $actor,
+    ): int {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+
+        $import = DB::table('financial_bank_imports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $importId)
+            ->first(['id', 'financial_account_id']);
+
+        abort_unless($import, 404);
+
+        $organization = $this->organization(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        );
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+        $bankRows = DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $importId)
+            ->where('status', 'unmatched')
+            ->orderBy('id')
+            ->get();
+
+        $matched = 0;
+        foreach ($bankRows as $bank) {
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bank->financial_account_id)
+                ->where('type', 'bank')
+                ->where('is_active', true)
+                ->first(['id', 'branch_id', 'currency']);
+
+            if (! $account
+                || strtoupper((string) $account->currency) !== strtoupper((string) $bank->currency)
+                || Decimal::compare((string) $bank->amount, '0') === 0) {
+                continue;
+            }
+
+            $this->assertFinancialBranchAccess(
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+            );
+
+            // Do not auto-match visually identical bank movements to one
+            // candidate. A human must disambiguate duplicated statement rows.
+            $sameBankRows = DB::table('financial_bank_transactions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('financial_account_id', $bank->financial_account_id)
+                ->where('transaction_date', $bank->transaction_date)
+                ->where('amount', $bank->amount)
+                ->where('currency', $bank->currency)
+                ->where('status', 'unmatched')
+                ->count();
+
+            if ($sameBankRows !== 1) {
+                continue;
+            }
+
+            $localDate = CarbonImmutable::createFromFormat(
+                '!Y-m-d',
+                (string) $bank->transaction_date,
+                (string) $organization->timezone,
+            );
+            if (! $localDate || $localDate->format('Y-m-d') !== (string) $bank->transaction_date) {
+                continue;
+            }
+
+            $startUtc = $localDate->startOfDay()->utc()->toDateTimeString();
+            $endUtc = $localDate->endOfDay()->utc()->toDateTimeString();
+            $absoluteAmount = str_starts_with((string) $bank->amount, '-')
+                ? substr((string) $bank->amount, 1)
+                : (string) $bank->amount;
+            $accountLineSide = Decimal::compare((string) $bank->amount, '0') > 0
+                ? 'debit'
+                : 'credit';
+
+            $candidateIds = DB::table('ledger_entries as entries')
+                ->where('entries.tenant_id', $tenant->getKey())
+                ->where('entries.workspace_id', $workspace->getKey())
+                ->where('entries.currency', $bank->currency)
+                ->where('entries.amount', $absoluteAmount)
+                ->whereBetween('entries.occurred_at', [$startUtc, $endUtc])
+                ->when(
+                    $account->branch_id !== null,
+                    fn ($query) => $query->where('entries.branch_id', $account->branch_id),
+                )
+                ->whereExists(function ($query) use ($tenant, $workspace, $bank, $accountLineSide): void {
+                    $query->selectRaw('1')
+                        ->from('ledger_lines')
+                        ->whereColumn('ledger_lines.ledger_entry_id', 'entries.id')
+                        ->where('ledger_lines.tenant_id', $tenant->getKey())
+                        ->where('ledger_lines.workspace_id', $workspace->getKey())
+                        ->where('ledger_lines.financial_account_id', $bank->financial_account_id)
+                        ->where('ledger_lines.side', $accountLineSide);
+                })
+                ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                    $query->selectRaw('1')
+                        ->from('financial_bank_transactions as matched_transactions')
+                        ->whereColumn('matched_transactions.tenant_id', 'entries.tenant_id')
+                        ->whereColumn('matched_transactions.workspace_id', 'entries.workspace_id')
+                        ->whereColumn('matched_transactions.matched_ledger_entry_id', 'entries.id');
+                })
+                ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                    $query->selectRaw('1')
+                        ->from('financial_bank_transaction_allocations as allocations')
+                        ->whereColumn('allocations.tenant_id', 'entries.tenant_id')
+                        ->whereColumn('allocations.workspace_id', 'entries.workspace_id')
+                        ->whereColumn('allocations.journal_entry_id', 'entries.id');
+                })
+                ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                    $query->selectRaw('1')
+                        ->from('financial_bank_cheque_reconciliation_items as items')
+                        ->whereColumn('items.tenant_id', 'entries.tenant_id')
+                        ->whereColumn('items.workspace_id', 'entries.workspace_id')
+                        ->whereColumn('items.journal_entry_id', 'entries.id');
+                })
+                ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                    $query->selectRaw('1')
+                        ->from('financial_cheque_settlement_allocations as items')
+                        ->whereColumn('items.tenant_id', 'entries.tenant_id')
+                        ->whereColumn('items.workspace_id', 'entries.workspace_id')
+                        ->whereColumn('items.journal_entry_id', 'entries.id');
+                })
+                ->orderBy('entries.id')
+                ->limit(2)
+                ->pluck('entries.id');
+
+            // Never guess between two otherwise exact accounting documents.
+            if ($candidateIds->count() !== 1) {
+                continue;
+            }
+
+            try {
+                $this->matchBankTransaction(
+                    (int) $workspace->getKey(),
+                    (int) $bank->id,
+                    (int) $candidateIds->first(),
+                    $actor,
+                );
+                $matched++;
+            } catch (ValidationException) {
+                // A concurrent edit or a stricter domain check wins over
+                // automatic matching. Leave the statement movement unmatched.
+                continue;
+            }
+        }
+
+        return $matched;
+    }
+
     public function ignoreBankTransaction(
         int $workspaceId,
         int $bankTransactionId,
