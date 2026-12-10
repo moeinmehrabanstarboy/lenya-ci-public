@@ -299,5 +299,4 @@ class FreeApiChatRuntimeTest extends TestCase
         $this->assertSame('unconfigured', app(FreeApiChatRuntime::class)->health()['status']);
         Http::assertNothingSent();
     }
-
 }
