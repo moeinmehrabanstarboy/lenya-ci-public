@@ -3653,7 +3653,7 @@ export default function ProjectShow() {
                                         className="rounded-lg border p-3 text-sm"
                                     >
                                         <p className="font-medium">
-                                            {log.log_date} ·{' '}
+                                            {formatPersianDate(log.log_date)} ·{' '}
                                             {log.workforce_count} نفر
                                         </p>
                                         <p className="mt-1">
