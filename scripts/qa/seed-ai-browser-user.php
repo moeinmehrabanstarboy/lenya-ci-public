@@ -1,8 +1,13 @@
 <?php
 
-use App\Models\User;
-use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Support\Facades\Hash;
+use App\\Models\\Plan;
+use App\\Models\\User;
+use App\\Models\\Workspace;
+use App\\Services\\Tenancy\\ProvisionPersonalTenant;
+use App\\Services\\Workspaces\\CreateBusinessWorkspace;
+use App\\Support\\Tenancy\\CurrentTenant;
+use Illuminate\\Contracts\\Console\\Kernel;
+use Illuminate\\Support\\Facades\\Hash;
 
 require dirname(__DIR__, 2).'/vendor/autoload.php';
 
@@ -15,7 +20,7 @@ $password = (string) env('AI_BROWSER_QA_PASSWORD', 'browser-qa-only-password');
 $user = User::query()->where('email', $email)->first();
 
 if (! $user) {
-    User::factory()->create([
+    $user = User::factory()->create([
         'name' => 'Lenya AI Browser QA',
         'email' => $email,
         'password' => Hash::make($password),
@@ -23,4 +28,46 @@ if (! $user) {
     ]);
 }
 
-fwrite(STDOUT, "AI browser QA user is ready.\n");
+$tenant = app(ProvisionPersonalTenant::class)->execute($user);
+$growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+$tenant->subscription()->firstOrFail()->update([
+    'plan_id' => $growthPlan->getKey(),
+]);
+
+app(CurrentTenant::class)->set($tenant);
+
+$workspace = Workspace::query()
+    ->where('tenant_id', $tenant->getKey())
+    ->where('slug', 'lenya-ai-browser-qa-workspace')
+    ->first();
+
+if (! $workspace) {
+    $workspace = app(CreateBusinessWorkspace::class)->execute(
+        $user,
+        ['name' => 'Lenya AI Browser QA Workspace'],
+        [
+            'name' => 'Lenya AI Browser QA Organization',
+            'business_type' => 'retail',
+            'currency' => 'IRR',
+        ],
+    );
+}
+
+if ((int) $workspace->tenant_id !== (int) $tenant->getKey()
+    || ! $workspace->users()->whereKey($user->getKey())->exists()) {
+    throw new RuntimeException('The browser QA workspace is outside the seeded owner membership.');
+}
+
+$workspaceId = (int) $workspace->getKey();
+$githubEnv = getenv('GITHUB_ENV');
+
+if (is_string($githubEnv) && $githubEnv !== '') {
+    file_put_contents(
+        $githubEnv,
+        "AI_BROWSER_QA_WORKSPACE_ID={$workspaceId}".PHP_EOL,
+        FILE_APPEND | LOCK_EX,
+    );
+}
+
+fwrite(STDOUT, "AI browser QA user and business workspace are ready.\\n");
+fwrite(STDOUT, "AI_BROWSER_QA_WORKSPACE_ID={$workspaceId}\\n");
