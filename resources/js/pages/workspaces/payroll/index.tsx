@@ -15,6 +15,7 @@ import {
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { formatPersianDate } from '@/lib/persian-calendar';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
@@ -551,9 +552,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <p className="mt-1 text-xs text-muted-foreground">
                                                 {contract.number} ·{' '}
                                                 {contract.employeeCode} ·{' '}
-                                                {contract.startsOn} تا{' '}
-                                                {contract.endsOn ??
-                                                    'بدون پایان'}
+                                                {formatPersianDate(contract.startsOn)} تا{' '}
+                                                {contract.endsOn ? formatPersianDate(contract.endsOn) : 'بدون پایان'}
                                             </p>
                                             <p className="mt-1 text-xs text-muted-foreground">
                                                 {contract.departmentName ??
@@ -1532,8 +1532,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 {period.title} · {period.code}
                                             </p>
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                {period.startsOn} تا{' '}
-                                                {period.endsOn} · اجراها:{' '}
+                                                {formatPersianDate(period.startsOn)} تا{' '}
+                                                {formatPersianDate(period.endsOn)} · اجراها:{' '}
                                                 {period.runsCount} ·{' '}
                                                 {statusText[period.status] ??
                                                     period.status}
