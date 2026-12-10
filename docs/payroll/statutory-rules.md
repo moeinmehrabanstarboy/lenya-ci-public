@@ -59,16 +59,33 @@ Primary references:
 - https://tamin.ir/file/file/726823
 - Principal circular link listed on the official portal: https://tamin.ir/file/file/726293 (file retrieval not available in this review).
 
-### 1405 salary income tax — verification still required
+### 1405 salary income tax — circular copy located; official-host verification pending
 
-A copy of a 1405 tax circular was located on a non-governmental host. The copy appears to reference an annual exemption and progressive rates, but the original file was not retrieved from an official tax authority host in this review. Therefore, its amounts, categories, effective date and interaction with the current budget law are not treated as verified inputs.
+A copy of the National Tax Administration's circular **200/100/5**, dated **1405/01/31**, was retrieved. Its heading identifies the issuing organization as the National Tax Administration and says it transmits the tax provisions of the 1405 Budget Law for implementation. The PDF carries the name/signature of the tax administration chief and lists `www.intamedia.ir` in its letterhead/footer, but the retrieved copy is hosted on a third-party domain rather than the authority's own host:
 
-Primary authority sources to check before activation:
+- Retrieved copy (third-party host; not an authoritative download location): https://taxiniran.com/wp-content/uploads/2026/09/بخشنامه-احکام-مالیاتی-قانون-بودجه-سال-۱۴۰۵-کل-کشور.pdf
+- Issuing authority's portal: https://intamedia.ir
+- Tax Administration portal: https://tax.gov.ir
+- Circular number/date visible in the copy: `200/100/5`, `1405/01/31`.
 
-- https://intamedia.ir
-- https://tax.gov.ir
+The copy states the following annual salary-income tax thresholds and marginal rates, in **million rials**:
 
-Do not copy the rates from the secondary-hosted document into an active rule set. An independent reviewer must verify the original official document, every bracket/ceiling, the effective period, special employment categories, and whether later amendments or instructions supersede it.
+| Annual taxable salary band | Marginal rate |
+|---|---:|
+| Up to 4,800 million rials | Exempt |
+| Above 4,800 to 9,600 million rials | 10% |
+| Above 9,600 to 12,000 million rials | 15% |
+| Above 12,000 to 14,400 million rials | 20% |
+| Above 14,400 to 16,800 million rials | 25% |
+| Above 16,800 million rials | 30% |
+
+The circular copy also lists a separate 10% rate for academic faculty at universities and educational/research institutions and for judges. That special category must not be generalized to ordinary employees.
+
+For currency interpretation, the exemption is 4,800,000,000 rials, equivalent to 480,000,000 tomans (10 rials = 1 toman). These are annual thresholds. The payroll engine must not treat the annual bands as monthly thresholds or silently assume twelve equal payroll periods.
+
+**Activation remains blocked.** The copy's text is useful evidence for a draft source record, but its third-party hosting does not establish that the retrieved bytes are the authoritative signed circular or that no later amendment supersedes it. Do not copy these values into an active production rule set until the same circular and all applicable amendments are obtained from an official authority source, independently checked against the enacted 1405 Budget Law, and reviewed by a person other than the rule-set creator. Validate all special employment categories and the treatment of included payments before activation.
+
+The general annual tax brackets are therefore identified for review, not approved as production payroll defaults. No 1405 income-tax rule set has been activated by this work.
 
 ## Work-time, leave, overtime and partial-period calculation
 
