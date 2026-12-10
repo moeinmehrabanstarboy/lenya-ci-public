@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - development
+      - assistant-2-product-completion
       - assistant-3-customer-data-integrations
       - assistant-1-compliance-operations
       - assistant-1-compliance-integration
