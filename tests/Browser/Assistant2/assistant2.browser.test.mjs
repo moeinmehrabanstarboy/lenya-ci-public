@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
+
+import AxeBuilder from '@axe-core/playwright';
+import { chromium } from 'playwright';
+
+const fixtureUrl =
+    process.env.LENYA_ASSISTANT2_BROWSER_URL ??
+    'http://127.0.0.1:4174/tests/Browser/Assistant2/fixture.html';
+
+let browser;
+let context;
+let page;
+
+async function openFixture(query) {
+    await page.goto(fixtureUrl + query, { waitUntil: 'domcontentloaded' });
+}
+
+async function assertNoHorizontalOverflow() {
+    const overflow = await page.evaluate(
+        () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+    );
+
+    assert.ok(overflow <= 1, 'Viewport overflows horizontally by ' + overflow + 'px');
+}
+
+async function assertAccessible() {
+    const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+
+    assert.deepEqual(
+        results.violations.map((violation) => ({
+            id: violation.id,
+            impact: violation.impact,
+            description: violation.description,
+            nodes: violation.nodes.map((node) => ({
+                target: node.target,
+                summary: node.failureSummary,
+            })),
+        })),
+        [],
+        'Assistant 2 page must pass the selected WCAG A/AA axe rules.',
+    );
+}
+
+void describe('Lenya Assistant 2 financial browser and accessibility QA', () => {
+    before(async () => {
+        browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+    });
+
+    after(async () => {
+        await browser?.close();
+    });
+
+    beforeEach(async () => {
+        context = await browser.newContext({
+            viewport: { width: 1365, height: 900 },
+        });
+        page = await context.newPage();
+    });
+
+    afterEach(async () => {
+        await context?.close();
+    });
+
+    void it('renders recurring finance in RTL, preserves the manual default and fits mobile', async () => {
+        await openFixture('?page=recurring&feature=off');
+
+        assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+        assert.ok(
+            await page.getByRole('heading', { name: 'تراکنش‌های تکرارشونده' }).isVisible(),
+        );
+        assert.ok(
+            await page.getByText('ثبت خودکار در این محیط خاموش است', {
+                exact: false,
+            }).isVisible(),
+        );
+        assert.equal(
+            await page.getByRole('button', { name: 'فعال‌سازی ثبت خودکار' }).count(),
+            0,
+        );
+
+        await page.setViewportSize({ width: 375, height: 812 });
+        await assertNoHorizontalOverflow();
+        await assertAccessible();
+    });
+
+    void it('requires an explicit confirmation before enabling recurring ledger posting', async () => {
+        await openFixture('?page=recurring&feature=on');
+
+        const enable = page.getByRole('button', {
+            name: 'فعال‌سازی ثبت خودکار',
+        });
+        assert.ok(await enable.isVisible());
+
+        let confirmation = '';
+        page.once('dialog', async (dialog) => {
+            confirmation = dialog.message();
+            await dialog.dismiss();
+        });
+
+        await enable.click();
+        assert.match(confirmation, /سند حسابداری/);
+        assert.match(confirmation, /پرداخت بانکی نیست/);
+        assert.match(confirmation, /رضایت می‌دهید/);
+    });
+
+    void it('renders bank match suggestions as review-only and fits desktop and mobile', async () => {
+        await openFixture('?page=bank');
+
+        assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+        assert.ok(
+            await page.getByRole('heading', { name: 'تطبیق بانکی و ورود تراکنش‌ها' }).isVisible(),
+        );
+        assert.ok(
+            await page.getByText('پیشنهادهای احتمالی دفترکل — فقط برای بررسی', {
+                exact: true,
+            }).isVisible(),
+        );
+        assert.ok(
+            await page.getByText('پیشنهاد نزدیک خودکار ثبت نمی‌شود', {
+                exact: false,
+            }).isVisible(),
+        );
+        assert.ok(
+            await page.getByText('اختلاف 150000 IRR', { exact: true }).isVisible(),
+        );
+
+        await assertAccessible();
+        await page.setViewportSize({ width: 375, height: 812 });
+        await assertNoHorizontalOverflow();
+    });
+});
