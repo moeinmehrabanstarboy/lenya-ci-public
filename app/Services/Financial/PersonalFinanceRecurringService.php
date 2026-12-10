@@ -148,7 +148,7 @@ class PersonalFinanceRecurringService
             }
 
             return array_values($candidates)[0];
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             return null;
         }
     }
