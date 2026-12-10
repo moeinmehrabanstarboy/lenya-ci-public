@@ -62,11 +62,11 @@ class LiveOllamaRuntimeTest extends TestCase
         $chunks = iterator_to_array($runtime->stream([
             [
                 'role' => 'system',
-                'content' => 'You are a tool-calling assistant. You must call the provided function exactly once. Do not answer in prose. Use only the requested values.',
+                'content' => 'تو دستیار فراخوانی ابزار هستی. دقیقاً یک بار تابع ارائه‌شده را فراخوانی کن. پاسخ متنی ننویس و فقط از مقدارهای خواسته‌شده استفاده کن.',
             ],
             [
                 'role' => 'user',
-                'content' => 'Call workspace.branch.create with name "Ollama QA Branch" and code "OLLAMA-LIVE-001". Do not create anything yourself; only request the tool.',
+                'content' => 'فقط ابزار workspace.branch.create را دقیقاً یک بار با name برابر "Ollama QA Branch" و code برابر "OLLAMA-LIVE-001" فراخوانی کن. خودت چیزی ایجاد نکن؛ فقط درخواست ابزار را برگردان.',
             ],
         ], [
             'temperature' => 0.0,
