@@ -90,6 +90,12 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
     {
         Carbon::setTestNow(Carbon::parse($date.' 12:00:00', 'Europe/Berlin'));
 
+        // Keep the test subscription active when advancing the simulated clock
+        // to the occurrence date (some tests start on the subscription's first day).
+        DB::table('subscriptions')
+            ->where('tenant_id', $tenantId)
+            ->update(['starts_at' => now()->subDay()]);
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenantId])
             ->post(route('personal-finance.recurring.occurrences.store', ['rule' => $ruleId]), [
