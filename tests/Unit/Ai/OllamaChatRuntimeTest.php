@@ -82,6 +82,7 @@ class OllamaChatRuntimeTest extends TestCase
             app(OllamaChatRuntime::class)->stream([
                 ['role' => 'user', 'content' => 'گزارش'],
             ], [
+                'think' => true,
                 'tools' => [[
                     'type' => 'function',
                     'function' => [
@@ -97,6 +98,9 @@ class OllamaChatRuntimeTest extends TestCase
         $this->assertSame('tool_call', $chunks[0]->type);
         $this->assertSame('workspace.create_report', $chunks[0]->toolKey);
         $this->assertSame(['period' => 'month'], $chunks[0]->arguments);
+
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST'
+            && data_get($request->data(), 'think') === true);
     }
 
     public function test_multiple_tool_calls_in_a_single_turn_fail_closed(): void

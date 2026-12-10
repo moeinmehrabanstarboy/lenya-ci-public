@@ -1,0 +1,81 @@
+name: ai-dependency-security-refresh
+
+'on':
+  push:
+    branches:
+      - ai/lenya-ai-runtime-ready-2026-12-10
+    paths:
+      - 'composer.json'
+      - '.github/workflows/ai-dependency-security-refresh.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: ai-dependency-security-refresh-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout the AI integration branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Resolve patched Laravel and Guzzle versions
+        run: composer update laravel/framework guzzlehttp/guzzle --with-all-dependencies --no-interaction --prefer-dist --no-scripts
+
+      - name: Require a clean Composer security audit
+        run: composer audit --locked --no-interaction --abandoned=report
+
+      - name: Verify install and AI runtime unit tests
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan test tests/Unit/Ai/OllamaChatRuntimeTest.php --no-coverage
+
+      - name: Commit the audited lockfile and dispatch full validation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check -- composer.json composer.lock
+          if git diff --quiet -- composer.json composer.lock; then
+            echo "Composer manifest and lockfile already resolve to patched packages."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add composer.json composer.lock
+            git commit -m "fix(security): update Laravel and Guzzle patches"
+            AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+            git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH_HEADER" fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH_HEADER" push origin HEAD:"refs/heads/$GITHUB_REF_NAME"
+          fi
+
+          gh workflow run security-audit.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          gh workflow run assistant1-non-moadian-review.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          gh workflow run assistant2-validation.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          gh workflow run operations-mysql.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          gh workflow run ai-live-validation.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          gh workflow run ai-persian-voice-validation.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          gh workflow run ai-browser-validation.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"

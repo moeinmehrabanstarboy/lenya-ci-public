@@ -1,0 +1,145 @@
+name: ai-browser-validation
+
+'on':
+  push:
+    branches:
+      - feat/ai-live-inference-e2e-final-2026-12-10
+    paths:
+      - 'app/Ai/**'
+      - 'app/Http/Controllers/Ai/**'
+      - 'config/ai.php'
+      - 'database/migrations/*ai*'
+      - 'resources/js/components/ai/**'
+      - 'resources/js/hooks/ai/**'
+      - 'resources/js/lib/ai/**'
+      - 'resources/js/pages/ai/**'
+      - 'routes/ai/**'
+      - 'tests/Browser/Assistant4/**'
+      - 'tests/Frontend/Assistant4/**'
+      - 'scripts/qa/seed-ai-browser-user.php'
+      - '.github/workflows/ai-browser-validation.yml'
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'app/Ai/**'
+      - 'app/Http/Controllers/Ai/**'
+      - 'config/ai.php'
+      - 'database/migrations/*ai*'
+      - 'resources/js/components/ai/**'
+      - 'resources/js/hooks/ai/**'
+      - 'resources/js/lib/ai/**'
+      - 'resources/js/pages/ai/**'
+      - 'routes/ai/**'
+      - 'tests/Browser/Assistant4/**'
+      - 'tests/Frontend/Assistant4/**'
+      - 'scripts/qa/seed-ai-browser-user.php'
+      - '.github/workflows/ai-browser-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Real Laravel AI browser and approval lifecycle
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      APP_ENV: testing
+      APP_URL: http://127.0.0.1:8000
+      DB_CONNECTION: sqlite
+      DB_DATABASE: database/database.sqlite
+      AI_BROWSER_QA: 'true'
+      AI_BROWSER_QA_EMAIL: assistant4-browser@example.test
+      AI_BROWSER_QA_PASSWORD: browser-qa-only-password
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies and prepare isolated database
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate --force
+          mkdir -p database
+          touch database/database.sqlite
+          php artisan config:clear
+          php artisan migrate --force
+          php scripts/qa/seed-ai-browser-user.php
+
+      - name: Generate Wayfinder definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend and browser dependencies
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.65.2 @axe-core/playwright@4.14.1
+          npx playwright install --with-deps chromium
+
+      - name: Start Vite fixture server
+        shell: bash
+        run: |
+          set -euo pipefail
+          LARAVEL_BYPASS_ENV_CHECK=1 npm run dev -- --host 127.0.0.1 --port 4173 > /tmp/lenya-ai-vite.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --fail --silent --show-error --connect-timeout 2 --max-time 5 http://127.0.0.1:4173/tests/Browser/Assistant4/fixture.html >/dev/null; then
+              echo "Vite fixture is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/lenya-ai-vite.log
+          exit 1
+
+      - name: Start Laravel API server
+        shell: bash
+        run: |
+          set -euo pipefail
+          php artisan serve --host 127.0.0.1 --port 8000 > /tmp/lenya-ai-laravel.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --fail --silent --show-error --connect-timeout 2 --max-time 5 http://127.0.0.1:8000/login >/dev/null; then
+              echo "Laravel API server is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/lenya-ai-laravel.log
+          exit 1
+
+      - name: Run real Assistant 4 browser and accessibility tests
+        run: npm run test:browser:assistant4
+
+      - name: Check AI load runner syntax
+        run: node --check tests/Load/Ai/load.js
+
+      - name: Run real browser-to-Laravel AI API validation
+        env:
+          LENYA_AI_APP_URL: http://127.0.0.1:8000
+        run: node --test tests/Browser/Assistant4/assistant4.real-api.browser.test.mjs
+
+      - name: Run real action and form approval lifecycle
+        env:
+          LENYA_AI_APP_URL: http://127.0.0.1:8000
+        run: node --test tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs
+
+      - name: Show logs on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/lenya-ai-laravel.log ]; then tail -n 180 /tmp/lenya-ai-laravel.log; fi
+          if [ -f /tmp/lenya-ai-vite.log ]; then tail -n 120 /tmp/lenya-ai-vite.log; fi
+          if [ -f storage/logs/laravel.log ]; then tail -n 180 storage/logs/laravel.log; fi
