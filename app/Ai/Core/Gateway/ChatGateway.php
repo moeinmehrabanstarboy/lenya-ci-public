@@ -865,9 +865,9 @@ class ChatGateway
     private function safeRuntimeMessage(string $code): string
     {
         return match ($code) {
-            'runtime_not_configured' => 'Runtime مدل محلی هنوز پیکربندی نشده است.',
-            'runtime_router_unavailable' => 'زیرساخت انتخاب و مسیریابی Runtime محلی موقتاً در دسترس نیست.',
-            'runtime_endpoint_rejected' => 'نشانی Runtime باید به یک میزبان محلی یا شبکه خصوصی مجاز اشاره کند.',
+            'runtime_not_configured' => 'هیچ موتور هوش مصنوعی مجاز و پیکربندی‌شده‌ای در دسترس نیست.',
+            'runtime_router_unavailable' => 'زیرساخت انتخاب و مسیریابی مدل محلی موقتاً در دسترس نیست.',
+            'runtime_endpoint_rejected' => 'نشانی Runtime محلی به میزبان مجاز اشاره نمی‌کند.',
             'response_limit_exceeded' => 'پاسخ مدل از سقف مجاز طول بیشتر شد و متوقف گردید.',
             'unknown_tool' => 'درخواست مدل برای ابزار ثبت‌نشده رد شد.',
             'ambiguous_tool' => 'ابزار درخواست‌شده مالکیت یکتایی ندارد و رد شد.',
@@ -875,10 +875,17 @@ class ChatGateway
             'tool_preview_too_large' => 'خروجی پیش‌نمایش از سقف مجاز بیشتر است.',
             'tool_preview_failed' => 'ساخت پیش‌نمایش عملیات با خطا روبه‌رو شد.',
             'tool_preview_invalid' => 'خروجی پیش‌نمایش معتبر نیست.',
-            'runtime_unavailable' => 'Runtime مدل محلی در دسترس نیست.',
-            'runtime_model_unavailable' => 'مدل تنظیم‌شده در Runtime محلی نصب یا در دسترس نیست.',
-            'runtime_stream_interrupted' => 'ارتباط با Runtime محلی هنگام تولید پاسخ قطع شد.',
-            default => 'Runtime محلی نتوانست پاسخ معتبری تولید کند.',
+            'runtime_unavailable' => 'هیچ موتور هوش مصنوعی در حال حاضر پاسخ‌گو نیست.',
+            'runtime_model_unavailable' => 'مدل انتخاب‌شده در سرویس هوش مصنوعی در دسترس نیست.',
+            'runtime_stream_interrupted' => 'ارتباط با موتور محلی هنگام تولید پاسخ قطع شد.',
+            'api_provider_auth_failed' => 'احراز هویت ارائه‌دهندگان رایگان هوش مصنوعی ناموفق بود.',
+            'api_provider_model_unavailable' => 'مدل رایگان در ارائه‌دهنده فعلی موجود نیست.',
+            'api_provider_unavailable', 'api_provider_connection_failed' => 'سهمیه یا ارتباط ارائه‌دهنده فعلی در دسترس نیست.',
+            'api_provider_stream_interrupted' => 'ارتباط با ارائه‌دهنده هوش مصنوعی هنگام تولید پاسخ قطع شد.',
+            'api_provider_invalid_stream', 'api_provider_invalid_tool_call', 'api_provider_invalid_tool_response' => 'پاسخ ارائه‌دهنده هوش مصنوعی قالب معتبر ندارد.',
+            'api_provider_rejected_request' => 'ارائه‌دهنده فعلی درخواست یا ابزارهای ارسالی را پشتیبانی نمی‌کند.',
+            'api_provider_empty_response', 'api_provider_generation_failed', 'api_provider_failed' => 'ارائه‌دهنده فعلی پاسخ معتبری تولید نکرد.',
+            default => 'موتور هوش مصنوعی نتوانست پاسخ معتبری تولید کند.',
         };
     }
 }

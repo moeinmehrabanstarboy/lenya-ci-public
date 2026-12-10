@@ -105,3 +105,9 @@ The source candidate `coordinator/ai-integration-final-2026-12-10`, PR #102, PR 
 
 Exact-head CI and security checks must pass on the staging PR before merging to `development`. Do not directly push to `development`. The `main` branch remains untouched until the project owner completes local acceptance and separately authorizes a release.
 
+
+## 10. Owner-authorized coordinator workstream — free AI API failover (2026-12-10)
+
+The project owner authorized a one-time coordinator branch `coordinator/ai-api-integration` from development HEAD `114676cdbe79107f31391b4c2a82cf210fccff53`. Its sole scope is implementing an AI API runtime that can rotate/fail over through configured free-tier model endpoints while preserving the existing Ollama runtime for private/on-premise deployments and maintaining current AI features (streaming, tool previews/approval, memory/knowledge, workspace isolation and voice boundaries).
+
+Provider free-tier quotas, supported models, pricing and terms change frequently. The implementation must not claim unlimited or permanently free service, must not silently route to paid models, and must allow operators to configure only providers/endpoints they have approved. API keys are deployment secrets and must not enter source control. Exact-head tests, security checks and a reviewed PR are required before integration into development. `main` remains untouched; preserve and freeze this branch after the integration decision.
