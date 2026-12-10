@@ -1,12 +1,5 @@
 import assert from 'node:assert/strict';
-import {
-    after,
-    afterEach,
-    before,
-    beforeEach,
-    describe,
-    it,
-} from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
@@ -98,7 +91,9 @@ async function installApiMocks(targetPage, options = {}) {
         ) {
             state.messages += 1;
             const messagePayload = request.postDataJSON();
-            state.messageRequestIds.push(messagePayload?.client_request_id ?? null);
+            state.messageRequestIds.push(
+                messagePayload?.client_request_id ?? null,
+            );
 
             if (options.messageMode === 'stall') {
                 await new Promise((resolve) => setTimeout(resolve, 1800));
@@ -121,7 +116,8 @@ async function installApiMocks(targetPage, options = {}) {
 
             const longReply = Array.from(
                 { length: 80 },
-                (_, index) => `خط ${index + 1} از پاسخ آزمایشی برای بررسی پیمایش.\n`,
+                (_, index) =>
+                    `خط ${index + 1} از پاسخ آزمایشی برای بررسی پیمایش.\n`,
             );
 
             await route.fulfill({
@@ -151,9 +147,13 @@ async function installApiMocks(targetPage, options = {}) {
                                 snapshot_hash: snapshotHash,
                                 preview: {
                                     title: 'ثبت شعبه آزمایشی',
-                                    summary: 'این پیش‌نمایش برای آزمون رابط کاربری است.',
+                                    summary:
+                                        'این پیش‌نمایش برای آزمون رابط کاربری است.',
                                     impact: [
-                                        { label: 'نام شعبه', value: 'شعبه آزمون' },
+                                        {
+                                            label: 'نام شعبه',
+                                            value: 'شعبه آزمون',
+                                        },
                                     ],
                                 },
                             },
@@ -201,7 +201,9 @@ async function installApiMocks(targetPage, options = {}) {
             state.approvals += 1;
             await route.fulfill({
                 contentType: 'application/json',
-                body: JSON.stringify(envelope({ action: { status: 'approved' } })),
+                body: JSON.stringify(
+                    envelope({ action: { status: 'approved' } }),
+                ),
             });
             return;
         }
@@ -213,7 +215,9 @@ async function installApiMocks(targetPage, options = {}) {
             state.executions += 1;
             await route.fulfill({
                 contentType: 'application/json',
-                body: JSON.stringify(envelope({ action: { status: 'completed' } })),
+                body: JSON.stringify(
+                    envelope({ action: { status: 'completed' } }),
+                ),
             });
             return;
         }
@@ -266,7 +270,9 @@ async function installApiMocks(targetPage, options = {}) {
             body: JSON.stringify({
                 data: null,
                 meta: { request_id: 'assistant4-browser-test' },
-                errors: [{ code: 'not_found', message: 'Test endpoint not found.' }],
+                errors: [
+                    { code: 'not_found', message: 'Test endpoint not found.' },
+                ],
             }),
         });
     });
@@ -277,7 +283,9 @@ async function installApiMocks(targetPage, options = {}) {
 async function openFixture(options = {}) {
     apiState = await installApiMocks(page, options);
     page.on('pageerror', (error) => {
-        console.error(`[Assistant 4 browser page error] ${error.stack ?? error.message}`);
+        console.error(
+            `[Assistant 4 browser page error] ${error.stack ?? error.message}`,
+        );
     });
     await page.goto(fixtureUrl);
     await page
@@ -324,10 +332,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
     void it('renders RTL on desktop and mobile without horizontal overflow', async () => {
         await openFixture();
 
-        assert.equal(
-            await page.locator('html').getAttribute('dir'),
-            'rtl',
-        );
+        assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
         assert.ok(
             await page.getByRole('heading', { name: 'Lenya AI' }).isVisible(),
         );
@@ -442,7 +447,6 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             .getByText('پیش‌نمایش معتبر از سرور دریافت شد.')
             .waitFor({ state: 'visible' });
         assert.equal(apiState.draftPreviews, 1);
-
     });
 
     void it('stops an in-flight response when the user presses Stop', async () => {
@@ -470,7 +474,10 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                 value: {
                     getUserMedia: () =>
                         Promise.reject(
-                            new DOMException('Permission denied', 'NotAllowedError'),
+                            new DOMException(
+                                'Permission denied',
+                                'NotAllowedError',
+                            ),
                         ),
                 },
             });
@@ -662,8 +669,8 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await panel.waitFor({ state: 'detached' });
 
         assert.equal(
-            await page.evaluate(
-                () => document.activeElement?.getAttribute('aria-label'),
+            await page.evaluate(() =>
+                document.activeElement?.getAttribute('aria-label'),
             ),
             'باز کردن دستیار هوشمند',
         );

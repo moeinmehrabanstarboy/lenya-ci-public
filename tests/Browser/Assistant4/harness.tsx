@@ -13,7 +13,9 @@ if (!element) {
 const page = JSON.parse(element.dataset.page ?? 'null');
 
 if (!page || page.component !== 'ai/index') {
-    throw new Error('The Assistant 4 browser fixture has an invalid Inertia page.');
+    throw new Error(
+        'The Assistant 4 browser fixture has an invalid Inertia page.',
+    );
 }
 
 void createInertiaApp({
