@@ -1,10 +1,10 @@
 # Lenya Branch Governance and Active Workstreams
 
-**Audit date:** 2026-12-06  
+**Audit date:** 2026-12-10  
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Integration branch:** `development`  
 **Release branch:** `main`  
-**Status:** Four active workstream branches are authorized. Every other existing branch is frozen for new development.
+**Status:** Four active workstream branches are authorized. The Assistant 4 slot was reassigned on 2026-12-10; all previous Assistant 4 source refs remain frozen and preserved.
 
 ## 1. Authorized active branches
 
@@ -15,7 +15,7 @@ Only the following branches may receive new assistant development work:
 | 1 | Payroll, insurance, tax, cheques, bank reconciliation and liquidity | `assistant-1-compliance-operations` | No open PR at audit time |
 | 2 | Manufacturing, factory, costing, WIP and project accounting | `assistant-2-manufacturing-costing` | No open PR at audit time |
 | 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | Draft PR #68 |
-| 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux` | Draft PR #67 |
+| 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | New branch; PR not opened yet |
 
 The four workstream branches are distinct and must not be used by another assistant.
 
@@ -36,7 +36,9 @@ Do not:
 - create a new PR from a frozen branch without explicit coordinator reassignment;
 - assume a branch is complete merely because its PR is closed or its name sounds historical.
 
-If new work is assigned, use the exact authorized branch in this registry. If a new branch is genuinely required, the coordinator must first update this registry and `AGENTS.md`.
+If new work is assigned, use the exact authorized branch in this registry. A new branch may be used only after an explicit project-owner reassignment and updates to this registry and `AGENTS.md`.
+
+The former Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and retained. Its PR #67 is closed without merge. Do not push new commits to it, reopen its workstream on that ref, delete it, or rewrite its history. Its unique commits require selective review before any future integration.
 
 ## 3. Known completed/integrated legacy work branches
 
@@ -56,17 +58,17 @@ Some non-active branches still contain unique commits or have diverged from `dev
 - `assistant-1-platform-security-ci` — 17 commits ahead and 2,525 behind the audited `development` baseline.
 - `assistant-3-specialized-backend` — 91 commits ahead and 2,525 behind the audited `development` baseline.
 - `assistant-4-vertical-ux` — 42 commits ahead and 2,525 behind the audited `development` baseline.
+- `assistant-4-operations-vertical-ux` — 328 commits ahead and 704 behind `development` HEAD `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37`; PR #67 is closed and unmerged. Preserve its unique commits for selective coordinator review.
 
 Their unique work must be reconciled by the coordinator before any future integration decision. Do not resume work on them.
 
-## 5. Pull request state at audit time
+## 5. Pull request state — 2026-12-10
 
-The repository query returned exactly two open PRs, both attached to authorized active workstreams:
+- PR #67 — former Assistant 4 branch `assistant-4-operations-vertical-ux` → `development`: **closed, not merged**.
+- PR #68 — Assistant 3 branch `assistant-3-billing-customer-ux` → `development`: **closed, not merged**.
+- The replacement Assistant 4 branch `assistant-4-operations-vertical-ux-2026-12-10` was just created from current `development`; its governance bootstrap PR has not yet been opened.
 
-- PR #67 — Assistant 4 — Draft — `assistant-4-operations-vertical-ux` → `development`
-- PR #68 — Assistant 3 — Draft — `assistant-3-billing-customer-ux` → `development`
-
-No other open PR was returned at audit time. Keep these two drafts open while their workstreams continue. Do not merge either without coordinator review and explicit owner approval.
+Closed PRs do not imply their source branches are integrated. Preserve both source histories and do not merge any work without coordinator review and explicit owner approval.
 
 ## 6. Meaning of "frozen" and branch retention
 

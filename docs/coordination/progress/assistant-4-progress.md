@@ -1035,3 +1035,17 @@ The temporary validation ref `verify/assistant-4-20261206` is separate from the 
 - CI status on exact HEAD `96bcc96a5d76a65c54acad6a7373f9d4cef1c502`: GitHub reports no workflow runs and zero check-runs. Source-level verification passed 5/5; no CI, build, Node test runner, local WAMP, or browser pass is claimed for these commits.
 - PR #67 remains open Draft and unmerged. `development`, `main`, and other assistant branches were not modified. Keep the existing integration hold until exact-head CI and five-file conflict reconciliation are completed.
 - The overall mission estimate remains **62%**, the latest established estimate; this focused UX checkpoint is not enough to justify a new overall percentage without a full requirement inventory.
+
+
+## Checkpoint — Assistant 4 branch reassignment and dashboard shortcut validation (2026-12-10)
+
+- The project owner explicitly approved creation of a new official Assistant 4 work branch and updating repository governance.
+- Active Assistant 4 branch: `assistant-4-operations-vertical-ux-2026-12-10`.
+- Branch was created directly from `development` HEAD `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37`; no existing branch was moved, rewritten, renamed, or deleted.
+- Former branch `assistant-4-operations-vertical-ux` remains preserved/frozen at `fc6edd56b8cf807266ef8aafe286570f73f2c466`. It is 328 commits ahead / 704 behind current development and its PR #67 is closed without merge. Its unique work is not assumed integrated.
+- `main` remains at `e8a458e96ed9d49595469aaa0a87c5961a044729`; `development` remains at `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37` as the branch baseline. Development is 5 commits ahead of main; no main operation is authorized.
+- The development baseline already contains the business-specific WorkspaceCard dashboard shortcut and regression contract for Retail/Store, Restaurant/Cafe, Gaming Center, Hotel and Guest House, guarded by server-resolved read capabilities. Personal workspaces and archived workspaces are excluded.
+- Commit `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37` applies the repository formatter to `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`, addressing the previously observed formatting failure.
+- Exact-HEAD Actions runs on development SHA `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37` at checkpoint time: tests run `48458874402`, operations-mysql run `48458874406`, and security-audit run `48458874414` were in progress. No final pass is claimed until each run completes.
+- Next: open a governance/bootstrap PR from this branch to development; wait for exact-HEAD validation; fix only failures in Assistant 4 scope; inspect MySQL results and repeat relevant tests after changes. Keep the PR Draft until exact-source checks and coordinator review are complete.
+- No local WAMP, browser acceptance, or user-machine tests have been run. Do not present GitHub Actions as a substitute for the owner's final local verification.
