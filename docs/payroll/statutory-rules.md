@@ -61,12 +61,14 @@ Primary references:
 
 ### 1405 salary income tax — circular copy located; official-host verification pending
 
-A copy of the National Tax Administration's circular **200/100/5**, dated **1405/01/31**, was retrieved. Its heading identifies the issuing organization as the National Tax Administration and says it transmits the tax provisions of the 1405 Budget Law for implementation. The PDF carries the name/signature of the tax administration chief and lists `www.intamedia.ir` in its letterhead/footer, but the retrieved copy is hosted on a third-party domain rather than the authority's own host:
+A copy hosted on a third-party domain was retrieved. Its extracted first page identifies itself as circular **200/100/5**, dated **1405/01/31**, and its heading/letterhead identifies the National Tax Administration. However, a contemporaneous secondary news report about a circular of the same date refers to its number as **200/1005/ص**. This identifier discrepancy has not been resolved against an authority-hosted signed original. The PDF copy also lists `www.intamedia.ir` in its letterhead/footer, but the retrieved bytes are hosted on a third-party domain rather than the authority's own host:
 
 - Retrieved copy (third-party host; not an authoritative download location): https://taxiniran.com/wp-content/uploads/2026/09/بخشنامه-احکام-مالیاتی-قانون-بودجه-سال-۱۴۰۵-کل-کشور.pdf
 - Issuing authority's portal: https://intamedia.ir
 - Tax Administration portal: https://tax.gov.ir
-- Circular number/date visible in the copy: `200/100/5`, `1405/01/31`.
+- Circular number/date visible in the third-party copy: `200/100/5`, `1405/01/31`.
+- Secondary news report for the same date refers to the circular number as `200/1005/ص`; this does not resolve the primary-source discrepancy.
+- Research note: neither the third-party PDF copy nor secondary reporting qualifies as authority-hosted verification. Do not treat the circular identifier or its figures as production-verified until the signed authority-hosted source and amendments are obtained.
 
 The copy states the following annual salary-income tax thresholds and marginal rates, in **million rials**:
 
