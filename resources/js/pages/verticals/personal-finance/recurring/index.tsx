@@ -785,10 +785,17 @@ export default function PersonalFinanceRecurring(props: Props) {
                                 step={60}
                                 value={form.data.due_time}
                                 required
+                                aria-describedby="recurring-due-time-help"
                                 onChange={(event) =>
                                     form.setData('due_time', event.target.value)
                                 }
                             />
+                            <p
+                                id="recurring-due-time-help"
+                                className="text-xs font-normal text-muted-foreground"
+                            >
+                                ساعت بر اساس منطقه زمانی انتخاب‌شده محاسبه می‌شود.
+                            </p>
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">
                             منطقه زمانی
