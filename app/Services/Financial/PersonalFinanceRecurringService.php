@@ -98,6 +98,33 @@ class PersonalFinanceRecurringService
         return $targetMonth->setDay($day);
     }
 
+    private function resolveLocalDueAt(string $date, string $time, string $timezone): ?CarbonImmutable
+    {
+        $normalizedTime = substr($time, 0, 8);
+        if (preg_match('/^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$/', $normalizedTime) !== 1) {
+            return null;
+        }
+
+        if (strlen($normalizedTime) === 5) {
+            $normalizedTime .= ':00';
+        }
+
+        $localValue = $date.' '.$normalizedTime;
+        try {
+            $resolved = CarbonImmutable::createFromFormat('!Y-m-d H:i:s', $localValue, $timezone);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        // PHP/Carbon normalizes nonexistent wall-clock times in DST gaps.
+        // Reject those rather than silently posting at a different hour.
+        if (! $resolved || $resolved->format('Y-m-d H:i:s') !== $localValue) {
+            return null;
+        }
+
+        return $resolved;
+    }
+
     private function rulePayload(object $rule): array
     {
         $preview = $rule->status === 'active' ? $rule->next_due_date : null;
@@ -534,6 +561,24 @@ class PersonalFinanceRecurringService
                     'updated_at' => now(),
                 ]);
 
+            $previousDueTime = substr((string) ($rule->due_time ?? '00:00:00'), 0, 5);
+            if ($previousDueTime !== $dueTime) {
+                DB::table('personal_finance_recurring_occurrences')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('rule_id', $ruleId)
+                    ->where('due_date', $nextDueDate)
+                    ->where('posting_status', 'needs_review')
+                    ->update([
+                        'due_time' => $dueTime.':00',
+                        'posting_status' => 'retry_scheduled',
+                        'posting_attempts' => 0,
+                        'next_posting_attempt_at' => now(),
+                        'last_posting_error' => null,
+                        'updated_at' => now(),
+                    ]);
+            }
+
             $this->recordEvent(
                 $tenant->getKey(),
                 $workspace->getKey(),
@@ -703,23 +748,6 @@ class PersonalFinanceRecurringService
                     'updated_at' => $timestamp,
                 ]);
 
-            if ($enabled) {
-                // Re-enabling is an explicit user action that also releases
-                // occurrences previously moved to manual review after retries.
-                DB::table('personal_finance_recurring_occurrences')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('rule_id', $ruleId)
-                    ->where('posting_status', 'needs_review')
-                    ->update([
-                        'posting_status' => 'retry_scheduled',
-                        'posting_attempts' => 0,
-                        'next_posting_attempt_at' => $timestamp,
-                        'last_posting_error' => null,
-                        'updated_at' => $timestamp,
-                    ]);
-            }
-
             $eventKey = $enabled ? 'automatic_posting_enabled' : 'automatic_posting_disabled';
             $this->recordEvent(
                 (int) $tenant->getKey(),
@@ -820,18 +848,101 @@ class PersonalFinanceRecurringService
             }
 
             $dueTime = substr((string) ($occurrence?->due_time ?? $rule->due_time ?? '00:00:00'), 0, 8);
-            $dueAt = CarbonImmutable::parse($dueDate.' '.$dueTime, (string) $rule->timezone);
-            if ($dueAt->greaterThan(CarbonImmutable::now((string) $rule->timezone))) {
-                return ['status' => 'not_due'];
-            }
-
-            $attempt = (int) ($occurrence->posting_attempts ?? 0) + 1;
             $postingKey = 'pfr-'.substr(hash('sha256', implode('|', [
                 $tenant->getKey(),
                 $workspace->getKey(),
                 $ruleId,
                 $dueDate,
             ])), 0, 60);
+            $dueAt = $this->resolveLocalDueAt($dueDate, $dueTime, (string) $rule->timezone);
+
+            if (! $dueAt) {
+                $error = 'ساعت محلی انتخاب‌شده در این تاریخ وجود ندارد (تغییر ساعت تابستانی). زمان قاعده را اصلاح کنید یا موعد را رد کنید.';
+                $hash = hash('sha256', json_encode([
+                    'rule_id' => $ruleId,
+                    'due_date' => $dueDate,
+                    'due_time' => $dueTime,
+                    'posting_key' => $postingKey,
+                    'status' => 'needs_review',
+                    'reason' => 'nonexistent_local_time',
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+                $timestamp = now();
+
+                $values = [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'rule_id' => $ruleId,
+                    'due_date' => $dueDate,
+                    'due_time' => $dueTime,
+                    'status' => 'pending',
+                    'revision' => 1,
+                    'idempotency_key' => $postingKey,
+                    'payload_hash' => $hash,
+                    'reviewed_by' => null,
+                    'reviewed_at' => null,
+                    'note' => null,
+                    'ledger_entry_id' => null,
+                    'posting_status' => 'needs_review',
+                    'posting_attempts' => 0,
+                    'posting_idempotency_key' => $postingKey,
+                    'next_posting_attempt_at' => null,
+                    'last_posting_error' => $error,
+                    'posted_at' => null,
+                    'created_at' => $occurrence?->created_at ?? $timestamp,
+                    'updated_at' => $timestamp,
+                ];
+
+                if ($occurrence) {
+                    unset(
+                        $values['tenant_id'],
+                        $values['workspace_id'],
+                        $values['rule_id'],
+                        $values['due_date'],
+                        $values['due_time'],
+                        $values['created_at'],
+                    );
+                    DB::table('personal_finance_recurring_occurrences')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $occurrence->id)
+                        ->update($values);
+                    $occurrenceId = (int) $occurrence->id;
+                } else {
+                    $occurrenceId = (int) DB::table('personal_finance_recurring_occurrences')->insertGetId($values);
+                }
+
+                $eventKey = 'pfr-e-'.substr(hash('sha256', $postingKey.'|nonexistent-local-time'), 0, 58);
+                $this->recordEvent(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $ruleId,
+                    $actor,
+                    'automatic_posting_blocked_invalid_local_time',
+                    (string) $rule->status,
+                    (string) $rule->status,
+                    $dueDate,
+                    $eventKey,
+                    $hash,
+                    'ساعت محلی در این تاریخ وجود ندارد؛ هیچ سند مالی ثبت نشد.',
+                    $dueTime,
+                );
+                $this->audit(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    'personal_finance.recurring.automatic_posting_blocked_invalid_local_time',
+                    $ruleId,
+                    ['occurrence_id' => $occurrenceId, 'due_date' => $dueDate, 'due_time' => $dueTime],
+                );
+
+                return ['status' => 'needs_review', 'occurrenceId' => $occurrenceId];
+            }
+
+            if ($dueAt->greaterThan(CarbonImmutable::now((string) $rule->timezone))) {
+                return ['status' => 'not_due'];
+            }
+
+            $attempt = (int) ($occurrence->posting_attempts ?? 0) + 1;
             $amountDescription = mb_substr(
                 'تراکنش تکرارشونده: '.trim((string) ($rule->description ?: $rule->title)),
                 0,
@@ -1074,8 +1185,13 @@ class PersonalFinanceRecurringService
                 throw ValidationException::withMessages(['due_date' => 'این موعد، موعد بعدی فعال قاعده نیست.']);
             }
             $dueTime = (string) ($rule->due_time ?? '00:00:00');
-            $dueAt = CarbonImmutable::parse($dueDate.' '.$dueTime, (string) $rule->timezone);
-            if ($dueAt->greaterThan(CarbonImmutable::now((string) $rule->timezone))) {
+            $dueAt = $this->resolveLocalDueAt($dueDate, $dueTime, (string) $rule->timezone);
+            if (! $dueAt && $action !== 'skipped') {
+                throw ValidationException::withMessages([
+                    'due_date' => 'این ساعت محلی در تاریخ انتخاب‌شده وجود ندارد؛ زمان قاعده را اصلاح یا موعد را رد کنید.',
+                ]);
+            }
+            if ($dueAt && $dueAt->greaterThan(CarbonImmutable::now((string) $rule->timezone))) {
                 throw ValidationException::withMessages(['due_date' => 'هنوز به ساعت تعیین‌شده برای این موعد نرسیده است.']);
             }
 
