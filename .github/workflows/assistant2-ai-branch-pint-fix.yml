@@ -1,0 +1,64 @@
+name: assistant2-ai-branch-pint-fix
+
+on:
+  push:
+    branches:
+      - ai-200-assistant-2-tools-forms
+    paths:
+      - 'app/**/*.php'
+      - 'database/**/*.php'
+      - 'tests/**/*.php'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: assistant2-ai-branch-pint-fix
+  cancel-in-progress: true
+
+jobs:
+  format:
+    if: ${{ !contains(github.event.head_commit.message, '[assistant2-pint]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout assistant branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Format only Assistant 2 PHP changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin development
+          base_sha="$(git merge-base origin/development HEAD)"
+          mapfile -t files < <(git diff --name-only --diff-filter=ACMR "${base_sha}...HEAD" -- '*.php')
+          if (("${#files[@]}" > 0)); then
+            vendor/bin/pint "${files[@]}"
+          fi
+          git diff --check
+
+      - name: Commit formatting to the Assistant 2 branch only
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "No formatting changes required."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git commit -m "style(ai-assistant-2): apply Laravel Pint [assistant2-pint]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

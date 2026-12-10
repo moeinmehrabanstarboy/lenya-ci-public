@@ -64,7 +64,7 @@ jobs:
               resources/js/hooks/ai \
               resources/js/lib/ai \
               resources/js/pages/ai \
-              tests/Frontend/Assistant4
+              tests/Frontend/Assistant4 \
               tests/Browser/Assistant4
           )
           if (( ${#files[@]} == 0 )); then
@@ -138,7 +138,7 @@ jobs:
               resources/js/hooks/ai \
               resources/js/lib/ai \
               resources/js/pages/ai \
-              tests/Frontend/Assistant4
+              tests/Frontend/Assistant4 \
               tests/Browser/Assistant4
           )
           if (( ${#files[@]} > 0 )); then

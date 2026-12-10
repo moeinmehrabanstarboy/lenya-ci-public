@@ -1,0 +1,884 @@
+<?php
+
+namespace App\Ai\Core\Gateway;
+
+use App\Ai\Core\Http\AiApiResponse;
+use App\Ai\Core\Http\SseEmitter;
+use App\Ai\Core\Orchestration\Orchestrator;
+use App\Ai\Core\Runtime\RuntimeChunk;
+use App\Ai\Core\Runtime\RuntimeUnavailableException;
+use App\Models\AiConversation;
+use App\Models\AiMessage;
+use App\Models\AiRequest;
+use App\Models\User;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+
+class ChatGateway
+{
+    public function __construct(
+        private readonly ConversationAccess $access,
+        private readonly CurrentTenant $currentTenant,
+        private readonly CurrentWorkspace $currentWorkspace,
+        private readonly ConversationRuntimeGate $conversationGate,
+        private readonly RuntimeConcurrencyGate $concurrencyGate,
+        private readonly RequestCancellationRegistry $cancellations,
+        private readonly Orchestrator $orchestrator,
+    ) {}
+
+    public function stream(
+        Request $httpRequest,
+        User $user,
+        AiConversation $conversation,
+        string $content,
+        string $clientRequestId,
+    ): Response {
+        $isWorkspaceConversation = $conversation->scope === 'workspace';
+        $tenantContext = $isWorkspaceConversation ? $this->currentTenant->get() : null;
+        $activeTenantId = $tenantContext ? (int) $tenantContext->getKey() : null;
+        $activeWorkspace = $isWorkspaceConversation
+            ? $this->access->currentWorkspaceFor($user)
+            : null;
+        $activeWorkspaceId = $activeWorkspace ? (int) $activeWorkspace->getKey() : null;
+
+        $existing = $this->findExisting($user, $conversation, $clientRequestId);
+
+        if ($existing) {
+            return $this->replayIfSamePayload($httpRequest, $existing, $content);
+        }
+
+        try {
+            $conversationLock = $this->conversationGate->acquire($conversation);
+        } catch (Throwable $exception) {
+            $this->logConcurrencyBackendFailure($httpRequest, $exception);
+
+            return AiApiResponse::failure(
+                $httpRequest,
+                'capacity_backend_unavailable',
+                'زیرساخت کنترل ظرفیت هوش مصنوعی موقتاً در دسترس نیست.',
+                503,
+            );
+        }
+
+        if (! $conversationLock) {
+            return AiApiResponse::failure(
+                $httpRequest,
+                'conversation_busy',
+                'برای این مکالمه یک پاسخ دیگر در حال تولید است؛ پس از پایان آن دوباره تلاش کنید.',
+                409,
+            );
+        }
+
+        try {
+            $lock = $this->concurrencyGate->acquire();
+        } catch (Throwable $exception) {
+            $conversationLock->release();
+            $this->logConcurrencyBackendFailure($httpRequest, $exception);
+
+            return AiApiResponse::failure(
+                $httpRequest,
+                'capacity_backend_unavailable',
+                'زیرساخت کنترل ظرفیت هوش مصنوعی موقتاً در دسترس نیست.',
+                503,
+            );
+        }
+
+        if (! $lock) {
+            $conversationLock->release();
+
+            return AiApiResponse::failure(
+                $httpRequest,
+                'capacity_exceeded',
+                'ظرفیت پردازش هوش مصنوعی در حال حاضر تکمیل است؛ کمی بعد دوباره تلاش کنید.',
+                429,
+            );
+        }
+
+        try {
+            $prepared = DB::transaction(function () use (
+                $user,
+                $conversation,
+                $content,
+                $clientRequestId,
+            ): array {
+                AiConversation::query()
+                    ->whereKey($conversation->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                // Re-check the active tenant/workspace membership after the conversation lock.
+                $this->access->findFor($user, $conversation->getKey());
+
+                $existingRequest = $this->findExisting($user, $conversation, $clientRequestId);
+
+                if ($existingRequest) {
+                    return ['existing' => $existingRequest];
+                }
+
+                $request = AiRequest::query()->create([
+                    'id' => (string) Str::uuid(),
+                    'conversation_id' => $conversation->getKey(),
+                    'user_id' => $user->getKey(),
+                    'client_request_id' => $clientRequestId,
+                    'status' => 'processing',
+                    'started_at' => now(),
+                ]);
+
+                $userMessage = AiMessage::query()->create([
+                    'conversation_id' => $conversation->getKey(),
+                    'user_id' => $user->getKey(),
+                    'request_id' => $request->getKey(),
+                    'role' => 'user',
+                    'content' => $content,
+                    'status' => 'completed',
+                ]);
+
+                $assistantMessage = AiMessage::query()->create([
+                    'conversation_id' => $conversation->getKey(),
+                    'user_id' => $user->getKey(),
+                    'request_id' => $request->getKey(),
+                    'role' => 'assistant',
+                    'content' => '',
+                    'status' => 'processing',
+                ]);
+
+                $conversation->forceFill(['last_message_at' => now()])->save();
+
+                return [
+                    'request' => $request,
+                    'user_message' => $userMessage,
+                    'assistant_message' => $assistantMessage,
+                ];
+            });
+
+            if (isset($prepared['existing'])) {
+                $lock->release();
+                $conversationLock->release();
+
+                return $this->replayIfSamePayload(
+                    $httpRequest,
+                    $prepared['existing'],
+                    $content,
+                );
+            }
+
+            /** @var AiRequest $aiRequest */
+            $aiRequest = $prepared['request'];
+            /** @var AiMessage $userMessage */
+            $userMessage = $prepared['user_message'];
+            /** @var AiMessage $assistantMessage */
+            $assistantMessage = $prepared['assistant_message'];
+
+            return response()->stream(function () use (
+                $lock,
+                $conversationLock,
+                $tenantContext,
+                $activeWorkspace,
+                $activeTenantId,
+                $activeWorkspaceId,
+                $aiRequest,
+                $conversation,
+                $user,
+                $userMessage,
+                $assistantMessage,
+            ): void {
+                $this->currentTenant->set($tenantContext);
+                $this->currentWorkspace->set($activeWorkspace);
+
+                try {
+                    $this->runStream(
+                        $aiRequest,
+                        $conversation,
+                        $user,
+                        $userMessage,
+                        $assistantMessage,
+                        $activeTenantId,
+                        $activeWorkspaceId,
+                    );
+                } finally {
+                    $this->currentWorkspace->set(null);
+                    $this->currentTenant->set(null);
+                    $lock->release();
+                    $conversationLock->release();
+                }
+            }, 200, [
+                'Content-Type' => 'text/event-stream; charset=UTF-8',
+                'Cache-Control' => 'no-cache, no-transform',
+                'X-Accel-Buffering' => 'no',
+                'Connection' => 'keep-alive',
+                'X-Request-Id' => (string) $aiRequest->getKey(),
+            ]);
+        } catch (Throwable $exception) {
+            $lock->release();
+            $conversationLock->release();
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{public: array<string, mixed>, provenance: array<string, mixed>}|null
+     */
+    private function normalizeCitation(array $data): ?array
+    {
+        $sourceId = filter_var($data['source_id'] ?? null, FILTER_VALIDATE_INT);
+        $chunkId = filter_var($data['chunk_id'] ?? null, FILTER_VALIDATE_INT);
+        $title = is_string($data['source_title'] ?? null) ? trim($data['source_title']) : '';
+        $excerpt = is_string($data['snippet'] ?? null) ? trim($data['snippet']) : '';
+        $checksum = is_string($data['source_checksum'] ?? null) ? trim($data['source_checksum']) : '';
+        $chunkReference = is_string($data['chunk_reference'] ?? null) ? trim($data['chunk_reference']) : '';
+        $trustBoundary = $data['trust_boundary'] ?? null;
+
+        if (
+            ! is_int($sourceId)
+            || $sourceId < 1
+            || ! is_int($chunkId)
+            || $chunkId < 1
+            || $title === ''
+            || $excerpt === ''
+            || $checksum === ''
+            || $chunkReference === ''
+            || $trustBoundary !== 'untrusted_source_data'
+        ) {
+            return null;
+        }
+
+        $citationId = hash('sha256', $sourceId.':'.$chunkId.':'.$checksum);
+        $page = filter_var($data['page'] ?? null, FILTER_VALIDATE_INT);
+        $public = [
+            'id' => $citationId,
+            'title' => mb_substr($title, 0, 180, 'UTF-8'),
+            'excerpt' => mb_substr($excerpt, 0, 360, 'UTF-8'),
+            'page' => is_int($page) && $page > 0 ? $page : null,
+            'sourceType' => 'knowledge',
+            'chunkReference' => mb_substr($chunkReference, 0, 80, 'UTF-8'),
+            'sourceChecksum' => $checksum,
+            'trustBoundary' => 'untrusted_source_data',
+        ];
+
+        return [
+            'public' => $public,
+            'provenance' => [
+                'citation_id' => $citationId,
+                'source_id' => $sourceId,
+                'source_checksum' => $checksum,
+                'chunk_reference' => $chunkReference,
+                'chunk_id' => $chunkId,
+                'trust_boundary' => 'untrusted_source_data',
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $citations
+     * @param  array<string, array<string, mixed>>  $provenance
+     */
+    private function persistCitations(AiMessage $message, array $citations, array $provenance): void
+    {
+        $metadata = is_array($message->metadata) ? $message->metadata : [];
+        $metadata['citations'] = array_values($citations);
+        $metadata['citation_provenance'] = array_values($provenance);
+
+        $message->forceFill(['metadata' => $metadata])->save();
+    }
+
+    /** @return array<string, mixed> */
+    private function publicMetadata(mixed $metadata): array
+    {
+        $metadata = is_array($metadata) ? $metadata : [];
+        unset($metadata['citation_provenance']);
+
+        return $metadata;
+    }
+
+    private function logConcurrencyBackendFailure(Request $request, Throwable $exception): void
+    {
+        Log::warning('ai.concurrency.backend_unavailable', [
+            'request_id' => $request->attributes->get('ai_request_id'),
+            'exception' => $exception::class,
+        ]);
+    }
+
+    private function runStream(
+        AiRequest $request,
+        AiConversation $conversation,
+        User $user,
+        AiMessage $userMessage,
+        AiMessage $assistantMessage,
+        ?int $activeTenantId,
+        ?int $activeWorkspaceId,
+    ): void {
+        $requestId = (string) $request->getKey();
+        $startedAt = microtime(true);
+        $answer = '';
+        $citations = [];
+        $citationProvenance = [];
+
+        SseEmitter::emit('message.started', [
+            'request_id' => $requestId,
+            'message_id' => $assistantMessage->getKey(),
+            'status' => 'processing',
+        ]);
+
+        try {
+            $trustedContext = [
+                'request_id' => $requestId,
+                'user_id' => (int) $user->getKey(),
+                'tenant_id' => $conversation->scope === 'workspace'
+                    ? (int) $conversation->tenant_id
+                    : $activeTenantId,
+                'workspace_id' => $conversation->scope === 'workspace'
+                    ? (int) $conversation->workspace_id
+                    : $activeWorkspaceId,
+                'conversation_tenant_id' => $conversation->tenant_id ? (int) $conversation->tenant_id : null,
+                'conversation_workspace_id' => $conversation->workspace_id ? (int) $conversation->workspace_id : null,
+                'conversation_id' => (string) $conversation->getKey(),
+                'conversation_scope' => $conversation->scope,
+                'user' => $user,
+                'tenant' => $this->currentTenant->get(),
+                'workspace' => $this->currentWorkspace->get(),
+                'user_message' => $userMessage->content,
+            ];
+
+            foreach ($this->orchestrator->stream($conversation, $userMessage, $trustedContext) as $chunk) {
+                if (connection_aborted() || $this->cancellations->isRequested($requestId)) {
+                    $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
+                    $this->emitRequestFinalizationError($requestId, $state);
+
+                    return;
+                }
+
+                if (! $chunk instanceof RuntimeChunk) {
+                    throw new RuntimeUnavailableException('runtime_invalid_chunk');
+                }
+
+                if ($chunk->type === 'event') {
+                    if ($chunk->eventName === 'citation') {
+                        $normalized = $this->normalizeCitation($chunk->data);
+
+                        if ($normalized !== null) {
+                            $citationId = $normalized['public']['id'];
+
+                            if (! isset($citations[$citationId])) {
+                                $citations[$citationId] = $normalized['public'];
+                                $citationProvenance[$citationId] = $normalized['provenance'];
+                                $this->persistCitations($assistantMessage, $citations, $citationProvenance);
+
+                                SseEmitter::emit('citation', array_merge(
+                                    $normalized['public'],
+                                    ['request_id' => $requestId],
+                                ));
+                            }
+                        }
+
+                        continue;
+                    }
+
+                    if ($chunk->eventName === 'extension.started') {
+                        SseEmitter::emit('extension.started', array_merge(
+                            $chunk->data,
+                            ['request_id' => $requestId],
+                        ));
+                    }
+
+                    continue;
+                }
+
+                if ($chunk->type === 'action_preview') {
+                    $actionPreview = [
+                        'tool_key' => $chunk->toolKey,
+                        'requires_approval' => $chunk->requiresApproval,
+                        'preview' => $chunk->data,
+                    ];
+                    $messageContent = $answer !== ''
+                        ? $answer
+                        : 'پیش‌نمایش عملیات آماده بررسی است.';
+
+                    if (! $this->completeAsActionPreview(
+                        $request,
+                        $assistantMessage,
+                        $messageContent,
+                        $actionPreview,
+                    )) {
+                        $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
+                        $this->emitRequestFinalizationError(
+                            $requestId,
+                            $state === 'processing' ? (string) ($request->fresh()?->status ?? 'missing') : $state,
+                        );
+
+                        return;
+                    }
+
+                    Log::info('ai.request.action_preview_ready', [
+                        'request_id' => $requestId,
+                        'tool_key' => $chunk->toolKey,
+                        'requires_approval' => $chunk->requiresApproval,
+                        'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                    ]);
+
+                    SseEmitter::emit('action.preview_ready', [
+                        'request_id' => $requestId,
+                        'message_id' => $assistantMessage->getKey(),
+                        'tool_key' => $chunk->toolKey,
+                        'preview' => $chunk->data,
+                        'requires_approval' => $chunk->requiresApproval,
+                    ]);
+
+                    SseEmitter::emit('message.completed', [
+                        'request_id' => $requestId,
+                        'message' => [
+                            'id' => $assistantMessage->getKey(),
+                            'role' => 'assistant',
+                            'content' => $messageContent,
+                            'status' => 'action_preview_ready',
+                            'citations' => array_values($citations),
+                            'metadata' => $this->publicMetadata($assistantMessage->metadata),
+                        ],
+                    ]);
+
+                    return;
+                }
+
+                if ($chunk->type !== 'text' || $chunk->text === '') {
+                    throw new RuntimeUnavailableException('runtime_invalid_chunk');
+                }
+
+                if (mb_strlen($answer.$chunk->text, 'UTF-8') > max(1, (int) config('ai.max_response_chars', 60000))) {
+                    throw new RuntimeUnavailableException('response_limit_exceeded');
+                }
+
+                $answer .= $chunk->text;
+
+                SseEmitter::emit('message.delta', [
+                    'request_id' => $requestId,
+                    'message_id' => $assistantMessage->getKey(),
+                    'delta' => $chunk->text,
+                ]);
+            }
+
+            if ($this->cancellations->isRequested($requestId) || connection_aborted()) {
+                $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
+                $this->emitRequestFinalizationError($requestId, $state);
+
+                return;
+            }
+
+            if ($answer === '') {
+                throw new RuntimeUnavailableException('empty_response');
+            }
+
+            if (! $this->completeAsSucceeded($request, $assistantMessage, $answer)) {
+                $this->emitRequestFinalizationError($requestId, (string) ($request->fresh()?->status ?? 'missing'));
+
+                return;
+            }
+
+            Log::info('ai.request.completed', [
+                'request_id' => $requestId,
+                'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                'input_characters' => mb_strlen($userMessage->content, 'UTF-8'),
+                'output_characters' => mb_strlen($answer, 'UTF-8'),
+                'runtime_driver' => (string) config('ai.runtime.driver', 'ollama'),
+                'runtime_model' => (string) config('ai.runtime.model', ''),
+            ]);
+
+            SseEmitter::emit('message.completed', [
+                'request_id' => $requestId,
+                'message' => [
+                    'id' => $assistantMessage->getKey(),
+                    'role' => 'assistant',
+                    'content' => $answer,
+                    'status' => 'completed',
+                    'citations' => array_values($citations),
+                    'metadata' => $this->publicMetadata($assistantMessage->metadata),
+                ],
+            ]);
+        } catch (RuntimeUnavailableException $exception) {
+            Log::notice('ai.request.runtime_unavailable', [
+                'request_id' => $requestId,
+                'failure_code' => $exception->stableCode(),
+                'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            ]);
+
+            if ($this->completeAsFailed($request, $assistantMessage, $answer, $exception->stableCode())) {
+                SseEmitter::emit('error', [
+                    'request_id' => $requestId,
+                    'code' => $exception->stableCode(),
+                    'message' => $this->safeRuntimeMessage($exception->stableCode()),
+                ]);
+            } else {
+                $this->emitRequestFinalizationError($requestId, (string) ($request->fresh()?->status ?? 'missing'));
+            }
+        } catch (Throwable $exception) {
+            Log::warning('ai.request.failed', [
+                'request_id' => $requestId,
+                'exception' => $exception::class,
+                'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            ]);
+
+            if ($this->completeAsFailed($request, $assistantMessage, $answer, 'generation_failed')) {
+                SseEmitter::emit('error', [
+                    'request_id' => $requestId,
+                    'code' => 'generation_failed',
+                    'message' => 'تولید پاسخ با خطا روبه‌رو شد. وضعیت درخواست برای پیگیری ذخیره شده است.',
+                ]);
+            } else {
+                $this->emitRequestFinalizationError($requestId, (string) ($request->fresh()?->status ?? 'missing'));
+            }
+        } finally {
+            $this->cancellations->forget($requestId);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $actionPreview
+     */
+    private function completeAsActionPreview(
+        AiRequest $request,
+        AiMessage $assistantMessage,
+        string $messageContent,
+        array $actionPreview,
+    ): bool {
+        return DB::transaction(function () use ($request, $assistantMessage, $messageContent, $actionPreview): bool {
+            $lockedRequest = AiRequest::query()
+                ->whereKey($request->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedRequest || $lockedRequest->status !== 'processing') {
+                return false;
+            }
+
+            if ($this->cancellations->isRequested((string) $request->getKey())) {
+                $this->markCancelledLocked($lockedRequest, $assistantMessage, $messageContent);
+
+                return false;
+            }
+
+            $lockedRequest->forceFill([
+                'status' => 'action_preview_ready',
+                'failure_code' => null,
+                'completed_at' => now(),
+            ])->save();
+
+            $metadata = is_array($assistantMessage->metadata) ? $assistantMessage->metadata : [];
+            $metadata['action_preview'] = $actionPreview;
+
+            $assistantMessage->forceFill([
+                'content' => $messageContent,
+                'status' => 'action_preview_ready',
+                'metadata' => $metadata,
+            ])->save();
+
+            return true;
+        });
+    }
+
+    private function completeAsSucceeded(
+        AiRequest $request,
+        AiMessage $assistantMessage,
+        string $answer,
+    ): bool {
+        return DB::transaction(function () use ($request, $assistantMessage, $answer): bool {
+            $lockedRequest = AiRequest::query()
+                ->whereKey($request->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedRequest || $lockedRequest->status !== 'processing') {
+                return false;
+            }
+
+            if ($this->cancellations->isRequested((string) $request->getKey())) {
+                $this->markCancelledLocked($lockedRequest, $assistantMessage, $answer);
+
+                return false;
+            }
+
+            $lockedRequest->forceFill([
+                'status' => 'succeeded',
+                'failure_code' => null,
+                'completed_at' => now(),
+            ])->save();
+
+            $assistantMessage->forceFill([
+                'content' => $answer,
+                'status' => 'completed',
+            ])->save();
+
+            return true;
+        });
+    }
+
+    private function completeAsFailed(
+        AiRequest $request,
+        AiMessage $assistantMessage,
+        string $partialAnswer,
+        string $failureCode,
+    ): bool {
+        return DB::transaction(function () use ($request, $assistantMessage, $partialAnswer, $failureCode): bool {
+            $lockedRequest = AiRequest::query()
+                ->whereKey($request->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedRequest || $lockedRequest->status !== 'processing') {
+                return false;
+            }
+
+            if ($this->cancellations->isRequested((string) $request->getKey())) {
+                $this->markCancelledLocked($lockedRequest, $assistantMessage, $partialAnswer);
+
+                return false;
+            }
+
+            $lockedRequest->forceFill([
+                'status' => 'failed',
+                'failure_code' => $failureCode,
+                'completed_at' => now(),
+            ])->save();
+
+            $assistantMessage->forceFill([
+                'content' => $partialAnswer,
+                'status' => 'failed',
+            ])->save();
+
+            return true;
+        });
+    }
+
+    private function completeAsCancelled(
+        AiRequest $request,
+        AiMessage $assistantMessage,
+        string $partialAnswer,
+    ): string {
+        $state = DB::transaction(function () use ($request, $assistantMessage, $partialAnswer): string {
+            $lockedRequest = AiRequest::query()
+                ->whereKey($request->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedRequest) {
+                return 'missing';
+            }
+
+            if ($lockedRequest->status !== 'processing') {
+                return (string) $lockedRequest->status;
+            }
+
+            $this->markCancelledLocked($lockedRequest, $assistantMessage, $partialAnswer);
+
+            return 'cancelled';
+        });
+
+        if ($state === 'cancelled') {
+            Log::info('ai.request.cancelled', [
+                'request_id' => (string) $request->getKey(),
+                'partial_output_characters' => mb_strlen($partialAnswer, 'UTF-8'),
+            ]);
+        }
+
+        return $state;
+    }
+
+    private function markCancelledLocked(
+        AiRequest $request,
+        AiMessage $assistantMessage,
+        string $partialAnswer,
+    ): void {
+        $request->forceFill([
+            'status' => 'cancelled',
+            'failure_code' => null,
+            'completed_at' => now(),
+        ])->save();
+
+        $assistantMessage->forceFill([
+            'content' => $partialAnswer,
+            'status' => 'cancelled',
+        ])->save();
+    }
+
+    private function emitRequestFinalizationError(string $requestId, string $state): void
+    {
+        [$code, $message] = match ($state) {
+            'expired' => ['request_expired', 'زمان مجاز درخواست به پایان رسیده است.'],
+            'cancelled' => ['request_cancelled', 'درخواست توسط کاربر لغو شد.'],
+            'succeeded' => ['request_already_completed', 'این درخواست قبلاً تکمیل شده است.'],
+            'failed' => ['request_already_failed', 'این درخواست قبلاً با خطا پایان یافته است.'],
+            default => ['request_finalized', 'وضعیت درخواست پیش‌تر نهایی شده است.'],
+        };
+
+        SseEmitter::emit('error', [
+            'request_id' => $requestId,
+            'code' => $code,
+            'message' => $message,
+        ]);
+    }
+
+    private function replayIfSamePayload(
+        Request $httpRequest,
+        AiRequest $existing,
+        string $content,
+    ): Response {
+        $originalContent = $existing->messages()
+            ->where('role', 'user')
+            ->value('content');
+
+        if (! is_string($originalContent)
+            || ! hash_equals(hash('sha256', $originalContent), hash('sha256', $content))) {
+            return AiApiResponse::failure(
+                $httpRequest,
+                'idempotency_key_conflict',
+                'شناسه درخواست قبلاً با محتوای متفاوت استفاده شده است؛ برای پیام جدید شناسه تازه بسازید.',
+                409,
+            );
+        }
+
+        return $this->replay($existing);
+    }
+
+    private function replay(AiRequest $request): Response
+    {
+        $assistantMessage = $request->messages()
+            ->where('role', 'assistant')
+            ->first();
+
+        $status = in_array($request->status, ['processing'], true) ? 202 : 200;
+
+        return response()->stream(function () use ($request, $assistantMessage): void {
+            $requestId = (string) $request->getKey();
+
+            $metadata = is_array($assistantMessage?->metadata) ? $assistantMessage->metadata : [];
+            $citations = is_array($metadata['citations'] ?? null) ? array_values($metadata['citations']) : [];
+
+            SseEmitter::emit('message.started', [
+                'request_id' => $requestId,
+                'message_id' => $assistantMessage?->getKey(),
+                'status' => $request->status,
+                'replayed' => true,
+            ]);
+
+            foreach ($citations as $citation) {
+                if (is_array($citation)) {
+                    SseEmitter::emit('citation', array_merge($citation, [
+                        'request_id' => $requestId,
+                        'replayed' => true,
+                    ]));
+                }
+            }
+
+            if ($request->status === 'action_preview_ready' && $assistantMessage) {
+                $actionPreview = $assistantMessage->metadata['action_preview'] ?? [];
+
+                SseEmitter::emit('extension.started', [
+                    'request_id' => $requestId,
+                    'tool_key' => data_get($actionPreview, 'tool_key'),
+                    'status' => 'previewing',
+                    'replayed' => true,
+                ]);
+
+                SseEmitter::emit('action.preview_ready', [
+                    'request_id' => $requestId,
+                    'message_id' => $assistantMessage->getKey(),
+                    'tool_key' => data_get($actionPreview, 'tool_key'),
+                    'preview' => data_get($actionPreview, 'preview', []),
+                    'requires_approval' => (bool) data_get($actionPreview, 'requires_approval', true),
+                    'replayed' => true,
+                ]);
+
+                SseEmitter::emit('message.completed', [
+                    'request_id' => $requestId,
+                    'message' => [
+                        'id' => $assistantMessage->getKey(),
+                        'role' => 'assistant',
+                        'content' => $assistantMessage->content,
+                        'status' => 'action_preview_ready',
+                        'citations' => $citations,
+                        'metadata' => $this->publicMetadata($metadata),
+                    ],
+                    'replayed' => true,
+                ]);
+
+                return;
+            }
+
+            if ($request->status === 'succeeded' && $assistantMessage) {
+                if ($assistantMessage->content !== '') {
+                    SseEmitter::emit('message.delta', [
+                        'request_id' => $requestId,
+                        'message_id' => $assistantMessage->getKey(),
+                        'delta' => $assistantMessage->content,
+                    ]);
+                }
+
+                SseEmitter::emit('message.completed', [
+                    'request_id' => $requestId,
+                    'message' => [
+                        'id' => $assistantMessage->getKey(),
+                        'role' => 'assistant',
+                        'content' => $assistantMessage->content,
+                        'status' => 'completed',
+                        'citations' => $citations,
+                        'metadata' => $this->publicMetadata($metadata),
+                    ],
+                    'replayed' => true,
+                ]);
+
+                return;
+            }
+
+            if (in_array($request->status, ['failed', 'cancelled', 'expired'], true)) {
+                SseEmitter::emit('error', [
+                    'request_id' => $requestId,
+                    'code' => $request->failure_code ?? $request->status,
+                    'message' => 'این درخواست قبلاً پایان یافته است؛ برای تلاش تازه شناسه درخواست جدید بسازید.',
+                    'replayed' => true,
+                ]);
+            }
+        }, $status, [
+            'Content-Type' => 'text/event-stream; charset=UTF-8',
+            'Cache-Control' => 'no-cache, no-transform',
+            'X-Accel-Buffering' => 'no',
+            'X-Request-Id' => (string) $request->getKey(),
+        ]);
+    }
+
+    private function findExisting(
+        User $user,
+        AiConversation $conversation,
+        string $clientRequestId,
+    ): ?AiRequest {
+        return AiRequest::query()
+            ->where('conversation_id', $conversation->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('client_request_id', $clientRequestId)
+            ->first();
+    }
+
+    private function safeRuntimeMessage(string $code): string
+    {
+        return match ($code) {
+            'runtime_not_configured' => 'Runtime مدل محلی هنوز پیکربندی نشده است.',
+            'runtime_router_unavailable' => 'زیرساخت انتخاب و مسیریابی Runtime محلی موقتاً در دسترس نیست.',
+            'runtime_endpoint_rejected' => 'نشانی Runtime باید به یک میزبان محلی یا شبکه خصوصی مجاز اشاره کند.',
+            'response_limit_exceeded' => 'پاسخ مدل از سقف مجاز طول بیشتر شد و متوقف گردید.',
+            'unknown_tool' => 'درخواست مدل برای ابزار ثبت‌نشده رد شد.',
+            'ambiguous_tool' => 'ابزار درخواست‌شده مالکیت یکتایی ندارد و رد شد.',
+            'tool_arguments_too_large' => 'اطلاعات ارسالی برای پیش‌نمایش از سقف مجاز بیشتر است.',
+            'tool_preview_too_large' => 'خروجی پیش‌نمایش از سقف مجاز بیشتر است.',
+            'tool_preview_failed' => 'ساخت پیش‌نمایش عملیات با خطا روبه‌رو شد.',
+            'tool_preview_invalid' => 'خروجی پیش‌نمایش معتبر نیست.',
+            'runtime_unavailable' => 'Runtime مدل محلی در دسترس نیست.',
+            'runtime_model_unavailable' => 'مدل تنظیم‌شده در Runtime محلی نصب یا در دسترس نیست.',
+            'runtime_stream_interrupted' => 'ارتباط با Runtime محلی هنگام تولید پاسخ قطع شد.',
+            default => 'Runtime محلی نتوانست پاسخ معتبری تولید کند.',
+        };
+    }
+}

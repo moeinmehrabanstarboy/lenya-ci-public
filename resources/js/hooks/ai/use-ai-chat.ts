@@ -1,0 +1,881 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { AiApiError, aiClient } from '@/lib/ai/client';
+import type {
+    AiActionPreview,
+    AiChatMessage,
+    AiCitation,
+    AiConversation,
+    AiFormCatalogItem,
+    AiFormDefinition,
+    AiFormDraft,
+    AiScope,
+    AiStreamEvent,
+    AiTimelineItem,
+} from '@/lib/ai/types';
+
+type UnknownRecord = Record<string, unknown>;
+
+type PendingRequest = {
+    conversationId: string;
+    content: string;
+    requestId: string;
+    assistantMessageId: string;
+};
+
+function isRecord(value: unknown): value is UnknownRecord {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function asString(value: unknown, fallback = ''): string {
+    return typeof value === 'string' ? value : fallback;
+}
+
+function asId(value: unknown): string | null {
+    if (typeof value === 'string') {
+        return value.trim() ? value : null;
+    }
+
+    return typeof value === 'number' && Number.isSafeInteger(value)
+        ? String(value)
+        : null;
+}
+
+function normalizeConversation(value: unknown): AiConversation | null {
+    if (!isRecord(value)) {
+        return null;
+    }
+
+    const id = asId(value.id);
+    if (!id) {
+        return null;
+    }
+
+    const scope = value.scope === 'workspace' ? 'workspace' : 'private';
+
+    return {
+        id,
+        title: asString(value.title, 'گفتگوی تازه'),
+        scope,
+        updatedAt: asString(value.updated_at || value.updatedAt),
+    };
+}
+
+function normalizeCitation(value: unknown): AiCitation | null {
+    if (!isRecord(value)) {
+        return null;
+    }
+
+    const id = asId(value.id ?? value.chunk_id ?? value.source_id);
+    const title = asString(
+        value.title ?? value.source_title ?? value.sourceTitle,
+        'منبع پاسخ',
+    );
+    const excerpt = asString(
+        value.excerpt ?? value.snippet ?? value.content_excerpt,
+    );
+    const rawPage = value.page ?? value.page_number;
+
+    if (!id && !excerpt && title === 'منبع پاسخ') {
+        return null;
+    }
+
+    return {
+        ...(id ? { id } : {}),
+        title,
+        excerpt: excerpt || null,
+        page:
+            typeof rawPage === 'number' && Number.isFinite(rawPage)
+                ? rawPage
+                : null,
+        sourceType: asString(value.source_type ?? value.sourceType) || null,
+        navigationTargetId:
+            asId(value.navigation_target_id ?? value.navigationTargetId) ??
+            null,
+        sourceId: asId(value.source_id ?? value.sourceId) ?? null,
+        chunkId: asId(value.chunk_id ?? value.chunkId) ?? null,
+        chunkReference:
+            asString(value.chunk_reference ?? value.chunkReference) || null,
+        sourceChecksum:
+            asString(value.source_checksum ?? value.sourceChecksum) || null,
+        trustBoundary:
+            asString(value.trust_boundary ?? value.trustBoundary) || null,
+    };
+}
+
+function normalizeCitations(value: unknown): AiCitation[] {
+    if (!Array.isArray(value)) {
+        return [];
+    }
+
+    return value.flatMap((item) => {
+        const citation = normalizeCitation(item);
+        return citation ? [citation] : [];
+    });
+}
+
+function normalizeMessage(value: unknown): AiChatMessage | null {
+    if (!isRecord(value)) {
+        return null;
+    }
+
+    const id = asId(value.id);
+    const role = value.role;
+    if (!id || (role !== 'user' && role !== 'assistant' && role !== 'system')) {
+        return null;
+    }
+
+    const metadata = isRecord(value.metadata) ? value.metadata : {};
+
+    return {
+        id,
+        role,
+        content: asString(value.content),
+        status: 'complete',
+        createdAt: asString(value.created_at || value.createdAt),
+        citations: normalizeCitations(
+            value.citations ?? metadata.citations ?? metadata.sources,
+        ),
+        actionPreview:
+            normalizeActionPreview(metadata.action_preview) ?? undefined,
+    };
+}
+
+function normalizeFormCatalogItem(value: unknown): AiFormCatalogItem | null {
+    if (!isRecord(value)) {
+        return null;
+    }
+
+    const key = asString(value.key ?? value.form_key ?? value.slug);
+    const title = asString(value.title ?? value.label);
+
+    if (!key.trim() || !title.trim()) {
+        return null;
+    }
+
+    return {
+        key,
+        title,
+        description: asString(value.description),
+    };
+}
+
+function newId(): string {
+    if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+        return crypto.randomUUID();
+    }
+
+    return `ai-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function normalizeActionPreview(value: unknown): AiActionPreview | null {
+    if (!isRecord(value)) {
+        return null;
+    }
+
+    const action = isRecord(value.action) ? value.action : value;
+    const preview = isRecord(action.preview)
+        ? action.preview
+        : isRecord(value.preview)
+          ? value.preview
+          : action;
+    const id = asId(action.id ?? value.id ?? preview.id);
+    const snapshotHash = asString(
+        action.snapshot_hash ??
+            action.snapshotHash ??
+            value.snapshot_hash ??
+            preview.snapshot_hash ??
+            preview.snapshotHash,
+    );
+    const rawImpact = Array.isArray(preview.impact)
+        ? preview.impact
+        : Array.isArray(preview.effects)
+          ? preview.effects
+          : [];
+    const impact = rawImpact.flatMap((item) => {
+        if (!isRecord(item) || typeof item.label !== 'string') {
+            return [];
+        }
+
+        const displayValue = item.value ?? item.after ?? item.amount;
+        if (
+            typeof displayValue !== 'string' &&
+            typeof displayValue !== 'number' &&
+            typeof displayValue !== 'boolean'
+        ) {
+            return [];
+        }
+
+        return [{ label: item.label, value: String(displayValue) }];
+    });
+
+    return {
+        ...(id ? { id } : {}),
+        title: asString(
+            preview.title ?? preview.label ?? action.tool_key ?? value.tool_key,
+            'پیش‌نمایش عملیات',
+        ),
+        summary: asString(preview.summary ?? preview.description),
+        risk: asString(preview.risk ?? preview.risk_level ?? action.risk),
+        status: asString(action.status ?? value.status ?? preview.status),
+        snapshot_hash: snapshotHash,
+        impact,
+    };
+}
+
+function assistantMessage(
+    id: string,
+    content = '',
+    status: AiChatMessage['status'] = 'streaming',
+): AiChatMessage {
+    return {
+        id,
+        role: 'assistant',
+        content,
+        status,
+        citations: [],
+        timeline: [],
+    };
+}
+
+export function useAiChat() {
+    const [conversations, setConversations] = useState<AiConversation[]>([]);
+    const [activeConversationId, setActiveConversationId] = useState<
+        string | null
+    >(null);
+    const [messages, setMessages] = useState<AiChatMessage[]>([]);
+    const [forms, setForms] = useState<AiFormCatalogItem[]>([]);
+    const [formsLoading, setFormsLoading] = useState(false);
+    const [formsError, setFormsError] = useState<string | null>(null);
+    const [scope, setScope] = useState<AiScope>('private');
+    const [loading, setLoading] = useState(false);
+    const [sending, setSending] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const activeIdRef = useRef<string | null>(null);
+    const controllerRef = useRef<AbortController | null>(null);
+    const pendingRef = useRef(false);
+    const sendInProgressRef = useRef(false);
+    const formDraftInProgressRef = useRef(false);
+    const retryRef = useRef<PendingRequest | null>(null);
+
+    const setActiveId = useCallback((id: string | null) => {
+        activeIdRef.current = id;
+        setActiveConversationId(id);
+    }, []);
+
+    const loadConversations = useCallback(async () => {
+        setLoading(true);
+        setError(null);
+
+        try {
+            const result = await aiClient.listConversations<unknown>();
+            const root = isRecord(result) ? result : {};
+            const list = Array.isArray(result)
+                ? result
+                : Array.isArray(root.items)
+                  ? root.items
+                  : Array.isArray(root.conversations)
+                    ? root.conversations
+                    : [];
+
+            setConversations(
+                list
+                    .map(normalizeConversation)
+                    .filter((item): item is AiConversation => item !== null),
+            );
+        } catch (reason) {
+            setError(
+                reason instanceof Error
+                    ? reason.message
+                    : 'بارگذاری گفتگوها انجام نشد.',
+            );
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        void loadConversations();
+
+        return () => {
+            controllerRef.current?.abort();
+        };
+    }, [loadConversations]);
+
+    const selectConversation = useCallback(
+        async (id: string) => {
+            if (pendingRef.current) {
+                controllerRef.current?.abort();
+            }
+
+            setLoading(true);
+            setError(null);
+
+            try {
+                const result = await aiClient.getConversation<unknown>(id);
+                const root = isRecord(result) ? result : {};
+                const conversation = normalizeConversation(
+                    root.conversation ?? root,
+                );
+                const rawMessages = Array.isArray(root.messages)
+                    ? root.messages
+                    : isRecord(root.conversation) &&
+                        Array.isArray(root.conversation.messages)
+                      ? root.conversation.messages
+                      : [];
+
+                setActiveId(conversation?.id ?? id);
+                setScope(conversation?.scope ?? 'private');
+                setMessages(
+                    rawMessages
+                        .map(normalizeMessage)
+                        .filter((item): item is AiChatMessage => item !== null),
+                );
+            } catch (reason) {
+                setError(
+                    reason instanceof Error
+                        ? reason.message
+                        : 'بارگذاری مکالمه انجام نشد.',
+                );
+            } finally {
+                setLoading(false);
+            }
+        },
+        [setActiveId],
+    );
+
+    const startConversation = useCallback(async (): Promise<string> => {
+        if (activeIdRef.current) {
+            return activeIdRef.current;
+        }
+
+        const result = await aiClient.createConversation<unknown>(scope);
+        const root = isRecord(result) ? result : {};
+        const conversation = normalizeConversation(root.conversation ?? root);
+
+        if (!conversation) {
+            throw new AiApiError('سرور شناسه گفتگوی جدید را برنگرداند.');
+        }
+
+        setConversations((current) => [
+            conversation,
+            ...current.filter((item) => item.id !== conversation.id),
+        ]);
+        setActiveId(conversation.id);
+
+        return conversation.id;
+    }, [scope, setActiveId]);
+
+    const loadForms = useCallback(async () => {
+        setFormsLoading(true);
+        setFormsError(null);
+
+        try {
+            const result = await aiClient.listForms<unknown>();
+            const root = isRecord(result) ? result : {};
+            const items = Array.isArray(result)
+                ? result
+                : Array.isArray(root.forms)
+                  ? root.forms
+                  : Array.isArray(root.items)
+                    ? root.items
+                    : [];
+
+            setForms(
+                items
+                    .map(normalizeFormCatalogItem)
+                    .filter((item): item is AiFormCatalogItem => item !== null),
+            );
+        } catch (reason) {
+            setFormsError(
+                reason instanceof Error
+                    ? reason.message
+                    : 'فهرست فرم‌ها در دسترس نیست.',
+            );
+        } finally {
+            setFormsLoading(false);
+        }
+    }, []);
+
+    const createFormDraft = useCallback(async (formKey: string) => {
+        const cleanKey = formKey.trim();
+        if (!cleanKey || formDraftInProgressRef.current) {
+            return false;
+        }
+
+        formDraftInProgressRef.current = true;
+        setFormsError(null);
+
+        try {
+            const definitionResult =
+                await aiClient.getFormDefinition<unknown>(cleanKey);
+            const draftResult = await aiClient.createFormDraft<unknown>(
+                cleanKey,
+                newId(),
+            );
+            const definitionRoot = isRecord(definitionResult)
+                ? definitionResult
+                : {};
+            const definition = isRecord(definitionRoot.form)
+                ? definitionRoot.form
+                : definitionRoot;
+            const draftRoot = isRecord(draftResult) ? draftResult : {};
+            const serverDraft = isRecord(draftRoot.draft)
+                ? draftRoot.draft
+                : draftRoot;
+
+            const id = asId(serverDraft.id);
+            if (!id) {
+                throw new AiApiError('سرور شناسه پیش‌نویس فرم را برنگرداند.');
+            }
+
+            const definitionKey = asString(
+                definition.key ?? definition.form_key,
+                cleanKey,
+            );
+            const title = asString(
+                serverDraft.title ?? definition.title ?? definition.label,
+                'فرم جدید',
+            );
+            const draftValues = isRecord(serverDraft.fields)
+                ? serverDraft.fields
+                : {};
+            const definitionFields = Array.isArray(definition.fields)
+                ? definition.fields.map(
+                      (field) =>
+                          [
+                              isRecord(field) ? asString(field.key) : '',
+                              field,
+                          ] as const,
+                  )
+                : isRecord(definition.fields)
+                  ? Object.entries(definition.fields)
+                  : [];
+            const fields = definitionFields.flatMap(([rawKey, rawField]) => {
+                if (!rawKey || !isRecord(rawField)) {
+                    return [];
+                }
+
+                const key = asString(rawField.key, rawKey);
+                const rawType = asString(rawField.type);
+                const type: AiFormDefinition['fields'][number]['type'] =
+                    rawType === 'textarea' ||
+                    rawType === 'number' ||
+                    rawType === 'date' ||
+                    rawType === 'select'
+                        ? rawType
+                        : rawType === 'boolean' || rawType === 'checkbox'
+                          ? 'checkbox'
+                          : 'text';
+                const rawValue = draftValues[key] ?? rawField.default;
+                const value =
+                    typeof rawValue === 'string' ||
+                    typeof rawValue === 'number' ||
+                    typeof rawValue === 'boolean'
+                        ? rawValue
+                        : null;
+                const options = Array.isArray(rawField.options)
+                    ? rawField.options.flatMap((option) =>
+                          isRecord(option) &&
+                          typeof option.value === 'string' &&
+                          typeof option.label === 'string'
+                              ? [{ value: option.value, label: option.label }]
+                              : [],
+                      )
+                    : undefined;
+
+                return [
+                    {
+                        key,
+                        label: asString(rawField.label, key),
+                        type,
+                        required: rawField.required === true,
+                        readOnly:
+                            rawField.read_only === true ||
+                            rawField.readOnly === true,
+                        placeholder: asString(rawField.placeholder),
+                        value,
+                        options,
+                    },
+                ];
+            });
+
+            setMessages((current) => [
+                ...current,
+                {
+                    id: newId(),
+                    role: 'assistant',
+                    content: `فرم «${title}» آماده تکمیل است. پس از بررسی، پیش‌نویس را ذخیره یا پیش‌نمایش کنید.`,
+                    status: 'complete',
+                    formDraft: {
+                        id,
+                        formKey: definitionKey,
+                        title,
+                        description: asString(
+                            serverDraft.description ?? definition.description,
+                        ),
+                        fields,
+                        missingFields: Array.isArray(serverDraft.missing_fields)
+                            ? serverDraft.missing_fields.flatMap((item) => {
+                                  if (typeof item === 'string') {
+                                      return [item];
+                                  }
+
+                                  return isRecord(item)
+                                      ? [asString(item.label ?? item.key)]
+                                      : [];
+                              })
+                            : [],
+                        validationErrors: isRecord(
+                            serverDraft.validation_errors,
+                        )
+                            ? Object.fromEntries(
+                                  Object.entries(
+                                      serverDraft.validation_errors,
+                                  ).filter(
+                                      (entry): entry is [string, string] =>
+                                          typeof entry[1] === 'string',
+                                  ),
+                              )
+                            : {},
+                    },
+                },
+            ]);
+
+            return true;
+        } catch (reason) {
+            setFormsError(
+                reason instanceof Error
+                    ? reason.message
+                    : 'ایجاد پیش‌نویس فرم انجام نشد.',
+            );
+            return false;
+        } finally {
+            formDraftInProgressRef.current = false;
+        }
+    }, []);
+
+    const applyEvent = useCallback(
+        (assistantId: string, event: AiStreamEvent) => {
+            const payload = isRecord(event.data) ? event.data : {};
+
+            setMessages((current) => {
+                const index = current.findIndex(
+                    (message) => message.id === assistantId,
+                );
+                const next = [...current];
+                const currentMessage =
+                    index >= 0
+                        ? next[index]
+                        : assistantMessage(assistantId, '', 'streaming');
+
+                const updated: AiChatMessage = { ...currentMessage };
+
+                if (event.type === 'message.delta' || event.type === 'delta') {
+                    const delta = asString(
+                        payload.delta ?? payload.content_delta ?? payload.text,
+                    );
+                    updated.content += delta;
+                } else if (event.type === 'citation') {
+                    const citation = normalizeCitation(
+                        payload.citation ?? payload.source ?? payload,
+                    );
+
+                    if (citation) {
+                        const citationKey =
+                            citation.id ??
+                            String(citation.sourceId ?? '') +
+                                ':' +
+                                String(citation.chunkId ?? citation.title);
+                        const exists = (updated.citations ?? []).some(
+                            (item) =>
+                                (item.id ??
+                                    String(item.sourceId ?? '') +
+                                        ':' +
+                                        String(item.chunkId ?? item.title)) ===
+                                citationKey,
+                        );
+
+                        if (!exists) {
+                            updated.citations = [
+                                ...(updated.citations ?? []),
+                                citation,
+                            ];
+                        }
+                    }
+                } else if (event.type === 'extension.started') {
+                    const item: AiTimelineItem = {
+                        id: asString(payload.id, newId()),
+                        label: asString(
+                            payload.label || payload.name,
+                            'در حال پردازش ابزار',
+                        ),
+                        status: 'running',
+                    };
+                    updated.timeline = [...(updated.timeline ?? []), item];
+                } else if (event.type === 'action.preview_ready') {
+                    updated.actionPreview =
+                        normalizeActionPreview(payload) ?? undefined;
+                } else if (
+                    event.type === 'form.draft_ready' ||
+                    event.type === 'form.preview_ready'
+                ) {
+                    updated.formDraft = (payload.draft ??
+                        payload.form ??
+                        payload) as AiFormDraft;
+                } else if (event.type === 'message.completed') {
+                    const streamedMessage = isRecord(payload.message)
+                        ? payload.message
+                        : payload;
+                    const finalContent = asString(streamedMessage.content);
+                    if (finalContent) {
+                        updated.content = finalContent;
+                    }
+                    updated.timeline = (updated.timeline ?? []).map((item) =>
+                        item.status === 'running'
+                            ? { ...item, status: 'completed' }
+                            : item,
+                    );
+                    updated.status = 'complete';
+                } else if (event.type === 'error') {
+                    updated.status = 'error';
+                }
+
+                if (index >= 0) {
+                    next[index] = updated;
+                } else {
+                    next.push(updated);
+                }
+
+                return next;
+            });
+        },
+        [],
+    );
+
+    const transmit = useCallback(
+        async (pending: PendingRequest, isRetry = false): Promise<boolean> => {
+            if (pendingRef.current) {
+                return false;
+            }
+
+            pendingRef.current = true;
+            setSending(true);
+            setError(null);
+
+            if (!isRetry) {
+                setMessages((current) => [
+                    ...current,
+                    {
+                        id: newId(),
+                        role: 'user',
+                        content: pending.content,
+                        status: 'complete',
+                    },
+                    assistantMessage(pending.assistantMessageId),
+                ]);
+            } else {
+                setMessages((current) =>
+                    current.map((message) =>
+                        message.id === pending.assistantMessageId
+                            ? assistantMessage(pending.assistantMessageId)
+                            : message,
+                    ),
+                );
+            }
+
+            const controller = new AbortController();
+            controllerRef.current = controller;
+
+            try {
+                await aiClient.streamMessage(
+                    pending.conversationId,
+                    pending.content,
+                    pending.requestId,
+                    controller.signal,
+                    (event) => {
+                        applyEvent(pending.assistantMessageId, event);
+
+                        if (event.type === 'error') {
+                            const payload = isRecord(event.data)
+                                ? event.data
+                                : {};
+                            const errors = Array.isArray(payload.errors)
+                                ? payload.errors
+                                : [];
+                            const firstError = isRecord(errors[0])
+                                ? errors[0]
+                                : {};
+
+                            throw new AiApiError(
+                                asString(
+                                    payload.message ?? firstError.message,
+                                    'پاسخ دستیار با خطا پایان یافت. دوباره تلاش کنید.',
+                                ),
+                                0,
+                                asString(
+                                    payload.code ?? firstError.code,
+                                    'stream_error',
+                                ),
+                            );
+                        }
+                    },
+                );
+
+                setMessages((current) =>
+                    current.map((message) =>
+                        message.id === pending.assistantMessageId &&
+                        message.status === 'streaming'
+                            ? { ...message, status: 'complete' }
+                            : message,
+                    ),
+                );
+                retryRef.current = null;
+                return true;
+            } catch (reason) {
+                if (
+                    reason instanceof DOMException &&
+                    reason.name === 'AbortError'
+                ) {
+                    setMessages((current) =>
+                        current.map((message) =>
+                            message.id === pending.assistantMessageId
+                                ? { ...message, status: 'cancelled' }
+                                : message,
+                        ),
+                    );
+                    return false;
+                }
+
+                const message =
+                    reason instanceof Error
+                        ? reason.message
+                        : 'پاسخ دستیار دریافت نشد.';
+
+                setError(message);
+                setMessages((current) =>
+                    current.map((item) =>
+                        item.id === pending.assistantMessageId
+                            ? { ...item, status: 'error' }
+                            : item,
+                    ),
+                );
+
+                return false;
+            } finally {
+                pendingRef.current = false;
+                controllerRef.current = null;
+                setSending(false);
+            }
+        },
+        [applyEvent],
+    );
+
+    const sendMessage = useCallback(
+        async (content: string): Promise<boolean> => {
+            const cleanContent = content.trim();
+
+            if (
+                !cleanContent ||
+                pendingRef.current ||
+                sendInProgressRef.current
+            ) {
+                return false;
+            }
+
+            // Lock before the asynchronous conversation creation request to prevent
+            // rapid repeated submits from creating parallel conversations.
+            sendInProgressRef.current = true;
+
+            try {
+                const conversationId = await startConversation();
+                const pending: PendingRequest = {
+                    conversationId,
+                    content: cleanContent,
+                    requestId: newId(),
+                    assistantMessageId: newId(),
+                };
+
+                retryRef.current = pending;
+                return await transmit(pending);
+            } catch (reason) {
+                setError(
+                    reason instanceof Error
+                        ? reason.message
+                        : 'گفتگوی جدید ایجاد نشد.',
+                );
+                return false;
+            } finally {
+                sendInProgressRef.current = false;
+            }
+        },
+        [startConversation, transmit],
+    );
+
+    const retry = useCallback(async () => {
+        const pending = retryRef.current;
+        if (!pending || pendingRef.current) {
+            return false;
+        }
+
+        return transmit(pending, true);
+    }, [transmit]);
+
+    const stop = useCallback(() => {
+        controllerRef.current?.abort();
+    }, []);
+
+    const newConversation = useCallback(() => {
+        controllerRef.current?.abort();
+        retryRef.current = null;
+        setActiveId(null);
+        setMessages([]);
+        setError(null);
+    }, [setActiveId]);
+
+    const deleteConversation = useCallback(
+        async (id: string) => {
+            try {
+                await aiClient.deleteConversation(id);
+                setConversations((current) =>
+                    current.filter((item) => item.id !== id),
+                );
+
+                if (activeIdRef.current === id) {
+                    newConversation();
+                }
+            } catch (reason) {
+                setError(
+                    reason instanceof Error
+                        ? reason.message
+                        : 'حذف گفتگو انجام نشد.',
+                );
+            }
+        },
+        [newConversation],
+    );
+
+    return {
+        conversations,
+        activeConversationId,
+        messages,
+        forms,
+        formsLoading,
+        formsError,
+        loadForms,
+        createFormDraft,
+        scope,
+        setScope,
+        loading,
+        sending,
+        error,
+        loadConversations,
+        selectConversation,
+        sendMessage,
+        retry,
+        stop,
+        newConversation,
+        deleteConversation,
+    };
+}
