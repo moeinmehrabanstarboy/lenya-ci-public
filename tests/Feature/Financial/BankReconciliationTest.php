@@ -200,6 +200,125 @@ class BankReconciliationTest extends TestCase
         ]);
     }
 
+    public function test_multiple_bank_statement_rows_can_allocate_to_one_ledger_entry_without_overallocating_it(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'واریزهای تجمیعی',
+        );
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $occurredAt = now($timezone);
+
+        $entry = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '12.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'واریز تجمیعی با دو گردش',
+            'idempotency_key' => 'bank-many-to-one-entry-001',
+            'occurred_at' => $occurredAt,
+        ]);
+
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $occurredAt->toDateString().',5.0000,USD,قسط اول,REF-MANY-ONE-5',
+            $occurredAt->toDateString().',7.0000,USD,قسط دوم,REF-MANY-ONE-7',
+            $occurredAt->toDateString().',1.0000,USD,مازاد,REF-MANY-ONE-1',
+        ]);
+        $documents = app(FinancialDocumentService::class);
+        $import = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('bank-many-to-one.csv', $csv),
+            (int) $account->getKey(),
+        );
+
+        $bankTransactions = DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->orderBy('transaction_date')
+            ->orderBy('id')
+            ->get()
+            ->keyBy('amount');
+
+        $this->assertCount(3, $bankTransactions);
+
+        foreach ([
+            '5.0000' => '5.0000',
+            '7.0000' => '7.0000',
+        ] as $bankAmount => $allocationAmount) {
+            $bank = $bankTransactions->get($bankAmount);
+            $this->assertNotNull($bank);
+
+            $this->assertSame(
+                1,
+                $documents->allocateBankTransaction(
+                    (int) $workspace->getKey(),
+                    (int) $bank->id,
+                    $owner,
+                    [['ledger_entry_id' => $entry->getKey(), 'amount' => $allocationAmount]],
+                ),
+            );
+        }
+
+        $this->assertDatabaseCount('financial_bank_transaction_allocations', 2);
+        $this->assertDatabaseHas('financial_bank_transaction_allocations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'bank_transaction_id' => $bankTransactions->get('5.0000')->id,
+            'journal_entry_id' => $entry->getKey(),
+            'amount' => '5.0000',
+        ]);
+        $this->assertDatabaseHas('financial_bank_transaction_allocations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'bank_transaction_id' => $bankTransactions->get('7.0000')->id,
+            'journal_entry_id' => $entry->getKey(),
+            'amount' => '7.0000',
+        ]);
+
+        try {
+            $documents->allocateBankTransaction(
+                (int) $workspace->getKey(),
+                (int) $bankTransactions->get('1.0000')->id,
+                $owner,
+                [['ledger_entry_id' => $entry->getKey(), 'amount' => '1.0000']],
+            );
+
+            $this->fail('A ledger entry must not be allocated beyond its recorded amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('allocations.0.amount', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('financial_bank_transaction_allocations', 2);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactions->get('1.0000')->id,
+            'status' => 'unmatched',
+        ]);
+    }
+
     public function test_a_ledger_entry_can_only_be_directly_matched_to_one_bank_transaction(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
