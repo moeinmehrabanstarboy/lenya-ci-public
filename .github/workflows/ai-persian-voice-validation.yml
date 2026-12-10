@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 55
     env:
       APP_ENV: testing
-      AI_ASR_MODEL: small
+      AI_ASR_MODEL: medium
       PIPER_MODEL_REVISION: cafdcbdb455e4a9ab2ef18dccb3e21dce6a25ee9
       AI_TTS_MODEL_PATH: tests/Support/LiveSpeechService/models/fa_IR-mana-medium.onnx
       LIVE_VOICE_BASE_URL: http://127.0.0.1:8090
