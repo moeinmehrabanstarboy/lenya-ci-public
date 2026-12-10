@@ -15,8 +15,11 @@ The runtime recognizes only these free model routes and fixed HTTPS provider hos
 |---|---|---|
 | `openrouter` | `openrouter/free` | Automatically selects a free model supporting request features such as tools; free account currently has a 50 request/day cap. |
 | `gemini` | `gemini-3.8-flash` | Requires `AI_GEMINI_FREE_TIER_CONFIRMED=true`; free-tier prompts may be used to improve Google's products. |
-| `groq` | `openai/gpt-oss-20b` | Current Groq free-plan model limits are account-level (currently 30 RPM, 1,000 RPD, 8K TPM and 200K TPD); confirm the account remains on the Free plan. |
-| `cloudflare` | `@cf/zai-org/glm-4.7-flash` | A currently listed multilingual model with multi-turn tool calling; requires explicit confirmation that the account stays on Workers Free. The free allocation is 10,000 Neurons/day. |
+| `groq_qwen` | `qwen/qwen3.8-27b` | Groq Free plan currently lists 30 RPM, 1,000 RPD, 8K TPM and 200K TPD for this model. |
+| `groq_oss120b` | `openai/gpt-oss-120b` | Groq Free plan currently lists 30 RPM, 1,000 RPD, 8K TPM and 200K TPD for this model. |
+| `groq` | `openai/gpt-oss-20b` | Groq Free plan currently lists 30 RPM, 1,000 RPD, 8K TPM and 200K TPD for this model. |
+| `cloudflare` | `@cf/zai-org/glm-4.7-flash` | Multilingual model with tool calling; requires explicit confirmation that the account stays on Workers Free. The free allocation is 10,000 Neurons/day. |
+| `cloudflare_gemma` | `@cf/google/gemma-4-26b-a4b-it` | Gemma 4 supports function calling and is available on Workers Free; the same 10,000 Neurons/day account allocation is shared. |
 
 These are provider quota tiers, not unlimited public capacity. Quotas, model availability and terms can change. They do not guarantee capacity for 100 simultaneous AI generations. The provider order is a best-effort failover chain; a 429, authentication/model error, timeout, provider outage or malformed response causes the next configured provider to be tried before any visible output is emitted.
 
@@ -49,6 +52,7 @@ The default `.env.example` deliberately leaves all secrets empty, third-party pr
 - OpenRouter free-plan limits: https://openrouter.ai/pricing
 - Gemini API free-tier pricing and data-use note: https://ai.google.dev/gemini-api/docs/pricing
 - Groq rate limits and plans: https://console.groq.com/docs/rate-limits
+- Cloudflare Gemma 4 model and function-calling support: https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/
 - Cloudflare Workers AI OpenAI-compatible endpoint: https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/
 - Cloudflare daily free allocation: https://developers.cloudflare.com/workers-ai/platform/pricing/
 - Cloudflare traditional function calling: https://developers.cloudflare.com/workers-ai/features/function-calling/

@@ -49,7 +49,7 @@ return [
     'api' => [
         'provider_order' => array_values(array_filter(array_map(
             'trim',
-            explode(',', (string) env('AI_API_PROVIDER_ORDER', 'openrouter,gemini,groq,cloudflare')),
+            explode(',', (string) env('AI_API_PROVIDER_ORDER', 'openrouter,gemini,groq_qwen,groq_oss120b,groq,cloudflare,cloudflare_gemma')),
         ))),
         'data_processing_approved' => filter_var(
             env('AI_API_DATA_PROCESSING_APPROVED', false),
@@ -76,11 +76,31 @@ return [
                 'api_key' => env('GROQ_API_KEY'),
                 'free_tier_confirmed' => filter_var(env('AI_GROQ_FREE_TIER_CONFIRMED', false), FILTER_VALIDATE_BOOLEAN),
             ],
+            'groq_oss120b' => [
+                'base_url' => 'https://api.groq.com/openai/v1',
+                'model' => env('GROQ_OSS120B_MODEL', 'openai/gpt-oss-120b'),
+                'api_key' => env('GROQ_API_KEY'),
+                'free_tier_confirmed' => filter_var(env('AI_GROQ_FREE_TIER_CONFIRMED', false), FILTER_VALIDATE_BOOLEAN),
+            ],
+            'groq_qwen' => [
+                'base_url' => 'https://api.groq.com/openai/v1',
+                'model' => env('GROQ_QWEN_MODEL', 'qwen/qwen3.8-27b'),
+                'api_key' => env('GROQ_API_KEY'),
+                'free_tier_confirmed' => filter_var(env('AI_GROQ_FREE_TIER_CONFIRMED', false), FILTER_VALIDATE_BOOLEAN),
+            ],
             'cloudflare' => [
                 'base_url' => env('CLOUDFLARE_ACCOUNT_ID')
                     ? 'https://api.cloudflare.com/client/v4/accounts/'.trim((string) env('CLOUDFLARE_ACCOUNT_ID')).'/ai/v1'
                     : null,
                 'model' => env('CLOUDFLARE_AI_MODEL', '@cf/zai-org/glm-4.7-flash'),
+                'api_key' => env('CLOUDFLARE_API_TOKEN'),
+                'free_tier_confirmed' => filter_var(env('AI_CLOUDFLARE_FREE_PLAN_CONFIRMED', false), FILTER_VALIDATE_BOOLEAN),
+            ],
+            'cloudflare_gemma' => [
+                'base_url' => env('CLOUDFLARE_ACCOUNT_ID')
+                    ? 'https://api.cloudflare.com/client/v4/accounts/'.trim((string) env('CLOUDFLARE_ACCOUNT_ID')).'/ai/v1'
+                    : null,
+                'model' => env('CLOUDFLARE_GEMMA_MODEL', '@cf/google/gemma-4-26b-a4b-it'),
                 'api_key' => env('CLOUDFLARE_API_TOKEN'),
                 'free_tier_confirmed' => filter_var(env('AI_CLOUDFLARE_FREE_PLAN_CONFIRMED', false), FILTER_VALIDATE_BOOLEAN),
             ],

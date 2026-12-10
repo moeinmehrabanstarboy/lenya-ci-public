@@ -51,7 +51,7 @@ class FreeApiChatRuntimeTest extends TestCase
             'https://openrouter.ai/api/v1/chat/completions' => Http::response([
                 'error' => ['message' => 'Rate limit exceeded'],
             ], 429),
-            'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' => Http::response($success, 200),
+            'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' => fn (Request $request) => Http::response($success, 200),
         ]);
 
         $chunks = iterator_to_array(app(FreeApiChatRuntime::class)->stream([
@@ -124,26 +124,34 @@ class FreeApiChatRuntimeTest extends TestCase
 
     public function test_runtime_rejects_multiple_tool_calls(): void
     {
-        $frames = [
-            ['choices' => [['delta' => ['tool_calls' => [
+        $body = 'data: '.json_encode([
+            'choices' => [['delta' => ['tool_calls' => [
                 ['index' => 0, 'function' => ['name' => 'tool.one', 'arguments' => '{}']],
                 ['index' => 1, 'function' => ['name' => 'tool.two', 'arguments' => '{}']],
-            ]], 'finish_reason' => 'tool_calls']]],
-        ];
-        $body = 'data: '.json_encode($frames[0])."\n\n";
+            ]], 'finish_reason' => 'tool_calls']],
+        ])."\n\n";
 
-        Http::fake([
-            'https://openrouter.ai/api/v1/chat/completions' => Http::response($body, 200),
-        ]);
+        config(['ai.api.provider_order' => ['openrouter']]);
+        Http::fake(fn (Request $request) => Http::response($body, 200));
 
         try {
             iterator_to_array(app(FreeApiChatRuntime::class)->stream([
                 ['role' => 'user', 'content' => 'execute'],
+            ], [
+                'tools' => [[
+                    'type' => 'function',
+                    'function' => [
+                        'name' => 'tool.one',
+                        'parameters' => ['type' => 'object'],
+                    ],
+                ]],
             ]), false);
             $this->fail('Multiple tool calls must fail closed.');
         } catch (RuntimeUnavailableException $exception) {
             $this->assertSame('multiple_tool_calls_not_supported', $exception->stableCode());
         }
+
+        Http::assertSentCount(1);
     }
 
     public function test_runtime_never_routes_to_non_free_models_or_unapproved_providers(): void
@@ -240,24 +248,55 @@ class FreeApiChatRuntimeTest extends TestCase
         $this->assertSame('unconfigured', app(FreeApiChatRuntime::class)->health()['status']);
     }
 
-    public function test_groq_paid_or_unlisted_models_are_not_eligible_for_the_free_chain(): void
+    public function test_current_groq_and_cloudflare_free_tool_models_are_allowlisted(): void
     {
+        $providers = [
+            'groq_qwen' => [
+                'base_url' => 'https://api.groq.com/openai/v1',
+                'model' => 'qwen/qwen3.8-27b',
+                'api_key' => 'groq-test-key',
+                'free_tier_confirmed' => true,
+            ],
+            'groq_oss120b' => [
+                'base_url' => 'https://api.groq.com/openai/v1',
+                'model' => 'openai/gpt-oss-120b',
+                'api_key' => 'groq-test-key',
+                'free_tier_confirmed' => true,
+            ],
+            'cloudflare_gemma' => [
+                'base_url' => 'https://api.cloudflare.com/client/v4/accounts/test-account/ai/v1',
+                'model' => '@cf/google/gemma-4-26b-a4b-it',
+                'api_key' => 'cloudflare-test-token',
+                'free_tier_confirmed' => true,
+            ],
+        ];
+
+        foreach ($providers as $providerId => $provider) {
+            config([
+                'ai.api.provider_order' => [$providerId],
+                'ai.api.providers' => [$providerId => $provider],
+            ]);
+
+            $this->assertSame(
+                'ready',
+                app(FreeApiChatRuntime::class)->health()['status'],
+                'Expected current free model to be allowlisted: '.$providerId,
+            );
+        }
+
         config([
-            'ai.api.provider_order' => ['groq'],
+            'ai.api.provider_order' => ['groq_qwen'],
             'ai.api.providers' => [
-                'groq' => [
+                'groq_qwen' => [
                     'base_url' => 'https://api.groq.com/openai/v1',
-                    'model' => 'qwen/qwen3.8-27b',
+                    'model' => 'qwen/qwen3-legacy-paid',
                     'api_key' => 'groq-test-key',
                     'free_tier_confirmed' => true,
                 ],
             ],
         ]);
 
-        $health = app(FreeApiChatRuntime::class)->health();
-
-        $this->assertSame('unconfigured', $health['status']);
-        $this->assertSame([], $health['configured_providers']);
+        $this->assertSame('unconfigured', app(FreeApiChatRuntime::class)->health()['status']);
         Http::assertNothingSent();
     }
 

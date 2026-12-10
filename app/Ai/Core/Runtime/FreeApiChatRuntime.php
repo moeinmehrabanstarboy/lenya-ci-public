@@ -15,7 +15,10 @@ class FreeApiChatRuntime implements LocalModelRuntime
         'openrouter' => [],
         'gemini' => ['gemini-3.8-flash'],
         'groq' => ['openai/gpt-oss-20b'],
+        'groq_oss120b' => ['openai/gpt-oss-120b'],
+        'groq_qwen' => ['qwen/qwen3.8-27b'],
         'cloudflare' => ['@cf/zai-org/glm-4.7-flash'],
+        'cloudflare_gemma' => ['@cf/google/gemma-4-26b-a4b-it'],
     ];
 
     /**
@@ -155,7 +158,10 @@ class FreeApiChatRuntime implements LocalModelRuntime
             'openrouter' => 'openrouter.ai',
             'gemini' => 'generativelanguage.googleapis.com',
             'groq' => 'api.groq.com',
+            'groq_oss120b' => 'api.groq.com',
+            'groq_qwen' => 'api.groq.com',
             'cloudflare' => 'api.cloudflare.com',
+            'cloudflare_gemma' => 'api.cloudflare.com',
         ];
 
         $parts = parse_url($url);
@@ -444,7 +450,9 @@ class FreeApiChatRuntime implements LocalModelRuntime
 
     private function cooldownKey(string $providerId, string $model): string
     {
-        return 'lenya-ai:api-provider-cooldown:'.$providerId.':'.hash('sha256', $model);
+        $providerFamily = str_starts_with($providerId, 'cloudflare_') ? 'cloudflare' : $providerId;
+
+        return 'lenya-ai:api-provider-cooldown:'.$providerFamily.':'.hash('sha256', $model);
     }
 
     private function isCoolingDown(string $providerId, string $model): bool

@@ -12,14 +12,14 @@ Implement ordered failover over explicitly configured free-tier API providers, w
 
 - Added FreeApiChatRuntime using OpenAI-compatible Chat Completions and SSE.
 - Registered AI_RUNTIME_DRIVER=api; ollama remains unchanged.
-- Configured free-only routes: OpenRouter openrouter/free, Gemini gemini-3.8-flash, Groq openai/gpt-oss-20b, Cloudflare Workers AI @cf/zai-org/glm-4.7-flash.
+- Configured free-only routes: OpenRouter openrouter/free, Gemini gemini-3.8-flash, Groq Qwen 3.8-27B and GPT-OSS 120B/20B, Cloudflare Workers AI GLM-4.7 Flash and Gemma 4 26B.
 - Free/paid model allowlists and fixed HTTPS provider host validation.
 - Third-party data processing disabled until explicitly approved; provider plan confirmation required except OpenRouter's zero-priced free router.
 - API key values remain environment-only and are not exposed in health output or logs.
 - SSE text and structured function tool-call fragment parser; rejects multiple tool calls to match current orchestrator contract.
 - Failover only before user-visible output; no restart after partial output/action data.
 - Added provider cooldown/circuit breaker, shared through configured cache; honors Retry-After on HTTP failures.
-- Added tests for fallback, partial-stream safety, tool-call reassembly/rejection, no paid/unapproved models, Cloudflare/Groq model allowlists and cooldown.
+- Added tests for fallback, partial-stream safety, tool-call reassembly/rejection, no paid/unapproved models, current Groq/Cloudflare model allowlists and cooldown.
 - Added operator documentation for quota, data-use and setup requirements.
 
 ## Current limitations / required validation
