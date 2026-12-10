@@ -93,3 +93,8 @@
 - An earlier run exposed a separate Oxfmt false failure when a changed file under `resources/js/components/ui/` was passed to Oxfmt despite `vite.config.ts` explicitly excluding that directory. The changed-file checker is now aligned with those ignore rules.
 - The browser QA now checks the calendar trigger's `aria-haspopup` and `aria-expanded` state through open/close via Escape, while verifying that the time text input has no popup state.
 - Overall mission estimate remains **43%** until additional functional work and exact-head CI evidence justify a change.
+
+
+## MySQL follow-up — 2026-12-10
+
+The MySQL 8.4 suite exposed two DST tests that passed on SQLite but had no occurrence rows on MySQL. The scheduler was interpreting a local wall-clock time before the strict DST resolver. It now chooses candidates by local date only, leaving exact-time validation and fail-closed `needs_review` handling to `PersonalFinanceRecurringService`. This is a conservative correction; final acceptance depends on current-HEAD MySQL 8.4 and SQLite reruns.

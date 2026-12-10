@@ -101,3 +101,23 @@
 - Continue product-wide browser journeys for Store, Hospitality, finance and tenancy.
 - Keep provider calls, FX conversions, abnormal-scrap postings, unverified payroll values and destructive Tenant lifecycle operations disabled until the written approval gates are satisfied.
 - Do not merge to `development` or change `main` without the required review/owner approval.
+
+
+## 2026-12-10 — Checkpoint 3: MySQL DST scheduler correction
+
+### Additional branch history observed
+- While the Assistant 2 formatter workflow ran, two ordinary commits appeared on the same assigned branch:
+  - `da57ed47d77bd5547c892a424e20a7b058257b70` — handles the Oxfmt "no eligible changed files" output.
+  - `40f34e9687f6091f5a43ffbec10e9208f128cdc4` — corrects newline parsing in that formatter checker.
+- Both commits are preserved as fast-forward descendants of `fa692a120ed2a93531d55023c922069200ebf5e0`; no force update or history rewrite was used.
+- Formatter workflow run `48675334163` formatted locally but its push was rejected because the remote branch had advanced. The concurrent commits above are already on the remote branch and have been retained.
+
+### MySQL 8.4 finding
+- The earlier MySQL run `48674647103` completed all migrations and migration rollback/reapply, but the full Laravel suite failed two DST edge cases in `PersonalFinanceRecurringAutomationTest`.
+- On repeated fall-back and nonexistent spring-forward local times, the scheduler parsed the local wall-clock value with `CarbonImmutable::parse` before invoking the service's strict resolver. That parse may normalize a DST gap or select one side of a repeated hour, so the scheduler could suppress a due candidate before the resolver records `needs_review`.
+- The scheduler now filters only by the rule's local due **date**. The service remains the single authority for resolving the exact local time; invalid/ambiguous times are still blocked, audited and stored as `needs_review`, while valid same-day future times remain blocked by its exact instant check.
+- No Ledger posting behavior, recurrence cadence, feature flag or user-consent policy was relaxed.
+
+### Validation
+- The test and formatter workflows on `fa692a120ed2a93531d55023c922069200ebf5e0` had not completed when the branch advanced. Do not treat those as exact-head acceptance.
+- A new exact-head SQLite/MySQL/security/browser/formatter run must validate the current commit.

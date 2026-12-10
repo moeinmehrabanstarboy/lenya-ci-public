@@ -349,11 +349,11 @@ Artisan::command('personal-finance:process-recurring {--limit=100}', function ()
                     return false;
                 }
 
-                $candidateDueAt = CarbonImmutable::parse(
-                    (string) $candidate->next_due_date.' '.(string) ($candidate->due_time ?? '00:00:00'),
-                    (string) $candidate->timezone,
-                );
-                if ($candidateDueAt->greaterThan(CarbonImmutable::now((string) $candidate->timezone))) {
+                // Select candidates by their local due date only. Parsing a local wall
+                // clock here would silently normalize DST gaps and choose one side of
+                // repeated hours before the exact-time resolver can fail closed.
+                $localToday = CarbonImmutable::now((string) $candidate->timezone)->toDateString();
+                if ((string) $candidate->next_due_date > $localToday) {
                     continue;
                 }
 
