@@ -119,8 +119,15 @@ class PersonalFinanceRecurringAutomationTest extends TestCase
         config(['personal-finance.automatic_posting_enabled' => true]);
         [$owner, $tenant, $workspace, $account, $category] = $this->fixture();
         $ruleId = $this->createRule($owner, (int) $tenant->getKey(), (int) $account->getKey(), (int) $category->getKey());
-        $this->enable($owner, (int) $tenant->getKey(), $ruleId);
 
+        // The global switch alone must never authorize a user's financial rule.
+        Artisan::call('personal-finance:process-recurring');
+        $this->assertSame(0, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        $this->enable($owner, (int) $tenant->getKey(), $ruleId);
         Artisan::call('personal-finance:process-recurring');
 
         $entry = DB::table('ledger_entries')
