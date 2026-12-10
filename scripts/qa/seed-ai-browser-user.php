@@ -1,12 +1,14 @@
 <?php
 
 use App\\Models\\Plan;
+use App\\Models\\Tenant;
 use App\\Models\\User;
 use App\\Models\\Workspace;
 use App\\Services\\Tenancy\\ProvisionPersonalTenant;
 use App\\Services\\Workspaces\\CreateBusinessWorkspace;
 use App\\Support\\Tenancy\\CurrentTenant;
 use Illuminate\\Contracts\\Console\\Kernel;
+use Illuminate\\Support\\Facades\\DB;
 use Illuminate\\Support\\Facades\\Hash;
 
 require dirname(__DIR__, 2).'/vendor/autoload.php';
@@ -14,27 +16,37 @@ require dirname(__DIR__, 2).'/vendor/autoload.php';
 $app = require dirname(__DIR__, 2).'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
+if (! app()->environment('testing') || ! filter_var(env('AI_BROWSER_QA', false), FILTER_VALIDATE_BOOL)) {
+    throw new RuntimeException('The AI browser QA seed is restricted to APP_ENV=testing with AI_BROWSER_QA=true.');
+}
+
 $email = (string) env('AI_BROWSER_QA_EMAIL', 'assistant4-browser@example.test');
 $password = (string) env('AI_BROWSER_QA_PASSWORD', 'browser-qa-only-password');
 
-$user = User::query()->where('email', $email)->first();
+$user = User::query()->firstOrNew(['email' => $email]);
+$user->forceFill([
+    'name' => 'Lenya AI Browser QA',
+    'password' => Hash::make($password),
+    'email_verified_at' => $user->email_verified_at ?? now(),
+])->save();
 
-if (! $user) {
-    $user = User::factory()->create([
-        'name' => 'Lenya AI Browser QA',
-        'email' => $email,
-        'password' => Hash::make($password),
-        'email_verified_at' => now(),
-    ]);
+$tenantId = DB::table('tenant_user')
+    ->where('user_id', $user->getKey())
+    ->where('role', 'owner')
+    ->orderBy('tenant_id')
+    ->value('tenant_id');
+
+$tenant = $tenantId ? Tenant::query()->find($tenantId) : null;
+
+if (! $tenant) {
+    $tenant = app(ProvisionPersonalTenant::class)->execute($user);
 }
 
-$tenant = app(ProvisionPersonalTenant::class)->execute($user);
-$growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
-$tenant->subscription()->firstOrFail()->update([
-    'plan_id' => $growthPlan->getKey(),
-]);
-
 app(CurrentTenant::class)->set($tenant);
+
+$growthPlan = Plan::query()->where('code', 'growth')->where('is_active', true)->firstOrFail();
+$subscription = $tenant->subscription()->firstOrFail();
+$subscription->update(['plan_id' => $growthPlan->getKey()]);
 
 $workspace = Workspace::query()
     ->where('tenant_id', $tenant->getKey())
