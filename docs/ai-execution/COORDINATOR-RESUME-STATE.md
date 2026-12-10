@@ -76,3 +76,35 @@ The run set did not automatically rerun after PR #102 was marked Ready; a new co
 
 ## Resume instruction
 Fetch the live coordinator, development and main refs first. Continue from the open gates above; do not repeat already-green tests without a reason. Any code fix must be committed to this coordinator branch, followed by exact-head CI and a new checkpoint. Do not report 100% until every applicable gate has evidence.
+
+
+## Product-reference reconciliation (2026-12-10)
+The frozen product reference was read from `ai-for-lenya` (files 00–07). It is the authority for product scope and is never to be merged into the product:
+- Product target is **at least 1,000 concurrent users**, proven only by load testing; the previous v1 integration contract's 200-user line was stale.
+- The frozen product scope explicitly includes both push-to-talk and **live voice conversation**. Current A4 implementation evidence covers push-to-talk/transcription and user-initiated TTS playback; the reviewed route/controller currently exposes transcription, speech synthesis and a stateless session-close response. A live duplex voice session/streaming path is not evidenced and is an open implementation gap.
+- Model/runtime selection and Persian ASR/TTS quality are not accepted until measured on target hardware/provider; no production model or GPU assumptions may be invented.
+- Reference files in `docs/ai-for-lenya-reference/**` must not be copied into this integration branch or product release.
+
+The coordinator corrected the stale 200-user statement in `docs/ai-execution/INTEGRATION-CONTRACTS-v1.md` to the approved 1,000-user target and explicitly marked it unproven pending load tests.
+
+## Source-level security review — initial findings
+- Web AI routes are behind Laravel's `web` middleware and `AiApiSessionAuth`; `SetCurrentTenant` and `SetCurrentWorkspace` are appended to the web middleware group. Both clear scoped state in `finally`, and the SSE gateway explicitly restores the captured trusted context only during deferred stream processing, then clears it. This is a positive isolation pattern, but cross-tenant/cross-workspace HTTP tests must still prove it end to end.
+- `ConversationAccess` scopes private conversations to owner and workspace conversations to the active tenant/workspace plus active membership and `workspace.view`.
+- `ToolPermissionGuard` requires trusted server User/Tenant/Workspace context, verifies that it matches active scoped context, rechecks tenant/workspace membership, and requires declared permissions.
+- `ActionLifecycleService` binds actions to user/tenant/workspace, uses hashed idempotency keys, snapshot hashes, approval expiry, row locks, permission rechecks and a fresh preview before execution.
+- `AiWorkspaceAccess` enforces active tenant/workspace membership and `workspace.view`; workspace memory writes and Knowledge ingestion/deletion require `workspace.manage`. Private memory queries are owner-scoped.
+- Knowledge ingestion validates extension, MIME, size and UTF-8, encrypts source files and chunks, and marks retrieved material as untrusted.
+- Voice routes are session-authenticated under the same API group; provider configuration rejects non-allowlisted/public endpoints and disables redirects (covered by dedicated provider tests).
+- No confirmed cross-tenant data leak was found in these inspected paths. This is a scoped source review, not a complete security certification.
+
+## Browser/API test boundary
+The current Assistant 4 Playwright suite explicitly uses `page.route('**/api/ai/v1/**', ...)` to mock the API. It validates real React UI behavior, but it is not the requested unmocked browser-to-real-Laravel-API lifecycle test. Separate PHP service tests exercise Action lifecycle, Form draft workflow, Memory isolation and Knowledge lifecycle, but they do not replace the missing browser-to-real-API E2E test.
+
+## Latest exact-head CI (coordinator code HEAD 71acd5f)
+- Security audit run `48442547382`: **success**.
+- Assistant 1 Core validation run `48442548928`: **success**.
+- Assistant 3 Memory/RAG run `48442547577`: **success**.
+- Assistant 1 non-Moadian review run `48442547550`: **success**.
+- Assistant 2 validation run `48442547402` attempt 2: re-queued/running after retry; result pending.
+- Full SQLite tests `48442547287`, MySQL 8.4 `48442547461`, payment `48442547408`, and Assistant 4 UI/browser `48442547403`: running at last check.
+- These checks target code HEAD `71acd5ff39438042b9166f74d16808a8a222b71e`. Subsequent commits `b8f56f3726a921eaacde0aee8d3443d24e673404` only corrected integration-contract documentation; no runtime code changed. Recheck the latest branch head and runs before any merge.
