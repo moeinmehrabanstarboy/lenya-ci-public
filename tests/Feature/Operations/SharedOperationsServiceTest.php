@@ -3164,4 +3164,191 @@ class SharedOperationsServiceTest extends TestCase
         }
     }
 
+    public function test_supplier_payable_supports_partial_settlement_idempotent_replay_and_overpayment_guard(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تسویه مرحله‌ای تأمین‌کننده');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $productId = $this->product($owner, $workspace, 'SUPPLIER-SETTLEMENT-PRODUCT');
+        $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-SETTLEMENT-WH');
+        $supplierId = app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده پرداخت مرحله‌ای',
+            'type' => 'supplier',
+        ]);
+
+        $orderId = app(SharedOperationsService::class)->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'supplier-settlement-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '3.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->value('id');
+
+        app(SharedOperationsService::class)->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'supplier-settlement-receipt-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '3.0000',
+            ]],
+        ]);
+        $receiptId = (int) DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->value('id');
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_receipt_id', $receiptId)
+            ->firstOrFail();
+
+        $this->assertSame('draft', $payable->status);
+        $this->assertSame(0, Decimal::compare((string) $payable->total_amount, '6.0000'));
+
+        $documents = app(FinancialDocumentService::class);
+        $payableJournalId = $documents->postPayable(
+            $workspace->getKey(),
+            (int) $payable->id,
+            $owner,
+            [],
+        );
+        $this->assertGreaterThan(0, $payableJournalId);
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payable->id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'open',
+            'journal_entry_id' => $payableJournalId,
+            'exchange_rate' => '1.0000',
+            'base_total' => '6.0000',
+        ]);
+        $this->assertSame(
+            $payableJournalId,
+            $documents->postPayable($workspace->getKey(), (int) $payable->id, $owner, []),
+        );
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب پرداخت تأمین‌کننده',
+            'type' => 'bank',
+            'currency' => 'USD',
+        ]);
+
+        $firstPaymentData = [
+            'amount' => '2.0000',
+            'financial_account_id' => $account->getKey(),
+            'note' => 'پرداخت اول',
+            'idempotency_key' => 'supplier-settlement-payment-0001',
+        ];
+        $firstPaymentId = $documents->payPayable(
+            $workspace->getKey(),
+            (int) $payable->id,
+            $owner,
+            $firstPaymentData,
+        );
+        $this->assertSame(
+            $firstPaymentId,
+            $documents->payPayable(
+                $workspace->getKey(),
+                (int) $payable->id,
+                $owner,
+                $firstPaymentData,
+            ),
+        );
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payable->id,
+            'paid_amount' => '2.0000',
+            'status' => 'partially_paid',
+        ]);
+        $this->assertSame(1, DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payable->id)
+            ->count());
+
+        $secondPaymentId = $documents->payPayable(
+            $workspace->getKey(),
+            (int) $payable->id,
+            $owner,
+            [
+                'amount' => '4.0000',
+                'financial_account_id' => $account->getKey(),
+                'note' => 'پرداخت نهایی',
+                'idempotency_key' => 'supplier-settlement-payment-0002',
+            ],
+        );
+        $this->assertNotSame($firstPaymentId, $secondPaymentId);
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payable->id,
+            'paid_amount' => '6.0000',
+            'status' => 'paid',
+        ]);
+        $this->assertDatabaseHas('financial_payable_payments', [
+            'id' => $firstPaymentId,
+            'payable_id' => $payable->id,
+            'amount' => '2.0000',
+            'currency' => 'USD',
+            'account_currency' => 'USD',
+        ]);
+        $this->assertDatabaseHas('financial_payable_payments', [
+            'id' => $secondPaymentId,
+            'payable_id' => $payable->id,
+            'amount' => '4.0000',
+            'currency' => 'USD',
+            'account_currency' => 'USD',
+        ]);
+        $this->assertSame(3, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', [
+                $payableJournalId,
+                DB::table('financial_payable_payments')->where('id', $firstPaymentId)->value('journal_entry_id'),
+                DB::table('financial_payable_payments')->where('id', $secondPaymentId)->value('journal_entry_id'),
+            ])
+            ->count());
+
+        try {
+            $documents->payPayable(
+                $workspace->getKey(),
+                (int) $payable->id,
+                $owner,
+                [
+                    'amount' => '0.0100',
+                    'financial_account_id' => $account->getKey(),
+                    'note' => 'نباید اضافه پرداخت شود',
+                    'idempotency_key' => 'supplier-settlement-overpay-001',
+                ],
+            );
+            $this->fail('A paid supplier payable must reject any additional amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('payable', $exception->errors());
+        }
+
+        $this->assertSame(2, DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payable->id)
+            ->count());
+        $this->assertSame(2, AuditEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.payable.payment_recorded')
+            ->count());
+    }
+
 }
