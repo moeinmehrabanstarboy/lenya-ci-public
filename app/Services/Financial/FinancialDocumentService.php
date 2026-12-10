@@ -3180,6 +3180,139 @@ class FinancialDocumentService
      *
      * @param  list<array{ledger_entry_id:int|string, amount:string|int}>  $allocations
      */
+    public function unmatchBankTransaction(
+        int $workspaceId,
+        int $bankTransactionId,
+        User $actor,
+        string $reason,
+    ): void {
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل لغو تطبیق باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        DB::transaction(function () use ($tenant, $workspace, $actor, $bankTransactionId, $reason, $branchScope): void {
+            $transaction = DB::table('financial_bank_transactions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bankTransactionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($transaction, 404);
+
+            $ledgerEntryId = $transaction->matched_ledger_entry_id === null
+                ? null
+                : (int) $transaction->matched_ledger_entry_id;
+
+            if ($transaction->status !== 'matched' || $ledgerEntryId === null) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'فقط تطبیق مستقیم بانکی با یک سند دفترکل مستقل قابل لغو است.',
+                ]);
+            }
+
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $transaction->financial_account_id)
+                ->where('type', 'bank')
+                ->where('is_active', true)
+                ->first(['branch_id']);
+
+            abort_unless($account, 404);
+            $this->assertFinancialBranchAccess(
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+            );
+
+            $entry = DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $ledgerEntryId)
+                ->lockForUpdate()
+                ->first(['id', 'branch_id']);
+
+            abort_unless($entry, 404);
+
+            if ($account->branch_id !== null
+                && (int) ($entry->branch_id ?? 0) !== (int) $account->branch_id) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'شعبه سند دفترکل با شعبه حساب بانکی یکسان نیست.',
+                ]);
+            }
+
+            $hasAllocations = DB::table('financial_bank_transaction_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('bank_transaction_id', $bankTransactionId)
+                ->exists();
+
+            $hasChequeReconciliation = DB::table('financial_bank_cheque_reconciliations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('bank_transaction_id', $bankTransactionId)
+                ->exists();
+
+            $hasChequeReconciliationItem = DB::table('financial_bank_cheque_reconciliation_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('journal_entry_id', $ledgerEntryId)
+                ->exists();
+
+            $hasChequeSettlementAllocation = DB::table('financial_cheque_settlement_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('journal_entry_id', $ledgerEntryId)
+                ->exists();
+
+            if ($hasAllocations || $hasChequeReconciliation
+                || $hasChequeReconciliationItem || $hasChequeSettlementAllocation) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'تطبیق تخصیصی یا مرتبط با تسویه چک باید از گردش تخصصی خودش اصلاح شود.',
+                ]);
+            }
+
+            DB::table('financial_bank_transactions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bankTransactionId)
+                ->where('status', 'matched')
+                ->where('matched_ledger_entry_id', $ledgerEntryId)
+                ->update([
+                    'matched_ledger_entry_id' => null,
+                    'status' => 'unmatched',
+                    'matched_by' => null,
+                    'matched_at' => null,
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.bank.transaction_unmatched',
+                'financial_bank_transaction',
+                $bankTransactionId,
+                [
+                    'ledger_entry_id' => $ledgerEntryId,
+                    'previous_matched_by' => $transaction->matched_by,
+                    'previous_matched_at' => $transaction->matched_at,
+                    'reason' => $reason,
+                    'reason_length' => mb_strlen($reason),
+                ],
+            );
+        });
+    }
+
     public function allocateBankTransaction(
         int $workspaceId,
         int $bankTransactionId,
