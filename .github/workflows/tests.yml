@@ -346,3 +346,45 @@ jobs:
 
       - name: Run SQLite loyalty regression tests (separate ownership boundary)
         run: php artisan test tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php
+
+  format-coreworkspace-repair:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/core-workspace-format-repair-2026-12-10' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout formatter repair branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/core-workspace-format-repair-2026-12-10
+          persist-credentials: true
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Format and verify the single known failing file
+        run: |
+          ./node_modules/.bin/vp fmt tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+          ./node_modules/.bin/vp fmt --check tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+
+      - name: Commit formatter output without touching other files
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- tests/Frontend/CoreWorkspace/core-workspace.test.mjs; then
+            echo "Formatter reported no changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+          git diff --cached --stat
+          git commit -m "style: format Core Workspace frontend contract test"
+          git push origin HEAD:feat/core-workspace-format-repair-2026-12-10
