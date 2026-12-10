@@ -9,7 +9,9 @@ Only these four branches are currently authorized for active assistant developme
 - Assistant 1 — payroll, insurance, tax, cheques and liquidity: `assistant-1-compliance-operations`
 - Assistant 2 — manufacturing, costing, WIP and project accounting: `assistant-2-manufacturing-costing`
 - Assistant 3 — subscriptions, billing, loyalty, messaging, APIs and integrations: `assistant-3-billing-customer-ux`
-- Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux`
+- Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux-v2`
+
+The previous Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen as a preserved historical/recovery ref because it diverged from `development`. Continue Assistant 4 work only on `assistant-4-operations-vertical-ux-v2` unless the project owner explicitly reassigns it.
 
 Do not create new commits, switch work onto, or continue development on any other existing branch unless the project owner explicitly reassigns that branch in writing. Other branch refs are frozen historical, integration, verification, or review snapshots. A frozen branch is not automatically considered complete or safe to delete.
 
