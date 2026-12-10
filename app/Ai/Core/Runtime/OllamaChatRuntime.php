@@ -33,8 +33,28 @@ class OllamaChatRuntime implements LocalModelRuntime
             ],
         ];
 
+        $toolNameMap = [];
+
         if (is_array($options['tools'] ?? null) && $options['tools'] !== []) {
-            $payload['tools'] = $options['tools'];
+            $payload['tools'] = array_values(array_map(
+                function (array $tool) use (&$toolNameMap): array {
+                    $functionName = data_get($tool, 'function.name');
+
+                    if (is_string($functionName)
+                        && preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $functionName) !== 1) {
+                        $safeName = 'lenya_'
+                            .trim((string) preg_replace('/[^A-Za-z0-9_]+/', '_', $functionName), '_')
+                            .'_'
+                            .substr(hash('sha256', $functionName), 0, 8);
+
+                        $tool['function']['name'] = $safeName;
+                        $toolNameMap[$safeName] = $functionName;
+                    }
+
+                    return $tool;
+                },
+                $options['tools'],
+            ));
         }
 
         try {
@@ -80,7 +100,7 @@ class OllamaChatRuntime implements LocalModelRuntime
                         throw new RuntimeUnavailableException('runtime_invalid_stream');
                     }
 
-                    foreach ($this->parsePayload($decoded) as $runtimeChunk) {
+                    foreach ($this->parsePayload($decoded, $toolNameMap) as $runtimeChunk) {
                         yield $runtimeChunk;
                     }
 
@@ -116,7 +136,7 @@ class OllamaChatRuntime implements LocalModelRuntime
     }
 
     /** @return iterable<RuntimeChunk> */
-    private function parsePayload(array $payload): iterable
+    private function parsePayload(array $payload, array $toolNameMap = []): iterable
     {
         if (isset($payload['error'])) {
             throw new RuntimeUnavailableException('runtime_generation_failed');
@@ -137,6 +157,7 @@ class OllamaChatRuntime implements LocalModelRuntime
 
             $toolCall = $toolCalls[0];
             $toolKey = data_get($toolCall, 'function.name');
+            $toolKey = is_string($toolKey) ? ($toolNameMap[$toolKey] ?? $toolKey) : $toolKey;
             $arguments = data_get($toolCall, 'function.arguments', []);
 
             if (is_string($arguments)) {
