@@ -136,6 +136,15 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
         assert.equal(await dueTimeInput.getAttribute('type'), 'text');
         assert.equal(await dueTimeInput.getAttribute('inputmode'), 'numeric');
         assert.equal(await dueTimeInput.inputValue(), '۰۹:۰۰');
+        assert.equal(
+            await page.locator('input[aria-expanded]').count(),
+            0,
+            'Text inputs must not expose the calendar popup expanded state.',
+        );
+        assert.ok(
+            await page.locator('button[aria-haspopup="dialog"]').count() > 0,
+            'The calendar dialog state must be exposed by its trigger button.',
+        );
         assert.ok(
             await page
                 .getByText('ساعت بر اساس منطقه زمانی انتخاب‌شده محاسبه می‌شود.')
