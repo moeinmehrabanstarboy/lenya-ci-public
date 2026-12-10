@@ -122,7 +122,7 @@ class OllamaChatRuntime implements LocalModelRuntime
                 throw new RuntimeUnavailableException('runtime_invalid_stream');
             }
 
-            foreach ($this->parsePayload($decoded) as $runtimeChunk) {
+            foreach ($this->parsePayload($decoded, $toolNameMap) as $runtimeChunk) {
                 yield $runtimeChunk;
             }
 
