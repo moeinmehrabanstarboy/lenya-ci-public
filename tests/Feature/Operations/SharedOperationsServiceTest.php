@@ -3100,7 +3100,7 @@ class SharedOperationsServiceTest extends TestCase
                 'price-history-stale-0001',
             );
             $this->fail('A stale price revision must not overwrite a newer value.');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+        } catch (HttpException $exception) {
             $this->assertSame(409, $exception->getStatusCode());
         }
 
@@ -3351,5 +3351,4 @@ class SharedOperationsServiceTest extends TestCase
             ->where('event_key', 'financial.payable.payment_recorded')
             ->count());
     }
-
 }
