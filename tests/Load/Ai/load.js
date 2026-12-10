@@ -65,7 +65,7 @@ async function apiRequest(session, path, init = {}) {
         ...init,
         headers: {
             ...headersFor(session, init.headers?.Accept),
-            ...(init.headers ?? {}),
+            ...init.headers,
         },
         redirect: 'manual',
         signal: AbortSignal.timeout(180000),
@@ -121,11 +121,10 @@ async function readSse(response, startedAt) {
             return;
         }
 
-        let payload = null;
         try {
-            payload = JSON.parse(dataLines.join('\n'));
+            JSON.parse(dataLines.join('\n'));
         } catch {
-            payload = null;
+            streamError = true;
         }
 
         if (eventName === 'message.delta' && firstTokenMs === null) {
