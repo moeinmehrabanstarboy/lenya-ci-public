@@ -39,3 +39,20 @@ void test('payroll payable payments never enter the generic supplier webhook pay
     const surrounding = source.slice(webhookIndex - 500, webhookIndex + 1200);
     assert.match(surrounding, /if \(\$payable->supplier_party_id !== null\)/);
 });
+
+
+void test('supplier batch settlement UI restricts invoice groups and persists only an idempotency fingerprint', () => {
+    const source = read(
+        'resources/js/pages/workspaces/financial-payables/index.tsx',
+    );
+
+    assert.match(source, /supplierPartyId: number \| null/);
+    assert.match(source, /branchId: number \| null/);
+    assert.match(source, /batchGroupCompatible/);
+    assert.match(source, /financial-payables\/settlements/);
+    assert.match(source, /allocations,/);
+    assert.match(source, /lenya:financial-supplier-settlement:/);
+    assert.match(source, /sessionStorage\.getItem\(sessionKey\)/);
+    assert.match(source, /idempotency_key: idempotencyKey/);
+    assert.match(source, /selectedBatch\.length >= 2/);
+});

@@ -51,9 +51,19 @@ type Payable = {
     remaining: string;
     status: string;
     journalEntryId: number | null;
+    supplierPartyId: number | null;
+    branchId: number | null;
     payments: Payment[];
 };
 type PaymentAttemptMap = Record<number, Record<string, string>>;
+type SettlementAttemptMap = Record<
+    string,
+    {
+        payloadSignature: string;
+        signatureHash: string | null;
+        idempotencyKey: string;
+    }
+>;
 
 type Props = {
     workspace: { id: number; name: string };
@@ -93,8 +103,58 @@ export default function FinancialPayablesPage() {
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busy, setBusy] = useState<number | null>(null);
     const paymentAttempts = useRef<PaymentAttemptMap>({});
+    const settlementAttempts = useRef<SettlementAttemptMap>({});
+    const [batchSelection, setBatchSelection] = useState<number[]>([]);
+    const [batchAmounts, setBatchAmounts] = useState<Record<number, string>>({});
+    const [batchAccount, setBatchAccount] = useState('');
+    const [batchRate, setBatchRate] = useState('');
+    const [batchNote, setBatchNote] = useState('');
+    const [batchBusy, setBatchBusy] = useState(false);
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
+    const selectedBatch = props.payables.filter((item) =>
+        batchSelection.includes(item.id),
+    );
+    const firstBatchPayable = selectedBatch[0];
+    const batchGroupCompatible =
+        selectedBatch.length >= 2 &&
+        selectedBatch.length === batchSelection.length &&
+        selectedBatch.every(
+            (item) =>
+                item.sourceType === 'supplier' &&
+                item.supplierPartyId !== null &&
+                item.supplierPartyId === firstBatchPayable?.supplierPartyId &&
+                item.branchId === firstBatchPayable?.branchId &&
+                item.currency === firstBatchPayable?.currency &&
+                ['open', 'partially_paid'].includes(item.status) &&
+                item.journalEntryId !== null,
+        );
+    const batchAccounts = firstBatchPayable
+        ? props.accounts.filter(
+              (account) =>
+                  (account.currency === firstBatchPayable.currency ||
+                      account.currency === props.policy.currency) &&
+                  (account.branch_id === null ||
+                      account.branch_id === firstBatchPayable.branchId),
+          )
+        : [];
+    const batchAmountsValid =
+        batchGroupCompatible &&
+        selectedBatch.every((item) => {
+            const amount = Number(batchAmounts[item.id] ?? item.remaining);
+            return (
+                Number.isFinite(amount) &&
+                amount > 0 &&
+                amount <= Number(item.remaining)
+            );
+        });
+    const batchRateRequired =
+        firstBatchPayable !== undefined &&
+        firstBatchPayable.currency !== props.policy.currency;
+    const batchCanSubmit =
+        batchAmountsValid &&
+        Boolean(batchAccount) &&
+        (!batchRateRequired || Number(batchRate) > 0);
 
     function postDocument(item: Payable) {
         setBusy(item.id);
@@ -254,6 +314,141 @@ export default function FinancialPayablesPage() {
         );
     }
 
+    async function settleSelectedPayables() {
+        if (!batchCanSubmit || !firstBatchPayable || batchBusy || busy !== null) {
+            setNotice(
+                'برای تسویه گروهی، حداقل دو سند مجاز از یک تأمین‌کننده، شعبه و ارز انتخاب کنید.',
+            );
+            return;
+        }
+
+        setBatchBusy(true);
+
+        const allocations = selectedBatch
+            .map((item) => ({
+                payable_id: item.id,
+                amount: batchAmounts[item.id] ?? item.remaining,
+            }))
+            .sort((left, right) => left.payable_id - right.payable_id);
+        const accountId = Number(batchAccount);
+        const payloadSignature = JSON.stringify({
+            supplierPartyId: firstBatchPayable.supplierPartyId,
+            branchId: firstBatchPayable.branchId,
+            currency: firstBatchPayable.currency,
+            allocations,
+            financialAccountId: accountId,
+            exchangeRate: batchRate,
+            note: batchNote,
+        });
+        const signatureHash =
+            await paymentPayloadFingerprint(payloadSignature);
+        const sessionKey =
+            'lenya:financial-supplier-settlement:' +
+            props.workspace.id +
+            ':' +
+            firstBatchPayable.supplierPartyId +
+            ':' +
+            firstBatchPayable.currency +
+            ':' +
+            (firstBatchPayable.branchId ?? 'workspace');
+
+        let storedAttempt: {
+            signatureHash: string;
+            idempotencyKey: string;
+        } | null = null;
+        if (signatureHash !== null && typeof window !== 'undefined') {
+            try {
+                const rawAttempt = window.sessionStorage.getItem(sessionKey);
+                if (rawAttempt) {
+                    const parsed: unknown = JSON.parse(rawAttempt);
+                    if (
+                        typeof parsed === 'object' &&
+                        parsed !== null &&
+                        'signatureHash' in parsed &&
+                        'idempotencyKey' in parsed &&
+                        typeof parsed.signatureHash === 'string' &&
+                        typeof parsed.idempotencyKey === 'string'
+                    ) {
+                        storedAttempt = {
+                            signatureHash: parsed.signatureHash,
+                            idempotencyKey: parsed.idempotencyKey,
+                        };
+                    }
+                }
+            } catch {
+                storedAttempt = null;
+            }
+        }
+
+        const memoryAttempt = settlementAttempts.current[sessionKey];
+        const idempotencyKey =
+            (signatureHash !== null &&
+            storedAttempt?.signatureHash === signatureHash
+                ? storedAttempt.idempotencyKey
+                : null) ??
+            (memoryAttempt?.payloadSignature === payloadSignature
+                ? memoryAttempt.idempotencyKey
+                : requestKey());
+
+        settlementAttempts.current[sessionKey] = {
+            payloadSignature,
+            signatureHash,
+            idempotencyKey,
+        };
+
+        if (signatureHash !== null && typeof window !== 'undefined') {
+            try {
+                window.sessionStorage.setItem(
+                    sessionKey,
+                    JSON.stringify({ signatureHash, idempotencyKey }),
+                );
+            } catch {
+                // In-memory retry protection remains available when storage is blocked.
+            }
+        }
+
+        router.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/financial-payables/settlements',
+            {
+                allocations,
+                financial_account_id: accountId,
+                exchange_rate: batchRate,
+                note: batchNote,
+                idempotency_key: idempotencyKey,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    delete settlementAttempts.current[sessionKey];
+                    if (typeof window !== 'undefined') {
+                        try {
+                            window.sessionStorage.removeItem(sessionKey);
+                        } catch {
+                            // The server accepted the settlement; cleanup is best-effort.
+                        }
+                    }
+                    setBatchSelection([]);
+                    setBatchAmounts({});
+                    setBatchAccount('');
+                    setBatchRate('');
+                    setBatchNote('');
+                    setNotice(
+                        'تسویه ' +
+                            selectedBatch.length +
+                            ' سند تأمین‌کننده با یک سند دفترکل ثبت شد.',
+                    );
+                },
+                onError: () =>
+                    setNotice(
+                        'تسویه گروهی ثبت نشد؛ مانده اسناد، یکسان‌بودن ارز و شعبه و حساب پرداخت را بررسی کنید.',
+                    ),
+                onFinish: () => setBatchBusy(false),
+            },
+        );
+    }
+
     return (
         <>
             <Head title={'حساب‌های پرداختنی | ' + props.workspace.name} />
@@ -400,7 +595,132 @@ export default function FinancialPayablesPage() {
                         </CardContent>
                     </Card>
                 ) : (
-                    props.payables.map((item) => {
+                    <>
+                        {props.canManage && batchSelection.length > 0 && (
+                            {batchSelection.length > 0 && (
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>تسویه گروهی اسناد تأمین‌کننده</CardTitle>
+                                        <CardDescription>
+                                            هر تسویه فقط برای اسناد یک تأمین‌کننده، یک ارز و یک شعبه انجام می‌شود.
+                                            تمام تخصیص‌ها یک سند دفترکل مشترک خواهند داشت.
+                                        </CardDescription>
+                                    </CardHeader>
+                                    <CardContent className="space-y-4">
+                                        {!batchGroupCompatible ? (
+                                            <p className="text-sm text-destructive" role="alert">
+                                                برای تسویه گروهی حداقل دو سند ثبت‌شده و پرداخت‌پذیر از یک
+                                                تأمین‌کننده، ارز و شعبه انتخاب کنید. انتخاب‌های ناسازگار را بردارید.
+                                            </p>
+                                        ) : (
+                                            <>
+                                                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                                    {selectedBatch.map((item) => (
+                                                        <label
+                                                            key={item.id}
+                                                            className="grid gap-1 rounded-lg border p-3 text-sm"
+                                                        >
+                                                            <span className="font-medium">
+                                                                {item.number} · مانده {money(item.remaining, item.currency)}
+                                                            </span>
+                                                            <span className="text-xs text-muted-foreground">
+                                                                مبلغ تخصیص
+                                                            </span>
+                                                            <input
+                                                                required
+                                                                type="number"
+                                                                min="0.0001"
+                                                                max={item.remaining}
+                                                                step="0.0001"
+                                                                value={batchAmounts[item.id] ?? item.remaining}
+                                                                onChange={(event) =>
+                                                                    setBatchAmounts((current) => ({
+                                                                        ...current,
+                                                                        [item.id]: event.target.value,
+                                                                    }))
+                                                                }
+                                                                className="h-10 rounded-md border bg-background px-3 tabular-nums"
+                                                            />
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                                                    <label className="grid gap-1 text-sm">
+                                                        <span>حساب پرداخت</span>
+                                                        <select
+                                                            required
+                                                            value={batchAccount}
+                                                            onChange={(event) => setBatchAccount(event.target.value)}
+                                                            className="h-10 rounded-md border bg-background px-3"
+                                                        >
+                                                            <option value="">انتخاب حساب بانکی یا صندوق</option>
+                                                            {batchAccounts.map((account) => (
+                                                                <option key={account.id} value={account.id}>
+                                                                    {account.name} · {account.currency}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </label>
+                                                    <label className="grid gap-1 text-sm">
+                                                        <span>
+                                                            نرخ تبدیل به {props.policy.currency}
+                                                            {batchRateRequired ? ' · الزامی' : ' · ارز مبنا'}
+                                                        </span>
+                                                        <input
+                                                            type="number"
+                                                            min="0.0001"
+                                                            step="0.0001"
+                                                            required={batchRateRequired}
+                                                            disabled={!batchRateRequired}
+                                                            value={batchRateRequired ? batchRate : '1'}
+                                                            onChange={(event) => setBatchRate(event.target.value)}
+                                                            placeholder="مثلاً 1.0000"
+                                                            className="h-10 rounded-md border bg-background px-3 tabular-nums disabled:opacity-70"
+                                                        />
+                                                    </label>
+                                                    <label className="grid gap-1 text-sm">
+                                                        <span>شرح تسویه (اختیاری)</span>
+                                                        <input
+                                                            maxLength={255}
+                                                            value={batchNote}
+                                                            onChange={(event) => setBatchNote(event.target.value)}
+                                                            className="h-10 rounded-md border bg-background px-3"
+                                                        />
+                                                    </label>
+                                                </div>
+                                                {batchAccounts.length === 0 && (
+                                                    <p className="text-sm text-destructive" role="status">
+                                                        حساب فعالی با ارز و محدوده شعبه مناسب در دسترس نیست.
+                                                    </p>
+                                                )}
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <Button
+                                                        type="button"
+                                                        disabled={!batchCanSubmit || batchBusy || busy !== null}
+                                                        onClick={() => void settleSelectedPayables()}
+                                                    >
+                                                        <CreditCard className="size-4" />
+                                                        {batchBusy ? 'در حال ثبت تسویه…' : 'ثبت تسویه گروهی'}
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        disabled={batchBusy}
+                                                        onClick={() => {
+                                                            setBatchSelection([]);
+                                                            setBatchAmounts({});
+                                                        }}
+                                                    >
+                                                        پاک‌کردن انتخاب‌ها
+                                                    </Button>
+                                                </div>
+                                            </>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            )}
+                        )}
+                        {props.payables.map((item) => {
                         const selectableAccounts = props.accounts.filter(
                             (account) =>
                                 account.currency === item.currency ||
@@ -434,6 +754,27 @@ export default function FinancialPayablesPage() {
                                                       (item.receiptId ?? '—')}
                                             </CardDescription>
                                         </div>
+                                        {props.canManage &&
+                                            item.sourceType === 'supplier' &&
+                                            item.supplierPartyId !== null &&
+                                            item.journalEntryId !== null &&
+                                            ['open', 'partially_paid'].includes(item.status) && (
+                                                <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={batchSelection.includes(item.id)}
+                                                        disabled={batchBusy}
+                                                        onChange={(event) =>
+                                                            setBatchSelection((current) =>
+                                                                event.target.checked
+                                                                    ? [...current, item.id]
+                                                                    : current.filter((id) => id !== item.id),
+                                                            )
+                                                        }
+                                                    />
+                                                    انتخاب برای تسویه گروهی
+                                                </label>
+                                            )}
                                         {item.journalEntryId && (
                                             <span className="text-xs text-muted-foreground">
                                                 سند دفترکل #
@@ -759,6 +1100,8 @@ export default function FinancialPayablesPage() {
                                                     type="submit"
                                                     disabled={
                                                         busy !== null ||
+                                                        batchBusy ||
+                                                        batchSelection.length > 0 ||
                                                         selectableAccounts.length ===
                                                             0
                                                     }
@@ -772,7 +1115,8 @@ export default function FinancialPayablesPage() {
                                 </CardContent>
                             </Card>
                         );
-                    })
+                    })}
+                    </>
                 )}
             </main>
         </>

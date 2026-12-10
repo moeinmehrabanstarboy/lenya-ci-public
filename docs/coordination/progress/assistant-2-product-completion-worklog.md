@@ -164,3 +164,14 @@
 - SQLite full suite on `8844766e4c1dd17537aa1af6949e1e1ddfc1bb07`: 1078 tests, 8831 assertions, one failure in the new batch-settlement test only. The stored DECIMAL value was returned as integer `5` by SQLite rather than string `5.0000`; all other tests passed.
 - Replaced strict PHP string identity with the project's `Decimal::compare` for the batch total and base total assertions. No accounting logic changed.
 - MySQL 8.4 exact-head run for the same SHA must still be inspected; rerun the SQLite suite on the next commit.
+
+
+## 2026-12-10 — Checkpoint 7: supplier settlement UI and safe migration rollback
+
+- Added batch-selection controls to Financial Payables for posted supplier invoices only. Payroll payables and draft documents cannot be selected.
+- Added per-document allocation inputs, compatible-account selection, a single settlement FX rate, optional note and a persistent idempotency key.
+- Client-side validation requires at least two payable documents sharing supplier, currency and branch. Server-side validation remains authoritative.
+- Session storage retains only SHA-256 payload fingerprint and idempotency key; no payment amounts or notes are persisted.
+- The migration rollback now refuses to drop the settlement relation while settlement data exists, avoiding a silent loss of accounting linkage.
+- Added a frontend contract test for the grouped settlement UI.
+- Exact-head SQLite/MySQL 8.4, formatter, TypeScript, Playwright/Axe, production build and security checks remain required.

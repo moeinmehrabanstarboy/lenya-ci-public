@@ -118,3 +118,8 @@ The Store supplier-settlement audit found a gap: existing payable payments settl
 ## SQLite test correction — 2026-12-10
 
 The first full SQLite run after batch settlement passed 1077/1078 tests. The only failure was a strict string assertion on a DECIMAL value that SQLite returned as numeric `5`; the assertions now use the project's exact decimal comparator. The feature logic itself completed through ledger and payment-row assertions before that point; rerun both database suites on the next commit.
+
+
+## Supplier multi-document settlement UI — implementation in progress
+
+The Financial Payables page now exposes a controlled batch-selection workflow for posted supplier payables. The client permits submission only for two or more payables sharing supplier, currency and branch; the server repeats all constraints. Idempotency state stores only a payload hash and request key in session storage, never amounts or notes.
