@@ -19,6 +19,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatCurrencyAmount } from '@/lib/finance';
 
 export type ReportMetric = { label: string; value: string; hint: string };
@@ -119,7 +120,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                             >
                                 <label className="grid gap-1.5 text-sm">
                                     از تاریخ
-                                    <Input
+                                    <PersianDateInput
                                         type="date"
                                         value={from}
                                         max={to || undefined}
@@ -147,7 +148,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                 </label>
                                 <label className="grid gap-1.5 text-sm">
                                     تا تاریخ
-                                    <Input
+                                    <PersianDateInput
                                         type="date"
                                         value={to}
                                         min={from || undefined}
