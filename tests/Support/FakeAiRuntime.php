@@ -20,6 +20,21 @@ class FakeAiRuntime implements LocalModelRuntime
         $this->calls++;
         $this->lastMessages = $messages;
 
+        if (getenv('AI_BROWSER_QA') === 'true') {
+            $lastUserMessage = collect($messages)
+                ->where('role', 'user')
+                ->last();
+
+            if (($lastUserMessage['content'] ?? null) === '__AI_BROWSER_QA_CREATE_BRANCH__') {
+                yield RuntimeChunk::toolCall('workspace.branch.create', [
+                    'name' => 'شعبه آزمون ابزار مرورگر',
+                    'code' => 'AI-BROWSER-TOOL-001',
+                ]);
+
+                return;
+            }
+        }
+
         if ($this->chunks !== []) {
             yield from $this->chunks;
 
