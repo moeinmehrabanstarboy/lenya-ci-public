@@ -103,10 +103,5 @@ jobs:
           php artisan key:generate
           php artisan wayfinder:generate --with-form
 
-      - name: Capture canonical Oxfmt output for synchronized workspace contract
-        run: |
-          npm exec -- vp fmt tests/Frontend/CoreWorkspace/core-workspace.test.mjs
-          cat tests/Frontend/CoreWorkspace/core-workspace.test.mjs
-
       - name: Run static, formatting, and frontend checks
         run: composer ci:check:static
