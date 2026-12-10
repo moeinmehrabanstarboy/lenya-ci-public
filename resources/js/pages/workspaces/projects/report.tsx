@@ -12,6 +12,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 
 type Row = {
     project_id: number;
@@ -90,7 +91,7 @@ export default function ProjectPeriodReport() {
                         >
                             <label className="grid gap-1.5 text-sm">
                                 <span className="font-medium">از تاریخ</span>
-                                <Input
+                                <PersianDateInput
                                     type="date"
                                     required
                                     value={form.data.starts_on}
@@ -104,7 +105,7 @@ export default function ProjectPeriodReport() {
                             </label>
                             <label className="grid gap-1.5 text-sm">
                                 <span className="font-medium">تا تاریخ</span>
-                                <Input
+                                <PersianDateInput
                                     type="date"
                                     required
                                     value={form.data.ends_on}
