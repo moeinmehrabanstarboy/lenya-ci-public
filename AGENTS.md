@@ -37,3 +37,11 @@ The staging branch is now historical and must not be used for additional work. P
 
 Do not directly push to `development`; use the reviewed staging PR and require exact-head CI and security checks to pass before integration. Update this instruction and `docs/coordination/branch-governance.md` before any further coordinator branch is created.
 
+
+## Coordinator-owned free AI API failover workstream (2026-12-10)
+
+The project owner explicitly authorized the coordinator to create and use `coordinator/ai-api-integration` from development HEAD `114676cdbe79107f31391b4c2a82cf210fccff53` for the free-tier, multi-provider AI API failover implementation. This is a one-time AI coordinator workstream, not a general-purpose assistant branch.
+
+Scope: add a provider-neutral OpenAI-compatible runtime with ordered fallback across explicitly configured zero-priced/free-tier model endpoints; retain the Ollama local runtime unchanged for private deployments; preserve AI chat streaming, tool-call preview/approval lifecycle, workspace isolation, memory, knowledge, and voice integrations. Provider availability and free quotas are volatile, so provider adapters must be configurable and must fail closed rather than silently use paid models or paid endpoints. Provider credentials remain deployment secrets and must never be committed.
+
+All accepted changes go to `development` through a reviewed PR after exact-head CI and security checks pass. Never push to or merge into `main`. Preserve all other branch refs. Freeze this coordinator source branch after the integration decision.
