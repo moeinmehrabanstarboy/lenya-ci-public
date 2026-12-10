@@ -395,7 +395,8 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     · {typeLabels[entry.type]}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
-                                    {formatPersianDate(entry.date)} · {minutesLabel(entry.minutes)}
+                                    {formatPersianDate(entry.date)} ·{' '}
+                                    {minutesLabel(entry.minutes)}
                                     {entry.branchName
                                         ? ' · ' + entry.branchName
                                         : ''}

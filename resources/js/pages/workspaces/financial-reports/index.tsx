@@ -76,7 +76,10 @@ export default function WorkspaceFinancialReport({
     return (
         <>
             <Head title={'گزارش مالی ـ ' + workspace.name} />
-            <main dir="rtl" className="workspace-command-page workspace-command-page--reports mx-auto max-w-6xl space-y-6 p-4 md:p-8">
+            <main
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--reports mx-auto max-w-6xl space-y-6 p-4 md:p-8"
+            >
                 <header>
                     <Link
                         href={'/workspaces/' + workspace.id + '/ledger'}
@@ -87,7 +90,8 @@ export default function WorkspaceFinancialReport({
                     </Link>
                     <h1 className="text-2xl font-bold">گزارش مالی</h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        {workspace.name} ـ گزارش درآمد و هزینه بر پایه ثبت‌های دفترکل
+                        {workspace.name} ـ گزارش درآمد و هزینه بر پایه ثبت‌های
+                        دفترکل
                     </p>
                     <Link
                         href={'/workspaces/' + workspace.id + '/budgets'}
@@ -102,14 +106,19 @@ export default function WorkspaceFinancialReport({
                         <Filter className="size-4 text-muted-foreground" />
                         <h2 className="font-semibold">فیلتر گزارش</h2>
                     </div>
-                    <form onSubmit={submit} className="grid gap-4 md:grid-cols-4">
+                    <form
+                        onSubmit={submit}
+                        className="grid gap-4 md:grid-cols-4"
+                    >
                         <div className="space-y-2">
                             <Label htmlFor="from">از تاریخ</Label>
                             <PersianDateInput
                                 id="from"
                                 type="date"
                                 value={form.data.from}
-                                onChange={(event) => form.setData('from', event.target.value)}
+                                onChange={(event) =>
+                                    form.setData('from', event.target.value)
+                                }
                             />
                             <InputError message={form.errors.from} />
                         </div>
@@ -120,7 +129,9 @@ export default function WorkspaceFinancialReport({
                                 id="to"
                                 type="date"
                                 value={form.data.to}
-                                onChange={(event) => form.setData('to', event.target.value)}
+                                onChange={(event) =>
+                                    form.setData('to', event.target.value)
+                                }
                             />
                             <InputError message={form.errors.to} />
                         </div>
@@ -131,11 +142,18 @@ export default function WorkspaceFinancialReport({
                                 id="branch_id"
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                 value={form.data.branch_id}
-                                onChange={(event) => form.setData('branch_id', event.target.value)}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'branch_id',
+                                        event.target.value,
+                                    )
+                                }
                             >
                                 <option value="">همه شعب</option>
                                 {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>{branch.name}</option>
+                                    <option key={branch.id} value={branch.id}>
+                                        {branch.name}
+                                    </option>
                                 ))}
                             </select>
                         </div>
@@ -149,16 +167,31 @@ export default function WorkspaceFinancialReport({
                                 variant="outline"
                                 disabled={form.processing}
                                 onClick={() => {
-                                    form.setData({ from: '', to: '', branch_id: '' });
-                                    router.get('/workspaces/' + workspace.id + '/financial-reports', {}, {
-                                        preserveScroll: true,
+                                    form.setData({
+                                        from: '',
+                                        to: '',
+                                        branch_id: '',
                                     });
+                                    router.get(
+                                        '/workspaces/' +
+                                            workspace.id +
+                                            '/financial-reports',
+                                        {},
+                                        {
+                                            preserveScroll: true,
+                                        },
+                                    );
                                 }}
                             >
                                 پاک‌کردن
                             </Button>
                             <a
-                                href={'/workspaces/' + workspace.id + '/financial-reports/export?' + exportQuery}
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/financial-reports/export?' +
+                                    exportQuery
+                                }
                                 className="inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors hover:bg-accent"
                             >
                                 دریافت CSV گزارش فعلی
@@ -172,34 +205,62 @@ export default function WorkspaceFinancialReport({
                     {summary.length === 0 ? (
                         <div className="rounded-xl border p-8 text-center">
                             <Wallet className="mx-auto mb-3 size-9 text-muted-foreground" />
-                            <p className="font-medium">برای این بازه تراکنشی پیدا نشد.</p>
+                            <p className="font-medium">
+                                برای این بازه تراکنشی پیدا نشد.
+                            </p>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 بازه‌ی زمانی یا شعبه‌ی انتخاب‌شده را بررسی کنید.
                             </p>
                         </div>
                     ) : (
                         <>
-                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                            {summary.map((item) => (
-                                <article key={item.currency} className="rounded-xl border p-5">
-                                    <h3 className="font-semibold">{item.currency}</h3>
-                                    <dl className="mt-4 space-y-3 text-sm">
-                                        <div className="flex items-center justify-between gap-4">
-                                            <dt className="text-muted-foreground">درآمد خالص‌شده</dt>
-                                            <dd className="font-medium tabular-nums">{formatCurrencyAmount(item.incomeTotal, item.currency)}</dd>
-                                        </div>
-                                        <div className="flex items-center justify-between gap-4">
-                                            <dt className="text-muted-foreground">هزینه خالص‌شده</dt>
-                                            <dd className="font-medium tabular-nums">{formatCurrencyAmount(item.expenseTotal, item.currency)}</dd>
-                                        </div>
-                                        <div className="flex items-center justify-between gap-4 border-t pt-3">
-                                            <dt className="font-semibold">خالص درآمد</dt>
-                                            <dd className="font-bold tabular-nums">{formatCurrencyAmount(item.netTotal, item.currency)}</dd>
-                                        </div>
-                                    </dl>
-                                </article>
-                            ))}
-                        </div>
+                            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                                {summary.map((item) => (
+                                    <article
+                                        key={item.currency}
+                                        className="rounded-xl border p-5"
+                                    >
+                                        <h3 className="font-semibold">
+                                            {item.currency}
+                                        </h3>
+                                        <dl className="mt-4 space-y-3 text-sm">
+                                            <div className="flex items-center justify-between gap-4">
+                                                <dt className="text-muted-foreground">
+                                                    درآمد خالص‌شده
+                                                </dt>
+                                                <dd className="font-medium tabular-nums">
+                                                    {formatCurrencyAmount(
+                                                        item.incomeTotal,
+                                                        item.currency,
+                                                    )}
+                                                </dd>
+                                            </div>
+                                            <div className="flex items-center justify-between gap-4">
+                                                <dt className="text-muted-foreground">
+                                                    هزینه خالص‌شده
+                                                </dt>
+                                                <dd className="font-medium tabular-nums">
+                                                    {formatCurrencyAmount(
+                                                        item.expenseTotal,
+                                                        item.currency,
+                                                    )}
+                                                </dd>
+                                            </div>
+                                            <div className="flex items-center justify-between gap-4 border-t pt-3">
+                                                <dt className="font-semibold">
+                                                    خالص درآمد
+                                                </dt>
+                                                <dd className="font-bold tabular-nums">
+                                                    {formatCurrencyAmount(
+                                                        item.netTotal,
+                                                        item.currency,
+                                                    )}
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                    </article>
+                                ))}
+                            </div>
                         </>
                     )}
                 </section>
@@ -212,48 +273,107 @@ export default function WorkspaceFinancialReport({
                         </div>
                     ) : (
                         <>
-                        <div className="space-y-3 md:hidden">
-                            {categories.map((item) => (
-                                <article key={item.id + '-' + item.currency} className="rounded-xl border p-4">
-                                    <h3 className="font-semibold">{item.name}</h3>
-                                    <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                                        <div><dt className="text-xs text-muted-foreground">نوع</dt><dd className="mt-1">{item.type === 'income' ? 'درآمد' : 'هزینه'}</dd></div>
-                                        <div><dt className="text-xs text-muted-foreground">واحد پول</dt><dd className="mt-1">{item.currency}</dd></div>
-                                        <div className="col-span-2 rounded-lg bg-muted/40 p-3"><dt className="text-xs text-muted-foreground">مبلغ خالص</dt><dd className="mt-1 font-semibold tabular-nums">{formatCurrencyAmount(item.total, item.currency)}</dd></div>
-                                    </dl>
-                                </article>
-                            ))}
-                        </div>
-                        <div className="hidden overflow-x-auto rounded-xl border md:block">
-                            <table className="w-full min-w-[520px] text-right text-sm">
-                                <thead className="bg-muted/50">
-                                    <tr>
-                                        <th scope="col" className="p-3">دسته‌بندی</th>
-                                        <th scope="col" className="p-3">نوع</th>
-                                        <th scope="col" className="p-3">واحد پول</th>
-                                        <th scope="col" className="p-3">مبلغ خالص</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {categories.map((item) => (
-                                        <tr key={item.id + '-' + item.currency} className="border-t">
-                                            <td className="p-3 font-medium">{item.name}</td>
-                                            <td className="p-3">{item.type === 'income' ? 'درآمد' : 'هزینه'}</td>
-                                            <td className="p-3">{item.currency}</td>
-                                            <td className="p-3 font-medium tabular-nums">
-                                                {formatCurrencyAmount(item.total, item.currency)}
-                                            </td>
+                            <div className="space-y-3 md:hidden">
+                                {categories.map((item) => (
+                                    <article
+                                        key={item.id + '-' + item.currency}
+                                        className="rounded-xl border p-4"
+                                    >
+                                        <h3 className="font-semibold">
+                                            {item.name}
+                                        </h3>
+                                        <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                                            <div>
+                                                <dt className="text-xs text-muted-foreground">
+                                                    نوع
+                                                </dt>
+                                                <dd className="mt-1">
+                                                    {item.type === 'income'
+                                                        ? 'درآمد'
+                                                        : 'هزینه'}
+                                                </dd>
+                                            </div>
+                                            <div>
+                                                <dt className="text-xs text-muted-foreground">
+                                                    واحد پول
+                                                </dt>
+                                                <dd className="mt-1">
+                                                    {item.currency}
+                                                </dd>
+                                            </div>
+                                            <div className="col-span-2 rounded-lg bg-muted/40 p-3">
+                                                <dt className="text-xs text-muted-foreground">
+                                                    مبلغ خالص
+                                                </dt>
+                                                <dd className="mt-1 font-semibold tabular-nums">
+                                                    {formatCurrencyAmount(
+                                                        item.total,
+                                                        item.currency,
+                                                    )}
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                    </article>
+                                ))}
+                            </div>
+                            <div className="hidden overflow-x-auto rounded-xl border md:block">
+                                <table className="w-full min-w-[520px] text-right text-sm">
+                                    <thead className="bg-muted/50">
+                                        <tr>
+                                            <th scope="col" className="p-3">
+                                                دسته‌بندی
+                                            </th>
+                                            <th scope="col" className="p-3">
+                                                نوع
+                                            </th>
+                                            <th scope="col" className="p-3">
+                                                واحد پول
+                                            </th>
+                                            <th scope="col" className="p-3">
+                                                مبلغ خالص
+                                            </th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                    </thead>
+                                    <tbody>
+                                        {categories.map((item) => (
+                                            <tr
+                                                key={
+                                                    item.id +
+                                                    '-' +
+                                                    item.currency
+                                                }
+                                                className="border-t"
+                                            >
+                                                <td className="p-3 font-medium">
+                                                    {item.name}
+                                                </td>
+                                                <td className="p-3">
+                                                    {item.type === 'income'
+                                                        ? 'درآمد'
+                                                        : 'هزینه'}
+                                                </td>
+                                                <td className="p-3">
+                                                    {item.currency}
+                                                </td>
+                                                <td className="p-3 font-medium tabular-nums">
+                                                    {formatCurrencyAmount(
+                                                        item.total,
+                                                        item.currency,
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         </>
                     )}
                 </section>
 
                 <p className="text-xs text-muted-foreground">
-                    مبالغ از دفترکل محاسبه می‌شوند. ثبت‌های معکوس از جمع دسته‌بندی و خلاصه‌ی درآمد/هزینه کسر می‌شوند؛ ارزهای متفاوت جداگانه نمایش داده می‌شوند.
+                    مبالغ از دفترکل محاسبه می‌شوند. ثبت‌های معکوس از جمع دسته‌بندی
+                    و خلاصه‌ی درآمد/هزینه کسر می‌شوند؛ ارزهای متفاوت جداگانه نمایش
+                    داده می‌شوند.
                 </p>
             </main>
         </>

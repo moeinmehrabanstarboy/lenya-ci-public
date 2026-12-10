@@ -137,7 +137,8 @@ export default function ProjectPeriodReport() {
                     <CardHeader>
                         <CardTitle>خلاصه عملکرد مالی پروژه‌ها</CardTitle>
                         <CardDescription>
-                            {formatPersianDate(props.filters.starts_on)} تا {formatPersianDate(props.filters.ends_on)}
+                            {formatPersianDate(props.filters.starts_on)} تا{' '}
+                            {formatPersianDate(props.filters.ends_on)}
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
