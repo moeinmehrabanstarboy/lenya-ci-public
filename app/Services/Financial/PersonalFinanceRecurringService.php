@@ -26,6 +26,7 @@ class PersonalFinanceRecurringService
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
+        private readonly RecordFinancialTransaction $transactions,
     ) {}
 
     private function context(User $actor, bool $write = false): array
@@ -121,6 +122,7 @@ class PersonalFinanceRecurringService
             'categoryId' => $rule->category_id === null ? null : (int) $rule->category_id,
             'description' => $rule->description,
             'status' => $rule->status,
+            'automaticPostingEnabled' => (bool) ($rule->automatic_posting_enabled ?? false),
             'revision' => (int) $rule->revision,
             'createdAt' => $rule->created_at,
         ];
@@ -150,7 +152,9 @@ class PersonalFinanceRecurringService
             ->get([
                 'occurrences.id', 'occurrences.rule_id', 'occurrences.due_date',
                 'occurrences.status', 'occurrences.revision', 'occurrences.reviewed_at',
-                'occurrences.note', 'rules.title', 'rules.type', 'rules.amount', 'rules.currency',
+                'occurrences.note', 'occurrences.ledger_entry_id', 'occurrences.posting_status',
+                'occurrences.posting_attempts', 'occurrences.last_posting_error', 'occurrences.posted_at',
+                'rules.title', 'rules.type', 'rules.amount', 'rules.currency',
             ])
             ->map(fn (object $item): array => [
                 'id' => (int) $item->id,
@@ -164,6 +168,11 @@ class PersonalFinanceRecurringService
                 'revision' => (int) $item->revision,
                 'reviewedAt' => $item->reviewed_at,
                 'note' => $item->note,
+                'ledgerEntryId' => $item->ledger_entry_id === null ? null : (int) $item->ledger_entry_id,
+                'postingStatus' => $item->posting_status,
+                'postingAttempts' => (int) $item->posting_attempts,
+                'lastPostingError' => $item->last_posting_error,
+                'postedAt' => $item->posted_at,
             ])->values();
 
         return [
@@ -185,6 +194,7 @@ class PersonalFinanceRecurringService
             'cadences' => self::CADENCES,
             'types' => self::TYPES,
             'automaticPostingEnabled' => false,
+            'automaticPostingFeatureEnabled' => (bool) config('personal-finance.automatic_posting_enabled', false),
         ];
     }
 
@@ -606,6 +616,396 @@ class PersonalFinanceRecurringService
                 'from' => $rule->status, 'to' => $nextStatus,
             ]);
         });
+    }
+
+    public function setAutomaticPosting(
+        User $actor,
+        int $ruleId,
+        bool $enabled,
+        string $idempotencyKey,
+    ): void {
+        if ($enabled && ! (bool) config('personal-finance.automatic_posting_enabled', false)) {
+            throw ValidationException::withMessages([
+                'automatic_posting' => 'ثبت خودکار در این محیط فعال نیست؛ حالت یادآوری دستی حفظ شده است.',
+            ]);
+        }
+
+        DB::transaction(function () use ($actor, $ruleId, $enabled, $idempotencyKey): void {
+            [$tenant, $workspace] = $this->context($actor, true);
+            $this->idempotencyKey($idempotencyKey);
+
+            $rule = DB::table('personal_finance_recurring_rules')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $ruleId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($rule, 404);
+            if (! in_array($rule->status, ['active', 'paused'], true)) {
+                throw ValidationException::withMessages([
+                    'automatic_posting' => 'فقط قاعده فعال یا متوقف‌شده قابل تغییر است.',
+                ]);
+            }
+            if ($enabled && $rule->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'automatic_posting' => 'برای فعال‌کردن ثبت خودکار، ابتدا قاعده را فعال کنید.',
+                ]);
+            }
+
+            $hash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'rule_id' => $ruleId,
+                'enabled' => $enabled,
+                'expected_revision' => (int) $rule->revision,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('personal_finance_recurring_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه قبلاً برای تغییر دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            $timestamp = now();
+            DB::table('personal_finance_recurring_rules')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $ruleId)
+                ->update([
+                    'automatic_posting_enabled' => $enabled,
+                    'automatic_posting_consented_at' => $enabled ? $timestamp : null,
+                    'automatic_posting_consented_by' => $enabled ? $actor->getKey() : null,
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => $timestamp,
+                ]);
+
+            if ($enabled) {
+                // Re-enabling is an explicit user action that also releases
+                // occurrences previously moved to manual review after retries.
+                DB::table('personal_finance_recurring_occurrences')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('rule_id', $ruleId)
+                    ->where('posting_status', 'needs_review')
+                    ->update([
+                        'posting_status' => 'retry_scheduled',
+                        'posting_attempts' => 0,
+                        'next_posting_attempt_at' => $timestamp,
+                        'last_posting_error' => null,
+                        'updated_at' => $timestamp,
+                    ]);
+            }
+
+            $eventKey = $enabled ? 'automatic_posting_enabled' : 'automatic_posting_disabled';
+            $this->recordEvent(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $ruleId,
+                $actor,
+                $eventKey,
+                (string) $rule->status,
+                (string) $rule->status,
+                (string) $rule->next_due_date,
+                $idempotencyKey,
+                $hash,
+                $enabled
+                    ? 'کاربر با اطلاع از ثبت سند دفترکل، ثبت خودکار را برای این قاعده فعال کرد.'
+                    : 'کاربر ثبت خودکار را غیرفعال کرد.',
+            );
+            $this->audit(
+                $tenant,
+                $workspace,
+                $actor,
+                'personal_finance.recurring.'.$eventKey,
+                $ruleId,
+                ['enabled' => $enabled, 'revision' => (int) $rule->revision + 1],
+            );
+        }, 3);
+    }
+
+    /**
+     * Process at most the current due occurrence for one explicitly consented rule.
+     * The ledger write, occurrence snapshot and next-date advancement share one
+     * database transaction; replay uses the same deterministic ledger idempotency key.
+     *
+     * @return array{status:string,ledgerEntryId?:int,occurrenceId?:int}
+     */
+    public function processDueAutomaticOccurrence(User $actor, int $ruleId): array
+    {
+        if (! (bool) config('personal-finance.automatic_posting_enabled', false)) {
+            return ['status' => 'feature_disabled'];
+        }
+
+        [$tenant, $workspace] = $this->context($actor, true);
+
+        return DB::transaction(function () use ($actor, $tenant, $workspace, $ruleId): array {
+            $rule = DB::table('personal_finance_recurring_rules')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $ruleId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($rule, 404);
+            if (! (bool) $rule->automatic_posting_enabled || $rule->status !== 'active') {
+                return ['status' => 'not_enabled'];
+            }
+
+            $dueDate = (string) $rule->next_due_date;
+            $localToday = CarbonImmutable::now((string) $rule->timezone)->toDateString();
+            if ($dueDate > $localToday) {
+                return ['status' => 'not_due'];
+            }
+
+            if ($rule->end_date !== null && $dueDate > (string) $rule->end_date) {
+                DB::table('personal_finance_recurring_rules')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $ruleId)
+                    ->update([
+                        'status' => 'completed',
+                        'revision' => DB::raw('revision + 1'),
+                        'updated_at' => now(),
+                    ]);
+
+                return ['status' => 'completed'];
+            }
+
+            $occurrence = DB::table('personal_finance_recurring_occurrences')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('rule_id', $ruleId)
+                ->where('due_date', $dueDate)
+                ->lockForUpdate()
+                ->first();
+
+            if ($occurrence && $occurrence->posting_status === 'posted') {
+                return [
+                    'status' => 'already_posted',
+                    'occurrenceId' => (int) $occurrence->id,
+                    'ledgerEntryId' => (int) $occurrence->ledger_entry_id,
+                ];
+            }
+            if ($occurrence && $occurrence->posting_status === 'needs_review') {
+                return ['status' => 'needs_review', 'occurrenceId' => (int) $occurrence->id];
+            }
+            if ($occurrence && $occurrence->next_posting_attempt_at !== null
+                && now()->lt($occurrence->next_posting_attempt_at)) {
+                return ['status' => 'retry_scheduled', 'occurrenceId' => (int) $occurrence->id];
+            }
+
+            $attempt = (int) ($occurrence->posting_attempts ?? 0) + 1;
+            $postingKey = 'pfr-'.substr(hash('sha256', implode('|', [
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $ruleId,
+                $dueDate,
+            ])), 0, 60);
+            $amountDescription = mb_substr(
+                'تراکنش تکرارشونده: '.trim((string) ($rule->description ?: $rule->title)),
+                0,
+                255,
+            );
+
+            try {
+                $entry = $this->transactions->execute($workspace, $actor, [
+                    'type' => (string) $rule->type,
+                    'amount' => (string) $rule->amount,
+                    'currency' => (string) $rule->currency,
+                    'financial_account_id' => $rule->financial_account_id === null
+                        ? null
+                        : (int) $rule->financial_account_id,
+                    'destination_account_id' => $rule->destination_account_id === null
+                        ? null
+                        : (int) $rule->destination_account_id,
+                    'category_id' => $rule->category_id === null ? null : (int) $rule->category_id,
+                    'description' => $amountDescription,
+                    'occurred_at' => CarbonImmutable::parse($dueDate, (string) $rule->timezone)->startOfDay(),
+                    'idempotency_key' => $postingKey,
+                ]);
+            } catch (\Throwable $exception) {
+                $needsReview = $attempt >= 5;
+                $retryAt = $needsReview
+                    ? null
+                    : now()->addSeconds(min(3600, 60 * (2 ** min(6, $attempt - 1))));
+                $error = 'ثبت خودکار انجام نشد؛ برای جلوگیری از ثبت ناقص، موعد در صف تلاش مجدد یا بررسی دستی باقی ماند.';
+                $hash = hash('sha256', json_encode([
+                    'rule_id' => $ruleId,
+                    'due_date' => $dueDate,
+                    'posting_key' => $postingKey,
+                    'attempt' => $attempt,
+                    'status' => $needsReview ? 'needs_review' : 'retry_scheduled',
+                ], JSON_THROW_ON_ERROR));
+
+                $values = [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'rule_id' => $ruleId,
+                    'due_date' => $dueDate,
+                    'status' => 'pending',
+                    'revision' => 1,
+                    'idempotency_key' => $postingKey,
+                    'payload_hash' => $hash,
+                    'reviewed_by' => null,
+                    'reviewed_at' => null,
+                    'note' => null,
+                    'ledger_entry_id' => null,
+                    'posting_status' => $needsReview ? 'needs_review' : 'retry_scheduled',
+                    'posting_attempts' => $attempt,
+                    'posting_idempotency_key' => $postingKey,
+                    'next_posting_attempt_at' => $retryAt,
+                    'last_posting_error' => $error,
+                    'posted_at' => null,
+                    'created_at' => $occurrence?->created_at ?? now(),
+                    'updated_at' => now(),
+                ];
+
+                if ($occurrence) {
+                    unset($values['tenant_id'], $values['workspace_id'], $values['rule_id'], $values['due_date'], $values['created_at']);
+                    DB::table('personal_finance_recurring_occurrences')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $occurrence->id)
+                        ->update($values);
+                    $occurrenceId = (int) $occurrence->id;
+                } else {
+                    $occurrenceId = (int) DB::table('personal_finance_recurring_occurrences')->insertGetId($values);
+                }
+
+                $eventIdempotencyKey = 'pfr-e-'.substr(hash('sha256', $postingKey.'|'.$attempt), 0, 58);
+                $this->recordEvent(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $ruleId,
+                    $actor,
+                    'automatic_posting_failed',
+                    (string) $rule->status,
+                    (string) $rule->status,
+                    $dueDate,
+                    $eventIdempotencyKey,
+                    $hash,
+                    $needsReview ? 'حداکثر تلاش خودکار انجام شد؛ بررسی دستی لازم است.' : 'تلاش مجدد با تأخیر افزایشی زمان‌بندی شد.',
+                );
+                $this->audit(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    'personal_finance.recurring.automatic_posting_failed',
+                    $ruleId,
+                    ['occurrence_id' => $occurrenceId, 'attempt' => $attempt, 'needs_review' => $needsReview],
+                );
+
+                \Illuminate\Support\Facades\Log::warning('Personal recurring ledger posting failed.', [
+                    'tenant_id' => (int) $tenant->getKey(),
+                    'workspace_id' => (int) $workspace->getKey(),
+                    'rule_id' => $ruleId,
+                    'attempt' => $attempt,
+                    'exception' => get_class($exception),
+                ]);
+
+                return [
+                    'status' => $needsReview ? 'needs_review' : 'retry_scheduled',
+                    'occurrenceId' => $occurrenceId,
+                ];
+            }
+
+            $timestamp = now();
+            $hash = hash('sha256', json_encode([
+                'rule_id' => $ruleId,
+                'due_date' => $dueDate,
+                'ledger_entry_id' => (int) $entry->getKey(),
+                'posting_key' => $postingKey,
+            ], JSON_THROW_ON_ERROR));
+
+            $values = [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'rule_id' => $ruleId,
+                'due_date' => $dueDate,
+                'status' => 'posted',
+                'revision' => 1,
+                'idempotency_key' => $postingKey,
+                'payload_hash' => $hash,
+                'reviewed_by' => $actor->getKey(),
+                'reviewed_at' => $timestamp,
+                'note' => 'سند دفترکل با رضایت قبلی کاربر ثبت شد؛ پرداخت بانکی انجام نشده است.',
+                'ledger_entry_id' => $entry->getKey(),
+                'posting_status' => 'posted',
+                'posting_attempts' => $attempt,
+                'posting_idempotency_key' => $postingKey,
+                'next_posting_attempt_at' => null,
+                'last_posting_error' => null,
+                'posted_at' => $timestamp,
+                'created_at' => $occurrence?->created_at ?? $timestamp,
+                'updated_at' => $timestamp,
+            ];
+
+            if ($occurrence) {
+                unset($values['tenant_id'], $values['workspace_id'], $values['rule_id'], $values['due_date'], $values['created_at']);
+                DB::table('personal_finance_recurring_occurrences')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $occurrence->id)
+                    ->update($values);
+                $occurrenceId = (int) $occurrence->id;
+            } else {
+                $occurrenceId = (int) DB::table('personal_finance_recurring_occurrences')->insertGetId($values);
+            }
+
+            $nextDate = $this->nextDate($dueDate, $rule->cadence, $rule->timezone, $rule->start_date);
+            $nextStatus = $rule->end_date !== null && $nextDate > (string) $rule->end_date
+                ? 'completed'
+                : 'active';
+
+            DB::table('personal_finance_recurring_rules')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $ruleId)
+                ->update([
+                    'next_due_date' => $nextDate,
+                    'status' => $nextStatus,
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => $timestamp,
+                ]);
+
+            $this->recordEvent(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $ruleId,
+                $actor,
+                'automatic_posting_succeeded',
+                (string) $rule->status,
+                $nextStatus,
+                $dueDate,
+                'pfr-e-'.substr(hash('sha256', $postingKey.'|posted'), 0, 58),
+                $hash,
+                'سند دفترکل ثبت شد؛ وجهی به حساب بانکی پرداخت یا دریافت نشده است.',
+            );
+            $this->audit(
+                $tenant,
+                $workspace,
+                $actor,
+                'personal_finance.recurring.automatic_posting_succeeded',
+                $ruleId,
+                ['occurrence_id' => $occurrenceId, 'ledger_entry_id' => (int) $entry->getKey()],
+            );
+
+            return [
+                'status' => 'posted',
+                'occurrenceId' => $occurrenceId,
+                'ledgerEntryId' => (int) $entry->getKey(),
+            ];
+        }, 3);
     }
 
     public function reviewOccurrence(
