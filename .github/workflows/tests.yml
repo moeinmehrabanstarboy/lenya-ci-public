@@ -349,9 +349,9 @@ jobs:
         run: php artisan test tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php
 
   assistant4-browser:
-    if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10' || github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10' || github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-qa-2026-12-09' || github.event.pull_request.head.ref == 'verify/assistant4-browser-candidate-2026-12-09' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09')) || (github.event_name == 'push' && (github.ref == 'refs/heads/development' || github.ref == 'refs/heads/feat/ai-live-inference-e2e-2026-12-10' || github.ref == 'refs/heads/verify/assistant4-browser-qa-2026-12-09' || github.ref == 'refs/heads/verify/assistant4-browser-candidate-2026-12-09')) }}
+    if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10' || github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-qa-2026-12-09' || github.event.pull_request.head.ref == 'verify/assistant4-browser-candidate-2026-12-09' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09')) || (github.event_name == 'push' && (github.ref == 'refs/heads/development' || github.ref == 'refs/heads/feat/ai-live-inference-e2e-2026-12-10' || github.ref == 'refs/heads/verify/assistant4-browser-qa-2026-12-09' || github.ref == 'refs/heads/verify/assistant4-browser-candidate-2026-12-09')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 90
     permissions:
       contents: read
     steps:
@@ -464,54 +464,6 @@ jobs:
           AI_BROWSER_QA_PASSWORD: browser-qa-only-password
         run: node --test tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs
 
-      - name: Show Vite logs on failure
-        if: failure()
-        run: cat /tmp/lenya-ai-vite.log
-      - name: Show Laravel API logs on failure
-        if: failure()
-        run: |
-          if [ -f /tmp/lenya-ai-laravel.log ]; then cat /tmp/lenya-ai-laravel.log; fi
-          if [ -f storage/logs/laravel.log ]; then tail -n 120 storage/logs/laravel.log; fi
-
-  ai-live-qwen3:
-    if: ${{ (github.event_name == 'push' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10')) }}
-    name: Live Qwen3 Persian inference and tool calls
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    env:
-      APP_ENV: testing
-      AI_RUNTIME_DRIVER: ollama
-      AI_RUNTIME_BASE_URL: http://127.0.0.1:11434
-      AI_RUNTIME_MODEL: qwen3:4b
-      AI_RUNTIME_THINK: 'false'
-      AI_RUNTIME_CONNECT_TIMEOUT: '5'
-      AI_RUNTIME_TIMEOUT: '180'
-      AI_RUNTIME_HEALTH_TIMEOUT: '5'
-      AI_RUNTIME_CONTEXT_TOKENS: '8192'
-      AI_RUNTIME_MAX_TOKENS: '192'
-      AI_RUNTIME_TEMPERATURE: '0'
-      OLLAMA_HOST: 127.0.0.1:11434
-      OLLAMA_KEEP_ALIVE: 10m
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
-        with:
-          php-version: '8.4'
-          tools: composer:v2
-          coverage: none
-
-      - name: Prepare Laravel environment
-        run: |
-          composer install --no-interaction --prefer-dist
-          cp .env.example .env
-          php artisan key:generate --force
-          php artisan config:clear
-
       - name: Install and start Ollama
         shell: bash
         run: |
@@ -538,46 +490,24 @@ jobs:
             jq -e --arg model 'qwen3:4b' '.models[] | select(.name == $model)' >/dev/null
 
       - name: Run real Persian generation and function-call tests
+        env:
+          APP_ENV: testing
+          AI_RUNTIME_DRIVER: ollama
+          AI_RUNTIME_BASE_URL: http://127.0.0.1:11434
+          AI_RUNTIME_MODEL: qwen3:4b
+          AI_RUNTIME_THINK: 'false'
+          AI_RUNTIME_CONNECT_TIMEOUT: '5'
+          AI_RUNTIME_TIMEOUT: '180'
+          AI_RUNTIME_HEALTH_TIMEOUT: '5'
+          AI_RUNTIME_CONTEXT_TOKENS: '4096'
+          AI_RUNTIME_MAX_TOKENS: '160'
+          AI_RUNTIME_TEMPERATURE: '0'
         run: php artisan test tests/Integration/Ai/LiveOllamaRuntimeTest.php --no-coverage
 
       - name: Show Ollama logs on failure
         if: failure()
         run: |
           if [ -f /tmp/lenya-ollama.log ]; then tail -n 160 /tmp/lenya-ollama.log; fi
-
-  ai-live-persian-voice:
-    if: ${{ (github.event_name == 'push' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10')) }}
-    name: Live Persian Piper and Faster-Whisper round trip
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    env:
-      APP_ENV: testing
-      AI_ASR_MODEL: small
-      PIPER_MODEL_REVISION: cafdcbdb455e4a9ab2ef18dccb3e21dce6a25ee9
-      AI_TTS_MODEL_PATH: ${{ github.workspace }}/tests/Support/LiveSpeechService/models/fa_IR-mana-medium.onnx
-      LIVE_VOICE_BASE_URL: http://127.0.0.1:8090
-      AI_VOICE_HOST: 127.0.0.1
-      AI_VOICE_PORT: '8090'
-      HF_HOME: ${{ runner.temp }}/huggingface
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
-        with:
-          php-version: '8.4'
-          tools: composer:v2
-          coverage: none
-
-      - name: Prepare Laravel environment
-        run: |
-          composer install --no-interaction --prefer-dist
-          cp .env.example .env
-          php artisan key:generate --force
-          php artisan config:clear
 
       - name: Install speech runtime dependencies
         run: |
@@ -602,6 +532,13 @@ jobs:
           sha256sum "$model_dir/fa_IR-mana-medium.onnx" "$model_dir/fa_IR-mana-medium.onnx.json"
 
       - name: Start real Piper and Faster-Whisper service
+        env:
+          APP_ENV: testing
+          AI_ASR_MODEL: small
+          AI_TTS_MODEL_PATH: ${{ github.workspace }}/tests/Support/LiveSpeechService/models/fa_IR-mana-medium.onnx
+          AI_VOICE_HOST: 127.0.0.1
+          AI_VOICE_PORT: '8090'
+          HF_HOME: ${{ runner.temp }}/huggingface
         shell: bash
         run: |
           set -euo pipefail
@@ -619,9 +556,23 @@ jobs:
           done
 
       - name: Run real Persian Piper to Whisper round-trip test
+        env:
+          APP_ENV: testing
+          AI_ASR_MODEL: small
+          AI_TTS_MODEL_PATH: ${{ github.workspace }}/tests/Support/LiveSpeechService/models/fa_IR-mana-medium.onnx
+          LIVE_VOICE_BASE_URL: http://127.0.0.1:8090
         run: php artisan test tests/Integration/Ai/LiveVoiceProviderTest.php --no-coverage
 
       - name: Show speech service logs on failure
         if: failure()
         run: |
           if [ -f /tmp/lenya-live-speech.log ]; then tail -n 200 /tmp/lenya-live-speech.log; fi
+
+      - name: Show Vite logs on failure
+        if: failure()
+        run: cat /tmp/lenya-ai-vite.log
+      - name: Show Laravel API logs on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/lenya-ai-laravel.log ]; then cat /tmp/lenya-ai-laravel.log; fi
+          if [ -f storage/logs/laravel.log ]; then tail -n 120 storage/logs/laravel.log; fi
