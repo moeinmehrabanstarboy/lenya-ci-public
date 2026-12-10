@@ -13,7 +13,7 @@ class RuntimeEndpointPolicyTest extends TestCase
     {
         $policy = new RuntimeEndpointPolicy;
 
-        config(['ai.runtime.allowed_hosts' => ['ollama']]);
+        config(['ai.runtime.allowed_hosts' => ['ollama', 'inference.internal']]);
 
         $accepted = [];
 
@@ -47,11 +47,11 @@ class RuntimeEndpointPolicyTest extends TestCase
         }
     }
 
-    public function test_invalid_url_and_unlisted_single_label_host_are_rejected(): void
+    public function test_invalid_url_and_unlisted_runtime_hostnames_are_rejected(): void
     {
         $policy = new RuntimeEndpointPolicy;
 
-        foreach (['not-a-url', 'ftp://localhost:11434', 'http://ollama:11434'] as $url) {
+        foreach (['not-a-url', 'ftp://localhost:11434', 'http://ollama:11434', 'https://unlisted.internal:11434'] as $url) {
             try {
                 $policy->assertLocal($url);
                 $this->fail('An untrusted runtime endpoint was accepted: '.$url);
