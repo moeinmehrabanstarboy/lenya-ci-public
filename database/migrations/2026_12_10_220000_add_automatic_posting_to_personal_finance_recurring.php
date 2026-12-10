@@ -45,7 +45,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('personal_finance_recurring_occurrences', function (Blueprint $table): void {
-            $table->dropForeign('personal_recurring_ledger_entry_fk');
+            $table->dropForeign(['tenant_id', 'workspace_id', 'ledger_entry_id']);
             $table->dropUnique('personal_recurring_posting_idem_unique');
             $table->dropIndex('personal_recurring_posting_retry_index');
             $table->dropColumn([
@@ -60,7 +60,7 @@ return new class extends Migration
         });
 
         Schema::table('personal_finance_recurring_rules', function (Blueprint $table): void {
-            $table->dropForeign('personal_recurring_consent_user_fk');
+            $table->dropForeign(['automatic_posting_consented_by']);
             $table->dropIndex('personal_recurring_auto_due_index');
             $table->dropColumn([
                 'automatic_posting_enabled',
