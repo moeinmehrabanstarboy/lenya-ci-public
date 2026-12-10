@@ -14,17 +14,18 @@ async function branchRecords(page) {
     return page.evaluate(async (id) => {
         const response = await fetch(`/workspaces/${id}/branches`, {
             credentials: 'same-origin',
-            headers: { Accept: 'text/html' },
+            headers: {
+                Accept: 'text/html, application/xhtml+xml',
+                'X-Inertia': 'true',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
         });
-        const html = await response.text();
-        const parsed = new DOMParser().parseFromString(html, 'text/html');
-        const app = parsed.querySelector('#app');
-        const serialized = app?.getAttribute('data-page') ?? '';
-        const pageData = serialized ? JSON.parse(serialized) : {};
+        const pageData = response.ok ? await response.json() : {};
         const data = pageData.props?.branches?.data;
 
         return {
             status: response.status,
+            component: pageData.component ?? null,
             props: Object.keys(pageData.props ?? {}),
             branchPayload: pageData.props?.branches ?? null,
             branches: Array.isArray(data)
