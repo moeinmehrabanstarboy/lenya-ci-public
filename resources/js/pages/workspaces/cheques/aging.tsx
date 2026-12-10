@@ -429,8 +429,10 @@ export default function ChequeAgingPage() {
                                         >
                                             <div>
                                                 <p className="font-medium">
-                                                    {formatPersianDate(override.calendarDate)} ·{' '}
-                                                    {override.label}
+                                                    {formatPersianDate(
+                                                        override.calendarDate,
+                                                    )}{' '}
+                                                    · {override.label}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
                                                     {override.isWorkingDay
@@ -644,7 +646,9 @@ export default function ChequeAgingPage() {
                                                 {item.amount}
                                             </td>
                                             <td className="p-3 tabular-nums">
-                                                {formatPersianDate(item.weightedDate)}
+                                                {formatPersianDate(
+                                                    item.weightedDate,
+                                                )}
                                             </td>
                                             <td className="p-3 tabular-nums">
                                                 {item.weightedDayOffset > 0
@@ -708,7 +712,9 @@ export default function ChequeAgingPage() {
                                         (row) => (
                                             <tr
                                                 key={
-                                                    formatPersianDate(row.adjustedDueDate) +
+                                                    formatPersianDate(
+                                                        row.adjustedDueDate,
+                                                    ) +
                                                     ':' +
                                                     row.direction +
                                                     ':' +
@@ -717,7 +723,9 @@ export default function ChequeAgingPage() {
                                                 className="border-b last:border-0"
                                             >
                                                 <td className="p-3 tabular-nums">
-                                                    {formatPersianDate(row.adjustedDueDate)}
+                                                    {formatPersianDate(
+                                                        row.adjustedDueDate,
+                                                    )}
                                                 </td>
                                                 <td className="p-3 tabular-nums">
                                                     {row.businessDayOffset > 0
