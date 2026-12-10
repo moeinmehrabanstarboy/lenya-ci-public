@@ -40,6 +40,7 @@ jobs:
       AI_RUNTIME_MAX_TOKENS: '192'
       AI_RUNTIME_TEMPERATURE: '0'
       OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_GO_TEMPLATE: 'false'
       OLLAMA_KEEP_ALIVE: 10m
     steps:
       - name: Checkout
