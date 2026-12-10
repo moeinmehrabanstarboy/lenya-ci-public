@@ -94,7 +94,7 @@ return new class extends Migration
                         'updated_at' => $occurredAt,
                     ]);
                 }
-            }, 'items.id');
+            }, 'items.id', 'id');
 
         $driver = DB::getDriverName();
         if ($driver === 'mysql') {
