@@ -1049,3 +1049,15 @@ The temporary validation ref `verify/assistant-4-20261206` is separate from the 
 - Exact-HEAD Actions runs on development SHA `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37` at checkpoint time: tests run `48458874402`, operations-mysql run `48458874406`, and security-audit run `48458874414` were in progress. No final pass is claimed until each run completes.
 - Next: open a governance/bootstrap PR from this branch to development; wait for exact-HEAD validation; fix only failures in Assistant 4 scope; inspect MySQL results and repeat relevant tests after changes. Keep the PR Draft until exact-source checks and coordinator review are complete.
 - No local WAMP, browser acceptance, or user-machine tests have been run. Do not present GitHub Actions as a substitute for the owner's final local verification.
+
+
+## Checkpoint — merge latest development into the reassigned Assistant 4 branch (2026-12-10)
+
+- The project owner explicitly approved merging the latest `development` into `assistant-4-operations-vertical-ux-2026-12-10`, using a normal two-parent Merge Commit; rebase and force-push are not authorized.
+- Merge parents: previous Assistant 4 head `9b9c5658036b411a1b1b117ee5ba13d97df7843a` and development head `87d7ae09174a1340859eb62db6145fef002b9f37`.
+- Three-way comparison confirmed that since the branch base `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37`, the only files touched on both sides are `AGENTS.md` and `docs/coordination/branch-governance.md`; `docs/coordination/progress/assistant-4-progress.md` was unchanged on development. The merge tree includes the full current development tree; only the two overlapping governance files were manually reconciled.
+- Preserved the current development coordinator AI integration exception and incorporated Assistant 4's new official branch assignment and frozen legacy-branch note.
+- PR #105 remains Draft and targets development. This synchronization does not merge the PR into development.
+- CI on exact current development SHA `87d7ae09174a1340859eb62db6145fef002b9f37`: security audit passed; MySQL 8.4 migrations passed and the Laravel suite was still running at the last poll; full tests workflow had not started its quality job at the last poll. These are development baseline results, not the new merged branch's results.
+- Next: verify the two-parent commit and tree, then poll exact-merge-SHA Actions. Do not claim final validation until frontend contracts, build, Laravel suite and MySQL rollback/reapply all complete.
+- `main` remains untouched. No local WAMP/browser acceptance has been run.
