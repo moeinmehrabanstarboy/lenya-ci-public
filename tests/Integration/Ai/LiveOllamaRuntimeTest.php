@@ -4,7 +4,6 @@ namespace Tests\Integration\Ai;
 
 use App\Ai\Core\Runtime\OllamaChatRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
-use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use Tests\TestCase;
 
 class LiveOllamaRuntimeTest extends TestCase
