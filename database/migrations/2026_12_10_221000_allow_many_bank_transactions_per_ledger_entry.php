@@ -11,6 +11,16 @@ return new class extends Migration
 
     public function up(): void
     {
+        // Keep a supporting non-unique key for the composite foreign key.
+        // MySQL refuses to drop the unique key while it is the FK's only
+        // suitable child-side index.
+        Schema::table('financial_bank_transaction_allocations', function (Blueprint $table): void {
+            $table->index(
+                ['tenant_id', 'workspace_id', 'journal_entry_id'],
+                'fin_bank_tx_alloc_journal_index',
+            );
+        });
+
         Schema::table('financial_bank_transaction_allocations', function (Blueprint $table): void {
             $table->dropUnique(self::UNIQUE_INDEX);
         });
@@ -35,6 +45,7 @@ return new class extends Migration
                 ['tenant_id', 'workspace_id', 'journal_entry_id'],
                 self::UNIQUE_INDEX,
             );
+            $table->dropIndex('fin_bank_tx_alloc_journal_index');
         });
     }
 };
