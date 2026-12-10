@@ -61,11 +61,11 @@ class LiveOllamaRuntimeTest extends TestCase
         $chunks = iterator_to_array($runtime->stream([
             [
                 'role' => 'system',
-                'content' => 'تو دستیار فراخوانی ابزار هستی. دقیقاً یک بار تابع ارائه‌شده را فراخوانی کن. پاسخ متنی ننویس و فقط از مقدارهای خواسته‌شده استفاده کن.',
+                'content' => 'You are a tool-calling assistant. When the user requests an operation that matches an available function, you MUST call that function instead of replying with prose. Call exactly one function. Do not say that the operation was completed. Use only the exact argument values supplied by the user.',
             ],
             [
                 'role' => 'user',
-                'content' => 'فقط ابزار workspace.branch.create را دقیقاً یک بار با name برابر "Ollama QA Branch" و code برابر "OLLAMA-LIVE-001" فراخوانی کن. خودت چیزی ایجاد نکن؛ فقط درخواست ابزار را برگردان.',
+                'content' => 'Call the available function workspace.branch.create exactly once. Set name to the exact string "Ollama QA Branch" and code to the exact string "OLLAMA-LIVE-001". Do not create anything yourself and do not answer in prose.',
             ],
         ], [
             'temperature' => 0.0,
@@ -74,14 +74,14 @@ class LiveOllamaRuntimeTest extends TestCase
                 'type' => 'function',
                 'function' => [
                     'name' => 'workspace.branch.create',
-                    'description' => 'Prepare a branch creation request. The application will validate and preview it; this model call never executes the operation.',
+                    'description' => 'Create a branch in the active workspace. The application will validate and preview the request; this function call does not execute the change.',
                     'parameters' => [
                         'type' => 'object',
                         'additionalProperties' => false,
                         'required' => ['name', 'code'],
                         'properties' => [
-                            'name' => ['type' => 'string'],
-                            'code' => ['type' => 'string'],
+                            'name' => ['type' => 'string', 'description' => 'The exact branch display name.'],
+                            'code' => ['type' => 'string', 'description' => 'The exact unique branch code.'],
                         ],
                     ],
                 ],
@@ -92,6 +92,21 @@ class LiveOllamaRuntimeTest extends TestCase
             $chunks,
             static fn (RuntimeChunk $chunk): bool => $chunk->type === 'tool_call',
         ));
+
+        if ($toolCalls === []) {
+            $textChunks = array_values(array_filter(
+                $chunks,
+                static fn (RuntimeChunk $chunk): bool => $chunk->type === 'text',
+            ));
+
+            fwrite(STDOUT, sprintf(
+                "\\nQWEN_TOOL_CALL_DIAGNOSTIC model=%s text_chunks=%d text_chars=%d chunk_types=%s\\n",
+                (string) config('ai.runtime.model'),
+                count($textChunks),
+                array_sum(array_map(static fn (RuntimeChunk $chunk): int => mb_strlen($chunk->text, 'UTF-8'), $textChunks)),
+                implode(',', array_map(static fn (RuntimeChunk $chunk): string => $chunk->type, $chunks)),
+            ));
+        }
 
         $this->assertCount(1, $toolCalls, 'Qwen3 did not emit exactly one structured tool call.');
         $this->assertSame('workspace.branch.create', $toolCalls[0]->toolKey);
