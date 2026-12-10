@@ -1,6 +1,14 @@
 name: ai-live-inference
 
 on:
+  push:
+    branches:
+      - feat/ai-live-inference-e2e-2026-12-10
+    paths:
+      - '.github/workflows/ai-live-inference.yml'
+      - 'tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs'
+      - 'tests/Integration/Ai/**'
+      - 'tests/Support/LiveSpeechService/**'
   pull_request:
     branches:
       - development
@@ -24,9 +32,53 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  format-ai-browser-test:
+    name: Format and freeze browser E2E source
+    if: ${{ (github.event_name == 'push' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.format.outputs.sha }}
+    steps:
+      - name: Checkout the mission branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install pinned frontend dependencies
+        run: npm ci
+
+      - name: Format browser E2E and publish its exact commit
+        id: format
+        shell: bash
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/vp fmt tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs
+          ./node_modules/.bin/vp fmt --check tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs
+          if ! git diff --quiet -- tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs
+            git commit -m "style(ai): format real action browser E2E"
+            git push origin "HEAD:${BRANCH}"
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   qwen3-persian-and-tools:
+    needs: format-ai-browser-test
     name: Qwen3 Persian inference and structured tool calls
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' }}
+    if: ${{ needs.format-ai-browser-test.result == 'success' && ((github.event_name == 'push' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -46,6 +98,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.format-ai-browser-test.outputs.sha }}
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
