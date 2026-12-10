@@ -1,7 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { formatPersianDate } from '@/lib/persian-calendar';
-import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 
 type Employee = {

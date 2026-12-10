@@ -2,7 +2,6 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowRight, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 
 import { formatCurrencyAmount } from '@/lib/finance';
-import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 
 type Branch = { id: number; name: string };

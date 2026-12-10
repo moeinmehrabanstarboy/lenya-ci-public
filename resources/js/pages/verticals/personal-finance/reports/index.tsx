@@ -4,7 +4,6 @@ import { ArrowDownLeft, ArrowUpRight, ChartNoAxesCombined, Download, Wallet } fr
 import { decimalFromUnits, decimalUnits, formatCurrencyAmount, percentOfAmount, percentOfMaximum } from '@/lib/finance';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { toPersianDigits } from '@/lib/persian-calendar';
 import { FinanceShell, MetricCard, ProgressLine, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
