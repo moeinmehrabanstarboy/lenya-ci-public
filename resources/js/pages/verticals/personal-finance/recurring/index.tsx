@@ -29,7 +29,7 @@ import {
 type RuleType = 'income' | 'expense' | 'transfer';
 type Cadence = 'weekly' | 'biweekly' | 'monthly' | 'yearly';
 type RuleStatus = 'active' | 'paused' | 'cancelled' | 'completed';
-type OccurrenceStatus = 'reviewed' | 'skipped' | 'pending';
+type OccurrenceStatus = 'reviewed' | 'skipped' | 'pending' | 'posted';
 type Account = { id: number; name: string; currency: string; type: string };
 type Category = { id: number; name: string; type: 'income' | 'expense' };
 type Rule = {
@@ -49,6 +49,7 @@ type Rule = {
     categoryId: number | null;
     description: string | null;
     status: RuleStatus;
+    automaticPostingEnabled: boolean;
     revision: number;
     createdAt: string;
 };
@@ -64,6 +65,11 @@ type Occurrence = {
     revision: number;
     reviewedAt: string | null;
     note: string | null;
+    ledgerEntryId: number | null;
+    postingStatus: string;
+    postingAttempts: number;
+    lastPostingError: string | null;
+    postedAt: string | null;
 };
 type Props = {
     workspace: { id: number; name: string; type: string };
@@ -75,6 +81,7 @@ type Props = {
     cadences: Cadence[];
     types: RuleType[];
     automaticPostingEnabled: false;
+    automaticPostingFeatureEnabled: boolean;
 };
 type RuleForm = {
     title: string;
@@ -121,6 +128,7 @@ const occurrenceLabels: Record<OccurrenceStatus, string> = {
     reviewed: 'بازبینی شد',
     skipped: 'رد شد',
     pending: 'در انتظار',
+    posted: 'در دفترکل ثبت شد',
 };
 const statusVariant: Record<
     RuleStatus,
@@ -488,6 +496,47 @@ export default function PersonalFinanceRecurring(props: Props) {
         );
     };
 
+    const changeAutomaticPosting = (rule: Rule, enabled: boolean) => {
+        if (actionLock.current || busyRuleId !== null) return;
+        if (enabled && rule.status !== 'active') return;
+
+        const message = enabled
+            ? 'با فعال‌سازی این گزینه، در موعدهای بعدی یک سند حسابداری درآمد، هزینه یا انتقال در دفترکل ثبت می‌شود. این عملیات پرداخت بانکی نیست. آیا رضایت می‌دهید؟'
+            : 'ثبت خودکار این قانون متوقف شود؟ موعدهای بعدی فقط یادآوری خواهند بود.';
+
+        if (!window.confirm(message)) return;
+
+        actionLock.current = true;
+        setBusyRuleId(rule.id);
+        router.patch(
+            '/personal-finance/recurring/' + rule.id + '/automatic-posting',
+            {
+                enabled,
+                consent: true,
+                idempotency_key: crypto.randomUUID(),
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setNotice(
+                        enabled
+                            ? 'رضایت ثبت شد؛ ثبت دفترکل برای موعدهای آینده فعال شد. پرداخت بانکی انجام نمی‌شود.'
+                            : 'ثبت خودکار غیرفعال شد؛ قاعده به حالت یادآوری برگشت.',
+                    );
+                    setNoticeIsError(false);
+                },
+                onError: () => {
+                    setNotice('تغییر ثبت خودکار انجام نشد؛ وضعیت Feature Flag، مجوز و رضایت را بررسی کنید.');
+                    setNoticeIsError(true);
+                },
+                onFinish: () => {
+                    actionLock.current = false;
+                    setBusyRuleId(null);
+                },
+            },
+        );
+    };
+
     return (
         <FinanceShell
             title="تراکنش‌های تکرارشونده"
@@ -509,11 +558,11 @@ export default function PersonalFinanceRecurring(props: Props) {
                 className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm leading-6 text-muted-foreground"
             >
                 <strong className="font-semibold text-foreground">
-                    حالت یادآوری دستی:
+                    {props.automaticPostingFeatureEnabled ? 'یادآوری با انتخاب اختیاری ثبت خودکار:' : 'حالت یادآوری دستی:'}
                 </strong>{' '}
-                قواعد و موعدها در پایگاه داده ذخیره می‌شوند، اما هیچ پرداخت،
-                انتقال، ثبت دفترکل یا اجرای خودکاری انجام نمی‌شود. ثبت هر موعد
-                فقط سابقه بازبینی شما را نگه می‌دارد.
+                {props.automaticPostingFeatureEnabled
+                    ? 'هر قانون به‌صورت پیش‌فرض فقط یادآوری است. پس از رضایت صریح شما، سند حسابداری نوبت از سرویس دفترکل ثبت می‌شود؛ هیچ پرداخت واقعی بانکی انجام نمی‌شود.'
+                    : 'قواعد و موعدها ذخیره می‌شوند، اما ثبت خودکار در این محیط خاموش است و هیچ سند یا پرداختی ساخته نمی‌شود.'}
             </div>
             {notice && (
                 <div
@@ -948,6 +997,11 @@ export default function PersonalFinanceRecurring(props: Props) {
                                             >
                                                 {statusLabels[rule.status]}
                                             </Badge>
+                                            {props.automaticPostingFeatureEnabled && (
+                                                <Badge variant={rule.automaticPostingEnabled ? 'default' : 'outline'}>
+                                                    {rule.automaticPostingEnabled ? 'ثبت خودکار فعال' : 'فقط یادآوری'}
+                                                </Badge>
+                                            )}
                                         </div>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             {typeLabels[rule.type]} ·{' '}
@@ -984,7 +1038,8 @@ export default function PersonalFinanceRecurring(props: Props) {
                                     </div>
                                 </div>
                                 {rule.status === 'active' &&
-                                    rule.nextDuePreview && (
+                                    rule.nextDuePreview &&
+                                    !rule.automaticPostingEnabled && (
                                         <div className="mt-3 rounded-lg border border-dashed p-3">
                                             <p className="text-sm">
                                                 موعد یادآوری:{' '}
@@ -1033,6 +1088,18 @@ export default function PersonalFinanceRecurring(props: Props) {
                                         </div>
                                     )}
                                 <div className="mt-4 flex flex-wrap justify-end gap-2">
+                                    {props.automaticPostingFeatureEnabled &&
+                                        ['active', 'paused'].includes(rule.status) && (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant={rule.automaticPostingEnabled ? 'default' : 'outline'}
+                                                onClick={() => changeAutomaticPosting(rule, !rule.automaticPostingEnabled)}
+                                                disabled={busyRuleId !== null || (rule.status !== 'active' && !rule.automaticPostingEnabled)}
+                                            >
+                                                {rule.automaticPostingEnabled ? 'توقف ثبت خودکار' : 'فعال‌سازی ثبت خودکار'}
+                                            </Button>
+                                        )}
                                     <Button
                                         type="button"
                                         size="sm"
