@@ -49,9 +49,7 @@ async function approveAndExecute(page, card) {
             new URL(response.url()).pathname.endsWith('/execute'),
     );
 
-    await card
-        .getByRole('button', { name: 'تأیید و اجرای عملیات' })
-        .click();
+    await card.getByRole('button', { name: 'تأیید و اجرای عملیات' }).click();
 
     const [approvalResponse, executionResponse] = await Promise.all([
         approvalPromise,
@@ -107,7 +105,10 @@ void test('browser completes real workspace tool and form preview-approval-execu
         const csrfToken = await page
             .locator('meta[name="csrf-token"]')
             .getAttribute('content');
-        assert.ok(csrfToken, 'The authenticated Laravel page must expose its CSRF token.');
+        assert.ok(
+            csrfToken,
+            'The authenticated Laravel page must expose its CSRF token.',
+        );
 
         const workspaceSwitch = await page.evaluate(
             async ({ id, token }) => {
@@ -209,13 +210,19 @@ void test('browser completes real workspace tool and form preview-approval-execu
         await page
             .getByRole('button', { name: 'نمایش فرم‌های قابل استفاده' })
             .click();
-        const branchFormButton = page.getByRole('button', { name: 'ایجاد شعبه' });
+        const branchFormButton = page.getByRole('button', {
+            name: 'ایجاد شعبه',
+        });
         await branchFormButton.waitFor({ state: 'visible' });
         await branchFormButton.click();
 
-        const formCard = page.getByRole('region', { name: 'فرم تعاملی' }).last();
+        const formCard = page
+            .getByRole('region', { name: 'فرم تعاملی' })
+            .last();
         await formCard.waitFor({ state: 'visible' });
-        await formCard.getByLabel('نام شعبه').fill('شعبه ایجادشده از فرم مرورگر');
+        await formCard
+            .getByLabel('نام شعبه')
+            .fill('شعبه ایجادشده از فرم مرورگر');
         await formCard.getByLabel('کد شعبه').fill('AI-BROWSER-FORM-001');
         await formCard
             .getByRole('button', { name: 'بررسی و پیش‌نمایش' })
