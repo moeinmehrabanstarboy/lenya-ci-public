@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
+import { formatPersianDate } from '@/lib/persian-calendar';
 
 type AgingBucket = {
     direction: 'incoming' | 'outgoing';
@@ -428,7 +429,7 @@ export default function ChequeAgingPage() {
                                         >
                                             <div>
                                                 <p className="font-medium">
-                                                    {override.calendarDate} ·{' '}
+                                                    {formatPersianDate(override.calendarDate)} ·{' '}
                                                     {override.label}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
@@ -643,7 +644,7 @@ export default function ChequeAgingPage() {
                                                 {item.amount}
                                             </td>
                                             <td className="p-3 tabular-nums">
-                                                {item.weightedDate}
+                                                {formatPersianDate(item.weightedDate)}
                                             </td>
                                             <td className="p-3 tabular-nums">
                                                 {item.weightedDayOffset > 0
@@ -707,7 +708,7 @@ export default function ChequeAgingPage() {
                                         (row) => (
                                             <tr
                                                 key={
-                                                    row.adjustedDueDate +
+                                                    formatPersianDate(row.adjustedDueDate) +
                                                     ':' +
                                                     row.direction +
                                                     ':' +
@@ -716,7 +717,7 @@ export default function ChequeAgingPage() {
                                                 className="border-b last:border-0"
                                             >
                                                 <td className="p-3 tabular-nums">
-                                                    {row.adjustedDueDate}
+                                                    {formatPersianDate(row.adjustedDueDate)}
                                                 </td>
                                                 <td className="p-3 tabular-nums">
                                                     {row.businessDayOffset > 0
