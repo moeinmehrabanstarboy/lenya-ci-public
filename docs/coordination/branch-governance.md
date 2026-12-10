@@ -27,7 +27,7 @@ The previous AI source and verification refs (`ai-200-*`, `verify/*`, and `secur
 
 ## 3. Frozen branches
 
-Every branch in this repository other than the four authorized branches above, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
+Every branch in this repository other than the four authorized assistant workstream branches above, the temporary coordinator branch named in Section 2, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
 
 This includes (but is not limited to) branches with prefixes/names such as:
 - `ai-*`
@@ -65,16 +65,22 @@ Some non-active branches still contain unique commits or have diverged from `dev
 
 Their unique work must be reconciled by the coordinator before any future integration decision. Do not resume work on them.
 
-## 6. Pull request state at audit time
+## 6. Pull request state at 2026-12-10
 
-The repository query returned exactly two open PRs, both attached to authorized active workstreams:
+The following AI-related PRs were open at the time of this coordinator checkpoint:
 
-- PR #67 — Assistant 4 — Draft — `assistant-4-operations-vertical-ux` → `development`
-- PR #68 — Assistant 3 — Draft — `assistant-3-billing-customer-ux` → `development`
+- PR #80 — Assistant 4 UI/Voice — Draft — frozen source branch `ai-200-assistant-4-ui-voice`.
+- PR #81 — Assistant 3 Memory/RAG — Draft — frozen source branch `ai-200-assistant-3-memory-rag`.
+- PR #83 — Assistant 1 Core runtime — Open — frozen source branch `ai-200-assistant-1-core-runtime`.
+- PR #84 — Assistant 2 Tools/Forms — Draft — frozen source branch `ai-200-assistant-2-tools-forms`.
+- PR #90 — four-assistant validation candidate — Open — frozen source branch `verify/lenya-ai-four-assistants-2026-12-09`.
+- PR #91 — Assistant 4 browser/accessibility mirror — Open — frozen verification branch `verify/assistant4-browser-qa-2026-12-09`.
+- PR #101 — Carbon dependency security update — Open — frozen source branch `security/nesbot-carbon-3.15.2`.
+- PR #102 — coordinator-owned AI integration candidate — Draft — `coordinator/ai-integration-final-2026-12-10` → `development`.
 
-No other open PR was returned at audit time. Keep these two drafts open while their workstreams continue. Do not merge either without coordinator review and explicit owner approval.
-
-## 6. Meaning of "frozen" and branch retention
+PRs #80, #81, #83, #84, #90, #91, and #101 are preserved as historical/source review records and their branches remain frozen. PR #102 is the only active coordinator candidate for this task. No PR is merged by this coordinator without separate explicit owner approval.
+ 
+## 7. Meaning of "frozen" and branch retention
 
 Git branches do not have an Open/Closed state like pull requests. In this repository, **FROZEN** is the governance status that means no new development is permitted on that ref.
 
