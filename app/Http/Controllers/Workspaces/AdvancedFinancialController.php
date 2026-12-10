@@ -173,6 +173,26 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'تراکنش بانکی با ثبت دفترکل تطبیق داده شد.');
     }
 
+    public function unmatchBankTransaction(
+        Workspace $workspace,
+        int $transaction,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $documents->unmatchBankTransaction(
+            (int) $workspace->getKey(),
+            $transaction,
+            $request->user(),
+            $data['reason'],
+        );
+
+        return back()->with('success', 'تطبیق مستقیم لغو شد؛ تراکنش به صف بررسی بازگشت.');
+    }
+
     public function allocateBankTransaction(
         Workspace $workspace,
         int $transaction,
