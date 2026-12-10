@@ -61,6 +61,7 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
             'cadence' => 'monthly',
             'start_date' => '2027-01-31',
             'end_date' => null,
+            'due_time' => '09:00',
             'timezone' => 'Europe/Berlin',
             'financial_account_id' => $accountId,
             'category_id' => $categoryId,
@@ -133,6 +134,7 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
             'cadence' => 'monthly',
             'start_date' => '2026-12-03',
             'end_date' => '2027-02-03',
+            'due_time' => '09:00',
             'timezone' => 'Europe/Berlin',
             'financial_account_id' => $account->getKey(),
             'category_id' => $category->getKey(),
@@ -163,6 +165,7 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
                 'cadence' => 'monthly',
                 'start_date' => '2026-12-03',
                 'end_date' => '2027-02-03',
+                'due_time' => '10:15',
                 'timezone' => 'Europe/Berlin',
                 'financial_account_id' => $account->getKey(),
                 'category_id' => $category->getKey(),
@@ -176,6 +179,7 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
             'id' => $rule->id,
             'title' => 'هزینه اشتراک ماهانه به‌روزشده',
             'amount' => '13.5000',
+            'due_time' => '10:15:00',
             'revision' => 2,
         ]);
 
