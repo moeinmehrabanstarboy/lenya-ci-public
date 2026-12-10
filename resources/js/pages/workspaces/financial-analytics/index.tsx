@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
 type AccountRow = {
@@ -157,7 +158,7 @@ export default function FinancialAnalyticsPage() {
                 >
                     <label className="space-y-1 text-sm">
                         از تاریخ
-                        <Input
+                        <PersianDateInput
                             type="date"
                             className="block h-10 rounded-md border bg-background px-3"
                             value={form.data.from}
@@ -168,7 +169,7 @@ export default function FinancialAnalyticsPage() {
                     </label>
                     <label className="space-y-1 text-sm">
                         تا تاریخ
-                        <Input
+                        <PersianDateInput
                             type="date"
                             className="block h-10 rounded-md border bg-background px-3"
                             value={form.data.to}
