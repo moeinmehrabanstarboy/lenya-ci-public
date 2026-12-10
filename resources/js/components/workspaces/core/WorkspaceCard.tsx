@@ -7,9 +7,12 @@ import {
     ClipboardList,
     Factory,
     FolderKanban,
+    Gamepad2,
+    Hotel,
     Settings,
     ShoppingBag,
     Store,
+    Utensils,
     Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -57,6 +60,107 @@ export default function WorkspaceCard({ workspace }: Props) {
     const isViewOnly =
         workspace.isReadOnly ||
         (workspace.canReadOperations && !workspace.canWriteOperations);
+    const businessType =
+        workspace.organization?.business_type?.trim().toLowerCase() ?? '';
+    const businessDashboard = (() => {
+        if (isPersonal || workspace.isArchived) return null;
+
+        if (['retail', 'store', 'shop', 'market'].includes(businessType)) {
+            return workspace.canReadStore
+                ? {
+                      href: '/workspaces/' + workspace.id + '/store',
+                      label: 'ورود به پنل مدیریت فروشگاه',
+                      icon: (
+                          <ShoppingBag
+                              aria-hidden="true"
+                              className="ml-2 size-4"
+                          />
+                      ),
+                  }
+                : null;
+        }
+
+        if (['restaurant', 'cafe'].includes(businessType)) {
+            return workspace.canReadRestaurant
+                ? {
+                      href: '/workspaces/' + workspace.id + '/restaurant',
+                      label:
+                          businessType === 'cafe'
+                              ? 'ورود به پنل مدیریت کافه'
+                              : 'ورود به پنل مدیریت رستوران',
+                      icon: (
+                          <Utensils
+                              aria-hidden="true"
+                              className="ml-2 size-4"
+                          />
+                      ),
+                  }
+                : null;
+        }
+
+        if (
+            [
+                'gaming',
+                'gaming_center',
+                'game_net',
+                'game-net',
+                'گیم نت',
+                'گیم‌نت',
+            ].includes(businessType)
+        ) {
+            return workspace.canReadGaming
+                ? {
+                      href: '/workspaces/' + workspace.id + '/gaming',
+                      label: 'ورود به پنل مدیریت گیم‌نت',
+                      icon: (
+                          <Gamepad2
+                              aria-hidden="true"
+                              className="ml-2 size-4"
+                          />
+                      ),
+                  }
+                : null;
+        }
+
+        if (
+            [
+                'hotel',
+                'hospitality',
+                'accommodation',
+                'lodging',
+                'guest_house',
+                'guesthouse',
+                'resort',
+                'hotel_guesthouse',
+                'هتل',
+                'اقامتگاه',
+                'هتل و اقامتگاه',
+            ].includes(businessType)
+        ) {
+            const isGuestHouse = [
+                'guest_house',
+                'guesthouse',
+                'اقامتگاه',
+            ].includes(businessType);
+
+            return workspace.canReadHospitality
+                ? {
+                      href: '/workspaces/' + workspace.id + '/hospitality',
+                      label: isGuestHouse
+                          ? 'ورود به پنل مدیریت اقامتگاه'
+                          : 'ورود به پنل مدیریت هتل',
+                      icon: (
+                          <Hotel
+                              aria-hidden="true"
+                              className="ml-2 size-4"
+                          />
+                      ),
+                  }
+                : null;
+        }
+
+        return null;
+    })();
     return (
         <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
             <CardHeader>
@@ -191,14 +295,11 @@ export default function WorkspaceCard({ workspace }: Props) {
                         </Link>
                     </Button>
                 ) : null}
-                {!isPersonal && workspace.canAccessStore && (
+                {businessDashboard && (
                     <Button asChild className="w-full">
-                        <Link href={'/workspaces/' + workspace.id + '/store'}>
-                            <ShoppingBag
-                                aria-hidden="true"
-                                className="ml-2 size-4"
-                            />
-                            ورود به فروشگاه
+                        <Link href={businessDashboard.href}>
+                            {businessDashboard.icon}
+                            {businessDashboard.label}
                             <ArrowLeft
                                 aria-hidden="true"
                                 className="mr-auto size-4"

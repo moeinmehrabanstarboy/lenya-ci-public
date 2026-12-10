@@ -209,16 +209,70 @@ await test('branch deletion is single-flight and filtered empty states are recov
     );
 });
 
-await test('business workspace cards expose only implemented shared operations and retail entry points', () => {
-    const source = read(
+await test('business workspace cards expose the dedicated dashboard for every supported business type', () => {
+    const source = compact(
         'resources/js/components/workspaces/core/WorkspaceCard.tsx',
     );
-    assert.match(source, /\/operations'/);
-    assert.match(source, /داشبورد عملیات/);
-    assert.doesNotMatch(source, /\/operations\/parties/);
-    assert.match(source, /workspace\.canAccessStore/);
-    assert.match(source, /\/store/);
-    assert.doesNotMatch(source, /\/restaurant|\/gaming|\/hospitality/);
+
+    for (const token of [
+        'retail',
+        'restaurant',
+        'cafe',
+        'gaming_center',
+        'hotel',
+        'guest_house',
+        'workspace.canReadStore',
+        'workspace.canReadRestaurant',
+        'workspace.canReadGaming',
+        'workspace.canReadHospitality',
+        "'/store'",
+        "'/restaurant'",
+        "'/gaming'",
+        "'/hospitality'",
+        'ورود به پنل مدیریت فروشگاه',
+        'ورود به پنل مدیریت رستوران',
+        'ورود به پنل مدیریت کافه',
+        'ورود به پنل مدیریت گیم‌نت',
+        'ورود به پنل مدیریت هتل',
+        'ورود به پنل مدیریت اقامتگاه',
+    ]) {
+        assert.ok(
+            source.includes(token),
+            'Missing business dashboard contract: ' + token,
+        );
+    }
+
+    const routeContracts = [
+        ['routes/operations.php', "/workspaces/{workspace}/store"],
+        ['routes/restaurant.php', "get('/workspaces/{workspace}/restaurant'"],
+        ['routes/gaming.php', "get('/workspaces/{workspace}/gaming'"],
+        ['routes/hospitality.php', "get('/workspaces/{workspace}/hospitality'"],
+    ];
+
+    for (const [path, route] of routeContracts) {
+        assert.ok(
+            read(path).includes(route),
+            'Missing dashboard entry route: ' + path,
+        );
+    }
+
+    const inertia = compact('app/Http/Middleware/HandleInertiaRequests.php');
+
+    for (const capability of [
+        'canReadStore',
+        'canReadRestaurant',
+        'canReadGaming',
+        'canReadHospitality',
+    ]) {
+        assert.ok(
+            inertia.includes(capability),
+            'Missing server capability: ' + capability,
+        );
+    }
+
+    assert.match(source, /workspace\.isArchived/);
+    assert.match(source, /isPersonal/);
+    assert.doesNotMatch(source, /workspace\.role|permissions\.includes/);
 });
 
 await test('personal workspace cards enter the dedicated Personal Finance experience', () => {
@@ -393,7 +447,10 @@ await test('workspace cards gate navigation with server-resolved capabilities', 
         'canViewMembers',
         'canViewFinancialAccounts',
         'canReadOperations',
-        'canAccessStore',
+        'canReadStore',
+        'canReadRestaurant',
+        'canReadGaming',
+        'canReadHospitality',
         'canViewReports',
     ]) {
         assert.match(types, new RegExp(capability + ': boolean'));
@@ -402,8 +459,15 @@ await test('workspace cards gate navigation with server-resolved capabilities', 
             'WorkspaceCard must use ' + capability,
         );
     }
-    assert.match(card, /workspace\.canAccessStore/);
-    assert.match(types, /canReadRestaurant: boolean/);
+    for (const capability of [
+        'canReadRestaurant',
+        'canReadGaming',
+        'canReadHospitality',
+    ]) {
+        assert.match(types, new RegExp(capability + ': boolean'));
+        assert.ok(card.includes('workspace.' + capability));
+    }
+    assert.match(card, /workspace\.canReadStore/);
     assert.doesNotMatch(card, /workspace\.role|permissions\.includes/);
 });
 
