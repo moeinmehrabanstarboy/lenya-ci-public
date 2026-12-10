@@ -242,19 +242,22 @@ await test('business workspace cards expose the dedicated dashboard for every su
         );
     }
 
-    const routeContracts = [
-        ['routes/operations.php', '/workspaces/{workspace}/store'],
-        ['routes/restaurant.php', "get('/workspaces/{workspace}/restaurant'"],
-        ['routes/gaming.php', "get('/workspaces/{workspace}/gaming'"],
-        ['routes/hospitality.php', "get('/workspaces/{workspace}/hospitality'"],
-    ];
-
-    for (const [path, route] of routeContracts) {
-        assert.ok(
-            read(path).includes(route),
-            'Missing dashboard entry route: ' + path,
-        );
-    }
+    assert.match(
+        read('routes/operations.php'),
+        /workspaces\/\{workspace\}\/store/,
+    );
+    assert.match(
+        read('routes/restaurant.php'),
+        /get\('\/workspaces\/\{workspace\}\/restaurant'/,
+    );
+    assert.match(
+        read('routes/gaming.php'),
+        /get\('\/workspaces\/\{workspace\}\/gaming'/,
+    );
+    assert.match(
+        read('routes/hospitality.php'),
+        /get\('\/workspaces\/\{workspace\}\/hospitality'/,
+    );
 
     const inertia = compact('app/Http/Middleware/HandleInertiaRequests.php');
 
@@ -505,7 +508,10 @@ await test('financial reports and ledger provide mobile record cards', () => {
 await test('workspace ledger renders event timestamps in the organization timezone', () => {
     const source = compact('resources/js/pages/workspaces/ledger/index.tsx');
     assert.match(source, /timezone: string/);
-    assert.match(source, /formatPersianDateTime\(entry\.occurredAt,\s*workspace\.timezone\)/);
+    assert.match(
+        source,
+        /formatPersianDateTime\(entry\.occurredAt,\s*workspace\.timezone\)/,
+    );
 });
 
 await test('dashboard presents the immersive control center without replacing live tenancy contracts', () => {
