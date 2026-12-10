@@ -508,7 +508,10 @@ await test('financial reports and ledger provide mobile record cards', () => {
 await test('workspace ledger renders event timestamps in the organization timezone', () => {
     const source = compact('resources/js/pages/workspaces/ledger/index.tsx');
     assert.match(source, /timezone: string/);
-    assert.match(source, /formatPersianDateTime\(entry\.occurredAt,\s*workspace\.timezone\)/);
+    assert.match(
+        source,
+        /formatPersianDateTime\(entry\.occurredAt,\s*workspace\.timezone\)/,
+    );
 });
 
 await test('dashboard presents the immersive control center without replacing live tenancy contracts', () => {
