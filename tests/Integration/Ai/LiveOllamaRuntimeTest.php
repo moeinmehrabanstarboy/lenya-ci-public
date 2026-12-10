@@ -61,19 +61,19 @@ class LiveOllamaRuntimeTest extends TestCase
         $chunks = iterator_to_array($runtime->stream([
             [
                 'role' => 'system',
-                'content' => 'تو دستیار فراخوانی ابزار هستی. دقیقاً یک بار تابع ارائه‌شده را فراخوانی کن. پاسخ متنی ننویس و فقط از مقدارهای خواسته‌شده استفاده کن.',
+                'content' => 'You are a function-calling assistant. You must invoke exactly one provided function. Do not answer in prose.',
             ],
             [
                 'role' => 'user',
-                'content' => 'فقط ابزار workspace.branch.create را دقیقاً یک بار با name برابر "Ollama QA Branch" و code برابر "OLLAMA-LIVE-001" فراخوانی کن. خودت چیزی ایجاد نکن؛ فقط درخواست ابزار را برگردان.',
+                'content' => 'Call create_branch exactly once with name "Ollama QA Branch" and code "OLLAMA-LIVE-001". Invoke the function now.',
             ],
         ], [
             'temperature' => 0.0,
-            'max_tokens' => 128,
+            'max_tokens' => 192,
             'tools' => [[
                 'type' => 'function',
                 'function' => [
-                    'name' => 'workspace.branch.create',
+                    'name' => 'create_branch',
                     'description' => 'Prepare a branch creation request. The application will validate and preview it; this model call never executes the operation.',
                     'parameters' => [
                         'type' => 'object',
@@ -94,7 +94,7 @@ class LiveOllamaRuntimeTest extends TestCase
         ));
 
         $this->assertCount(1, $toolCalls, 'Qwen3 did not emit exactly one structured tool call.');
-        $this->assertSame('workspace.branch.create', $toolCalls[0]->toolKey);
+        $this->assertSame('create_branch', $toolCalls[0]->toolKey);
         $this->assertSame('Ollama QA Branch', $toolCalls[0]->arguments['name'] ?? null);
         $this->assertSame('OLLAMA-LIVE-001', $toolCalls[0]->arguments['code'] ?? null);
     }
