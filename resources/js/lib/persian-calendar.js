@@ -158,15 +158,6 @@ export function parsePersianDateInput(value) {
     const normalized = toLatinDigits(value).trim();
     if (!normalized) return '';
 
-    const gregorianInput = normalized.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-
-    if (gregorianInput && Number(gregorianInput[1]) >= 1700) {
-        const [, year, month, day] = gregorianInput;
-        return isValidGregorianDate(Number(year), Number(month), Number(day))
-            ? normalized
-            : null;
-    }
-
     const match = normalized.match(
         /^(\d{3,4})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})$/,
     );
