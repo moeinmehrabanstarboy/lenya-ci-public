@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { chromium } from 'playwright';
 
 const baseUrl = process.env.LENYA_AI_APP_URL ?? 'http://127.0.0.1:8000';
-const email = process.env.AI_BROWSER_QA_EMAIL ?? 'assistant4-browser@example.test';
+const email =
+    process.env.AI_BROWSER_QA_EMAIL ?? 'assistant4-browser@example.test';
 const password =
     process.env.AI_BROWSER_QA_PASSWORD ?? 'browser-qa-only-password';
 
@@ -62,7 +63,8 @@ test('authenticated browser chat reaches the real Laravel AI API and persists hi
             .fill('لطفاً یک پاسخ کوتاه آزمایشی بده.');
         const conversationPromise = page.waitForResponse(
             (response) =>
-                new URL(response.url()).pathname === '/api/ai/v1/conversations' &&
+                new URL(response.url()).pathname ===
+                    '/api/ai/v1/conversations' &&
                 response.request().method() === 'POST',
         );
         const messagePromise = page.waitForResponse(
@@ -98,8 +100,13 @@ test('authenticated browser chat reaches the real Laravel AI API and persists hi
             .waitFor({ state: 'visible', timeout: 30000 });
 
         const createdConversation = await conversationResponse.json();
-        const conversationId = String(createdConversation.data?.conversation?.id ?? '');
-        assert.ok(conversationId, 'Laravel must return the persisted conversation id.');
+        const conversationId = String(
+            createdConversation.data?.conversation?.id ?? '',
+        );
+        assert.ok(
+            conversationId,
+            'Laravel must return the persisted conversation id.',
+        );
 
         const history = await page.evaluate(async () => {
             const response = await fetch('/api/ai/v1/conversations', {
