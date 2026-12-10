@@ -445,7 +445,7 @@ function Field({
         <label className="grid min-w-0 gap-1.5 text-sm">
             <span className="font-medium">{label}</span>
             <Input
-                type={type}
+                type={type as 'date' | 'datetime-local' | 'time'}
                 required={required}
                 min={min}
                 max={max}

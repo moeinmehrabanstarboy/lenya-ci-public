@@ -234,7 +234,7 @@ function Field({
             <span className="font-medium">{label}</span>
             {type === 'date' || type === 'datetime-local' || type === 'time' ? (
                 <PersianDateInput
-                    type={type}
+                    type={type as 'date' | 'datetime-local' | 'time'}
                     required={required}
                     min={min}
                     step={step}
@@ -244,7 +244,7 @@ function Field({
                 />
             ) : (
                 <Input
-                    type={type}
+                    type={type as 'date' | 'datetime-local' | 'time'}
                     required={required}
                     min={min}
                     step={step}
