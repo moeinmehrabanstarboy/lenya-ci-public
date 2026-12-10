@@ -2402,6 +2402,7 @@ class FinancialDocumentService
                 $transaction,
                 $organization,
             );
+            $currency = strtoupper((string) $transaction->currency);
             $currencyPrecision = $currency === strtoupper((string) $organization->currency)
                 ? (int) $organization->currency_precision
                 : $this->currencyPolicy->precision($currency);
