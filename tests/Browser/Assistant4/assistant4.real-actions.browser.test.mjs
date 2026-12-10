@@ -25,6 +25,8 @@ async function branchRecords(page) {
 
         return {
             status: response.status,
+            props: Object.keys(pageData.props ?? {}),
+            branchPayload: pageData.props?.branches ?? null,
             branches: Array.isArray(data)
                 ? data.map((branch) => ({
                       name: branch.name,
@@ -66,6 +68,8 @@ async function approveAndExecute(page, card) {
     await card
         .getByText('عملیات با وضعیت تکمیل‌شده از سرور تأیید شد.')
         .waitFor({ state: 'visible', timeout: 15000 });
+
+    return execution;
 }
 
 void test('browser completes real workspace tool and form preview-approval-execute lifecycle against Laravel and database', async () => {
@@ -189,7 +193,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
             'The write tool must not mutate the database before explicit approval.',
         );
 
-        await approveAndExecute(page, directCard);
+        const directExecution = await approveAndExecute(page, directCard);
 
         const afterDirectExecution = await branchRecords(page);
         assert.equal(afterDirectExecution.status, 200);
@@ -199,7 +203,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
                     branch.name === 'شعبه آزمون ابزار مرورگر' &&
                     branch.code === 'AI-BROWSER-TOOL-001',
             ),
-            'The approved tool action must persist the actual branch in the workspace database.',
+            `The approved tool action must persist the actual branch. Records: ${JSON.stringify(afterDirectExecution)}; execution: ${JSON.stringify(directExecution)}`,
         );
 
         // Form path: load the server catalog, create a draft, edit it in the UI,
