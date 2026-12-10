@@ -368,4 +368,3 @@ main().catch((error) => {
     process.stderr.write(`AI load test aborted: ${error.message}\n`);
     process.exitCode = 1;
 });
-
