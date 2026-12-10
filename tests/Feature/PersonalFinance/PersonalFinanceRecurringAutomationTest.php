@@ -269,4 +269,115 @@ class PersonalFinanceRecurringAutomationTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->count());
     }
+    public function test_nonexistent_dst_local_time_is_held_for_review_and_can_be_skipped_without_posting(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2027-03-28 04:00:00', 'Europe/Berlin'));
+        config(['personal-finance.automatic_posting_enabled' => true]);
+        [$owner, $tenant, $workspace, $account, $category] = $this->fixture();
+
+        $ruleId = $this->createRule(
+            $owner,
+            (int) $tenant->getKey(),
+            (int) $account->getKey(),
+            (int) $category->getKey(),
+            '2027-03-28',
+            '02:30',
+        );
+        $this->enable($owner, (int) $tenant->getKey(), $ruleId);
+
+        Artisan::call('personal-finance:process-recurring');
+
+        $this->assertDatabaseHas('personal_finance_recurring_occurrences', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'rule_id' => $ruleId,
+            'due_date' => '2027-03-28',
+            'due_time' => '02:30:00',
+            'posting_status' => 'needs_review',
+            'ledger_entry_id' => null,
+        ]);
+
+        $this->assertSame(0, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('personal-finance.recurring.automatic-posting', ['rule' => $ruleId]), [
+                'enabled' => false,
+                'consent' => true,
+                'idempotency_key' => 'auto-recurring-dst-disable-001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('personal-finance.recurring.automatic-posting', ['rule' => $ruleId]), [
+                'enabled' => true,
+                'consent' => true,
+                'idempotency_key' => 'auto-recurring-dst-enable-001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('personal_finance_recurring_occurrences', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'rule_id' => $ruleId,
+            'due_date' => '2027-03-28',
+            'posting_status' => 'needs_review',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('personal-finance.recurring.occurrences.store', ['rule' => $ruleId]), [
+                'due_date' => '2027-03-28',
+                'action' => 'reviewed',
+                'note' => 'این ساعت محلی وجود ندارد.',
+                'idempotency_key' => 'auto-recurring-dst-review-001',
+            ])
+            ->assertSessionHasErrors('due_date');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('personal-finance.recurring.occurrences.store', ['rule' => $ruleId]), [
+                'due_date' => '2027-03-28',
+                'action' => 'skipped',
+                'note' => 'ساعت ۰۲:۳۰ به دلیل تغییر ساعت تابستانی وجود نداشت.',
+                'idempotency_key' => 'auto-recurring-dst-skip-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('personal_finance_recurring_occurrences', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'rule_id' => $ruleId,
+            'due_date' => '2027-03-28',
+            'due_time' => '02:30:00',
+            'status' => 'skipped',
+            'posting_status' => 'not_applicable',
+            'ledger_entry_id' => null,
+        ]);
+
+        $this->assertSame(1, DB::table('personal_finance_recurring_occurrences')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('rule_id', $ruleId)
+            ->where('due_date', '2027-03-28')
+            ->count());
+
+        $this->assertDatabaseHas('personal_finance_recurring_rules', [
+            'id' => $ruleId,
+            'next_due_date' => '2027-04-28',
+        ]);
+
+        $this->assertSame(0, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
 }
