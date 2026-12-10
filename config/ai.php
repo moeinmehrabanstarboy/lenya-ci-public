@@ -43,5 +43,6 @@ return [
         'max_tokens' => (int) env('AI_RUNTIME_MAX_TOKENS', 1024),
         'context_tokens' => (int) env('AI_RUNTIME_CONTEXT_TOKENS', 8192),
         'temperature' => (float) env('AI_RUNTIME_TEMPERATURE', 0.2),
+        'think' => filter_var(env('AI_RUNTIME_THINK', false), FILTER_VALIDATE_BOOLEAN),
     ],
 ];
