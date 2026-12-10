@@ -6,6 +6,7 @@ import { formatCurrencyAmount } from '@/lib/finance';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { FinanceShell, SectionCard, TypeBadge } from '@/components/verticals/personal-finance/finance-kit';
 
 type TransactionType = 'income' | 'expense' | 'transfer' | 'reversal';
@@ -244,7 +245,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                             <Input value={form.data.currency} readOnly placeholder="با انتخاب حساب تعیین می‌شود" required />
                         </label>
                         <label className="space-y-1 text-sm">تاریخ و زمان
-                            <Input type="datetime-local" value={form.data.occurred_at} onChange={(event) => form.setData('occurred_at', event.target.value)} required />
+                            <PersianDateInput type="datetime-local" value={form.data.occurred_at} onChange={(event) => form.setData('occurred_at', event.target.value)} required />
                         </label>
                         <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-3">شرح (اختیاری)
                             <Input value={form.data.description} onChange={(event) => form.setData('description', event.target.value)} maxLength={255} placeholder="شرح کوتاه تراکنش" />
@@ -265,8 +266,8 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                     <select className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={kind} onChange={(event) => setKind(event.target.value)} aria-label="فیلتر نوع تراکنش">
                         {typeFilterOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                     </select>
-                    <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} aria-label="از تاریخ" />
-                    <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} aria-label="تا تاریخ" />
+                    <PersianDateInput type="date" value={from} onChange={(event) => setFrom(event.target.value)} aria-label="از تاریخ" />
+                    <PersianDateInput type="date" value={to} onChange={(event) => setTo(event.target.value)} aria-label="تا تاریخ" />
                     <div className="flex gap-2 sm:col-span-2 lg:col-span-5"><Button type="submit" size="sm">اعمال فیلتر</Button><Button type="button" size="sm" variant="outline" onClick={() => {
                         setQuery(''); setKind(''); setFrom(''); setTo('');
                         router.get('/personal-finance/transactions');
