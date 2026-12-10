@@ -157,3 +157,10 @@
 
 ### Validation
 - The implementation is committed before being considered complete. Exact-head SQLite, MySQL 8.4, PHP static analysis, Playwright/Axe, frontend contracts, production build and security audits must pass before declaring the feature complete.
+
+
+## 2026-12-10 — Checkpoint 8: normalize DB decimal assertions in supplier batch test
+
+- SQLite full suite on `8844766e4c1dd17537aa1af6949e1e1ddfc1bb07`: 1078 tests, 8831 assertions, one failure in the new batch-settlement test only. The stored DECIMAL value was returned as integer `5` by SQLite rather than string `5.0000`; all other tests passed.
+- Replaced strict PHP string identity with the project's `Decimal::compare` for the batch total and base total assertions. No accounting logic changed.
+- MySQL 8.4 exact-head run for the same SHA must still be inspected; rerun the SQLite suite on the next commit.

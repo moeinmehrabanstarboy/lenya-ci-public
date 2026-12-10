@@ -3274,8 +3274,8 @@ class SharedOperationsServiceTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame($supplierId, (int) $settlement->supplier_party_id);
-        $this->assertSame('5.0000', $settlement->total_amount);
-        $this->assertSame('5.0000', $settlement->base_total);
+        $this->assertSame(0, Decimal::compare((string) $settlement->total_amount, '5.0000'));
+        $this->assertSame(0, Decimal::compare((string) $settlement->base_total, '5.0000'));
         $this->assertNotNull($settlement->journal_entry_id);
 
         $payments = DB::table('financial_payable_payments')

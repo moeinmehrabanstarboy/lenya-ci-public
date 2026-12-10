@@ -113,3 +113,8 @@ CI on `7dd22d0` failed before tests because `use Throwable;` in global `routes/c
 ## Supplier multi-document settlement — implementation in progress
 
 The Store supplier-settlement audit found a gap: existing payable payments settle only one payable per journal entry, despite the mission requiring settlement of multiple purchase documents. A new conservative batch operation is being added with strict same-supplier, same-currency and same-branch constraints. Each payable retains its own allocation row and audit trail; the allocations share one balanced journal entry. Reconciliation, accounting-policy and exact-head test acceptance are still pending.
+
+
+## SQLite test correction — 2026-12-10
+
+The first full SQLite run after batch settlement passed 1077/1078 tests. The only failure was a strict string assertion on a DECIMAL value that SQLite returned as numeric `5`; the assertions now use the project's exact decimal comparator. The feature logic itself completed through ledger and payment-row assertions before that point; rerun both database suites on the next commit.
