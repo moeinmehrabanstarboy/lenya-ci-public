@@ -16,11 +16,13 @@ The branch was created from the exact four-assistant candidate commit:
 At creation, that candidate compared to `development` as 464 commits ahead, 0 behind, with 172 changed files. Candidate PR #90 remains open as a historical/source review and was not modified.
 
 ## Changes completed on this branch
+- Updated Assistant 4 validation workflow branch guards so the coordinator candidate runs the actual voice/UI and browser/accessibility jobs instead of silently skipping them.
 - Updated `AGENTS.md` to record the temporary coordinator-owned AI integration exception.
 - Updated `docs/coordination/branch-governance.md` to record the authorized branch, scope, frozen source refs, and owner-controlled merge boundary.
 - Added this durable recovery checkpoint.
 
 ## Exact-SHA validation inherited from starting candidate
+The first coordinator PR head initially skipped the Assistant 4 browser job because its workflow guard only allowed the frozen source branch names. This was identified during review and corrected in the coordinator branch; the next exact-head run must confirm that `ai-ui-voice` and `browser` both execute.
 The starting candidate SHA `0a20b4b1eca547a6fba325a0941fa65f4441b804` had successful GitHub Actions:
 - `tests` — success (SQLite suite: 1,046 tests, 8,480 assertions, 13 skipped).
 - `operations-mysql` — success (MySQL 8.4: 1,045 tests, 7,992 assertions, 1 skipped).
