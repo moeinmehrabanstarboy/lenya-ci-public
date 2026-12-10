@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
+import {
+    after,
+    afterEach,
+    before,
+    beforeEach,
+    describe,
+    it,
+} from 'node:test';
 
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
@@ -15,11 +22,15 @@ let browserErrors = [];
 
 async function openFixture(query) {
     await page.goto(fixtureUrl + query, { waitUntil: 'domcontentloaded' });
-    await page.locator('#app main').waitFor({ state: 'visible', timeout: 20000 });
+    await page.locator('#app main').waitFor({
+        state: 'visible',
+        timeout: 20000,
+    });
 
     const expectedHeading = query.includes('page=bank')
         ? 'تطبیق بانکی و ورود تراکنش‌ها'
         : 'تراکنش‌های تکرارشونده';
+
     await page.getByRole('heading', { name: expectedHeading }).waitFor({
         state: 'visible',
         timeout: 20000,
@@ -33,7 +44,10 @@ async function assertNoHorizontalOverflow() {
             document.documentElement.clientWidth,
     );
 
-    assert.ok(overflow <= 1, 'Viewport overflows horizontally by ' + overflow + 'px');
+    assert.ok(
+        overflow <= 1,
+        'Viewport overflows horizontally by ' + overflow + 'px',
+    );
 }
 
 async function assertAccessible() {
@@ -58,7 +72,10 @@ async function assertAccessible() {
 
 void describe('Lenya Assistant 2 financial browser and accessibility QA', () => {
     before(async () => {
-        browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+        browser = await chromium.launch({
+            headless: true,
+            args: ['--no-sandbox'],
+        });
     });
 
     after(async () => {
@@ -71,9 +88,14 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
         });
         page = await context.newPage();
         browserErrors = [];
-        page.on('pageerror', (error) => browserErrors.push(error.stack ?? error.message));
+
+        page.on('pageerror', (error) => {
+            browserErrors.push(error.stack ?? error.message);
+        });
         page.on('console', (message) => {
-            if (message.type() === 'error') browserErrors.push(message.text());
+            if (message.type() === 'error') {
+                browserErrors.push(message.text());
+            }
         });
     });
 
@@ -81,84 +103,114 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
         await context?.close();
     });
 
-    void it('renders recurring finance in RTL, preserves the manual default and fits mobile', async () => {
-        await openFixture('?page=recurring&feature=off');
+    void it(
+        'renders recurring finance in RTL, preserves the manual default and fits mobile',
+        async () => {
+            await openFixture('?page=recurring&feature=off');
 
-        assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
-        const recurringHeading = page.getByRole('heading', { name: 'تراکنش‌های تکرارشونده' });
-        assert.ok(
-            await recurringHeading.isVisible(),
-            'Recurring heading missing. Body: ' + await page.locator('body').innerText() +
-                '\\nBrowser errors: ' + browserErrors.join(' | '),
-        );
-        assert.ok(
-            await page.getByText('ثبت خودکار در این محیط خاموش است', {
-                exact: false,
-            }).isVisible(),
-        );
-        assert.equal(
-            await page.getByRole('button', { name: 'فعال‌سازی ثبت خودکار' }).count(),
-            0,
-        );
+            assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
 
-        const historyRegion = page.getByRole('region', {
-            name: 'جدول سوابق اجرا و بازبینی موعدها',
-        });
-        assert.ok(await historyRegion.isVisible());
-        assert.equal(await historyRegion.getAttribute('tabindex'), '0');
+            const recurringHeading = page.getByRole('heading', {
+                name: 'تراکنش‌های تکرارشونده',
+            });
+            assert.ok(
+                await recurringHeading.isVisible(),
+                'Recurring heading missing. Body: ' +
+                    (await page.locator('body').innerText()) +
+                    '\\nBrowser errors: ' +
+                    browserErrors.join(' | '),
+            );
+            assert.ok(
+                await page
+                    .getByText('ثبت خودکار در این محیط خاموش است', {
+                        exact: false,
+                    })
+                    .isVisible(),
+            );
+            assert.equal(
+                await page
+                    .getByRole('button', { name: 'فعال‌سازی ثبت خودکار' })
+                    .count(),
+                0,
+            );
 
-        await page.setViewportSize({ width: 375, height: 812 });
-        await assertNoHorizontalOverflow();
-        await assertAccessible();
-    });
+            const historyRegion = page.getByRole('region', {
+                name: 'جدول سوابق اجرا و بازبینی موعدها',
+            });
+            assert.ok(await historyRegion.isVisible());
+            assert.equal(await historyRegion.getAttribute('tabindex'), '0');
 
-    void it('requires an explicit confirmation before enabling recurring ledger posting', async () => {
-        await openFixture('?page=recurring&feature=on');
+            await page.setViewportSize({ width: 375, height: 812 });
+            await assertNoHorizontalOverflow();
+            await assertAccessible();
+        },
+    );
 
-        const enable = page.getByRole('button', {
-            name: 'فعال‌سازی ثبت خودکار',
-        });
-        assert.ok(
-            await enable.isVisible(),
-            'Auto-post consent control missing. Body: ' + await page.locator('body').innerText() +
-                '\\nBrowser errors: ' + browserErrors.join(' | '),
-        );
+    void it(
+        'requires an explicit confirmation before enabling recurring ledger posting',
+        async () => {
+            await openFixture('?page=recurring&feature=on');
 
-        let confirmation = '';
-        page.once('dialog', async (dialog) => {
-            confirmation = dialog.message();
-            await dialog.dismiss();
-        });
+            const enable = page.getByRole('button', {
+                name: 'فعال‌سازی ثبت خودکار',
+            });
+            assert.ok(
+                await enable.isVisible(),
+                'Auto-post consent control missing. Body: ' +
+                    (await page.locator('body').innerText()) +
+                    '\\nBrowser errors: ' +
+                    browserErrors.join(' | '),
+            );
 
-        await enable.click();
-        assert.match(confirmation, /سند حسابداری/);
-        assert.match(confirmation, /پرداخت بانکی نیست/);
-        assert.match(confirmation, /رضایت می‌دهید/);
-    });
+            let confirmation = '';
+            page.once('dialog', async (dialog) => {
+                confirmation = dialog.message();
+                await dialog.dismiss();
+            });
 
-    void it('renders bank match suggestions as review-only and fits desktop and mobile', async () => {
-        await openFixture('?page=bank');
+            await enable.click();
+            assert.match(confirmation, /سند حسابداری/);
+            assert.match(confirmation, /پرداخت بانکی نیست/);
+            assert.match(confirmation, /رضایت می‌دهید/);
+        },
+    );
 
-        assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
-        assert.ok(
-            await page.getByRole('heading', { name: 'تطبیق بانکی و ورود تراکنش‌ها' }).isVisible(),
-        );
-        assert.ok(
-            await page.getByText('پیشنهادهای احتمالی دفترکل — فقط برای بررسی', {
-                exact: true,
-            }).isVisible(),
-        );
-        assert.ok(
-            await page.getByText('پیشنهاد نزدیک خودکار ثبت نمی‌شود', {
-                exact: false,
-            }).isVisible(),
-        );
-        assert.ok(
-            await page.getByText('اختلاف 150000 IRR', { exact: true }).isVisible(),
-        );
+    void it(
+        'renders bank match suggestions as review-only and fits desktop and mobile',
+        async () => {
+            await openFixture('?page=bank');
 
-        await assertAccessible();
-        await page.setViewportSize({ width: 375, height: 812 });
-        await assertNoHorizontalOverflow();
-    });
+            assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+            assert.ok(
+                await page
+                    .getByRole('heading', {
+                        name: 'تطبیق بانکی و ورود تراکنش‌ها',
+                    })
+                    .isVisible(),
+            );
+            assert.ok(
+                await page
+                    .getByText('پیشنهادهای احتمالی دفترکل — فقط برای بررسی', {
+                        exact: true,
+                    })
+                    .isVisible(),
+            );
+            assert.ok(
+                await page
+                    .getByText('پیشنهاد نزدیک خودکار ثبت نمی‌شود', {
+                        exact: false,
+                    })
+                    .isVisible(),
+            );
+            assert.ok(
+                await page
+                    .getByText('اختلاف 150000 IRR', { exact: true })
+                    .isVisible(),
+            );
+
+            await assertAccessible();
+            await page.setViewportSize({ width: 375, height: 812 });
+            await assertNoHorizontalOverflow();
+        },
+    );
 });
