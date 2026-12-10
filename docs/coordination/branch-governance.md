@@ -15,7 +15,7 @@ Only the following branches may receive new assistant development work:
 | 1 | Payroll, insurance, tax, cheques, bank reconciliation and liquidity | `assistant-1-compliance-operations` | No open PR at audit time |
 | 2 | Manufacturing, factory, costing, WIP and project accounting | `assistant-2-manufacturing-costing` | No open PR at audit time |
 | 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | Draft PR #68 |
-| 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-v2` | Not opened yet — remediation in progress |
+| 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-v2` | Draft PR #104 |
 
 The four workstream branches are distinct and must not be used by another assistant.
 
@@ -68,7 +68,7 @@ Current PR status at this governance update:
 
 - PR #67 — Assistant 4 — closed without merge; its head branch `assistant-4-operations-vertical-ux` is frozen and preserved.
 - PR #68 — Assistant 3 — Draft — `assistant-3-billing-customer-ux` → `development`.
-- Assistant 4 v2 has no PR yet; open one after the requested quality remediation and exact-head CI validation.
+- PR #104 — Assistant 4 v2 — Draft — `assistant-4-operations-vertical-ux-v2` → `development`; exact-head CI and coordinator review are pending.
 
 Do not merge any workstream PR without coordinator review and explicit project-owner approval.
 
