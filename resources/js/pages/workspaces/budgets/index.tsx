@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { formatPersianDate } from '@/lib/persian-calendar';
 
 type Option = { id: number; name: string };
 
@@ -442,7 +443,7 @@ export default function WorkspaceBudgets({
                                         </div>
                                     </div>
                                     <p className="mt-3 text-xs text-muted-foreground">
-                                        {budget.startsOn} تا {budget.endsOn}
+                                        {formatPersianDate(budget.startsOn)} تا {formatPersianDate(budget.endsOn)}
                                     </p>
                                     {canManage && (
                                         <div className="mt-3 flex justify-end">
