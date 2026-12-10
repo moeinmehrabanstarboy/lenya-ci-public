@@ -326,6 +326,49 @@ class BankReconciliationTest extends TestCase
         ]);
     }
 
+    public function test_bank_reconciliation_page_includes_currency_precision_and_scoped_suggestions(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $date = now($timezone)->toDateString();
+
+        $documents = app(FinancialDocumentService::class);
+        $import = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('bank-page-data.csv', implode("\n", [
+                'date,amount,currency,description,reference',
+                $date.',23.00,USD,گردش برای نمایش صفحه,REF-BANK-PAGE',
+            ])),
+            (int) $account->getKey(),
+        );
+
+        $page = $documents->bankPageData((int) $workspace->getKey(), $owner);
+        $rows = $page['transactions']->items();
+
+        $this->assertCount(1, $rows);
+        $this->assertSame(2, $rows[0]['currencyPrecision']);
+        $this->assertSame((int) $account->getKey(), $rows[0]['accountId']);
+        $this->assertArrayHasKey('candidateSuggestions', $rows[0]);
+        $this->assertSame([], $rows[0]['candidateSuggestions']);
+        $this->assertSame('USD', $rows[0]['currency']);
+        $this->assertSame('unmatched', $rows[0]['status']);
+    }
+
     public function test_bank_import_auto_matches_only_one_exact_ledger_candidate(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
