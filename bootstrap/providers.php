@@ -4,6 +4,7 @@ use App\Providers\AiServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
 use App\Providers\TenancyServiceProvider;
+use Tests\Support\AiBrowserTestServiceProvider;
 
 return [
     AppServiceProvider::class,
@@ -11,6 +12,6 @@ return [
     TenancyServiceProvider::class,
     AiServiceProvider::class,
     ...(env('APP_ENV') === 'testing' && env('AI_BROWSER_QA') === 'true'
-        ? [\Tests\Support\AiBrowserTestServiceProvider::class]
+        ? [AiBrowserTestServiceProvider::class]
         : []),
 ];
