@@ -11,7 +11,7 @@ Only these four branches are currently authorized for active assistant developme
 - Assistant 3 — subscriptions, billing, loyalty, messaging, APIs and integrations: `assistant-3-billing-customer-ux`
 - Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux-2026-12-10`
 
-The previous Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and preserved for audit/recovery. The project owner reassigned the Assistant 4 workstream to `assistant-4-operations-vertical-ux-2026-12-10` on 2026-12-10. This new branch was initially based on `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37`; with the owner's explicit approval, it has now received the newer `development` head `87d7ae09174a1340859eb62db6145fef002b9f37` through a two-parent merge commit. Do not resume development on the old branch.
+The previous Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and preserved for audit/recovery. The project owner reassigned the Assistant 4 workstream to `assistant-4-operations-vertical-ux-2026-12-10` on 2026-12-10. This branch was initially based on `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37`; two ordinary merge commits brought in development through `8a470512270bf07a3f3308b44fc75bd38865e4c0`, and PR #105 integrated the work into `development` at merge commit `64c64926935b51bbe4928724ed3ee0f4deb4f3af` on 2026-12-10. Continue Assistant 4 work only on this authorized branch; the former branch remains frozen and preserved.
 
 Do not create new commits, switch work onto, or continue development on any other existing branch unless the project owner explicitly reassigns that branch in writing. Other branch refs are frozen historical, integration, verification, or review snapshots. A frozen branch is not automatically considered complete or safe to delete.
 
@@ -31,9 +31,9 @@ The project owner requested a repository-wide non-AI branch reconciliation into 
 
 ## Coordinator-owned Lenya AI integration exception
 
-The project owner authorized completion and integration of the four-assistant Lenya AI system into `development`. The active one-time staging branch is `coordinator/ai-development-integration-2026-12-10`, created from the verified `development` head `e8a458e96ed9d49595469aaa0a87c5961a044729`. It selectively carries the reviewed AI Core, Actions/Forms, Memory/Knowledge, Voice/UI, migrations, tests, routes, and documentation from the frozen source candidate `coordinator/ai-integration-final-2026-12-10`.
+The project owner authorized completion and integration of the four-assistant Lenya AI system into `development`. The one-time staging branch `coordinator/ai-development-integration-2026-12-10`, created from `e8a458e96ed9d49595469aaa0a87c5961a044729`, was merged through PR #103 at `87d7ae09174a1340859eb62db6145fef002b9f37` on 2026-12-10. It carried the reviewed AI Core, Actions/Forms, Memory/Knowledge, Voice/UI, migrations, tests, routes, and documentation from the frozen source candidate `coordinator/ai-integration-final-2026-12-10`.
 
-This staging branch is only for final reconciliation, exact-head validation, and a reviewed pull request into `development`; it is not a new general assistant workstream. Preserve the source candidate and all `ai-*`, `verify/*`, and `security/*` historical refs. Never delete, force-push, rename, or rewrite them. Keep `main` unchanged until the project owner completes local acceptance and separately authorizes a release.
+The staging branch is now historical and must not be used for additional work. Preserve the source candidate and all `ai-*`, `verify/*`, and `security/*` historical refs. Never delete, force-push, rename, or rewrite them. Keep `main` unchanged until the project owner completes local acceptance and separately authorizes a release.
 
 Do not directly push to `development`; use the reviewed staging PR and require exact-head CI and security checks to pass before integration. Update this instruction and `docs/coordination/branch-governance.md` before any further coordinator branch is created.
 

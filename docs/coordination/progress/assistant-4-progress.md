@@ -1078,3 +1078,18 @@ The temporary validation ref `verify/assistant-4-20261206` is separate from the 
 - The formatting scope remains unchanged: Assistant 4 contracts, BusinessVerticals contracts, shared Operations live page, Hospitality live page and Restaurant live page. No workflow permissions or unrelated job behavior were broadened.
 - This workflow change is included in PR #105 and causes its full PR validation path to be evaluated; it does not alter application behavior.
 - Exact branch HEAD after this commit is subject to fresh Actions validation. The last confirmed baseline checks belong to development: MySQL 8.4 full Laravel suite and rollback/reapply passed on `87d7ae09174a1340859eb62db6145fef002b9f37`; the newer `8a470512270bf07a3f3308b44fc75bd38865e4c0` run `48459676463` was still running.
+
+
+## Checkpoint — PR #105 integrated into development (2026-12-10)
+
+- The project owner explicitly approved merging all registered Assistant 4 changes into `development`.
+- PR #105 (`assistant-4-operations-vertical-ux-2026-12-10` → `development`) was changed from Draft to Ready and merged using a normal Merge Commit. No squash, rebase or force-push was used.
+- Source head validated: `5b7f05353d3a071cf14e6a69f7fc328daeff9bfb`.
+- Merge commit: `64c64926935b51bbe4928724ed3ee0f4deb4f3af`, parents `8a470512270bf07a3f3308b44fc75bd38865e4c0` and `5b7f05353d3a071cf14e6a69f7fc328daeff9bfb`.
+- PR exact-head CI passed:
+  - tests workflow `48460010671`: Assistant 4 formatter; complete SQLite PHPUnit; purchase receipt and workflow regressions; SQLite migration rollback/reapply; static PHP/ESLint/TypeScript/Oxfmt; OpenAPI lint; frontend contract tests; frontend build; loyalty regression tests — all successful.
+  - assistant-2-validation workflow `48460010622`: Composer/npm vulnerability audits, SQLite migration regression and Actions/Forms tests, static quality, frontend contracts, build, MySQL 8.4 migrations, complete Laravel PHPUnit suite, MySQL migration rollback/reapply, payment gateway tests and payment formatting — all successful.
+- Post-merge development validation on exact merge SHA `64c64926935b51bbe4928724ed3ee0f4deb4f3af` began as run `48460578633`; at this checkpoint the full SQLite suite and Assistant 4 browser E2E were still running. Poll before reporting final post-merge CI status.
+- The active Assistant 4 branch remains preserved at the merged source head; no branch was deleted or rewritten.
+- Current `development`: `64c64926935b51bbe4928724ed3ee0f4deb4f3af`. Current `main`: `e8a458e96ed9d49595469aaa0a87c5961a044729` (unchanged).
+- Local WAMP/browser acceptance has not been run on the owner's machine.

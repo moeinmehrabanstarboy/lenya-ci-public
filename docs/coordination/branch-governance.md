@@ -14,8 +14,8 @@ Only the following branches may receive new assistant development work:
 |---|---|---|---|
 | 1 | Payroll, insurance, tax, cheques, bank reconciliation and liquidity | `assistant-1-compliance-operations` | No open PR at audit time |
 | 2 | Manufacturing, factory, costing, WIP and project accounting | `assistant-2-manufacturing-costing` | No open PR at audit time |
-| 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | Draft PR #68 |
-| 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Draft PR #105 |
+| 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | No open PR (PR #68 closed) |
+| 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 
 The four workstream branches are distinct and must not be used by another assistant.
 
@@ -58,7 +58,7 @@ Some non-active branches still contain unique commits or have diverged from `dev
 - `assistant-1-platform-security-ci` — 17 commits ahead and 2,525 behind the audited `development` baseline.
 - `assistant-3-specialized-backend` — 91 commits ahead and 2,525 behind the audited `development` baseline.
 - `assistant-4-vertical-ux` — 42 commits ahead and 2,525 behind the audited `development` baseline.
-- `assistant-4-operations-vertical-ux` — 328 commits ahead and 914 behind current `development` HEAD `87d7ae09174a1340859eb62db6145fef002b9f37`; PR #67 is closed and unmerged. Preserve its unique commits for coordinator review.
+- `assistant-4-operations-vertical-ux` — 328 commits ahead and 920 behind current `development` HEAD `64c64926935b51bbe4928724ed3ee0f4deb4f3af`; PR #67 is closed and unmerged. Preserve its unique commits for coordinator review.
 
 Their unique work must be reconciled by the coordinator before any future integration decision. Do not resume work on them.
 
@@ -66,9 +66,9 @@ Their unique work must be reconciled by the coordinator before any future integr
 
 - PR #67 — former Assistant 4 branch `assistant-4-operations-vertical-ux` → `development`: **closed, not merged**.
 - PR #68 — former Assistant 3 branch `assistant-3-billing-customer-ux` → `development`: **closed, not merged**.
-- PR #105 — current Assistant 4 branch `assistant-4-operations-vertical-ux-2026-12-10` → `development`: **open Draft**.
+- PR #105 — current Assistant 4 branch `assistant-4-operations-vertical-ux-2026-12-10` → `development`: **merged** on 2026-12-10 by merge commit `64c64926935b51bbe4928724ed3ee0f4deb4f3af`.
 
-Closed PRs do not imply their source branches are integrated. Preserve source histories and do not merge any work without coordinator review and explicit owner approval.
+Closed PRs do not imply their source branches are integrated. PR #105 is the exception documented above: its source was reviewed, exact-head CI passed, and the owner explicitly approved its merge. Preserve all source histories.
 
 ## 6. Meaning of "frozen" and branch retention
 
