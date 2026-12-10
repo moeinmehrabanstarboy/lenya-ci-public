@@ -515,8 +515,6 @@ function PersianDateField({
                 aria-label={ariaLabel}
                 aria-invalid={ariaInvalid}
                 aria-describedby={ariaDescribedBy}
-                aria-haspopup={readOnly || disabled ? undefined : 'dialog'}
-                aria-expanded={open && !disabled && !readOnly}
                 onClick={() => {
                     if (!disabled && !readOnly) setOpen(true);
                 }}
