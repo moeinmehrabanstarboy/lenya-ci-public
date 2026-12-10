@@ -356,6 +356,7 @@ export default function DataExchangeIndex({
                                 <span>از تاریخ</span>
                                 <PersianDateInput
                                     type="date"
+                                    placeholder="۱۴۰۵/۰۱/۰۱"
                                     value={exportForm.data.from}
                                     onChange={(e) =>
                                         exportForm.setData(
@@ -369,6 +370,7 @@ export default function DataExchangeIndex({
                                 <span>تا تاریخ</span>
                                 <PersianDateInput
                                     type="date"
+                                    placeholder="۱۴۰۵/۰۱/۰۱"
                                     value={exportForm.data.to}
                                     onChange={(e) =>
                                         exportForm.setData('to', e.target.value)
