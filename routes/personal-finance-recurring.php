@@ -17,6 +17,8 @@ Route::middleware([...$dashboardMiddleware, 'entitlement.personal-finance'])
             ->name('personal-finance.recurring.preview');
         Route::patch('/{rule}/status', [PersonalFinanceRecurringController::class, 'updateStatus'])
             ->middleware('throttle:20,1')->name('personal-finance.recurring.status');
+        Route::patch('/{rule}/automatic-posting', [PersonalFinanceRecurringController::class, 'updateAutomaticPosting'])
+            ->middleware('throttle:10,1')->name('personal-finance.recurring.automatic-posting');
         Route::post('/{rule}/occurrences', [PersonalFinanceRecurringController::class, 'reviewOccurrence'])
             ->middleware('throttle:20,1')->name('personal-finance.recurring.occurrences.store');
     });
