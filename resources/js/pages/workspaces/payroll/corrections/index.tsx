@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatPersianDate } from '@/lib/persian-calendar';
 
 type Run = {
     id: number;
@@ -481,7 +482,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                             <p>
                                 تاریخ پایان:{' '}
                                 <strong>
-                                    {props.selectedRun.periodEndsOn}
+                                    {formatPersianDate(props.selectedRun.periodEndsOn)}
                                 </strong>
                             </p>
                             <p>

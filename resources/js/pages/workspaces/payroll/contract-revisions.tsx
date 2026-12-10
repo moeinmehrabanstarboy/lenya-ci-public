@@ -5,6 +5,8 @@ import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
+import { formatPersianDate } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 
 type Contract = {
@@ -278,12 +280,12 @@ export default function PayrollContractRevisionsPage(props: Props) {
                             <div className="grid gap-3 rounded-lg bg-muted/40 p-3 text-sm sm:grid-cols-3">
                                 <p>
                                     شروع فعلی:{' '}
-                                    <strong>{selectedContract.startsOn}</strong>
+                                    <strong>{formatPersianDate(selectedContract.startsOn)}</strong>
                                 </p>
                                 <p>
                                     پایان فعلی:{' '}
                                     <strong>
-                                        {selectedContract.endsOn ??
+                                        {selectedContract.endsOn ? formatPersianDate(selectedContract.endsOn) :
                                             'بدون پایان'}
                                     </strong>
                                 </p>
@@ -302,7 +304,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                 <Label htmlFor="effective_on">
                                     تاریخ اثر اصلاحیه
                                 </Label>
-                                <Input
+                                <PersianDateInput
                                     id="effective_on"
                                     type="date"
                                     min={tomorrow}
@@ -404,7 +406,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                 <Label htmlFor="ends_on">
                                     پایان قرارداد جدید
                                 </Label>
-                                <Input
+                                <PersianDateInput
                                     id="ends_on"
                                     type="date"
                                     min={form.data.effective_on}
@@ -628,7 +630,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                 <Label htmlFor="last_working_day">
                                     آخرین روز همکاری
                                 </Label>
-                                <Input
+                                <PersianDateInput
                                     id="last_working_day"
                                     type="date"
                                     min={today}

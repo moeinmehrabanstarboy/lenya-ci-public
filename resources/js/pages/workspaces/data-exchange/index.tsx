@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 
@@ -353,7 +354,7 @@ export default function DataExchangeIndex({
                             )}
                             <label className="grid gap-1 text-sm">
                                 <span>از تاریخ</span>
-                                <Input
+                                <PersianDateInput
                                     type="date"
                                     value={exportForm.data.from}
                                     onChange={(e) =>
@@ -366,7 +367,7 @@ export default function DataExchangeIndex({
                             </label>
                             <label className="grid gap-1 text-sm">
                                 <span>تا تاریخ</span>
-                                <Input
+                                <PersianDateInput
                                     type="date"
                                     value={exportForm.data.to}
                                     onChange={(e) =>
