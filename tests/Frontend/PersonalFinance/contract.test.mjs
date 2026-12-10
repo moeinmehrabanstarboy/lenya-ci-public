@@ -234,7 +234,7 @@ void test('Personal Finance recurring rules use persisted API and manual reminde
     );
     assert.match(
         source,
-        /router\.patch\('\/personal-finance\/recurring\/' \+ rule\.id \+ '\/status'/,
+        /router\.patch\(\s*'\/personal-finance\/recurring\/' \+ rule\.id \+ '\/status'/,
     );
     assert.match(
         source,
