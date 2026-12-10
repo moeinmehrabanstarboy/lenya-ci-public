@@ -2906,9 +2906,9 @@ class FinancialDocumentService
         User $actor,
         array $allocations,
     ): int {
-        if (count($allocations) < 2 || count($allocations) > 20 || ! array_is_list($allocations)) {
+        if (count($allocations) < 1 || count($allocations) > 20 || ! array_is_list($allocations)) {
             throw ValidationException::withMessages([
-                'allocations' => 'برای تخصیص چندسندی باید بین ۲ تا ۲۰ ردیف معتبر ثبت شود.',
+                'allocations' => 'برای تخصیص بانکی باید بین ۱ تا ۲۰ ردیف معتبر ثبت شود.',
             ]);
         }
 
@@ -3042,12 +3042,6 @@ class FinancialDocumentService
                     ->where('matched_ledger_entry_id', $journalEntryId)
                     ->exists();
 
-                $alreadyAllocated = DB::table('financial_bank_transaction_allocations')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('journal_entry_id', $journalEntryId)
-                    ->exists();
-
                 $alreadyChequeReconciled = DB::table('financial_bank_cheque_reconciliation_items')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -3060,14 +3054,39 @@ class FinancialDocumentService
                     ->where('journal_entry_id', $journalEntryId)
                     ->exists();
 
-                if ($alreadyDirectlyMatched || $alreadyAllocated || $alreadyChequeReconciled || $alreadyInChequeSettlement) {
+                if ($alreadyDirectlyMatched || $alreadyChequeReconciled || $alreadyInChequeSettlement) {
                     throw ValidationException::withMessages([
-                        "allocations.{$index}.ledger_entry_id" => 'این سند دفترکل قبلاً با تراکنش بانکی یا تسویه چک دیگری تطبیق داده شده است.',
+                        "allocations.{$index}.ledger_entry_id" => 'این سند دفترکل قبلاً به‌صورت مستقیم یا در تسویه چک تطبیق داده شده است.',
+                    ]);
+                }
+
+                // Repeated ledger allocations are permitted only up to the
+                // immutable amount of the same ledger entry. Locking the parent
+                // ledger row above serializes concurrent split allocations.
+                $priorAllocations = DB::table('financial_bank_transaction_allocations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('journal_entry_id', $journalEntryId)
+                    ->lockForUpdate()
+                    ->pluck('amount');
+
+                $alreadyAllocatedAmount = '0.0000';
+                foreach ($priorAllocations as $priorAmount) {
+                    $alreadyAllocatedAmount = Decimal::add($alreadyAllocatedAmount, (string) $priorAmount);
+                }
+
+                if (Decimal::compare($alreadyAllocatedAmount, (string) $entry->amount) > 0
+                    || Decimal::compare(
+                        $amount,
+                        Decimal::subtract((string) $entry->amount, $alreadyAllocatedAmount),
+                    ) > 0) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.amount" => 'مجموع تخصیص‌های قبلی و این ردیف از مبلغ سند دفترکل بیشتر می‌شود.',
                     ]);
                 }
 
                 $legacyEntryMatches = strtoupper((string) $entry->currency) === strtoupper((string) $bank->currency)
-                    && Decimal::compare((string) $entry->amount, $amount) === 0
+                    && Decimal::compare((string) $entry->amount, $amount) >= 0
                     && CarbonImmutable::parse($entry->occurred_at, 'UTC')
                         ->setTimezone((string) $organization->timezone)
                         ->toDateString() === (string) $bank->transaction_date
