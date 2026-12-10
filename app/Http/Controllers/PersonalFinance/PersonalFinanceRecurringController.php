@@ -115,6 +115,32 @@ class PersonalFinanceRecurringController extends Controller
         return back()->with('status', 'personal-finance-recurring-status-updated');
     }
 
+    public function updateAutomaticPosting(
+        Request $request,
+        int $rule,
+        PersonalFinanceRecurringService $recurring,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'consent' => ['required', 'accepted'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $recurring->setAutomaticPosting(
+            $request->user(),
+            $rule,
+            (bool) $data['enabled'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with(
+            'status',
+            $data['enabled']
+                ? 'personal-finance-recurring-automatic-posting-enabled'
+                : 'personal-finance-recurring-automatic-posting-disabled',
+        );
+    }
+
     public function reviewOccurrence(
         Request $request,
         int $rule,
