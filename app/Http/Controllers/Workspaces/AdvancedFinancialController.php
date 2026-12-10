@@ -66,6 +66,30 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'پرداخت تأمین‌کننده و سند تسویه ثبت شد.');
     }
 
+    public function settleSupplierPayables(
+        Workspace $workspace,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'allocations' => ['required', 'array', 'min:2', 'max:100'],
+            'allocations.*.payable_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'allocations.*.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'note' => ['nullable', 'string', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $documents->settleSupplierPayables(
+            (int) $workspace->getKey(),
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('success', 'تسویه گروهی تأمین‌کننده و سند دفترکل ثبت شد.');
+    }
+
     public function receivables(
         Workspace $workspace,
         Request $request,

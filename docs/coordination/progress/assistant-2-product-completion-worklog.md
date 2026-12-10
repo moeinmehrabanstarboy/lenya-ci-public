@@ -137,3 +137,23 @@
 - The exact-HEAD dependency installation failure on `7dd22d025ed783b7d72f04b45fbf4a18fd16f15b` was not an advisory: PHP reported that `use Throwable;` has no effect in the global namespace at `routes/console.php:15`. Laravel converted that warning to an ErrorException during `artisan package:discover`, blocking Composer install, the security audit and the test jobs before they could run.
 - Removed the redundant global import. The unqualified `Throwable` catch continues to resolve to PHP's global Throwable type without emitting the warning. No exception handling behavior is weakened.
 - Fresh Composer install, static quality, SQLite, Playwright/Axe, MySQL 8.4 and both dependency audits must validate the corrected SHA.
+
+
+## 2026-12-10 — Checkpoint 6: multi-payable supplier settlement
+
+### Scope and accounting controls
+- The existing one-payable payment flow was reviewed. It creates one payment journal per payable; it does not support a single supplier payment allocated across multiple purchase receipt payables.
+- Added a dedicated settlement header linked to allocation rows in `financial_payable_payments`. Each allocation is still attached to its original payable, and all allocations in one batch share one journal entry.
+- To avoid cross-supplier, cross-branch or mixed-currency postings, each batch is constrained to one supplier, one currency and one branch. Payroll payables are rejected.
+- The batch uses each payable's stored historical exchange-rate snapshot for the AP carrying amount and one settlement-time rate for the cash leg. The difference is posted using the same existing FX gain/loss codes as the single-payable settlement path.
+- All entries are wrapped in one DB transaction, workspace and payable rows are locked, idempotency covers the full allocation list, overpayment is checked per payable, and each payment allocation receives its own audit and supplier notification event.
+
+### Changes
+- New migration: `2026_12_10_224000_create_financial_supplier_settlements.php`.
+- New service operation: `FinancialDocumentService::settleSupplierPayables`.
+- New route: `POST /workspaces/{workspace}/financial-payables/settlements`.
+- New controller method and an integration test covering two partial supplier payables, one shared ledger entry, replay idempotency, payload collision rejection and overpayment rejection.
+- Added supplier and branch identifiers to payable page data to support a guarded UI selector in the next step.
+
+### Validation
+- The implementation is committed before being considered complete. Exact-head SQLite, MySQL 8.4, PHP static analysis, Playwright/Axe, frontend contracts, production build and security audits must pass before declaring the feature complete.

@@ -108,3 +108,8 @@ The first CI after the DST scheduler change exposed a PHP formatter-only failure
 ## Bootstrap blocker correction — 2026-12-10
 
 CI on `7dd22d0` failed before tests because `use Throwable;` in global `routes/console.php` emitted a no-effect warning, raised by Laravel as ErrorException during Composer's package discovery. The redundant import has been removed; the global `Throwable` catch remains. Exact-HEAD Composer, test and security runs are required to confirm recovery.
+
+
+## Supplier multi-document settlement — implementation in progress
+
+The Store supplier-settlement audit found a gap: existing payable payments settle only one payable per journal entry, despite the mission requiring settlement of multiple purchase documents. A new conservative batch operation is being added with strict same-supplier, same-currency and same-branch constraints. Each payable retains its own allocation row and audit trail; the allocations share one balanced journal entry. Reconciliation, accounting-policy and exact-head test acceptance are still pending.

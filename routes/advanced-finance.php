@@ -163,6 +163,9 @@ Route::middleware($dashboardMiddleware)
             ->name('workspaces.cheques.holder');
         Route::get('/financial-payables', [AdvancedFinancialController::class, 'payables'])
             ->name('workspaces.financial-payables.index');
+        Route::post('/financial-payables/settlements', [AdvancedFinancialController::class, 'settleSupplierPayables'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.financial-payables.settlements.store');
         Route::post('/financial-payables/{payable}/post', [AdvancedFinancialController::class, 'postPayable'])
             ->whereNumber('payable')->middleware('throttle:20,1')
             ->name('workspaces.financial-payables.post');

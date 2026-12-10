@@ -806,6 +806,8 @@ class FinancialDocumentService
                 'payables.paid_amount',
                 'payables.status',
                 'payables.journal_entry_id',
+                'payables.supplier_party_id',
+                'payables.branch_id',
                 'suppliers.name as supplier_name',
             ]);
 
@@ -845,6 +847,8 @@ class FinancialDocumentService
                 'remaining' => Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
                 'status' => $payable->status,
                 'journalEntryId' => $payable->journal_entry_id === null ? null : (int) $payable->journal_entry_id,
+                'supplierPartyId' => $payable->supplier_party_id === null ? null : (int) $payable->supplier_party_id,
+                'branchId' => $payable->branch_id === null ? null : (int) $payable->branch_id,
                 'payments' => $payments->get($payable->id, collect())->map(fn ($payment): array => [
                     'id' => (int) $payment->id,
                     'amount' => (string) $payment->amount,
@@ -1195,6 +1199,486 @@ class FinancialDocumentService
             }
 
             return $paymentId;
+        });
+    }
+
+    /**
+     * Settle multiple supplier payables with one balanced journal entry.
+     *
+     * A batch is deliberately restricted to one supplier, currency and branch.
+     * Each payable keeps its own allocation/payment row while all rows reference
+     * the same settlement and ledger entry.
+     */
+    public function settleSupplierPayables(int $workspaceId, User $actor, array $data): int
+    {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope): int {
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای تسویه معتبر نیست.',
+                ]);
+            }
+
+            $requestedAllocations = $data['allocations'] ?? [];
+            if (! is_array($requestedAllocations) || count($requestedAllocations) < 2 || count($requestedAllocations) > 100) {
+                throw ValidationException::withMessages([
+                    'allocations' => 'تسویه گروهی باید دست‌کم دو و حداکثر صد سند پرداختنی داشته باشد.',
+                ]);
+            }
+
+            $allocationAmounts = [];
+            foreach ($requestedAllocations as $allocation) {
+                $payableId = (int) ($allocation['payable_id'] ?? 0);
+                $amount = trim((string) ($allocation['amount'] ?? ''));
+
+                if ($payableId < 1 || array_key_exists($payableId, $allocationAmounts)) {
+                    throw ValidationException::withMessages([
+                        'allocations' => 'شناسه اسناد تسویه باید معتبر و غیرتکراری باشد.',
+                    ]);
+                }
+
+                $allocationAmounts[$payableId] = $amount;
+            }
+
+            $payableIds = array_keys($allocationAmounts);
+            sort($payableIds, SORT_NUMERIC);
+
+            $payables = DB::table('financial_payables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $payableIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($payables->count() !== count($payableIds)) {
+                abort(404);
+            }
+
+            $organization = $this->organization(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+            );
+            $firstPayable = $payables->get($payableIds[0]);
+            $supplierId = (int) ($firstPayable->supplier_party_id ?? 0);
+            $branchId = $firstPayable->branch_id === null ? null : (int) $firstPayable->branch_id;
+            $currency = $this->currencyPolicy->assertCurrency((string) $firstPayable->currency);
+            $normalizedAllocations = [];
+
+            foreach ($payableIds as $payableId) {
+                $payable = $payables->get($payableId);
+                $payableSupplierId = (int) ($payable->supplier_party_id ?? 0);
+                $payableBranchId = $payable->branch_id === null ? null : (int) $payable->branch_id;
+                $payableCurrency = strtoupper((string) $payable->currency);
+
+                if ($supplierId < 1
+                    || $payableSupplierId !== $supplierId
+                    || $payable->payroll_slip_id !== null
+                    || $payableBranchId !== $branchId
+                    || $payableCurrency !== $currency) {
+                    throw ValidationException::withMessages([
+                        'allocations' => 'فقط اسناد یک تأمین‌کننده، یک ارز و یک شعبه را می‌توان در یک تسویه گروهی ثبت کرد.',
+                    ]);
+                }
+
+                $this->assertFinancialBranchAccess($payableBranchId, $branchScope);
+
+                $amount = $this->normalizeAmount(
+                    $allocationAmounts[$payableId],
+                    $currency,
+                    $organization,
+                );
+
+                $normalizedAllocations[] = [
+                    'payable' => $payable,
+                    'amount' => $amount,
+                ];
+            }
+
+            $accountId = (int) ($data['financial_account_id'] ?? 0);
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $accountId)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $account) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب بانکی یا نقدی فعال و معتبر نیست.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess(
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+            );
+
+            if ($account->branch_id !== null
+                && (int) $account->branch_id !== (int) ($branchId ?? 0)) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب انتخاب‌شده به شعبه دیگری تعلق دارد.',
+                ]);
+            }
+
+            $baseCurrency = strtoupper((string) $organization->currency);
+            if (strtoupper((string) $account->currency) !== $currency
+                && strtoupper((string) $account->currency) !== $baseCurrency) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'ارز حساب پرداخت باید با ارز اسناد یا ارز مبنای سازمان یکسان باشد.',
+                ]);
+            }
+
+            $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
+            $note = trim((string) ($data['note'] ?? ''));
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'supplier_party_id' => $supplierId,
+                'branch_id' => $branchId,
+                'currency' => $currency,
+                'financial_account_id' => $accountId,
+                'exchange_rate' => $rate,
+                'note' => $note,
+                'allocations' => array_map(
+                    static fn (array $allocation): array => [
+                        'payable_id' => (int) $allocation['payable']->id,
+                        'amount' => $allocation['amount'],
+                    ],
+                    $normalizedAllocations,
+                ),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('financial_supplier_settlements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه قبلاً برای تسویه متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existing->id;
+            }
+
+            $supplier = DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $supplierId)
+                ->whereIn('type', ['supplier', 'both'])
+                ->first();
+
+            if (! $supplier) {
+                throw ValidationException::withMessages([
+                    'supplier' => 'تأمین‌کننده معتبر این اسناد پیدا نشد.',
+                ]);
+            }
+
+            $totalAmount = '0.0000';
+            $payableBaseTotal = '0.0000';
+            $cashBaseTotal = '0.0000';
+            $exchangeLossTotal = '0.0000';
+            $exchangeGainTotal = '0.0000';
+
+            foreach ($normalizedAllocations as $allocation) {
+                $payable = $allocation['payable'];
+                $amount = $allocation['amount'];
+
+                if (! in_array($payable->status, ['open', 'partially_paid'], true)
+                    || $payable->journal_entry_id === null
+                    || $payable->exchange_rate === null) {
+                    throw ValidationException::withMessages([
+                        'allocations' => 'تمام اسناد انتخاب‌شده باید قبلاً در دفترکل ثبت شده و دارای مانده قابل پرداخت باشند.',
+                    ]);
+                }
+
+                $remaining = Decimal::subtract(
+                    (string) $payable->total_amount,
+                    (string) $payable->paid_amount,
+                );
+
+                if (Decimal::compare($amount, '0') <= 0
+                    || Decimal::compare($amount, $remaining) > 0) {
+                    throw ValidationException::withMessages([
+                        'allocations' => 'مبلغ هر تخصیص باید مثبت و حداکثر برابر مانده همان سند باشد.',
+                    ]);
+                }
+
+                $documentBaseAmount = $this->baseAmount(
+                    $amount,
+                    (string) $payable->exchange_rate,
+                    $organization,
+                );
+                $cashBaseAmount = $this->baseAmount($amount, $rate, $organization);
+                $difference = Decimal::compare($cashBaseAmount, $documentBaseAmount);
+
+                $totalAmount = Decimal::add($totalAmount, $amount);
+                $payableBaseTotal = Decimal::add($payableBaseTotal, $documentBaseAmount);
+                $cashBaseTotal = Decimal::add($cashBaseTotal, $cashBaseAmount);
+
+                if ($difference > 0) {
+                    $exchangeLossTotal = Decimal::add(
+                        $exchangeLossTotal,
+                        Decimal::subtract($cashBaseAmount, $documentBaseAmount),
+                    );
+                } elseif ($difference < 0) {
+                    $exchangeGainTotal = Decimal::add(
+                        $exchangeGainTotal,
+                        Decimal::subtract($documentBaseAmount, $cashBaseAmount),
+                    );
+                }
+            }
+
+            if (Decimal::compare($totalAmount, '0') <= 0
+                || Decimal::compare($cashBaseTotal, '0') <= 0
+                || Decimal::compare($payableBaseTotal, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'allocations' => 'مجموع مبلغ تسویه باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            $settlementId = (int) DB::table('financial_supplier_settlements')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'supplier_party_id' => $supplierId,
+                'branch_id' => $branchId,
+                'financial_account_id' => $account->id,
+                'journal_entry_id' => null,
+                'currency' => $currency,
+                'exchange_rate' => $rate,
+                'total_amount' => $totalAmount,
+                'base_total' => $cashBaseTotal,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'note' => $note !== '' ? $note : null,
+                'created_by' => $actor->getKey(),
+                'paid_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->chart->ensure($workspace, $actor);
+            $cashChartId = $this->chart->idForFinancialAccount(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $account->id,
+            );
+
+            if ($cashChartId < 1) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب انتخاب‌شده در کدینگ مالی آماده نشده است.',
+                ]);
+            }
+
+            $lines = [[
+                'chart_account_id' => $this->accountId(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    '2000',
+                ),
+                'side' => 'debit',
+                'amount' => $payableBaseTotal,
+            ]];
+
+            if (Decimal::compare($exchangeLossTotal, '0') > 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '7100',
+                    ),
+                    'side' => 'debit',
+                    'amount' => $exchangeLossTotal,
+                ];
+            }
+
+            if (Decimal::compare($exchangeGainTotal, '0') > 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '7000',
+                    ),
+                    'side' => 'credit',
+                    'amount' => $exchangeGainTotal,
+                ];
+            }
+
+            $lines[] = [
+                'chart_account_id' => $cashChartId,
+                'side' => 'credit',
+                'amount' => $cashBaseTotal,
+            ];
+
+            $entryId = $this->journals->execute($workspace, $actor, [
+                'currency' => $organization->currency,
+                'occurred_at' => $data['paid_at'] ?? now($organization->timezone)->toDateTimeString(),
+                'description' => 'تسویه گروهی بدهی تأمین‌کننده',
+                'source_type' => 'supplier_settlement',
+                'source_id' => $settlementId,
+                'idempotency_key' => 'financial.supplier.settlement:'.hash('sha256', $idempotencyKey),
+                'branch_id' => $branchId,
+                'lines' => $lines,
+            ]);
+
+            DB::table('financial_supplier_settlements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $settlementId)
+                ->update([
+                    'journal_entry_id' => $entryId,
+                    'updated_at' => now(),
+                ]);
+
+            foreach ($normalizedAllocations as $allocation) {
+                $payable = $allocation['payable'];
+                $amount = $allocation['amount'];
+                $cashBaseAmount = $this->baseAmount($amount, $rate, $organization);
+                $paymentKey = hash(
+                    'sha256',
+                    'financial.supplier.settlement.payment:'.$settlementId.':'.(int) $payable->id,
+                );
+                $paymentPayloadHash = hash('sha256', json_encode([
+                    'settlement_id' => $settlementId,
+                    'payable_id' => (int) $payable->id,
+                    'amount' => $amount,
+                    'financial_account_id' => (int) $account->id,
+                    'exchange_rate' => $rate,
+                ], JSON_THROW_ON_ERROR));
+
+                $paymentId = (int) DB::table('financial_payable_payments')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'payable_id' => $payable->id,
+                    'settlement_id' => $settlementId,
+                    'financial_account_id' => $account->id,
+                    'journal_entry_id' => $entryId,
+                    'amount' => $amount,
+                    'base_amount' => $cashBaseAmount,
+                    'currency' => $currency,
+                    'exchange_rate' => $rate,
+                    'account_currency' => $account->currency,
+                    'idempotency_key' => $paymentKey,
+                    'payload_hash' => $paymentPayloadHash,
+                    'note' => $note !== '' ? $note : null,
+                    'created_by' => $actor->getKey(),
+                    'paid_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $paidAmount = Decimal::add((string) $payable->paid_amount, $amount);
+                $status = Decimal::compare($paidAmount, (string) $payable->total_amount) === 0
+                    ? 'paid'
+                    : 'partially_paid';
+
+                DB::table('financial_payables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $payable->id)
+                    ->update([
+                        'paid_amount' => $paidAmount,
+                        'status' => $status,
+                        'updated_at' => now(),
+                    ]);
+
+                $this->audit(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $actor->getKey(),
+                    'financial.payable.payment_recorded',
+                    'financial_payable',
+                    (int) $payable->id,
+                    [
+                        'payment_id' => $paymentId,
+                        'settlement_id' => $settlementId,
+                        'journal_entry_id' => $entryId,
+                        'amount' => $amount,
+                        'currency' => $currency,
+                    ],
+                );
+
+                $variables = [
+                    'document_number' => (string) $payable->document_number,
+                    'payment_id' => $paymentId,
+                    'settlement_id' => $settlementId,
+                    'amount' => $amount,
+                    'paid_amount' => $paidAmount,
+                    'remaining_amount' => Decimal::subtract((string) $payable->total_amount, $paidAmount),
+                    'currency' => $currency,
+                    'due_date' => (string) $payable->due_date,
+                    'status' => $status,
+                ];
+
+                app(SmsService::class)->queueEvent(
+                    (int) $workspace->getKey(),
+                    $supplierId,
+                    $actor,
+                    'financial.payable.payment_recorded',
+                    $paymentId,
+                    $variables,
+                    true,
+                );
+
+                app(WebhookService::class)->queueEvent(
+                    (int) $workspace->getKey(),
+                    $actor,
+                    'financial.payable.payment_recorded',
+                    $paymentId,
+                    [
+                        'payable_id' => (int) $payable->id,
+                        'payment_id' => $paymentId,
+                        'settlement_id' => $settlementId,
+                        'supplier_id' => $supplierId,
+                        'amount' => $amount,
+                        'paid_amount' => $paidAmount,
+                        'remaining_amount' => Decimal::subtract((string) $payable->total_amount, $paidAmount),
+                        'currency' => $currency,
+                        'status' => $status,
+                    ],
+                    true,
+                );
+            }
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.supplier_settlement.recorded',
+                'financial_supplier_settlement',
+                $settlementId,
+                [
+                    'supplier_party_id' => $supplierId,
+                    'branch_id' => $branchId,
+                    'financial_account_id' => (int) $account->id,
+                    'journal_entry_id' => $entryId,
+                    'allocation_count' => count($normalizedAllocations),
+                    'total_amount' => $totalAmount,
+                    'currency' => $currency,
+                    'exchange_rate' => $rate,
+                ],
+            );
+
+            return $settlementId;
         });
     }
 
