@@ -1277,7 +1277,9 @@ export default function ManufacturingIndex() {
                                                             )}
                                                         </td>
                                                         <td className="px-2 py-3 whitespace-nowrap">
-                                                            {formatPersianDateTime(mapping.mapped_at)}
+                                                            {formatPersianDateTime(
+                                                                mapping.mapped_at,
+                                                            )}
                                                         </td>
                                                         <td className="px-2 py-3">
                                                             {mapping.reason}

@@ -13,7 +13,10 @@ import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatPersianDateTime, getTehranNowDateTime } from '@/lib/persian-calendar';
+import {
+    formatPersianDateTime,
+    getTehranNowDateTime,
+} from '@/lib/persian-calendar';
 import {
     Card,
     CardContent,
@@ -2136,7 +2139,10 @@ export default function ManufacturingOrderPage() {
                                                 {cost.ledger_entry_id.toLocaleString(
                                                     'fa-IR',
                                                 )}{' '}
-                                                · {formatPersianDateTime(cost.created_at)}
+                                                ·{' '}
+                                                {formatPersianDateTime(
+                                                    cost.created_at,
+                                                )}
                                             </p>
                                         </div>
                                         <strong className="tabular-nums">
