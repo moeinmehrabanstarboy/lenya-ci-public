@@ -2998,6 +2998,7 @@ class SharedOperationsServiceTest extends TestCase
             'base_amount' => '4.4000',
         ]);
     }
+
     public function test_price_list_item_changes_are_versioned_idempotent_and_immutable(): void
     {
         [$owner, $tenant, $workspace] = $this->business('نسخه‌بندی قیمت‌نامه');
@@ -3131,6 +3132,16 @@ class SharedOperationsServiceTest extends TestCase
             ->where('price_list_id', $priceListId)
             ->where('product_id', $productId)
             ->count());
+
+        $catalogPage = $catalog->catalogData($workspace->getKey(), $owner);
+        $catalogPriceList = collect($catalogPage['priceLists'])->firstWhere('id', $priceListId);
+        $this->assertNotNull($catalogPriceList);
+        $this->assertSame(2, $catalogPriceList['items']->first()['revision']);
+        $this->assertCount(2, $catalogPriceList['items']->first()['events']);
+
+        $detail = $catalog->productDetail($workspace->getKey(), $productId, $owner);
+        $this->assertSame(2, $detail['priceLists']->first()['revision']);
+        $this->assertCount(2, $detail['priceLists']->first()['events']);
 
         try {
             DB::table('operations_price_list_item_events')
