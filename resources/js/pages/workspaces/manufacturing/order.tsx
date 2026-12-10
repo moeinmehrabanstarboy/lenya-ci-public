@@ -689,9 +689,9 @@ export default function ManufacturingOrderPage() {
                                     {order.schedule_revision.toLocaleString(
                                         'fa-IR',
                                     )}
-                                    {formatPersianDateTime(order.schedule_planned_at)
+                                    {order.schedule_planned_at
                                         ? ' · آخرین تغییر ' +
-                                          order.schedule_planned_at
+                                          formatPersianDateTime(order.schedule_planned_at)
                                         : ''}
                                     {order.planned_finish_on
                                         ? ' · پایان برنامه‌ای ' +
