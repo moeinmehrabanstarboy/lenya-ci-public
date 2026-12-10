@@ -11,6 +11,7 @@ const fixtureUrl =
 let browser;
 let context;
 let page;
+let browserErrors = [];
 
 async function openFixture(query) {
     await page.goto(fixtureUrl + query, { waitUntil: 'domcontentloaded' });
@@ -69,6 +70,11 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
             viewport: { width: 1365, height: 900 },
         });
         page = await context.newPage();
+        browserErrors = [];
+        page.on('pageerror', (error) => browserErrors.push(error.stack ?? error.message));
+        page.on('console', (message) => {
+            if (message.type() === 'error') browserErrors.push(message.text());
+        });
     });
 
     afterEach(async () => {
@@ -79,8 +85,11 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
         await openFixture('?page=recurring&feature=off');
 
         assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+        const recurringHeading = page.getByRole('heading', { name: 'تراکنش‌های تکرارشونده' });
         assert.ok(
-            await page.getByRole('heading', { name: 'تراکنش‌های تکرارشونده' }).isVisible(),
+            await recurringHeading.isVisible(),
+            'Recurring heading missing. Body: ' + await page.locator('body').innerText() +
+                '\\nBrowser errors: ' + browserErrors.join(' | '),
         );
         assert.ok(
             await page.getByText('ثبت خودکار در این محیط خاموش است', {
@@ -103,7 +112,11 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
         const enable = page.getByRole('button', {
             name: 'فعال‌سازی ثبت خودکار',
         });
-        assert.ok(await enable.isVisible());
+        assert.ok(
+            await enable.isVisible(),
+            'Auto-post consent control missing. Body: ' + await page.locator('body').innerText() +
+                '\\nBrowser errors: ' + browserErrors.join(' | '),
+        );
 
         let confirmation = '';
         page.once('dialog', async (dialog) => {
