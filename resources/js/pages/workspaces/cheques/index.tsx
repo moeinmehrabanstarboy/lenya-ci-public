@@ -3,6 +3,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import type { FormEvent } from 'react';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
 type Account = {
@@ -896,7 +897,7 @@ export default function WorkspaceChequesPage() {
                             </label>
                             <label className="space-y-1 text-sm">
                                 تاریخ سررسید
-                                <Input
+                                <PersianDateInput
                                     required
                                     type="date"
                                     className="h-10 w-full rounded-md border bg-background px-3"
@@ -911,7 +912,7 @@ export default function WorkspaceChequesPage() {
                             </label>
                             <label className="space-y-1 text-sm">
                                 تاریخ صدور
-                                <Input
+                                <PersianDateInput
                                     type="date"
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.issue_date}

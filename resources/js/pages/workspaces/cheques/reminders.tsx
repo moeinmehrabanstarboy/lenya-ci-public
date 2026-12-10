@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 
@@ -184,7 +185,7 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="reminder-date">تاریخ یادآوری</Label>
-                            <Input
+                            <PersianDateInput
                                 id="reminder-date"
                                 type="date"
                                 required

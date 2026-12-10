@@ -4,6 +4,7 @@ import type { FormEvent, ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 
 type CurrencyTotal = {
@@ -187,11 +188,11 @@ export default function OrganizationBranchReport({
                     <form onSubmit={submit} className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
                         <div className="space-y-2">
                             <Label htmlFor="branch-report-from">از تاریخ</Label>
-                            <Input id="branch-report-from" type="date" value={form.data.from} onChange={(event) => form.setData('from', event.target.value)} />
+                            <PersianDateInput id="branch-report-from" type="date" value={form.data.from} onChange={(event) => form.setData('from', event.target.value)} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="branch-report-to">تا تاریخ</Label>
-                            <Input id="branch-report-to" type="date" value={form.data.to} onChange={(event) => form.setData('to', event.target.value)} />
+                            <PersianDateInput id="branch-report-to" type="date" value={form.data.to} onChange={(event) => form.setData('to', event.target.value)} />
                         </div>
                         <div className="space-y-2 xl:col-span-2">
                             <Label htmlFor="branch-report-branches">شعب مورد مقایسه</Label>
