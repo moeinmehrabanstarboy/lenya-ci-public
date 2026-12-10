@@ -44,7 +44,7 @@ await test('Persian date text accepts Persian, Arabic and Latin digits', () => {
     assert.equal(parsePersianDateInput('۱۴۰۴/۰۱/۰۱'), '2025-03-21');
     assert.equal(parsePersianDateInput('١٤٠٤/٠١/٠١'), '2025-03-21');
     assert.equal(parsePersianDateInput('1404-1-1'), '2025-03-21');
-    assert.equal(parsePersianDateInput('2025-03-21'), '2025-03-21');
+    assert.equal(parsePersianDateInput('2025-03-21'), null);
     assert.equal(formatPersianDateInput('2025-03-21'), '۱۴۰۴/۰۱/۰۱');
     assert.equal(parsePersianDateInput('۱۴۰۴/۱۲/۳۰'), null);
     assert.equal(parsePersianDateInput('۱۴۰۴/۱۳/۰۱'), null);
