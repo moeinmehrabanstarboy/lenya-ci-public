@@ -56,7 +56,10 @@ export default function FinancialBalancesPage() {
     return (
         <>
             <Head title={'دارایی‌ها و بدهی‌ها ـ ' + props.workspace.name} />
-            <main dir="rtl" className="financial-command-page financial-command-page--balances mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main
+                dir="rtl"
+                className="financial-command-page financial-command-page--balances mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="space-y-2">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/ledger'}
@@ -74,7 +77,8 @@ export default function FinancialBalancesPage() {
                 </header>
                 {!props.canManage && (
                     <p className="finance-permission-notice" role="status">
-                        مانده‌های ثبت‌شده قابل مشاهده‌اند؛ برای ثبت دارایی، بدهی یا سند افتتاحیه، مجوز مدیریت مالی لازم است.
+                        مانده‌های ثبت‌شده قابل مشاهده‌اند؛ برای ثبت دارایی، بدهی یا
+                        سند افتتاحیه، مجوز مدیریت مالی لازم است.
                     </p>
                 )}
                 {props.flash?.success && (
