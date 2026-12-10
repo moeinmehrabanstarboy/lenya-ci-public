@@ -6,6 +6,7 @@ import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
 
@@ -281,7 +282,7 @@ export default function WorkspaceBudgets({
 
                             <div className="space-y-2">
                                 <Label htmlFor="starts_on">شروع دوره</Label>
-                                <Input
+                                <PersianDateInput
                                     id="starts_on"
                                     type="date"
                                     value={form.data.starts_on}
@@ -298,7 +299,7 @@ export default function WorkspaceBudgets({
 
                             <div className="space-y-2">
                                 <Label htmlFor="ends_on">پایان دوره</Label>
-                                <Input
+                                <PersianDateInput
                                     id="ends_on"
                                     type="date"
                                     value={form.data.ends_on}
