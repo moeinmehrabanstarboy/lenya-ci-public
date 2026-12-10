@@ -475,7 +475,7 @@ jobs:
 
 
   ai-live-qwen3:
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' }}
+    if: ${{ (github.event_name == 'push' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10') }}
     name: Live Qwen3 Persian inference and tool calls
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -547,7 +547,7 @@ jobs:
           if [ -f /tmp/lenya-ollama.log ]; then tail -n 160 /tmp/lenya-ollama.log; fi
 
   ai-live-persian-voice:
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' }}
+    if: ${{ (github.event_name == 'push' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10') }}
     name: Live Persian Piper and Faster-Whisper round trip
     runs-on: ubuntu-latest
     timeout-minutes: 45
