@@ -12,6 +12,7 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Support\Operations\Decimal;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -260,16 +261,22 @@ class BankReconciliationTest extends TestCase
             ->where('import_id', $import['importId'])
             ->orderBy('transaction_date')
             ->orderBy('id')
-            ->get()
-            ->keyBy('amount');
+            ->get();
 
         $this->assertCount(3, $bankTransactions);
+        $bankByAmount = [];
+        foreach (['5.0000', '7.0000', '1.0000'] as $expectedAmount) {
+            $bankByAmount[$expectedAmount] = $bankTransactions->first(
+                fn (object $bank): bool => Decimal::compare((string) $bank->amount, $expectedAmount) === 0,
+            );
+            $this->assertNotNull($bankByAmount[$expectedAmount]);
+        }
 
         foreach ([
             '5.0000' => '5.0000',
             '7.0000' => '7.0000',
         ] as $bankAmount => $allocationAmount) {
-            $bank = $bankTransactions->get($bankAmount);
+            $bank = $bankByAmount[$bankAmount];
             $this->assertNotNull($bank);
 
             $this->assertSame(
@@ -287,14 +294,14 @@ class BankReconciliationTest extends TestCase
         $this->assertDatabaseHas('financial_bank_transaction_allocations', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'bank_transaction_id' => $bankTransactions->get('5.0000')->id,
+            'bank_transaction_id' => $bankByAmount['5.0000']->id,
             'journal_entry_id' => $entry->getKey(),
             'amount' => '5.0000',
         ]);
         $this->assertDatabaseHas('financial_bank_transaction_allocations', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'bank_transaction_id' => $bankTransactions->get('7.0000')->id,
+            'bank_transaction_id' => $bankByAmount['7.0000']->id,
             'journal_entry_id' => $entry->getKey(),
             'amount' => '7.0000',
         ]);
@@ -302,7 +309,7 @@ class BankReconciliationTest extends TestCase
         try {
             $documents->allocateBankTransaction(
                 (int) $workspace->getKey(),
-                (int) $bankTransactions->get('1.0000')->id,
+                (int) $bankByAmount['1.0000']->id,
                 $owner,
                 [['ledger_entry_id' => $entry->getKey(), 'amount' => '1.0000']],
             );
