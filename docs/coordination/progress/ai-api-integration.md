@@ -32,7 +32,7 @@ Implement ordered failover over explicitly configured free-tier API providers, w
 
 ## Next steps
 
-1. Finish runtime/unit tests and run formatter/static checks.
-2. Open PR into development; inspect exact-head CI and security results.
-3. Fix all failures and rerun until green.
-4. Merge only after exact-head checks pass; preserve this source branch.
+1. PR #118 opened against development at head 97ba0d49c0dc8256fad9eea43fd909c897182c97.
+2. Initial exact-head CI: AI Core SQLite unit/feature checks passed; dependency security audit passed; PHP style check found two formatting-only issues and was fixed in the next commit.
+3. Full SQLite, MySQL, browser and live-model jobs are still in progress at the checkpoint.
+4. Re-run all exact-head workflows after the style-fix commit; merge only when required checks pass.

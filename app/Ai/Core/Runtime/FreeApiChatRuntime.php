@@ -442,7 +442,6 @@ class FreeApiChatRuntime implements LocalModelRuntime
         }
     }
 
-
     private function cooldownKey(string $providerId, string $model): string
     {
         return 'lenya-ai:api-provider-cooldown:'.$providerId.':'.hash('sha256', $model);

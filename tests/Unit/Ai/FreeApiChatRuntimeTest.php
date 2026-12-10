@@ -3,7 +3,6 @@
 namespace Tests\Unit\Ai;
 
 use App\Ai\Core\Runtime\FreeApiChatRuntime;
-use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
@@ -40,10 +39,10 @@ class FreeApiChatRuntimeTest extends TestCase
 
     public function test_runtime_fails_over_to_next_free_provider_after_rate_limit_before_output(): void
     {
-        $success = "data: ".json_encode([
+        $success = 'data: '.json_encode([
             'choices' => [['delta' => ['content' => 'پاسخ از ارائه‌دهنده دوم'], 'finish_reason' => null]],
         ], JSON_UNESCAPED_UNICODE)."\n\n";
-        $success .= "data: ".json_encode([
+        $success .= 'data: '.json_encode([
             'choices' => [['delta' => new \stdClass, 'finish_reason' => 'stop']],
         ])."\n\n";
         $success .= "data: [DONE]\n\n";
@@ -68,7 +67,7 @@ class FreeApiChatRuntimeTest extends TestCase
 
     public function test_runtime_does_not_retry_after_user_visible_output_has_started(): void
     {
-        $partial = "data: ".json_encode([
+        $partial = 'data: '.json_encode([
             'choices' => [['delta' => ['content' => 'پاسخ ناقص'], 'finish_reason' => null]],
         ], JSON_UNESCAPED_UNICODE)."\n\n";
 
@@ -131,7 +130,7 @@ class FreeApiChatRuntimeTest extends TestCase
                 ['index' => 1, 'function' => ['name' => 'tool.two', 'arguments' => '{}']],
             ]], 'finish_reason' => 'tool_calls']]],
         ];
-        $body = "data: ".json_encode($frames[0])."\n\n";
+        $body = 'data: '.json_encode($frames[0])."\n\n";
 
         Http::fake([
             'https://openrouter.ai/api/v1/chat/completions' => Http::response($body, 200),
@@ -186,10 +185,10 @@ class FreeApiChatRuntimeTest extends TestCase
         config(['ai.concurrency.cache_store' => 'array']);
         Cache::store('array')->flush();
 
-        $success = "data: ".json_encode([
+        $success = 'data: '.json_encode([
             'choices' => [['delta' => ['content' => 'پاسخ جایگزین'], 'finish_reason' => null]],
         ], JSON_UNESCAPED_UNICODE)."\n\n";
-        $success .= "data: ".json_encode([
+        $success .= 'data: '.json_encode([
             'choices' => [['delta' => new \stdClass, 'finish_reason' => 'stop']],
         ])."\n\n";
         $success .= "data: [DONE]\n\n";
