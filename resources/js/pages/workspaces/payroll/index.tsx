@@ -15,6 +15,7 @@ import {
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { formatCurrencyAmount } from '@/lib/finance';
@@ -740,7 +741,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         <Label htmlFor="employee-birth-date">
                                             تاریخ تولد
                                         </Label>
-                                        <Input
+                                        <PersianDateInput
                                             id="employee-birth-date"
                                             type="date"
                                             max={employeeForm.data.hired_at}
@@ -762,7 +763,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         <Label htmlFor="payroll-employee-hired-at">
                                             تاریخ استخدام
                                         </Label>
-                                        <Input
+                                        <PersianDateInput
                                             id="payroll-employee-hired-at"
                                             type="date"
                                             required
@@ -971,7 +972,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <Label htmlFor="payroll-contract-starts-on">
                                                 شروع
                                             </Label>
-                                            <Input
+                                            <PersianDateInput
                                                 id="payroll-contract-starts-on"
                                                 type="date"
                                                 required
@@ -990,7 +991,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <Label htmlFor="payroll-contract-ends-on">
                                                 پایان
                                             </Label>
-                                            <Input
+                                            <PersianDateInput
                                                 id="payroll-contract-ends-on"
                                                 type="date"
                                                 value={
@@ -1327,7 +1328,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <Label htmlFor="payroll-period-starts-on">
                                                 از
                                             </Label>
-                                            <Input
+                                            <PersianDateInput
                                                 id="payroll-period-starts-on"
                                                 type="date"
                                                 required
@@ -1346,7 +1347,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <Label htmlFor="payroll-period-ends-on">
                                                 تا
                                             </Label>
-                                            <Input
+                                            <PersianDateInput
                                                 id="payroll-period-ends-on"
                                                 type="date"
                                                 required
@@ -1364,7 +1365,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         <Label htmlFor="payroll-period-payable-on">
                                             تاریخ پرداخت
                                         </Label>
-                                        <Input
+                                        <PersianDateInput
                                             id="payroll-period-payable-on"
                                             type="date"
                                             value={periodForm.data.payable_on}
@@ -1980,7 +1981,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         <Label htmlFor="payroll-rule-effective-from">
                                             شروع اعتبار
                                         </Label>
-                                        <Input
+                                        <PersianDateInput
                                             id="payroll-rule-effective-from"
                                             type="date"
                                             required
@@ -1997,7 +1998,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         <Label htmlFor="payroll-rule-effective-to">
                                             پایان اعتبار
                                         </Label>
-                                        <Input
+                                        <PersianDateInput
                                             id="payroll-rule-effective-to"
                                             type="date"
                                             value={ruleForm.data.effective_to}
@@ -2044,7 +2045,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     <Label htmlFor="payroll-rule-source-document-date">
                                         تاریخ سند
                                     </Label>
-                                    <Input
+                                    <PersianDateInput
                                         id="payroll-rule-source-document-date"
                                         type="date"
                                         value={
