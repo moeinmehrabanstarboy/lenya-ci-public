@@ -397,7 +397,7 @@ jobs:
       LIVE_VOICE_BASE_URL: http://127.0.0.1:8090
       AI_VOICE_HOST: 127.0.0.1
       AI_VOICE_PORT: '8090'
-      HF_HOME: ${{ runner.temp }}/huggingface
+      HF_HOME: ${{ github.workspace }}/.cache/huggingface
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
