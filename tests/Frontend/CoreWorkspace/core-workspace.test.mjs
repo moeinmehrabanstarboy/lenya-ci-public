@@ -242,19 +242,22 @@ await test('business workspace cards expose the dedicated dashboard for every su
         );
     }
 
-    const routeContracts = [
-        ['routes/operations.php', '/workspaces/{workspace}/store'],
-        ['routes/restaurant.php', "get('/workspaces/{workspace}/restaurant'"],
-        ['routes/gaming.php', "get('/workspaces/{workspace}/gaming'"],
-        ['routes/hospitality.php', "get('/workspaces/{workspace}/hospitality'"],
-    ];
-
-    for (const [path, route] of routeContracts) {
-        assert.ok(
-            read(path).includes(route),
-            'Missing dashboard entry route: ' + path,
-        );
-    }
+    assert.match(
+        read('routes/operations.php'),
+        /workspaces\\/\\{workspace\\}\\/store/,
+    );
+    assert.match(
+        read('routes/restaurant.php'),
+        /get\\('\\/workspaces\\/\\{workspace\\}\\/restaurant'/,
+    );
+    assert.match(
+        read('routes/gaming.php'),
+        /get\\('\\/workspaces\\/\\{workspace\\}\\/gaming'/,
+    );
+    assert.match(
+        read('routes/hospitality.php'),
+        /get\\('\\/workspaces\\/\\{workspace\\}\\/hospitality'/,
+    );
 
     const inertia = compact('app/Http/Middleware/HandleInertiaRequests.php');
 
