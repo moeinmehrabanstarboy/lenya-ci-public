@@ -1,12 +1,5 @@
 import assert from 'node:assert/strict';
-import {
-    after,
-    afterEach,
-    before,
-    beforeEach,
-    describe,
-    it,
-} from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
