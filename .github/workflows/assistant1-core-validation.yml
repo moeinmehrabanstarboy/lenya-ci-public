@@ -103,5 +103,10 @@ jobs:
           php artisan key:generate
           php artisan wayfinder:generate --with-form
 
+      - name: Emit canonical Oxfmt output for integrated AI load runner
+        run: |
+          vp fmt tests/Load/Ai/load.js
+          cat tests/Load/Ai/load.js
+
       - name: Run static, formatting, and frontend checks
         run: composer ci:check:static
