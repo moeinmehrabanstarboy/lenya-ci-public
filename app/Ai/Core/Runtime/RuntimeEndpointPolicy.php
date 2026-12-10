@@ -47,7 +47,6 @@ class RuntimeEndpointPolicy
 
         if ($host === 'localhost'
             || str_ends_with($host, '.localhost')
-            || str_ends_with($host, '.internal')
             || in_array($host, $allowedHosts, true)) {
             return;
         }
