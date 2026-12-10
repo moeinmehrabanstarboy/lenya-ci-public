@@ -134,7 +134,7 @@ if (stderr) {
 }
 
 const outputLines = output
-    .split(/\\r?\\n/)
+    .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
 const ignoredOnlyMessage =
