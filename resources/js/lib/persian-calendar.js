@@ -165,6 +165,11 @@ export function parsePersianDateInput(value) {
     if (!match) return null;
 
     const [, year, month, day] = match.map(Number);
+
+    // Keep user-entered years within the supported Solar Hijri range;
+    // this also prevents ISO/Gregorian years from being reinterpreted as Jalali.
+    if (year < 1200 || year > 1599) return null;
+
     const result = persianToGregorianDate(year, month, day);
 
     if (!result) return null;

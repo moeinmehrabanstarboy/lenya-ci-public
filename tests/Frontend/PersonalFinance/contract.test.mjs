@@ -230,7 +230,7 @@ void test('Personal Finance recurring rules use persisted API and manual reminde
     );
     assert.match(
         source,
-        /fetch\('\/personal-finance\/recurring\/' \+ rule\.id \+ '\/preview'/,
+        /fetch\(\s*'\/personal-finance\/recurring\/' \+ rule\.id \+ '\/preview'/,
     );
     assert.match(
         source,
