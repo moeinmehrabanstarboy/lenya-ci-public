@@ -60,6 +60,22 @@ jobs:
         run: |
           node -e "const version = require('./package-lock.json').packages['node_modules/vite-plus']?.version; if (version !== '1.5.1') { console.error('Expected patched vite-plus 1.5.1, found:', version); process.exit(1); }"
 
+      - name: Update Carbon to the security-fixed release
+        run: |
+          composer update nesbot/carbon --with-all-dependencies --no-interaction --prefer-dist
+          php -r '
+            $lock = json_decode(file_get_contents("composer.lock"), true, flags: JSON_THROW_ON_ERROR);
+            $packages = array_merge($lock["packages"] ?? [], $lock["packages-dev"] ?? []);
+            foreach ($packages as $package) {
+              if ($package["name"] === "nesbot/carbon" && version_compare($package["version"], "3.15.2", ">=")) {
+                echo "Patched Carbon version: " . $package["version"] . PHP_EOL;
+                exit(0);
+              }
+            }
+            fwrite(STDERR, "nesbot/carbon must be at least 3.15.2." . PHP_EOL);
+            exit(1);
+          '
+
       - name: Audit Composer dependencies
         run: composer audit --locked --no-interaction --abandoned=report
 
@@ -68,19 +84,19 @@ jobs:
       - name: Verify lockfile patch formatting
         run: git diff --check -- package-lock.json
 
-      - name: Commit verified npm lockfile update
+      - name: Commit verified Composer and npm lockfile updates
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- package-lock.json; then
-            echo "No npm lockfile updates were needed."
+          if git diff --quiet -- package-lock.json composer.lock; then
+            echo "No npm or Composer lockfile updates were needed."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "chore: update npm lockfile after security audit"
+          git add -- package-lock.json composer.lock
+          git commit -m "fix(deps): update Composer and npm lockfiles after security audit"
 
           # Expose the write token only inside this fixed push step, after package
           # install and audits. Checkout deliberately does not persist credentials.
