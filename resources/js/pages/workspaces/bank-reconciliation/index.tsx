@@ -589,10 +589,7 @@ function BankMultiAllocationForm({
     onNotice: (message: string) => void;
 }) {
     const form = useForm({
-        allocations: [
-            { ledger_entry_id: '', amount: '' },
-            { ledger_entry_id: '', amount: '' },
-        ],
+        allocations: [{ ledger_entry_id: '', amount: '' }],
     });
 
     function updateAllocation(
@@ -674,7 +671,7 @@ function BankMultiAllocationForm({
         allFieldsPresent &&
         uniqueEntries &&
         validAmounts &&
-        form.data.allocations.length >= 2 &&
+        form.data.allocations.length >= 1 &&
         form.data.allocations.length <= 20 &&
         remainingUnits === 0n;
     const amountStep =
@@ -702,7 +699,7 @@ function BankMultiAllocationForm({
                 preserveScroll: true,
                 onSuccess: () => {
                     form.reset();
-                    onNotice('تراکنش بانکی به چند سند دفترکل تخصیص داده شد.');
+                    onNotice('تخصیص گردش بانکی به سند(های) دفترکل ثبت شد.');
                 },
                 onError: () =>
                     onNotice(
@@ -716,7 +713,7 @@ function BankMultiAllocationForm({
     return (
         <details className="w-full rounded-lg border p-3">
             <summary className="cursor-pointer text-sm font-medium">
-                تخصیص به چند سند دفترکل
+                تخصیص یک یا چند گردش بانکی / سند دفترکل
             </summary>
             <form onSubmit={submit} className="mt-3 space-y-3">
                 <p className="text-xs leading-6 text-muted-foreground">
@@ -769,7 +766,7 @@ function BankMultiAllocationForm({
                                 className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                             />
                         </label>
-                        {form.data.allocations.length > 2 ? (
+                        {form.data.allocations.length > 1 ? (
                             <button
                                 type="button"
                                 onClick={() =>
