@@ -657,7 +657,6 @@ class PersonalFinanceRecurringService
                 'actor_id' => $actor->getKey(),
                 'rule_id' => $ruleId,
                 'enabled' => $enabled,
-                'expected_revision' => (int) $rule->revision,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $existing = DB::table('personal_finance_recurring_events')
