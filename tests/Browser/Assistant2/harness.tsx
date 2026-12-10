@@ -80,7 +80,12 @@ const bankPage = {
         workspace: { id: 51, name: 'فروشگاه آزمایشی' },
         canManage: true,
         accounts: [
-            { id: 12, name: 'حساب بانکی شعبه', currency: 'IRR', is_active: true },
+            {
+                id: 12,
+                name: 'حساب بانکی شعبه',
+                currency: 'IRR',
+                is_active: true,
+            },
         ],
         transactions: {
             data: [
@@ -133,11 +138,15 @@ void createInertiaApp({
     page,
     resolve: async (name) => {
         if (name === 'verticals/personal-finance/recurring/index') {
-            return (await import('@/pages/verticals/personal-finance/recurring/index')).default;
+            return (
+                await import('@/pages/verticals/personal-finance/recurring/index')
+            ).default;
         }
 
         if (name === 'workspaces/bank-reconciliation/index') {
-            return (await import('@/pages/workspaces/bank-reconciliation/index')).default;
+            return (
+                await import('@/pages/workspaces/bank-reconciliation/index')
+            ).default;
         }
 
         throw new Error('Unexpected Assistant 2 fixture page: ' + name);

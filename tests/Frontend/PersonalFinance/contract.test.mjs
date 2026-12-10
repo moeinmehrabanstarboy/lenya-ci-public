@@ -263,7 +263,10 @@ void test('Personal Finance recurring rules use persisted API, explicit ledger c
     assert.match(source, /هیچ پرداخت واقعی بانکی انجام نمی‌شود/);
     assert.match(source, /هیچ سند یا پرداختی ساخته نمی‌شود/);
     assert.match(route, /Route::patch\('\/\{rule\}\/automatic-posting'/);
-    assert.match(config, /automatic_posting_enabled'\s*=>\s*\(bool\) env\('LENYA_PERSONAL_FINANCE_AUTOMATIC_POSTING', false\)/);
+    assert.match(
+        config,
+        /automatic_posting_enabled'\s*=>\s*\(bool\) env\('LENYA_PERSONAL_FINANCE_AUTOMATIC_POSTING', false\)/,
+    );
     assert.match(service, /'automaticPostingEnabled'\s*=>\s*false/);
     assert.match(service, /'automaticPostingFeatureEnabled'\s*=>/);
     assert.match(service, /'mode'\s*=>\s*'reminder_only'/);

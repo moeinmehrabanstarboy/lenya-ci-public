@@ -526,7 +526,9 @@ export default function PersonalFinanceRecurring(props: Props) {
                     setNoticeIsError(false);
                 },
                 onError: () => {
-                    setNotice('تغییر ثبت خودکار انجام نشد؛ وضعیت Feature Flag، مجوز و رضایت را بررسی کنید.');
+                    setNotice(
+                        'تغییر ثبت خودکار انجام نشد؛ وضعیت Feature Flag، مجوز و رضایت را بررسی کنید.',
+                    );
                     setNoticeIsError(true);
                 },
                 onFinish: () => {
@@ -558,7 +560,9 @@ export default function PersonalFinanceRecurring(props: Props) {
                 className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm leading-6 text-muted-foreground"
             >
                 <strong className="font-semibold text-foreground">
-                    {props.automaticPostingFeatureEnabled ? 'یادآوری با انتخاب اختیاری ثبت خودکار:' : 'حالت یادآوری دستی:'}
+                    {props.automaticPostingFeatureEnabled
+                        ? 'یادآوری با انتخاب اختیاری ثبت خودکار:'
+                        : 'حالت یادآوری دستی:'}
                 </strong>{' '}
                 {props.automaticPostingFeatureEnabled
                     ? 'هر قانون به‌صورت پیش‌فرض فقط یادآوری است. پس از رضایت صریح شما، سند حسابداری نوبت از سرویس دفترکل ثبت می‌شود؛ هیچ پرداخت واقعی بانکی انجام نمی‌شود.'
@@ -998,8 +1002,16 @@ export default function PersonalFinanceRecurring(props: Props) {
                                                 {statusLabels[rule.status]}
                                             </Badge>
                                             {props.automaticPostingFeatureEnabled && (
-                                                <Badge variant={rule.automaticPostingEnabled ? 'default' : 'outline'}>
-                                                    {rule.automaticPostingEnabled ? 'ثبت خودکار فعال' : 'فقط یادآوری'}
+                                                <Badge
+                                                    variant={
+                                                        rule.automaticPostingEnabled
+                                                            ? 'default'
+                                                            : 'outline'
+                                                    }
+                                                >
+                                                    {rule.automaticPostingEnabled
+                                                        ? 'ثبت خودکار فعال'
+                                                        : 'فقط یادآوری'}
                                                 </Badge>
                                             )}
                                         </div>
@@ -1089,15 +1101,32 @@ export default function PersonalFinanceRecurring(props: Props) {
                                     )}
                                 <div className="mt-4 flex flex-wrap justify-end gap-2">
                                     {props.automaticPostingFeatureEnabled &&
-                                        ['active', 'paused'].includes(rule.status) && (
+                                        ['active', 'paused'].includes(
+                                            rule.status,
+                                        ) && (
                                             <Button
                                                 type="button"
                                                 size="sm"
-                                                variant={rule.automaticPostingEnabled ? 'default' : 'outline'}
-                                                onClick={() => changeAutomaticPosting(rule, !rule.automaticPostingEnabled)}
-                                                disabled={busyRuleId !== null || (rule.status !== 'active' && !rule.automaticPostingEnabled)}
+                                                variant={
+                                                    rule.automaticPostingEnabled
+                                                        ? 'default'
+                                                        : 'outline'
+                                                }
+                                                onClick={() =>
+                                                    changeAutomaticPosting(
+                                                        rule,
+                                                        !rule.automaticPostingEnabled,
+                                                    )
+                                                }
+                                                disabled={
+                                                    busyRuleId !== null ||
+                                                    (rule.status !== 'active' &&
+                                                        !rule.automaticPostingEnabled)
+                                                }
                                             >
-                                                {rule.automaticPostingEnabled ? 'توقف ثبت خودکار' : 'فعال‌سازی ثبت خودکار'}
+                                                {rule.automaticPostingEnabled
+                                                    ? 'توقف ثبت خودکار'
+                                                    : 'فعال‌سازی ثبت خودکار'}
                                             </Button>
                                         )}
                                     <Button
@@ -1275,14 +1304,21 @@ export default function PersonalFinanceRecurring(props: Props) {
                                         </td>
                                         <td className="px-4 py-3">
                                             {item.postingStatus === 'posted'
-                                                ? 'سند ثبت شد · '+(item.ledgerEntryId ?? '—')
-                                                : item.postingStatus === 'retry_scheduled'
-                                                  ? 'در صف تلاش مجدد ('+item.postingAttempts+')'
-                                                  : item.postingStatus === 'needs_review'
+                                                ? 'سند ثبت شد · ' +
+                                                  (item.ledgerEntryId ?? '—')
+                                                : item.postingStatus ===
+                                                    'retry_scheduled'
+                                                  ? 'در صف تلاش مجدد (' +
+                                                    item.postingAttempts +
+                                                    ')'
+                                                  : item.postingStatus ===
+                                                      'needs_review'
                                                     ? 'نیازمند بررسی دستی'
                                                     : 'فقط یادآوری / بازبینی'}
                                             {item.lastPostingError && (
-                                                <p className="mt-1 text-xs text-destructive">{item.lastPostingError}</p>
+                                                <p className="mt-1 text-xs text-destructive">
+                                                    {item.lastPostingError}
+                                                </p>
                                             )}
                                         </td>
                                         <td className="px-4 py-3 text-muted-foreground">

@@ -115,11 +115,14 @@ export default function BankReconciliationPage() {
             return;
         }
 
-        const reason = window
-            .prompt('دلیل لغو تطبیق مستقیم را وارد کنید (حداقل ۵ نویسه):')
-            ?.trim() ?? '';
+        const reason =
+            window
+                .prompt('دلیل لغو تطبیق مستقیم را وارد کنید (حداقل ۵ نویسه):')
+                ?.trim() ?? '';
         if (reason.length < 5 || reason.length > 500) {
-            setNotice('لغو تطبیق انجام نشد؛ دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.');
+            setNotice(
+                'لغو تطبیق انجام نشد؛ دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            );
             return;
         }
 
@@ -134,7 +137,9 @@ export default function BankReconciliationPage() {
             {
                 preserveScroll: true,
                 onSuccess: () =>
-                    setNotice('تطبیق مستقیم لغو شد؛ تراکنش به صف بررسی بازگشت.'),
+                    setNotice(
+                        'تطبیق مستقیم لغو شد؛ تراکنش به صف بررسی بازگشت.',
+                    ),
                 onError: () =>
                     setNotice(
                         'لغو تطبیق مجاز نیست؛ ممکن است رکورد به تخصیص چندگانه یا تسویه چک مرتبط باشد.',
@@ -232,7 +237,10 @@ export default function BankReconciliationPage() {
     return (
         <>
             <Head title={'تطبیق بانکی ـ ' + props.workspace.name} />
-            <main dir="rtl" className="financial-command-page financial-command-page--bank mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main
+                dir="rtl"
+                className="financial-command-page financial-command-page--bank mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="space-y-2">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/ledger'}
@@ -250,15 +258,29 @@ export default function BankReconciliationPage() {
                 </header>
                 {!props.canManage ? (
                     <p className="finance-permission-notice" role="status">
-                        تراکنش‌های بانکی قابل مشاهده‌اند؛ برای ورود فایل، تطبیق یا اصلاح وضعیت، مجوز مدیریت مالی و دسترسی نوشتن لازم است.
+                        تراکنش‌های بانکی قابل مشاهده‌اند؛ برای ورود فایل، تطبیق یا
+                        اصلاح وضعیت، مجوز مدیریت مالی و دسترسی نوشتن لازم است.
                     </p>
-                ) : props.accounts.filter((account) => account.is_active).length === 0 ? (
+                ) : props.accounts.filter((account) => account.is_active)
+                      .length === 0 ? (
                     <div className="finance-prerequisite-notice" role="status">
                         <div>
-                            <p className="font-semibold">حساب بانکی فعالی در این فضای کاری ثبت نشده است.</p>
-                            <p className="mt-1 text-sm">برای ورود صورت‌حساب، ابتدا یک حساب از نوع بانکی بسازید.</p>
+                            <p className="font-semibold">
+                                حساب بانکی فعالی در این فضای کاری ثبت نشده است.
+                            </p>
+                            <p className="mt-1 text-sm">
+                                برای ورود صورت‌حساب، ابتدا یک حساب از نوع بانکی
+                                بسازید.
+                            </p>
                         </div>
-                        <Link className="finance-prerequisite-link" href={'/workspaces/' + props.workspace.id + '/financial-accounts'}>
+                        <Link
+                            className="finance-prerequisite-link"
+                            href={
+                                '/workspaces/' +
+                                props.workspace.id +
+                                '/financial-accounts'
+                            }
+                        >
                             مدیریت حساب‌های مالی
                         </Link>
                     </div>
@@ -461,19 +483,55 @@ export default function BankReconciliationPage() {
                                 {item.status === 'unmatched' &&
                                 item.candidateSuggestions.length > 0 ? (
                                     <div className="mt-2 rounded-lg border border-dashed p-3 text-xs">
-                                        <p className="font-semibold">پیشنهادهای احتمالی دفترکل — فقط برای بررسی</p>
+                                        <p className="font-semibold">
+                                            پیشنهادهای احتمالی دفترکل — فقط برای
+                                            بررسی
+                                        </p>
                                         <ul className="mt-2 space-y-1">
-                                            {item.candidateSuggestions.map((candidate) => (
-                                                <li key={candidate.ledgerEntryId} className="flex flex-wrap gap-x-2">
-                                                    <span>سند #{candidate.ledgerEntryId}</span>
-                                                    <span>مبلغ {candidate.amount} {item.currency}</span>
-                                                    <span>اختلاف {candidate.difference} {item.currency}</span>
-                                                    {candidate.description ? <span>· {candidate.description}</span> : null}
-                                                </li>
-                                            ))}
+                                            {item.candidateSuggestions.map(
+                                                (candidate) => (
+                                                    <li
+                                                        key={
+                                                            candidate.ledgerEntryId
+                                                        }
+                                                        className="flex flex-wrap gap-x-2"
+                                                    >
+                                                        <span>
+                                                            سند #
+                                                            {
+                                                                candidate.ledgerEntryId
+                                                            }
+                                                        </span>
+                                                        <span>
+                                                            مبلغ{' '}
+                                                            {candidate.amount}{' '}
+                                                            {item.currency}
+                                                        </span>
+                                                        <span>
+                                                            اختلاف{' '}
+                                                            {
+                                                                candidate.difference
+                                                            }{' '}
+                                                            {item.currency}
+                                                        </span>
+                                                        {candidate.description ? (
+                                                            <span>
+                                                                ·{' '}
+                                                                {
+                                                                    candidate.description
+                                                                }
+                                                            </span>
+                                                        ) : null}
+                                                    </li>
+                                                ),
+                                            )}
                                         </ul>
                                         <p className="mt-2 text-muted-foreground">
-                                            پیشنهاد نزدیک خودکار ثبت نمی‌شود. برای نهایی‌سازی، سهم این گردش و هر سند کارمزد یا اختلاف را در فرم تخصیص وارد کنید تا جمع مبالغ دقیقاً با گردش بانکی برابر شود.
+                                            پیشنهاد نزدیک خودکار ثبت نمی‌شود.
+                                            برای نهایی‌سازی، سهم این گردش و هر
+                                            سند کارمزد یا اختلاف را در فرم تخصیص
+                                            وارد کنید تا جمع مبالغ دقیقاً با گردش
+                                            بانکی برابر شود.
                                         </p>
                                     </div>
                                 ) : null}
@@ -590,12 +648,17 @@ export default function BankReconciliationPage() {
                             (item.matchedChequeAllocationCount ?? 0) === 0 ? (
                                 <button
                                     type="button"
-                                    aria-label={'لغو تطبیق مستقیم تراکنش بانکی ' + item.id}
+                                    aria-label={
+                                        'لغو تطبیق مستقیم تراکنش بانکی ' +
+                                        item.id
+                                    }
                                     disabled={busy !== null}
                                     onClick={() => unmatch(item)}
                                     className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
                                 >
-                                    {busy === item.id ? '…' : 'لغو تطبیق مستقیم'}
+                                    {busy === item.id
+                                        ? '…'
+                                        : 'لغو تطبیق مستقیم'}
                                 </button>
                             ) : null}
                             {props.canManage && item.status === 'ignored' ? (
