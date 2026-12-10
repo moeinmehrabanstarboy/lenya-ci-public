@@ -5,6 +5,7 @@ import { decimalFromUnits, decimalUnits, formatCurrencyAmount, percentOfAmount, 
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { toPersianDigits } from '@/lib/persian-calendar';
 import { FinanceShell, MetricCard, ProgressLine, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
 
@@ -103,11 +104,11 @@ export default function PersonalFinanceReports({
             <form onSubmit={applyFilters} className="flex flex-wrap items-end gap-3 rounded-xl border p-4">
                 <label className="grid gap-1.5 text-sm">
                     <span>از تاریخ</span>
-                    <Input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} required />
+                    <PersianDateInput type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} required />
                 </label>
                 <label className="grid gap-1.5 text-sm">
                     <span>تا تاریخ</span>
-                    <Input type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} required />
+                    <PersianDateInput type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} required />
                 </label>
                 <Button type="submit">اعمال بازه</Button>
                 {errors && <p role="alert" className="w-full text-sm text-destructive">{errors}</p>}
