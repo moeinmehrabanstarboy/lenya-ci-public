@@ -572,6 +572,11 @@ jobs:
           tools: composer:v2
           coverage: none
 
+      - name: Setup Python 3.11 for live speech validation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Prepare Laravel environment
         run: |
           composer install --no-interaction --prefer-dist
@@ -583,7 +588,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg libespeak-ng1
-          python3 -m venv .venv
+          python --version
+          python -m venv .venv
           .venv/bin/python -m pip install --upgrade pip
           .venv/bin/python -m pip install -r tests/Support/LiveSpeechService/requirements.txt
           .venv/bin/python -c "from piper_tts import PiperVoice; assert callable(getattr(PiperVoice, 'synthesize_wav', None)); print('PiperVoice 1.9.0 API import OK')"
