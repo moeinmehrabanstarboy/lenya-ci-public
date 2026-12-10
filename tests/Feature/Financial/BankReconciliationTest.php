@@ -669,6 +669,99 @@ class BankReconciliationTest extends TestCase
         }
     }
 
+    public function test_direct_bank_match_can_be_unmatched_with_an_audit_trail(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'واریز برای لغو تطبیق',
+        );
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $occurredAt = now($timezone);
+
+        $entry = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '9.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'واریز متناظر برای آزمون',
+            'idempotency_key' => 'bank-unmatch-entry-0001',
+            'occurred_at' => $occurredAt,
+        ]);
+
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $occurredAt->toDateString().',9.0000,USD,واریز قابل اصلاح,REF-UNMATCH-ONE',
+        ]);
+        $documents = app(FinancialDocumentService::class);
+        $import = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('bank-unmatch.csv', $csv),
+            (int) $account->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->value('id');
+
+        $documents->matchBankTransaction(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            (int) $entry->getKey(),
+            $owner,
+        );
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $entry->getKey(),
+        ]);
+
+        $documents->unmatchBankTransaction(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+            'اصلاح تطبیق پس از بررسی',
+        );
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'unmatched',
+            'matched_ledger_entry_id' => null,
+            'matched_by' => null,
+            'matched_at' => null,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'actor_user_id' => $owner->getKey(),
+            'event_key' => 'financial.bank.transaction_unmatched',
+            'subject_type' => 'financial_bank_transaction',
+            'subject_id' => $bankTransactionId,
+        ]);
+    }
+
     public function test_ignored_bank_transaction_can_be_restored_with_complete_audit_history(): void
     {
         [$owner, $tenant, $workspace, , $account] = $this->createBankWorkspace();
