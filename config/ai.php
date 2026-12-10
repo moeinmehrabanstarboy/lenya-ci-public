@@ -45,4 +45,45 @@ return [
         'temperature' => (float) env('AI_RUNTIME_TEMPERATURE', 0.2),
         'think' => filter_var(env('AI_RUNTIME_THINK', false), FILTER_VALIDATE_BOOLEAN),
     ],
+
+    'api' => [
+        'provider_order' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('AI_API_PROVIDER_ORDER', 'openrouter,gemini,groq,cloudflare')),
+        ))),
+        'data_processing_approved' => filter_var(
+            env('AI_API_DATA_PROCESSING_APPROVED', false),
+            FILTER_VALIDATE_BOOLEAN,
+        ),
+        'connect_timeout' => (int) env('AI_API_CONNECT_TIMEOUT', 5),
+        'timeout' => (int) env('AI_API_TIMEOUT', 90),
+        'providers' => [
+            'openrouter' => [
+                'base_url' => 'https://openrouter.ai/api/v1',
+                'model' => env('OPENROUTER_FREE_MODEL', 'openrouter/free'),
+                'api_key' => env('OPENROUTER_API_KEY'),
+                'free_tier_confirmed' => true,
+            ],
+            'gemini' => [
+                'base_url' => 'https://generativelanguage.googleapis.com/v1beta/openai',
+                'model' => env('GEMINI_API_MODEL', 'gemini-3.8-flash'),
+                'api_key' => env('GEMINI_API_KEY'),
+                'free_tier_confirmed' => filter_var(env('AI_GEMINI_FREE_TIER_CONFIRMED', false), FILTER_VALIDATE_BOOLEAN),
+            ],
+            'groq' => [
+                'base_url' => 'https://api.groq.com/openai/v1',
+                'model' => env('GROQ_API_MODEL', 'openai/gpt-oss-20b'),
+                'api_key' => env('GROQ_API_KEY'),
+                'free_tier_confirmed' => filter_var(env('AI_GROQ_FREE_TIER_CONFIRMED', false), FILTER_VALIDATE_BOOLEAN),
+            ],
+            'cloudflare' => [
+                'base_url' => env('CLOUDFLARE_ACCOUNT_ID')
+                    ? 'https://api.cloudflare.com/client/v4/accounts/'.trim((string) env('CLOUDFLARE_ACCOUNT_ID')).'/ai/v1'
+                    : null,
+                'model' => env('CLOUDFLARE_AI_MODEL', '@hf/nousresearch/hermes-2-pro-mistral-7b'),
+                'api_key' => env('CLOUDFLARE_API_TOKEN'),
+                'free_tier_confirmed' => filter_var(env('AI_CLOUDFLARE_FREE_PLAN_CONFIRMED', false), FILTER_VALIDATE_BOOLEAN),
+            ],
+        ],
+    ],
 ];

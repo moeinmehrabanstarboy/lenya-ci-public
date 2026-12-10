@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Core\Orchestration\Orchestrator;
 use App\Ai\Core\Orchestration\PromptComposer;
+use App\Ai\Core\Runtime\FreeApiChatRuntime;
 use App\Ai\Core\Runtime\LocalModelRouter;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\UnavailableRuntime;
@@ -29,6 +30,7 @@ class AiServiceProvider extends ServiceProvider
         $this->app->singleton(LocalModelRuntime::class, function ($app): LocalModelRuntime {
             return match ((string) config('ai.runtime.driver', 'ollama')) {
                 'ollama' => $app->make(LocalModelRouter::class),
+                'api' => $app->make(FreeApiChatRuntime::class),
                 default => $app->make(UnavailableRuntime::class),
             };
         });
