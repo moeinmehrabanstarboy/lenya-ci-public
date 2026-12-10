@@ -68,6 +68,7 @@ void test('Personal Finance accounts page uses real Inertia account routes', () 
     assert.ok(source.includes('/status'));
     assert.ok(source.includes('form.post('));
     assert.ok(source.includes('form.patch('));
+    // Check endpoint method and path separately; source whitespace is normalized.
     assert.ok(source.includes('router.patch('));
     assert.doesNotMatch(source, /sampleAccounts|نمونه نمایشی/);
 });
