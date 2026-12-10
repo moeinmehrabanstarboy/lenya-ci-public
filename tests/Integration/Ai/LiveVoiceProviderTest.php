@@ -3,7 +3,6 @@
 namespace Tests\Integration\Ai;
 
 use App\Ai\Voice\LocalVoiceProvider;
-use RuntimeException;
 use Tests\TestCase;
 
 class LiveVoiceProviderTest extends TestCase
@@ -119,8 +118,8 @@ class LiveVoiceProviderTest extends TestCase
     }
 
     /**
-     * @param array<int, string> $reference
-     * @param array<int, string> $hypothesis
+     * @param  array<int, string>  $reference
+     * @param  array<int, string>  $hypothesis
      */
     private function wordEditDistance(array $reference, array $hypothesis): int
     {
