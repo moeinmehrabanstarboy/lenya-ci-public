@@ -88,6 +88,8 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
 
     private function reviewRecurringDate(User $owner, int $tenantId, int $ruleId, string $date, string $key): void
     {
+        Carbon::setTestNow(Carbon::parse($date.' 12:00:00', 'Europe/Berlin'));
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenantId])
             ->post(route('personal-finance.recurring.occurrences.store', ['rule' => $ruleId]), [
