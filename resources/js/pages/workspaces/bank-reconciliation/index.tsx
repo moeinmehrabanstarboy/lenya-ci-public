@@ -9,6 +9,13 @@ type Account = {
     currency: string;
     is_active: boolean;
 };
+type BankCandidateSuggestion = {
+    ledgerEntryId: number;
+    amount: string;
+    difference: string;
+    description: string | null;
+    occurredAt: string;
+};
 type Transaction = {
     id: number;
     accountId: number;
@@ -29,6 +36,7 @@ type Transaction = {
     lastIgnoreReason: string | null;
     chequeMatchable: boolean;
     chequeMatchAmbiguous: boolean;
+    candidateSuggestions: BankCandidateSuggestion[];
 };
 type Paginator = {
     data: Transaction[];
@@ -415,6 +423,25 @@ export default function BankReconciliationPage() {
                                         تطبیق دارد؛ برای جلوگیری از انتخاب
                                         اشتباه، تطبیق خودکار غیرفعال است.
                                     </p>
+                                ) : null}
+                                {item.status === 'unmatched' &&
+                                item.candidateSuggestions.length > 0 ? (
+                                    <div className="mt-2 rounded-lg border border-dashed p-3 text-xs">
+                                        <p className="font-semibold">پیشنهادهای احتمالی دفترکل — فقط برای بررسی</p>
+                                        <ul className="mt-2 space-y-1">
+                                            {item.candidateSuggestions.map((candidate) => (
+                                                <li key={candidate.ledgerEntryId} className="flex flex-wrap gap-x-2">
+                                                    <span>سند #{candidate.ledgerEntryId}</span>
+                                                    <span>مبلغ {candidate.amount} {item.currency}</span>
+                                                    <span>اختلاف {candidate.difference} {item.currency}</span>
+                                                    {candidate.description ? <span>· {candidate.description}</span> : null}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        <p className="mt-2 text-muted-foreground">
+                                            پیشنهاد نزدیک خودکار ثبت نمی‌شود. برای نهایی‌سازی، سهم این گردش و هر سند کارمزد یا اختلاف را در فرم تخصیص وارد کنید تا جمع مبالغ دقیقاً با گردش بانکی برابر شود.
+                                        </p>
+                                    </div>
                                 ) : null}
                             </div>
                             {props.canManage && item.status === 'unmatched' && (
