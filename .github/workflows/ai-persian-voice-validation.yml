@@ -4,9 +4,23 @@ name: ai-persian-voice-validation
   push:
     branches:
       - feat/ai-live-inference-e2e-final-2026-12-10
+    paths:
+      - 'app/Ai/Voice/**'
+      - 'app/Http/Controllers/Ai/Voice/**'
+      - 'config/ai_voice.php'
+      - 'tests/Integration/Ai/LiveVoiceProviderTest.php'
+      - 'tests/Support/LiveSpeechService/**'
+      - '.github/workflows/ai-persian-voice-validation.yml'
   pull_request:
     branches:
       - development
+    paths:
+      - 'app/Ai/Voice/**'
+      - 'app/Http/Controllers/Ai/Voice/**'
+      - 'config/ai_voice.php'
+      - 'tests/Integration/Ai/LiveVoiceProviderTest.php'
+      - 'tests/Support/LiveSpeechService/**'
+      - '.github/workflows/ai-persian-voice-validation.yml'
   workflow_dispatch:
 
 permissions:
