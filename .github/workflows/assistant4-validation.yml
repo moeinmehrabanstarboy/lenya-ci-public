@@ -84,7 +84,7 @@ jobs:
 
   ai-ui-voice:
     needs: format-owned-frontend
-    if: always() && needs.format-owned-frontend.result != 'failure' && needs.format-owned-frontend.result != 'cancelled' && github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09' || github.event.pull_request.head.ref == 'coordinator/ai-integration-final-2026-12-10')
+    if: always() && needs.format-owned-frontend.result != 'failure' && needs.format-owned-frontend.result != 'cancelled' && github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09' || github.event.pull_request.head.ref == 'coordinator/ai-integration-final-2026-12-10' || github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -173,7 +173,7 @@ jobs:
 
   browser:
     needs: format-owned-frontend
-    if: always() && needs.format-owned-frontend.result != 'failure' && needs.format-owned-frontend.result != 'cancelled' && github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09' || github.event.pull_request.head.ref == 'coordinator/ai-integration-final-2026-12-10')
+    if: always() && needs.format-owned-frontend.result != 'failure' && needs.format-owned-frontend.result != 'cancelled' && github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09' || github.event.pull_request.head.ref == 'coordinator/ai-integration-final-2026-12-10' || github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
