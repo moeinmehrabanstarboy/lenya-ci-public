@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 
 type Branch = { id: number; name: string };
 
@@ -741,7 +742,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                             {event.sellerLegalName}
                                         </p>
                                         <time className="text-xs text-muted-foreground tabular-nums">
-                                            {event.occurredAt}
+                                            {formatPersianDateTime(event.occurredAt)}
                                         </time>
                                     </div>
                                     <p className="mt-1 text-sm">
@@ -1153,7 +1154,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                 {submission.attempts}
                                             </td>
                                             <td className="p-3 tabular-nums">
-                                                {submission.createdAt}
+                                                {formatPersianDateTime(submission.createdAt)}
                                             </td>
                                         </tr>
                                     ))}
