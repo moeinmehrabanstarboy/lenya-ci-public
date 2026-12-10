@@ -4,9 +4,37 @@ name: ai-browser-validation
   push:
     branches:
       - feat/ai-live-inference-e2e-final-2026-12-10
+    paths:
+      - 'app/Ai/**'
+      - 'app/Http/Controllers/Ai/**'
+      - 'config/ai.php'
+      - 'database/migrations/*ai*'
+      - 'resources/js/components/ai/**'
+      - 'resources/js/hooks/ai/**'
+      - 'resources/js/lib/ai/**'
+      - 'resources/js/pages/ai/**'
+      - 'routes/ai/**'
+      - 'tests/Browser/Assistant4/**'
+      - 'tests/Frontend/Assistant4/**'
+      - 'scripts/qa/seed-ai-browser-user.php'
+      - '.github/workflows/ai-browser-validation.yml'
   pull_request:
     branches:
       - development
+    paths:
+      - 'app/Ai/**'
+      - 'app/Http/Controllers/Ai/**'
+      - 'config/ai.php'
+      - 'database/migrations/*ai*'
+      - 'resources/js/components/ai/**'
+      - 'resources/js/hooks/ai/**'
+      - 'resources/js/lib/ai/**'
+      - 'resources/js/pages/ai/**'
+      - 'routes/ai/**'
+      - 'tests/Browser/Assistant4/**'
+      - 'tests/Frontend/Assistant4/**'
+      - 'scripts/qa/seed-ai-browser-user.php'
+      - '.github/workflows/ai-browser-validation.yml'
   workflow_dispatch:
 
 permissions:
