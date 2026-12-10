@@ -114,6 +114,7 @@ class PersonalFinanceRecurringService
             'cadence' => $rule->cadence,
             'startDate' => $rule->start_date,
             'nextDueDate' => $rule->next_due_date,
+            'dueTime' => substr((string) ($rule->due_time ?? '00:00:00'), 0, 5),
             'nextDuePreview' => $preview,
             'endDate' => $rule->end_date,
             'timezone' => $rule->timezone,
@@ -150,7 +151,7 @@ class PersonalFinanceRecurringService
             ->orderByDesc('occurrences.due_date')
             ->limit(100)
             ->get([
-                'occurrences.id', 'occurrences.rule_id', 'occurrences.due_date',
+                'occurrences.id', 'occurrences.rule_id', 'occurrences.due_date', 'occurrences.due_time',
                 'occurrences.status', 'occurrences.revision', 'occurrences.reviewed_at',
                 'occurrences.note', 'occurrences.ledger_entry_id', 'occurrences.posting_status',
                 'occurrences.posting_attempts', 'occurrences.last_posting_error', 'occurrences.posted_at',
@@ -164,6 +165,7 @@ class PersonalFinanceRecurringService
                 'amount' => (string) $item->amount,
                 'currency' => $item->currency,
                 'dueDate' => $item->due_date,
+                'dueTime' => substr((string) ($item->due_time ?? '00:00:00'), 0, 5),
                 'status' => $item->status,
                 'revision' => (int) $item->revision,
                 'reviewedAt' => $item->reviewed_at,
@@ -243,6 +245,7 @@ class PersonalFinanceRecurringService
             $amount = trim((string) $data['amount']);
             $currency = strtoupper(trim((string) $data['currency']));
             $timezone = trim((string) $data['timezone']);
+            $dueTime = trim((string) $data['due_time']);
             $startDate = CarbonImmutable::parse((string) $data['start_date'])->toDateString();
             $endDate = isset($data['end_date']) && $data['end_date'] !== ''
                 ? CarbonImmutable::parse((string) $data['end_date'])->toDateString()
@@ -258,6 +261,7 @@ class PersonalFinanceRecurringService
                 || ! preg_match('/[1-9]/', $amount)
                 || ! preg_match('/^[A-Z]{3}$/', $currency)
                 || ! in_array($timezone, DateTimeZone::listIdentifiers(), true)
+                || ! preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $dueTime)
                 || ($endDate !== null && $endDate < $startDate)) {
                 throw ValidationException::withMessages(['rule' => 'مشخصات قاعده تکرارشونده معتبر نیست.']);
             }
@@ -302,7 +306,8 @@ class PersonalFinanceRecurringService
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(), 'title' => $title, 'type' => $type, 'amount' => $amount,
                 'currency' => $currency, 'cadence' => $cadence, 'start_date' => $startDate,
-                'end_date' => $endDate, 'timezone' => $timezone, 'financial_account_id' => $sourceId,
+                'end_date' => $endDate, 'timezone' => $timezone, 'due_time' => $dueTime.':00',
+                'financial_account_id' => $sourceId,
                 'destination_account_id' => $destinationId, 'category_id' => $categoryId,
                 'description' => trim((string) ($data['description'] ?? '')),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
@@ -325,7 +330,7 @@ class PersonalFinanceRecurringService
                 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                 'title' => $title, 'type' => $type, 'amount' => $amount, 'currency' => $currency,
                 'cadence' => $cadence, 'start_date' => $startDate, 'next_due_date' => $startDate,
-                'end_date' => $endDate, 'timezone' => $timezone,
+                'end_date' => $endDate, 'timezone' => $timezone, 'due_time' => $dueTime.':00',
                 'financial_account_id' => $sourceId, 'destination_account_id' => $destinationId,
                 'category_id' => $categoryId, 'description' => trim((string) ($data['description'] ?? '')) ?: null,
                 'status' => 'active', 'revision' => 1, 'idempotency_key' => $key,
@@ -334,9 +339,10 @@ class PersonalFinanceRecurringService
             ]);
 
             $this->recordEvent($tenant->getKey(), $workspace->getKey(), $id, $actor,
-                'created', null, 'active', null, $key, $payloadHash);
+                'created', null, 'active', null, $key, $payloadHash, null, $dueTime.':00');
             $this->audit($tenant, $workspace, $actor, 'personal_finance.recurring.created', $id, [
                 'type' => $type, 'cadence' => $cadence, 'next_due_date' => $startDate,
+                'due_time' => $dueTime.':00',
             ]);
 
             return $id;
@@ -382,6 +388,7 @@ class PersonalFinanceRecurringService
                 ? CarbonImmutable::parse((string) $data['end_date'])->toDateString()
                 : null;
             $timezone = trim((string) $data['timezone']);
+            $dueTime = trim((string) $data['due_time']);
             $sourceId = isset($data['financial_account_id']) ? (int) $data['financial_account_id'] : null;
             $destinationId = isset($data['destination_account_id']) ? (int) $data['destination_account_id'] : null;
             $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
@@ -394,6 +401,7 @@ class PersonalFinanceRecurringService
                 || ! preg_match('/[1-9]/', $amount)
                 || ! preg_match('/^[A-Z]{3}$/', $currency)
                 || ! in_array($timezone, DateTimeZone::listIdentifiers(), true)
+                || ! preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $dueTime)
                 || ($endDate !== null && $endDate < $startDate)) {
                 throw ValidationException::withMessages([
                     'rule' => 'مشخصات قاعده تکرارشونده معتبر نیست.',
@@ -479,6 +487,7 @@ class PersonalFinanceRecurringService
                 'next_due_date' => $nextDueDate,
                 'end_date' => $endDate,
                 'timezone' => $timezone,
+                'due_time' => $dueTime.':00',
                 'financial_account_id' => $sourceId,
                 'destination_account_id' => $destinationId,
                 'category_id' => $categoryId,
@@ -516,6 +525,7 @@ class PersonalFinanceRecurringService
                     'next_due_date' => $nextDueDate,
                     'end_date' => $endDate,
                     'timezone' => $timezone,
+                    'due_time' => $dueTime.':00',
                     'financial_account_id' => $sourceId,
                     'destination_account_id' => $destinationId,
                     'category_id' => $categoryId,
@@ -536,12 +546,14 @@ class PersonalFinanceRecurringService
                 $key,
                 $payloadHash,
                 null,
+                $dueTime.':00',
             );
 
             $this->audit($tenant, $workspace, $actor, 'personal_finance.recurring.updated', $ruleId, [
                 'revision' => $expectedRevision + 1,
                 'cadence' => $cadence,
                 'next_due_date' => $nextDueDate,
+                'due_time' => $dueTime.':00',
             ]);
         });
     }
@@ -550,11 +562,13 @@ class PersonalFinanceRecurringService
         int $tenantId, int $workspaceId, int $ruleId, User $actor, string $eventKey,
         ?string $fromStatus, ?string $toStatus, ?string $dueDate, string $idempotencyKey, string $hash,
         ?string $reason = null,
+        ?string $dueTime = null,
     ): void {
         DB::table('personal_finance_recurring_events')->insert([
             'tenant_id' => $tenantId, 'workspace_id' => $workspaceId, 'rule_id' => $ruleId,
             'actor_user_id' => $actor->getKey(), 'event_key' => $eventKey,
             'from_status' => $fromStatus, 'to_status' => $toStatus, 'due_date' => $dueDate,
+            'due_time' => $dueTime,
             'reason' => $reason, 'idempotency_key' => $idempotencyKey, 'payload_hash' => $hash,
             'occurred_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
