@@ -110,19 +110,47 @@ class PersonalFinanceRecurringService
         }
 
         $localValue = $date.' '.$normalizedTime;
+
         try {
-            $resolved = CarbonImmutable::createFromFormat('!Y-m-d H:i:s', $localValue, $timezone);
-        } catch (\Throwable) {
+            $zone = new DateTimeZone($timezone);
+            $wallClock = CarbonImmutable::createFromFormat('!Y-m-d H:i:s', $localValue, 'UTC');
+            if (! $wallClock) {
+                return null;
+            }
+
+            // Zero candidates means a DST gap; two candidates means a repeated
+            // fall-back hour. Both are ambiguous for an exact scheduled posting.
+            $transitions = $zone->getTransitions(
+                $wallClock->getTimestamp() - 86400,
+                $wallClock->getTimestamp() + 86400,
+            );
+            if (! is_array($transitions)) {
+                return null;
+            }
+
+            $offsets = array_unique(array_map(
+                static fn (array $transition): int => (int) $transition['offset'],
+                $transitions,
+            ));
+            $candidates = [];
+
+            foreach ($offsets as $offset) {
+                $timestamp = $wallClock->getTimestamp() - $offset;
+                $candidate = CarbonImmutable::createFromTimestamp($timestamp, 'UTC')->setTimezone($zone);
+
+                if ($candidate->format('Y-m-d H:i:s') === $localValue) {
+                    $candidates[$timestamp] = $candidate;
+                }
+            }
+
+            if (count($candidates) !== 1) {
+                return null;
+            }
+
+            return array_values($candidates)[0];
+        } catch (\\Throwable) {
             return null;
         }
-
-        // PHP/Carbon normalizes nonexistent wall-clock times in DST gaps.
-        // Reject those rather than silently posting at a different hour.
-        if (! $resolved || $resolved->format('Y-m-d H:i:s') !== $localValue) {
-            return null;
-        }
-
-        return $resolved;
     }
 
     private function rulePayload(object $rule): array
@@ -857,7 +885,7 @@ class PersonalFinanceRecurringService
             $dueAt = $this->resolveLocalDueAt($dueDate, $dueTime, (string) $rule->timezone);
 
             if (! $dueAt) {
-                $error = 'ساعت محلی انتخاب‌شده در این تاریخ وجود ندارد (تغییر ساعت تابستانی). زمان قاعده را اصلاح کنید یا موعد را رد کنید.';
+                $error = 'ساعت محلی انتخاب‌شده در این تاریخ ناموجود یا مبهم است (تغییر ساعت تابستانی). زمان قاعده را اصلاح کنید یا موعد را رد کنید.';
                 $hash = hash('sha256', json_encode([
                     'rule_id' => $ruleId,
                     'due_date' => $dueDate,
