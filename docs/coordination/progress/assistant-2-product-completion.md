@@ -98,3 +98,8 @@
 ## MySQL follow-up — 2026-12-10
 
 The MySQL 8.4 suite exposed two DST tests that passed on SQLite but had no occurrence rows on MySQL. The scheduler was interpreting a local wall-clock time before the strict DST resolver. It now chooses candidates by local date only, leaving exact-time validation and fail-closed `needs_review` handling to `PersonalFinanceRecurringService`. This is a conservative correction; final acceptance depends on current-HEAD MySQL 8.4 and SQLite reruns.
+
+
+## Static QA follow-up — 2026-12-10
+
+The first CI after the DST scheduler change exposed a PHP formatter-only failure in `routes/console.php`. The style corrections are applied; do not treat the SQLite or MySQL matrix as accepted until a fresh exact-HEAD run passes. The Assistant 2 browser/Axe job passed on the preceding tested SHA.

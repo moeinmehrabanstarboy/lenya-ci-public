@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
+use Throwable;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -315,7 +316,6 @@ Schedule::command('ai:knowledge-prune-expired')
     ->dailyAt('05:45')
     ->withoutOverlapping(120);
 
-
 Artisan::command('personal-finance:process-recurring {--limit=100}', function (): int {
     if (! (bool) config('personal-finance.automatic_posting_enabled', false)) {
         $this->comment('Automatic personal recurring posting is disabled; no ledger entries were created.');
@@ -365,6 +365,7 @@ Artisan::command('personal-finance:process-recurring {--limit=100}', function ()
                         'workspace_id' => (int) $candidate->workspace_id,
                         'rule_id' => (int) $candidate->id,
                     ]);
+
                     continue;
                 }
 
@@ -380,7 +381,7 @@ Artisan::command('personal-finance:process-recurring {--limit=100}', function ()
                             $needsReview++;
                         }
                     }
-                } catch (\Throwable $exception) {
+                } catch (Throwable $exception) {
                     Log::warning('Personal recurring posting worker failed; stable idempotency protects retries.', [
                         'tenant_id' => (int) $candidate->tenant_id,
                         'workspace_id' => (int) $candidate->workspace_id,
@@ -404,4 +405,3 @@ Schedule::command('personal-finance:process-recurring --limit=100')
     ->everyMinute()
     ->withoutOverlapping(10)
     ->when(fn (): bool => (bool) config('personal-finance.automatic_posting_enabled', false));
-

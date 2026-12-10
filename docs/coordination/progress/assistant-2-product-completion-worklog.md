@@ -121,3 +121,12 @@
 ### Validation
 - The test and formatter workflows on `fa692a120ed2a93531d55023c922069200ebf5e0` had not completed when the branch advanced. Do not treat those as exact-head acceptance.
 - A new exact-head SQLite/MySQL/security/browser/formatter run must validate the current commit.
+
+
+## 2026-12-10 — Checkpoint 4: static-analysis follow-up
+
+- The exact-HEAD run `48675691006` on `e2a3ecfcb170950b986afe9c1b8b99752d63471f` completed with Assistant 2 Playwright/Axe passing and the SQLite suite advancing through its stages, but static quality failed on PHP formatting in `routes/console.php` (extra blank lines and fully-qualified global `Throwable` spelling).
+- The PHP formatter failure is isolated to those style issues; no PHP syntax or application test failure was reported before that gate.
+- The MySQL 8.4 run `48675691000` was still running during this checkpoint. Its result remains unverified until the workflow finishes.
+- The latest branch head at the start of this checkpoint was `9043beaa178f5e9b440e289f32d49426c65b39b7`; this includes the ordinary formatter-output normalization commit and is preserved.
+- Corrected the PHP style issues in `routes/console.php`; rerun exact-head static, SQLite, Playwright/Axe, MySQL 8.4 and security validation.
