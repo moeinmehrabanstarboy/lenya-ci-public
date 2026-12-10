@@ -951,7 +951,7 @@ class PersonalFinanceRecurringService
                     $dueDate,
                     $eventKey,
                     $hash,
-                    'ساعت محلی در این تاریخ وجود ندارد؛ هیچ سند مالی ثبت نشد.',
+                    'ساعت محلی در این تاریخ ناموجود یا مبهم است؛ هیچ سند مالی ثبت نشد.',
                     $dueTime,
                 );
                 $this->audit(
@@ -1216,7 +1216,7 @@ class PersonalFinanceRecurringService
             $dueAt = $this->resolveLocalDueAt($dueDate, $dueTime, (string) $rule->timezone);
             if (! $dueAt && $action !== 'skipped') {
                 throw ValidationException::withMessages([
-                    'due_date' => 'این ساعت محلی در تاریخ انتخاب‌شده وجود ندارد؛ زمان قاعده را اصلاح یا موعد را رد کنید.',
+                    'due_date' => 'این ساعت محلی در تاریخ انتخاب‌شده ناموجود یا مبهم است؛ زمان قاعده را اصلاح یا موعد را رد کنید.',
                 ]);
             }
             if ($dueAt && $dueAt->greaterThan(CarbonImmutable::now((string) $rule->timezone))) {
