@@ -1,0 +1,260 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { chromium } from 'playwright';
+
+const baseUrl = process.env.LENYA_AI_APP_URL ?? 'http://127.0.0.1:8000';
+const email =
+    process.env.AI_BROWSER_QA_EMAIL ?? 'assistant4-browser@example.test';
+const password =
+    process.env.AI_BROWSER_QA_PASSWORD ?? 'browser-qa-only-password';
+const workspaceId = Number(process.env.AI_BROWSER_QA_WORKSPACE_ID ?? 0);
+
+async function branchRecords(page) {
+    return page.evaluate(async (id) => {
+        const response = await fetch(`/workspaces/${id}/branches`, {
+            credentials: 'same-origin',
+            headers: { Accept: 'text/html' },
+        });
+        const html = await response.text();
+        const parsed = new DOMParser().parseFromString(html, 'text/html');
+        const app = parsed.querySelector('#app');
+        const serialized = app?.getAttribute('data-page') ?? '';
+        const pageData = serialized ? JSON.parse(serialized) : {};
+        const data = pageData.props?.branches?.data;
+
+        return {
+            status: response.status,
+            branches: Array.isArray(data)
+                ? data.map((branch) => ({
+                      name: branch.name,
+                      code: branch.code,
+                  }))
+                : [],
+        };
+    }, workspaceId);
+}
+
+async function approveAndExecute(page, card) {
+    await card.getByRole('checkbox').check();
+
+    const approvalPromise = page.waitForResponse(
+        (response) =>
+            response.request().method() === 'POST' &&
+            new URL(response.url()).pathname.endsWith('/approve'),
+    );
+    const executionPromise = page.waitForResponse(
+        (response) =>
+            response.request().method() === 'POST' &&
+            new URL(response.url()).pathname.endsWith('/execute'),
+    );
+
+    await card
+        .getByRole('button', { name: 'تأیید و اجرای عملیات' })
+        .click();
+
+    const [approvalResponse, executionResponse] = await Promise.all([
+        approvalPromise,
+        executionPromise,
+    ]);
+    assert.equal(approvalResponse.status(), 200);
+    assert.equal(executionResponse.status(), 200);
+
+    const approval = await approvalResponse.json();
+    const execution = await executionResponse.json();
+    assert.equal(approval.data?.status, 'approved');
+    assert.equal(execution.data?.status, 'completed');
+
+    await card
+        .getByText('عملیات با وضعیت تکمیل‌شده از سرور تأیید شد.')
+        .waitFor({ state: 'visible', timeout: 15000 });
+}
+
+void test('browser completes real workspace tool and form preview-approval-execute lifecycle against Laravel and database', async () => {
+    assert.ok(
+        Number.isSafeInteger(workspaceId) && workspaceId > 0,
+        'The isolated business workspace id must be provided by the Laravel seed step.',
+    );
+
+    const browser = await chromium.launch({
+        headless: true,
+        args: ['--no-sandbox'],
+    });
+
+    try {
+        const context = await browser.newContext({
+            viewport: { width: 1365, height: 900 },
+        });
+        const page = await context.newPage();
+
+        await page.goto(new URL('/login', baseUrl).toString());
+        await page.locator('input[name="email"]').fill(email);
+        await page.locator('input[name="password"]').fill(password);
+
+        const loginPromise = page.waitForResponse(
+            (response) =>
+                new URL(response.url()).pathname === '/login' &&
+                response.request().method() === 'POST',
+        );
+        await page.locator('[data-test="login-button"]').click();
+        const login = await loginPromise;
+        assert.ok(
+            [200, 201, 204, 302].includes(login.status()),
+            `Laravel login failed with HTTP ${login.status()}`,
+        );
+
+        await page.waitForLoadState('domcontentloaded');
+        const csrfToken = await page
+            .locator('meta[name="csrf-token"]')
+            .getAttribute('content');
+        assert.ok(csrfToken, 'The authenticated Laravel page must expose its CSRF token.');
+
+        const workspaceSwitch = await page.evaluate(
+            async ({ id, token }) => {
+                const response = await fetch('/workspace/switch', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': token,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: JSON.stringify({ workspace_id: id }),
+                });
+
+                return { status: response.status, url: response.url };
+            },
+            { id: workspaceId, token: csrfToken },
+        );
+        assert.ok(
+            workspaceSwitch.status < 400,
+            `The browser QA owner could not select the seeded workspace: HTTP ${workspaceSwitch.status}`,
+        );
+
+        await page.goto(new URL('/ai', baseUrl).toString());
+        await page
+            .getByRole('region', { name: 'گفتگوی Lenya AI' })
+            .waitFor({ state: 'visible' });
+        await page
+            .locator('select[aria-label="محدوده گفتگو"]')
+            .selectOption('workspace');
+
+        const bootstrap = await page.evaluate(async () => {
+            const response = await fetch('/api/ai/v1/bootstrap', {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+            });
+
+            return { status: response.status, body: await response.json() };
+        });
+        assert.equal(bootstrap.status, 200);
+        assert.equal(bootstrap.body.data?.runtime?.driver, 'test');
+        assert.equal(bootstrap.body.data?.runtime?.status, 'ready');
+
+        // The isolated QA model only requests the tool. Laravel performs all real
+        // authorization, preview, approval, execution, audit and database writes.
+        await page
+            .getByLabel('پیام خود را بنویسید')
+            .fill('__AI_BROWSER_QA_CREATE_BRANCH__');
+
+        const directMessagePromise = page.waitForResponse(
+            (response) =>
+                new URL(response.url()).pathname.match(
+                    /^\/api\/ai\/v1\/conversations\/\d+\/messages$/,
+                ) && response.request().method() === 'POST',
+        );
+        await page.getByRole('button', { name: 'ارسال پیام' }).click();
+        const directMessage = await directMessagePromise;
+        assert.equal(directMessage.status(), 200);
+        assert.match(
+            directMessage.headers()['content-type'] ?? '',
+            /text\/event-stream/i,
+        );
+
+        const directCard = page
+            .getByRole('region', { name: 'پیش‌نمایش عملیات' })
+            .first();
+        await directCard.waitFor({ state: 'visible', timeout: 30000 });
+
+        const beforeDirectApproval = await branchRecords(page);
+        assert.equal(beforeDirectApproval.status, 200);
+        assert.equal(
+            beforeDirectApproval.branches.some(
+                (branch) => branch.code === 'AI-BROWSER-TOOL-001',
+            ),
+            false,
+            'The write tool must not mutate the database before explicit approval.',
+        );
+
+        await approveAndExecute(page, directCard);
+
+        const afterDirectExecution = await branchRecords(page);
+        assert.equal(afterDirectExecution.status, 200);
+        assert.ok(
+            afterDirectExecution.branches.some(
+                (branch) =>
+                    branch.name === 'شعبه آزمون ابزار مرورگر' &&
+                    branch.code === 'AI-BROWSER-TOOL-001',
+            ),
+            'The approved tool action must persist the actual branch in the workspace database.',
+        );
+
+        // Form path: load the server catalog, create a draft, edit it in the UI,
+        // receive a server preview and approve the generated action from the form card.
+        await page.getByRole('button', { name: 'گفتگوی جدید' }).click();
+        await page
+            .locator('select[aria-label="محدوده گفتگو"]')
+            .selectOption('workspace');
+        await page
+            .getByRole('button', { name: 'نمایش فرم‌های قابل استفاده' })
+            .click();
+        const branchFormButton = page.getByRole('button', { name: 'ایجاد شعبه' });
+        await branchFormButton.waitFor({ state: 'visible' });
+        await branchFormButton.click();
+
+        const formCard = page.getByRole('region', { name: 'فرم تعاملی' }).last();
+        await formCard.waitFor({ state: 'visible' });
+        await formCard.getByLabel('نام شعبه').fill('شعبه ایجادشده از فرم مرورگر');
+        await formCard.getByLabel('کد شعبه').fill('AI-BROWSER-FORM-001');
+        await formCard
+            .getByRole('button', { name: 'بررسی و پیش‌نمایش' })
+            .click();
+
+        const serverPreview = formCard.getByRole('region', {
+            name: 'نتیجه پیش‌نمایش سرور',
+        });
+        await serverPreview.waitFor({ state: 'visible', timeout: 30000 });
+        const formActionCard = serverPreview.getByRole('region', {
+            name: 'پیش‌نمایش عملیات',
+        });
+        await formActionCard.waitFor({ state: 'visible' });
+
+        const beforeFormApproval = await branchRecords(page);
+        assert.equal(beforeFormApproval.status, 200);
+        assert.equal(
+            beforeFormApproval.branches.some(
+                (branch) => branch.code === 'AI-BROWSER-FORM-001',
+            ),
+            false,
+            'A form draft and preview must not write to the business database.',
+        );
+
+        await approveAndExecute(page, formActionCard);
+
+        const afterFormExecution = await branchRecords(page);
+        assert.equal(afterFormExecution.status, 200);
+        assert.ok(
+            afterFormExecution.branches.some(
+                (branch) =>
+                    branch.name === 'شعبه ایجادشده از فرم مرورگر' &&
+                    branch.code === 'AI-BROWSER-FORM-001',
+            ),
+            'The approved form action must persist the actual branch in the workspace database.',
+        );
+
+        await context.close();
+    } finally {
+        await browser.close();
+    }
+});
