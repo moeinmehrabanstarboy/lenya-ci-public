@@ -110,6 +110,40 @@ export default function BankReconciliationPage() {
         );
     }
 
+    function unmatch(item: Transaction) {
+        if (busy !== null || item.matchedEntryId === null) {
+            return;
+        }
+
+        const reason = window
+            .prompt('دلیل لغو تطبیق مستقیم را وارد کنید (حداقل ۵ نویسه):')
+            ?.trim() ?? '';
+        if (reason.length < 5 || reason.length > 500) {
+            setNotice('لغو تطبیق انجام نشد؛ دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.');
+            return;
+        }
+
+        setBusy(item.id);
+        router.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/bank-reconciliation/' +
+                item.id +
+                '/unmatch',
+            { reason },
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setNotice('تطبیق مستقیم لغو شد؛ تراکنش به صف بررسی بازگشت.'),
+                onError: () =>
+                    setNotice(
+                        'لغو تطبیق مجاز نیست؛ ممکن است رکورد به تخصیص چندگانه یا تسویه چک مرتبط باشد.',
+                    ),
+                onFinish: () => setBusy(null),
+            },
+        );
+    }
+
     function matchCheque(item: Transaction) {
         if (!item.chequeMatchable || busy !== null) {
             return;
@@ -548,6 +582,22 @@ export default function BankReconciliationPage() {
                                     </div>
                                 </div>
                             )}
+                            {props.canManage &&
+                            item.status === 'matched' &&
+                            item.matchedEntryId !== null &&
+                            item.matchedChequeNumber === null &&
+                            item.matchedAllocationCount === 0 &&
+                            (item.matchedChequeAllocationCount ?? 0) === 0 ? (
+                                <button
+                                    type="button"
+                                    aria-label={'لغو تطبیق مستقیم تراکنش بانکی ' + item.id}
+                                    disabled={busy !== null}
+                                    onClick={() => unmatch(item)}
+                                    className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+                                >
+                                    {busy === item.id ? '…' : 'لغو تطبیق مستقیم'}
+                                </button>
+                            ) : null}
                             {props.canManage && item.status === 'ignored' ? (
                                 <button
                                     type="button"
