@@ -14,6 +14,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 
@@ -312,16 +313,29 @@ function Field({
     return (
         <label className="grid min-w-0 gap-1.5 text-sm">
             <span className="font-medium">{label}</span>
-            <Input
-                type={type}
-                required={required}
-                disabled={disabled}
-                min={min}
-                max={max}
-                step={step}
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-            />
+            {type === 'date' || type === 'datetime-local' || type === 'time' ? (
+                <PersianDateInput
+                    type={type}
+                    required={required}
+                    disabled={disabled}
+                    min={min}
+                    max={max}
+                    step={step}
+                    value={value}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            ) : (
+                <Input
+                    type={type}
+                    required={required}
+                    disabled={disabled}
+                    min={min}
+                    max={max}
+                    step={step}
+                    value={value}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            )}
         </label>
     );
 }
@@ -3304,7 +3318,7 @@ export default function ManufacturingIndex() {
                                                                                 >
                                                                                     <label className="grid gap-1 text-[11px] text-muted-foreground">
                                                                                         شروع
-                                                                                        <Input
+                                                                                        <PersianDateInput
                                                                                             type="time"
                                                                                             disabled={
                                                                                                 !day.is_working_day
@@ -3765,7 +3779,7 @@ export default function ManufacturingIndex() {
                                                                                 <label className="grid gap-1 text-[11px] text-muted-foreground">
                                                                                     شروع
                                                                                     شیفت
-                                                                                    <Input
+                                                                                    <PersianDateInput
                                                                                         type="time"
                                                                                         disabled={
                                                                                             !overrideFor(

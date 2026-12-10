@@ -22,6 +22,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 
 type Order = {
     id: number;
@@ -231,15 +232,27 @@ function Field({
     return (
         <label className="grid min-w-0 gap-1.5 text-sm">
             <span className="font-medium">{label}</span>
-            <Input
-                type={type}
-                required={required}
-                min={min}
-                step={step}
-                placeholder={placeholder}
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-            />
+            {type === 'date' || type === 'datetime-local' || type === 'time' ? (
+                <PersianDateInput
+                    type={type}
+                    required={required}
+                    min={min}
+                    step={step}
+                    placeholder={placeholder}
+                    value={value}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            ) : (
+                <Input
+                    type={type}
+                    required={required}
+                    min={min}
+                    step={step}
+                    placeholder={placeholder}
+                    value={value}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            )}
         </label>
     );
 }
