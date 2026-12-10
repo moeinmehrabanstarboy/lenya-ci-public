@@ -10,4 +10,7 @@ return [
     FortifyServiceProvider::class,
     TenancyServiceProvider::class,
     AiServiceProvider::class,
+    ...(env('APP_ENV') === 'testing' && env('AI_BROWSER_QA') === 'true'
+        ? [\\Tests\\Support\\AiBrowserTestServiceProvider::class]
+        : []),
 ];
