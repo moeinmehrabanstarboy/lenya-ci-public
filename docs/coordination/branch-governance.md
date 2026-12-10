@@ -1,10 +1,10 @@
 # Lenya Branch Governance and Active Workstreams
 
-**Audit date:** 2026-12-06  
+**Audit date:** 2026-12-10  
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Integration branch:** `development`  
 **Release branch:** `main`  
-**Status:** Four active workstream branches are authorized. Every other existing branch is frozen for new development.
+**Status:** Four assistant workstream branches remain authorized for their assigned responsibilities. One temporary coordinator-owned AI integration candidate is additionally authorized by explicit project-owner instruction; all other existing branches remain frozen for new development.
 
 ## 1. Authorized active branches
 
@@ -19,9 +19,15 @@ Only the following branches may receive new assistant development work:
 
 The four workstream branches are distinct and must not be used by another assistant.
 
-## 2. Frozen branches
+## 2. Temporary coordinator-owned AI integration exception (2026-12-10)
 
-Every branch in this repository other than the four authorized branches above, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
+The project owner explicitly authorized the coordinator to continue the four-assistant AI integration on coordinator-owned branches. The active candidate is `coordinator/ai-integration-final-2026-12-10`, created from the exact validated candidate commit `0a20b4b1eca547a6fba325a0941fa65f4441b804`. Its only permitted scope is AI integration review, hardening, test/CI repair, documentation, and preparation of a reviewed PR into `development`.
+
+The previous AI source and verification refs (`ai-200-*`, `verify/*`, and `security/*`) remain frozen and must not receive new commits. The coordinator candidate is not an additional assistant workstream and does not authorize parallel assistant work on that branch. Keep `main` untouched. Do not merge the candidate PR or any related PR without separate explicit owner approval. Freeze the coordinator candidate after its integration decision and preserve it for audit.
+
+## 3. Frozen branches
+
+Every branch in this repository other than the four authorized assistant workstream branches above, the temporary coordinator branch named in Section 2, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
 
 This includes (but is not limited to) branches with prefixes/names such as:
 - `ai-*`
@@ -38,7 +44,7 @@ Do not:
 
 If new work is assigned, use the exact authorized branch in this registry. If a new branch is genuinely required, the coordinator must first update this registry and `AGENTS.md`.
 
-## 3. Known completed/integrated legacy work branches
+## 4. Known completed/integrated legacy work branches
 
 At the 2026-12-06 audit, comparison against `development` reported zero commits ahead for these older assistant branches, meaning their branch history was already contained in `development`:
 
@@ -49,7 +55,7 @@ At the 2026-12-06 audit, comparison against `development` reported zero commits 
 
 These are historical source refs, not active work branches. Preserve them as audit/recovery history.
 
-## 4. Frozen branches that are not confirmed complete
+## 5. Frozen branches that are not confirmed complete
 
 Some non-active branches still contain unique commits or have diverged from `development`. They are frozen, but must not be labelled complete or deleted without an explicit review. Examples confirmed during the audit:
 
@@ -59,16 +65,22 @@ Some non-active branches still contain unique commits or have diverged from `dev
 
 Their unique work must be reconciled by the coordinator before any future integration decision. Do not resume work on them.
 
-## 5. Pull request state at audit time
+## 6. Pull request state at 2026-12-10
 
-The repository query returned exactly two open PRs, both attached to authorized active workstreams:
+The following AI-related PRs were open at the time of this coordinator checkpoint:
 
-- PR #67 — Assistant 4 — Draft — `assistant-4-operations-vertical-ux` → `development`
-- PR #68 — Assistant 3 — Draft — `assistant-3-billing-customer-ux` → `development`
+- PR #80 — Assistant 4 UI/Voice — Draft — frozen source branch `ai-200-assistant-4-ui-voice`.
+- PR #81 — Assistant 3 Memory/RAG — Draft — frozen source branch `ai-200-assistant-3-memory-rag`.
+- PR #83 — Assistant 1 Core runtime — Open — frozen source branch `ai-200-assistant-1-core-runtime`.
+- PR #84 — Assistant 2 Tools/Forms — Draft — frozen source branch `ai-200-assistant-2-tools-forms`.
+- PR #90 — four-assistant validation candidate — Open — frozen source branch `verify/lenya-ai-four-assistants-2026-12-09`.
+- PR #91 — Assistant 4 browser/accessibility mirror — Open — frozen verification branch `verify/assistant4-browser-qa-2026-12-09`.
+- PR #101 — Carbon dependency security update — Open — frozen source branch `security/nesbot-carbon-3.15.2`.
+- PR #102 — coordinator-owned AI integration candidate — Draft — `coordinator/ai-integration-final-2026-12-10` → `development`.
 
-No other open PR was returned at audit time. Keep these two drafts open while their workstreams continue. Do not merge either without coordinator review and explicit owner approval.
-
-## 6. Meaning of "frozen" and branch retention
+PRs #80, #81, #83, #84, #90, #91, and #101 are preserved as historical/source review records and their branches remain frozen. PR #102 is the only active coordinator candidate for this task. No PR is merged by this coordinator without separate explicit owner approval.
+ 
+## 7. Meaning of "frozen" and branch retention
 
 Git branches do not have an Open/Closed state like pull requests. In this repository, **FROZEN** is the governance status that means no new development is permitted on that ref.
 
@@ -76,7 +88,7 @@ This freeze is recorded in repository instructions and this registry. It is not 
 
 Do not delete, force-push, rename, or rewrite any frozen branch. Preserve all unmerged and diverged work until it has been reviewed and explicitly dispositioned by the project owner. A branch may be considered integrated only after comparison confirms it has no unique commits relative to `development`; a closed PR alone is not sufficient proof.
 
-## 7. Required start-of-task procedure
+## 8. Required start-of-task procedure
 
 Every assistant must:
 
@@ -89,6 +101,6 @@ Every assistant must:
 
 **Owner-controlled release boundary:** `main` remains protected from assistant development. No assistant may merge to or push to `main`.
 
-## 8. One-time coordinator integration exception — Self-TSP (2026-12-08)
+## 9. One-time coordinator integration exception — Self-TSP (2026-12-08)
 
 At the project owner's request to reconcile all non-AI branches into `development`, the coordinator created `coordinator/moadian-development-reconciliation-2026-12-08` from development HEAD `809db4b57c62fabd4b1579e72e5e9a31207a279a`. Its sole purpose is to construct and validate a reconciled Self-TSP integration candidate from PR #71. It is not an active assistant feature branch and must not be used for ongoing development. The source branch `assistant-1-moadian-self-tsp` remains preserved and frozen. The candidate must not be merged until exact-HEAD CI passes; any accepted changes go only to `development`. `main` remains untouched. External protocol conformance and production key/provider approvals remain separate blockers; sending defaults stay disabled.
