@@ -141,9 +141,26 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
             0,
             'Text inputs must not expose the calendar popup expanded state.',
         );
+        const calendarTrigger = page
+            .getByRole('button', { name: 'باز کردن تقویم خورشیدی' })
+            .first();
+        assert.equal(
+            await calendarTrigger.getAttribute('aria-haspopup'),
+            'dialog',
+        );
+        assert.equal(await calendarTrigger.getAttribute('aria-expanded'), 'false');
+        await calendarTrigger.click();
+        assert.equal(await calendarTrigger.getAttribute('aria-expanded'), 'true');
         assert.ok(
-            (await page.locator('button[aria-haspopup="dialog"]').count()) > 0,
-            'The calendar dialog state must be exposed by its trigger button.',
+            await page
+                .getByRole('dialog', { name: 'تقویم خورشیدی' })
+                .isVisible(),
+        );
+        await page.keyboard.press('Escape');
+        assert.equal(await calendarTrigger.getAttribute('aria-expanded'), 'false');
+        assert.equal(
+            await page.getByRole('dialog', { name: 'تقویم خورشیدی' }).count(),
+            0,
         );
         assert.ok(
             await page

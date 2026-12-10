@@ -7,11 +7,34 @@ Before making any change, read `docs/coordination/branch-governance.md`.
 Only these four branches are currently authorized for active assistant development:
 
 - Assistant 1 — payroll, insurance, tax, cheques and liquidity: `assistant-1-compliance-operations`
-- Assistant 2 — manufacturing, costing, WIP and project accounting: `assistant-2-manufacturing-costing`
+- Assistant 2 — manufacturing/costing/WIP/project accounting, bank statement reconciliation, personal recurring finance, Store catalog/pricing/supplier settlements, policy-gated manufacturing finance, Tenant lifecycle decision gates, and product-wide QA: `assistant-2-product-completion`
 - Assistant 3 — subscriptions, billing, loyalty, messaging, APIs and integrations: `assistant-3-billing-customer-ux`
 - Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux-2026-12-10`
 
-The previous Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and preserved for audit/recovery. The project owner reassigned the Assistant 4 workstream to `assistant-4-operations-vertical-ux-2026-12-10` on 2026-12-10. This branch was initially based on `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37`; two ordinary merge commits brought in development through `8a470512270bf07a3f3308b44fc75bd38865e4c0`, and PR #105 integrated the work into `development` at merge commit `64c64926935b51bbe4928724ed3ee0f4deb4f3af` on 2026-12-10. Continue Assistant 4 work only on this authorized branch; the former branch remains frozen and preserved.
+The previous Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and preserved for audit/recovery.
+### Assistant 2 reassignment — 2026-12-10
+
+The project owner assigned the expanded nine-workstream product-completion mission to
+`assistant-2-product-completion`. This is the sole active Assistant 2 branch.
+The previous `assistant-2-manufacturing-costing` branch is historical; PR #69 was
+merged into `development` on 2026-12-07. Preserve that branch and its history.
+
+Assistant 2 scope is limited by the written mission and these ownership boundaries:
+- Bank statement import/reconciliation and non-cheque ledger matching; Assistant 1
+  retains payroll, tax, insurance and cheque lifecycle/accounting.
+- Personal recurring transactions only; subscription/billing remains Assistant 3.
+- Store catalog variants, SKU/barcode, price history and supplier settlement backend;
+  Assistant 4 retains shared vertical UX and page ownership.
+- Hospitality provider-neutral adapter design only while provider/API/data-sharing
+  approval is absent; no live external traffic or secrets.
+- Manufacturing FX and abnormal-scrap work must fail closed until accounting policy
+  and account mappings are approved.
+- Payroll work is limited to authoritative-source research and decision documentation;
+  do not alter active legal values or Assistant 1 calculation ownership.
+- Tenant closure/retention/purge remains decision-gated; do not enable destructive
+  operations without approved legal policy.
+- Cross-product QA may add tests and fix scoped regressions, but must not remove or
+  replace another assistant's functionality. The project owner reassigned the Assistant 4 workstream to `assistant-4-operations-vertical-ux-2026-12-10` on 2026-12-10. This branch was initially based on `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37`; two ordinary merge commits brought in development through `8a470512270bf07a3f3308b44fc75bd38865e4c0`, and PR #105 integrated the work into `development` at merge commit `64c64926935b51bbe4928724ed3ee0f4deb4f3af` on 2026-12-10. Continue Assistant 4 work only on this authorized branch; the former branch remains frozen and preserved.
 
 Do not create new commits, switch work onto, or continue development on any other existing branch unless the project owner explicitly reassigns that branch in writing. Other branch refs are frozen historical, integration, verification, or review snapshots. A frozen branch is not automatically considered complete or safe to delete.
 

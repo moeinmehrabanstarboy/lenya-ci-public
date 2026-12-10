@@ -5,8 +5,9 @@
 **Active branch:** `assistant-2-product-completion`  
 **Base branch:** `development`  
 **Base SHA:** `93cc8eb7ba0c2d144b05b77fdb09e54cb6b4a419`  
-**Code/test snapshot before this checkpoint commit:** `c7f8b978a4bc1a90f7fe6eba9ccd7bbf45057084`  
-**Branch comparison at snapshot:** 94 commits ahead, 0 behind.  
+**Latest inspected branch HEAD before this checkpoint:** `e0c812e5ee530eee29e927cd001c74fee469816e`  
+**Branch comparison:** 102 commits ahead of `development`, 0 behind.  
+**Exact-head validation:** pending; the latest completed tests were run on parent `f0754afc590b38f2ec6df6b5479e557dd77ab578`, before the formatting-only commit `e0c812e`.  
 **main SHA:** `e8a458e96ed9d49595469aaa0a87c5961a044729` — untouched by this work.  
 **Pull request:** none created; no merge performed.
 
@@ -81,3 +82,14 @@
 4. Expand Browser/Axe coverage to the remaining product journeys.
 5. Keep FX, abnormal scrap, provider integration, payroll activation and Tenant purge blocked until the relevant written decisions are supplied.
 6. Only when ready, open a non-draft PR targeting `development`; do not merge without explicit owner approval.
+
+## MISSION RESUMED — 2026-12-10
+
+- The owner reassigned the active Assistant 2 workstream to this branch and expanded its scope to the nine workstreams in the mission brief.
+- The previous `assistant-2-manufacturing-costing` branch remains historical; PR #69 is already integrated.
+- Branch safety check: `development` base `93cc8eb7ba0c2d144b05b77fdb09e54cb6b4a419`; active branch head before this checkpoint `e0c812e5ee530eee29e927cd001c74fee469816e`; 102 ahead / 0 behind.
+- `main` remains `e8a458e96ed9d49595469aaa0a87c5961a044729`; no release-branch write or merge was made.
+- CI on `f0754afc590b38f2ec6df6b5479e557dd77ab578`: SQLite full suite, receipt integrity, workflow regressions and SQLite migration rollback/reapply passed; Assistant 2 Playwright/Axe passed; dependency audit passed. Static quality stopped only at changed-file Oxfmt verification because the just-added browser test had not yet been formatter-normalized. The formatter committed `e0c812e5ee530eee29e927cd001c74fee469816e`, which normalizes that test file. MySQL 8.4 had completed migration execution and was running the full suite at the last observed poll; its final conclusion was not yet verified.
+- An earlier run exposed a separate Oxfmt false failure when a changed file under `resources/js/components/ui/` was passed to Oxfmt despite `vite.config.ts` explicitly excluding that directory. The changed-file checker is now aligned with those ignore rules.
+- The browser QA now checks the calendar trigger's `aria-haspopup` and `aria-expanded` state through open/close via Escape, while verifying that the time text input has no popup state.
+- Overall mission estimate remains **43%** until additional functional work and exact-head CI evidence justify a change.

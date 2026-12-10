@@ -63,3 +63,41 @@
 - Re-check the current branch head and CI conclusions after the workflows complete.
 - Fix every failure on the latest SHA and repeat the affected workflows.
 - Continue Store/Bank/UX edge-case coverage. Keep policy-dependent posting and external integrations disabled until documented approval is received.
+
+## 2026-12-10 — Checkpoint 2: resume, CI diagnosis and branch ownership
+
+### Resume state
+- Active branch: `assistant-2-product-completion`.
+- Development base: `93cc8eb7ba0c2d144b05b77fdb09e54cb6b4a419`.
+- Branch head at resume: `e0c812e5ee530eee29e927cd001c74fee469816e`.
+- Comparison at resume: 102 commits ahead, 0 behind.
+- `main`: `e8a458e96ed9d49595469aaa0a87c5961a044729`; unchanged.
+- The owner-authorized mission brief was reconciled with `AGENTS.md` and `docs/coordination/branch-governance.md`. The previous Assistant 2 manufacturing branch is preserved as historical; PR #69 had already integrated its work.
+
+### CI diagnosis
+- Run `48674647223` on `f0754afc590b38f2ec6df6b5479e557dd77ab578`:
+  - Full SQLite PHPUnit suite: success.
+  - SQLite receipt integrity: success.
+  - SQLite workflow regression group: success.
+  - SQLite migration rollback/reapply: success.
+  - Assistant 2 Playwright/Axe: success.
+  - Static quality: failed only in `format:check:changed` because `tests/Browser/Assistant2/assistant2.browser.test.mjs` had not yet been formatted.
+- Formatter workflow run `48674647100`: success; formatter bot produced `e0c812e5ee530eee29e927cd001c74fee469816e`, normalizing the browser test.
+- Security audit run `48674647198`: success.
+- MySQL 8.4 run `48674647103`: migration step succeeded; full suite was still running at last poll. Do not report the MySQL suite as passed until its terminal conclusion is observed.
+- Earlier run `48674337360` also showed a false Oxfmt failure when an ignored `resources/js/components/ui/` file was passed to `vp fmt --check`. `vite.config.ts` excludes this directory under `fmt.ignorePatterns`; the checker must filter the same paths before invocation.
+
+### Changes in this checkpoint
+- Align `scripts/check-changed-frontend-format.mjs` with Vite Plus formatter ignore rules so a changed-but-ignored UI component does not fail CI with an empty target set.
+- Extend Assistant 2 browser validation to verify the Persian calendar trigger's dialog semantics and `aria-expanded` state on open and Escape-close; keep the time text input free of popup ARIA attributes.
+- Include the changed-file formatter script in the test workflow path filters so edits to the CI guard run quality validation.
+- Update `AGENTS.md` and branch governance with the owner-authorized expanded Assistant 2 assignment and clear boundaries with Assistants 1, 3 and 4.
+- Refresh the status/worklog and retain the prior 43% estimate; this checkpoint is chiefly QA and governance remediation, not a basis for claiming new product feature completion.
+
+### Validation still required
+- Run SQLite, MySQL 8.4, Playwright/Axe, static checks, frontend contracts, build and dependency audits on the new exact commit.
+- Review Store returns/credit notes and supplier-settlement edge cases.
+- Continue bank reconciliation correction/variance review without activating unapproved posting rules.
+- Continue product-wide browser journeys for Store, Hospitality, finance and tenancy.
+- Keep provider calls, FX conversions, abnormal-scrap postings, unverified payroll values and destructive Tenant lifecycle operations disabled until the written approval gates are satisfied.
+- Do not merge to `development` or change `main` without the required review/owner approval.

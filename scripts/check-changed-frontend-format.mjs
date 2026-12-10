@@ -83,9 +83,26 @@ const supportedExtensions = new Set([
     '.html',
 ]);
 
-const files = changedFiles.filter((file) =>
-    supportedExtensions.has(path.extname(file).toLowerCase()),
-);
+// Keep these exclusions aligned with fmt.ignorePatterns in vite.config.ts.
+const formatterIgnoredPaths = [
+    '.github/',
+    'composer.json',
+    'resources/js/components/ui/',
+    'resources/views/mail/',
+];
+
+const files = changedFiles.filter((file) => {
+    const supported = supportedExtensions.has(
+        path.extname(file).toLowerCase(),
+    );
+    const ignored = formatterIgnoredPaths.some((pattern) =>
+        pattern.endsWith('/')
+            ? file.startsWith(pattern)
+            : file === pattern,
+    );
+
+    return supported && !ignored;
+});
 
 if (files.length === 0) {
     console.log('No changed frontend/config files require Oxfmt verification.');
