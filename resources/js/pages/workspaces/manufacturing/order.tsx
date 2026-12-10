@@ -689,13 +689,13 @@ export default function ManufacturingOrderPage() {
                                     {order.schedule_revision.toLocaleString(
                                         'fa-IR',
                                     )}
-                                    {order.schedule_planned_at
+                                    {formatPersianDateTime(order.schedule_planned_at)
                                         ? ' · آخرین تغییر ' +
                                           order.schedule_planned_at
                                         : ''}
                                     {order.planned_finish_on
                                         ? ' · پایان برنامه‌ای ' +
-                                          order.planned_finish_on
+                                          formatPersianDate(order.planned_finish_on)
                                         : ''}
                                 </p>
                                 {props.scheduleHistory.find(
@@ -920,10 +920,10 @@ export default function ManufacturingOrderPage() {
                                                     {revision.action ===
                                                     'cleared'
                                                         ? 'برنامه لغو و ظرفیت آزاد شد'
-                                                        : (revision.planned_start_on ??
+                                                        : (revision.planned_start_on ? formatPersianDate(revision.planned_start_on) :
                                                               '—') +
                                                           ' تا ' +
-                                                          (revision.planned_finish_on ??
+                                                          (revision.planned_finish_on ? formatPersianDate(revision.planned_finish_on) :
                                                               '—')}
                                                     {revision.first_start_at &&
                                                         revision.last_end_at && (
