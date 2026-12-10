@@ -102,13 +102,14 @@ void test('browser completes real workspace tool and form preview-approval-execu
         );
 
         await page.waitForLoadState('domcontentloaded');
-        const csrfToken = await page
-            .locator('meta[name="csrf-token"]')
-            .getAttribute('content');
-        assert.ok(
-            csrfToken,
-            'The authenticated Laravel page must expose its CSRF token.',
+        const csrfCookie = (await context.cookies(baseUrl)).find(
+            (cookie) => cookie.name === 'XSRF-TOKEN',
         );
+        assert.ok(
+            csrfCookie,
+            'Laravel must issue its XSRF-TOKEN cookie after authentication.',
+        );
+        const csrfToken = decodeURIComponent(csrfCookie.value);
 
         const workspaceSwitch = await page.evaluate(
             async ({ id, token }) => {
@@ -118,7 +119,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
                     headers: {
                         Accept: 'application/json',
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': token,
+                        'X-XSRF-TOKEN': token,
                         'X-Requested-With': 'XMLHttpRequest',
                     },
                     body: JSON.stringify({ workspace_id: id }),
