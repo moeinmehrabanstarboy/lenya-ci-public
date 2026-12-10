@@ -345,7 +345,7 @@ jobs:
 
 
   assistant4-browser:
-    if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-candidate-2026-12-09')) || (github.event_name == 'push' && github.ref == 'refs/heads/verify/assistant4-browser-candidate-2026-12-09') }}
+    if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-qa-2026-12-09' || github.event.pull_request.head.ref == 'verify/assistant4-browser-candidate-2026-12-09' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09')) || (github.event_name == 'push' && (github.ref == 'refs/heads/verify/assistant4-browser-qa-2026-12-09' || github.ref == 'refs/heads/verify/assistant4-browser-candidate-2026-12-09')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
