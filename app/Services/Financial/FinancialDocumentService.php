@@ -2172,12 +2172,12 @@ class FinancialDocumentService
             ->where('entries.workspace_id', $workspace->getKey())
             ->where('entries.currency', $transaction->currency)
             ->whereBetween('entries.occurred_at', [$startUtc, $endUtc])
-            ->whereExists(function ($query) use ($tenant, $transaction, $accountLineSide): void {
+            ->whereExists(function ($query) use ($tenant, $workspace, $transaction, $accountLineSide): void {
                 $query->selectRaw('1')
                     ->from('ledger_lines')
                     ->whereColumn('ledger_lines.ledger_entry_id', 'entries.id')
                     ->where('ledger_lines.tenant_id', $tenant->getKey())
-                    ->where('ledger_lines.workspace_id', $tenant->workspaces()->whereKey($transaction->workspace_id)->value('id'))
+                    ->where('ledger_lines.workspace_id', $workspace->getKey())
                     ->where('ledger_lines.financial_account_id', $transaction->financial_account_id)
                     ->where('ledger_lines.side', $accountLineSide);
             })
