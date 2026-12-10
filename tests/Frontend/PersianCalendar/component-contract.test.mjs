@@ -46,6 +46,15 @@ await test('the shared Input routes every date and time field through the Persia
     assert.match(picker, /toPersianDigits\(day\)/);
 });
 
+await test('Data Exchange date range uses the Persian date input for both bounds', () => {
+    const page = read('resources/js/pages/workspaces/data-exchange/index.tsx');
+
+    assert.match(page, /import \{ PersianDateInput \} from '@\/components\/ui\/persian-date-picker'/);
+    assert.equal((page.match(/<PersianDateInput\s+type="date"/g) ?? []).length, 2);
+    assert.match(page, /placeholder="۱۴۰۵\/۰۱\/۰۱"/);
+    assert.doesNotMatch(page, /<input[^>]*type="date"/);
+});
+
 await test('application locale and document language default to Persian Iran', () => {
     const config = read('config/app.php');
     const env = read('.env.example');
