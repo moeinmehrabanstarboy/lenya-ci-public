@@ -346,3 +346,73 @@ jobs:
 
       - name: Run SQLite loyalty regression tests (separate ownership boundary)
         run: php artisan test tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php
+
+  assistant4-browser:
+    if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10' || github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-qa-2026-12-09' || github.event.pull_request.head.ref == 'verify/assistant4-browser-candidate-2026-12-09' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09')) || (github.event_name == 'push' && (github.ref == 'refs/heads/verify/assistant4-browser-qa-2026-12-09' || github.ref == 'refs/heads/verify/assistant4-browser-candidate-2026-12-09')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact Assistant 4 PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP application dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Generate Wayfinder definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm ci
+
+      - name: Install pinned browser QA tools
+        run: npm install --no-save --package-lock=false playwright@1.65.2 @axe-core/playwright@4.14.1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start Vite fixture server
+        shell: bash
+        run: |
+          set -euo pipefail
+          LARAVEL_BYPASS_ENV_CHECK=1 npm run dev -- --host 127.0.0.1 --port 4173 > /tmp/lenya-ai-vite.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --fail --silent --show-error --connect-timeout 2 --max-time 5 http://127.0.0.1:4173/tests/Browser/Assistant4/fixture.html >/dev/null; then
+              echo "Vite fixture is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/lenya-ai-vite.log
+          exit 1
+
+      - name: Run Assistant 4 browser and axe validation
+        run: npm run test:browser:assistant4
+
+      - name: Show Vite logs on failure
+        if: failure()
+        run: cat /tmp/lenya-ai-vite.log
