@@ -7,11 +7,13 @@ on:
     branches:
       - assistant-2-manufacturing-project-accounting
       - assistant-2-manufacturing-costing
+      - assistant-2-product-completion
       - main
     paths:
       - 'resources/js/**'
       - 'resources/css/**'
       - 'tests/Frontend/**'
+      - 'tests/Browser/Assistant2/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/assistant2-frontend-format.yml'
