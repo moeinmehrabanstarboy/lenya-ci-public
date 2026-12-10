@@ -2,6 +2,7 @@
 
 namespace App\Services\Financial;
 
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Integrations\SmsService;
@@ -2172,6 +2173,10 @@ class FinancialDocumentService
             ->where('entries.workspace_id', $workspace->getKey())
             ->where('entries.currency', $transaction->currency)
             ->whereBetween('entries.occurred_at', [$startUtc, $endUtc])
+            ->when(
+                $transaction->account_branch_id !== null,
+                fn ($query) => $query->where('entries.branch_id', $transaction->account_branch_id),
+            )
             ->whereExists(function ($query) use ($tenant, $workspace, $transaction, $accountLineSide): void {
                 $query->selectRaw('1')
                     ->from('ledger_lines')
