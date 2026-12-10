@@ -4,6 +4,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -44,9 +45,8 @@ if (! $tenant) {
 
 app(CurrentTenant::class)->set($tenant);
 
-$growthPlan = Plan::query()->where('code', 'growth')->where('is_active', true)->firstOrFail();
-$subscription = $tenant->subscription()->firstOrFail();
-$subscription->update(['plan_id' => $growthPlan->getKey()]);
+$businessPlan = Plan::query()->where('code', 'business')->where('is_active', true)->firstOrFail();
+app(ChangeSubscriptionPlan::class)->execute($tenant, (int) $businessPlan->getKey(), $user);
 
 $workspace = Workspace::query()
     ->where('tenant_id', $tenant->getKey())
