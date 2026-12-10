@@ -1,0 +1,629 @@
+<?php
+
+namespace App\Ai\Actions;
+
+use App\Ai\Actions\Models\AiActionEvent;
+use App\Ai\Actions\Models\AiActionRun;
+use App\Ai\Contracts\AiActionLifecycleProvider;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use JsonException;
+use Throwable;
+
+final class ActionLifecycleService implements AiActionLifecycleProvider
+{
+    private const PREVIEW_TTL_MINUTES = 15;
+
+    private const APPROVAL_TTL_MINUTES = 5;
+
+    public function __construct(
+        private readonly ToolRegistry $tools,
+        private readonly ToolPermissionGuard $permissions,
+        private readonly CurrentTenant $currentTenant,
+        private readonly CurrentWorkspace $currentWorkspace,
+    ) {}
+
+    public function supports(string $toolKey): bool
+    {
+        try {
+            $definition = $this->tools->definition($toolKey);
+        } catch (ModelNotFoundException) {
+            return false;
+        }
+
+        return ($definition['operation'] ?? null) === 'write'
+            && ($definition['requires_approval'] ?? false) === true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    public function createForChat(string $toolKey, array $arguments, array $trustedContext): array
+    {
+        if (($trustedContext['conversation_scope'] ?? null) !== 'workspace') {
+            throw new AuthorizationException('Write actions are available only in an authorized workspace conversation.');
+        }
+
+        $requestId = $trustedContext['request_id'] ?? null;
+
+        if (! is_string($requestId) || trim($requestId) === '') {
+            throw new AuthorizationException('A trusted chat request identifier is required for action idempotency.');
+        }
+
+        $conversationId = $trustedContext['conversation_id'] ?? null;
+
+        if (! is_string($conversationId) || trim($conversationId) === '') {
+            throw new AuthorizationException('A trusted workspace conversation is required for write actions.');
+        }
+
+        $idempotencyKey = hash('sha256', implode(':', [
+            'lenya-ai-chat-action',
+            $conversationId,
+            $requestId,
+        ]));
+
+        $action = $this->createPreview($toolKey, $arguments, $idempotencyKey, $trustedContext);
+        $definition = $this->tools->definition($toolKey);
+        $preview = is_array($action->preview) ? $action->preview : [];
+        $impact = $preview['impact'] ?? $preview['effects'] ?? [];
+
+        return [
+            'id' => (string) $action->public_id,
+            'tool_key' => $toolKey,
+            'title' => (string) ($definition['title'] ?? $toolKey),
+            'summary' => (string) ($preview['summary'] ?? $preview['message'] ?? $definition['description']),
+            'risk' => (string) ($definition['risk'] ?? 'high'),
+            'status' => (string) $action->status,
+            'snapshot_hash' => (string) $action->snapshot_hash,
+            'expiresAt' => $action->expires_at?->toIso8601String(),
+            'impact' => is_array($impact) ? array_values($impact) : [],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
+     */
+    public function createPreview(
+        string $toolKey,
+        array $arguments,
+        string $idempotencyKey,
+        array $trustedContext,
+    ): AiActionRun {
+        [$actor, $tenant, $workspace] = $this->trustedScope($trustedContext);
+
+        if (strlen($idempotencyKey) < 16 || strlen($idempotencyKey) > 128) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'The idempotency key must contain between 16 and 128 characters.',
+            ]);
+        }
+
+        $definition = $this->tools->definition($toolKey);
+
+        if (($definition['operation'] ?? null) !== 'write'
+            || ($definition['requires_approval'] ?? false) !== true) {
+            throw ValidationException::withMessages([
+                'tool_key' => 'Only approved write tools can create an action.',
+            ]);
+        }
+
+        $this->permissions->assertCanUse($definition, $trustedContext);
+
+        $idempotencyHash = hash_hmac(
+            'sha256',
+            $idempotencyKey,
+            (string) config('app.key'),
+        );
+        $argumentsHash = hash('sha256', $this->canonicalJson($arguments));
+
+        $existing = $this->actionQuery($actor, $tenant, $workspace)
+            ->where('idempotency_key_hash', $idempotencyHash)
+            ->first();
+
+        if ($existing) {
+            $this->assertSameIdempotentRequest($existing, $toolKey, (string) $definition['version'], $argumentsHash);
+
+            return $existing;
+        }
+
+        $publicId = (string) Str::uuid();
+        $preview = $this->tools->preview($toolKey, $arguments, $trustedContext);
+        $preview = array_merge($preview, [
+            'title' => (string) ($definition['title'] ?? $toolKey),
+            'summary' => (string) ($preview['summary'] ?? $preview['message'] ?? $definition['description']),
+            'risk' => (string) ($definition['risk'] ?? 'high'),
+        ]);
+        $snapshotHash = $this->snapshotHash(
+            $publicId,
+            $toolKey,
+            (string) $definition['version'],
+            $arguments,
+            $preview,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $actor->getKey(),
+        );
+
+        try {
+            return DB::transaction(function () use (
+                $actor,
+                $tenant,
+                $workspace,
+                $toolKey,
+                $definition,
+                $idempotencyHash,
+                $argumentsHash,
+                $arguments,
+                $preview,
+                $snapshotHash,
+                $publicId,
+                $trustedContext,
+            ): AiActionRun {
+                $action = AiActionRun::query()->create([
+                    'public_id' => $publicId,
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'user_id' => $actor->getKey(),
+                    'tool_key' => $toolKey,
+                    'tool_version' => (string) $definition['version'],
+                    'operation' => 'write',
+                    'status' => 'pending_approval',
+                    'idempotency_key_hash' => $idempotencyHash,
+                    'arguments_hash' => $argumentsHash,
+                    'arguments' => $arguments,
+                    'preview' => $preview,
+                    'snapshot_hash' => $snapshotHash,
+                    'expires_at' => now()->addMinutes(self::PREVIEW_TTL_MINUTES),
+                ]);
+
+                $this->recordEvent($action, $actor, 'preview.created', [
+                    'tool_key' => $toolKey,
+                    'snapshot_hash' => $snapshotHash,
+                    'request_id' => (string) ($trustedContext['request_id'] ?? ''),
+                ]);
+
+                return $action;
+            });
+        } catch (QueryException $exception) {
+            $existing = $this->actionQuery($actor, $tenant, $workspace)
+                ->where('idempotency_key_hash', $idempotencyHash)
+                ->first();
+
+            if (! $existing) {
+                throw $exception;
+            }
+
+            $this->assertSameIdempotentRequest($existing, $toolKey, (string) $definition['version'], $argumentsHash);
+
+            return $existing;
+        }
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    public function approve(
+        string $publicId,
+        string $snapshotHash,
+        array $trustedContext,
+    ): AiActionRun {
+        [$actor, $tenant, $workspace] = $this->trustedScope($trustedContext);
+
+        return DB::transaction(function () use (
+            $publicId,
+            $snapshotHash,
+            $actor,
+            $tenant,
+            $workspace,
+            $trustedContext,
+        ): AiActionRun {
+            $action = $this->actionQuery($actor, $tenant, $workspace)
+                ->where('public_id', $publicId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $definition = $this->tools->definition($action->tool_key);
+            $this->permissions->assertCanUse($definition, $trustedContext);
+
+            if ($action->status === 'approved'
+                && is_string($action->approved_snapshot_hash)
+                && hash_equals($action->approved_snapshot_hash, $snapshotHash)) {
+                return $action;
+            }
+
+            if ($action->status !== 'pending_approval') {
+                throw ValidationException::withMessages([
+                    'action' => 'This action is not awaiting approval.',
+                ]);
+            }
+
+            if ($action->expires_at->isPast()) {
+                $action->forceFill(['status' => 'expired'])->save();
+                $this->recordEvent($action, $actor, 'preview.expired', []);
+
+                return $action;
+            }
+
+            if (! hash_equals((string) $action->snapshot_hash, $snapshotHash)) {
+                throw ValidationException::withMessages([
+                    'snapshot_hash' => 'The preview has changed. Request a new preview before approving.',
+                ]);
+            }
+
+            $action->forceFill([
+                'status' => 'approved',
+                'approved_by_user_id' => $actor->getKey(),
+                'approved_snapshot_hash' => $action->snapshot_hash,
+                'approved_at' => now(),
+                'approval_expires_at' => now()->addMinutes(self::APPROVAL_TTL_MINUTES),
+            ])->save();
+
+            $this->recordEvent($action, $actor, 'approval.granted', [
+                'snapshot_hash' => $action->snapshot_hash,
+                'expires_at' => $action->approval_expires_at?->toIso8601String(),
+            ]);
+
+            return $action;
+        }, 3);
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    public function execute(
+        string $publicId,
+        string $snapshotHash,
+        array $trustedContext,
+    ): AiActionRun {
+        [$actor, $tenant, $workspace] = $this->trustedScope($trustedContext);
+
+        $executionAttempted = false;
+
+        try {
+            return DB::transaction(function () use (
+                $publicId,
+                $snapshotHash,
+                $actor,
+                $tenant,
+                $workspace,
+                $trustedContext,
+                &$executionAttempted,
+            ): AiActionRun {
+                $action = $this->actionQuery($actor, $tenant, $workspace)
+                    ->where('public_id', $publicId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $definition = $this->tools->definition($action->tool_key);
+                $this->permissions->assertCanUse($definition, $trustedContext);
+
+                if ($action->status === 'completed') {
+                    return $action;
+                }
+
+                if (! in_array($action->status, ['approved', 'failed'], true)) {
+                    throw ValidationException::withMessages([
+                        'action' => 'This action is not approved for execution.',
+                    ]);
+                }
+
+                if ($action->approval_expires_at === null || $action->approval_expires_at->isPast()) {
+                    $action->forceFill(['status' => 'expired'])->save();
+                    $this->recordEvent($action, $actor, 'approval.expired', []);
+
+                    return $action;
+                }
+
+                if (! is_string($action->approved_snapshot_hash)
+                    || ! hash_equals($action->snapshot_hash, $action->approved_snapshot_hash)
+                    || ! hash_equals($action->approved_snapshot_hash, $snapshotHash)) {
+                    throw ValidationException::withMessages([
+                        'snapshot_hash' => 'The approved snapshot does not match this action.',
+                    ]);
+                }
+
+                $freshPreview = $this->tools->preview(
+                    $action->tool_key,
+                    $action->arguments,
+                    $trustedContext,
+                    false,
+                );
+                $freshPreview = array_merge($freshPreview, [
+                    'title' => (string) ($definition['title'] ?? $action->tool_key),
+                    'summary' => (string) ($freshPreview['summary'] ?? $freshPreview['message'] ?? $definition['description']),
+                    'risk' => (string) ($definition['risk'] ?? 'high'),
+                ]);
+                $freshSnapshotHash = $this->snapshotHash(
+                    (string) $action->public_id,
+                    $action->tool_key,
+                    (string) $definition['version'],
+                    $action->arguments,
+                    $freshPreview,
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $actor->getKey(),
+                );
+
+                if (! hash_equals($action->snapshot_hash, $freshSnapshotHash)) {
+                    $action->forceFill([
+                        'status' => 'pending_approval',
+                        'preview' => $freshPreview,
+                        'snapshot_hash' => $freshSnapshotHash,
+                        'approved_by_user_id' => null,
+                        'approved_snapshot_hash' => null,
+                        'approved_at' => null,
+                        'approval_expires_at' => null,
+                        'expires_at' => now()->addMinutes(self::PREVIEW_TTL_MINUTES),
+                        'failure_code' => null,
+                    ])->save();
+
+                    $this->recordEvent($action, $actor, 'preview.changed', [
+                        'snapshot_hash' => $freshSnapshotHash,
+                    ]);
+
+                    return $action;
+                }
+
+                $action->forceFill([
+                    'status' => 'executing',
+                    'execution_started_at' => now(),
+                    'failure_code' => null,
+                ])->save();
+
+                $this->recordEvent($action, $actor, 'execution.started', [
+                    'snapshot_hash' => $action->snapshot_hash,
+                ]);
+
+                $executionAttempted = true;
+
+                $executionContext = $trustedContext;
+                $executionContext['action_public_id'] = (string) $action->public_id;
+
+                $result = $this->tools->execute(
+                    $action->tool_key,
+                    $action->arguments,
+                    $executionContext,
+                );
+
+                $action->forceFill([
+                    'status' => 'completed',
+                    'result' => $result,
+                    'completed_at' => now(),
+                    'failure_code' => null,
+                ])->save();
+
+                $this->recordEvent($action, $actor, 'execution.completed', [
+                    'snapshot_hash' => $action->snapshot_hash,
+                ]);
+
+                return $action;
+            }, 3);
+        } catch (Throwable $exception) {
+            if ($executionAttempted) {
+                $this->recordFailure($publicId, $actor, $tenant, $workspace, $exception);
+            }
+
+            throw $exception;
+        }
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    public function cancel(string $publicId, array $trustedContext): AiActionRun
+    {
+        [$actor, $tenant, $workspace] = $this->trustedScope($trustedContext);
+
+        return DB::transaction(function () use (
+            $publicId,
+            $actor,
+            $tenant,
+            $workspace,
+            $trustedContext,
+        ): AiActionRun {
+            $action = $this->actionQuery($actor, $tenant, $workspace)
+                ->where('public_id', $publicId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $definition = $this->tools->definition($action->tool_key);
+            $this->permissions->assertCanUse($definition, $trustedContext);
+
+            if ($action->status === 'cancelled') {
+                return $action;
+            }
+
+            if (! in_array($action->status, ['pending_approval', 'approved', 'failed'], true)) {
+                throw ValidationException::withMessages([
+                    'action' => 'This action can no longer be cancelled.',
+                ]);
+            }
+
+            $previousStatus = $action->status;
+            $action->forceFill([
+                'status' => 'cancelled',
+                'approved_snapshot_hash' => null,
+                'approval_expires_at' => null,
+            ])->save();
+
+            $this->recordEvent($action, $actor, 'action.cancelled', [
+                'previous_status' => $previousStatus,
+            ]);
+
+            return $action;
+        }, 3);
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    public function find(string $publicId, array $trustedContext): AiActionRun
+    {
+        [$actor, $tenant, $workspace] = $this->trustedScope($trustedContext);
+        $action = $this->actionQuery($actor, $tenant, $workspace)
+            ->where('public_id', $publicId)
+            ->firstOrFail();
+
+        $definition = $this->tools->definition($action->tool_key);
+        $this->permissions->assertCanUse($definition, $trustedContext);
+
+        return $action;
+    }
+
+    /** @return array{0: User, 1: Tenant, 2: Workspace} */
+    private function trustedScope(array $trustedContext): array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (! $actor instanceof User || ! $tenant instanceof Tenant || ! $workspace instanceof Workspace) {
+            throw new AuthorizationException('A trusted user, tenant and workspace context is required.');
+        }
+
+        if ($this->currentTenant->id() !== (int) $tenant->getKey()
+            || $this->currentWorkspace->id() !== (int) $workspace->getKey()
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()) {
+            throw new AuthorizationException('The active tenant or workspace context is invalid.');
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    private function actionQuery(User $actor, Tenant $tenant, Workspace $workspace)
+    {
+        return AiActionRun::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey());
+    }
+
+    private function assertSameIdempotentRequest(
+        AiActionRun $existing,
+        string $toolKey,
+        string $toolVersion,
+        string $argumentsHash,
+    ): void {
+        if ($existing->tool_key !== $toolKey
+            || $existing->tool_version !== $toolVersion
+            || ! hash_equals($existing->arguments_hash, $argumentsHash)) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'This idempotency key has already been used for a different action.',
+            ]);
+        }
+    }
+
+    /** @param array<string, mixed> $metadata */
+    private function recordEvent(
+        AiActionRun $action,
+        User $actor,
+        string $eventKey,
+        array $metadata,
+    ): void {
+        AiActionEvent::query()->create([
+            'tenant_id' => $action->tenant_id,
+            'workspace_id' => $action->workspace_id,
+            'action_id' => $action->getKey(),
+            'actor_user_id' => $actor->getKey(),
+            'event_key' => $eventKey,
+            'metadata' => $metadata,
+            'created_at' => now(),
+        ]);
+    }
+
+    private function recordFailure(
+        string $publicId,
+        User $actor,
+        Tenant $tenant,
+        Workspace $workspace,
+        Throwable $exception,
+    ): void {
+        DB::transaction(function () use ($publicId, $actor, $tenant, $workspace, $exception): void {
+            $action = $this->actionQuery($actor, $tenant, $workspace)
+                ->where('public_id', $publicId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $action || ! in_array($action->status, ['approved', 'failed'], true)) {
+                return;
+            }
+
+            $failureCode = $exception instanceof AuthorizationException
+                ? 'authorization_failed'
+                : ($exception instanceof ValidationException ? 'validation_failed' : 'execution_failed');
+
+            $action->forceFill([
+                'status' => 'failed',
+                'failure_code' => $failureCode,
+            ])->save();
+
+            $this->recordEvent($action, $actor, 'execution.failed', [
+                'failure_code' => $failureCode,
+            ]);
+        }, 3);
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param  array<string, mixed>  $preview
+     */
+    private function snapshotHash(
+        string $actionPublicId,
+        string $toolKey,
+        string $toolVersion,
+        array $arguments,
+        array $preview,
+        int $tenantId,
+        int $workspaceId,
+        int $userId,
+    ): string {
+        return hash('sha256', $this->canonicalJson([
+            'action_public_id' => $actionPublicId,
+            'tool_key' => $toolKey,
+            'tool_version' => $toolVersion,
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'user_id' => $userId,
+            'arguments' => $arguments,
+            'preview' => $preview,
+        ]));
+    }
+
+    /** @throws JsonException */
+    private function canonicalJson(mixed $value): string
+    {
+        if (is_array($value)) {
+            if (! array_is_list($value)) {
+                ksort($value, SORT_STRING);
+            }
+
+            foreach ($value as $key => $child) {
+                $value[$key] = $this->normalize($child);
+            }
+        }
+
+        return json_encode(
+            $value,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        );
+    }
+
+    private function normalize(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        if (! array_is_list($value)) {
+            ksort($value, SORT_STRING);
+        }
+
+        foreach ($value as $key => $child) {
+            $value[$key] = $this->normalize($child);
+        }
+
+        return $value;
+    }
+}
