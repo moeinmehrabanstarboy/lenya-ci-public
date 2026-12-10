@@ -11,7 +11,7 @@ return [
     FortifyServiceProvider::class,
     TenancyServiceProvider::class,
     AiServiceProvider::class,
-    ...(env('APP_ENV') === 'testing' && env('AI_BROWSER_QA') === 'true'
+    ...(env('APP_ENV') === 'testing' && filter_var(env('AI_BROWSER_QA', false), FILTER_VALIDATE_BOOL)
         ? [AiBrowserTestServiceProvider::class]
         : []),
 ];
