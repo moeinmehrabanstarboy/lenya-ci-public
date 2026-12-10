@@ -1035,3 +1035,46 @@ The temporary validation ref `verify/assistant-4-20261206` is separate from the 
 - CI status on exact HEAD `96bcc96a5d76a65c54acad6a7373f9d4cef1c502`: GitHub reports no workflow runs and zero check-runs. Source-level verification passed 5/5; no CI, build, Node test runner, local WAMP, or browser pass is claimed for these commits.
 - PR #67 remains open Draft and unmerged. `development`, `main`, and other assistant branches were not modified. Keep the existing integration hold until exact-head CI and five-file conflict reconciliation are completed.
 - The overall mission estimate remains **62%**, the latest established estimate; this focused UX checkpoint is not enough to justify a new overall percentage without a full requirement inventory.
+
+
+## Checkpoint — Assistant 4 branch reassignment and dashboard shortcut validation (2026-12-10)
+
+- The project owner explicitly approved creation of a new official Assistant 4 work branch and updating repository governance.
+- Active Assistant 4 branch: `assistant-4-operations-vertical-ux-2026-12-10`.
+- Branch was created directly from `development` HEAD `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37`; no existing branch was moved, rewritten, renamed, or deleted.
+- Former branch `assistant-4-operations-vertical-ux` remains preserved/frozen at `fc6edd56b8cf807266ef8aafe286570f73f2c466`. It is 328 commits ahead / 704 behind current development and its PR #67 is closed without merge. Its unique work is not assumed integrated.
+- `main` remains at `e8a458e96ed9d49595469aaa0a87c5961a044729`; `development` remains at `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37` as the branch baseline. Development is 5 commits ahead of main; no main operation is authorized.
+- The development baseline already contains the business-specific WorkspaceCard dashboard shortcut and regression contract for Retail/Store, Restaurant/Cafe, Gaming Center, Hotel and Guest House, guarded by server-resolved read capabilities. Personal workspaces and archived workspaces are excluded.
+- Commit `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37` applies the repository formatter to `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`, addressing the previously observed formatting failure.
+- Exact-HEAD Actions runs on development SHA `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37` at checkpoint time: tests run `48458874402`, operations-mysql run `48458874406`, and security-audit run `48458874414` were in progress. No final pass is claimed until each run completes.
+- Next: open a governance/bootstrap PR from this branch to development; wait for exact-HEAD validation; fix only failures in Assistant 4 scope; inspect MySQL results and repeat relevant tests after changes. Keep the PR Draft until exact-source checks and coordinator review are complete.
+- No local WAMP, browser acceptance, or user-machine tests have been run. Do not present GitHub Actions as a substitute for the owner's final local verification.
+
+
+## Checkpoint — merge latest development into the reassigned Assistant 4 branch (2026-12-10)
+
+- The project owner explicitly approved merging the latest `development` into `assistant-4-operations-vertical-ux-2026-12-10`, using a normal two-parent Merge Commit; rebase and force-push are not authorized.
+- Merge parents: previous Assistant 4 head `9b9c5658036b411a1b1b117ee5ba13d97df7843a` and development head `87d7ae09174a1340859eb62db6145fef002b9f37`.
+- Three-way comparison confirmed that since the branch base `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37`, the only files touched on both sides are `AGENTS.md` and `docs/coordination/branch-governance.md`; `docs/coordination/progress/assistant-4-progress.md` was unchanged on development. The merge tree includes the full current development tree; only the two overlapping governance files were manually reconciled.
+- Preserved the current development coordinator AI integration exception and incorporated Assistant 4's new official branch assignment and frozen legacy-branch note.
+- PR #105 remains Draft and targets development. This synchronization does not merge the PR into development.
+- CI on exact current development SHA `87d7ae09174a1340859eb62db6145fef002b9f37`: security audit passed; MySQL 8.4 migrations passed and the Laravel suite was still running at the last poll; full tests workflow had not started its quality job at the last poll. These are development baseline results, not the new merged branch's results.
+- Next: verify the two-parent commit and tree, then poll exact-merge-SHA Actions. Do not claim final validation until frontend contracts, build, Laravel suite and MySQL rollback/reapply all complete.
+- `main` remains untouched. No local WAMP/browser acceptance has been run.
+
+
+## Checkpoint — include the development browser-E2E workflow update (2026-12-10)
+
+- After the first synchronization merge `1a926ba572c7d182acda6b1bdef3fbe336934c43`, `development` advanced by one commit `8a470512270bf07a3f3308b44fc75bd38865e4c0`.
+- Three-way comparison from the first synchronization base confirms the new development commit changes only `.github/workflows/tests.yml`; it does not overlap any Assistant 4 branch changes.
+- This commit is included through a second ordinary two-parent merge, preserving the existing Assistant 4 branch history and all merged governance documents. No rebase or force-push is used.
+- PR #105 stays open Draft; this synchronization does not merge Assistant 4 changes into development. `main` remains untouched.
+
+
+## Checkpoint — CI branch registration for the new Assistant 4 workstream (2026-12-10)
+
+- Updated `.github/workflows/tests.yml` so `assistant-4-operations-vertical-ux-2026-12-10` is included in the push validation allowlist.
+- Updated both Assistant 4 formatter job guards and the formatter commit's exact branch allowlist from the retired branch name to the new authorized branch.
+- The formatting scope remains unchanged: Assistant 4 contracts, BusinessVerticals contracts, shared Operations live page, Hospitality live page and Restaurant live page. No workflow permissions or unrelated job behavior were broadened.
+- This workflow change is included in PR #105 and causes its full PR validation path to be evaluated; it does not alter application behavior.
+- Exact branch HEAD after this commit is subject to fresh Actions validation. The last confirmed baseline checks belong to development: MySQL 8.4 full Laravel suite and rollback/reapply passed on `87d7ae09174a1340859eb62db6145fef002b9f37`; the newer `8a470512270bf07a3f3308b44fc75bd38865e4c0` run `48459676463` was still running.

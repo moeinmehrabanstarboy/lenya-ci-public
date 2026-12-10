@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - development
+      - assistant-4-operations-vertical-ux-2026-12-10-2026-12-10
       - 'feat/**'
       - assistant-3-customer-data-integrations
       - assistant-2-manufacturing-costing
@@ -62,7 +63,7 @@ permissions:
 
 jobs:
   format:
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux-2026-12-10' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -158,7 +159,7 @@ jobs:
 
   format-commit:
     needs: format
-    if: ${{ needs.format.result == 'success' && needs.format.outputs.needs_commit == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
+    if: ${{ needs.format.result == 'success' && needs.format.outputs.needs_commit == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux-2026-12-10' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -180,7 +181,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$GITHUB_HEAD_REF" in
-            assistant-4-operations-vertical-ux|assistant-4-merge-candidate) ;;
+            assistant-4-operations-vertical-ux-2026-12-10|assistant-4-merge-candidate) ;;
             *) echo "Unexpected Assistant 4 head branch: $GITHUB_HEAD_REF" >&2; exit 1 ;;
           esac
 
