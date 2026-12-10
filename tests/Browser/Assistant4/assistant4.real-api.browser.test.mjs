@@ -53,6 +53,21 @@ void test('authenticated browser chat reaches the real Laravel AI API and persis
         await page
             .getByRole('region', { name: 'گفتگوی Lenya AI' })
             .waitFor({ state: 'visible' });
+
+        const runtimeBootstrap = await page.evaluate(async () => {
+            const response = await fetch('/api/ai/v1/bootstrap', {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+            });
+            return { status: response.status, body: await response.json() };
+        });
+        assert.equal(runtimeBootstrap.status, 200);
+        assert.equal(
+            runtimeBootstrap.body.data?.runtime?.driver,
+            'test',
+            'The explicit browser QA provider must supply the deterministic test runtime.',
+        );
+        assert.equal(runtimeBootstrap.body.data?.runtime?.status, 'ready');
         await page.locator('#ai-message-composer').waitFor({
             state: 'visible',
             timeout: 60000,
