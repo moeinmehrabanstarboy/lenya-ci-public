@@ -572,8 +572,8 @@ jobs:
           LIVE_VOICE_BASE_URL: http://127.0.0.1:8090
         run: php artisan test tests/Integration/Ai/LiveVoiceProviderTest.php --no-coverage
 
-      - name: Show speech service logs on failure
-        if: always() && failure()
+      - name: Show speech service diagnostics
+        if: always()
         run: |
           if [ -f /tmp/lenya-live-speech.log ]; then tail -n 200 /tmp/lenya-live-speech.log; fi
 
