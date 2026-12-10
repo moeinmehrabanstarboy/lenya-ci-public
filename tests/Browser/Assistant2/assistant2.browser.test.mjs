@@ -131,6 +131,14 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
         assert.ok(await historyRegion.isVisible());
         assert.equal(await historyRegion.getAttribute('tabindex'), '0');
 
+        await page.getByRole('button', { name: 'قانون جدید' }).click();
+        const dueTimeInput = page.getByLabel('ساعت اجرا در منطقه زمانی قاعده');
+        assert.equal(await dueTimeInput.getAttribute('type'), 'time');
+        assert.equal(await dueTimeInput.inputValue(), '09:00');
+        assert.ok(
+            await page.getByText('ساعت بر اساس منطقه زمانی انتخاب‌شده محاسبه می‌شود.').isVisible(),
+        );
+
         await page.setViewportSize({ width: 375, height: 812 });
         await assertNoHorizontalOverflow();
         await assertAccessible();
