@@ -2133,6 +2133,103 @@ class FinancialDocumentService
         ];
     }
 
+    /**
+     * Read-only candidates for a bank movement. Amount differences are surfaced
+     * to the operator; only an exact, unique candidate may be auto-matched.
+     *
+     * @return list<array{ledgerEntryId:int,amount:string,difference:string,description:?string,occurredAt:string}>
+     */
+    private function bankTransactionMatchSuggestions(
+        Tenant $tenant,
+        Workspace $workspace,
+        object $transaction,
+        object $organization,
+    ): array {
+        if ((string) $transaction->status !== 'unmatched'
+            || Decimal::compare((string) $transaction->amount, '0') === 0) {
+            return [];
+        }
+
+        $localDate = CarbonImmutable::createFromFormat(
+            '!Y-m-d',
+            (string) $transaction->transaction_date,
+            (string) $organization->timezone,
+        );
+        if (! $localDate || $localDate->format('Y-m-d') !== (string) $transaction->transaction_date) {
+            return [];
+        }
+
+        $startUtc = $localDate->startOfDay()->utc()->toDateTimeString();
+        $endUtc = $localDate->endOfDay()->utc()->toDateTimeString();
+        $bankAmount = (string) $transaction->amount;
+        $absoluteBankAmount = str_starts_with($bankAmount, '-')
+            ? substr($bankAmount, 1)
+            : $bankAmount;
+        $accountLineSide = Decimal::compare($bankAmount, '0') > 0 ? 'debit' : 'credit';
+
+        $candidates = DB::table('ledger_entries as entries')
+            ->where('entries.tenant_id', $tenant->getKey())
+            ->where('entries.workspace_id', $workspace->getKey())
+            ->where('entries.currency', $transaction->currency)
+            ->whereBetween('entries.occurred_at', [$startUtc, $endUtc])
+            ->whereExists(function ($query) use ($tenant, $transaction, $accountLineSide): void {
+                $query->selectRaw('1')
+                    ->from('ledger_lines')
+                    ->whereColumn('ledger_lines.ledger_entry_id', 'entries.id')
+                    ->where('ledger_lines.tenant_id', $tenant->getKey())
+                    ->where('ledger_lines.workspace_id', $tenant->workspaces()->whereKey($transaction->workspace_id)->value('id'))
+                    ->where('ledger_lines.financial_account_id', $transaction->financial_account_id)
+                    ->where('ledger_lines.side', $accountLineSide);
+            })
+            ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                $query->selectRaw('1')
+                    ->from('financial_bank_transactions as matched_transactions')
+                    ->whereColumn('matched_transactions.tenant_id', 'entries.tenant_id')
+                    ->whereColumn('matched_transactions.workspace_id', 'entries.workspace_id')
+                    ->whereColumn('matched_transactions.matched_ledger_entry_id', 'entries.id');
+            })
+            ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                $query->selectRaw('1')
+                    ->from('financial_bank_transaction_allocations as allocations')
+                    ->whereColumn('allocations.tenant_id', 'entries.tenant_id')
+                    ->whereColumn('allocations.workspace_id', 'entries.workspace_id')
+                    ->whereColumn('allocations.journal_entry_id', 'entries.id');
+            })
+            ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                $query->selectRaw('1')
+                    ->from('financial_bank_cheque_reconciliation_items as items')
+                    ->whereColumn('items.tenant_id', 'entries.tenant_id')
+                    ->whereColumn('items.workspace_id', 'entries.workspace_id')
+                    ->whereColumn('items.journal_entry_id', 'entries.id');
+            })
+            ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                $query->selectRaw('1')
+                    ->from('financial_cheque_settlement_allocations as items')
+                    ->whereColumn('items.tenant_id', 'entries.tenant_id')
+                    ->whereColumn('items.workspace_id', 'entries.workspace_id')
+                    ->whereColumn('items.journal_entry_id', 'entries.id');
+            })
+            ->orderByRaw('ABS(entries.amount - ?) ASC', [$absoluteBankAmount])
+            ->orderBy('entries.id')
+            ->limit(5)
+            ->get(['entries.id', 'entries.amount', 'entries.description', 'entries.occurred_at']);
+
+        return $candidates->map(function (object $entry) use ($absoluteBankAmount): array {
+            $entryAmount = (string) $entry->amount;
+            $difference = Decimal::compare($entryAmount, $absoluteBankAmount) >= 0
+                ? Decimal::subtract($entryAmount, $absoluteBankAmount)
+                : Decimal::subtract($absoluteBankAmount, $entryAmount);
+
+            return [
+                'ledgerEntryId' => (int) $entry->id,
+                'amount' => $entryAmount,
+                'difference' => $difference,
+                'description' => $entry->description,
+                'occurredAt' => $entry->occurred_at,
+            ];
+        })->values()->all();
+    }
+
     public function bankPageData(int $workspaceId, User $actor, array $filters = []): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
@@ -2245,7 +2342,12 @@ class FinancialDocumentService
                 ])
                 ->groupBy('cheque_number');
 
-        $transactions = $transactions->through(function ($transaction) use ($settledCheques, $organization): array {
+        $transactions = $transactions->through(function ($transaction) use (
+            $settledCheques,
+            $organization,
+            $tenant,
+            $workspace,
+        ): array {
             $candidates = filled($transaction->external_reference)
                 ? $settledCheques->get(trim((string) $transaction->external_reference), collect())
                 : collect();
@@ -2289,7 +2391,12 @@ class FinancialDocumentService
                 return Decimal::compare($expectedBankAmount, $absoluteBankAmount) === 0;
             });
             $chequeMatchable = $matchingCheques->count() === 1;
-            $currency = strtoupper((string) $transaction->currency);
+            $candidateSuggestions = $this->bankTransactionMatchSuggestions(
+                $tenant,
+                $workspace,
+                $transaction,
+                $organization,
+            );
             $currencyPrecision = $currency === strtoupper((string) $organization->currency)
                 ? (int) $organization->currency_precision
                 : $this->currencyPolicy->precision($currency);
@@ -2317,6 +2424,7 @@ class FinancialDocumentService
                 'lastIgnoreReason' => $transaction->last_ignore_reason,
                 'chequeMatchable' => $chequeMatchable,
                 'chequeMatchAmbiguous' => $matchingCheques->count() > 1,
+                'candidateSuggestions' => $candidateSuggestions,
             ];
         });
 
