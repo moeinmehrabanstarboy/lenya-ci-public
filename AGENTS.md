@@ -26,3 +26,12 @@ Rules:
 ## Coordinator-only temporary integration exception (2026-12-08)
 
 The project owner requested a repository-wide non-AI branch reconciliation into `development`. The coordinator may use `coordinator/moadian-development-reconciliation-2026-12-08` solely as a one-time integration candidate for Self-TSP PR #71, based on the then-current `development` head. This is not an additional active assistant development branch and does not authorize feature development by any assistant on that branch. Keep `assistant-1-moadian-self-tsp` as a frozen source/audit branch. The candidate must remain isolated until the exact candidate-head CI is green and it is merged only into `development`; `main` stays untouched. After the integration decision, freeze the coordinator candidate as history.
+
+## Coordinator-owned Lenya AI integration exception
+
+The project owner authorized completion and integration of the four-assistant Lenya AI system into `development`. The active one-time staging branch is `coordinator/ai-development-integration-2026-12-10`, created from the verified `development` head `e8a458e96ed9d49595469aaa0a87c5961a044729`. It selectively carries the reviewed AI Core, Actions/Forms, Memory/Knowledge, Voice/UI, migrations, tests, routes, and documentation from the frozen source candidate `coordinator/ai-integration-final-2026-12-10`.
+
+This staging branch is only for final reconciliation, exact-head validation, and a reviewed pull request into `development`; it is not a new general assistant workstream. Preserve the source candidate and all `ai-*`, `verify/*`, and `security/*` historical refs. Never delete, force-push, rename, or rewrite them. Keep `main` unchanged until the project owner completes local acceptance and separately authorizes a release.
+
+Do not directly push to `development`; use the reviewed staging PR and require exact-head CI and security checks to pass before integration. Update this instruction and `docs/coordination/branch-governance.md` before any further coordinator branch is created.
+
