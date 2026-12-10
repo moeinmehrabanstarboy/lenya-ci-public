@@ -112,13 +112,44 @@ if (files.length === 0) {
 const command = process.platform === 'win32' ? 'vp.cmd' : 'vp';
 const result = spawnSync(command, ['fmt', '--check', ...files], {
     cwd: root,
-    stdio: 'inherit',
+    encoding: 'utf8',
     shell: process.platform === 'win32',
 });
 
 if (result.error) {
     console.error(result.error.message);
     process.exit(1);
+}
+
+const stdout = result.stdout || '';
+const stderr = result.stderr || '';
+const output = stdout + stderr;
+
+if (stdout) {
+    process.stdout.write(stdout);
+}
+
+if (stderr) {
+    process.stderr.write(stderr);
+}
+
+const outputLines = output
+    .split(/\\r?\\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+const ignoredOnlyMessage =
+    'Expected at least one target file. All matched files may have been excluded by ignore rules.';
+const hasOnlyIgnoredTargets =
+    outputLines.includes(ignoredOnlyMessage) &&
+    outputLines.every(
+        (line) => line === ignoredOnlyMessage || line === 'Checking formatting...',
+    );
+
+if (hasOnlyIgnoredTargets) {
+    console.log(
+        'No changed frontend files remain after Oxfmt ignore rules; formatting check skipped.',
+    );
+    process.exit(0);
 }
 
 process.exit(result.status ?? 1);
