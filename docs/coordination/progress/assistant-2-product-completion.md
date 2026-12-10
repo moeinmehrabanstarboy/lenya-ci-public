@@ -1,66 +1,83 @@
 # Assistant 2 — Product Completion Status
 
-- Repository: https://github.com/moeinmehrabanstarboy/lenya-ci-public
-- Active branch: assistant-2-product-completion
-- Base branch: development
-- Development base / branch creation SHA: 93cc8eb7ba0c2d144b05b77fdb09e54cb6b4a419
-- Main SHA observed during initial audit: e8a458e96ed9d49595469aaa0a87c5961a044729 (unchanged by this work)
-- Last successful commit on this work branch: initial branch pointer at 93cc8eb7ba0c2d144b05b77fdb09e54cb6b4a419; checkpoint commit is being created now.
-- Last validated SHA: 93cc8eb7ba0c2d144b05b77fdb09e54cb6b4a419 on development (tests, operations-mysql, and security-audit succeeded on this SHA; this does not validate the new work branch).
-- Last updated: 2026-12-10T21:58:32.471Z
+**Status snapshot:** 2026-12-10  
+**Repository:** https://github.com/moeinmehrabanstarboy/lenya-ci-public  
+**Active branch:** `assistant-2-product-completion`  
+**Base branch:** `development`  
+**Base SHA:** `93cc8eb7ba0c2d144b05b77fdb09e54cb6b4a419`  
+**Code/test snapshot before this checkpoint commit:** `c7f8b978a4bc1a90f7fe6eba9ccd7bbf45057084`  
+**Branch comparison at snapshot:** 94 commits ahead, 0 behind.  
+**main SHA:** `e8a458e96ed9d49595469aaa0a87c5961a044729` — untouched by this work.  
+**Pull request:** none created; no merge performed.
 
-## Mission progress
+## Overall progress
 
-Percentages describe completion within this workstream, not pre-existing repository feature coverage. Initial repository inventory is complete; source-level audit and implementation remain in progress.
+**Estimated mission completion: 43%.** This is the unweighted average of the nine mission workstreams below. Percentages estimate the portion of each requested workstream implemented and evidenced; they are not line coverage or commit-count metrics. Features behind owner/legal/accounting gates are not counted as complete.
 
-| # | Mission | Workstream completion | Initial evidence / next audit |
-|---|---|---:|---|
-| 1 | Bank statement import and ledger reconciliation | 0% | Existing bank-reconciliation page, migrations and feature test found. Import formats, transaction model, matching services and workflow completeness not yet verified. |
-| 2 | Personal recurring transactions | 0% | Existing controller, service, routes, page, migration and feature test found. Explicit-consent auto-posting, scheduler idempotency and Ledger integration not yet verified. |
-| 3 | Store catalog, variants, barcode, pricing and supplier settlement | 0% | Existing product/variant/purchase/supplier pages and purchasing schema found. Backend contracts, uniqueness, price snapshots and settlement accounting require audit. |
-| 4 | External hospitality reservation adapters | 0% | Internal reservation workflow and tests found. No approved provider, contract or sandbox identified; all live external integration remains disabled. |
-| 5 | Manufacturing currency conversion | 0% | Existing CurrencyPolicy, costing ledger service and unit test found. Approved source/rates, snapshots and cross-currency accounting policy require audit and owner approval. |
-| 6 | Abnormal scrap accounting | 0% | WIP reversal and scrap snapshot infrastructure found. Normal/abnormal classification, approved threshold and ledger mapping require audit and owner approval. |
-| 7 | Iranian statutory payroll rules | 0% | Payroll calculation/rule-set services, config, tests and statutory-rules document found. Current official-source verification and date-versioned rules remain pending. |
-| 8 | Tenant ownership, closure and data retention | 0% | Workspace ownership-transfer services/controller/model/tests found. Tenant closure, retention schedule, legal hold and deletion governance not yet evidenced. |
-| 9 | Product-wide visual and accessibility QA | 0% | Assistant 4 browser harness/workflow found. Full product route coverage, live browser flows and WCAG 2.2 AA evidence not yet verified. |
+| # | Mission | Estimate | Current state | Remaining critical work |
+|---|---|---:|---|---|
+| 1 | Bank import and ledger reconciliation | 76% | Exact unique matching, review-only suggestions, CSV validation/deduplication, one-to-many and many-to-one allocation, ignore/restore audit, direct-match unmatching with reason and audit are implemented. Feature coverage exists. | Variance/fees, short-payment write-off and class-specific adjustment posting need approved tolerances, tax treatment, chart accounts and maker/checker rules. Dedicated corrections for split/cheque workflows remain separate from direct unmatching. |
+| 2 | Personal recurring transactions | 84% | Weekly/biweekly/monthly/yearly schedules, start/end dates, timezone, explicit per-rule auto-post consent, global kill switch, manual-only default, idempotent posting/retry, exact local due time, immutable occurrence/event time snapshots and minute-level scheduler are implemented. DST gap and repeated-hour times fail closed to review. | Current full CI rerun is pending. Finish notification/retry UX verification and confirm the final MySQL/SQLite results on the latest SHA. |
+| 3 | Store catalog, pricing and supplier settlements | 75% | Variant/attribute/SKU/barcode controls, effective/branch-scoped price lists, append-only price history, order-time price/cost snapshots, purchase receiving and partial supplier settlement safeguards have existing services/tests. | Complete product-wide workflow review for credit notes, returns, settlement edge cases, barcode UX and final reconciliation/report coverage. |
+| 4 | External hospitality reservation adapters | 15% | Internal branch-scoped reservation lifecycle exists. A provider-neutral adapter contract, inbox/outbox, replay, inventory and privacy design has been documented. | No external provider has been selected or connected. Owner approval, contract/API terms, sandbox, data-sharing scope and rollout authority are prerequisites. No guest data is sent externally. |
+| 5 | Manufacturing FX conversion | 20% | Existing costing uses decimal-safe moving weighted average and currently fails closed when WIP currency differs from Workspace functional currency. FX policy and implementation decision gates are documented. | Owner/accounting must approve functional currency, authoritative rate source/type/date, immutable rate evidence, rounding, realized/unrealized treatment and active GL account mappings before conversion can post. |
+| 6 | Abnormal scrap accounting | 25% | Normal scrap remains in production cost; WIP source snapshots/reversal support exist. An abnormal-scrap classification, threshold, cost-basis and posting decision document is recorded. | Do not activate abnormal expense posting until threshold denominator/scope, actual-cost treatment, evidence, approval roles and active GL account mapping are approved. |
+| 7 | Iranian statutory payroll rules | 30% | Payroll/statutory source research and rule documentation exist. A mismatch between a third-party PDF circular identifier and secondary reporting has been explicitly recorded; unverified tax values remain inactive. | Obtain the signed authority-hosted circular and amendments, verify effective dates and statutory calculations, then add authoritative-source tests before activating legal values. |
+| 8 | Tenant ownership, closure and retention | 20% | Workspace ownership transfer has password re-confirmation, recipient acceptance, membership/owner checks and audit history. Tenant closure and retention decision gates are documented. | Tenant closure, export, legal hold, retention periods, anonymization and irreversible purge remain unimplemented pending owner/legal approval. |
+| 9 | Product-wide RTL/responsive/accessibility QA | 42% | Assistant 2 Playwright/Axe scenarios cover recurring default/manual mode, explicit consent and bank suggestions; RTL/mobile overflow checks exist. Shared financial sample-table scrolling was made keyboard accessible; due-time control has a label and timezone help. | Browser coverage is still targeted, not product-wide. Add complete store, hospitality, financial and tenancy journeys; run current-SHA Playwright/Axe and record all failures. |
 
-## Phase 1 — initial repository audit
+## Implemented code and test additions
 
-- Repository access: public repository; connected GitHub account has push and admin permissions.
-- development head at audit: 93cc8eb7ba0c2d144b05b77fdb09e54cb6b4a419.
-- Exact branch-name lookup for assistant-2-product-completion: not found before creation; branch was created from the SHA above.
-- main head observed: e8a458e96ed9d49595469aaa0a87c5961a044729.
-- Open pull requests observed: 10. Existing branches and PRs were left untouched.
-- Relevant prior work: Assistant 2 manufacturing PRs #69 and #64 were merged into development; payroll/banking PR #62 was merged. Open AI PRs are outside this mission's scope.
-- Recent development CI on 93cc8eb7ba0c2d144b05b77fdb09e54cb6b4a419: tests run 48644569220 — success; operations-mysql run 48644569309 — success; security-audit run 48644569076 — success.
-- Initial tree inventory: 1,306 files; GitHub tree response was not truncated.
-- Files changed by this mission before this checkpoint: none.
-- Migrations added by this mission: none.
+### Bank reconciliation
+- Exact match candidates remain strict; near matches are suggestions only.
+- Split allocations support one bank line to multiple ledger entries and multiple bank lines against one ledger entry, with source amount ceilings and locking.
+- Direct unmatch is available only for a single direct match, requires a reason, appends an audit record and refuses allocation/cheque-settlement records.
+- Added a feature test for direct unmatching and its audit trail.
+- Added `docs/product/finance/bank-reconciliation-variance-decision-gates.md`; no guessed fee/variance tolerance or GL account is active.
 
-## Guardrails and pending owner decisions
+### Recurring transactions
+- Added `due_time` to rules, occurrences and events, with backward-compatible `00:00` defaults for existing records.
+- The UI defaults new rules to `09:00`, displays the selected timezone and blocks early manual review client-side and server-side.
+- The scheduler runs every minute and uses each rule's timezone.
+- Ledger `occurred_at`, occurrence records and event/audit history use the selected local due time.
+- Nonexistent spring-forward and repeated fall-back local times are held for review; they never post at a guessed instant.
+- Feature and browser tests cover exact-time behavior, explicit consent, DST handling and timezone-aware form controls.
 
-- No edits to development, main, other assistant branches or existing PRs.
-- No forced ref updates, destructive resets or branch deletion.
-- External hospitality providers, currency source/accounts, abnormal-scrap thresholds/accounts, statutory legal values, data-retention periods and irreversible deletion rules require owner approval and authoritative evidence before activation.
-- No secrets or credentials may be committed.
-- No feature dependent on an unapproved policy/provider may be enabled.
+### Policy/coordination documents
+- `docs/product/manufacturing/financial-policy-decision-gates.md`
+- `docs/product/finance/bank-reconciliation-variance-decision-gates.md`
+- `docs/hospitality/provider-integration-decision-gates.md`
+- `docs/tenancy/data-lifecycle-decision-gates.md`
+- `docs/payroll/statutory-rules.md` updated to disclose unresolved circular-number/source discrepancy.
 
-## Known limitations
+## CI and QA evidence
 
-- The source-level audit is not complete.
-- CI success recorded above belongs to the base development SHA, not this work branch.
-- No feature implementation or tests have yet been performed on this branch.
+**Latest code/test snapshot `c7f8b978a4bc1a90f7fe6eba9ccd7bbf45057084`:**
+- Security audit run `48671953671`: **success**.
+- Full test workflow run `48671953621`: **queued** at the time of this checkpoint.
+- MySQL 8.4 workflow run `48671953618`: **in progress** at the time of this checkpoint.
 
-## First next action
+**Earlier, narrower evidence:**
+- Assistant 2 Browser/Playwright job in run `48670473549` passed (RTL, mobile overflow, consent and Axe checks on its then-tested SHA). The overall workflow failed in the SQLite suite; this is not a full current-SHA pass.
+- Frontend formatter run `48670741147`: **success**.
+- On earlier branch SHA `7084f896cbd3fc5c781010fb7742a772bfe0819b`, SQLite, MySQL migration/rollback and security workflows passed. Those results do not validate the current code.
+- A later SQLite run exposed missing due-time inputs in older test payloads and a UTC/local-time assertion mismatch. The test payloads and timezone assertion have been corrected; a subsequent test run on the current SHA is still required.
+- No local test claim is made. The working environment did not provide a checked-out local clone; validation is reported from GitHub Actions only.
 
-Read the existing bank reconciliation controllers/services/models/migrations/tests and the current personal recurring transaction implementation; map the Ledger service entry points and idempotency conventions before changing code.
+## Safety and integration guardrails
 
-## Required status categories
+- No changes to `main`, `development` or other assistants' branches were made.
+- No branches were deleted, force-reset or rebased.
+- No PR has been opened and no merge has occurred.
+- External hospitality providers, FX rate sources/accounts, abnormal-scrap thresholds/accounts, statutory legal values, data-retention periods and irreversible deletion rules remain blocked pending authoritative evidence and owner approval.
+- No API secrets, service credentials or provider guest data were added.
+- The latest branch SHA must pass the complete SQLite, MySQL 8.4, security and Browser/Axe pipelines before a PR is considered.
 
-- Not implemented
-- In progress
-- Implemented, not tested
-- Tested and passing
-- Requires owner/product/legal approval
-- Complete and ready for review
+## Next actions
+
+1. Complete current-SHA SQLite, MySQL 8.4 and Browser/Axe runs; fix regressions and repeat.
+2. Finish Store return/credit-note and supplier settlement edge-case audit and tests.
+3. Complete end-to-end bank correction/variance review design, without activating unapproved posting rules.
+4. Expand Browser/Axe coverage to the remaining product journeys.
+5. Keep FX, abnormal scrap, provider integration, payroll activation and Tenant purge blocked until the relevant written decisions are supplied.
+6. Only when ready, open a non-draft PR targeting `development`; do not merge without explicit owner approval.
