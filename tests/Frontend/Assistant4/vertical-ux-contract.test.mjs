@@ -1895,3 +1895,332 @@ void test('Shared Operations product textareas expose visible keyboard focus', (
         assert.ok(className.includes('focus-visible:ring-offset-2'));
     }
 });
+
+void test('Lenya AI UI is registered only in its owned route fragment and React shell', () => {
+    const page = read('resources/js/pages/ai/index.tsx');
+    const uiRoutes = read('routes/ai/ui.php');
+    const entry = read('resources/js/app.tsx');
+    const controller = read(
+        'app/Http/Controllers/Ai/Voice/AiPageController.php',
+    );
+
+    assert.ok(page.includes('<AssistantChat variant="page" />'));
+    assert.ok(uiRoutes.includes("Route::get('/ai', AiPageController::class)"));
+    assert.ok(controller.includes("Inertia::render('ai/index'"));
+    assert.ok(entry.includes('AssistantShell'));
+    assert.ok(entry.includes('AppLayout, AssistantShell'));
+    assert.ok(entry.includes('SettingsLayout, AssistantShell'));
+});
+
+void test('Chat client follows v1 endpoints, same-origin session and idempotent request contract', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    for (const endpoint of [
+        "'/bootstrap'",
+        "'/conversations'",
+        "'/voice/transcriptions'",
+        '/voice/speech',
+    ]) {
+        assert.ok(
+            client.includes(endpoint),
+            `Missing AI API route contract: ${endpoint}`,
+        );
+    }
+
+    assert.ok(client.includes("private readonly basePath = '/api/ai/v1'"));
+    assert.ok(client.includes('/actions/'));
+    assert.ok(client.includes('/form-drafts/'));
+    assert.ok(client.includes("credentials: 'same-origin'"));
+    assert.ok(client.includes('client_request_id: clientRequestId'));
+    for (const event of [
+        'message.delta',
+        'extension.started',
+        'action.preview_ready',
+        'citation',
+        'message.completed',
+        'error',
+    ]) {
+        assert.ok(
+            client.includes(event) || hook.includes(event),
+            `Missing SSE event: ${event}`,
+        );
+    }
+    assert.ok(client.includes('reader.releaseLock()'));
+});
+
+void test('Push-to-talk requires a deliberate user event and never auto-submits recognized audio', () => {
+    const voiceHook = read('resources/js/hooks/ai/use-push-to-talk.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+
+    assert.ok(voiceHook.includes('navigator.mediaDevices.getUserMedia'));
+    assert.ok(composer.includes('onPointerDown'));
+    assert.ok(composer.includes('onPointerUp'));
+    assert.ok(composer.includes('onPointerCancel'));
+    assert.ok(composer.includes('voice.startRecording()'));
+    assert.ok(voiceHook.includes('track.stop()'));
+    assert.ok(voiceHook.includes('onTranscriptRef.current(cleanTranscript)'));
+    assert.ok(composer.includes('setDraft((current)'));
+    assert.ok(composer.includes('onSubmit(content)'));
+    assert.ok(!voiceHook.includes('onSubmit('));
+    assert.ok(!voiceHook.includes('fetch('));
+});
+
+void test('Assistant TTS requires a click and leaves playback under native user control', () => {
+    const message = read('resources/js/components/ai/assistant-message.tsx');
+
+    assert.ok(message.includes('onClick={() => void prepareSpeech()}'));
+    assert.ok(message.includes('aiClient.synthesizeSpeech(message.content)'));
+    assert.ok(message.includes('<audio'));
+    assert.ok(message.includes('controls'));
+    assert.ok(message.includes('preload="none"'));
+    assert.ok(message.includes('URL.revokeObjectURL'));
+    assert.ok(!message.includes('.play()'));
+});
+
+void test('Voice backend is local-only, bounded and does not retain uploaded audio', () => {
+    const provider = read('app/Ai/Voice/LocalVoiceProvider.php');
+    const controller = read(
+        'app/Http/Controllers/Ai/Voice/VoiceController.php',
+    );
+    const routes = read('routes/ai/voice.php');
+    const config = read('config/ai_voice.php');
+
+    assert.ok(provider.includes("withOptions(['allow_redirects' => false])"));
+    assert.ok(
+        provider.includes('Only a private local voice endpoint is allowed.'),
+    );
+    assert.ok(provider.includes('isLocalHost'));
+    assert.ok(provider.includes("config('ai_voice.allowed_hosts'"));
+    assert.ok(config.includes("'allowed_hosts'"));
+    assert.ok(!provider.includes("str_ends_with($host, '.internal')"));
+    assert.ok(provider.includes('in_array($host, $allowedHosts, true)'));
+    assert.ok(provider.includes("str_starts_with($contentType, 'audio/wav')"));
+    assert.ok(
+        controller.includes(
+            "'max:'.(int) config('ai_voice.max_audio_kilobytes'",
+        ),
+    );
+    assert.ok(
+        controller.includes(
+            "'Cache-Control' => 'private, no-store, max-age=0'",
+        ),
+    );
+    assert.ok(controller.includes("'audio_retained' => false"));
+    assert.ok(routes.includes("'/voice/transcriptions'"));
+    assert.ok(routes.includes("'/voice/speech'"));
+    assert.ok(config.includes("'asr_language' => 'fa'"));
+});
+
+void test('Action preview needs explicit confirmation and form draft stays separate from execution', () => {
+    const action = read('resources/js/components/ai/action-preview-card.tsx');
+    const form = read('resources/js/components/ai/form-draft-card.tsx');
+    const client = read('resources/js/lib/ai/client.ts');
+
+    assert.ok(action.includes('checked={reviewed}'));
+    assert.ok(
+        /if \(\s*!reviewed \|\| busy \|\| !canApprove \|\| !preview\.id\s*\)/.test(
+            action,
+        ),
+    );
+    assert.ok(action.includes('await aiClient.approveAction'));
+    assert.ok(action.includes('await aiClient.executeAction'));
+    assert.ok(action.includes('preview.snapshot_hash'));
+    assert.ok(action.includes('canApprove'));
+    assert.ok(client.includes('snapshot_hash: snapshotHash'));
+    assert.ok(action.includes("responseStatus(executed) !== 'completed'"));
+    assert.ok(action.includes('requiresStrongerApproval'));
+    assert.ok(form.includes('aiClient.updateFormDraft'));
+    assert.ok(form.includes('aiClient.previewFormDraft'));
+    assert.ok(form.includes('ذخیره پیش‌نویس'));
+    assert.ok(form.includes('تکمیل و پیش‌نمایش فرم، ثبت نهایی'));
+    assert.ok(!form.includes('aiClient.executeAction'));
+});
+
+void test('Unknown action risk is fail-closed and API identifiers accept only safe primitives', () => {
+    const types = read('resources/js/lib/ai/types.ts');
+    const action = read('resources/js/components/ai/action-preview-card.tsx');
+    const chat = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    assert.ok(types.includes('risk?: string;'));
+    assert.ok(action.includes('const knownRisk'));
+    assert.ok(action.includes('!knownRisk || risk ==='));
+    assert.ok(action.includes('!hasSnapshot'));
+    assert.ok(chat.includes('function asId(value: unknown): string | null'));
+    assert.ok(chat.includes('Number.isSafeInteger(value)'));
+    assert.ok(chat.includes('const id = asId(value.id);'));
+    assert.ok(!chat.includes('id: String(value.id)'));
+});
+
+void test('Form catalog, server drafts and preview result are exposed without client-side execution', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+    const chat = read('resources/js/components/ai/assistant-chat.tsx');
+    const form = read('resources/js/components/ai/form-draft-card.tsx');
+
+    assert.ok(client.includes("this.request<T>('/forms')"));
+    assert.ok(client.includes('/forms/${encodeURIComponent(formKey)}'));
+    assert.ok(
+        client.includes('/form-drafts/${encodeURIComponent(id)}/preview'),
+    );
+    assert.ok(
+        hook.includes('async function') ||
+            hook.includes('const createFormDraft'),
+    );
+    assert.ok(hook.includes('aiClient.getFormDefinition'));
+    assert.ok(hook.includes('aiClient.createFormDraft'));
+    assert.ok(
+        hook.indexOf('getFormDefinition<unknown>') <
+            hook.indexOf('createFormDraft<unknown>'),
+    );
+    assert.ok(chat.includes('chat.loadForms()'));
+    assert.ok(chat.includes('.createFormDraft(form.key)'));
+    assert.ok(client.includes('idempotency_key: idempotencyKey'));
+    assert.ok(client.includes('body: JSON.stringify({ fields })'));
+    assert.ok(hook.includes('Object.entries(definition.fields)'));
+    assert.ok(hook.includes('draftValues[key] ?? rawField.default'));
+    assert.ok(form.includes('normalizePreview(result)'));
+    assert.ok(form.includes('<ActionPreviewCard'));
+    assert.ok(form.includes('نتیجه پیش‌نمایش سرور'));
+    assert.ok(!form.includes('aiClient.executeAction'));
+});
+
+void test('Citation navigation is restricted to server-registered same-origin targets', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const navigation = read('resources/js/lib/ai/navigation.ts');
+    const message = read('resources/js/components/ai/assistant-message.tsx');
+
+    assert.ok(client.includes("this.request<T>('/navigation/targets')"));
+    assert.ok(navigation.includes('function safeInternalHref(value: unknown)'));
+    assert.ok(navigation.includes("value.startsWith('//')"));
+    assert.ok(navigation.includes('parsed.origin !== origin'));
+    assert.ok(navigation.includes('hasControlCharacter(value)'));
+    assert.ok(navigation.includes('code < 0x20'));
+    assert.ok(navigation.includes('value.charCodeAt(index)'));
+    assert.ok(!navigation.includes('[...value]'));
+    assert.ok(!navigation.includes(String.raw`/[\\u0000-\\u001f\\u007f]/`));
+    assert.ok(navigation.includes('normalizeNavigationTargets'));
+    assert.ok(message.includes('navigationTargets.find'));
+    assert.ok(message.includes('<Link'));
+    assert.ok(message.includes('href={target.href}'));
+    assert.ok(!message.includes('href={citation.href}'));
+});
+
+void test('Voice transcription preserves the captured media type and can be cancelled', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const hook = read('resources/js/hooks/ai/use-push-to-talk.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+    const provider = read('app/Ai/Voice/LocalVoiceProvider.php');
+
+    assert.ok(client.includes('signal?: AbortSignal'));
+    assert.ok(client.includes('signal,'));
+    assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
+    assert.ok(hook.includes('controller.signal'));
+    assert.ok(composer.includes("voice.status === 'transcribing'"));
+    assert.ok(composer.includes('لغو تبدیل گفتار'));
+    assert.ok(provider.includes("$options['mime_type'] ?? 'audio/webm'"));
+    assert.ok(provider.includes("'audio/ogg' => 'ogg'"));
+    assert.ok(provider.includes("'audio/mp4' => 'm4a'"));
+    assert.ok(provider.includes("'Content-Type' => $mimeType"));
+});
+
+void test('Message submission locks before async conversation creation and preserves retry for stream errors', () => {
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    assert.ok(hook.includes('sendInProgressRef.current = true'));
+    assert.ok(hook.includes('sendInProgressRef.current = false'));
+    assert.ok(hook.includes("if (event.type === 'error')"));
+    assert.ok(hook.includes('throw new AiApiError('));
+    assert.ok(hook.includes('retryRef.current = pending'));
+});
+
+void test('Tool timeline completes with the final assistant response and floating panel supports keyboard focus', () => {
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+    const panel = read(
+        'resources/js/components/ai/assistant-floating-panel.tsx',
+    );
+    const host = read('resources/js/components/ai/assistant-host.tsx');
+
+    assert.ok(hook.includes("item.status === 'running'"));
+    assert.ok(hook.includes("status: 'completed'"));
+    assert.ok(panel.includes("querySelector<HTMLTextAreaElement>('textarea')"));
+    assert.ok(panel.includes("event.key === 'Escape'"));
+    assert.ok(
+        panel.includes("window.addEventListener('keydown', closeOnEscape)"),
+    );
+    assert.ok(
+        host.includes('triggerRef.current?.focus({ preventScroll: true })'),
+    );
+});
+
+void test('Assistant 2 approval and form APIs receive server snapshot and idempotency fields', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const action = read('resources/js/components/ai/action-preview-card.tsx');
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    assert.ok(
+        client.includes('JSON.stringify({ snapshot_hash: snapshotHash })'),
+    );
+    assert.ok(client.includes('idempotency_key: idempotencyKey'));
+    assert.ok(client.includes('JSON.stringify({ fields })'));
+    assert.ok(hook.includes('newId(),'));
+    assert.ok(hook.includes('normalizeActionPreview(payload)'));
+    assert.ok(action.includes("preview.status === 'pending_approval'"));
+    assert.ok(action.includes("responseStatus(approved) !== 'approved'"));
+    assert.ok(action.includes("responseStatus(executed) !== 'completed'"));
+});
+
+void test('Form field definitions support the server keyed object schema and preserve default values', () => {
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    assert.ok(hook.includes('Object.entries(definition.fields)'));
+    assert.ok(hook.includes('draftValues[key] ?? rawField.default'));
+    assert.ok(hook.includes("rawType === 'boolean' || rawType === 'checkbox'"));
+    assert.ok(hook.includes('item.label ?? item.key'));
+});
+
+void test('Form fields lock after the server binds an action snapshot', () => {
+    const form = read('resources/js/components/ai/form-draft-card.tsx');
+    const lockedFields =
+        form.match(
+            /disabled=\{\s*Boolean\(preview\?\.actionPreview\)\s*\|\|\s*field\.readOnly\s*\}/g,
+        ) ?? [];
+
+    assert.ok(lockedFields.length >= 4);
+    assert.ok(form.includes('Boolean(preview?.actionPreview)'));
+});
+
+void test('Memory and Knowledge API client keeps the explicit-consent contract', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+
+    assert.ok(client.includes('/memory?scope='));
+    assert.ok(client.includes("form.append('consent', '1')"));
+    assert.ok(client.includes("this.request<T>('/knowledge/query'"));
+    assert.ok(client.includes("this.request<T>('/knowledge/sources')"));
+    assert.ok(client.includes('consent: true'));
+});
+
+void test('Knowledge citation provenance preserves checksum and displays chunk reference as inert text', () => {
+    const types = read('resources/js/lib/ai/types.ts');
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+    const message = read('resources/js/components/ai/assistant-message.tsx');
+
+    assert.ok(types.includes('sourceChecksum?: string | null'));
+    assert.ok(hook.includes('value.source_checksum ?? value.sourceChecksum'));
+    assert.ok(message.includes('citation.chunkReference'));
+    assert.ok(message.includes('مرجع بخش:'));
+    assert.ok(!message.includes('dangerouslySetInnerHTML'));
+});
+
+void test('Knowledge citation payloads normalize source_title and snippet safely', () => {
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+    const navigation = read('resources/js/lib/ai/navigation.ts');
+    const message = read('resources/js/components/ai/assistant-message.tsx');
+
+    assert.ok(hook.includes('value.source_title'));
+    assert.ok(hook.includes('value.snippet'));
+    assert.ok(hook.includes('normalizeCitation'));
+    assert.ok(navigation.includes('parsed.origin !== origin'));
+    assert.ok(message.includes('navigationTargets.find'));
+    assert.ok(message.includes('citation.excerpt'));
+});

@@ -1,0 +1,243 @@
+name: assistant-4-validation
+
+on:
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'app/Ai/Voice/**'
+      - 'app/Http/Controllers/Ai/Voice/**'
+      - 'config/ai_voice.php'
+      - 'resources/js/app.tsx'
+      - 'resources/js/components/ai/**'
+      - 'resources/js/hooks/ai/**'
+      - 'resources/js/lib/ai/**'
+      - 'resources/js/pages/ai/**'
+      - 'routes/ai/ui.php'
+      - 'routes/ai/voice.php'
+      - 'tests/Frontend/Assistant4/**'
+      - 'tests/Browser/Assistant4/**'
+      - 'package.json'
+      - '.github/workflows/assistant4-browser-qa.yml'
+      - 'tests/Unit/Ai/Voice/**'
+      - 'docs/ai-execution/assistant-4/**'
+      - '.github/workflows/assistant4-validation.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: assistant-4-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format-owned-frontend:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout assistant branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Format only changed Assistant 4 frontend files
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          git fetch --no-tags origin development
+          mapfile -t files < <(
+            git diff --name-only origin/development...HEAD -- \
+              resources/js/app.tsx \
+              resources/js/components/ai \
+              resources/js/hooks/ai \
+              resources/js/lib/ai \
+              resources/js/pages/ai \
+              tests/Frontend/Assistant4 \
+              tests/Browser/Assistant4
+          )
+          if (( ${#files[@]} == 0 )); then
+            echo "No changed Assistant 4 frontend files require formatting."
+            exit 0
+          fi
+          vp fmt "${files[@]}"
+          if git diff --quiet -- "${files[@]}"; then
+            echo "Assistant 4 frontend files already match the formatter."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${files[@]}"
+          git commit -m "style(ai-assistant-4): format owned frontend files"
+          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
+
+  ai-ui-voice:
+    needs: format-owned-frontend
+    if: always() && needs.format-owned-frontend.result != 'failure' && needs.format-owned-frontend.result != 'cancelled' && github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09' || github.event.pull_request.head.ref == 'coordinator/ai-integration-final-2026-12-10' || github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout assistant branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --prefer-dist
+          npm ci
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Generate Wayfinder definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Verify owned Assistant 4 frontend formatting
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          git fetch --no-tags origin development
+          mapfile -t files < <(
+            git diff --name-only origin/development...HEAD -- \
+              resources/js/app.tsx \
+              resources/js/components/ai \
+              resources/js/hooks/ai \
+              resources/js/lib/ai \
+              resources/js/pages/ai \
+              tests/Frontend/Assistant4 \
+              tests/Browser/Assistant4
+          )
+          if (( ${#files[@]} > 0 )); then
+            vp fmt --check "${files[@]}"
+          else
+            echo "No changed Assistant 4 frontend files require formatting."
+          fi
+
+      - name: Run local voice provider unit tests
+        run: php artisan test tests/Unit/Ai/Voice/LocalVoiceProviderTest.php
+
+      - name: Run Assistant 4 frontend contracts
+        run: node --test tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
+
+      - name: Run Assistant 4 PHP formatting
+        run: >-
+          vendor/bin/pint --test
+          app/Ai/Voice
+          app/Http/Controllers/Ai/Voice
+          routes/ai/ui.php
+          routes/ai/voice.php
+          tests/Unit/Ai/Voice
+
+      - name: Run frontend lint and type checks
+        run: |
+          npm run check -- --no-fmt
+          npm run types:check
+
+      - name: Build frontend
+        run: npm run build
+
+
+  browser:
+    needs: format-owned-frontend
+    if: always() && needs.format-owned-frontend.result != 'failure' && needs.format-owned-frontend.result != 'cancelled' && github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09' || github.event.pull_request.head.ref == 'coordinator/ai-integration-final-2026-12-10' || github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout assistant branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP application dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Generate Wayfinder definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm ci
+
+      - name: Install pinned browser QA tools
+        run: npm install --no-save --package-lock=false playwright@1.65.2 @axe-core/playwright@4.14.1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start Vite fixture server
+        shell: bash
+        run: |
+          set -euo pipefail
+          LARAVEL_BYPASS_ENV_CHECK=1 npm run dev -- --host 127.0.0.1 --port 4173 > /tmp/lenya-ai-vite.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --fail --silent --show-error --connect-timeout 2 --max-time 5 http://127.0.0.1:4173/tests/Browser/Assistant4/fixture.html >/dev/null; then
+              echo "Vite fixture is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/lenya-ai-vite.log
+          exit 1
+
+      - name: Run real Assistant 4 browser and accessibility tests
+        run: npm run test:browser:assistant4
+
+      - name: Show Vite logs on failure
+        if: failure()
+        run: cat /tmp/lenya-ai-vite.log
