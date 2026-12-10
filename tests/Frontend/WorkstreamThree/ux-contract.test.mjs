@@ -29,10 +29,14 @@ void test('business report pages use shared live data and server-backed date fil
     assert.match(shared, /aria-label="شاخص‌های گزارش"/);
 });
 
-void test('recurring finance rules use server-backed previews and manually reviewed reminders only', () => {
+void test('recurring finance rules use server previews, default reminders and explicit posting consent', () => {
     const source = read(
         'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
     );
+    const service = read(
+        'app/Services/Financial/PersonalFinanceRecurringService.php',
+    );
+    const config = read('config/personal-finance.php');
     assert.match(source, /const openCreate/);
     assert.match(source, /const openEdit/);
     assert.match(source, /const submitRule/);
@@ -43,11 +47,20 @@ void test('recurring finance rules use server-backed previews and manually revie
     assert.match(source, /actionLock\.current/);
     assert.match(source, /expected_revision/);
     assert.match(source, /idempotency_key/);
-    assert.match(
-        source,
-        /هیچ پرداخت، انتقال، ثبت دفترکل یا اجرای خودکاری انجام نمی‌شود/,
-    );
-    assert.match(source, /هیچ تراکنش مالی ثبت نمی‌شود/);
+    assert.match(source, /automaticPostingFeatureEnabled/);
+    assert.match(source, /automaticPostingEnabled/);
+    assert.match(source, /automatic-posting/);
+    assert.match(source, /consent:\s*true/);
+    assert.match(source, /window\.confirm\(message\)/);
+    assert.match(source, /ثبت دفترکل/);
+    assert.match(source, /این عملیات پرداخت بانکی نیست/);
+    assert.match(source, /هیچ پرداخت واقعی بانکی انجام نمی‌شود/);
+    assert.match(source, /هیچ سند یا پرداختی ساخته نمی‌شود/);
+    assert.match(config, /LENYA_PERSONAL_FINANCE_AUTOMATIC_POSTING', false/);
+    assert.match(service, /'mode'\s*=>\s*'reminder_only'/);
+    assert.match(service, /'ledgerEntryCreated'\s*=>\s*false/);
+    assert.match(service, /'automaticPaymentEnabled'\s*=>\s*false/);
+    assert.match(service, /\$this->transactions->execute/);
     assert.match(source, /aria-live/);
 });
 
