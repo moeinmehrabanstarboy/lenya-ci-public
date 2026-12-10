@@ -349,7 +349,7 @@ jobs:
         run: php artisan test tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php
 
   assistant4-browser:
-    if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10' || github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10' || github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-qa-2026-12-09' || github.event.pull_request.head.ref == 'verify/assistant4-browser-candidate-2026-12-09' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09')) || (github.event_name == 'push' && (github.ref == 'refs/heads/development' || github.ref == 'refs/heads/verify/assistant4-browser-qa-2026-12-09' || github.ref == 'refs/heads/verify/assistant4-browser-candidate-2026-12-09')) }}
+    if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10' || github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10' || github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-qa-2026-12-09' || github.event.pull_request.head.ref == 'verify/assistant4-browser-candidate-2026-12-09' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09')) || (github.event_name == 'push' && (github.ref == 'refs/heads/development' || github.ref == 'refs/heads/verify/assistant4-browser-qa-2026-12-09' || github.ref == 'refs/heads/verify/assistant4-browser-candidate-2026-12-09' || github.ref == 'refs/heads/feat/ai-live-inference-e2e-final-2026-12-10')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -474,7 +474,7 @@ jobs:
           if [ -f storage/logs/laravel.log ]; then tail -n 120 storage/logs/laravel.log; fi
 
   ai-live-qwen3:
-    if: ${{ (github.event_name == 'push' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10')) }}
+    if: ${{ (github.event_name == 'push' && (github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10' || github.ref_name == 'feat/ai-live-inference-e2e-final-2026-12-10')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10')) }}
     name: Live Qwen3 Persian inference and tool calls
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -546,7 +546,7 @@ jobs:
           if [ -f /tmp/lenya-ollama.log ]; then tail -n 160 /tmp/lenya-ollama.log; fi
 
   ai-live-persian-voice:
-    if: ${{ (github.event_name == 'push' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10')) }}
+    if: ${{ (github.event_name == 'push' && (github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10' || github.ref_name == 'feat/ai-live-inference-e2e-final-2026-12-10')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10')) }}
     name: Live Persian Piper and Faster-Whisper round trip
     runs-on: ubuntu-latest
     timeout-minutes: 45
