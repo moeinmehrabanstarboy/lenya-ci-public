@@ -70,6 +70,7 @@ class LiveOllamaRuntimeTest extends TestCase
         ], [
             'temperature' => 0.0,
             'max_tokens' => 512,
+            'think' => true,
             'tools' => [[
                 'type' => 'function',
                 'function' => [

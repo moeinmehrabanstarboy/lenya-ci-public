@@ -32,7 +32,7 @@ jobs:
       AI_RUNTIME_DRIVER: ollama
       AI_RUNTIME_BASE_URL: http://127.0.0.1:11434
       AI_RUNTIME_MODEL: qwen3:4b
-      AI_RUNTIME_THINK: 'true'
+      AI_RUNTIME_THINK: 'false'
       AI_RUNTIME_CONNECT_TIMEOUT: '5'
       AI_RUNTIME_TIMEOUT: '180'
       AI_RUNTIME_HEALTH_TIMEOUT: '5'
