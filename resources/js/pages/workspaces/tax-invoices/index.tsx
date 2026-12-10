@@ -185,7 +185,10 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
     return (
         <>
             <Head title={'صورتحساب الکترونیکی ـ ' + props.workspace.name} />
-            <main dir="rtl" className="financial-command-page financial-command-page--tax mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main
+                dir="rtl"
+                className="financial-command-page financial-command-page--tax mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="space-y-2">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/ledger'}
@@ -215,7 +218,9 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                 </header>
                 {!props.canManage && (
                     <p className="finance-permission-notice" role="status">
-                        این بخش در حالت مشاهده است. برای ایجاد پروفایل مؤدی یا تغییر وضعیت صورتحساب‌ها، مجوز مدیریت صورتحساب الکترونیکی لازم است.
+                        این بخش در حالت مشاهده است. برای ایجاد پروفایل مؤدی یا
+                        تغییر وضعیت صورتحساب‌ها، مجوز مدیریت صورتحساب الکترونیکی
+                        لازم است.
                     </p>
                 )}
 
@@ -742,7 +747,9 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                             {event.sellerLegalName}
                                         </p>
                                         <time className="text-xs text-muted-foreground tabular-nums">
-                                            {formatPersianDateTime(event.occurredAt)}
+                                            {formatPersianDateTime(
+                                                event.occurredAt,
+                                            )}
                                         </time>
                                     </div>
                                     <p className="mt-1 text-sm">
@@ -1154,7 +1161,9 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                 {submission.attempts}
                                             </td>
                                             <td className="p-3 tabular-nums">
-                                                {formatPersianDateTime(submission.createdAt)}
+                                                {formatPersianDateTime(
+                                                    submission.createdAt,
+                                                )}
                                             </td>
                                         </tr>
                                     ))}
