@@ -97,6 +97,10 @@ test('authenticated browser chat reaches the real Laravel AI API and persists hi
             .getByText('پاسخ آزمایشی لنیا', { exact: false })
             .waitFor({ state: 'visible', timeout: 30000 });
 
+        const createdConversation = await conversationResponse.json();
+        const conversationId = String(createdConversation.data?.conversation?.id ?? '');
+        assert.ok(conversationId, 'Laravel must return the persisted conversation id.');
+
         const history = await page.evaluate(async () => {
             const response = await fetch('/api/ai/v1/conversations', {
                 credentials: 'same-origin',
@@ -108,13 +112,9 @@ test('authenticated browser chat reaches the real Laravel AI API and persists hi
         assert.equal(history.errors?.length ?? 0, 0);
         const conversations = history.data?.items ?? [];
         assert.ok(conversations.length >= 1);
-        const conversationId =
-            conversationResponse.headers()['x-ai-conversation-id'] ?? null;
         assert.ok(
             conversations.some(
-                (conversation) =>
-                    String(conversation.id) ===
-                    String(conversationId ?? conversations[0].id),
+                (conversation) => String(conversation.id) === conversationId,
             ),
             'The conversation must be visible to its authenticated owner after the stream.',
         );
@@ -128,7 +128,7 @@ test('authenticated browser chat reaches the real Laravel AI API and persists hi
                 },
             );
             return { status: response.status, body: await response.json() };
-        }, String(conversations[0].id));
+        }, conversationId);
 
         assert.equal(detailResponse.status, 200);
         const storedMessages = detailResponse.body.data?.messages?.items ?? [];
