@@ -14,6 +14,7 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
+    formatPersianDate,
     formatPersianDateTime,
     getTehranNowDateTime,
 } from '@/lib/persian-calendar';
