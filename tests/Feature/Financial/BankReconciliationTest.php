@@ -319,6 +319,208 @@ class BankReconciliationTest extends TestCase
         ]);
     }
 
+    public function test_bank_import_auto_matches_only_one_exact_ledger_candidate(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'واریزهای یکتا',
+        );
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $occurredAt = now($timezone);
+
+        $entry = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '19.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'واریز دقیق و یکتا',
+            'idempotency_key' => 'bank-auto-exact-entry-001',
+            'occurred_at' => $occurredAt,
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $import = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('bank-auto-exact.csv', implode("\n", [
+                'date,amount,currency,description,reference',
+                $occurredAt->toDateString().',19.0000,USD,واریز متناظر,REF-AUTO-EXACT',
+            ])),
+            (int) $account->getKey(),
+        );
+
+        $matched = $documents->autoMatchImportedBankTransactions(
+            (int) $workspace->getKey(),
+            (int) $import['importId'],
+            $owner,
+        );
+
+        $this->assertSame(1, $matched);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'import_id' => $import['importId'],
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $entry->getKey(),
+        ]);
+    }
+
+    public function test_bank_import_leaves_ambiguous_exact_ledger_candidates_unmatched(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'واریزهای مبهم',
+        );
+        $occurredAt = now((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone'));
+
+        $record = app(RecordFinancialTransaction::class);
+        foreach (['bank-auto-ambiguous-entry-01', 'bank-auto-ambiguous-entry-02'] as $key) {
+            $record->execute($workspace, $owner, [
+                'type' => 'income',
+                'amount' => '21.0000',
+                'currency' => 'USD',
+                'financial_account_id' => $account->getKey(),
+                'destination_account_id' => null,
+                'category_id' => $category->getKey(),
+                'cost_center_id' => null,
+                'branch_id' => $branch->getKey(),
+                'description' => 'واریز مبهم',
+                'idempotency_key' => $key,
+                'occurred_at' => $occurredAt,
+            ]);
+        }
+
+        $documents = app(FinancialDocumentService::class);
+        $import = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('bank-auto-ambiguous.csv', implode("\n", [
+                'date,amount,currency,description,reference',
+                $occurredAt->toDateString().',21.0000,USD,واریز دارای دو نامزد,REF-AUTO-AMBIGUOUS',
+            ])),
+            (int) $account->getKey(),
+        );
+
+        $matched = $documents->autoMatchImportedBankTransactions(
+            (int) $workspace->getKey(),
+            (int) $import['importId'],
+            $owner,
+        );
+
+        $this->assertSame(0, $matched);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'import_id' => $import['importId'],
+            'status' => 'unmatched',
+            'matched_ledger_entry_id' => null,
+        ]);
+    }
+
+    public function test_bank_import_leaves_duplicate_statement_rows_unmatched_even_with_one_exact_ledger_candidate(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'واریزهای تکراری',
+        );
+        $occurredAt = now((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone'));
+
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '23.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'یک سند دفترکل',
+            'idempotency_key' => 'bank-auto-duplicate-entry-01',
+            'occurred_at' => $occurredAt,
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $import = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('bank-auto-duplicate.csv', implode("\n", [
+                'date,amount,currency,description,reference',
+                $occurredAt->toDateString().',23.0000,USD,گردش اول,REF-AUTO-DUP-1',
+                $occurredAt->toDateString().',23.0000,USD,گردش دوم,REF-AUTO-DUP-2',
+            ])),
+            (int) $account->getKey(),
+        );
+
+        $matched = $documents->autoMatchImportedBankTransactions(
+            (int) $workspace->getKey(),
+            (int) $import['importId'],
+            $owner,
+        );
+
+        $this->assertSame(0, $matched);
+        $this->assertSame(2, DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->where('status', 'unmatched')
+            ->count());
+    }
+
     public function test_a_ledger_entry_can_only_be_directly_matched_to_one_bank_transaction(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
