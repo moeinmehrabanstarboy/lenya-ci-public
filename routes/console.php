@@ -355,7 +355,7 @@ Artisan::command('personal-finance:process-recurring {--limit=100}', function ()
                 }
 
                 $tenant = Tenant::query()->find((int) $candidate->tenant_id);
-                $actor = User::query()->find((int) $candidate->created_by);
+                $actor = User::query()->find((int) $candidate->automatic_posting_consented_by);
                 if (! $tenant || ! $actor) {
                     Log::warning('Personal recurring posting skipped because its consenting owner is unavailable.', [
                         'tenant_id' => (int) $candidate->tenant_id,
