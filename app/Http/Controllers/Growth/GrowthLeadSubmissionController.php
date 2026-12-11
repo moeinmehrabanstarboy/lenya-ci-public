@@ -11,7 +11,6 @@ use App\Models\Growth\GrowthLeadActivity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class GrowthLeadSubmissionController extends Controller
 {
