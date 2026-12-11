@@ -2,7 +2,8 @@
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">\n    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $page->meta_title ?: $page->title }} | لنیا</title>
     <meta name="description" content="{{ $page->meta_description }}">
     <meta name="robots" content="index,follow">
@@ -163,6 +164,7 @@
             });
         })();
     </script>
-\n    <footer class="border-t border-white/10 px-6 py-8 text-center text-sm text-slate-500">© {{ date('Y') }} Lenya — مدیریت روشن، رشد پایدار</footer>
+
+    <footer class="border-t border-white/10 px-6 py-8 text-center text-sm text-slate-500">© {{ date('Y') }} Lenya — مدیریت روشن، رشد پایدار</footer>
 </body>
 </html>
