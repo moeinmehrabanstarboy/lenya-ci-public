@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 class LiveOllamaRuntimeTest extends TestCase
 {
-    public function test_installed_qwen3_model_answers_a_persian_prompt_through_real_ollama_streaming(): void
+    public function test_installed_qwen3_5_model_answers_a_persian_prompt_through_real_ollama_streaming(): void
     {
         $runtime = app(OllamaChatRuntime::class);
         $health = $runtime->health();
@@ -52,7 +52,7 @@ class LiveOllamaRuntimeTest extends TestCase
         ));
     }
 
-    public function test_qwen3_returns_a_real_structured_tool_call_without_executing_the_tool(): void
+    public function test_qwen3_5_returns_a_real_structured_tool_call_without_executing_the_tool(): void
     {
         $runtime = app(OllamaChatRuntime::class);
         $health = $runtime->health();
@@ -94,7 +94,7 @@ class LiveOllamaRuntimeTest extends TestCase
             static fn (RuntimeChunk $chunk): bool => $chunk->type === 'tool_call',
         ));
 
-        $this->assertCount(1, $toolCalls, 'Qwen3 did not emit exactly one structured tool call.');
+        $this->assertCount(1, $toolCalls, 'Qwen3.5 did not emit exactly one structured tool call.');
         $this->assertSame('create_branch', $toolCalls[0]->toolKey);
         $this->assertSame('Ollama QA Branch', $toolCalls[0]->arguments['name'] ?? null);
         $this->assertSame('OLLAMA-LIVE-001', $toolCalls[0]->arguments['code'] ?? null);
