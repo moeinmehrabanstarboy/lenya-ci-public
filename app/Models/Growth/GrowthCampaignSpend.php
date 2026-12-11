@@ -38,4 +38,9 @@ class GrowthCampaignSpend extends Model
     {
         return $this->hasMany(GrowthCampaignSpendReversal::class, 'campaign_spend_id');
     }
+
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(GrowthCampaignSpendReceipt::class, 'campaign_spend_id');
+    }
 }
