@@ -214,7 +214,7 @@ class AdvancedFinancialController extends Controller
             $data['reason'],
         );
 
-        return back()->with('success', 'تطبیق مستقیم لغو شد؛ تراکنش به صف بررسی بازگشت.');
+        return back()->with('success', 'تطبیق بانکی بازگشایی شد؛ تراکنش به صف بررسی بازگشت.');
     }
 
     public function allocateBankTransaction(
