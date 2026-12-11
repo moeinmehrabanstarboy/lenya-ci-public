@@ -182,6 +182,26 @@ class GrowthLeadWorkflowTest extends TestCase
         $this->actingAs($manager)
             ->post('/admin/growth/leads/bulk', [
                 'lead_ids' => $ids,
+                'action' => 'assign',
+                'assigned_to' => null,
+            ])
+            ->assertRedirect();
+
+        foreach ($ids as $id) {
+            $this->assertDatabaseHas('growth_leads', ['id' => $id, 'assigned_to' => null]);
+        }
+
+        $this->actingAs($manager)
+            ->post('/admin/growth/leads/bulk', [
+                'lead_ids' => $ids,
+                'action' => 'assign',
+                'assigned_to' => $assignee->id,
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($manager)
+            ->post('/admin/growth/leads/bulk', [
+                'lead_ids' => $ids,
                 'action' => 'stage',
                 'stage' => 'lost',
                 'lost_reason' => 'عدم تناسب در این دوره',
