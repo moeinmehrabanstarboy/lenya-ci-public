@@ -8,12 +8,20 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('personal_finance_recurring_occurrences', function (Blueprint $table): void {
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'id'],
-                'personal_recurring_occurrences_scope_id_unique',
-            );
-        });
+        // MySQL commits DDL independently. If a later statement in this
+        // migration previously failed, the unique index may already exist
+        // even though Laravel did not record the migration as completed.
+        if (! Schema::hasIndex(
+            'personal_finance_recurring_occurrences',
+            'personal_recurring_occurrences_scope_id_unique',
+        )) {
+            Schema::table('personal_finance_recurring_occurrences', function (Blueprint $table): void {
+                $table->unique(
+                    ['tenant_id', 'workspace_id', 'id'],
+                    'personal_recurring_occurrences_scope_id_unique',
+                );
+            });
+        }
 
         Schema::create('personal_finance_recurring_notifications', function (Blueprint $table): void {
             $table->id();
@@ -66,8 +74,14 @@ return new class extends Migration
     {
         Schema::dropIfExists('personal_finance_recurring_notifications');
 
-        Schema::table('personal_finance_recurring_occurrences', function (Blueprint $table): void {
-            $table->dropUnique('personal_recurring_occurrences_scope_id_unique');
-        });
+        if (Schema::hasTable('personal_finance_recurring_occurrences')
+            && Schema::hasIndex(
+                'personal_finance_recurring_occurrences',
+                'personal_recurring_occurrences_scope_id_unique',
+            )) {
+            Schema::table('personal_finance_recurring_occurrences', function (Blueprint $table): void {
+                $table->dropUnique('personal_recurring_occurrences_scope_id_unique');
+            });
+        }
     }
 };

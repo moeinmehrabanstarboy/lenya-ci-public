@@ -18,6 +18,8 @@ const recurringPage = {
     props: {
         workspace: { id: 42, name: 'فضای شخصی آزمایشی', type: 'personal' },
         timezoneDefault: 'Asia/Tehran',
+        notifications: [],
+        unreadNotificationCount: 0,
         rules: [
             {
                 id: 7,
@@ -80,7 +82,9 @@ const bankPage = {
     component: 'workspaces/bank-reconciliation/index',
     props: {
         workspace: { id: 51, name: 'فروشگاه آزمایشی' },
+        policy: { timezone: 'Asia/Tehran' },
         canManage: true,
+        imports: [],
         accounts: [
             {
                 id: 12,
@@ -106,6 +110,7 @@ const bankPage = {
                     matchedChequeNumber: null,
                     matchedChequeAllocationCount: null,
                     matchedAllocationCount: 0,
+                    reversedAllocations: [],
                     lastIgnoredBy: null,
                     lastIgnoredAt: null,
                     lastIgnoreReason: null,

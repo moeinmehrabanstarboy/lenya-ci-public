@@ -2175,9 +2175,18 @@ class FinancialDocumentService
 
             $refundAndCreditTotal = Decimal::add($allocatedTotal, $cashRefundAmount);
             if (Decimal::compare($refundAndCreditTotal, $returnTotal) !== 0) {
-                throw ValidationException::withMessages([
-                    'supplier_credit_allocations' => 'جمع اعتبار فاکتورها و بازپرداخت نقدی باید دقیقاً برابر ارزش اقلام برگشتی باشد.',
-                ]);
+                $message = 'جمع اعتبار فاکتورها و بازپرداخت نقدی باید دقیقاً برابر ارزش اقلام برگشتی باشد.';
+                $errors = [];
+
+                if (Decimal::compare($cashRefundAmount, '0') > 0) {
+                    $errors['refund_amount'] = $message;
+                }
+
+                if (Decimal::compare($allocatedTotal, '0') > 0 || $errors === []) {
+                    $errors['supplier_credit_allocations'] = $message;
+                }
+
+                throw ValidationException::withMessages($errors);
             }
 
             if (Decimal::compare($refundAndCreditTotal, '0') <= 0) {
@@ -5591,16 +5600,16 @@ class FinancialDocumentService
                     })
                     ->exists();
 
-                $alreadyChequeReconciled = DB::table('financial_bank_cheque_reconciliation_items')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->whereIn('journal_entry_id', $journalIds)
+                $alreadyChequeReconciled = DB::table('financial_bank_cheque_reconciliation_items as cheque_items')
+                    ->where('cheque_items.tenant_id', $tenant->getKey())
+                    ->where('cheque_items.workspace_id', $workspace->getKey())
+                    ->whereIn('cheque_items.journal_entry_id', $journalIds)
                     ->whereNotExists(function ($reversals): void {
                         $reversals->selectRaw('1')
                             ->from('financial_bank_transaction_allocation_reversals as reversals')
-                            ->whereColumn('reversals.tenant_id', 'financial_bank_transaction_allocations.tenant_id')
-                            ->whereColumn('reversals.workspace_id', 'financial_bank_transaction_allocations.workspace_id')
-                            ->whereColumn('reversals.allocation_id', 'financial_bank_transaction_allocations.id');
+                            ->whereColumn('reversals.tenant_id', 'cheque_items.tenant_id')
+                            ->whereColumn('reversals.workspace_id', 'cheque_items.workspace_id')
+                            ->whereColumn('reversals.allocation_id', 'cheque_items.allocation_id');
                     })
                     ->exists();
 
