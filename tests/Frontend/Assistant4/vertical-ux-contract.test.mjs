@@ -2224,3 +2224,32 @@ void test('Knowledge citation payloads normalize source_title and snippet safely
     assert.ok(message.includes('navigationTargets.find'));
     assert.ok(message.includes('citation.excerpt'));
 });
+
+void test('live voice uses explicit microphone consent and local turn-based ASR/TTS with cleanup', () => {
+    const hook = read('resources/js/hooks/ai/use-live-voice.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+    const chat = read('resources/js/components/ai/assistant-chat.tsx');
+    const client = read('resources/js/lib/ai/client.ts');
+
+    assert.ok(hook.includes('navigator.mediaDevices.getUserMedia'));
+    assert.ok(hook.includes('echoCancellation: true'));
+    assert.ok(hook.includes('noiseSuppression: true'));
+    assert.ok(hook.includes('SILENCE_END_MS'));
+    assert.ok(hook.includes('MAX_UTTERANCE_MS'));
+    assert.ok(hook.includes('aiClient.transcribeAudio'));
+    assert.ok(hook.includes('onSubmitRef.current(transcript)'));
+    assert.ok(hook.includes('aiClient.synthesizeSpeech(answer)'));
+    assert.ok(hook.includes('track.stop()'));
+    assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
+    assert.ok(hook.includes('URL.revokeObjectURL(url)'));
+    assert.ok(!hook.includes('localStorage'));
+    assert.ok(!hook.includes('indexedDB'));
+
+    assert.ok(composer.includes('شروع مکالمه صوتی زنده'));
+    assert.ok(composer.includes('پایان مکالمه صوتی زنده'));
+    assert.ok(composer.includes('useLiveVoice(onVoiceSubmit, onStop)'));
+    assert.ok(composer.includes('disabled={disabled || liveVoice.active}'));
+    assert.ok(chat.includes('onVoiceSubmit={chat.sendVoiceMessage}'));
+    assert.ok(client.includes("'/voice/transcriptions'"));
+    assert.ok(client.includes("'/voice/speech'"));
+});
