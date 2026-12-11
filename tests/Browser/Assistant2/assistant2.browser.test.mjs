@@ -278,66 +278,67 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
 
     });
 
-        void it('restricts grouped supplier settlement to compatible payables and valid allocation amounts', async () => {
-        await openFixture('?page=payables');
-
-        assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
-        assert.ok(
-            await page
-                .getByRole('heading', { name: 'حساب‌های پرداختنی' })
-                .isVisible(),
-        );
-
-        const selections = page.locator('input[type="checkbox"]');
-        assert.equal(await selections.count(), 3);
-
-        await selections.nth(0).check();
-        await selections.nth(2).check();
-        assert.ok(
-            await page
-                .getByRole('alert')
-                .getByText(/برای تسویه گروهی حداقل دو سند ثبت‌شده/)
-                .isVisible(),
-            'Payables from different suppliers must not enter one settlement.',
-        );
-        assert.equal(
-            await page
-                .getByRole('button', { name: 'ثبت تسویه گروهی' })
-                .count(),
-            0,
-            'An incompatible selection must not expose the settlement action.',
-        );
-
-        await selections.nth(2).uncheck();
-        await selections.nth(1).check();
-
-        assert.ok(
-            await page
-                .getByRole('heading', {
-                    name: 'تسویه گروهی اسناد تأمین‌کننده',
-                })
-                .isVisible(),
-        );
-
-        await page.getByLabel('حساب پرداخت').selectOption('12');
-        const allocationAmount = page.getByLabel('مبلغ تخصیص').first();
-        const submit = page.getByRole('button', {
-            name: 'ثبت تسویه گروهی',
-        });
-
-        await allocationAmount.fill('999999999');
-        assert.equal(
-            await submit.isDisabled(),
-            true,
-            'An allocation above the payable balance must be blocked in the UI.',
-        );
-
-        await allocationAmount.fill('400');
-        assert.equal(await submit.isEnabled(), true);
-
-        await page.setViewportSize({ width: 375, height: 812 });
-        await assertNoHorizontalOverflow();
-        await assertAccessible();
     });
+
+    void it('restricts grouped supplier settlement to compatible payables and valid allocation amounts', async () => {
+    await openFixture('?page=payables');
+
+    assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+    assert.ok(
+        await page
+            .getByRole('heading', { name: 'حساب‌های پرداختنی' })
+            .isVisible(),
+    );
+
+    const selections = page.locator('input[type="checkbox"]');
+    assert.equal(await selections.count(), 3);
+
+    await selections.nth(0).check();
+    await selections.nth(2).check();
+    assert.ok(
+        await page
+            .getByRole('alert')
+            .getByText(/برای تسویه گروهی حداقل دو سند ثبت‌شده/)
+            .isVisible(),
+        'Payables from different suppliers must not enter one settlement.',
+    );
+    assert.equal(
+        await page
+            .getByRole('button', { name: 'ثبت تسویه گروهی' })
+            .count(),
+        0,
+        'An incompatible selection must not expose the settlement action.',
+    );
+
+    await selections.nth(2).uncheck();
+    await selections.nth(1).check();
+
+    assert.ok(
+        await page
+            .getByRole('heading', {
+                name: 'تسویه گروهی اسناد تأمین‌کننده',
+            })
+            .isVisible(),
+    );
+
+    await page.getByLabel('حساب پرداخت').selectOption('12');
+    const allocationAmount = page.getByLabel('مبلغ تخصیص').first();
+    const submit = page.getByRole('button', {
+        name: 'ثبت تسویه گروهی',
+    });
+
+    await allocationAmount.fill('999999999');
+    assert.equal(
+        await submit.isDisabled(),
+        true,
+        'An allocation above the payable balance must be blocked in the UI.',
+    );
+
+    await allocationAmount.fill('400');
+    assert.equal(await submit.isEnabled(), true);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await assertNoHorizontalOverflow();
+    await assertAccessible();
     });
 });
