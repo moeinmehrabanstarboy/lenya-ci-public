@@ -251,5 +251,4 @@ class GrowthLeadWorkflowTest extends TestCase
             ])
             ->assertForbidden();
     }
-
 }
