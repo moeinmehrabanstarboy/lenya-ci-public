@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthCampaign;
 use App\Models\Growth\GrowthCampaignSpend;
+use App\Models\Growth\GrowthCampaignSpendReversal;
 use App\Models\Growth\GrowthIndustry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
