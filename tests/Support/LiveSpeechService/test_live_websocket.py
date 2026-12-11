@@ -118,6 +118,7 @@ async def run_live_websocket_round_trip() -> None:
                 frame = frame[:-1]
             if frame:
                 await websocket.send(frame)
+                await asyncio.sleep(len(frame) / 2 / 16000)
 
         started = await receive_json(websocket, "speech.started", timeout=10)
         utterance_id = started.get("utterance_id")
@@ -126,6 +127,7 @@ async def run_live_websocket_round_trip() -> None:
 
         for _ in range(50):
             await websocket.send(bytes(frame_bytes))
+            await asyncio.sleep(0.02)
 
         # VAD has now finalized the utterance and scheduled real ASR inference.
         # Send TTS before waiting for that transcript: with independent model
@@ -192,6 +194,11 @@ async def run_live_websocket_round_trip() -> None:
 
         # The ASR utterance was finalized before the TTS command was sent. TTS
         # completing first proves it was not serialized behind the ASR model.
+        if partial_count < 1:
+            raise AssertionError(
+                "Real-time PCM did not produce a partial transcript before final ASR."
+            )
+
         if event_order != ["tts.done", "transcript.final"]:
             raise AssertionError(
                 f"ASR and TTS did not overlap as required: {event_order!r}"
