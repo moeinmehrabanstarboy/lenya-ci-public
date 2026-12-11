@@ -28,6 +28,9 @@ if (config('auth.email_verification_required', true)) {
 Route::middleware($verifiedSettingsMiddleware)->group(function () {
     Route::get('settings/tenant-ownership', [TenantOwnershipController::class, 'index'])
         ->name('tenant-ownership.index');
+    Route::get('settings/tenant-ownership/{transfer}/open', [TenantOwnershipController::class, 'open'])
+        ->whereNumber('transfer')
+        ->middleware('throttle:10,1')->name('tenant-ownership.open');
     Route::post('settings/tenant-ownership', [TenantOwnershipController::class, 'request'])
         ->middleware('throttle:5,1')->name('tenant-ownership.request');
     Route::post('settings/tenant-ownership/{transfer}/accept', [TenantOwnershipController::class, 'accept'])
