@@ -63,7 +63,7 @@ jobs:
           Copy-Item '.env.example' (Join-Path $testRoot '.env')
 
           & (Join-Path $PWD 'scripts/setup-wamp-ai.ps1') -ProjectRoot $testRoot -SkipVoice
-          if ($LASTEXITCODE -ne 0) {
+          if (-not $?) {
             throw 'The safe WAMP setup smoke test failed.'
           }
 
