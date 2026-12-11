@@ -136,5 +136,4 @@ class GrowthContentVersionTest extends TestCase
             ->post('/admin/growth/content/'.$otherPage->id.'/versions/'.$sourceVersion->id.'/restore')
             ->assertNotFound();
     }
-
 }
