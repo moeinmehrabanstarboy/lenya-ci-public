@@ -188,7 +188,10 @@ void test('AI load runner streams for independent sessions and cleans up convers
         assert.equal(
             result.exitCode,
             0,
-            'Load runner failed.\nSTDERR:\n' + result.stderr + '\nSTDOUT:\n' + result.stdout,
+            'Load runner failed.\nSTDERR:\n' +
+                result.stderr +
+                '\nSTDOUT:\n' +
+                result.stdout,
         );
 
         const report = JSON.parse(result.stdout);
