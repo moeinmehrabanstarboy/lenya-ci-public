@@ -65,10 +65,14 @@ export default function TenantOwnershipSettings(props: Props) {
             onSuccess: () => {
                 requestForm.reset('password', 'target_user_id');
                 requestForm.setData('idempotency_key', makeIdempotencyKey());
-                setNotice('درخواست انتقال ثبت شد؛ مالک جدید باید آن را بپذیرد.');
+                setNotice(
+                    'درخواست انتقال ثبت شد؛ مالک جدید باید آن را بپذیرد.',
+                );
             },
             onError: () => {
-                setError('ثبت درخواست انجام نشد؛ عضویت و رمز عبور را بررسی کنید.');
+                setError(
+                    'ثبت درخواست انجام نشد؛ عضویت و رمز عبور را بررسی کنید.',
+                );
             },
         });
     }
@@ -76,7 +80,11 @@ export default function TenantOwnershipSettings(props: Props) {
     function respond(action: 'accept' | 'decline' | 'cancel') {
         const transfer = props.pendingTransfer;
 
-        if (!transfer || responseForm.data.password.length === 0 || responseForm.processing) {
+        if (
+            !transfer ||
+            responseForm.data.password.length === 0 ||
+            responseForm.processing
+        ) {
             setError('برای ادامه، رمز عبور فعلی را وارد کنید.');
             return;
         }
@@ -99,7 +107,9 @@ export default function TenantOwnershipSettings(props: Props) {
                     );
                 },
                 onError: () => {
-                    setError('عملیات انجام نشد؛ وضعیت درخواست و رمز عبور را بررسی کنید.');
+                    setError(
+                        'عملیات انجام نشد؛ وضعیت درخواست و رمز عبور را بررسی کنید.',
+                    );
                 },
             },
         );
@@ -119,13 +129,17 @@ export default function TenantOwnershipSettings(props: Props) {
                     </Link>
                     <h1 className="text-2xl font-bold">انتقال مالکیت Tenant</h1>
                     <p className="text-sm leading-6 text-muted-foreground">
-                        حساب «{props.tenant.name}» و عضویت سطح Tenant مدیریت می‌شود.
-                        مالکیت و نقش‌های هر Workspace مستقل باقی می‌مانند.
+                        حساب «{props.tenant.name}» و عضویت سطح Tenant مدیریت
+                        می‌شود. مالکیت و نقش‌های هر Workspace مستقل باقی می‌مانند.
                     </p>
                 </header>
 
                 {notice && (
-                    <p role="status" aria-live="polite" className="rounded-lg border p-3 text-sm">
+                    <p
+                        role="status"
+                        aria-live="polite"
+                        className="rounded-lg border p-3 text-sm"
+                    >
                         {notice}
                     </p>
                 )}
@@ -140,7 +154,10 @@ export default function TenantOwnershipSettings(props: Props) {
                     </p>
                 )}
 
-                <section className="space-y-3 rounded-xl border p-4" aria-labelledby="tenant-owner-summary">
+                <section
+                    className="space-y-3 rounded-xl border p-4"
+                    aria-labelledby="tenant-owner-summary"
+                >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 id="tenant-owner-summary" className="font-semibold">
                             وضعیت مالکیت حساب
@@ -159,8 +176,8 @@ export default function TenantOwnershipSettings(props: Props) {
                             role="alert"
                             className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
                         >
-                            انتقال تا زمان اصلاح وضعیت مالکیت غیرفعال است؛ هیچ عضوی به‌صورت
-                            خودکار تغییر نمی‌کند.
+                            انتقال تا زمان اصلاح وضعیت مالکیت غیرفعال است؛ هیچ
+                            عضوی به‌صورت خودکار تغییر نمی‌کند.
                         </p>
                     )}
                 </section>
@@ -171,7 +188,10 @@ export default function TenantOwnershipSettings(props: Props) {
                         aria-labelledby="pending-transfer-title"
                     >
                         <div className="space-y-1">
-                            <h2 id="pending-transfer-title" className="font-semibold">
+                            <h2
+                                id="pending-transfer-title"
+                                className="font-semibold"
+                            >
                                 درخواست انتقال در انتظار پاسخ
                             </h2>
                             <p className="text-sm text-muted-foreground">
@@ -180,20 +200,28 @@ export default function TenantOwnershipSettings(props: Props) {
                                 {props.pendingTransfer.toName}
                             </p>
                             <p className="text-xs text-muted-foreground">
-                                مهلت پاسخ: {localDateTime(props.pendingTransfer.expiresAt)}
+                                مهلت پاسخ:{' '}
+                                {localDateTime(props.pendingTransfer.expiresAt)}
                             </p>
                         </div>
 
-                        {(props.pendingTransfer.canAccept || props.pendingTransfer.canCancel) && (
+                        {(props.pendingTransfer.canAccept ||
+                            props.pendingTransfer.canCancel) && (
                             <div className="space-y-3 border-t pt-4">
                                 <label className="block space-y-1 text-sm">
-                                    <span>برای تأیید عملیات، رمز عبور فعلی را وارد کنید</span>
+                                    <span>
+                                        برای تأیید عملیات، رمز عبور فعلی را وارد
+                                        کنید
+                                    </span>
                                     <input
                                         type="password"
                                         autoComplete="current-password"
                                         value={responseForm.data.password}
                                         onChange={(event) =>
-                                            responseForm.setData('password', event.target.value)
+                                            responseForm.setData(
+                                                'password',
+                                                event.target.value,
+                                            )
                                         }
                                         className="h-10 w-full rounded-md border bg-background px-3"
                                         required
@@ -205,16 +233,24 @@ export default function TenantOwnershipSettings(props: Props) {
                                         <>
                                             <button
                                                 type="button"
-                                                disabled={responseForm.processing}
-                                                onClick={() => respond('accept')}
+                                                disabled={
+                                                    responseForm.processing
+                                                }
+                                                onClick={() =>
+                                                    respond('accept')
+                                                }
                                                 className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
                                             >
                                                 پذیرش انتقال مالکیت
                                             </button>
                                             <button
                                                 type="button"
-                                                disabled={responseForm.processing}
-                                                onClick={() => respond('decline')}
+                                                disabled={
+                                                    responseForm.processing
+                                                }
+                                                onClick={() =>
+                                                    respond('decline')
+                                                }
                                                 className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
                                             >
                                                 رد درخواست
@@ -238,28 +274,40 @@ export default function TenantOwnershipSettings(props: Props) {
                 ) : (
                     <section className="space-y-4 rounded-xl border p-4">
                         <div>
-                            <h2 className="font-semibold">درخواست انتقال مالکیت</h2>
+                            <h2 className="font-semibold">
+                                درخواست انتقال مالکیت
+                            </h2>
                             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                                فقط مالک فعلی Tenant می‌تواند درخواست را ثبت کند. مالک جدید
-                                باید شخصاً درخواست را بپذیرد و رمز عبور خود را تأیید کند.
+                                فقط مالک فعلی Tenant می‌تواند درخواست را ثبت کند.
+                                مالک جدید باید شخصاً درخواست را بپذیرد و رمز عبور
+                                خود را تأیید کند.
                             </p>
                         </div>
 
                         {props.canRequest ? (
-                            <form onSubmit={submitRequest} className="space-y-3">
+                            <form
+                                onSubmit={submitRequest}
+                                className="space-y-3"
+                            >
                                 <label className="block space-y-1 text-sm">
                                     <span>عضو جدیدِ مالک Tenant</span>
                                     <select
                                         required
                                         value={requestForm.data.target_user_id}
                                         onChange={(event) =>
-                                            requestForm.setData('target_user_id', event.target.value)
+                                            requestForm.setData(
+                                                'target_user_id',
+                                                event.target.value,
+                                            )
                                         }
                                         className="h-10 w-full rounded-md border bg-background px-3"
                                     >
                                         <option value="">انتخاب عضو</option>
                                         {props.members.map((member) => (
-                                            <option key={member.id} value={member.id}>
+                                            <option
+                                                key={member.id}
+                                                value={member.id}
+                                            >
                                                 {member.name}
                                             </option>
                                         ))}
@@ -267,23 +315,29 @@ export default function TenantOwnershipSettings(props: Props) {
                                 </label>
 
                                 <label className="block space-y-1 text-sm">
-                                    <span>رمز عبور مالک فعلی برای تأیید مجدد</span>
+                                    <span>
+                                        رمز عبور مالک فعلی برای تأیید مجدد
+                                    </span>
                                     <input
                                         type="password"
                                         autoComplete="current-password"
                                         required
                                         value={requestForm.data.password}
                                         onChange={(event) =>
-                                            requestForm.setData('password', event.target.value)
+                                            requestForm.setData(
+                                                'password',
+                                                event.target.value,
+                                            )
                                         }
                                         className="h-10 w-full rounded-md border bg-background px-3"
                                     />
                                 </label>
 
                                 <div className="rounded-lg border border-dashed p-3 text-xs leading-5 text-muted-foreground">
-                                    درخواست پس از سه روز منقضی می‌شود. تغییر مالک Tenant
-                                    باعث انتقال خودکار مالکیت Workspaceها، تغییر اشتراک یا
-                                    جابه‌جایی اطلاعات مالی نمی‌شود.
+                                    درخواست پس از سه روز منقضی می‌شود. تغییر مالک
+                                    Tenant باعث انتقال خودکار مالکیت
+                                    Workspaceها، تغییر اشتراک یا جابه‌جایی اطلاعات
+                                    مالی نمی‌شود.
                                 </div>
 
                                 <button
@@ -301,24 +355,35 @@ export default function TenantOwnershipSettings(props: Props) {
                                         : 'ثبت درخواست انتقال'}
                                 </button>
 
-                                {Object.values(requestForm.errors).map((message, index) => (
-                                    <p key={index} role="alert" className="text-sm text-destructive">
-                                        {message}
-                                    </p>
-                                ))}
+                                {Object.values(requestForm.errors).map(
+                                    (message, index) => (
+                                        <p
+                                            key={index}
+                                            role="alert"
+                                            className="text-sm text-destructive"
+                                        >
+                                            {message}
+                                        </p>
+                                    ),
+                                )}
                             </form>
                         ) : (
-                            <p role="status" className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                                این بخش برای مالک فعلی Tenant فعال است. درخواست انتقال
-                                دریافتی فقط برای گیرنده آن نمایش داده می‌شود.
+                            <p
+                                role="status"
+                                className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground"
+                            >
+                                این بخش برای مالک فعلی Tenant فعال است. درخواست
+                                انتقال دریافتی فقط برای گیرنده آن نمایش داده
+                                می‌شود.
                             </p>
                         )}
                     </section>
                 )}
 
                 <p className="text-xs leading-5 text-muted-foreground">
-                    همه تغییرات مالکیت در گزارش حسابرسی ثبت می‌شوند. انتقال مالکیت Tenant
-                    جایگزین انتقال مالکیت Workspace نیست و هیچ داده یا سندی را حذف نمی‌کند.
+                    همه تغییرات مالکیت در گزارش حسابرسی ثبت می‌شوند. انتقال
+                    مالکیت Tenant جایگزین انتقال مالکیت Workspace نیست و هیچ
+                    داده یا سندی را حذف نمی‌کند.
                 </p>
             </main>
         </>
