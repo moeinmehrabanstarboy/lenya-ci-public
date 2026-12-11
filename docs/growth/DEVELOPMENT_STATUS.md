@@ -5,8 +5,8 @@
 - Working branch: `feature/lenya-growth-platform`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
-- Latest implementation checkpoint before the status-only update: `f7e61c5570b60c67e8d7d67268b9a2c04b78e1b6`
-- Latest refreshed comparison: 234 commits ahead of `development`, 2 behind; status is diverged. The only two development-only files are `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; neither overlaps Growth. Re-run the comparison before opening an integration PR.
+- Latest implementation checkpoint: `f7e61c5570b60c67e8d7d67268b9a2c04b78e1b6`
+- Latest refreshed comparison: 240 commits ahead of `development`, 2 behind; status is diverged. The only two development-only files are `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; neither overlaps Growth. Re-run the comparison before opening an integration PR.
 - The two commits on `development` touch only `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; no overlapping Growth files were found. They have not been merged into this branch to avoid pulling in another assistant's unrelated work.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
@@ -37,7 +37,7 @@
   - Marketing content editor and SEO fields with persisted, admin-only version history; restore creates a draft rather than changing the public page.
   - Two-person publishing approval: edits/restores create drafts, explicit submission creates a pending review, neither the editor nor submitter can approve/reject their own version, reviewer approval is audited and publishes atomically, and rejection leaves live content unchanged.
   - Dedicated Growth GitHub Actions validation workflow with Wayfinder generation, backend tests, PHP formatting, TypeScript, frontend checks/build and dependency audits.
-- Feature tests currently passing (21 Growth tests, 215 assertions in the latest CI run):
+- Feature tests currently passing (22 Growth tests, 234 assertions in the latest CI run):
   - Platform-admin allowlist access.
   - Campaign spend/reversal authorization, immutable ledger, private receipt uploads/downloads, audit logging and idempotency.
   - Content version history, scoped restore and two-person approval/rejection.
@@ -47,7 +47,7 @@
   - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
   - New bulk CRM feature test covers audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; this test has not yet been executed by CI.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest completed CI run: `48891197540` (run 136) on checkpoint `1a1caa35b3ab195783358c7dcf1d366c519acbb1` — **all jobs passed**. Run 136 predates the CRM bulk-action commits. Runs 142 and 144 identified and drove fixes for the throttle and test formatting; run 146 is the current validation attempt.
+- Latest completed CI run: `48891197540` (run 136) on checkpoint `1a1caa35b3ab195783358c7dcf1d366c519acbb1` — **all jobs passed**. Run 146 fully validates the CRM bulk-action code. Owner-side MySQL/WAMP migration and responsive browser acceptance remain outstanding.
   - Growth backend: 21 tests, 215 assertions.
   - Pint: passed.
   - Production frontend build: passed.
