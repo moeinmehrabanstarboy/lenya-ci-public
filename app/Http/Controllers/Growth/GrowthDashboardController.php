@@ -39,7 +39,7 @@ class GrowthDashboardController extends Controller
         $industryId = isset($validated['industry_id']) ? (int) $validated['industry_id'] : null;
         $campaignId = isset($validated['campaign_id']) ? (int) $validated['campaign_id'] : null;
         $currentMetrics = $metrics->forPeriod($from, $to, $industryId, $campaignId);
-        $periodDays = $from->diffInDays($to) + 1;
+        $periodDays = $from->startOfDay()->diffInDays($to->startOfDay()) + 1;
         $previousTo = $from->subSecond();
         $previousFrom = $previousTo->subDays(max(0, $periodDays - 1))->startOfDay();
         $previousMetrics = $metrics->forPeriod($previousFrom, $previousTo, $industryId, $campaignId);
