@@ -985,6 +985,15 @@ class FinancialDocumentService
                     'total' => (string) $credit->total_amount,
                     'cashRefundAmount' => (string) $credit->cash_refund_amount,
                     'cashRefundBaseAmount' => (string) $credit->cash_refund_base_amount,
+                    'allocatedTotal' => $supplierReturnCreditAllocations
+                        ->get($credit->id, collect())
+                        ->reduce(
+                            static fn (string $total, object $allocation): string => Decimal::add(
+                                $total,
+                                (string) $allocation->amount,
+                            ),
+                            '0.0000',
+                        ),
                     'baseTotal' => (string) $credit->base_total,
                     'financialAccount' => $credit->financial_account_name === null
                         ? null
