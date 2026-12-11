@@ -423,4 +423,125 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
             ->where('workspace_id', $workspaceId)
             ->count());
     }
+
+    public function test_recurring_notifications_are_recipient_scoped_and_can_only_be_marked_read_by_recipient(): void
+    {
+        Carbon::setTestNow('2027-01-31 12:00:00');
+
+        [$owner, $tenantId, $workspaceId, $accountId, $categoryId] = $this->recurringFixture();
+        $ruleId = $this->createRecurringRule(
+            $owner,
+            $tenantId,
+            $workspaceId,
+            $accountId,
+            $categoryId,
+            [
+                'start_date' => '2027-01-31',
+                'idempotency_key' => 'recurring-notice-rule-0001',
+            ],
+        );
+
+        $this->reviewRecurringDate(
+            $owner,
+            $tenantId,
+            $ruleId,
+            '2027-01-31',
+            'recurring-notice-review-0001',
+        );
+
+        $occurrenceId = (int) DB::table('personal_finance_recurring_occurrences')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('rule_id', $ruleId)
+            ->where('due_date', '2027-01-31')
+            ->value('id');
+
+        $this->assertGreaterThan(0, $occurrenceId);
+        $otherRecipient = User::factory()->create();
+        $occurredAt = now();
+
+        $ownerNotificationId = (int) DB::table('personal_finance_recurring_notifications')->insertGetId([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'recipient_user_id' => $owner->getKey(),
+            'rule_id' => $ruleId,
+            'occurrence_id' => $occurrenceId,
+            'event_key' => 'automatic_posting_needs_review',
+            'title' => 'موعد نیازمند بررسی',
+            'message' => 'ثبت مالی انجام نشد.',
+            'idempotency_key' => 'recurring-owner-notice-0001',
+            'occurred_at' => $occurredAt,
+            'read_at' => null,
+            'created_at' => $occurredAt,
+        ]);
+
+        $otherNotificationId = (int) DB::table('personal_finance_recurring_notifications')->insertGetId([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'recipient_user_id' => $otherRecipient->getKey(),
+            'rule_id' => $ruleId,
+            'occurrence_id' => $occurrenceId,
+            'event_key' => 'automatic_posting_retry_scheduled',
+            'title' => 'تلاش مجدد',
+            'message' => 'اعلان متعلق به گیرنده دیگری است.',
+            'idempotency_key' => 'recurring-other-notice-0001',
+            'occurred_at' => $occurredAt,
+            'read_at' => null,
+            'created_at' => $occurredAt,
+        ]);
+
+        $session = ['current_tenant_id' => $tenantId];
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->get(route('personal-finance.recurring.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/personal-finance/recurring/index')
+                ->where('unreadNotificationCount', 1)
+                ->has('notifications', 1)
+                ->where('notifications.0.id', $ownerNotificationId)
+                ->where('notifications.0.eventKey', 'automatic_posting_needs_review')
+                ->where('notifications.0.readAt', null));
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch(route('personal-finance.recurring.notifications.read', [
+                'notification' => $otherNotificationId,
+            ]))
+            ->assertNotFound();
+
+        $this->assertDatabaseNull('personal_finance_recurring_notifications', [
+            'id' => $otherNotificationId,
+            'read_at' => null,
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch(route('personal-finance.recurring.notifications.read', [
+                'notification' => $ownerNotificationId,
+            ]))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('personal_finance_recurring_notifications', [
+            'id' => $ownerNotificationId,
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+        ]);
+        $this->assertNotNull(DB::table('personal_finance_recurring_notifications')
+            ->where('id', $ownerNotificationId)
+            ->value('read_at'));
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->get(route('personal-finance.recurring.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('unreadNotificationCount', 0)
+                ->has('notifications', 1)
+                ->where('notifications.0.id', $ownerNotificationId)
+                ->where('notifications.0.readAt', fn ($value) => $value !== null));
+    }
+
 }
