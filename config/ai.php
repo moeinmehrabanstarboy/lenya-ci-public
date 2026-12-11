@@ -37,6 +37,12 @@ return [
             explode(',', (string) env('AI_RUNTIME_ALLOWED_HOSTS', '')),
         ))),
         'model' => env('AI_RUNTIME_MODEL'),
+        'model_discovery' => filter_var(env('AI_RUNTIME_MODEL_DISCOVERY', true), FILTER_VALIDATE_BOOLEAN),
+        'preferred_models' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('AI_RUNTIME_PREFERRED_MODELS', 'qwen3.5:4b,qwen3.5:2b,qwen3:4b')),
+        ))),
+        'discovery_cache_seconds' => (int) env('AI_RUNTIME_DISCOVERY_CACHE_SECONDS', 30),
         'connect_timeout' => (int) env('AI_RUNTIME_CONNECT_TIMEOUT', 3),
         'timeout' => (int) env('AI_RUNTIME_TIMEOUT', 60),
         'health_timeout' => (int) env('AI_RUNTIME_HEALTH_TIMEOUT', 2),

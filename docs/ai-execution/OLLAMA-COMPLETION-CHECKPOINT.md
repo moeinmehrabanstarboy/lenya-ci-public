@@ -1,0 +1,47 @@
+# Lenya AI — Ollama completion checkpoint
+
+Repository: moeinmehrabanstarboy/lenya-ci-public  
+Working branch: development  
+Release branch: main (untouched)  
+Product reference: frozen original roadmap on ai-for-lenya, files 00–07  
+Runtime direction: local-first Ollama; no external AI API in the production inference path
+
+## Owner authorization
+
+On 2026-12-10 the project owner explicitly directed continuation of the original Lenya AI roadmap directly on development. The authorization is recorded in AGENTS.md and docs/coordination/branch-governance.md. Historical branches remain preserved.
+
+## Product scope
+
+- Persian-first advanced assistant across Lenya modules, bounded by the authenticated user's real permissions.
+- Standalone assistant page and global floating panel.
+- Text chat, durable conversation history, streaming, retry, stop and recovery.
+- Local Model Router with model discovery, capability selection and safe local failover.
+- Tool registry, read-only previews, explicit approval, server-side authorization recheck, idempotent execution and audit.
+- Workspace memory and scoped Knowledge/RAG with citation provenance; private conversations remain private.
+- Registered navigation targets and permission checks.
+- Form registry, progressive field collection, backend validation, preview and approval before writes.
+- Push-to-talk, local Persian ASR/TTS and live voice.
+- Privacy, Iran network resilience, observability and measured capacity target of 1,000 concurrent active users.
+
+## Current implementation slice
+
+### Completed in this continuation
+- Confirmed the real installed local model inventory supplied by the owner includes qwen3.5:4b and kimi-k2.6:cloud.
+- Added automatic local Ollama model discovery when AI_RUNTIME_MODEL is blank.
+- Prefer explicitly configured local Qwen models and exclude Ollama cloud references ending in :cloud.
+- Expose selected and available local models in the authenticated runtime health response.
+- Added tests for preferred model discovery, cloud-model exclusion and discovery failures.
+
+### Validation status
+- Tests are authored but not yet run in this continuation.
+- A live local Persian generation and tool-calling benchmark remains required on the owner's WAMP/Ollama machine.
+- Full application, MySQL, frontend, security and load-test gates remain pending.
+
+## Next actions
+
+1. Confirm exact-head CI for this development commit.
+2. Run a real qwen3.5:4b Persian generation and tool-call benchmark locally.
+3. Continue the roadmap's capability gaps: tool lifecycle, RAG-to-chat citations, form filling, navigation, voice and runtime observability.
+4. Finish all applicable validation before asking the owner to pull development for local acceptance.
+
+Never report the 1,000-user target or Persian speech quality as verified without measured evidence.

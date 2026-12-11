@@ -246,4 +246,88 @@ class LocalModelRouterTest extends TestCase
         $this->assertSame('پاسخ محلی', $chunks[0]->text);
         Http::assertSentCount(1);
     }
+
+    public function test_router_discovers_preferred_local_model_when_model_is_unset(): void
+    {
+        $body = json_encode([
+            'message' => ['content' => 'پاسخ محلی از کوئن'],
+            'done' => true,
+        ], JSON_UNESCAPED_UNICODE)."\n";
+
+        Http::fake([
+            'http://127.0.0.1:11434/api/tags' => Http::response([
+                'models' => [
+                    [
+                        'name' => 'kimi-k2.6:cloud',
+                        'size' => 100,
+                        'details' => ['family' => 'kimi'],
+                    ],
+                    [
+                        'name' => 'qwen3.5:4b',
+                        'size' => 3100000000,
+                        'details' => [
+                            'family' => 'qwen35',
+                            'parameter_size' => '4.2B',
+                            'quantization_level' => 'Q4_K_M',
+                        ],
+                    ],
+                ],
+            ], 200),
+            'http://127.0.0.1:11434/api/chat' => Http::response($body, 200),
+        ]);
+
+        $chunks = iterator_to_array(
+            app(LocalModelRouter::class)->stream([
+                ['role' => 'user', 'content' => 'سلام'],
+            ]),
+            false,
+        );
+
+        $this->assertCount(1, $chunks);
+        $this->assertSame('پاسخ محلی از کوئن', $chunks[0]->text);
+        Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://127.0.0.1:11434/api/chat'
+            && data_get($request->data(), 'model') === 'qwen3.5:4b');
+    }
+
+    public function test_router_does_not_select_cloud_only_models_during_discovery(): void
+    {
+        Http::fake([
+            'http://127.0.0.1:11434/api/tags' => Http::response([
+                'models' => [
+                    ['name' => 'kimi-k2.6:cloud', 'details' => ['family' => 'kimi']],
+                ],
+            ], 200),
+        ]);
+
+        $health = app(LocalModelRouter::class)->health();
+
+        $this->assertSame('model_unavailable', $health['status']);
+        $this->assertSame('automatic', $health['model_selection']);
+        $this->assertSame([], $health['available_models']);
+        $this->assertSame([], $health['selected_models']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_router_rejects_an_explicit_cloud_model_without_network_access(): void
+    {
+        config(['ai.runtime.model' => 'kimi-k2.6:cloud']);
+
+        $health = app(LocalModelRouter::class)->health();
+
+        $this->assertSame('model_unavailable', $health['status']);
+        Http::assertNothingSent();
+    }
+
+    public function test_router_reports_unavailable_when_ollama_model_discovery_cannot_reach_the_endpoint(): void
+    {
+        Http::fake([
+            'http://127.0.0.1:11434/api/tags' => Http::response('', 503),
+        ]);
+
+        $health = app(LocalModelRouter::class)->health();
+
+        $this->assertSame('unavailable', $health['status']);
+        Http::assertSentCount(1);
+    }
+
 }

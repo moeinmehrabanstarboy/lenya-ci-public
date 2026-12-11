@@ -111,3 +111,16 @@ Exact-head CI and security checks must pass on the staging PR before merging to 
 The project owner authorized a one-time coordinator branch `coordinator/ai-api-integration` from development HEAD `114676cdbe79107f31391b4c2a82cf210fccff53`. Its sole scope is implementing an AI API runtime that can rotate/fail over through configured free-tier model endpoints while preserving the existing Ollama runtime for private/on-premise deployments and maintaining current AI features (streaming, tool previews/approval, memory/knowledge, workspace isolation and voice boundaries).
 
 Provider free-tier quotas, supported models, pricing and terms change frequently. The implementation must not claim unlimited or permanently free service, must not silently route to paid models, and must allow operators to configure only providers/endpoints they have approved. API keys are deployment secrets and must not enter source control. Exact-head tests, security checks and a reviewed PR are required before integration into development. `main` remains untouched; preserve and freeze this branch after the integration decision.
+
+
+## 11. Owner-directed Ollama AI continuation on development (2026-12-10)
+
+The project owner explicitly instructed the coordinator to continue the original Lenya AI product roadmap directly on development, using Ollama as the local inference runtime. This specific authorization supersedes the older staging-only rule for this Ollama completion workstream.
+
+Scope and boundaries:
+- Direct commits are permitted only on development for the approved Lenya AI roadmap.
+- Keep the work local-first and do not route production prompts, workspace data, or private conversations to external AI APIs.
+- Preserve existing assistant ownership boundaries, historical branches, and all frozen refs.
+- Do not delete, rename, force-push, or rewrite existing branches.
+- main remains untouched until the owner completes local acceptance and separately authorizes a release.
+- Maintain the durable progress checkpoint at docs/ai-execution/OLLAMA-COMPLETION-CHECKPOINT.md.

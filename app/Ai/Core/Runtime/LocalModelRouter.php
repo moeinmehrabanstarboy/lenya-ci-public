@@ -9,8 +9,19 @@ class LocalModelRouter implements LocalModelRuntime
 {
     private const ROUTER_CURSOR_KEY = 'lenya-ai:runtime-router:cursor';
 
+    /** @var array<int, array<string, mixed>> */
+    private array $availableModels = [];
+
+    /** @var array<int, array{node: string, model: string}> */
+    private array $selectedModels = [];
+
+    private ?string $discoveryStatus = null;
+
+    private string $modelSelection = 'configured';
+
     public function __construct(
         private readonly RuntimeEndpointPolicy $endpointPolicy,
+        private readonly OllamaModelDiscovery $modelDiscovery,
     ) {}
 
     /**
@@ -23,7 +34,7 @@ class LocalModelRouter implements LocalModelRuntime
         $nodes = $this->configuredNodes();
 
         if ($nodes === []) {
-            throw new RuntimeUnavailableException('runtime_not_configured');
+            throw new RuntimeUnavailableException($this->failureCodeWhenNoNodes());
         }
 
         $lastFailure = null;
@@ -34,7 +45,6 @@ class LocalModelRouter implements LocalModelRuntime
             try {
                 foreach ($this->runtimeFor($node)->stream($messages, $options) as $chunk) {
                     $emitted = true;
-
                     yield $chunk;
                 }
 
@@ -57,8 +67,6 @@ class LocalModelRouter implements LocalModelRuntime
     }
 
     /**
-     * Health is ready when at least one configured local replica has the selected model.
-     *
      * @return array<string, mixed>
      */
     public function health(): array
@@ -67,10 +75,13 @@ class LocalModelRouter implements LocalModelRuntime
 
         if ($nodes === []) {
             return [
-                'status' => 'unconfigured',
+                'status' => $this->discoveryStatus ?? 'unconfigured',
                 'driver' => 'ollama-router',
                 'available_nodes' => 0,
                 'configured_nodes' => 0,
+                'model_selection' => $this->modelSelection,
+                'selected_models' => [],
+                'available_models' => $this->availableModels,
             ];
         }
 
@@ -83,7 +94,6 @@ class LocalModelRouter implements LocalModelRuntime
 
             if ($status === 'ready') {
                 $available++;
-
                 continue;
             }
 
@@ -97,6 +107,9 @@ class LocalModelRouter implements LocalModelRuntime
             'driver' => 'ollama-router',
             'available_nodes' => $available,
             'configured_nodes' => count($nodes),
+            'model_selection' => $this->modelSelection,
+            'selected_models' => $this->selectedModels,
+            'available_models' => $this->availableModels,
         ];
     }
 
@@ -105,6 +118,11 @@ class LocalModelRouter implements LocalModelRuntime
      */
     private function configuredNodes(): array
     {
+        $this->availableModels = [];
+        $this->selectedModels = [];
+        $this->discoveryStatus = null;
+        $this->modelSelection = 'configured';
+
         $configured = config('ai.runtime.nodes', []);
 
         if (! is_array($configured) || $configured === []) {
@@ -127,28 +145,89 @@ class LocalModelRouter implements LocalModelRuntime
             $model = $node['model'] ?? config('ai.runtime.model');
             $name = $node['name'] ?? 'node-'.($index + 1);
 
-            if (! is_string($baseUrl)
-                || trim($baseUrl) === ''
-                || ! is_string($model)
-                || trim($model) === '') {
+            if (! is_string($baseUrl) || trim($baseUrl) === '') {
                 continue;
             }
 
+            $baseUrl = trim($baseUrl);
+            $model = is_string($model) ? trim($model) : '';
+
+            if ($model === '') {
+                if (! (bool) config('ai.runtime.model_discovery', true)) {
+                    $this->discoveryStatus ??= 'unconfigured';
+                    continue;
+                }
+
+                $this->modelSelection = 'automatic';
+
+                try {
+                    $installedModels = $this->modelDiscovery->installedModels($baseUrl);
+                } catch (RuntimeUnavailableException $exception) {
+                    $this->discoveryStatus = $exception->stableCode() === 'runtime_endpoint_rejected'
+                        ? 'blocked'
+                        : 'unavailable';
+                    continue;
+                }
+
+                if ($installedModels === null) {
+                    $this->discoveryStatus = 'unavailable';
+                    continue;
+                }
+
+                foreach ($installedModels as $installedModel) {
+                    $this->availableModels[$installedModel['name']] = $installedModel;
+                }
+
+                $preferredModels = config('ai.runtime.preferred_models', []);
+                $selected = $this->modelDiscovery->selectModel(
+                    $installedModels,
+                    is_array($preferredModels) ? $preferredModels : [],
+                );
+
+                if ($selected === null) {
+                    $this->discoveryStatus = 'model_unavailable';
+                    continue;
+                }
+
+                $model = $selected['name'];
+            }
+
+            if (! OllamaModelDiscovery::isLocalModelName($model)) {
+                $this->discoveryStatus = 'model_unavailable';
+                continue;
+            }
+
+            $nodeName = is_string($name) && trim($name) !== ''
+                ? mb_substr(trim($name), 0, 64, 'UTF-8')
+                : 'node-'.($index + 1);
+
             $nodes[] = [
-                'name' => is_string($name) && trim($name) !== ''
-                    ? mb_substr(trim($name), 0, 64, 'UTF-8')
-                    : 'node-'.($index + 1),
-                'base_url' => trim($baseUrl),
-                'model' => trim($model),
+                'name' => $nodeName,
+                'base_url' => $baseUrl,
+                'model' => $model,
+            ];
+            $this->selectedModels[] = [
+                'node' => $nodeName,
+                'model' => $model,
             ];
         }
+
+        $this->availableModels = array_values($this->availableModels);
 
         return $nodes;
     }
 
+    private function failureCodeWhenNoNodes(): string
+    {
+        return match ($this->discoveryStatus) {
+            'blocked' => 'runtime_endpoint_rejected',
+            'unavailable' => 'runtime_unavailable',
+            'model_unavailable' => 'runtime_model_unavailable',
+            default => 'runtime_not_configured',
+        };
+    }
+
     /**
-     * Rotate the first candidate across the shared cache so replicas receive traffic.
-     *
      * @param  array<int, array{name: string, base_url: string, model: string}>  $nodes
      * @return array<int, array{name: string, base_url: string, model: string}>
      */
