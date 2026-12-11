@@ -114,7 +114,7 @@ Keys are unique across providers and match `[A-Za-z][A-Za-z0-9._-]{0,127}`. The 
 
 When no model is configured or the local service is unavailable, the API reports a stable unavailable error. It never falls back to a paid or public Provider.
 
-The semaphore uses the configured Laravel cache store and therefore requires a shared lock-capable cache store for multi-node deployments. The configured slot count is a guardrail, not proof of 200-user capacity.
+The semaphore uses the configured Laravel cache store and therefore requires a shared lock-capable cache store for multi-node deployments. The default slot count is 200; it is a guardrail, not a capacity claim. The product acceptance target is 1,000 concurrent AI users and requires a measured staging load test.
 
 ## Local development
 
@@ -128,4 +128,4 @@ Optional provider route fragments are loaded only when present: `routes/ai/actio
 - Tool/Action execution is not implemented here; it belongs to Assistant 2.
 - Knowledge/Memory/Navigation implementations belong to Assistant 3.
 - Voice and UI routes/providers belong to Assistant 4.
-- The 200 active-user target remains unverified until the final load test.
+- The product target of 1,000 concurrent active AI users remains unverified until the final authenticated 15-minute staged load test passes on production-like infrastructure.
