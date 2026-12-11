@@ -293,7 +293,7 @@ class ChatGateway
     private function publicMetadata(mixed $metadata): array
     {
         $metadata = is_array($metadata) ? $metadata : [];
-        unset($metadata['citation_provenance']);
+        unset($metadata['citation_provenance'], $metadata['form_draft_owner_user_id']);
 
         return $metadata;
     }
@@ -389,6 +389,54 @@ class ChatGateway
                     }
 
                     continue;
+                }
+
+                if ($chunk->type === 'form_draft') {
+                    $formDraft = $chunk->data;
+                    $title = is_string($formDraft['title'] ?? null) ? $formDraft['title'] : 'فرم';
+                    $messageContent = 'پیش‌نویس «'.$title.'» آماده تکمیل است. فیلدهای ناقص را بررسی کنید؛ ثبت نهایی به تأیید جداگانه نیاز دارد.';
+
+                    if (! $this->completeAsFormDraft(
+                        $request,
+                        $assistantMessage,
+                        $messageContent,
+                        $formDraft,
+                        (int) $user->getKey(),
+                    )) {
+                        $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
+                        $this->emitRequestFinalizationError(
+                            $requestId,
+                            $state === 'processing' ? (string) ($request->fresh()?->status ?? 'missing') : $state,
+                        );
+
+                        return;
+                    }
+
+                    Log::info('ai.request.form_draft_ready', [
+                        'request_id' => $requestId,
+                        'form_key' => $formDraft['form_key'] ?? null,
+                        'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                    ]);
+
+                    SseEmitter::emit('form.draft_ready', [
+                        'request_id' => $requestId,
+                        'message_id' => $assistantMessage->getKey(),
+                        'draft' => $formDraft,
+                    ]);
+
+                    SseEmitter::emit('message.completed', [
+                        'request_id' => $requestId,
+                        'message' => [
+                            'id' => $assistantMessage->getKey(),
+                            'role' => 'assistant',
+                            'content' => $messageContent,
+                            'status' => 'completed',
+                            'citations' => array_values($citations),
+                            'metadata' => $this->publicMetadata($assistantMessage->metadata),
+                        ],
+                    ]);
+
+                    return;
                 }
 
                 if ($chunk->type === 'action_preview') {
@@ -540,6 +588,50 @@ class ChatGateway
     /**
      * @param  array<string, mixed>  $actionPreview
      */
+    /** @param array<string, mixed> $formDraft */
+    private function completeAsFormDraft(
+        AiRequest $request,
+        AiMessage $assistantMessage,
+        string $messageContent,
+        array $formDraft,
+        int $ownerUserId,
+    ): bool {
+        return DB::transaction(function () use ($request, $assistantMessage, $messageContent, $formDraft, $ownerUserId): bool {
+            $lockedRequest = AiRequest::query()
+                ->whereKey($request->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedRequest || $lockedRequest->status !== 'processing') {
+                return false;
+            }
+
+            if ($this->cancellations->isRequested((string) $request->getKey())) {
+                $this->markCancelledLocked($lockedRequest, $assistantMessage, $messageContent);
+
+                return false;
+            }
+
+            $lockedRequest->forceFill([
+                'status' => 'succeeded',
+                'failure_code' => null,
+                'completed_at' => now(),
+            ])->save();
+
+            $metadata = is_array($assistantMessage->metadata) ? $assistantMessage->metadata : [];
+            $metadata['form_draft'] = $formDraft;
+            $metadata['form_draft_owner_user_id'] = $ownerUserId;
+
+            $assistantMessage->forceFill([
+                'content' => $messageContent,
+                'status' => 'completed',
+                'metadata' => $metadata,
+            ])->save();
+
+            return true;
+        });
+    }
+
     private function completeAsActionPreview(
         AiRequest $request,
         AiMessage $assistantMessage,

@@ -83,6 +83,92 @@ final class ToolPermissionGuard
         }
     }
 
+    /**
+     * Filter model-visible definitions using one verified tenant/workspace membership.
+     * Actual previews and executions still run assertCanUse() independently.
+     *
+     * @param list<array<string, mixed>> $definitions
+     * @param array<string, mixed> $trustedContext
+     * @return list<array<string, mixed>>
+     */
+    public function filterAllowed(array $definitions, array $trustedContext): array
+    {
+        if (($trustedContext['conversation_scope'] ?? null) !== 'workspace') {
+            return [];
+        }
+
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (! $actor instanceof User || ! $tenant instanceof Tenant || ! $workspace instanceof Workspace) {
+            return [];
+        }
+
+        $tenantId = (int) $tenant->getKey();
+        $workspaceId = (int) $workspace->getKey();
+
+        if ($tenantId < 1
+            || $workspaceId < 1
+            || (int) $workspace->tenant_id !== $tenantId
+            || $this->currentTenant->id() !== $tenantId
+            || $this->currentWorkspace->id() !== $workspaceId) {
+            return [];
+        }
+
+        if (! DB::table('tenant_user')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $actor->getKey())
+            ->exists()) {
+            return [];
+        }
+
+        $membership = $workspace->users()
+            ->whereKey($actor->getKey())
+            ->wherePivot('tenant_id', $tenantId)
+            ->wherePivot('status', 'active')
+            ->first();
+
+        if (! $membership) {
+            return [];
+        }
+
+        $role = (string) $membership->pivot->role;
+        $rolePermissions = $this->permissions->permissionsFor($role, $workspaceId);
+        $allowed = [];
+
+        foreach ($definitions as $definition) {
+            $allowedRoles = $definition['allowed_roles'] ?? null;
+
+            if (is_array($allowedRoles) && ! in_array($role, $allowedRoles, true)) {
+                continue;
+            }
+
+            $requiredPermissions = $definition['permissions'] ?? [];
+
+            if (! is_array($requiredPermissions) || $requiredPermissions === []) {
+                continue;
+            }
+
+            $validPermissions = array_filter(
+                $requiredPermissions,
+                static fn (mixed $permission): bool => is_string($permission) && $permission !== '',
+            );
+
+            if (count($validPermissions) !== count($requiredPermissions)) {
+                continue;
+            }
+
+            if (count(array_intersect($requiredPermissions, $rolePermissions)) !== count($requiredPermissions)) {
+                continue;
+            }
+
+            $allowed[] = $definition;
+        }
+
+        return $allowed;
+    }
+
     /** @param array<string, mixed> $definition
      * @param  array<string, mixed>  $trustedContext
      */

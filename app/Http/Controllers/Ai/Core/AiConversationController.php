@@ -88,12 +88,19 @@ class AiConversationController extends Controller
         return AiApiResponse::success($request, [
             'conversation' => $this->present($record),
             'messages' => [
-                'items' => collect($messages->items())->map(function ($message): array {
+                'items' => collect($messages->items())->map(function ($message) use ($request): array {
                     $metadata = is_array($message->metadata) ? $message->metadata : [];
                     $citations = is_array($metadata['citations'] ?? null)
                         ? array_values($metadata['citations'])
                         : [];
                     unset($metadata['citation_provenance']);
+
+                    if ((int) ($metadata['form_draft_owner_user_id'] ?? 0)
+                        !== (int) $request->user()->getAuthIdentifier()) {
+                        unset($metadata['form_draft']);
+                    }
+
+                    unset($metadata['form_draft_owner_user_id']);
 
                     return [
                         'id' => $message->getKey(),

@@ -3,6 +3,7 @@
 namespace App\Ai\Actions\Providers;
 
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
+use App\Ai\Actions\ToolPermissionGuard;
 use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
@@ -38,11 +39,12 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
         private readonly WorkspaceAuthorization $workspaceAuthorization,
+        private readonly ToolPermissionGuard $permissionGuard,
     ) {}
 
     public function definitions(array $trustedContext = []): array
     {
-        return [
+        $definitions = [
             [
                 'key' => 'finance.report.read',
                 'version' => '1.0.0',
@@ -574,6 +576,10 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
         ];
+
+        return $trustedContext === []
+            ? $definitions
+            : $this->permissionGuard->filterAllowed($definitions, $trustedContext);
     }
 
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
