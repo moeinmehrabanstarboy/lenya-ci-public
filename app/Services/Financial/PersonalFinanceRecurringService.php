@@ -13,6 +13,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class PersonalFinanceRecurringService
@@ -1182,7 +1183,7 @@ class PersonalFinanceRecurringService
                     ['occurrence_id' => $occurrenceId, 'attempt' => $attempt, 'needs_review' => $needsReview],
                 );
 
-                \Illuminate\Support\Facades\Log::warning('Personal recurring ledger posting failed.', [
+                Log::warning('Personal recurring ledger posting failed.', [
                     'tenant_id' => (int) $tenant->getKey(),
                     'workspace_id' => (int) $workspace->getKey(),
                     'rule_id' => $ruleId,

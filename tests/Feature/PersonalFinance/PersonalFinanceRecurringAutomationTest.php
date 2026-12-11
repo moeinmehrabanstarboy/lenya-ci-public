@@ -43,8 +43,7 @@ class PersonalFinanceRecurringAutomationTest extends TestCase
         int $categoryId,
         string $startDate = '2026-12-01',
         string $dueTime = '11:30',
-    ): int
-    {
+    ): int {
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenantId])
             ->post(route('personal-finance.recurring.store'), [
@@ -313,6 +312,7 @@ class PersonalFinanceRecurringAutomationTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->count());
     }
+
     public function test_nonexistent_dst_local_time_is_held_for_review_and_can_be_skipped_without_posting(): void
     {
         Carbon::setTestNow(Carbon::parse('2027-03-28 04:00:00', 'Europe/Berlin'));
@@ -423,5 +423,4 @@ class PersonalFinanceRecurringAutomationTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->count());
     }
-
 }
