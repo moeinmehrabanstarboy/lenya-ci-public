@@ -27,6 +27,7 @@ type Props = {
     follow_up_reminders: FollowUpReminder[];
     leads: { data: Lead[]; links: PaginationLink[]; current_page: number; last_page: number; total: number };
     kanban: Record<string, Lead[]>;
+    kanban_pagination: { current_page: number; last_page: number; total: number; per_page: number };
     filters: { q?: string; stage?: string; industry_id?: number };
     stages: string[];
 };
@@ -55,6 +56,16 @@ export default function GrowthLeads({ leads, kanban, filters, stages, assignable
 
     function search() {
         router.get('/admin/growth/leads', { q: query || undefined, stage: stage || undefined }, { preserveState: true, preserveScroll: true });
+    }
+
+    function changeKanbanPage(page: number) {
+        router.get('/admin/growth/leads', {
+            q: filters.q,
+            stage: filters.stage,
+            industry_id: filters.industry_id,
+            page: leads.current_page,
+            kanban_page: page,
+        }, { preserveState: true, preserveScroll: true, replace: true });
     }
 
     function moveLead(lead: Lead, nextStage: string) {
@@ -240,7 +251,14 @@ export default function GrowthLeads({ leads, kanban, filters, stages, assignable
                             </div>
                         ))}
                     </div>
-                    <p className="mt-2 text-xs text-muted-foreground">برای جابه‌جایی، کارت را به ستون مقصد بکشید یا از فهرست مرحله داخل کارت استفاده کنید. برد تا ۲۰۰ سرنخ جدیدتر را نمایش می‌دهد.</p>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+                        <p>برای جابه‌جایی، کارت را به ستون مقصد بکشید یا از فهرست مرحله داخل کارت استفاده کنید. هر صفحه شامل حداکثر ۲۰۰ سرنخ است.</p>
+                        <nav aria-label="صفحه‌بندی کانبان" className="flex items-center gap-2">
+                            <button type="button" disabled={kanban_pagination.current_page <= 1} onClick={() => changeKanbanPage(kanban_pagination.current_page - 1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">قبلی</button>
+                            <span className="tabular-nums">صفحه {kanban_pagination.current_page.toLocaleString('fa-IR')} از {kanban_pagination.last_page.toLocaleString('fa-IR')} · {kanban_pagination.total.toLocaleString('fa-IR')} سرنخ</span>
+                            <button type="button" disabled={kanban_pagination.current_page >= kanban_pagination.last_page} onClick={() => changeKanbanPage(kanban_pagination.current_page + 1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">بعدی</button>
+                        </nav>
+                    </div>
                 </section>}
                 {view === 'list' && <section className="overflow-hidden rounded-2xl border bg-card">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
