@@ -279,29 +279,37 @@ async function readSse(response, startedAt) {
 }
 
 async function createConversation(session) {
-    const response = await apiRequest(session, '/api/ai/v1/conversations', {
-        method: 'POST',
-        body: JSON.stringify({ scope: 'private' }),
-    });
+    try {
+        const response = await apiRequest(session, '/api/ai/v1/conversations', {
+            method: 'POST',
+            body: JSON.stringify({ scope: 'private' }),
+        });
 
-    if (response.status !== 201) {
+        if (response.status !== 201) {
+            return {
+                id: null,
+                status: response.status,
+                code: 'conversation_create_failed',
+            };
+        }
+
+        const payload = await parseJson(response);
+        const id = payload?.data?.conversation?.id;
+
+        return id
+            ? { id, status: response.status, code: null }
+            : {
+                  id: null,
+                  status: response.status,
+                  code: 'conversation_id_missing',
+              };
+    } catch {
         return {
             id: null,
-            status: response.status,
-            code: 'conversation_create_failed',
+            status: 0,
+            code: 'conversation_create_exception',
         };
     }
-
-    const payload = await parseJson(response);
-    const id = payload?.data?.conversation?.id;
-
-    return id
-        ? { id, status: response.status, code: null }
-        : {
-              id: null,
-              status: response.status,
-              code: 'conversation_id_missing',
-          };
 }
 
 function retryAfterMilliseconds(response) {
