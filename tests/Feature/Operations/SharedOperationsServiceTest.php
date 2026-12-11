@@ -3670,6 +3670,91 @@ class SharedOperationsServiceTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
         ]);
+
+        $replayedCreditNoteId = $documents->recordSupplierReturnCredit(
+            $workspace->getKey(),
+            (int) $creditNote->purchase_return_id,
+            $owner,
+            [
+                'supplier_credit_allocations' => [[
+                    'payable_id' => (int) $payable->id,
+                    'amount' => '2.0000',
+                ]],
+            ],
+        );
+        $this->assertSame((int) $creditNote->id, $replayedCreditNoteId);
+        $this->assertSame(1, DB::table('financial_supplier_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $creditNote->purchase_return_id)
+            ->count());
+
+        $allocation = DB::table('financial_supplier_credit_note_allocations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('credit_note_id', $creditNote->id)
+            ->firstOrFail();
+
+        $noteUpdateBlocked = false;
+        try {
+            DB::table('financial_supplier_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $creditNote->id)
+                ->update(['total_amount' => '1.0000']);
+        } catch (QueryException) {
+            $noteUpdateBlocked = true;
+        }
+        $this->assertTrue($noteUpdateBlocked, 'Posted supplier credit notes must be immutable.');
+
+        $noteDeleteBlocked = false;
+        try {
+            DB::table('financial_supplier_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $creditNote->id)
+                ->delete();
+        } catch (QueryException) {
+            $noteDeleteBlocked = true;
+        }
+        $this->assertTrue($noteDeleteBlocked, 'Supplier credit notes must not be deleted.');
+
+        $allocationUpdateBlocked = false;
+        try {
+            DB::table('financial_supplier_credit_note_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $allocation->id)
+                ->update(['amount' => '1.0000']);
+        } catch (QueryException) {
+            $allocationUpdateBlocked = true;
+        }
+        $this->assertTrue($allocationUpdateBlocked, 'Supplier credit note allocations must be immutable.');
+
+        $allocationDeleteBlocked = false;
+        try {
+            DB::table('financial_supplier_credit_note_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $allocation->id)
+                ->delete();
+        } catch (QueryException) {
+            $allocationDeleteBlocked = true;
+        }
+        $this->assertTrue($allocationDeleteBlocked, 'Supplier credit note allocations must not be deleted.');
+
+        $this->assertDatabaseHas('financial_supplier_credit_notes', [
+            'id' => $creditNote->id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'total_amount' => '2.0000',
+        ]);
+        $this->assertDatabaseHas('financial_supplier_credit_note_allocations', [
+            'id' => $allocation->id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'amount' => '2.0000',
+        ]);
     }
 
 }
