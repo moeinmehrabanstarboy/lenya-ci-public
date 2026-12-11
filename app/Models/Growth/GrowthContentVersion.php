@@ -12,11 +12,16 @@ class GrowthContentVersion extends Model
 
     protected $fillable = [
         'landing_page_id', 'version_number', 'snapshot', 'editor_id', 'change_note',
+        'review_status', 'submitted_by', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note',
     ];
 
     protected function casts(): array
     {
-        return ['snapshot' => 'array'];
+        return [
+            'snapshot' => 'array',
+            'submitted_at' => 'immutable_datetime',
+            'reviewed_at' => 'immutable_datetime',
+        ];
     }
 
     public function page(): BelongsTo
