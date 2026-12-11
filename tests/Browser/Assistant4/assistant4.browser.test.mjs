@@ -764,9 +764,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         });
 
         await page
-            .getByText(
-                'در حال پخش پاسخ؛ برای قطع صدا و صحبت‌کردن شروع کنید.',
-            )
+            .getByText('در حال پخش پاسخ؛ برای قطع صدا و صحبت‌کردن شروع کنید.')
             .waitFor({ state: 'visible', timeout: 30000 });
         await page.waitForFunction(
             () => window.__assistant4LiveVoice.audioPlays === 1,

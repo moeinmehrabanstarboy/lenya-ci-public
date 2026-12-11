@@ -521,8 +521,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                     }
 
                     if (
-                        bargeInFramesRef.current >=
-                        BARGE_IN_CONFIRMATION_FRAMES
+                        bargeInFramesRef.current >= BARGE_IN_CONFIRMATION_FRAMES
                     ) {
                         bargeInFramesRef.current = 0;
                         releasePlayback();
