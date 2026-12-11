@@ -376,10 +376,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                 .count(),
             1,
         );
-        assert.equal(
-            await page.getByText(/مدل محلی آماده/).count(),
-            0,
-        );
+        assert.equal(await page.getByText(/مدل محلی آماده/).count(), 0);
     });
 
     void it('renders RTL on desktop and mobile without horizontal overflow', async () => {
