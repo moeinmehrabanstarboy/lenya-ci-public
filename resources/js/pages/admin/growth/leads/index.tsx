@@ -48,6 +48,10 @@ export default function GrowthLeads({ leads, kanban, filters, stages, assignable
     const [view, setView] = useState<'board' | 'list'>('board');
     const [draggedLeadId, setDraggedLeadId] = useState<number | null>(null);
     const [followUpValues, setFollowUpValues] = useState<Record<number, string>>({});
+    const [selectedLeadIds, setSelectedLeadIds] = useState<number[]>([]);
+    const [bulkAction, setBulkAction] = useState<'assign' | 'stage'>('assign');
+    const [bulkAssignee, setBulkAssignee] = useState('');
+    const [bulkStage, setBulkStage] = useState('contacted');
 
     function search() {
         router.get('/admin/growth/leads', { q: query || undefined, stage: stage || undefined }, { preserveState: true, preserveScroll: true });
@@ -92,6 +96,38 @@ export default function GrowthLeads({ leads, kanban, filters, stages, assignable
                 delete next[lead.id];
                 return next;
             }),
+        });
+    }
+
+    function toggleLeadSelection(leadId: number, checked: boolean) {
+        setSelectedLeadIds((previous) => checked
+            ? Array.from(new Set([...previous, leadId])).slice(0, 100)
+            : previous.filter((id) => id !== leadId));
+    }
+
+    function selectCurrentPage(checked: boolean) {
+        const pageIds = leads.data.map((lead) => lead.id);
+        setSelectedLeadIds((previous) => checked
+            ? Array.from(new Set([...previous, ...pageIds])).slice(0, 100)
+            : previous.filter((id) => !pageIds.includes(id)));
+    }
+
+    function runBulkAction() {
+        if (selectedLeadIds.length === 0) return;
+        const lostReason = bulkAction === 'stage' && bulkStage === 'lost'
+            ? window.prompt('دلیل از دست رفتن این سرنخ‌ها را ثبت کنید:')
+            : null;
+        if (bulkAction === 'stage' && bulkStage === 'lost' && !lostReason?.trim()) return;
+
+        router.post('/admin/growth/leads/bulk', {
+            lead_ids: selectedLeadIds,
+            action: bulkAction,
+            assigned_to: bulkAction === 'assign' ? (bulkAssignee === '' ? null : Number(bulkAssignee)) : undefined,
+            stage: bulkAction === 'stage' ? bulkStage : undefined,
+            lost_reason: lostReason || undefined,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setSelectedLeadIds([]),
         });
     }
 
@@ -207,11 +243,24 @@ export default function GrowthLeads({ leads, kanban, filters, stages, assignable
                     <p className="mt-2 text-xs text-muted-foreground">برای جابه‌جایی، کارت را به ستون مقصد بکشید یا از فهرست مرحله داخل کارت استفاده کنید. برد تا ۲۰۰ سرنخ جدیدتر را نمایش می‌دهد.</p>
                 </section>}
                 {view === 'list' && <section className="overflow-hidden rounded-2xl border bg-card">
-                    <div className="flex items-center justify-between border-b p-4"><h2 className="font-bold">فهرست سرنخ‌ها</h2><span className="text-sm text-muted-foreground">{leads.total.toLocaleString('fa-IR')} سرنخ</span></div>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
+                        <div><h2 className="font-bold">فهرست سرنخ‌ها</h2><span className="text-sm text-muted-foreground">{leads.total.toLocaleString('fa-IR')} سرنخ · {selectedLeadIds.length.toLocaleString('fa-IR')} انتخاب‌شده</span></div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <select aria-label="نوع عملیات گروهی" value={bulkAction} onChange={(event) => setBulkAction(event.target.value as 'assign' | 'stage')} className="h-9 rounded-lg border bg-background px-2 text-xs">
+                                <option value="assign">تغییر مسئول</option><option value="stage">تغییر مرحله</option>
+                            </select>
+                            {bulkAction === 'assign' ? <select aria-label="مسئول عملیات گروهی" value={bulkAssignee} onChange={(event) => setBulkAssignee(event.target.value)} className="h-9 max-w-44 rounded-lg border bg-background px-2 text-xs">
+                                <option value="">بدون مسئول</option>{assignable_users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
+                            </select> : <select aria-label="مرحله عملیات گروهی" value={bulkStage} onChange={(event) => setBulkStage(event.target.value)} className="h-9 rounded-lg border bg-background px-2 text-xs">
+                                {stages.map((value) => <option key={value} value={value}>{stageLabels[value] ?? value}</option>)}
+                            </select>}
+                            <button type="button" disabled={selectedLeadIds.length === 0} onClick={runBulkAction} className="h-9 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground disabled:opacity-40">اجرای عملیات گروهی</button>
+                        </div>
+                    </div>
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[900px] text-right text-sm">
-                            <thead className="bg-muted/40 text-muted-foreground"><tr><th className="p-4">مخاطب</th><th className="p-4">صنعت / کمپین</th><th className="p-4">منبع</th><th className="p-4">امتیاز</th><th className="p-4">مرحله فروش</th><th className="p-4">مسئول</th><th className="p-4">پیگیری</th></tr></thead>
-                            <tbody>{leads.data.map((lead) => <tr key={lead.id} className="border-t align-top hover:bg-muted/20"><td className="p-4"><p className="font-bold">{lead.name}</p>{lead.company && <p className="mt-1 text-xs text-muted-foreground">{lead.company}</p>}{lead.email && <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{lead.email}</p>}{lead.phone && <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{lead.phone}</p>}</td><td className="p-4"><p>{lead.industry ?? '—'}</p><p className="mt-1 text-xs text-muted-foreground">{lead.campaign ?? 'بدون کمپین'}</p></td><td className="p-4">{lead.source}</td><td className="p-4 tabular-nums">{lead.score.toLocaleString('fa-IR')}</td><td className="p-4"><select aria-label={'مرحله فروش ' + lead.name} value={lead.stage} onChange={(event) => moveLead(lead, event.target.value)} className="h-9 rounded-lg border bg-background px-2">{stages.map((value) => <option key={value} value={value}>{stageLabels[value] ?? value}</option>)}</select></td><td className="p-4 text-xs">{lead.assignee ?? 'بدون مسئول'}</td><td className="p-4 text-xs text-muted-foreground">{lead.next_follow_up_at ? new Date(lead.next_follow_up_at).toLocaleString('fa-IR') : 'تنظیم نشده'}</td></tr>)}</tbody>
+                            <thead className="bg-muted/40 text-muted-foreground"><tr><th className="p-4"><input type="checkbox" aria-label="انتخاب همه سرنخ‌های این صفحه" checked={leads.data.length > 0 && leads.data.every((lead) => selectedLeadIds.includes(lead.id))} onChange={(event) => selectCurrentPage(event.target.checked)} /></th><th className="p-4">مخاطب</th><th className="p-4">صنعت / کمپین</th><th className="p-4">منبع</th><th className="p-4">امتیاز</th><th className="p-4">مرحله فروش</th><th className="p-4">مسئول</th><th className="p-4">پیگیری</th></tr></thead>
+                            <tbody>{leads.data.map((lead) => <tr key={lead.id} className="border-t align-top hover:bg-muted/20"><td className="p-4"><input type="checkbox" aria-label={'انتخاب ' + lead.name} checked={selectedLeadIds.includes(lead.id)} onChange={(event) => toggleLeadSelection(lead.id, event.target.checked)} /></td><td className="p-4"><p className="font-bold">{lead.name}</p>{lead.company && <p className="mt-1 text-xs text-muted-foreground">{lead.company}</p>}{lead.email && <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{lead.email}</p>}{lead.phone && <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{lead.phone}</p>}</td><td className="p-4"><p>{lead.industry ?? '—'}</p><p className="mt-1 text-xs text-muted-foreground">{lead.campaign ?? 'بدون کمپین'}</p></td><td className="p-4">{lead.source}</td><td className="p-4 tabular-nums">{lead.score.toLocaleString('fa-IR')}</td><td className="p-4"><select aria-label={'مرحله فروش ' + lead.name} value={lead.stage} onChange={(event) => moveLead(lead, event.target.value)} className="h-9 rounded-lg border bg-background px-2">{stages.map((value) => <option key={value} value={value}>{stageLabels[value] ?? value}</option>)}</select></td><td className="p-4 text-xs">{lead.assignee ?? 'بدون مسئول'}</td><td className="p-4 text-xs text-muted-foreground">{lead.next_follow_up_at ? new Date(lead.next_follow_up_at).toLocaleString('fa-IR') : 'تنظیم نشده'}</td></tr>)}</tbody>
                         </table>
                         {leads.data.length === 0 && <p className="py-14 text-center text-sm text-muted-foreground">هنوز سرنخی ثبت نشده است.</p>}
                     </div>
