@@ -29,7 +29,7 @@ class GrowthDashboardController extends Controller
             ? CarbonImmutable::createFromFormat('Y-m-d', $validated['from'])->startOfDay()
             : $to->subDays(29)->startOfDay();
 
-        return Inertia::render('admin/growth/dashboard', [
+        if ($from->diffInDays($to) > 366) {\n            throw \\Illuminate\\Validation\\ValidationException::withMessages([\n                'from' => 'بازه گزارش نمی‌تواند بیشتر از ۳۶۶ روز باشد.',\n            ]);\n        }\n\n        return Inertia::render('admin/growth/dashboard', [
             'filters' => [
                 'from' => $from->toDateString(),
                 'to' => $to->toDateString(),
