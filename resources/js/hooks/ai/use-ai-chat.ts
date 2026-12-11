@@ -829,7 +829,7 @@ export function useAiChat() {
             isRetry = false,
         ): Promise<string | null> => {
             if (pendingRef.current) {
-                return false;
+                return null;
             }
 
             pendingRef.current = true;
