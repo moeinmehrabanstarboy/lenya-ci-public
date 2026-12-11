@@ -650,25 +650,40 @@ export default function PersonalFinanceRecurring(props: Props) {
                             ? props.unreadNotificationCount + ' اعلان خوانده‌نشده'
                             : 'همه اعلان‌ها خوانده شده‌اند'}
                     </p>
-                    <Badge variant={props.unreadNotificationCount > 0 ? 'secondary' : 'outline'}>
+                    <Badge
+                        variant={
+                            props.unreadNotificationCount > 0
+                                ? 'secondary'
+                                : 'outline'
+                        }
+                    >
                         {props.notifications.length} اعلان اخیر
                     </Badge>
                 </div>
                 {props.notifications.length > 0 ? (
-                    <ul className="space-y-2" aria-label="فهرست اعلان‌های مالی شخصی">
+                    <ul
+                        className="space-y-2"
+                        aria-label="فهرست اعلان‌های مالی شخصی"
+                    >
                         {props.notifications.map((notification) => (
                             <li
                                 key={notification.id}
                                 className={
                                     'flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-start sm:justify-between ' +
-                                    (notification.readAt === null ? 'bg-muted/30' : '')
+                                    (notification.readAt === null
+                                        ? 'bg-muted/30'
+                                        : '')
                                 }
                             >
                                 <div className="min-w-0 space-y-1">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <p className="font-medium">{notification.title}</p>
+                                        <p className="font-medium">
+                                            {notification.title}
+                                        </p>
                                         {notification.readAt === null && (
-                                            <Badge variant="secondary">خوانده‌نشده</Badge>
+                                            <Badge variant="secondary">
+                                                خوانده‌نشده
+                                            </Badge>
                                         )}
                                     </div>
                                     <p className="text-sm text-muted-foreground">
@@ -688,7 +703,11 @@ export default function PersonalFinanceRecurring(props: Props) {
                                         size="sm"
                                         variant="outline"
                                         className="shrink-0"
-                                        onClick={() => markNotificationRead(notification.id)}
+                                        onClick={() =>
+                                            markNotificationRead(
+                                                notification.id,
+                                            )
+                                        }
                                     >
                                         خواندم
                                     </Button>
