@@ -242,7 +242,7 @@ class TransferTenantOwnership
                 abort(403, 'Only the invited Tenant owner can accept this transfer.');
             }
 
-            if ($transfer->status !== 'pending' || CarbonImmutable::parse($transfer->expires_at)->isPast()) {
+            if ($transfer->status !== 'pending' || now()->greaterThan($transfer->expires_at)) {
                 throw ValidationException::withMessages([
                     'transfer' => 'درخواست انتقال مالکیت منقضی یا تعیین‌تکلیف شده است.',
                 ]);
@@ -283,7 +283,7 @@ class TransferTenantOwnership
             DB::table('tenant_user')
                 ->where('tenant_id', $lockedTenant->getKey())
                 ->where('user_id', $transfer->to_user_id)
-                ->where('role', 'member')
+                ->where('role', '<>', 'owner')
                 ->update([
                     'role' => 'owner',
                     'updated_at' => now(),
