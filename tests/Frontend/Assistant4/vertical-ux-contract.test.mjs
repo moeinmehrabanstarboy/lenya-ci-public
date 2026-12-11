@@ -2124,7 +2124,11 @@ void test('Push-to-talk preserves the captured media type while Live Voice uses 
     assert.ok(provider.includes("'audio/mp4' => 'm4a'"));
     assert.ok(provider.includes("'Content-Type' => $mimeType"));
 
-    assert.ok(client.includes('createLiveVoiceSession(): Promise<AiLiveVoiceSession>'));
+    assert.ok(
+        client.includes(
+            'createLiveVoiceSession(): Promise<AiLiveVoiceSession>',
+        ),
+    );
     assert.ok(client.includes("'/voice/sessions'"));
     assert.ok(liveHook.includes('new WebSocket('));
     assert.ok(liveHook.includes("type: 'auth'"));
@@ -2299,7 +2303,11 @@ void test('live voice bounds PCM, TTS output and WebSocket session lifetime', ()
     assert.ok(hook.includes('clearTts()'));
     assert.ok(hook.includes('releasePlayback()'));
     assert.ok(hook.includes('releaseMedia()'));
-    assert.ok(hook.includes('streamRef.current?.getTracks().forEach((track) => track.stop())'));
+    assert.ok(
+        hook.includes(
+            'streamRef.current?.getTracks().forEach((track) => track.stop())',
+        ),
+    );
     assert.ok(hook.includes('URL.revokeObjectURL(url)'));
     assert.ok(composer.includes('aria-pressed={liveVoice.active}'));
     assert.ok(composer.includes('liveVoice.stopSession()'));
@@ -2330,7 +2338,9 @@ void test('Live Voice microphone capture is user-initiated and releases media on
 
     assert.ok(hook.includes('aiClient.createLiveVoiceSession()'));
     assert.ok(hook.includes('new WebSocket('));
-    assert.ok(hook.includes("socket.send(JSON.stringify({ type: 'session.stop' }))"));
+    assert.ok(
+        hook.includes("socket.send(JSON.stringify({ type: 'session.stop' }))"),
+    );
     assert.ok(hook.includes('socket?.close(1000'));
     assert.ok(hook.includes('track.stop()'));
     assert.ok(hook.includes('releasePlayback()'));
