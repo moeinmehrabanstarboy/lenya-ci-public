@@ -46,6 +46,7 @@ class TransferTenantOwnership
                 ->join('users', 'users.id', '=', 'memberships.user_id')
                 ->where('memberships.tenant_id', $tenant->getKey())
                 ->where('memberships.role', '<>', 'owner')
+                ->whereNotNull('users.email_verified_at')
                 ->orderBy('users.name')
                 ->get([
                     'memberships.user_id',
@@ -147,7 +148,12 @@ class TransferTenantOwnership
                 ]);
             }
 
-            if (! $targetMembership || $targetMembership->role === 'owner') {
+            $targetUser = User::query()->find($targetUserId);
+
+            if (! $targetMembership
+                || $targetMembership->role === 'owner'
+                || ! $targetUser
+                || $targetUser->email_verified_at === null) {
                 throw ValidationException::withMessages([
                     'target_user_id' => 'مالک جدید باید عضو همین Tenant و غیرمالک فعلی باشد.',
                 ]);
@@ -169,6 +175,13 @@ class TransferTenantOwnership
                 if (! hash_equals((string) $existingByKey->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages([
                         'idempotency_key' => 'این شناسه قبلاً برای انتقال مالکیت دیگری استفاده شده است.',
+                    ]);
+                }
+
+                if ($existingByKey->status !== 'pending'
+                    || now()->greaterThan($existingByKey->expires_at)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این درخواست قبلاً تعیین‌تکلیف شده یا منقضی شده است؛ درخواست تازه‌ای ثبت کنید.',
                     ]);
                 }
 
@@ -197,6 +210,8 @@ class TransferTenantOwnership
                 ]);
             }
 
+            $expiresAt = now()->addDays(3);
+
             $transferId = (int) DB::table('tenant_ownership_transfers')->insertGetId([
                 'tenant_id' => $lockedTenant->getKey(),
                 'from_user_id' => $actor->getKey(),
@@ -204,7 +219,7 @@ class TransferTenantOwnership
                 'status' => 'pending',
                 'idempotency_key' => $idempotencyKey,
                 'payload_hash' => $payloadHash,
-                'expires_at' => now()->addDays(3),
+                'expires_at' => $expiresAt,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -219,7 +234,7 @@ class TransferTenantOwnership
                 [
                     'from_user_id' => (int) $actor->getKey(),
                     'to_user_id' => $targetUserId,
-                    'expires_at' => now()->addDays(3)->toIso8601String(),
+                    'expires_at' => $expiresAt->toIso8601String(),
                 ],
             );
 
@@ -237,7 +252,7 @@ class TransferTenantOwnership
                 new TenantOwnershipTransferNotification(
                     (string) $tenant->name,
                     (string) $actor->name,
-                    route('tenant-ownership.index'),
+                    route('tenant-ownership.open', ['transfer' => $transferId]),
                     (string) $transfer->expires_at,
                 ),
             );
@@ -273,6 +288,27 @@ class TransferTenantOwnership
         }
 
         return $transferId;
+    }
+
+    public function tenantForIncomingTransfer(User $actor, int $transferId): Tenant
+    {
+        $transfer = DB::table('tenant_ownership_transfers')
+            ->where('id', $transferId)
+            ->where('to_user_id', $actor->getKey())
+            ->where('status', 'pending')
+            ->where('expires_at', '>', now())
+            ->first(['tenant_id']);
+
+        abort_unless($transfer, 404);
+
+        $membership = DB::table('tenant_user')
+            ->where('tenant_id', $transfer->tenant_id)
+            ->where('user_id', $actor->getKey())
+            ->first(['role']);
+
+        abort_unless($membership && $membership->role !== 'owner', 403);
+
+        return Tenant::query()->findOrFail((int) $transfer->tenant_id);
     }
 
     public function accept(User $actor, int $transferId, string $password): void
