@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Growth;
 use App\Http\Controllers\Controller;
 use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthLead;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -78,12 +79,134 @@ class GrowthLeadController extends Controller
             ->map($presentLead)
             ->groupBy('stage');
 
+        $assignableAdminIds = array_values(array_unique(array_filter(
+            array_map('intval', config('growth.platform_admin_ids', [])),
+            static fn (int $id): bool => $id > 0,
+        )));
+
         return Inertia::render('admin/growth/leads/index', [
             'leads' => $leads,
             'kanban' => $kanban,
             'filters' => $filters,
             'stages' => self::STAGES,
+            'assignable_users' => User::query()
+                ->whereIn('id', $assignableAdminIds)
+                ->orderBy('name')
+                ->get(['id', 'name']),
         ]);
+    }
+
+    public function assign(Request $request, GrowthLead $lead): RedirectResponse
+    {
+        $validated = $request->validate([
+            'assigned_to' => ['nullable', 'integer', 'exists:users,id'],
+        ]);
+
+        $assignedTo = isset($validated['assigned_to']) ? (int) $validated['assigned_to'] : null;
+        $allowedIds = array_map('intval', config('growth.platform_admin_ids', []));
+        abort_unless($assignedTo === null || in_array($assignedTo, $allowedIds, true), 422, 'The selected assignee is not authorized for Growth administration.');
+
+        DB::transaction(function () use ($request, $lead, $assignedTo): void {
+            $lockedLead = GrowthLead::query()->lockForUpdate()->findOrFail($lead->id);
+            $previous = $lockedLead->assigned_to === null ? null : (int) $lockedLead->assigned_to;
+
+            if ($previous === $assignedTo) {
+                return;
+            }
+
+            $lockedLead->forceFill(['assigned_to' => $assignedTo])->save();
+
+            $lockedLead->activities()->create([
+                'actor_id' => $request->user()->id,
+                'type' => 'assigned',
+                'description' => $assignedTo === null ? 'مسئول پیگیری حذف شد.' : 'مسئول پیگیری تغییر کرد.',
+                'metadata' => ['from_user_id' => $previous, 'to_user_id' => $assignedTo],
+            ]);
+
+            GrowthAuditLog::query()->create([
+                'actor_id' => $request->user()->id,
+                'action' => 'lead.assigned',
+                'subject_type' => GrowthLead::class,
+                'subject_id' => $lockedLead->id,
+                'before' => ['assigned_to' => $previous],
+                'after' => ['assigned_to' => $assignedTo],
+                'ip_address' => $request->ip(),
+                'request_id' => $request->header('X-Request-Id'),
+            ]);
+        });
+
+        return back()->with('success', 'مسئول پیگیری به‌روزرسانی شد.');
+    }
+
+    public function scheduleFollowUp(Request $request, GrowthLead $lead): RedirectResponse
+    {
+        $validated = $request->validate([
+            'next_follow_up_at' => ['nullable', 'date', 'after:now'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($request, $lead, $validated): void {
+            $lockedLead = GrowthLead::query()->lockForUpdate()->findOrFail($lead->id);
+            abort_if(in_array($lockedLead->stage, ['won', 'lost'], true), 422, 'Closed leads cannot have a pending follow-up.');
+
+            $previous = $lockedLead->next_follow_up_at?->toIso8601String();
+            $next = $validated['next_follow_up_at'] ?? null;
+            if ($previous === $next) {
+                return;
+            }
+
+            $lockedLead->forceFill(['next_follow_up_at' => $next])->save();
+
+            $lockedLead->activities()->create([
+                'actor_id' => $request->user()->id,
+                'type' => $next === null ? 'follow_up_cleared' : 'follow_up_scheduled',
+                'description' => $validated['note'] ?? null,
+                'metadata' => ['from' => $previous, 'to' => $next],
+            ]);
+
+            GrowthAuditLog::query()->create([
+                'actor_id' => $request->user()->id,
+                'action' => $next === null ? 'lead.follow_up_cleared' : 'lead.follow_up_scheduled',
+                'subject_type' => GrowthLead::class,
+                'subject_id' => $lockedLead->id,
+                'before' => ['next_follow_up_at' => $previous],
+                'after' => ['next_follow_up_at' => $next],
+                'ip_address' => $request->ip(),
+                'request_id' => $request->header('X-Request-Id'),
+            ]);
+        });
+
+        return back()->with('success', 'زمان پیگیری به‌روزرسانی شد.');
+    }
+
+    public function completeFollowUp(Request $request, GrowthLead $lead): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $lead): void {
+            $lockedLead = GrowthLead::query()->lockForUpdate()->findOrFail($lead->id);
+            $previous = $lockedLead->next_follow_up_at?->toIso8601String();
+            abort_if($previous === null, 422, 'There is no pending follow-up to complete.');
+
+            $lockedLead->forceFill(['next_follow_up_at' => null])->save();
+            $lockedLead->activities()->create([
+                'actor_id' => $request->user()->id,
+                'type' => 'follow_up_completed',
+                'description' => 'پیگیری انجام شد.',
+                'metadata' => ['completed_at' => now()->toIso8601String(), 'scheduled_for' => $previous],
+            ]);
+
+            GrowthAuditLog::query()->create([
+                'actor_id' => $request->user()->id,
+                'action' => 'lead.follow_up_completed',
+                'subject_type' => GrowthLead::class,
+                'subject_id' => $lockedLead->id,
+                'before' => ['next_follow_up_at' => $previous],
+                'after' => ['next_follow_up_at' => null],
+                'ip_address' => $request->ip(),
+                'request_id' => $request->header('X-Request-Id'),
+            ]);
+        });
+
+        return back()->with('success', 'پیگیری انجام‌شده ثبت شد.');
     }
 
     public function updateStage(Request $request, GrowthLead $lead): RedirectResponse
