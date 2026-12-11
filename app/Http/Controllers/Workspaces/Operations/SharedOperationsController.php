@@ -94,6 +94,7 @@ class SharedOperationsController extends Controller
             'inventory' => ['component' => 'verticals/store/live/inventory/index', 'section' => 'inventory'],
             'purchases' => ['component' => 'verticals/store/live/purchases/index', 'section' => 'purchasing'],
             'sales' => ['component' => 'verticals/store/live/sales/index', 'section' => 'pos'],
+            'returns' => ['component' => 'verticals/store/live/sales/index', 'section' => 'sales'],
             'orders' => ['component' => 'verticals/store/live/orders/index', 'section' => 'sales'],
             'customers' => ['component' => 'verticals/store/live/customers/index', 'section' => 'parties'],
             'suppliers' => ['component' => 'verticals/store/live/suppliers/index', 'section' => 'parties'],
@@ -138,6 +139,8 @@ class SharedOperationsController extends Controller
             'type' => ['required', Rule::in(['customer', 'supplier', 'both'])],
             'phone' => ['sometimes', 'nullable', 'string', 'max:40'],
             'email' => ['sometimes', 'nullable', 'email', 'max:190'],
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
         $this->operations->updateParty($workspace, $party, $request->user(), $data);
@@ -413,7 +416,7 @@ class SharedOperationsController extends Controller
         $data = $request->validate([
             'idempotency_key' => ['required', 'string', 'max:100'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
-            'items.*.order_item_id' => ['required', 'integer'],
+            'items.*.order_item_id' => ['required', 'integer', 'min:1', 'distinct'],
             'items.*.quantity' => ['required_without:items.*.weight_method', 'nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             ...$this->weightRules(),
         ]);
@@ -425,13 +428,13 @@ class SharedOperationsController extends Controller
     private function returnRules(): array
     {
         return [
-            'idempotency_key' => ['required', 'string', 'max:100'],
-            'reason' => ['nullable', 'string', 'max:180'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+            'reason' => ['required', 'string', 'min:2', 'max:180'],
             'refund_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'financial_account_id' => ['nullable', 'integer', 'required_with:refund_amount'],
             'category_id' => ['nullable', 'integer', 'required_with:refund_amount'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
-            'items.*.order_item_id' => ['required', 'integer'],
+            'items.*.order_item_id' => ['required', 'integer', 'min:1', 'distinct'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
         ];
     }
@@ -508,7 +511,7 @@ class SharedOperationsController extends Controller
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'category_id' => ['required', 'integer'],
             'reason' => ['nullable', 'string', 'max:180'],
-            'idempotency_key' => ['required', 'string', 'max:100'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $this->operations->cashMovement($workspace, $shift, $request->user(), $data);
 

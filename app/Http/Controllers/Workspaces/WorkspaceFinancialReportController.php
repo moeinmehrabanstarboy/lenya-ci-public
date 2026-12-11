@@ -26,6 +26,7 @@ class WorkspaceFinancialReportController extends Controller
     ): Response {
         $tenant = $currentTenant->require();
         $authorization->assertCanView($workspace, $tenant, $request->user(), 'reports.view');
+        $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
 
         $filters = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
@@ -69,7 +70,17 @@ class WorkspaceFinancialReportController extends Controller
                     : null,
             ],
             'branches' => Branch::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->when($branchScope !== null, function ($query) use ($branchScope): void {
+                    if ($branchScope === []) {
+                        $query->whereRaw('1 = 0');
+
+                        return;
+                    }
+
+                    $query->whereIn('id', $branchScope);
+                })
                 ->orderBy('name')
                 ->get(['id', 'name']),
             ...$report,

@@ -18,7 +18,9 @@ final class FinalizePayrollContractTerminations extends Command
     public function handle(CurrentTenant $currentTenant, RecordAuditEvent $audit): int
     {
         $limit = max(1, min(2000, (int) $this->option('limit')));
-        $today = now()->toDateString();
+        // Workspace-local dates may be one calendar day ahead of UTC. Fetch
+        // a bounded candidate window, then decide eligibility per Workspace.
+        $candidateCutoff = now('UTC')->addDay()->toDateString();
 
         $candidates = DB::table('payroll_contract_terminations as terminations')
             ->join('payroll_employees as employees', function ($join): void {
@@ -27,7 +29,7 @@ final class FinalizePayrollContractTerminations extends Command
                     ->on('employees.workspace_id', '=', 'terminations.workspace_id');
             })
             ->whereIn('employees.employment_status', ['active', 'termination_scheduled'])
-            ->whereDate('terminations.last_working_day', '<', $today)
+            ->whereDate('terminations.last_working_day', '<=', $candidateCutoff)
             ->whereNotExists(function ($query): void {
                 $query->selectRaw('1')
                     ->from('payroll_contract_terminations as newer')
@@ -42,6 +44,7 @@ final class FinalizePayrollContractTerminations extends Command
                             });
                     });
             })
+            ->orderBy('terminations.last_working_day')
             ->orderBy('terminations.id')
             ->limit($limit)
             ->get([
@@ -63,7 +66,21 @@ final class FinalizePayrollContractTerminations extends Command
             try {
                 $currentTenant->set($tenant);
 
-                DB::transaction(function () use ($candidate, $today, $currentTenant, $audit, &$finalized): void {
+                DB::transaction(function () use ($candidate, $currentTenant, $audit, &$finalized): void {
+                    $organization = DB::table('organizations')
+                        ->where('tenant_id', $candidate->tenant_id)
+                        ->where('workspace_id', $candidate->workspace_id)
+                        ->first(['timezone']);
+
+                    if (! $organization) {
+                        return;
+                    }
+
+                    $timezone = filled($organization->timezone)
+                        ? (string) $organization->timezone
+                        : (string) config('app.timezone', 'UTC');
+                    $localToday = now($timezone)->toDateString();
+
                     $termination = DB::table('payroll_contract_terminations as terminations')
                         ->where('terminations.tenant_id', $candidate->tenant_id)
                         ->where('terminations.workspace_id', $candidate->workspace_id)
@@ -85,7 +102,7 @@ final class FinalizePayrollContractTerminations extends Command
                         ->lockForUpdate()
                         ->first();
 
-                    if (! $termination || $termination->last_working_day >= $today) {
+                    if (! $termination || $termination->last_working_day >= $localToday) {
                         return;
                     }
 
@@ -105,10 +122,10 @@ final class FinalizePayrollContractTerminations extends Command
                         ->where('workspace_id', $candidate->workspace_id)
                         ->where('employee_id', $candidate->employee_id)
                         ->where('status', 'active')
-                        ->whereDate('starts_on', '<=', $today)
-                        ->where(function ($query) use ($today): void {
+                        ->whereDate('starts_on', '<=', $localToday)
+                        ->where(function ($query) use ($localToday): void {
                             $query->whereNull('ends_on')
-                                ->orWhereDate('ends_on', '>=', $today);
+                                ->orWhereDate('ends_on', '>=', $localToday);
                         })
                         ->exists();
 
@@ -132,7 +149,7 @@ final class FinalizePayrollContractTerminations extends Command
                         ->where('workspace_id', $candidate->workspace_id)
                         ->where('employee_id', $candidate->employee_id)
                         ->where('status', 'active')
-                        ->whereDate('starts_on', '>', $today)
+                        ->whereDate('starts_on', '>', $localToday)
                         ->exists();
 
                     if ($hasFutureContract) {

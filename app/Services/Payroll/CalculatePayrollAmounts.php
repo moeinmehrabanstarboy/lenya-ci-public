@@ -140,8 +140,18 @@ final class CalculatePayrollAmounts
                 $roundingMode,
                 'taxable_income_ytd',
             );
+            if (! array_key_exists('taxable_income_ytd', $data)
+                || ! array_key_exists('tax_paid_ytd', $data)
+                || $data['taxable_income_ytd'] === null
+                || $data['tax_paid_ytd'] === null) {
+                throw ValidationException::withMessages([
+                    'taxable_income_ytd' => 'برای مالیات تجمعی، درآمد مشمول مالیات از ابتدای سال تا پایان دوره جاری (با احتساب همین دوره) الزامی است.',
+                    'tax_paid_ytd' => 'مالیات کسرشده در دوره‌های قبلی همان سال را صریح وارد کنید؛ اگر پرداختی قبلی ندارید مقدار صفر را وارد کنید.',
+                ]);
+            }
+
             $taxAlreadyPaid = $this->normalizeAmount(
-                $data['tax_paid_ytd'] ?? '0',
+                $data['tax_paid_ytd'],
                 $precision,
                 $roundingMode,
                 'tax_paid_ytd',

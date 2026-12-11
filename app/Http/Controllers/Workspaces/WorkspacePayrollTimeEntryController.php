@@ -32,9 +32,9 @@ final class WorkspacePayrollTimeEntryController extends Controller
         $data = $request->validate([
             'period_id' => ['required', 'integer', 'min:1'],
             'employee_id' => ['required', 'integer', 'min:1'],
-            'entry_type' => ['required', Rule::in(['attendance', 'leave', 'overtime'])],
+            'entry_type' => ['required', Rule::in(['attendance', 'leave', 'absence', 'overtime'])],
             'entry_date' => ['required', 'date_format:Y-m-d'],
-            'minutes' => ['required', 'integer', 'min:0', 'max:1440'],
+            'minutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'leave_type' => ['nullable', 'required_if:entry_type,leave', Rule::in(['annual', 'sick', 'unpaid', 'other'])],
             'is_paid' => ['nullable', 'required_if:entry_type,leave', 'boolean'],
             'note' => ['nullable', 'string', 'max:255'],
@@ -55,5 +55,20 @@ final class WorkspacePayrollTimeEntryController extends Controller
         $service->approve($workspace, $request->user(), $entry);
 
         return back()->with('success', 'ورودی کارکرد تأیید شد.');
+    }
+
+    public function reject(
+        Request $request,
+        Workspace $workspace,
+        int $entry,
+        PayrollTimeEntryService $service,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $service->reject($workspace, $request->user(), $entry, $data['reason']);
+
+        return back()->with('success', 'ورودی کارکرد با ثبت دلیل رد شد؛ امکان ارسال تلاش اصلاح‌شده وجود دارد.');
     }
 }

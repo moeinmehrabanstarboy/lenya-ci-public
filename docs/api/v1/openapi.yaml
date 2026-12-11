@@ -39,6 +39,8 @@ paths:
         - $ref: '#/components/parameters/PerPage'
         - $ref: '#/components/parameters/Page'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Paginated workspace-wide contacts. Requests from branch-scoped users are rejected with 403 because parties do not yet have branch ownership.
           content:
@@ -62,6 +64,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PartyInput'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '201':
           description: Created, or an idempotent replay of the original result.
           content:
@@ -102,6 +106,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PartyUpdateInput'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: The updated party record.
           content:
@@ -145,6 +151,8 @@ paths:
                   type: string
                   enum: [active, inactive]
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Party status after the requested change.
           content:
@@ -180,6 +188,8 @@ paths:
         - $ref: '#/components/parameters/PerPage'
         - $ref: '#/components/parameters/Page'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Paginated workspace-wide products. Requests from branch-scoped users are rejected with 403 because products do not yet have branch ownership.
           content:
@@ -203,6 +213,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ProductInput'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '201':
           description: The created product, or the existing product returned for an identical idempotent replay.
           content:
@@ -240,6 +252,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ProductUpdateInput'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: The updated product resource.
           content:
@@ -281,6 +295,8 @@ paths:
                   type: string
                   enum: [active, inactive]
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Product status after the requested change.
           content:
@@ -321,6 +337,8 @@ paths:
         - $ref: '#/components/parameters/PerPage'
         - $ref: '#/components/parameters/Page'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Paginated sales. Money amounts are decimal strings.
           content:
@@ -347,6 +365,8 @@ paths:
             schema:
               $ref: '#/components/schemas/LoyaltyMemberEnrollInput'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '201':
           description: The customer was enrolled, reactivated, or an idempotent replay of the original response.
           content:
@@ -381,6 +401,8 @@ paths:
         - $ref: '#/components/parameters/PerPage'
         - $ref: '#/components/parameters/Page'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Paginated loyalty memberships without phone or email fields.
           content:
@@ -416,6 +438,8 @@ paths:
                   type: string
                   enum: [active, inactive]
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: The membership status after the requested transition.
           content:
@@ -457,6 +481,8 @@ paths:
         - $ref: '#/components/parameters/PerPage'
         - $ref: '#/components/parameters/Page'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Paginated points ledger ordered by event time, newest first.
           content:
@@ -495,6 +521,8 @@ paths:
                   type: string
                   format: binary
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '202':
           description: Import accepted for mapping and dry-run validation. The response includes status, preview, and mapping URLs.
           content:
@@ -522,6 +550,8 @@ paths:
       summary: Read import processing status and row counts
       description: Requires imports:read and returns only records in the token-bound workspace.
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Import status, validation counts, and non-sensitive processing metadata.
           content:
@@ -547,6 +577,8 @@ paths:
       summary: Preview uploaded rows and available field mappings
       description: Requires imports:read and workspace-wide access. Returns column headers, sample rows, allowed target fields, required fields and the current mapping. Branch-scoped users are rejected with 403.
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Safe preview of the uploaded file and import mapping metadata.
           content:
@@ -576,6 +608,8 @@ paths:
       summary: Explicitly confirm an import after its dry-run validation
       description: Requires imports:write. This is the only API operation that commits imported rows; a successful response queues the confirmed import for processing.
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '202':
           description: Confirmed import queued for processing.
           content:
@@ -621,6 +655,8 @@ paths:
                   type: string
                   enum: [skip, update, reject]
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '202':
           description: Dry run queued.
           content:
@@ -675,6 +711,8 @@ paths:
                   items:
                     type: string
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '202':
           description: Export accepted for asynchronous processing.
           content:
@@ -700,6 +738,8 @@ paths:
       summary: Read export status and its temporary download URL
       description: Requires exports:read and returns only records in the token-bound workspace.
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Export status and an optional URL requiring the same bearer token.
           content:
@@ -725,6 +765,8 @@ paths:
       summary: Download a private export while its 24-hour validity window is open
       description: Requires exports:read and the bearer token bound to the workspace that owns the export.
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: CSV or XLSX file.
           content:
@@ -744,6 +786,8 @@ paths:
       summary: List webhook endpoints and latest deliveries
       description: Requires webhooks:manage. Signing secrets are never returned by list operations.
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Safe endpoint configuration and delivery history. Signing secrets are never included.
           content:
@@ -789,6 +833,8 @@ paths:
                   minimum: 3
                   maximum: 30
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '201':
           description: Endpoint created with a one-time signing secret.
           content:
@@ -814,6 +860,8 @@ paths:
       summary: Reactivate a disabled webhook endpoint
       description: Requires webhooks:manage and workspace-wide access. The destination is revalidated against the HTTPS/443 allowlist and current public DNS resolution before activation.
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Endpoint reactivated.
           content:
@@ -841,6 +889,8 @@ paths:
       summary: Rotate a webhook endpoint signing secret
       description: Requires webhooks:manage and workspace-wide access. The previous secret is replaced immediately; the new secret is returned exactly once and must be securely updated at the receiver before processing subsequent deliveries.
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: The new signing secret, displayed once.
           content:
@@ -866,6 +916,8 @@ paths:
       summary: Disable a webhook endpoint without deleting its history
       description: Requires webhooks:manage. The endpoint is disabled while delivery history is retained.
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Endpoint disabled without deleting its delivery history.
           content:
@@ -889,6 +941,8 @@ paths:
       summary: Manually retry a failed delivery
       description: Requires webhooks:manage. Up to three manual retries are allowed per delivery.
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '202':
           description: Retry queued.
           content:
@@ -941,6 +995,8 @@ paths:
                   minimum: 100
                   maximum: 599
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Delivery report accepted and persisted idempotently.
           content:
@@ -1817,6 +1873,24 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: The request rate limit was exceeded. Wait for the number of seconds specified by the Retry-After header before retrying. Token-level throttling returns the Lenya error envelope; route-level throttling may return the framework message envelope.
+      headers:
+        Retry-After:
+          description: Number of seconds to wait before retrying.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/Error'
+              - type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+
     ValidationError:
       description: Request validation failed.
       content:

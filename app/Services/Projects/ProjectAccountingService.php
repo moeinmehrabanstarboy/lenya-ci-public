@@ -2557,10 +2557,11 @@ final class ProjectAccountingService
             $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $report->project_id, true, $actor, (string) $membership->role, true);
 
             if ($report->status === 'approved') {
+                // Keep the approval response stable across SQLite and MySQL DECIMAL casting.
                 return [
                     'report_id' => $reportId,
-                    'physical_progress' => (string) $report->weighted_physical_progress,
-                    'financial_progress' => (string) $report->weighted_financial_progress,
+                    'physical_progress' => Decimal::add('0.0000', (string) $report->weighted_physical_progress),
+                    'financial_progress' => Decimal::add('0.0000', (string) $report->weighted_financial_progress),
                 ];
             }
             if ($report->status !== 'submitted') {
@@ -3198,8 +3199,10 @@ final class ProjectAccountingService
                         ->whereIn('status', ['approved', 'superseded'])
                         ->first();
 
-                $existingAdvance = (string) $existingRetry->advance_recovery;
-                $existingRetention = (string) $existingRetry->retention_amount;
+                // SQLite may return DECIMAL columns without their declared scale.
+                // Canonicalize persisted values before rebuilding the idempotency hash.
+                $existingAdvance = Decimal::add('0.0000', (string) $existingRetry->advance_recovery);
+                $existingRetention = Decimal::add('0.0000', (string) $existingRetry->retention_amount);
                 $existingNet = Decimal::subtract(
                     $gross,
                     Decimal::add(Decimal::add($existingAdvance, $existingRetention), $deductions),
@@ -4849,6 +4852,14 @@ final class ProjectAccountingService
             ->values();
 
         foreach ($progressTrend as $point) {
+            if ($point->weighted_physical_progress !== null) {
+                $point->weighted_physical_progress = Decimal::add('0.0000', (string) $point->weighted_physical_progress);
+            }
+
+            if ($point->weighted_financial_progress !== null) {
+                $point->weighted_financial_progress = Decimal::add('0.0000', (string) $point->weighted_financial_progress);
+            }
+
             $scheduledStages = DB::table('project_accounting_stages as stages')
                 ->where('stages.tenant_id', $tenant->getKey())
                 ->where('stages.workspace_id', $workspace->getKey())
@@ -5012,8 +5023,10 @@ final class ProjectAccountingService
             'project' => $visibleProject,
             'progressTrend' => $progressTrend,
             'progress' => $latestProgress ? [
-                'physical' => (string) $latestProgress->weighted_physical_progress,
-                'financial' => $canViewFinance ? (string) $latestProgress->weighted_financial_progress : null,
+                'physical' => Decimal::add('0.0000', (string) $latestProgress->weighted_physical_progress),
+                'financial' => $canViewFinance
+                    ? Decimal::add('0.0000', (string) $latestProgress->weighted_financial_progress)
+                    : null,
                 'period_end' => $latestProgress->period_end,
             ] : null,
             'schedule' => [

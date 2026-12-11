@@ -6,9 +6,11 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\WebhookService;
 use App\Services\Integrations\WebhookUrlPolicy;
+use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
@@ -60,6 +62,34 @@ final class WebhookDeliveryQueueTest extends TestCase
         ]);
     }
 
+    public function test_endpoint_creation_is_rejected_for_an_over_quota_workspace_after_downgrade(): void
+    {
+        [$owner, $tenant] = $this->business('Webhook downgrade first workspace');
+        $readOnlyWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Webhook downgrade over quota'],
+            ['name' => 'Webhook downgrade over quota organization', 'business_type' => 'retail'],
+        );
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(WebhookService::class)->createEndpoint(
+            (int) $readOnlyWorkspace->getKey(),
+            $owner,
+            [
+                'name' => 'Blocked endpoint',
+                'url' => 'https://trusted.example.test/events',
+                'events' => ['sale.posted'],
+                'max_attempts' => 6,
+                'timeout_seconds' => 10,
+            ],
+        );
+    }
+
     public function test_duplicate_webhook_delivery_key_is_persisted_only_once(): void
     {
         [$owner, $tenant, $workspace] = $this->business('Webhook deduplication');
@@ -97,6 +127,47 @@ final class WebhookDeliveryQueueTest extends TestCase
                 ->where('idempotency_key', $idempotencyKey)
                 ->count(),
         );
+    }
+
+    public function test_queue_event_encrypts_sensitive_payload_data_at_rest(): void
+    {
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Webhook encrypted payload');
+        $this->endpoint($owner, $tenant->getKey(), $workspace->getKey(), ['sale.posted']);
+
+        $queued = app(WebhookService::class)->queueEvent(
+            $workspace->getKey(),
+            $owner,
+            'sale.posted',
+            9011,
+            [
+                'party_name' => 'طرف‌حساب محرمانه',
+                'amount' => '1200000.0000',
+            ],
+        );
+
+        $this->assertCount(1, $queued);
+        $delivery = DB::table('api_webhook_deliveries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $queued[0])
+            ->first();
+
+        $this->assertNotNull($delivery);
+        $this->assertSame(
+            ['encrypted' => true],
+            json_decode((string) $delivery->payload, true, 512, JSON_THROW_ON_ERROR),
+        );
+        $this->assertNotNull($delivery->payload_ciphertext);
+        $this->assertStringNotContainsString('طرف‌حساب محرمانه', (string) $delivery->payload);
+        $this->assertStringNotContainsString('طرف‌حساب محرمانه', (string) $delivery->payload_ciphertext);
+
+        $decryptedPayload = Crypt::decryptString((string) $delivery->payload_ciphertext);
+        $decodedPayload = json_decode($decryptedPayload, true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame('طرف‌حساب محرمانه', $decodedPayload['data']['party_name']);
+        $this->assertSame('1200000.0000', $decodedPayload['data']['amount']);
     }
 
     public function test_unsubscribed_event_does_not_create_delivery(): void
@@ -239,7 +310,8 @@ final class WebhookDeliveryQueueTest extends TestCase
             'endpoint_id' => $endpointId,
             'event_key' => 'sale.posted',
             'idempotency_key' => $idempotencyKey,
-            'payload' => json_encode($payload, JSON_THROW_ON_ERROR),
+            'payload' => json_encode(['encrypted' => true], JSON_THROW_ON_ERROR),
+            'payload_ciphertext' => Crypt::encryptString(json_encode($payload, JSON_THROW_ON_ERROR)),
             'status' => 'queued',
             'attempts' => 0,
             'manual_retry_count' => 0,
@@ -436,5 +508,64 @@ final class WebhookDeliveryQueueTest extends TestCase
             ),
         );
         $this->assertSame('Remote endpoint returned HTTP 503', $delivery->last_error);
+    }
+
+    public function test_stale_job_from_before_manual_retry_cannot_claim_or_overwrite_new_generation(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Webhook retry generation fencing');
+        $endpointId = $this->endpoint($owner, $tenant->getKey(), $workspace->getKey(), ['sale.posted']);
+        $deliveryId = (int) DB::table('api_webhook_deliveries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'endpoint_id' => $endpointId,
+            'event_key' => 'sale.posted',
+            'idempotency_key' => 'webhook:generation:'.$endpointId.':9010',
+            'payload' => json_encode(['id' => 'generation-event', 'event' => 'sale.posted', 'data' => []], JSON_THROW_ON_ERROR),
+            'status' => 'queued',
+            'attempts' => 0,
+            'manual_retry_count' => 1,
+            'next_attempt_at' => now()->subMinute(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        Http::fake();
+        app(WebhookService::class)->deliver($deliveryId, 0);
+
+        Http::assertNothingSent();
+        $this->assertDatabaseHas('api_webhook_deliveries', [
+            'id' => $deliveryId,
+            'status' => 'queued',
+            'attempts' => 0,
+            'manual_retry_count' => 1,
+        ]);
+    }
+
+    public function test_stale_failed_callback_cannot_mark_a_new_manual_retry_generation_failed(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Webhook failed callback generation fencing');
+        $endpointId = $this->endpoint($owner, $tenant->getKey(), $workspace->getKey(), ['sale.posted']);
+        $deliveryId = (int) DB::table('api_webhook_deliveries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'endpoint_id' => $endpointId,
+            'event_key' => 'sale.posted',
+            'idempotency_key' => 'webhook:failed-generation:'.$endpointId.':9011',
+            'payload' => json_encode(['id' => 'generation-failed-event', 'event' => 'sale.posted', 'data' => []], JSON_THROW_ON_ERROR),
+            'status' => 'queued',
+            'attempts' => 6,
+            'manual_retry_count' => 1,
+            'next_attempt_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(WebhookService::class)->markFailed($deliveryId, 0);
+
+        $this->assertDatabaseHas('api_webhook_deliveries', [
+            'id' => $deliveryId,
+            'status' => 'queued',
+            'manual_retry_count' => 1,
+        ]);
     }
 }

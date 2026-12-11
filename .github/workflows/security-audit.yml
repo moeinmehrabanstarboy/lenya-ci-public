@@ -1,8 +1,7 @@
 name: security-audit
-# Audit security dependencies on development validation pushes.
-# Revalidate security checks for the final commit.
-# Fresh dependency audit for the final validation branch.
-# Run dependency auditing for security-focused verification branches.
+# Audits dependencies for supported product and assistant branches.
+# Draft PRs are reviewed in integration; push audits remain active on their own branch.
+# Revalidate Composer and npm dependencies independently.
 
 on:
   push:
@@ -10,6 +9,8 @@ on:
       - main
       - development
       - assistant-3-customer-data-integrations
+      - assistant-1-compliance-operations
+      - assistant-1-compliance-integration
       - 'verify/**'
       - ai-200-assistant-2-tools-forms
     paths:
@@ -18,6 +19,7 @@ on:
       - 'config/**'
       - 'database/**'
       - 'routes/**'
+      - 'tests/**'
       - 'resources/js/**'
       - 'resources/css/**'
       - '.env.example'
@@ -29,6 +31,7 @@ on:
       - 'tsconfig.json'
       - '.github/workflows/security-audit.yml'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - main
       - development
@@ -39,6 +42,7 @@ on:
       - 'config/**'
       - 'database/**'
       - 'routes/**'
+      - 'tests/**'
       - 'resources/js/**'
       - 'resources/css/**'
       - '.env.example'
@@ -62,6 +66,7 @@ permissions:
 
 jobs:
   dependency-audit:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Dependency vulnerability audit
     runs-on: ubuntu-latest
     timeout-minutes: 15

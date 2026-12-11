@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Payments;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Models\PaymentEvent;
 use App\Models\PaymentWebhookEvent;
 use App\Models\Subscription;
+use App\Services\Subscriptions\ApplySubscriptionProviderTransition;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -90,44 +92,118 @@ class StripeWebhookController extends Controller
                                 );
                             }
 
-                            DB::table('subscriptions')
+                            $subscription = Subscription::withoutGlobalScopes()
                                 ->where('tenant_id', $payment->tenant_id)
                                 ->where('payment_provider', 'stripe')
                                 ->where('provider_subscription_id', $stripeSubscriptionId)
                                 ->where('status', Subscription::STATUS_ACTIVE)
-                                ->update([
-                                    'status' => Subscription::STATUS_PAST_DUE,
-                                    'updated_at' => now(),
-                                ]);
+                                ->lockForUpdate()
+                                ->first();
+
+                            if ($subscription !== null) {
+                                app(ApplySubscriptionProviderTransition::class)->execute(
+                                    $subscription,
+                                    ['status' => Subscription::STATUS_PAST_DUE],
+                                    'payment_past_due',
+                                    [
+                                        'provider' => 'stripe',
+                                        'provider_event_id' => $event['id'],
+                                        'provider_event_created' => $event['created'] ?? null,
+                                        'provider_subscription_id' => $stripeSubscriptionId,
+                                        'invoice_id' => $invoice['id'] ?? null,
+                                    ],
+                                );
+                            }
                         }
                     }
                 }
 
                 if ($event['type'] === 'invoice.paid') {
                     $invoice = $event['data']['object'] ?? [];
-                    $stripeSubscriptionId = $invoice['subscription'] ?? null;
+                    $stripeSubscriptionId = $this->subscriptionIdFromInvoice($invoice);
                     $paymentIntent = $this->paymentIntentFromInvoice($invoice);
+                    $invoiceId = $invoice['id'] ?? null;
+                    $amountPaid = filter_var($invoice['amount_paid'] ?? null, FILTER_VALIDATE_INT);
+                    $amountRemaining = filter_var($invoice['amount_remaining'] ?? null, FILTER_VALIDATE_INT);
+                    $invoiceCurrency = strtoupper((string) ($invoice['currency'] ?? ''));
+                    $billingReason = $invoice['billing_reason'] ?? null;
+                    $invoiceLines = data_get($invoice, 'lines.data', []);
+                    $linesComplete = data_get($invoice, 'lines.has_more', false) === false;
 
-                    if (is_string($stripeSubscriptionId) && is_string($paymentIntent)) {
-                        $originalPayment = Payment::query()
+                    $originalPayment = is_string($stripeSubscriptionId)
+                        ? Payment::query()
                             ->where('provider', 'stripe')
                             ->where('provider_subscription_id', $stripeSubscriptionId)
                             ->latest('id')
+                            ->get()
+                            ->first(static fn (Payment $payment): bool => filled(
+                                $payment->tax_snapshot['stripe_price_id'] ?? null,
+                            ))
+                        : null;
+
+                    $expectedPriceId = $originalPayment?->tax_snapshot['stripe_price_id'] ?? null;
+                    $subscriptionLines = is_array($invoiceLines)
+                        ? array_values(array_filter($invoiceLines, static function ($line) use ($expectedPriceId): bool {
+                            if (! is_array($line)
+                                || ($line['type'] ?? null) !== 'subscription'
+                                || ($line['proration'] ?? false) === true
+                                || (int) ($line['quantity'] ?? 0) !== 1) {
+                                return false;
+                            }
+
+                            $linePriceId = data_get($line, 'price.id')
+                                ?? data_get($line, 'pricing.price_details.price');
+
+                            return is_string($expectedPriceId)
+                                && $expectedPriceId !== ''
+                                && is_string($linePriceId)
+                                && hash_equals($expectedPriceId, $linePriceId);
+                        }))
+                        : [];
+
+                    $matchingLine = count($subscriptionLines) === 1 ? $subscriptionLines[0] : null;
+                    $periodStart = $matchingLine['period']['start'] ?? null;
+                    $periodEnd = $matchingLine['period']['end'] ?? null;
+                    $periodStart = filter_var($periodStart, FILTER_VALIDATE_INT);
+                    $periodEnd = filter_var($periodEnd, FILTER_VALIDATE_INT);
+
+                    $invoiceIsCollected = ($invoice['status'] ?? null) === 'paid'
+                        && ($invoice['paid'] ?? false) === true
+                        && ($invoice['paid_out_of_band'] ?? false) !== true
+                        && $amountPaid !== false
+                        && $amountPaid > 0
+                        && $amountRemaining === 0
+                        && is_string($invoiceId)
+                        && $invoiceId !== ''
+                        && is_string($stripeSubscriptionId)
+                        && is_string($paymentIntent)
+                        && $invoiceCurrency !== ''
+                        && in_array($billingReason, ['subscription_create', 'subscription_cycle'], true)
+                        && $linesComplete
+                        && $matchingLine !== null
+                        && $periodStart !== false
+                        && $periodEnd !== false
+                        && $periodEnd > now()->timestamp
+                        && $periodStart < $periodEnd
+                        && $originalPayment !== null
+                        && $originalPayment->status === 'paid'
+                        && strtoupper((string) $originalPayment->currency) === $invoiceCurrency;
+
+                    if ($invoiceIsCollected) {
+                        $subscription = Subscription::withoutGlobalScopes()
+                            ->where('tenant_id', $originalPayment->tenant_id)
+                            ->where('payment_provider', 'stripe')
+                            ->where('provider_subscription_id', $stripeSubscriptionId)
+                            ->lockForUpdate()
                             ->first();
 
-                        if ($originalPayment !== null && $originalPayment->status === 'paid') {
-                            $periodEnd = data_get($invoice, 'lines.data.0.period.end');
-                            $subscription = Subscription::withoutGlobalScopes()
-                                ->where('tenant_id', $originalPayment->tenant_id)
-                                ->lockForUpdate()
-                                ->first();
-
+                        if ($subscription !== null) {
                             $existingPayment = Payment::query()
                                 ->where('provider_payment_id', $paymentIntent)
                                 ->first();
 
                             $invoiceAttributes = [
-                                'provider_invoice_id' => $invoice['id'] ?? null,
+                                'provider_invoice_id' => $invoiceId,
                                 'provider_invoice_number' => $invoice['number'] ?? null,
                                 'hosted_invoice_url' => $invoice['hosted_invoice_url'] ?? null,
                                 'invoice_pdf_url' => $invoice['invoice_pdf'] ?? null,
@@ -135,56 +211,89 @@ class StripeWebhookController extends Controller
                             ];
 
                             if ($existingPayment !== null) {
-                                $existingPayment->forceFill($invoiceAttributes)->save();
+                                $samePaymentIdentity = (int) $existingPayment->tenant_id === (int) $originalPayment->tenant_id
+                                    && $existingPayment->provider === 'stripe'
+                                    && (int) $existingPayment->plan_id === (int) $originalPayment->plan_id
+                                    && (int) ($existingPayment->subscription_id ?? $subscription->getKey()) === (int) $subscription->getKey()
+                                    && $existingPayment->provider_subscription_id === $stripeSubscriptionId
+                                    && strtoupper((string) $existingPayment->currency) === $invoiceCurrency
+                                    && in_array($existingPayment->status, ['paid', 'refund_pending', 'refunded'], true)
+                                    && ($existingPayment->provider_invoice_id === null
+                                        || $existingPayment->provider_invoice_id === $invoiceId);
+
+                                if ($samePaymentIdentity) {
+                                    $existingPayment->forceFill([
+                                        ...$invoiceAttributes,
+                                        'subscription_id' => $existingPayment->subscription_id ?? $subscription->getKey(),
+                                    ])->save();
+                                } else {
+                                    throw new \RuntimeException('Stripe invoice PaymentIntent is already linked to a different payment identity.');
+                                }
                             } else {
+                                $invoiceSubtotal = filter_var($invoice['subtotal'] ?? null, FILTER_VALIDATE_INT);
+                                $invoiceTax = filter_var($this->invoiceTaxAmount($invoice), FILTER_VALIDATE_INT);
+
+                                if ($invoiceSubtotal === false || $invoiceTax === false) {
+                                    throw new \RuntimeException('Stripe paid invoice did not include valid subtotal/tax amounts.');
+                                }
+
                                 Payment::query()->create([
                                     'tenant_id' => $originalPayment->tenant_id,
-                                    'subscription_id' => $subscription?->getKey(),
+                                    'subscription_id' => $subscription->getKey(),
                                     'plan_id' => $originalPayment->plan_id,
                                     'provider' => 'stripe',
                                     'provider_payment_id' => $paymentIntent,
                                     'provider_subscription_id' => $stripeSubscriptionId,
                                     'status' => 'paid',
-                                    'amount' => (int) ($invoice['amount_paid'] ?? 0),
-                                    'currency' => strtoupper((string) ($invoice['currency'] ?? $originalPayment->currency)),
+                                    'amount' => (int) $amountPaid,
+                                    'currency' => $invoiceCurrency,
                                     'billing_interval' => $originalPayment->billing_interval,
                                     'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
-                                    'paid_at' => now(),
-                                    'tax_snapshot' => ['stripe_invoice_id' => $invoice['id'] ?? null],
+                                    'paid_at' => is_numeric(data_get($invoice, 'status_transitions.paid_at'))
+                                        ? now()->setTimestamp((int) data_get($invoice, 'status_transitions.paid_at'))
+                                        : now(),
+                                    'tax_snapshot' => [
+                                        'stripe_invoice_id' => $invoiceId,
+                                        'stripe_price_id' => $expectedPriceId,
+                                        'stripe_price_amount' => $originalPayment->tax_snapshot['stripe_price_amount'] ?? null,
+                                        'stripe_invoice_subtotal' => (int) $invoiceSubtotal,
+                                        'stripe_invoice_tax' => (int) $invoiceTax,
+                                        'stripe_charge_amount' => (int) $amountPaid,
+                                        'stripe_charge_currency' => $invoiceCurrency,
+                                        'stripe_billing_reason' => $billingReason,
+                                        'stripe_period_start' => (int) $periodStart,
+                                        'stripe_period_end' => (int) $periodEnd,
+                                    ],
                                     ...$invoiceAttributes,
                                 ]);
                             }
 
-                            if ($subscription !== null && is_numeric($periodEnd)) {
-                                DB::table('subscriptions')
-                                    ->where('tenant_id', $originalPayment->tenant_id)
-                                    ->where('payment_provider', 'stripe')
-                                    ->where('id', $subscription->getKey())
-                                    ->update([
-                                        'status' => Subscription::STATUS_ACTIVE,
-                                        'starts_at' => now(),
-                                        'ends_at' => now()->setTimestamp((int) $periodEnd),
-                                        'updated_at' => now(),
-                                    ]);
-                            }
+                            app(ApplySubscriptionProviderTransition::class)->execute(
+                                $subscription,
+                                [
+                                    'status' => Subscription::STATUS_ACTIVE,
+                                    'starts_at' => now()->setTimestamp((int) $periodStart),
+                                    'ends_at' => now()->setTimestamp((int) $periodEnd),
+                                ],
+                                'renewed',
+                                [
+                                    'provider' => 'stripe',
+                                    'provider_event_id' => $event['id'],
+                                    'provider_event_created' => $event['created'] ?? null,
+                                    'provider_subscription_id' => $stripeSubscriptionId,
+                                    'invoice_id' => $invoiceId,
+                                    'payment_intent' => $paymentIntent,
+                                    'price_id' => $expectedPriceId,
+                                    'amount_paid' => (int) $amountPaid,
+                                    'currency' => $invoiceCurrency,
+                                ],
+                            );
                         }
                     }
                 }
 
                 if ($event['type'] === 'charge.refunded') {
-                    $charge = $event['data']['object'] ?? [];
-                    $paymentIntent = $charge['payment_intent'] ?? null;
-
-                    if (is_string($paymentIntent)) {
-                        Payment::query()
-                            ->where('provider', 'stripe')
-                            ->where('provider_payment_id', $paymentIntent)
-                            ->whereIn('status', ['paid', 'refund_pending'])
-                            ->update([
-                                'status' => 'refunded',
-                                'refunded_at' => now(),
-                            ]);
-                    }
+                    $this->applyChargeRefund($event['data']['object'] ?? [], (string) $event['id']);
                 }
 
                 if ($event['type'] === 'customer.subscription.updated') {
@@ -208,18 +317,31 @@ class StripeWebhookController extends Controller
                             };
 
                             if ($mappedStatus !== null) {
-                                DB::table('subscriptions')
+                                $subscription = Subscription::withoutGlobalScopes()
                                     ->where('tenant_id', $payment->tenant_id)
                                     ->where('payment_provider', 'stripe')
                                     ->where('provider_subscription_id', $stripeSubscriptionId)
-                                    ->update([
-                                        'status' => $mappedStatus,
-                                        'cancel_at_period_end' => (bool) ($stripeSubscription['cancel_at_period_end'] ?? false),
-                                        'canceled_at' => $mappedStatus === Subscription::STATUS_CANCELED
-                                            ? now()
-                                            : null,
-                                        'updated_at' => now(),
-                                    ]);
+                                    ->lockForUpdate()
+                                    ->first();
+
+                                if ($subscription !== null) {
+                                    app(ApplySubscriptionProviderTransition::class)->execute(
+                                        $subscription,
+                                        [
+                                            'status' => $mappedStatus,
+                                            'cancel_at_period_end' => (bool) ($stripeSubscription['cancel_at_period_end'] ?? false),
+                                            'canceled_at' => $mappedStatus === Subscription::STATUS_CANCELED ? now() : null,
+                                        ],
+                                        'provider_status_changed',
+                                        [
+                                            'provider' => 'stripe',
+                                            'provider_event_id' => $event['id'],
+                                            'provider_event_created' => $event['created'] ?? null,
+                                            'provider_subscription_id' => $stripeSubscriptionId,
+                                            'provider_status' => $providerStatus,
+                                        ],
+                                    );
+                                }
                             }
                         }
                     }
@@ -236,16 +358,30 @@ class StripeWebhookController extends Controller
                             ->first();
 
                         if ($payment) {
-                            DB::table('subscriptions')
+                            $subscription = Subscription::withoutGlobalScopes()
                                 ->where('tenant_id', $payment->tenant_id)
                                 ->where('payment_provider', 'stripe')
                                 ->where('provider_subscription_id', $stripeSubscriptionId)
-                                ->update([
-                                    'status' => Subscription::STATUS_CANCELED,
-                                    'cancel_at_period_end' => false,
-                                    'canceled_at' => now(),
-                                    'updated_at' => now(),
-                                ]);
+                                ->lockForUpdate()
+                                ->first();
+
+                            if ($subscription !== null) {
+                                app(ApplySubscriptionProviderTransition::class)->execute(
+                                    $subscription,
+                                    [
+                                        'status' => Subscription::STATUS_CANCELED,
+                                        'cancel_at_period_end' => false,
+                                        'canceled_at' => now(),
+                                    ],
+                                    'provider_canceled',
+                                    [
+                                        'provider' => 'stripe',
+                                        'provider_event_id' => $event['id'],
+                                        'provider_event_created' => $event['created'] ?? null,
+                                        'provider_subscription_id' => $stripeSubscriptionId,
+                                    ],
+                                );
+                            }
                         }
                     }
                 }
@@ -260,6 +396,8 @@ class StripeWebhookController extends Controller
                         if ($payment !== null && $payment->status === 'pending'
                             && ($session['payment_status'] ?? null) === 'paid'
                             && (int) ($session['amount_subtotal'] ?? -1) === (int) $payment->amount
+                            && filter_var($session['amount_total'] ?? null, FILTER_VALIDATE_INT) !== false
+                            && (int) ($session['amount_total'] ?? -1) >= (int) $payment->amount
                             && ($session['id'] ?? null) === $payment->provider_checkout_id
                             && strtolower((string) ($session['currency'] ?? '')) === strtolower($payment->currency)) {
                             $tenantId = (int) ($session['metadata']['tenant_id'] ?? 0);
@@ -272,18 +410,25 @@ class StripeWebhookController extends Controller
                                     ->first();
 
                                 if ($subscription) {
-                                    DB::table('subscriptions')
-                                        ->where('tenant_id', $payment->tenant_id)
-                                        ->where('id', $subscription->getKey())
-                                        ->update([
+                                    app(ApplySubscriptionProviderTransition::class)->execute(
+                                        $subscription,
+                                        [
                                             'plan_id' => $payment->plan_id,
                                             'status' => Subscription::STATUS_ACTIVE,
                                             'starts_at' => now(),
                                             'ends_at' => now()->add($payment->billing_interval === 'year' ? '1 year' : '1 month'),
                                             'cancel_at_period_end' => false,
                                             'canceled_at' => null,
-                                            'updated_at' => now(),
-                                        ]);
+                                        ],
+                                        'activated',
+                                        [
+                                            'provider' => 'stripe',
+                                            'provider_event_id' => $event['id'],
+                                            'provider_event_created' => $event['created'] ?? null,
+                                            'provider_subscription_id' => $session['subscription'] ?? null,
+                                            'checkout_session_id' => $session['id'] ?? null,
+                                        ],
+                                    );
                                 }
 
                                 if ($subscription === null) {
@@ -315,6 +460,11 @@ class StripeWebhookController extends Controller
                                     'tax_amount' => $this->invoiceTaxAmount($invoiceDetails),
                                     'status' => 'paid',
                                     'paid_at' => now(),
+                                    'tax_snapshot' => [
+                                        ...($payment->tax_snapshot ?? []),
+                                        'stripe_charge_amount' => (int) $session['amount_total'],
+                                        'stripe_charge_currency' => strtoupper((string) $session['currency']),
+                                    ],
                                     'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
                                 ])->save();
                             }
@@ -334,6 +484,100 @@ class StripeWebhookController extends Controller
         }
 
         return response()->json(['received' => true]);
+    }
+
+    private function applyChargeRefund(array $charge, string $eventId): void
+    {
+        $paymentIntent = $charge['payment_intent'] ?? null;
+        $paymentIntent = is_array($paymentIntent) ? ($paymentIntent['id'] ?? null) : $paymentIntent;
+        if (! is_string($paymentIntent) || $paymentIntent === '') {
+            return;
+        }
+
+        $payment = Payment::query()->where('provider', 'stripe')
+            ->where('provider_payment_id', $paymentIntent)->lockForUpdate()->first();
+        if ($payment === null || ! in_array($payment->status, ['paid', 'refund_pending'], true)) {
+            return;
+        }
+
+        $chargeAmount = filter_var($charge['amount'] ?? null, FILTER_VALIDATE_INT);
+        $amountRefunded = filter_var($charge['amount_refunded'] ?? null, FILTER_VALIDATE_INT);
+        $currency = strtoupper((string) ($charge['currency'] ?? ''));
+        if ($chargeAmount === false || $amountRefunded === false
+            || $amountRefunded < 0 || $amountRefunded > $chargeAmount
+            || $currency !== strtoupper((string) $payment->currency)) {
+            report(new \RuntimeException('Stripe refund event does not match the original payment amount or currency.'));
+
+            return;
+        }
+
+        $snapshot = $payment->tax_snapshot ?? [];
+        $originalChargeAmount = filter_var(
+            $snapshot['stripe_charge_amount'] ?? $payment->amount,
+            FILTER_VALIDATE_INT,
+        );
+
+        if ($originalChargeAmount === false || (int) $originalChargeAmount < 1
+            || (int) $chargeAmount !== (int) $originalChargeAmount) {
+            report(new \RuntimeException('Stripe refund event amount does not match the recorded captured amount.'));
+
+            return;
+        }
+
+        $previous = filter_var($snapshot['stripe_amount_refunded'] ?? 0, FILTER_VALIDATE_INT);
+        $previous = $previous === false ? 0 : (int) $previous;
+        if ($amountRefunded === 0 || $amountRefunded <= $previous) {
+            return;
+        }
+
+        $occurredAt = now();
+        $chargeId = is_string($charge['id'] ?? null) ? $charge['id'] : null;
+        $updatedSnapshot = [...$snapshot,
+            'stripe_amount_refunded' => (int) $amountRefunded,
+            'stripe_refund_charge_id' => $chargeId,
+            'stripe_last_refund_event_id' => $eventId,
+            'stripe_last_refund_at' => $occurredAt->toIso8601String(),
+        ];
+
+        if ((int) $amountRefunded < (int) $originalChargeAmount) {
+            $payment->forceFill(['tax_snapshot' => $updatedSnapshot])->save();
+            PaymentEvent::query()->create([
+                'tenant_id' => $payment->tenant_id, 'payment_id' => $payment->getKey(),
+                'event_type' => 'payment.partial_refunded', 'from_status' => $payment->status,
+                'to_status' => $payment->status, 'provider_event_id' => $eventId,
+                'metadata' => [
+                    'provider' => 'stripe', 'charge_id' => $chargeId,
+                    'amount_refunded' => (int) $amountRefunded, 'previous_amount_refunded' => $previous,
+                    'remaining_amount' => (int) $originalChargeAmount - (int) $amountRefunded,
+                    'original_amount' => (int) $originalChargeAmount, 'plan_amount' => (int) $payment->amount, 'currency' => $payment->currency,
+                ],
+                'created_at' => $occurredAt,
+            ]);
+
+            return;
+        }
+
+        if (($charge['refunded'] ?? false) !== true) {
+            report(new \RuntimeException('Stripe refund total equals original amount without final refunded state.'));
+
+            return;
+        }
+
+        $previousStatus = $payment->status;
+        $payment->forceFill([
+            'status' => 'refunded', 'refunded_at' => $occurredAt, 'tax_snapshot' => $updatedSnapshot,
+        ])->save();
+        PaymentEvent::query()->create([
+            'tenant_id' => $payment->tenant_id, 'payment_id' => $payment->getKey(),
+            'event_type' => 'payment.provider_refunded', 'from_status' => $previousStatus,
+            'to_status' => 'refunded', 'provider_event_id' => $eventId,
+            'metadata' => [
+                'provider' => 'stripe', 'charge_id' => $chargeId,
+                'amount_refunded' => (int) $amountRefunded,
+                'original_amount' => (int) $originalChargeAmount, 'plan_amount' => (int) $payment->amount, 'currency' => $payment->currency,
+            ],
+            'created_at' => $occurredAt,
+        ]);
     }
 
     private function subscriptionIdFromInvoice(array $invoice): ?string

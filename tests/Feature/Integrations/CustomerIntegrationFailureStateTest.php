@@ -182,8 +182,35 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             'updated_at' => now()->subMinutes(5),
         ]);
 
+        $staleQueuedSmsId = $this->smsMessage($tenantId, $workspaceId, 'queued');
+        $freshQueuedSmsId = $this->smsMessage($tenantId, $workspaceId, 'queued');
+        $staleQueuedUpdatedAt = now()->subMinutes(20)->format('Y-m-d H:i:s');
+        $freshQueuedUpdatedAt = now()->subMinutes(5)->format('Y-m-d H:i:s');
+        DB::table('sms_messages')->where('id', $staleQueuedSmsId)->update([
+            'updated_at' => $staleQueuedUpdatedAt,
+        ]);
+        DB::table('sms_messages')->where('id', $freshQueuedSmsId)->update([
+            'updated_at' => $freshQueuedUpdatedAt,
+        ]);
+
+        $staleRetryingSmsId = $this->smsMessage($tenantId, $workspaceId, 'retrying');
+        $freshRetryingSmsId = $this->smsMessage($tenantId, $workspaceId, 'retrying');
+        DB::table('sms_messages')->where('id', $staleRetryingSmsId)->update([
+            'updated_at' => now()->subMinutes(90),
+        ]);
+        DB::table('sms_messages')->where('id', $freshRetryingSmsId)->update([
+            'updated_at' => now()->subMinutes(40),
+        ]);
+
         $staleWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'sending');
+        $staleManualRetryWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'retrying');
         $freshWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'sending');
+        DB::table('api_webhook_deliveries')->where('id', $staleManualRetryWebhookId)->update([
+            'attempts' => 1,
+            'manual_retry_count' => 2,
+            'next_attempt_at' => now()->subMinute(),
+            'updated_at' => now()->subMinutes(20),
+        ]);
         DB::table('api_webhook_deliveries')->whereIn('id', [$staleWebhookId, $freshWebhookId])->update([
             'sending_at' => now()->subMinutes(20),
             'updated_at' => now()->subMinutes(20),
@@ -223,7 +250,18 @@ final class CustomerIntegrationFailureStateTest extends TestCase
 
         Bus::assertDispatched(SendSmsJob::class, fn (SendSmsJob $job): bool => $job->messageId === $staleSmsId);
         Bus::assertNotDispatched(SendSmsJob::class, fn (SendSmsJob $job): bool => $job->messageId === $freshSmsId);
-        Bus::assertDispatched(SendWebhookDeliveryJob::class, fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $staleWebhookId);
+        Bus::assertDispatched(SendSmsJob::class, fn (SendSmsJob $job): bool => $job->messageId === $staleQueuedSmsId);
+        Bus::assertNotDispatched(SendSmsJob::class, fn (SendSmsJob $job): bool => $job->messageId === $freshQueuedSmsId);
+        Bus::assertDispatched(SendSmsJob::class, fn (SendSmsJob $job): bool => $job->messageId === $staleRetryingSmsId);
+        Bus::assertNotDispatched(SendSmsJob::class, fn (SendSmsJob $job): bool => $job->messageId === $freshRetryingSmsId);
+        Bus::assertDispatched(
+            SendWebhookDeliveryJob::class,
+            fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $staleWebhookId && $job->generation === 0,
+        );
+        Bus::assertDispatched(
+            SendWebhookDeliveryJob::class,
+            fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $staleManualRetryWebhookId && $job->generation === 2,
+        );
         Bus::assertNotDispatched(SendWebhookDeliveryJob::class, fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $freshWebhookId);
         Bus::assertDispatched(ProcessDataImportJob::class, fn (ProcessDataImportJob $job): bool => $job->importId === $staleImportId);
         Bus::assertNotDispatched(ProcessDataImportJob::class, fn (ProcessDataImportJob $job): bool => $job->importId === $freshImportId);
@@ -234,6 +272,32 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             'id' => $staleSmsId,
             'status' => 'retrying',
             'sending_at' => null,
+        ]);
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $staleQueuedSmsId,
+            'status' => 'queued',
+            'sending_at' => null,
+        ]);
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $freshQueuedSmsId,
+            'status' => 'queued',
+        ]);
+        $this->assertSame(
+            $staleQueuedUpdatedAt,
+            DB::table('sms_messages')->where('id', $staleQueuedSmsId)->value('updated_at'),
+        );
+        $this->assertSame(
+            $freshQueuedUpdatedAt,
+            DB::table('sms_messages')->where('id', $freshQueuedSmsId)->value('updated_at'),
+        );
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $staleRetryingSmsId,
+            'status' => 'retrying',
+            'sending_at' => null,
+        ]);
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $freshRetryingSmsId,
+            'status' => 'retrying',
         ]);
         $this->assertDatabaseHas('api_webhook_deliveries', [
             'id' => $staleWebhookId,

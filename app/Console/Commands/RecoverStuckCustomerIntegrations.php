@@ -7,6 +7,7 @@ use App\Jobs\PrepareDataImportJob;
 use App\Jobs\ProcessDataImportJob;
 use App\Jobs\SendSmsJob;
 use App\Jobs\SendWebhookDeliveryJob;
+use App\Services\DataExchange\DataImportService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
@@ -22,9 +23,12 @@ final class RecoverStuckCustomerIntegrations extends Command
     {
         $limit = min(500, max(1, (int) $this->option('limit')));
         $deliveryStaleBefore = now()->subMinutes(15);
+        // Keep the SMS queue's maximum backoff and 4500-second unique-job
+        // lock alive before recovering a retrying row outside the queue.
+        $smsRetryStaleBefore = now()->subMinutes(80);
         $importStaleBefore = now()->subHour();
 
-        $sms = $this->recoverSms($deliveryStaleBefore, $limit);
+        $sms = $this->recoverSms($deliveryStaleBefore, $smsRetryStaleBefore, $limit);
         $webhooks = $this->recoverWebhooks($deliveryStaleBefore, $limit);
         $imports = $this->recoverImports($importStaleBefore, $limit);
         $reports = $this->recoverSmsDeliveryReports($limit);
@@ -55,16 +59,22 @@ final class RecoverStuckCustomerIntegrations extends Command
         return $providerMessageIds->count();
     }
 
-    private function recoverSms(\DateTimeInterface $staleBefore, int $limit): int
+    private function recoverSms(\DateTimeInterface $staleBefore, \DateTimeInterface $retryStaleBefore, int $limit): int
     {
         $ids = DB::table('sms_messages')
-            ->where(function ($query) use ($staleBefore): void {
+            ->where(function ($query) use ($staleBefore, $retryStaleBefore): void {
                 $query->where(function ($nested) use ($staleBefore): void {
                     $nested->where('status', 'sending')
                         ->whereNotNull('sending_at')
                         ->where('sending_at', '<=', $staleBefore);
-                })->orWhere(function ($nested) use ($staleBefore): void {
+                })->orWhere(function ($nested) use ($retryStaleBefore): void {
                     $nested->where('status', 'retrying')
+                        ->where('updated_at', '<=', $retryStaleBefore);
+                })->orWhere(function ($nested) use ($staleBefore): void {
+                    // A queued row older than the recovery window has no
+                    // worker owning it; its original after-commit dispatch
+                    // may have been lost during a queue outage.
+                    $nested->where('status', 'queued')
                         ->where('updated_at', '<=', $staleBefore);
                 });
             })
@@ -74,7 +84,7 @@ final class RecoverStuckCustomerIntegrations extends Command
 
         $recovered = 0;
         foreach ($ids as $id) {
-            $recoveredId = DB::transaction(function () use ($id, $staleBefore): ?int {
+            $recoveredId = DB::transaction(function () use ($id, $staleBefore, $retryStaleBefore): ?int {
                 $message = DB::table('sms_messages')
                     ->where('id', $id)
                     ->lockForUpdate()
@@ -88,7 +98,17 @@ final class RecoverStuckCustomerIntegrations extends Command
                     && $message->sending_at !== null
                     && Carbon::parse($message->sending_at)->lessThanOrEqualTo($staleBefore);
                 $staleRetrying = $message->status === 'retrying'
+                    && Carbon::parse($message->updated_at)->lessThanOrEqualTo($retryStaleBefore);
+                $staleQueued = $message->status === 'queued'
                     && Carbon::parse($message->updated_at)->lessThanOrEqualTo($staleBefore);
+
+                if ($staleQueued) {
+                    // Preserve queued state and its original timestamp. A
+                    // ShouldBeUnique job may still own the 4500-second cache
+                    // lock; retries on later scheduler ticks will enqueue only
+                    // after that lock expires, without delaying the record again.
+                    return (int) $message->id;
+                }
 
                 if (! $staleSending && ! $staleRetrying) {
                     return null;
@@ -144,7 +164,7 @@ final class RecoverStuckCustomerIntegrations extends Command
 
         $recovered = 0;
         foreach ($ids as $id) {
-            $recoveredId = DB::transaction(function () use ($id, $staleBefore): ?int {
+            $recoveredDelivery = DB::transaction(function () use ($id, $staleBefore): ?array {
                 $delivery = DB::table('api_webhook_deliveries')
                     ->where('id', $id)
                     ->lockForUpdate()
@@ -172,6 +192,7 @@ final class RecoverStuckCustomerIntegrations extends Command
                     ->where('id', $delivery->id)
                     ->where('status', $delivery->status)
                     ->where('attempts', (int) $delivery->attempts)
+                    ->where('manual_retry_count', (int) $delivery->manual_retry_count)
                     ->update([
                         'status' => 'retrying',
                         'sending_at' => null,
@@ -180,11 +201,19 @@ final class RecoverStuckCustomerIntegrations extends Command
                         'updated_at' => now(),
                     ]);
 
-                return $updated === 1 ? (int) $delivery->id : null;
+                return $updated === 1
+                    ? [
+                        'id' => (int) $delivery->id,
+                        'generation' => (int) $delivery->manual_retry_count,
+                    ]
+                    : null;
             });
 
-            if ($recoveredId !== null) {
-                Bus::dispatch(new SendWebhookDeliveryJob($recoveredId));
+            if ($recoveredDelivery !== null) {
+                Bus::dispatch(new SendWebhookDeliveryJob(
+                    $recoveredDelivery['id'],
+                    $recoveredDelivery['generation'],
+                ));
                 $recovered++;
             }
         }
@@ -238,6 +267,7 @@ final class RecoverStuckCustomerIntegrations extends Command
                     ->update([
                         'processing_at' => null,
                         'processing_token' => null,
+                        'error_message' => DataImportService::RECOVERY_ERROR,
                         'updated_at' => now(),
                     ]);
 

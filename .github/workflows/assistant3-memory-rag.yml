@@ -1,0 +1,89 @@
+name: assistant-3-memory-rag
+
+on:
+  push:
+    branches:
+      - ai-200-assistant-3-memory-rag
+    paths:
+      - 'app/Ai/Knowledge/**'
+      - 'app/Ai/Memory/**'
+      - 'app/Ai/Navigation/**'
+      - 'app/Http/Controllers/Ai/Knowledge/**'
+      - 'app/Console/Commands/PruneExpiredAiKnowledge.php'
+      - 'database/migrations/2026_12_07_21*.php'
+      - 'routes/ai/knowledge.php'
+      - 'tests/Feature/Ai/**'
+      - 'docs/ai-execution/assistant-3/**'
+      - '.github/workflows/assistant3-memory-rag.yml'
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'app/Ai/Knowledge/**'
+      - 'app/Ai/Memory/**'
+      - 'app/Ai/Navigation/**'
+      - 'app/Http/Controllers/Ai/Knowledge/**'
+      - 'app/Console/Commands/PruneExpiredAiKnowledge.php'
+      - 'database/migrations/2026_12_07_21*.php'
+      - 'routes/ai/knowledge.php'
+      - 'tests/Feature/Ai/**'
+      - '.github/workflows/assistant3-memory-rag.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assistant-3-memory-rag-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  memory-rag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: database/assistant3-memory-rag.sqlite
+      DB_URL: ''
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare isolated SQLite database
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          touch database/assistant3-memory-rag.sqlite
+          php artisan migrate:fresh --force
+
+      - name: Test private and Workspace memory isolation
+        run: php artisan test tests/Feature/Ai/MemoryIsolationTest.php
+
+      - name: Test knowledge ingestion, retrieval, citations and expiry
+        run: php artisan test tests/Feature/Ai/KnowledgeLifecycleTest.php
+
+      - name: Test allowlisted Navigation Registry
+        run: php artisan test tests/Feature/Ai/NavigationTargetRegistryTest.php
+
+      - name: Check PHP syntax and formatting in owned files
+        run: |
+          set -euo pipefail
+          find app/Ai/Knowledge app/Ai/Memory app/Http/Controllers/Ai/Knowledge tests/Feature/Ai -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          vendor/bin/pint --test app/Ai/Knowledge app/Ai/Memory app/Http/Controllers/Ai/Knowledge app/Console/Commands/PruneExpiredAiKnowledge.php database/migrations/2026_12_07_210000_create_ai_memory_tables.php database/migrations/2026_12_07_210100_create_ai_knowledge_tables.php routes/ai/knowledge.php tests/Feature/Ai
+
+      - name: Verify the two AI migrations roll back and reapply
+        run: |
+          php artisan migrate:rollback --step=2 --force
+          php artisan migrate --force

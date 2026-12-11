@@ -48,7 +48,7 @@ final class SmsService
         private readonly WorkspaceWideAccess $workspaceWideAccess,
     ) {}
 
-    private function context(int $workspaceId, User $actor, bool $write = true, bool $trustedOperation = false): array
+    private function context(int $workspaceId, ?User $actor, bool $write = true, bool $trustedOperation = false): array
     {
         $tenant = $this->currentTenant->require();
         $workspace = Workspace::query()
@@ -57,6 +57,14 @@ final class SmsService
             ->firstOrFail();
 
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
+        if ($actor === null) {
+            if (! $trustedOperation) {
+                throw new AuthorizationException('برای عملیات کاربرمحور، Actor معتبر لازم است.');
+            }
+
+            return [$tenant, $workspace];
+        }
 
         $tenantMember = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
@@ -372,7 +380,7 @@ final class SmsService
     public function queueMessage(
         int $workspaceId,
         int $partyId,
-        User $actor,
+        ?User $actor,
         string $category,
         string $body,
         string $idempotencyKey,
@@ -442,10 +450,18 @@ final class SmsService
                 return (int) $existing->id;
             }
 
+            $organizationTimezone = (string) (DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('timezone') ?: config('app.timezone', 'UTC'));
+            $workspaceDayStartUtc = Carbon::now($organizationTimezone)
+                ->startOfDay()
+                ->utc();
+
             $todayCount = DB::table('sms_messages')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('created_at', '>=', now()->startOfDay())
+                ->where('created_at', '>=', $workspaceDayStartUtc->toDateTimeString())
                 ->count();
 
             if ($todayCount >= (int) $settings->daily_message_limit) {
@@ -464,12 +480,12 @@ final class SmsService
                 'status' => 'queued',
                 'idempotency_key' => $idempotencyKey,
                 'attempts' => 0,
-                'created_by' => $actor->getKey(),
+                'created_by' => $actor?->getKey(),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
 
-            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'sms.message.queued', 'sms_message', $id, [
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor?->getKey(), 'sms.message.queued', 'sms_message', $id, [
                 'party_id' => $partyId,
                 'category' => $category,
                 'event_key' => $eventKey,
@@ -484,7 +500,7 @@ final class SmsService
     public function queueEvent(
         int $workspaceId,
         int $partyId,
-        User $actor,
+        ?User $actor,
         string $eventKey,
         int $sourceId,
         array $variables = [],
@@ -502,7 +518,7 @@ final class SmsService
 
         $consent = $this->currentConsent($tenant, $workspace, $partyId, 'transactional');
         if (! $consent || $consent->status !== 'granted') {
-            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'sms.event.skipped', 'operations_party', $partyId, [
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor?->getKey(), 'sms.event.skipped', 'operations_party', $partyId, [
                 'event_key' => $eventKey,
                 'reason' => 'transactional_consent_missing',
             ]);
@@ -542,7 +558,7 @@ final class SmsService
                 $trustedOperation,
             );
         } catch (ValidationException) {
-            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'sms.event.skipped', 'operations_party', $partyId, [
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor?->getKey(), 'sms.event.skipped', 'operations_party', $partyId, [
                 'event_key' => $eventKey,
                 'source_id' => $sourceId,
                 'reason' => 'workspace_policy_or_rate_limit',

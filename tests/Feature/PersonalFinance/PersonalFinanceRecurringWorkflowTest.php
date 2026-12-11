@@ -16,6 +16,89 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * @return array{User,int,int,int,int}
+     */
+    private function recurringFixture(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $workspace = $tenant->personalWorkspace()->firstOrFail();
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب قاعده‌های دوره‌ای',
+            'type' => 'bank',
+            'currency' => 'USD',
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه‌های دوره‌ای',
+        );
+
+        return [
+            $owner,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $account->getKey(),
+            (int) $category->getKey(),
+        ];
+    }
+
+    private function createRecurringRule(
+        User $owner,
+        int $tenantId,
+        int $workspaceId,
+        int $accountId,
+        int $categoryId,
+        array $overrides,
+    ): int {
+        $payload = array_replace([
+            'title' => 'قاعده تکرارشونده',
+            'type' => 'expense',
+            'amount' => '25.0000',
+            'currency' => 'USD',
+            'cadence' => 'monthly',
+            'start_date' => '2027-01-31',
+            'end_date' => null,
+            'timezone' => 'Europe/Berlin',
+            'financial_account_id' => $accountId,
+            'category_id' => $categoryId,
+            'description' => 'یادآوری برای بررسی دستی',
+            'idempotency_key' => 'recurring-rule-create-default-001',
+        ], $overrides);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenantId])
+            ->post(route('personal-finance.recurring.store'), $payload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $id = DB::table('personal_finance_recurring_rules')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('idempotency_key', $payload['idempotency_key'])
+            ->value('id');
+
+        $this->assertNotNull($id);
+
+        return (int) $id;
+    }
+
+    private function reviewRecurringDate(User $owner, int $tenantId, int $ruleId, string $date, string $key): void
+    {
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenantId])
+            ->post(route('personal-finance.recurring.occurrences.store', ['rule' => $ruleId]), [
+                'due_date' => $date,
+                'action' => 'reviewed',
+                'note' => 'موعد برای بررسی دستی ثبت شد.',
+                'idempotency_key' => $key,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+    }
+
     protected function tearDown(): void
     {
         Carbon::setTestNow();
@@ -178,5 +261,154 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
                 ->where('workspace_id', $workspace->getKey())
                 ->count(),
         );
+    }
+
+    public function test_monthly_recurrence_preserves_the_original_day_after_short_months(): void
+    {
+        Carbon::setTestNow('2027-01-31 12:00:00');
+        [$owner, $tenantId, $workspaceId, $accountId, $categoryId] = $this->recurringFixture();
+        $ruleId = $this->createRecurringRule(
+            $owner,
+            $tenantId,
+            $workspaceId,
+            $accountId,
+            $categoryId,
+            [
+                'start_date' => '2027-01-31',
+                'end_date' => '2027-04-30',
+                'idempotency_key' => 'monthly-anchor-create-0001',
+            ],
+        );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenantId])
+            ->get(route('personal-finance.recurring.preview', ['rule' => $ruleId]))
+            ->assertOk()
+            ->assertJsonPath('nextOccurrence', '2027-01-31')
+            ->assertJsonPath('followingOccurrence', '2027-02-28')
+            ->assertJsonPath('mode', 'reminder_only')
+            ->assertJsonPath('automaticPaymentEnabled', false);
+
+        $sequence = [
+            ['2027-01-31', '2027-02-28', 'active'],
+            ['2027-02-28', '2027-03-31', 'active'],
+            ['2027-03-31', '2027-04-30', 'active'],
+            ['2027-04-30', '2027-05-31', 'completed'],
+        ];
+
+        foreach ($sequence as $index => [$dueDate, $nextDate, $status]) {
+            $this->reviewRecurringDate(
+                $owner,
+                $tenantId,
+                $ruleId,
+                $dueDate,
+                'monthly-anchor-review-'.($index + 1).'-0001',
+            );
+
+            $this->assertDatabaseHas('personal_finance_recurring_rules', [
+                'id' => $ruleId,
+                'next_due_date' => $nextDate,
+                'status' => $status,
+            ]);
+        }
+
+        $this->assertSame(0, DB::table('ledger_entries')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->count());
+    }
+
+    public function test_yearly_recurrence_returns_to_february_29_after_non_leap_years(): void
+    {
+        Carbon::setTestNow('2028-02-29 12:00:00');
+        [$owner, $tenantId, $workspaceId, $accountId, $categoryId] = $this->recurringFixture();
+        $ruleId = $this->createRecurringRule(
+            $owner,
+            $tenantId,
+            $workspaceId,
+            $accountId,
+            $categoryId,
+            [
+                'cadence' => 'yearly',
+                'start_date' => '2028-02-29',
+                'end_date' => '2032-02-29',
+                'idempotency_key' => 'yearly-leap-create-0001',
+            ],
+        );
+
+        $sequence = [
+            ['2028-02-29', '2029-02-28'],
+            ['2029-02-28', '2030-02-28'],
+            ['2030-02-28', '2031-02-28'],
+            ['2031-02-28', '2032-02-29'],
+        ];
+
+        foreach ($sequence as $index => [$dueDate, $nextDate]) {
+            $this->reviewRecurringDate(
+                $owner,
+                $tenantId,
+                $ruleId,
+                $dueDate,
+                'yearly-leap-review-'.($index + 1).'-0001',
+            );
+
+            $this->assertDatabaseHas('personal_finance_recurring_rules', [
+                'id' => $ruleId,
+                'next_due_date' => $nextDate,
+                'status' => 'active',
+            ]);
+        }
+
+        $this->assertSame(0, DB::table('ledger_entries')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->count());
+    }
+
+    public function test_weekly_recurrence_keeps_local_calendar_dates_across_berlin_spring_dst_transition(): void
+    {
+        Carbon::setTestNow('2027-03-21 12:00:00');
+        [$owner, $tenantId, $workspaceId, $accountId, $categoryId] = $this->recurringFixture();
+        $ruleId = $this->createRecurringRule(
+            $owner,
+            $tenantId,
+            $workspaceId,
+            $accountId,
+            $categoryId,
+            [
+                'cadence' => 'weekly',
+                'start_date' => '2027-03-21',
+                'timezone' => 'Europe/Berlin',
+                'idempotency_key' => 'weekly-dst-create-0001',
+            ],
+        );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenantId])
+            ->get(route('personal-finance.recurring.preview', ['rule' => $ruleId]))
+            ->assertOk()
+            ->assertJsonPath('timezone', 'Europe/Berlin')
+            ->assertJsonPath('nextOccurrence', '2027-03-21')
+            ->assertJsonPath('followingOccurrence', '2027-03-28');
+
+        $this->reviewRecurringDate(
+            $owner,
+            $tenantId,
+            $ruleId,
+            '2027-03-21',
+            'weekly-dst-review-0001',
+        );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenantId])
+            ->get(route('personal-finance.recurring.preview', ['rule' => $ruleId]))
+            ->assertOk()
+            ->assertJsonPath('nextOccurrence', '2027-03-28')
+            ->assertJsonPath('followingOccurrence', '2027-04-04');
+
+        $this->assertSame(0, DB::table('ledger_entries')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->count());
     }
 }

@@ -33,6 +33,12 @@ final class PayrollRuleSetRules
      */
     private function validateIncomeTax(array $rules): array
     {
+        $this->assertAllowedKeys(
+            $rules,
+            ['basis', 'base_salary_taxable', 'exemption', 'brackets'],
+            'rules',
+        );
+
         if (! in_array($rules['basis'] ?? null, ['period', 'year_to_date'], true)
             || ! is_bool($rules['base_salary_taxable'] ?? null)
             || ! $this->isAmount($rules['exemption'] ?? null)
@@ -49,8 +55,15 @@ final class PayrollRuleSetRules
         $lastIndex = count($rules['brackets']) - 1;
 
         foreach ($rules['brackets'] as $index => $bracket) {
-            if (! is_array($bracket)
-                || ! $this->isRate($bracket['rate'] ?? null)) {
+            if (! is_array($bracket)) {
+                throw ValidationException::withMessages([
+                    'rules.brackets' => 'ساختار یکی از پله‌های مالیاتی معتبر نیست.',
+                ]);
+            }
+
+            $this->assertAllowedKeys($bracket, ['up_to', 'rate'], 'rules.brackets');
+
+            if (! $this->isRate($bracket['rate'] ?? null)) {
                 throw ValidationException::withMessages([
                     'rules.brackets' => 'نرخ هر پله مالیاتی باید بین صفر و یک و حداکثر چهار رقم اعشار باشد.',
                 ]);
@@ -92,6 +105,12 @@ final class PayrollRuleSetRules
      */
     private function validateSocialInsurance(array $rules): array
     {
+        $this->assertAllowedKeys(
+            $rules,
+            ['base_salary_insurable', 'employee_rate', 'employer_rate', 'insurable_ceiling'],
+            'rules',
+        );
+
         if (! is_bool($rules['base_salary_insurable'] ?? null)
             || ! $this->isRate($rules['employee_rate'] ?? null)
             || ! $this->isRate($rules['employer_rate'] ?? null)
@@ -104,6 +123,24 @@ final class PayrollRuleSetRules
         }
 
         return $rules;
+    }
+
+    /**
+     * Reject misspelled or unsupported rule keys instead of silently ignoring
+     * an input that an administrator may assume affects payroll calculations.
+     *
+     * @param  array<string, mixed>  $values
+     * @param  list<string>  $allowed
+     */
+    private function assertAllowedKeys(array $values, array $allowed, string $field): void
+    {
+        $unknown = array_diff(array_map('strval', array_keys($values)), $allowed);
+
+        if ($unknown !== []) {
+            throw ValidationException::withMessages([
+                $field => 'کلیدهای پشتیبانی‌نشده در قواعد حقوق وجود دارد: '.implode(', ', array_slice($unknown, 0, 5)),
+            ]);
+        }
     }
 
     private function isAmount(mixed $value): bool

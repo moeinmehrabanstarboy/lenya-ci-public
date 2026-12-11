@@ -43,7 +43,8 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 90),
+            // Must exceed the longest supported job timeout (3600s) plus a safety margin.
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 3900),
             'after_commit' => env('QUEUE_AFTER_COMMIT', true),
         ],
 
@@ -51,7 +52,8 @@ return [
             'driver' => 'beanstalkd',
             'host' => env('BEANSTALKD_QUEUE_HOST', 'localhost'),
             'queue' => env('BEANSTALKD_QUEUE', 'default'),
-            'retry_after' => (int) env('BEANSTALKD_QUEUE_RETRY_AFTER', 90),
+            // Keep the reservation timeout above the 3600s import/export job timeout.
+            'retry_after' => (int) env('BEANSTALKD_QUEUE_RETRY_AFTER', 3900),
             'block_for' => 0,
             'after_commit' => env('QUEUE_AFTER_COMMIT', true),
         ],
@@ -71,7 +73,8 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
+            // Keep the reservation timeout above the 3600s import/export job timeout.
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 3900),
             'block_for' => null,
             'after_commit' => env('QUEUE_AFTER_COMMIT', true),
         ],

@@ -29,7 +29,7 @@ final class TerminatePayrollContract
         array $data,
     ): PayrollContractTermination {
         $validated = Validator::make($data, [
-            'last_working_day' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'last_working_day' => ['required', 'date_format:Y-m-d'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
         ])->validate();
 
@@ -41,6 +41,23 @@ final class TerminatePayrollContract
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->first(['timezone']);
+
+            abort_unless($organization, 404);
+            $timezone = filled($organization->timezone)
+                ? (string) $organization->timezone
+                : (string) config('app.timezone', 'UTC');
+            $today = Carbon::now($timezone)->toDateString();
+
+            if ((string) $validated['last_working_day'] < $today) {
+                throw ValidationException::withMessages([
+                    'last_working_day' => 'آخرین روز همکاری نمی‌تواند در گذشته باشد.',
+                ]);
+            }
 
             $contract = PayrollContract::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -158,7 +175,7 @@ final class TerminatePayrollContract
                 ->exists();
 
             if (! $hasContinuingContract) {
-                $isEffectiveToday = $lastWorkingDay->toDateString() <= now()->toDateString();
+                $isEffectiveToday = $lastWorkingDay->toDateString() <= $today;
 
                 $employee->forceFill([
                     'employment_status' => $isEffectiveToday ? 'terminated' : 'termination_scheduled',

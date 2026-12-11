@@ -49,6 +49,23 @@ final class CreatePayrollPeriod
             );
 
             $periodCode = strtoupper(trim($validated['period_code']));
+            $payFrequency = $validated['pay_frequency'] ?? 'monthly';
+            $utc = new \DateTimeZone('UTC');
+            $periodStart = new \DateTimeImmutable($validated['starts_on'], $utc);
+            $periodEnd = new \DateTimeImmutable($validated['ends_on'], $utc);
+            $periodDays = (int) $periodStart->diff($periodEnd)->days + 1;
+
+            if ($payFrequency === 'monthly' && ($periodDays < 28 || $periodDays > 31)) {
+                throw ValidationException::withMessages([
+                    'ends_on' => 'دوره ماهانه باید بین ۲۸ تا ۳۱ روز تقویمی باشد؛ تسهیم دوره ناقص یا چندماهه تا تعریف سیاست تأییدشده مجاز نیست.',
+                ]);
+            }
+
+            if ($payFrequency === 'weekly' && $periodDays !== 7) {
+                throw ValidationException::withMessages([
+                    'ends_on' => 'دوره هفتگی باید دقیقاً هفت روز تقویمی داشته باشد.',
+                ]);
+            }
 
             if (PayrollPeriod::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -80,7 +97,7 @@ final class CreatePayrollPeriod
                 'title' => trim($validated['title']),
                 'starts_on' => $validated['starts_on'],
                 'ends_on' => $validated['ends_on'],
-                'pay_frequency' => $validated['pay_frequency'] ?? 'monthly',
+                'pay_frequency' => $payFrequency,
                 'payable_on' => $validated['payable_on'] ?? null,
                 'status' => 'draft',
                 'created_by' => $actor->getKey(),

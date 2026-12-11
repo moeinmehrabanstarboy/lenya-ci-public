@@ -23,6 +23,9 @@ type Transaction = {
     matchedChequeNumber: string | null;
     matchedChequeAllocationCount: number | null;
     matchedAllocationCount: number;
+    lastIgnoredBy: number | null;
+    lastIgnoredAt: string | null;
+    lastIgnoreReason: string | null;
     chequeMatchable: boolean;
     chequeMatchAmbiguous: boolean;
 };
@@ -48,6 +51,9 @@ export default function BankReconciliationPage() {
         { financial_account_id: '', file: null },
     );
     const [entryIds, setEntryIds] = useState<Record<number, string>>({});
+    const [ignoreReasons, setIgnoreReasons] = useState<Record<number, string>>(
+        {},
+    );
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const [busy, setBusy] = useState<number | null>(null);
 
@@ -114,6 +120,66 @@ export default function BankReconciliationPage() {
                 onError: () =>
                     setNotice(
                         'تطبیق خودکار چک انجام نشد؛ مرجع، حساب، مبلغ، ارز و تاریخ پرداخت را بررسی کنید.',
+                    ),
+                onFinish: () => setBusy(null),
+            },
+        );
+    }
+
+    function ignore(item: Transaction) {
+        const reason = (ignoreReasons[item.id] ?? '').trim();
+        if (reason.length < 5 || reason.length > 500 || busy !== null) {
+            setNotice(
+                'برای نادیده‌گرفتن تراکنش، دلیل ۵ تا ۵۰۰ نویسه‌ای وارد کنید.',
+            );
+            return;
+        }
+
+        setBusy(item.id);
+        router.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/bank-reconciliation/' +
+                item.id +
+                '/ignore',
+            { reason },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setNotice('تراکنش با ثبت دلیل از صف تطبیق خارج شد.');
+                    setIgnoreReasons((values) => ({
+                        ...values,
+                        [item.id]: '',
+                    }));
+                },
+                onError: () =>
+                    setNotice(
+                        'نادیده‌گرفتن انجام نشد؛ وضعیت و دسترسی تراکنش را بررسی کنید.',
+                    ),
+                onFinish: () => setBusy(null),
+            },
+        );
+    }
+
+    function restore(item: Transaction) {
+        if (busy !== null) {
+            return;
+        }
+
+        setBusy(item.id);
+        router.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/bank-reconciliation/' +
+                item.id +
+                '/restore',
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => setNotice('تراکنش به صف تطبیق بازگردانده شد.'),
+                onError: () =>
+                    setNotice(
+                        'بازگردانی انجام نشد؛ وضعیت و دسترسی تراکنش را بررسی کنید.',
                     ),
                 onFinish: () => setBusy(null),
             },
@@ -229,6 +295,7 @@ export default function BankReconciliationPage() {
                     className="flex flex-wrap gap-3 rounded-xl border p-4"
                 >
                     <select
+                        aria-label="فیلتر بر اساس حساب بانکی"
                         className="h-10 rounded-md border bg-background px-3"
                         value={String(props.filters.account_id ?? '')}
                         onChange={(e) =>
@@ -252,6 +319,7 @@ export default function BankReconciliationPage() {
                         ))}
                     </select>
                     <select
+                        aria-label="فیلتر بر اساس وضعیت تطبیق"
                         className="h-10 rounded-md border bg-background px-3"
                         value={props.filters.status}
                         onChange={(e) =>
@@ -318,6 +386,12 @@ export default function BankReconciliationPage() {
                                           ? 'نادیده‌گرفته‌شده'
                                           : 'در انتظار تطبیق'}
                                 </p>
+                                {item.status === 'ignored' &&
+                                item.lastIgnoreReason ? (
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        دلیل: {item.lastIgnoreReason}
+                                    </p>
+                                ) : null}
                                 {item.chequeMatchAmbiguous &&
                                 item.status === 'unmatched' ? (
                                     <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
@@ -331,6 +405,12 @@ export default function BankReconciliationPage() {
                                 <div className="flex flex-wrap gap-2">
                                     {item.chequeMatchable && (
                                         <button
+                                            type="button"
+                                            aria-label={
+                                                'تطبیق تراکنش بانکی ' +
+                                                item.id +
+                                                ' با چک'
+                                            }
                                             disabled={busy !== null}
                                             onClick={() => matchCheque(item)}
                                             className="rounded-md border px-3 text-sm disabled:opacity-50"
@@ -354,6 +434,12 @@ export default function BankReconciliationPage() {
                                         }
                                     />
                                     <button
+                                        type="button"
+                                        aria-label={
+                                            'تطبیق تراکنش بانکی ' +
+                                            item.id +
+                                            ' با سند دفترکل'
+                                        }
                                         disabled={busy !== null}
                                         onClick={() => match(item)}
                                         className="rounded-md border px-3 text-sm disabled:opacity-50"
@@ -375,8 +461,67 @@ export default function BankReconciliationPage() {
                                         onFinished={() => setBusy(null)}
                                         onNotice={setNotice}
                                     />
+                                    <div className="flex w-full flex-wrap items-end gap-2">
+                                        <label className="min-w-52 flex-1 space-y-1 text-xs">
+                                            <span>دلیل نادیده‌گرفتن</span>
+                                            <textarea
+                                                value={
+                                                    ignoreReasons[item.id] ?? ''
+                                                }
+                                                onChange={(event) =>
+                                                    setIgnoreReasons(
+                                                        (values) => ({
+                                                            ...values,
+                                                            [item.id]:
+                                                                event.target
+                                                                    .value,
+                                                        }),
+                                                    )
+                                                }
+                                                minLength={5}
+                                                maxLength={500}
+                                                rows={2}
+                                                aria-label={
+                                                    'دلیل نادیده‌گرفتن تراکنش ' +
+                                                    item.id
+                                                }
+                                                className="w-full rounded-md border bg-background p-2 text-sm"
+                                            />
+                                        </label>
+                                        <button
+                                            type="button"
+                                            aria-label={
+                                                'نادیده‌گرفتن تراکنش بانکی ' +
+                                                item.id
+                                            }
+                                            disabled={busy !== null}
+                                            onClick={() => ignore(item)}
+                                            className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+                                        >
+                                            {busy === item.id
+                                                ? '…'
+                                                : 'نادیده‌گرفتن'}
+                                        </button>
+                                    </div>
                                 </div>
                             )}
+                            {props.canManage && item.status === 'ignored' ? (
+                                <button
+                                    type="button"
+                                    aria-label={
+                                        'بازگرداندن تراکنش بانکی ' +
+                                        item.id +
+                                        ' به صف تطبیق'
+                                    }
+                                    disabled={busy !== null}
+                                    onClick={() => restore(item)}
+                                    className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+                                >
+                                    {busy === item.id
+                                        ? '…'
+                                        : 'بازگرداندن به صف تطبیق'}
+                                </button>
+                            ) : null}
                         </article>
                     ))}
                 </section>

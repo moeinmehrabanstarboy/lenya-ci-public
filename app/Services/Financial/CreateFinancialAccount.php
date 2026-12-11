@@ -54,6 +54,13 @@ class CreateFinancialAccount
                 ? (int) $data['branch_id']
                 : null;
 
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $branchId,
+            );
+
             if ($name === '' || mb_strlen($name) > 120) {
                 throw ValidationException::withMessages([
                     'name' => 'نام حساب مالی معتبر نیست.',

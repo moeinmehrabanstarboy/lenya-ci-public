@@ -188,6 +188,61 @@ class WorkspaceRolesTest extends TestCase
         ]);
     }
 
+    public function test_custom_cheque_roles_require_the_finance_permissions_used_by_the_service(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ManageWorkspaceRoles::class)->create(
+                $workspace,
+                $tenant,
+                $owner,
+                'مشاهده‌گر چک بدون مجوز مالی',
+                ['cheques.view'],
+            );
+
+            $this->fail('Cheque view permission must not create a role that the service will reject at runtime.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('permissions', $exception->errors());
+        }
+
+        try {
+            app(ManageWorkspaceRoles::class)->create(
+                $workspace,
+                $tenant,
+                $owner,
+                'مدیر چک بدون مجوز مالی',
+                ['cheques.manage'],
+            );
+
+            $this->fail('Cheque management permission must require explicit finance management permission.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('permissions', $exception->errors());
+        }
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'مدیر چک و مالی',
+            ['cheques.manage', 'finance.manage'],
+        );
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'مدیر چک و مالی')
+            ->first();
+
+        $this->assertNotNull($role);
+        $permissions = json_decode((string) $role->permissions, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertContains('cheques.manage', $permissions);
+        $this->assertContains('cheques.view', $permissions);
+        $this->assertContains('finance.manage', $permissions);
+        $this->assertContains('finance.view', $permissions);
+    }
+
     public function test_custom_role_creation_and_deletion_are_recorded_in_workspace_audit_log(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();

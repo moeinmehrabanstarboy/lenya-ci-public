@@ -18,14 +18,15 @@ use Illuminate\Validation\ValidationException;
 class PersonalFinanceRecurringService
 {
     private const CADENCES = ['weekly', 'biweekly', 'monthly', 'yearly'];
+
     private const TYPES = ['income', 'expense', 'transfer'];
+
     private const STATUSES = ['active', 'paused', 'cancelled', 'completed'];
 
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
-    ) {
-    }
+    ) {}
 
     private function context(User $actor, bool $write = false): array
     {
@@ -64,19 +65,36 @@ class PersonalFinanceRecurringService
         ]);
     }
 
-    private function nextDate(string $date, string $cadence, string $timezone): string
+    private function nextDate(string $date, string $cadence, string $timezone, string $anchorDate): string
     {
         $localDate = CarbonImmutable::parse($date, $timezone);
+        $anchor = CarbonImmutable::parse($anchorDate, $timezone);
 
         $next = match ($cadence) {
             'weekly' => $localDate->addWeek(),
             'biweekly' => $localDate->addWeeks(2),
-            'monthly' => $localDate->addMonthNoOverflow(),
-            'yearly' => $localDate->addYearNoOverflow(),
+            'monthly' => $this->nextAnchoredMonth($localDate, $anchor),
+            'yearly' => $this->nextAnchoredYear($localDate, $anchor),
             default => throw ValidationException::withMessages(['cadence' => 'تناوب انتخاب‌شده پشتیبانی نمی‌شود.']),
         };
 
         return $next->toDateString();
+    }
+
+    private function nextAnchoredMonth(CarbonImmutable $date, CarbonImmutable $anchor): CarbonImmutable
+    {
+        $targetMonth = $date->startOfMonth()->addMonthNoOverflow();
+        $day = min($anchor->day, $targetMonth->endOfMonth()->day);
+
+        return $targetMonth->setDay($day);
+    }
+
+    private function nextAnchoredYear(CarbonImmutable $date, CarbonImmutable $anchor): CarbonImmutable
+    {
+        $targetMonth = $date->setDate($date->year + 1, $anchor->month, 1);
+        $day = min($anchor->day, $targetMonth->endOfMonth()->day);
+
+        return $targetMonth->setDay($day);
     }
 
     private function rulePayload(object $rule): array
@@ -186,7 +204,7 @@ class PersonalFinanceRecurringService
         }
         $following = $nextDue === null
             ? null
-            : $this->nextDate($nextDue, $rule->cadence, $rule->timezone);
+            : $this->nextDate($nextDue, $rule->cadence, $rule->timezone, $rule->start_date);
         if ($following !== null && $rule->end_date !== null && $following > $rule->end_date) {
             $following = null;
         }
@@ -289,6 +307,7 @@ class PersonalFinanceRecurringService
                 if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای قاعده دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -309,6 +328,7 @@ class PersonalFinanceRecurringService
             $this->audit($tenant, $workspace, $actor, 'personal_finance.recurring.created', $id, [
                 'type' => $type, 'cadence' => $cadence, 'next_due_date' => $startDate,
             ]);
+
             return $id;
         });
     }
@@ -557,6 +577,7 @@ class PersonalFinanceRecurringService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای تغییر دیگری استفاده شده است.']);
                 }
+
                 return;
             }
 
@@ -614,6 +635,7 @@ class PersonalFinanceRecurringService
                     || (int) $existing->rule_id !== $ruleId) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای موعد دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -632,7 +654,7 @@ class PersonalFinanceRecurringService
                 'note' => $note ?: null, 'created_at' => now(), 'updated_at' => now(),
             ]);
 
-            $next = $this->nextDate($dueDate, $rule->cadence, $rule->timezone);
+            $next = $this->nextDate($dueDate, $rule->cadence, $rule->timezone, $rule->start_date);
             $nextStatus = $rule->status;
             if ($rule->end_date !== null && $next > $rule->end_date) {
                 $nextStatus = 'completed';
@@ -652,6 +674,7 @@ class PersonalFinanceRecurringService
             $this->audit($tenant, $workspace, $actor, 'personal_finance.recurring.occurrence_'.$action, $ruleId, [
                 'occurrence_id' => $occurrenceId, 'due_date' => $dueDate,
             ]);
+
             return $occurrenceId;
         });
     }

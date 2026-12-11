@@ -201,6 +201,34 @@ class HospitalityController extends Controller
         return back()->with('status', 'hospitality-reservation-cancelled');
     }
 
+    public function refundReservationDeposit(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $reservation,
+        HospitalityService $hospitality,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $ledgerEntryId = $hospitality->refundReservationDeposit(
+            $workspace,
+            $branch,
+            $reservation,
+            $request->user(),
+            (int) $data['financial_account_id'],
+            (string) $data['amount'],
+            $data['idempotency_key'],
+        );
+
+        return back()
+            ->with('status', 'hospitality-reservation-deposit-refunded')
+            ->with('deposit_refund_ledger_entry_id', $ledgerEntryId);
+    }
+
     public function checkIn(Request $request, int $workspace, int $branch, int $reservation, HospitalityService $hospitality): RedirectResponse
     {
         $data = $request->validate([

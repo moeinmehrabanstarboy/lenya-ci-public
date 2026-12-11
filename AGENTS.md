@@ -22,3 +22,7 @@ Rules:
 5. If the assigned branch is missing, diverged unexpectedly, or has an unclear checkpoint, stop and ask the coordinator; do not guess another branch.
 6. Update the workstream progress/recovery checkpoint after each logical implementation step so a restarted assistant can resume safely.
 7. Do not infer completion from a branch name, closed PR, or historical test result. Confirm the current branch head, comparison with `development`, exact-SHA validation, and owner acceptance.
+
+## Coordinator-only temporary integration exception (2026-12-08)
+
+The project owner requested a repository-wide non-AI branch reconciliation into `development`. The coordinator may use `coordinator/moadian-development-reconciliation-2026-12-08` solely as a one-time integration candidate for Self-TSP PR #71, based on the then-current `development` head. This is not an additional active assistant development branch and does not authorize feature development by any assistant on that branch. Keep `assistant-1-moadian-self-tsp` as a frozen source/audit branch. The candidate must remain isolated until the exact candidate-head CI is green and it is merged only into `development`; `main` stays untouched. After the integration decision, freeze the coordinator candidate as history.

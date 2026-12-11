@@ -69,7 +69,7 @@ type AdjustedMaturity = {
 };
 
 type Props = {
-    workspace: { id: number; name: string };
+    workspace: { id: number; name: string; timezone: string };
     asOf: string;
     workingCalendar: WorkingCalendar;
     adjustedMaturities: {
@@ -86,6 +86,26 @@ type Props = {
     buckets: AgingBucket[];
     weightedMaturities: WeightedMaturity[];
 };
+
+function formatWorkspaceDateTime(
+    value: string | null,
+    timezone: string,
+): string {
+    if (!value) {
+        return '—';
+    }
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return value;
+    }
+
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: timezone,
+    }).format(date);
+}
 
 const statusLabels: Record<AgingBucket['status'], string> = {
     registered: 'ثبت‌شده',
@@ -227,7 +247,10 @@ export default function ChequeAgingPage() {
                         ) : (
                             <p className="text-xs text-muted-foreground">
                                 آخرین تغییر:{' '}
-                                {props.workingCalendar.updatedAt ?? '—'}
+                                {formatWorkspaceDateTime(
+                                    props.workingCalendar.updatedAt,
+                                    props.workspace.timezone,
+                                )}
                             </p>
                         )}
                     </div>
@@ -467,9 +490,10 @@ export default function ChequeAgingPage() {
                                                     event.eventKey}
                                             </p>
                                             <span className="text-xs text-muted-foreground">
-                                                {new Date(
+                                                {formatWorkspaceDateTime(
                                                     event.occurredAt,
-                                                ).toLocaleString('fa-IR')}
+                                                    props.workspace.timezone,
+                                                )}
                                             </span>
                                         </div>
                                         <p className="text-xs text-muted-foreground">

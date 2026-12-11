@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, Printer } from 'lucide-react';
+import { ArrowRight, Download, Printer } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -53,7 +53,7 @@ type CorrectionLine = {
 };
 
 type Props = {
-    workspace: { id: number; name: string };
+    workspace: { id: number; name: string; timezone: string };
     slip: {
         id: number;
         employeeCode: string | null;
@@ -73,12 +73,37 @@ type Props = {
         employerInsurance: string;
         net: string;
         issuedAt: string | null;
+        calculationSnapshot: {
+            version: string;
+            hash: string;
+            capturedAt: string;
+        } | null;
         timeSummary: TimeSummary | null;
         effectiveTotals: EffectiveTotals | null;
         correctionLines: CorrectionLine[];
         lines: Line[];
     };
 };
+
+function formatWorkspaceDateTime(
+    value: string | null,
+    timezone: string,
+): string {
+    if (!value) {
+        return '—';
+    }
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return value;
+    }
+
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: timezone,
+    }).format(date);
+}
 
 function minutesLabel(minutes: number): string {
     return Math.floor(minutes / 60) + ' ساعت و ' + (minutes % 60) + ' دقیقه';
@@ -99,10 +124,27 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                         <ArrowRight className="size-4" />
                         بازگشت به حقوق
                     </Link>
-                    <Button type="button" onClick={() => window.print()}>
-                        <Printer className="ms-2 size-4" />
-                        چاپ فیش
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {slip.calculationSnapshot ? (
+                            <a
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/payroll/slips/' +
+                                    slip.id +
+                                    '/calculation-snapshot'
+                                }
+                                className="inline-flex min-h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                            >
+                                <Download className="size-4" />
+                                دریافت Snapshot حسابرسی
+                            </a>
+                        ) : null}
+                        <Button type="button" onClick={() => window.print()}>
+                            <Printer className="ms-2 size-4" />
+                            چاپ فیش
+                        </Button>
+                    </div>
                 </header>
                 <article className="space-y-6 rounded-xl border bg-background p-5 md:p-8 print:border-0 print:p-0">
                     <div className="flex flex-wrap justify-between gap-4 border-b pb-5">
@@ -139,6 +181,24 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                         <p>شعبه: {slip.branch ?? '—'}</p>
                         <p>مرکز هزینه: {slip.costCenter ?? '—'}</p>
                     </section>
+                    {slip.calculationSnapshot ? (
+                        <section className="space-y-2 rounded-xl border p-4">
+                            <h2 className="font-semibold">
+                                ردپای محاسبه و حسابرسی
+                            </h2>
+                            <p className="text-xs leading-6 text-muted-foreground">
+                                نسخه {slip.calculationSnapshot.version} · ثبت‌شده
+                                در{' '}
+                                {formatWorkspaceDateTime(
+                                    slip.calculationSnapshot.capturedAt,
+                                    workspace.timezone,
+                                )}
+                            </p>
+                            <p className="font-mono text-xs break-all text-muted-foreground">
+                                SHA-256: {slip.calculationSnapshot.hash}
+                            </p>
+                        </section>
+                    ) : null}
                     {slip.timeSummary ? (
                         <section className="space-y-3 rounded-xl border p-4">
                             <div>
@@ -337,10 +397,9 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                                                             )}
                                                         </td>
                                                         <td className="p-2">
-                                                            {new Date(
+                                                            {formatWorkspaceDateTime(
                                                                 line.postedAt,
-                                                            ).toLocaleDateString(
-                                                                'fa-IR',
+                                                                workspace.timezone,
                                                             )}
                                                         </td>
                                                     </tr>
@@ -442,7 +501,13 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                         </p>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                        تاریخ صدور: {slip.issuedAt ?? 'هنوز صادر نشده'}
+                        تاریخ صدور:{' '}
+                        {slip.issuedAt
+                            ? formatWorkspaceDateTime(
+                                  slip.issuedAt,
+                                  workspace.timezone,
+                              )
+                            : 'هنوز صادر نشده'}
                     </p>
                 </article>
             </main>

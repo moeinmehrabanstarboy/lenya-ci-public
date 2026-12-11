@@ -19,8 +19,7 @@ class CreateCostCenter
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor, string $code, string $name, ?int $branchId = null): CostCenter
     {
@@ -34,6 +33,12 @@ class CreateCostCenter
                 ->firstOrFail();
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $branchId,
+            );
 
             $code = Str::upper(trim($code));
             $name = trim($name);

@@ -9,6 +9,28 @@ class WebhookUrlPolicy
     /**
      * @return array{url:string,host:string,ip:string,port:int}
      */
+    public function isPublicIpv4(string $ip): bool
+    {
+        if (filter_var(
+            $ip,
+            FILTER_VALIDATE_IP,
+            FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
+        ) === false) {
+            return false;
+        }
+
+        $numericAddress = ip2long($ip);
+        $sharedRangeStart = ip2long('100.64.0.0');
+        $sharedRangeEnd = ip2long('100.127.255.255');
+
+        if ($numericAddress === false || $sharedRangeStart === false || $sharedRangeEnd === false) {
+            return false;
+        }
+
+        // RFC 6598 shared address space is not globally routable.
+        return $numericAddress < $sharedRangeStart || $numericAddress > $sharedRangeEnd;
+    }
+
     public function resolve(string $url): array
     {
         $parts = parse_url(trim($url));
@@ -59,11 +81,7 @@ class WebhookUrlPolicy
 
         $public = array_values(array_unique(array_filter(
             $addresses,
-            static fn (string $ip): bool => filter_var(
-                $ip,
-                FILTER_VALIDATE_IP,
-                FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
-            ) !== false,
+            fn (string $ip): bool => $this->isPublicIpv4($ip),
         )));
 
         if ($public === []) {

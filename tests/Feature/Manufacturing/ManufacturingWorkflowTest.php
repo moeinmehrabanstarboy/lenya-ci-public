@@ -236,8 +236,8 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertSame($startOn.' 10:00:00', $firstAllocations[0]->allocation_end_at);
         $this->assertSame($startOn.' 11:00:00', $firstAllocations[1]->allocation_start_at);
         $this->assertSame($startOn.' 12:00:00', $firstAllocations[1]->allocation_end_at);
-        $this->assertSame('120.0000', (string) $firstAllocations[0]->planned_minutes);
-        $this->assertSame('60.0000', (string) $firstAllocations[1]->planned_minutes);
+        $this->assertSame('120.0000', Decimal::add('0.0000', (string) $firstAllocations[0]->planned_minutes));
+        $this->assertSame('60.0000', Decimal::add('0.0000', (string) $firstAllocations[1]->planned_minutes));
 
         $allAllocations = DB::table('manufacturing_operation_capacity_allocations')
             ->where('tenant_id', $tenant->getKey())
@@ -318,8 +318,8 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('production_order_id', $orderId)
             ->firstOrFail();
 
-        $this->assertSame('10.5000', (string) $material->required_quantity);
-        $this->assertSame('0.5000', (string) $material->allowed_scrap_quantity);
+        $this->assertSame('10.5000', Decimal::add('0.0000', (string) $material->required_quantity));
+        $this->assertSame('0.5000', Decimal::add('0.0000', (string) $material->allowed_scrap_quantity));
 
         $details = $service->orderDetails($workspace->getKey(), $orderId, $owner);
         $projectedMaterial = collect($details['materials'])->firstWhere('id', $material->id);
@@ -413,12 +413,12 @@ class ManufacturingWorkflowTest extends TestCase
             'subject_type' => 'manufacturing_production_order',
             'subject_id' => $orderId,
         ]);
-        $this->assertSame('0.0000', (string) DB::table('manufacturing_wip_entries')
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-            ->value('balance'));
+            ->value('balance')));
         $this->assertDatabaseHas('manufacturing_production_order_materials', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -1019,7 +1019,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('wip_entry_id', $outputWipEntry->id)
             ->firstOrFail();
         $this->assertSame($movementId, (int) $outputLedgerLink->inventory_movement_id);
-        $this->assertSame('38.9200', (string) $outputLedgerLink->amount);
+        $this->assertSame('38.9200', Decimal::add('0.0000', (string) $outputLedgerLink->amount));
         $this->assertDatabaseHas('manufacturing_wip_entries', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -1036,12 +1036,12 @@ class ManufacturingWorkflowTest extends TestCase
             'amount' => '38.9200',
             'currency' => 'IRR',
         ]);
-        $this->assertSame('38.9200', (string) DB::table('manufacturing_wip_entries')
+        $this->assertSame('38.9200', Decimal::add('0.0000', (string) DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-            ->value('balance'));
+            ->value('balance')));
 
         $secondOutputId = $service->recordOutput($workspace->getKey(), $orderId, $owner, [
             'quantity' => '10.0000',
@@ -1049,12 +1049,12 @@ class ManufacturingWorkflowTest extends TestCase
             'idempotency_key' => 'mfg-output-test-000002',
         ]);
         $this->assertNotSame($outputId, $secondOutputId);
-        $this->assertSame('0.0000', (string) DB::table('manufacturing_wip_entries')
+        $this->assertEqualsWithDelta(0.0, (float) DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
-            ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-            ->value('balance'));
+            ->selectRaw("COALESCE(SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END), 0) as balance")
+            ->value('balance'), 0.00005);
         $settledDetails = $service->orderDetails($workspace->getKey(), $orderId, $owner);
         $this->assertSame('0.0000', $settledDetails['wipBalance']);
         $this->assertSame('77.8400', $settledDetails['wipDebitTotal']);
@@ -1221,8 +1221,8 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('id', $movementId)
             ->firstOrFail();
 
-        $this->assertSame('1.4286', (string) $movement->unit_cost);
-        $this->assertSame('4.2858', (string) $movement->total_cost);
+        $this->assertSame('1.4286', Decimal::add('0.0000', (string) $movement->unit_cost));
+        $this->assertSame('4.2858', Decimal::add('0.0000', (string) $movement->total_cost));
         $this->assertDatabaseHas('manufacturing_wip_entries', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -3280,7 +3280,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame($alternativeMaterialId, (int) $childMaterial->product_id);
-        $this->assertSame('36.0000', $childMaterial->required_quantity);
+        $this->assertSame('36.0000', Decimal::add('0.0000', (string) $childMaterial->required_quantity));
         $this->assertDatabaseMissing('manufacturing_production_order_materials', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -3622,8 +3622,8 @@ class ManufacturingWorkflowTest extends TestCase
         ]);
         $this->assertSame((int) $originalWip->id, (int) $reversal->original_wip_entry_id);
         $this->assertNotSame((int) $originalLink->ledger_entry_id, (int) $reversalLink->ledger_entry_id);
-        $this->assertSame('2.0000', (string) $reversal->amount);
-        $this->assertSame('2.0000', (string) $reversalLink->amount);
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $reversal->amount));
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $reversalLink->amount));
         $this->assertSame((int) $reversal->reversal_inventory_movement_id, (int) $reversalLink->inventory_movement_id);
 
         $this->assertDatabaseHas('operations_inventory_movements', [
@@ -3739,8 +3739,8 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('production_order_id', $orderId)
             ->firstOrFail();
 
-        $this->assertSame('1.1000', (string) $materialLine->required_quantity);
-        $this->assertSame('0.1000', (string) $materialLine->allowed_scrap_quantity);
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $materialLine->required_quantity));
+        $this->assertSame('0.1000', Decimal::add('0.0000', (string) $materialLine->allowed_scrap_quantity));
 
         $manufacturing->reserveMaterials($workspace->getKey(), $orderId, $owner, [
             'idempotency_key' => 'mfg-issue-reversal-reserve-01',
@@ -3767,7 +3767,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('id', $issueId)
             ->firstOrFail();
         $this->assertTrue((bool) $issue->allocation_history_complete);
-        $this->assertSame('0.1000', (string) $issue->scrap_quantity);
+        $this->assertSame('0.1000', Decimal::add('0.0000', (string) $issue->scrap_quantity));
 
         $allocations = DB::table('manufacturing_material_issue_reservation_allocations')
             ->where('tenant_id', $tenant->getKey())
@@ -3937,9 +3937,9 @@ class ManufacturingWorkflowTest extends TestCase
             'id' => $reversal->reversal_inventory_movement_id,
             'created_by' => $reverser->getKey(),
         ]);
-        $this->assertSame('1.0000', (string) $reversal->quantity);
-        $this->assertSame('0.1000', (string) $reversal->scrap_quantity);
-        $this->assertSame('2.0000', (string) $reversal->amount);
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $reversal->quantity));
+        $this->assertSame('0.1000', Decimal::add('0.0000', (string) $reversal->scrap_quantity));
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $reversal->amount));
 
         $reversalLink = DB::table('manufacturing_cost_ledger_links')
             ->where('tenant_id', $tenant->getKey())
@@ -4052,12 +4052,12 @@ class ManufacturingWorkflowTest extends TestCase
             ]);
         }
 
-        $this->assertSame('0.0000', (string) DB::table('manufacturing_wip_entries')
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-            ->value('balance'));
+            ->value('balance')));
         $this->assertSame(1, DB::table('manufacturing_wip_reversals')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -4333,7 +4333,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('chart_account_id', $originalLink->credit_chart_account_id)
             ->where('side', 'debit')
             ->firstOrFail();
-        $this->assertSame('5.0000', (string) $sourceExpenseLine->amount);
+        $this->assertSame('5.0000', Decimal::add('0.0000', (string) $sourceExpenseLine->amount));
 
         $reversalId = $manufacturing->reverseWipEntry(
             $workspace->getKey(),
@@ -4359,7 +4359,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame('direct_cost', $reversal->source_type);
-        $this->assertSame('5.0000', (string) $reversal->amount);
+        $this->assertSame('5.0000', Decimal::add('0.0000', (string) $reversal->amount));
         $this->assertNull($reversal->reversal_inventory_movement_id);
         $this->assertSame((int) $originalLink->credit_chart_account_id, (int) $reversalLink->debit_chart_account_id);
         $this->assertSame((int) $originalLink->debit_chart_account_id, (int) $reversalLink->credit_chart_account_id);
@@ -4386,12 +4386,12 @@ class ManufacturingWorkflowTest extends TestCase
             'ledger_entry_id' => $costEntry->ledger_entry_id,
             'amount' => '5.0000',
         ]);
-        $this->assertSame('2.0000', (string) DB::table('manufacturing_wip_entries')
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-            ->value('balance'));
+            ->value('balance')));
     }
 
     public function test_legacy_material_issue_without_complete_allocation_history_is_not_reversible_or_exposed_in_order_projection(): void
@@ -4687,12 +4687,12 @@ class ManufacturingWorkflowTest extends TestCase
             'produced_quantity' => '1.0000',
             'status' => 'in_progress',
         ]);
-        $this->assertSame('0.0000', (string) DB::table('manufacturing_wip_entries')
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-            ->value('balance'));
+            ->value('balance')));
         $this->assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -4790,7 +4790,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('production_order_id', $orderId)
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
             ->value('balance');
-        $this->assertSame('2.0000', (string) $openWip);
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $openWip));
 
         try {
             app(ManufacturingLedgerAccountMappingService::class)->createRevision(

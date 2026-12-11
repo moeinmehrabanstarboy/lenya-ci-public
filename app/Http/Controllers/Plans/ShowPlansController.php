@@ -28,6 +28,9 @@ class ShowPlansController extends Controller
 
         $directDebitEnabled = config('services.vandar.direct_debit_enabled') === true
             && config('services.vandar.tax_policy_confirmed') === true;
+        $vandarCheckoutEnabled = config('services.vandar.checkout_enabled') === true
+            && filled(config('services.vandar.api_key'))
+            && config('services.vandar.tax_policy_confirmed') === true;
         $directDebitBanks = [];
 
         if ($directDebitEnabled) {
@@ -52,7 +55,7 @@ class ShowPlansController extends Controller
             ->groupBy('plan_id');
 
         $plans = $planRecords
-            ->map(function (Plan $plan) use ($quotaDefinitions): array {
+            ->map(function (Plan $plan) use ($quotaDefinitions, $vandarCheckoutEnabled, $directDebitEnabled): array {
                 $presentation = PlanPresentation::resolve($plan);
                 $quotas = $quotaDefinitions->get($plan->getKey(), collect())->keyBy('quota_key');
                 $businessEntitlement = $plan->entitlements
@@ -62,10 +65,16 @@ class ShowPlansController extends Controller
                 $businessWorkspaceMode = ($businessEntitlement['mode'] ?? null) === 'multi'
                     ? 'multi'
                     : (((int) ($businessEntitlement['limit'] ?? 0)) > 0 ? 'limited' : 'none');
-                $vandarPurchasable = (int) $plan->price_amount >= 1000
-                    && strtoupper((string) $plan->price_currency) === 'IRR'
-                    && filled(config('services.vandar.api_key'))
-                    && config('services.vandar.tax_policy_confirmed') === true;
+                $isRialPlan = strtoupper((string) $plan->price_currency) === 'IRR';
+                $vandarMonthlyPurchasable = $vandarCheckoutEnabled
+                    && $isRialPlan
+                    && (int) $plan->price_amount >= 1000;
+                $vandarYearlyPurchasable = $vandarCheckoutEnabled
+                    && $isRialPlan
+                    && (int) $plan->yearly_price_amount >= 1000;
+                $directDebitPurchasable = $directDebitEnabled
+                    && $isRialPlan
+                    && (int) $plan->price_amount >= 1;
 
                 return [
                     'code' => $plan->code,
@@ -76,9 +85,13 @@ class ShowPlansController extends Controller
                     'monthlyPriceAmount' => $plan->price_amount,
                     'yearlyPriceAmount' => $plan->yearly_price_amount,
                     'priceCurrency' => strtoupper((string) ($plan->price_currency ?: 'IRR')),
-                    'purchasable' => $vandarPurchasable,
-                    'stripeMonthlyPurchasable' => filled(config('services.stripe.secret')) && filled($plan->stripe_price_id),
-                    'stripeYearlyPurchasable' => filled(config('services.stripe.secret'))
+                    'purchasable' => $vandarMonthlyPurchasable,
+                    'yearlyPurchasable' => $vandarYearlyPurchasable,
+                    'directDebitPurchasable' => $directDebitPurchasable,
+                    'stripeMonthlyPurchasable' => config('services.stripe.checkout_enabled') === true
+                        && filled(config('services.stripe.secret')) && filled($plan->stripe_price_id),
+                    'stripeYearlyPurchasable' => config('services.stripe.checkout_enabled') === true
+                        && filled(config('services.stripe.secret'))
                         && filled($plan->stripe_yearly_price_id)
                         && (int) $plan->yearly_price_amount > 0,
                     'personalFinanceEnabled' => (bool) ($personalFinanceEntitlement['enabled'] ?? false),
@@ -99,6 +112,7 @@ class ShowPlansController extends Controller
         return Inertia::render('plans/index', [
             'plans' => $plans,
             'currentPlanCode' => $currentPlanCode,
+            'vandarCheckoutEnabled' => $vandarCheckoutEnabled,
             'directDebitEnabled' => $directDebitEnabled,
             'directDebitBanks' => $directDebitBanks,
         ]);

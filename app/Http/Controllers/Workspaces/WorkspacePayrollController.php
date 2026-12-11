@@ -34,9 +34,12 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class WorkspacePayrollController extends Controller
 {
@@ -48,6 +51,16 @@ final class WorkspacePayrollController extends Controller
     ): Response {
         $tenant = $currentTenant->require();
         $actor = $request->user();
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['currency', 'timezone']);
+        abort_unless($organization, 404);
+
+        $timezone = filled($organization->timezone)
+            ? (string) $organization->timezone
+            : (string) config('app.timezone', 'UTC');
+
         $branchScope = $authorization->branchScope($workspace, $actor, 'payroll.view');
         $canManage = false;
 
@@ -84,13 +97,14 @@ final class WorkspacePayrollController extends Controller
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('employee_id', $employees->modelKeys())
-            ->with('employee:id,employee_code,full_name,branch_id')
+            ->with(['employee:id,employee_code,full_name,branch_id', 'costCenter:id,name,branch_id'])
             ->orderByDesc('starts_on')
             ->limit(100)
             ->get([
                 'id', 'tenant_id', 'workspace_id', 'employee_id', 'contract_number',
-                'employment_type', 'job_title', 'starts_on', 'ends_on',
+                'employment_type', 'job_title', 'department_name', 'starts_on', 'ends_on',
                 'pay_frequency', 'base_salary', 'currency', 'status', 'branch_id',
+                'cost_center_id', 'weekly_working_hours',
             ]);
 
         $periods = PayrollPeriod::query()
@@ -121,6 +135,7 @@ final class WorkspacePayrollController extends Controller
             ]);
 
         $ruleSets = PayrollRuleSet::query()
+            ->with('reviewer:id,name')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->orderBy('rule_type')
@@ -143,8 +158,9 @@ final class WorkspacePayrollController extends Controller
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
                 'name' => $workspace->name,
-                'currency' => $workspace->organization?->currency,
+                'currency' => $organization->currency,
             ],
+            'today' => now($timezone)->toDateString(),
             'canManage' => $canManage,
             'canViewCompensation' => $canViewCompensation,
             'employees' => $employees->map(fn (PayrollEmployee $employee): array => [
@@ -172,6 +188,11 @@ final class WorkspacePayrollController extends Controller
                     'employeeName' => $contract->employee?->full_name,
                     'number' => $contract->contract_number,
                     'jobTitle' => $contract->job_title,
+                    'departmentName' => $contract->department_name,
+                    'costCenterName' => $contract->costCenter?->name,
+                    'weeklyWorkingHours' => $canViewContractCompensation && $contract->weekly_working_hours !== null
+                        ? (string) $contract->weekly_working_hours
+                        : null,
                     'startsOn' => $contract->starts_on?->toDateString(),
                     'endsOn' => $contract->ends_on?->toDateString(),
                     'payFrequency' => $contract->pay_frequency,
@@ -234,6 +255,7 @@ final class WorkspacePayrollController extends Controller
                 'sourceAuthority' => $ruleSet->source_authority,
                 'sourceReference' => $ruleSet->source_reference,
                 'status' => $ruleSet->status,
+                'reviewedBy' => $ruleSet->reviewer?->name,
                 'reviewedAt' => $ruleSet->reviewed_at?->toIso8601String(),
             ]),
             'branches' => $branches,
@@ -242,7 +264,9 @@ final class WorkspacePayrollController extends Controller
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('is_active', true)
-                    ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+                    ->when($branchScope !== null, fn ($query) => $query->where(function ($nested) use ($branchScope): void {
+                        $nested->whereNull('branch_id')->orWhereIn('branch_id', $branchScope);
+                    }))
                     ->orderBy('name')
                     ->get(['id', 'name', 'branch_id'])
                 : [],
@@ -288,15 +312,26 @@ final class WorkspacePayrollController extends Controller
         $actor = $request->user();
         $branchScope = $authorization->branchScope($workspace, $actor, 'payroll.manage');
         $authorization->branchScope($workspace, $actor, 'payroll.compensation.view');
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['currency', 'timezone']);
+        abort_unless($organization, 404);
+
+        $timezone = filled($organization->timezone)
+            ? (string) $organization->timezone
+            : (string) config('app.timezone', 'UTC');
+        $today = now($timezone)->toDateString();
+        $tomorrow = now($timezone)->addDay()->toDateString();
 
         $contracts = PayrollContract::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('status', 'active')
             ->whereDoesntHave('terminations')
-            ->where(function ($query): void {
+            ->where(function ($query) use ($today): void {
                 $query->whereNull('ends_on')
-                    ->orWhereDate('ends_on', '>=', now()->toDateString());
+                    ->orWhereDate('ends_on', '>=', $today);
             })
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->with('employee:id,employee_code,full_name')
@@ -305,6 +340,7 @@ final class WorkspacePayrollController extends Controller
             ->get([
                 'id', 'tenant_id', 'workspace_id', 'employee_id', 'branch_id',
                 'cost_center_id', 'contract_number', 'employment_type', 'job_title',
+                'branch_id',
                 'department_name', 'starts_on', 'ends_on', 'pay_frequency',
                 'base_salary', 'currency', 'weekly_working_hours',
             ])
@@ -313,6 +349,8 @@ final class WorkspacePayrollController extends Controller
                 'employeeId' => (int) $contract->employee_id,
                 'employeeCode' => $contract->employee?->employee_code,
                 'employeeName' => $contract->employee?->full_name,
+                'branchId' => $contract->branch_id === null ? null : (int) $contract->branch_id,
+                'costCenterId' => $contract->cost_center_id === null ? null : (int) $contract->cost_center_id,
                 'number' => $contract->contract_number,
                 'employmentType' => $contract->employment_type,
                 'jobTitle' => $contract->job_title,
@@ -391,9 +429,26 @@ final class WorkspacePayrollController extends Controller
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
                 'name' => $workspace->name,
-                'currency' => $workspace->organization?->currency,
+                'currency' => $organization->currency,
             ],
+            'today' => $today,
+            'tomorrow' => $tomorrow,
             'contracts' => $contracts,
+            'costCenters' => CostCenter::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->when($branchScope !== null, fn ($query) => $query->where(function ($nested) use ($branchScope): void {
+                    $nested->whereNull('branch_id')->orWhereIn('branch_id', $branchScope);
+                }))
+                ->orderBy('name')
+                ->get(['id', 'name', 'branch_id'])
+                ->map(static fn (CostCenter $costCenter): array => [
+                    'id' => (int) $costCenter->getKey(),
+                    'name' => (string) $costCenter->name,
+                    'branchId' => $costCenter->branch_id === null ? null : (int) $costCenter->branch_id,
+                ])
+                ->all(),
             'revisions' => $revisions,
             'terminations' => $terminations,
         ]);
@@ -489,6 +544,16 @@ final class WorkspacePayrollController extends Controller
         PayrollAuthorization $authorization,
     ): Response {
         $tenant = $currentTenant->require();
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['timezone']);
+        abort_unless($organization, 404);
+
+        $timezone = filled($organization->timezone)
+            ? (string) $organization->timezone
+            : (string) config('app.timezone', 'UTC');
+
         $payrollSlip = PayrollSlip::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -527,7 +592,7 @@ final class WorkspacePayrollController extends Controller
                 'snapshot_hash',
             ]);
 
-        $correctionImpact = DB::table('payroll_run_correction_lines as lines')
+        $correctionRows = DB::table('payroll_run_correction_lines as lines')
             ->join('payroll_run_corrections as corrections', function ($join): void {
                 $join->on('corrections.id', '=', 'lines.correction_id')
                     ->on('corrections.tenant_id', '=', 'lines.tenant_id')
@@ -537,90 +602,113 @@ final class WorkspacePayrollController extends Controller
             ->where('lines.workspace_id', $workspace->getKey())
             ->where('lines.original_slip_id', $payrollSlip->getKey())
             ->where('corrections.status', 'posted')
-            ->selectRaw('COUNT(*) as correction_line_count')
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'earning' THEN lines.amount_delta ELSE 0 END) as gross_delta")
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'deduction' THEN lines.amount_delta ELSE 0 END) as deduction_delta")
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'tax' THEN lines.amount_delta ELSE 0 END) as tax_delta")
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'insurance' THEN lines.amount_delta ELSE 0 END) as employee_insurance_delta")
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'employer_insurance' THEN lines.amount_delta ELSE 0 END) as employer_insurance_delta")
-            ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN lines.correction_type = 'earning' THEN lines.amount_delta
-                        WHEN lines.correction_type IN ('deduction', 'tax', 'insurance') THEN -lines.amount_delta
-                        ELSE 0
-                    END
-                ) as net_delta
-            ")
-            ->first();
+            ->orderBy('corrections.posted_at')
+            ->orderBy('lines.id')
+            ->get([
+                'lines.id',
+                'lines.correction_id',
+                'lines.correction_type',
+                'lines.component_code',
+                'lines.description',
+                'lines.amount_delta',
+                'corrections.reason',
+                'corrections.posted_at',
+            ]);
 
-        $correctionLines = collect();
-        $effectiveTotals = null;
+        $correctionImpact = [
+            'gross' => '0.0000',
+            'deductions' => '0.0000',
+            'tax' => '0.0000',
+            'employeeInsurance' => '0.0000',
+            'employerInsurance' => '0.0000',
+            'net' => '0.0000',
+        ];
 
-        if ((int) ($correctionImpact->correction_line_count ?? 0) > 0) {
-            $effectiveTotals = [
-                'gross' => Decimal::add(
-                    (string) $payrollSlip->gross_amount,
-                    (string) $correctionImpact->gross_delta,
-                ),
-                'deductions' => Decimal::add(
-                    (string) $payrollSlip->deduction_amount,
-                    (string) $correctionImpact->deduction_delta,
-                ),
-                'tax' => Decimal::add(
-                    (string) $payrollSlip->tax_amount,
-                    (string) $correctionImpact->tax_delta,
-                ),
+        foreach ($correctionRows as $line) {
+            $delta = (string) $line->amount_delta;
+
+            switch ((string) $line->correction_type) {
+                case 'earning':
+                    $correctionImpact['gross'] = Decimal::add($correctionImpact['gross'], $delta);
+                    $correctionImpact['net'] = Decimal::add($correctionImpact['net'], $delta);
+                    break;
+
+                case 'deduction':
+                    $correctionImpact['deductions'] = Decimal::add($correctionImpact['deductions'], $delta);
+                    $correctionImpact['net'] = Decimal::add(
+                        $correctionImpact['net'],
+                        Decimal::multiply($delta, '-1'),
+                    );
+                    break;
+
+                case 'tax':
+                    $correctionImpact['tax'] = Decimal::add($correctionImpact['tax'], $delta);
+                    $correctionImpact['net'] = Decimal::add(
+                        $correctionImpact['net'],
+                        Decimal::multiply($delta, '-1'),
+                    );
+                    break;
+
+                case 'insurance':
+                    $correctionImpact['employeeInsurance'] = Decimal::add(
+                        $correctionImpact['employeeInsurance'],
+                        $delta,
+                    );
+                    $correctionImpact['net'] = Decimal::add(
+                        $correctionImpact['net'],
+                        Decimal::multiply($delta, '-1'),
+                    );
+                    break;
+
+                case 'employer_insurance':
+                    $correctionImpact['employerInsurance'] = Decimal::add(
+                        $correctionImpact['employerInsurance'],
+                        $delta,
+                    );
+                    break;
+            }
+        }
+
+        $correctionLines = $correctionRows->map(static fn (object $line): array => [
+            'id' => (int) $line->id,
+            'correctionId' => (int) $line->correction_id,
+            'type' => (string) $line->correction_type,
+            'componentCode' => (string) $line->component_code,
+            'description' => (string) $line->description,
+            'amountDelta' => (string) $line->amount_delta,
+            'reason' => (string) $line->reason,
+            'postedAt' => Carbon::parse((string) $line->posted_at, (string) config('app.timezone', 'UTC'))->setTimezone($timezone)->toIso8601String(),
+        ]);
+
+        $effectiveTotals = $correctionRows->isEmpty()
+            ? null
+            : [
+                'gross' => Decimal::add((string) $payrollSlip->gross_amount, $correctionImpact['gross']),
+                'deductions' => Decimal::add((string) $payrollSlip->deduction_amount, $correctionImpact['deductions']),
+                'tax' => Decimal::add((string) $payrollSlip->tax_amount, $correctionImpact['tax']),
                 'employeeInsurance' => Decimal::add(
                     (string) $payrollSlip->employee_insurance_amount,
-                    (string) $correctionImpact->employee_insurance_delta,
+                    $correctionImpact['employeeInsurance'],
                 ),
                 'employerInsurance' => Decimal::add(
                     (string) $payrollSlip->employer_insurance_amount,
-                    (string) $correctionImpact->employer_insurance_delta,
+                    $correctionImpact['employerInsurance'],
                 ),
-                'net' => Decimal::add(
-                    (string) $payrollSlip->net_amount,
-                    (string) $correctionImpact->net_delta,
-                ),
+                'net' => Decimal::add((string) $payrollSlip->net_amount, $correctionImpact['net']),
             ];
 
-            $correctionLines = DB::table('payroll_run_correction_lines as lines')
-                ->join('payroll_run_corrections as corrections', function ($join): void {
-                    $join->on('corrections.id', '=', 'lines.correction_id')
-                        ->on('corrections.tenant_id', '=', 'lines.tenant_id')
-                        ->on('corrections.workspace_id', '=', 'lines.workspace_id');
-                })
-                ->where('lines.tenant_id', $tenant->getKey())
-                ->where('lines.workspace_id', $workspace->getKey())
-                ->where('lines.original_slip_id', $payrollSlip->getKey())
-                ->where('corrections.status', 'posted')
-                ->orderBy('corrections.posted_at')
-                ->orderBy('lines.id')
-                ->get([
-                    'lines.id',
-                    'lines.correction_id',
-                    'lines.correction_type',
-                    'lines.component_code',
-                    'lines.description',
-                    'lines.amount_delta',
-                    'corrections.reason',
-                    'corrections.posted_at',
-                ])
-                ->map(static fn (object $line): array => [
-                    'id' => (int) $line->id,
-                    'correctionId' => (int) $line->correction_id,
-                    'type' => (string) $line->correction_type,
-                    'componentCode' => (string) $line->component_code,
-                    'description' => (string) $line->description,
-                    'amountDelta' => (string) $line->amount_delta,
-                    'reason' => (string) $line->reason,
-                    'postedAt' => $line->posted_at,
-                ]);
-        }
+        $calculationSnapshot = DB::table('payroll_slip_calculation_snapshots')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('slip_id', $payrollSlip->getKey())
+            ->first(['snapshot_version', 'snapshot_hash', 'captured_at']);
 
         return Inertia::render('workspaces/payroll/slips/show', [
-            'workspace' => ['id' => (int) $workspace->getKey(), 'name' => $workspace->name],
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => $workspace->name,
+                'timezone' => $timezone,
+            ],
             'slip' => [
                 'id' => (int) $payrollSlip->getKey(),
                 'employeeCode' => $payrollSlip->employee?->employee_code,
@@ -642,6 +730,11 @@ final class WorkspacePayrollController extends Controller
                 'effectiveTotals' => $effectiveTotals,
                 'correctionLines' => $correctionLines,
                 'issuedAt' => $payrollSlip->issued_at?->toIso8601String(),
+                'calculationSnapshot' => $calculationSnapshot === null ? null : [
+                    'version' => (string) $calculationSnapshot->snapshot_version,
+                    'hash' => (string) $calculationSnapshot->snapshot_hash,
+                    'capturedAt' => Carbon::parse((string) $calculationSnapshot->captured_at, (string) config('app.timezone', 'UTC'))->toIso8601String(),
+                ],
                 'timeSummary' => $timeSummary === null ? null : [
                     'attendanceMinutes' => (int) $timeSummary->attendance_minutes,
                     'attendanceDays' => (int) $timeSummary->attendance_days,
@@ -664,5 +757,80 @@ final class WorkspacePayrollController extends Controller
                 ]),
             ],
         ]);
+
+    }
+
+    public function downloadCalculationSnapshot(
+        Request $request,
+        Workspace $workspace,
+        int $slip,
+        CurrentTenant $currentTenant,
+        PayrollAuthorization $authorization,
+    ): StreamedResponse {
+        $tenant = $currentTenant->require();
+        $payrollSlip = PayrollSlip::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($slip)
+            ->firstOrFail();
+
+        $authorization->assertBranchAccess(
+            $workspace,
+            $request->user(),
+            'payroll.compensation.view',
+            $payrollSlip->branch_id === null ? null : (int) $payrollSlip->branch_id,
+        );
+
+        $record = DB::table('payroll_slip_calculation_snapshots')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('slip_id', $payrollSlip->getKey())
+            ->first([
+                'snapshot_version',
+                'snapshot_ciphertext',
+                'snapshot_hash',
+                'captured_at',
+                'run_id',
+                'employee_id',
+                'contract_id',
+                'branch_id',
+                'period_id',
+            ]);
+
+        abort_unless($record, 404);
+
+        try {
+            $snapshotJson = Crypt::decryptString((string) $record->snapshot_ciphertext);
+            $actualHash = hash('sha256', $snapshotJson);
+            $snapshot = json_decode($snapshotJson, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\Throwable) {
+            abort(409, 'Snapshot محاسبه قابل اعتبارسنجی نیست.');
+        }
+
+        if (! hash_equals((string) $record->snapshot_hash, $actualHash)
+            || ! is_array($snapshot)
+            || ($snapshot['schema'] ?? null) !== (string) $record->snapshot_version
+            || (int) ($snapshot['scope']['slip_id'] ?? 0) !== (int) $payrollSlip->getKey()
+            || (int) ($snapshot['scope']['run_id'] ?? 0) !== (int) $record->run_id
+            || (int) ($snapshot['scope']['employee_id'] ?? 0) !== (int) $record->employee_id
+            || (int) ($snapshot['scope']['contract_id'] ?? 0) !== (int) $record->contract_id
+            || (int) ($snapshot['scope']['period_id'] ?? 0) !== (int) $record->period_id) {
+            abort(409, 'یکپارچگی یا محدوده Snapshot محاسبه معتبر نیست.');
+        }
+
+        $capturedAt = str_replace([':', ' '], ['-', '_'], (string) $record->captured_at);
+        $filename = 'payroll-calculation-'.$payrollSlip->getKey().'-'.$capturedAt.'.json';
+
+        return response()->streamDownload(
+            static function () use ($snapshotJson): void {
+                echo $snapshotJson;
+            },
+            $filename,
+            [
+                'Content-Type' => 'application/json; charset=UTF-8',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+        );
     }
 }

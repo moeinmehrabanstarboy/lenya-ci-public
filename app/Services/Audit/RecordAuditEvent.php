@@ -80,6 +80,7 @@ class RecordAuditEvent
         'payroll.run.correction.rejected' => 'payroll_run_correction',
         'payroll.run.correction.cancelled' => 'payroll_run_correction',
         'payroll.run.correction.posted' => 'payroll_run_correction',
+        'payroll.disbursement.payables_created' => 'payroll_run',
         'payroll.period.locked' => 'payroll_period',
         'financial.account.created' => 'financial_account',
         'financial.account.updated' => 'financial_account',
@@ -103,9 +104,21 @@ class RecordAuditEvent
         'restaurant.dining_table.created' => 'restaurant_dining_table',
         'restaurant.order.created' => 'restaurant_order',
         'restaurant.order.status_changed' => 'restaurant_order',
+        'restaurant.order.inventory_reserved' => 'restaurant_order',
+        'restaurant.inventory.warehouse_assigned' => 'restaurant_inventory_setting',
+        'restaurant.menu.recipe_revision_created' => 'restaurant_menu_item_recipe',
         'restaurant.modifier_group.created' => 'restaurant_modifier_group',
         'restaurant.modifier.created' => 'restaurant_modifier',
         'restaurant.menu_item.modifier_group_attached' => 'restaurant_menu_item',
+        'restaurant.menu.entity_updated' => 'restaurant_menu_entity',
+        'restaurant.menu.state_changed' => 'restaurant_menu_entity',
+        'restaurant.dining_table.updated' => 'restaurant_dining_table',
+        'restaurant.dining_table.status_changed' => 'restaurant_dining_table',
+        'restaurant.reservation.created' => 'restaurant_reservation',
+        'restaurant.reservation.confirmed' => 'restaurant_reservation',
+        'restaurant.reservation.status_changed' => 'restaurant_reservation',
+        'restaurant.waitlist.created' => 'restaurant_waitlist_entry',
+        'restaurant.waitlist.status_changed' => 'restaurant_waitlist_entry',
         'gaming.tariff.created' => 'gaming_tariff',
         'gaming.tariff.updated' => 'gaming_tariff',
         'gaming.tariff.status_changed' => 'gaming_tariff',
@@ -242,8 +255,9 @@ class RecordAuditEvent
         'payroll.run.correction.approved' => ['original_run_id', 'created_by', 'submitted_by'],
         'payroll.run.correction.rejected' => ['original_run_id', 'reason_length'],
         'payroll.run.correction.cancelled' => ['original_run_id', 'reason_length'],
-        'payroll.run.correction.posted' => ['original_run_id', 'original_journal_entry_id', 'reversal_journal_entry_id', 'replacement_journal_entry_id', 'currency', 'line_count'],
-        'payroll.period.locked' => ['period_code', 'run_count', 'employee_count'],
+        'payroll.run.correction.posted' => ['original_run_id', 'original_journal_entry_id', 'reversal_journal_entry_id', 'replacement_journal_entry_id', 'currency', 'line_count', 'payroll_payable_adjustment_count'],
+        'payroll.disbursement.payables_created' => ['period_id', 'journal_entry_id', 'employee_count', 'payable_count', 'currency'],
+        'payroll.period.locked' => ['period_code', 'run_count', 'employee_count', 'payable_count'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
         'financial.account.updated' => ['before', 'after', 'changed_fields'],
         'financial.account.status_changed' => ['before', 'after'],
@@ -262,31 +276,43 @@ class RecordAuditEvent
         'subscription.canceled' => ['from_status', 'to_status', 'effective_at'],
         'restaurant.menu_category.created' => ['sort_order'],
         'restaurant.menu_item.created' => ['currency', 'is_available'],
-        'restaurant.dining_area.created' => [],
-        'restaurant.dining_table.created' => ['capacity'],
-        'restaurant.order.created' => ['channel', 'currency', 'line_count'],
-        'restaurant.order.status_changed' => ['before', 'after', 'revision', 'has_reason'],
+        'restaurant.dining_area.created' => ['branch_id'],
+        'restaurant.dining_table.created' => ['branch_id', 'capacity'],
+        'restaurant.order.created' => ['branch_id', 'channel', 'currency', 'line_count'],
+        'restaurant.order.status_changed' => ['branch_id', 'before', 'after', 'revision', 'has_reason'],
+        'restaurant.order.inventory_reserved' => ['branch_id', 'reservation_count', 'product_count'],
+        'restaurant.inventory.warehouse_assigned' => ['branch_id', 'warehouse_id', 'revision'],
+        'restaurant.menu.recipe_revision_created' => ['branch_id', 'menu_item_id', 'revision', 'ingredient_count', 'is_active'],
         'restaurant.modifier_group.created' => ['min_selections', 'max_selections'],
         'restaurant.modifier.created' => ['currency'],
         'restaurant.menu_item.modifier_group_attached' => ['modifier_group_id'],
+        'restaurant.menu.entity_updated' => ['subject_type', 'revision', 'name', 'sort_order', 'category_id', 'description', 'price', 'currency', 'min_selections', 'max_selections', 'group_id', 'price_delta'],
+        'restaurant.menu.state_changed' => ['subject_type', 'from', 'to'],
+        'restaurant.dining_table.updated' => ['branch_id', 'area_id', 'table_number', 'capacity', 'previous_revision'],
+        'restaurant.dining_table.status_changed' => ['branch_id', 'before', 'after', 'reason'],
+        'restaurant.reservation.created' => ['branch_id', 'party_size', 'starts_at'],
+        'restaurant.reservation.confirmed' => ['branch_id', 'table_id'],
+        'restaurant.reservation.status_changed' => ['branch_id', 'from', 'to', 'table_id'],
+        'restaurant.waitlist.created' => ['branch_id', 'party_size'],
+        'restaurant.waitlist.status_changed' => ['branch_id', 'from', 'to'],
         'gaming.tariff.created' => ['branch_id', 'device_type', 'currency', 'billing_unit_minutes', 'minimum_units'],
-        'gaming.tariff.updated' => ['revision', 'device_type', 'currency'],
-        'gaming.tariff.status_changed' => ['is_active', 'revision'],
+        'gaming.tariff.updated' => ['branch_id', 'revision', 'device_type', 'currency'],
+        'gaming.tariff.status_changed' => ['branch_id', 'is_active', 'revision'],
         'gaming.service.created' => ['branch_id', 'category', 'currency'],
         'gaming.time_package.created' => ['branch_id', 'tariff_id', 'included_minutes', 'currency'],
-        'gaming.station.created' => ['device_type', 'capacity'],
-        'gaming.station.updated' => ['revision', 'device_type', 'capacity'],
-        'gaming.station.status_changed' => ['before', 'after', 'has_reason'],
-        'gaming.session.started' => ['station_id', 'device_type'],
+        'gaming.station.created' => ['branch_id', 'device_type', 'capacity'],
+        'gaming.station.updated' => ['branch_id', 'revision', 'device_type', 'capacity'],
+        'gaming.station.status_changed' => ['branch_id', 'before', 'after', 'has_reason'],
+        'gaming.session.started' => ['branch_id', 'station_id', 'device_type'],
         'gaming.session.service_added' => ['branch_id', 'service_line_id', 'service_id', 'quantity', 'total_amount', 'currency'],
-        'gaming.session.bill_paid' => ['session_id', 'ledger_entry_id', 'amount', 'currency', 'status'],
-        'gaming.session.ended' => ['duration_seconds'],
+        'gaming.session.bill_paid' => ['branch_id', 'session_id', 'ledger_entry_id', 'amount', 'currency', 'status'],
+        'gaming.session.ended' => ['branch_id', 'duration_seconds'],
         'gaming.session.result_recorded' => ['branch_id', 'session_id'],
         'gaming.session.result_corrected' => ['branch_id', 'session_id', 'revision'],
-        'gaming.reservation.created' => ['device_type', 'party_size', 'starts_at', 'duration_minutes'],
-        'gaming.reservation.confirmed' => ['station_id'],
-        'gaming.reservation.status_changed' => ['from', 'to', 'station_id'],
-        'gaming.waitlist.created' => ['device_type', 'party_size'],
+        'gaming.reservation.created' => ['branch_id', 'device_type', 'party_size', 'starts_at', 'duration_minutes'],
+        'gaming.reservation.confirmed' => ['branch_id', 'station_id'],
+        'gaming.reservation.status_changed' => ['branch_id', 'from', 'to', 'station_id'],
+        'gaming.waitlist.created' => ['branch_id', 'device_type', 'party_size'],
         'manufacturing.work_center.created' => ['branch_scoped', 'minutes_per_shift', 'shifts_per_day', 'role'],
         'manufacturing.work_center.weekly_calendar_updated' => ['working_days', 'previous', 'current', 'role'],
         'manufacturing.work_center.date_override_set' => ['calendar_date', 'previous', 'current', 'role'],
@@ -336,7 +362,7 @@ class RecordAuditEvent
         'projects.contract.guarantee.issued' => ['contract_id', 'contract_revision_id', 'contract_milestone_id', 'guarantee_type', 'amount', 'currency', 'expires_on', 'role'],
         'projects.contract.guarantee.released' => ['contract_id', 'amount', 'currency', 'role'],
         'projects.ledger.allocated' => ['allocation_type', 'allocated_amount', 'currency', 'role'],
-        'gaming.waitlist.status_changed' => ['from', 'to', 'station_id'],
+        'gaming.waitlist.status_changed' => ['branch_id', 'from', 'to', 'station_id'],
     ];
 
     /**
@@ -518,20 +544,53 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'restaurant_inventory_setting' => DB::table('restaurant_inventory_settings')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
+                ->exists(),
+            'restaurant_menu_item_recipe' => DB::table('restaurant_menu_item_recipes')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('menu_item_id', $metadata['menu_item_id'] ?? 0)
+                ->exists(),
             'restaurant_dining_area' => DB::table('restaurant_dining_areas')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'restaurant_dining_table' => DB::table('restaurant_dining_tables')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'restaurant_order' => DB::table('restaurant_orders')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
+                ->exists(),
+            'restaurant_menu_entity' => $this->restaurantMenuEntityExists(
+                $subjectId,
+                $tenant,
+                $workspace,
+                $metadata,
+            ),
+            'restaurant_reservation' => DB::table('restaurant_reservations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
+                ->exists(),
+            'restaurant_waitlist_entry' => DB::table('restaurant_waitlist_entries')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'restaurant_modifier_group' => DB::table('restaurant_modifier_groups')
                 ->where('id', $subjectId)
@@ -547,51 +606,55 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? null)
                 ->exists(),
             'gaming_catalog_service' => DB::table('gaming_catalog_services')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->exists(),
-            'gaming_catalog_service' => DB::table('gaming_catalog_services')
-                ->where('id', $subjectId)
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_time_package' => DB::table('gaming_time_packages')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_station' => DB::table('gaming_stations')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_session_bill' => DB::table('gaming_session_bills')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_session' => DB::table('gaming_sessions')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_session_result' => DB::table('gaming_session_results')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_session_result_correction' => DB::table('gaming_session_result_corrections')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_reservation' => DB::table('gaming_reservations')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'manufacturing_work_center' => DB::table('manufacturing_work_centers')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
             'manufacturing_work_station' => DB::table('manufacturing_work_stations')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
@@ -615,6 +678,7 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'branch_operation_transfer' => DB::table('branch_operation_transfers')
                 ->where('id', $subjectId)
@@ -724,6 +788,7 @@ class RecordAuditEvent
                 ->where('session_id', $metadata['session_id'] ?? 0)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->first();
 
             $payment = $bill ? DB::table('gaming_session_payments')
@@ -741,6 +806,7 @@ class RecordAuditEvent
                 ->exists();
 
             $paymentMatches = $payment
+                && (int) $payment->branch_id === (int) ($metadata['branch_id'] ?? 0)
                 && Decimal::compare((string) $payment->amount, (string) ($metadata['amount'] ?? '0')) === 0
                 && strtoupper((string) $payment->currency) === strtoupper((string) ($metadata['currency'] ?? ''));
 
@@ -1319,8 +1385,26 @@ class RecordAuditEvent
                     'replacement_journal_entry_id' => $this->positiveIdentifier($metadata['replacement_journal_entry_id'] ?? null),
                     'currency' => $this->currency($metadata['currency'] ?? null),
                     'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 2, 40),
+                    'payroll_payable_adjustment_count' => $this->boundedCount($metadata['payroll_payable_adjustment_count'] ?? null, 0, 100000),
                 ];
             }
+        }
+
+        if ($eventKey === 'payroll.disbursement.payables_created') {
+            $employeeCount = $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000);
+            $payableCount = $this->boundedCount($metadata['payable_count'] ?? null, 1, 100000);
+
+            if ($payableCount !== $employeeCount) {
+                throw new InvalidArgumentException('Payroll payable audit counts must match the payslip count.');
+            }
+
+            return [
+                'period_id' => $this->positiveIdentifier($metadata['period_id'] ?? null),
+                'journal_entry_id' => $this->positiveIdentifier($metadata['journal_entry_id'] ?? null),
+                'employee_count' => $employeeCount,
+                'payable_count' => $payableCount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
         }
 
         if ($eventKey === 'payroll.period.locked') {
@@ -1334,6 +1418,7 @@ class RecordAuditEvent
                 'period_code' => $periodCode,
                 'run_count' => $this->boundedCount($metadata['run_count'] ?? null, 1, 100000),
                 'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
+                'payable_count' => $this->boundedCount($metadata['payable_count'] ?? null, 0, 100000),
             ];
         }
 
@@ -1458,6 +1543,7 @@ class RecordAuditEvent
 
         if ($eventKey === 'gaming.tariff.updated') {
             return [
+                'branch_id' => isset($metadata['branch_id']) ? $this->positiveIdentifier($metadata['branch_id']) : null,
                 'revision' => $this->boundedCount($metadata['revision'] ?? null, 2, 4294967295),
                 'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
                 'currency' => $this->currency($metadata['currency'] ?? null),
@@ -1466,6 +1552,7 @@ class RecordAuditEvent
 
         if ($eventKey === 'gaming.tariff.status_changed') {
             return [
+                'branch_id' => isset($metadata['branch_id']) ? $this->positiveIdentifier($metadata['branch_id']) : null,
                 'is_active' => $this->boolean($metadata['is_active'] ?? null),
                 'revision' => $this->boundedCount($metadata['revision'] ?? null, 2, 4294967295),
             ];
@@ -1473,6 +1560,7 @@ class RecordAuditEvent
 
         if ($eventKey === 'gaming.station.updated') {
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'revision' => $this->boundedCount($metadata['revision'] ?? null, 2, 4294967295),
                 'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
                 'capacity' => $this->boundedCount($metadata['capacity'] ?? null, 1, 50),
@@ -1494,6 +1582,7 @@ class RecordAuditEvent
             }
 
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'before' => $before,
                 'after' => $after,
                 'has_reason' => true,
@@ -1502,6 +1591,7 @@ class RecordAuditEvent
 
         if ($eventKey === 'gaming.station.created') {
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
                 'capacity' => $this->boundedCount($metadata['capacity'] ?? null, 1, 50),
             ];
@@ -1509,6 +1599,7 @@ class RecordAuditEvent
 
         if ($eventKey === 'gaming.reservation.created') {
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
                 'party_size' => $this->boundedCount($metadata['party_size'] ?? null, 1, 50),
                 'starts_at' => $this->isoTimestamp($metadata['starts_at'] ?? null),
@@ -1517,7 +1608,10 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'gaming.reservation.confirmed') {
-            return ['station_id' => $this->positiveIdentifier($metadata['station_id'] ?? null)];
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'station_id' => $this->positiveIdentifier($metadata['station_id'] ?? null),
+            ];
         }
 
         if ($eventKey === 'gaming.reservation.status_changed') {
@@ -1539,6 +1633,7 @@ class RecordAuditEvent
             $stationId = $metadata['station_id'] ?? null;
 
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'from' => $from,
                 'to' => $to,
                 'station_id' => $stationId === null ? null : $this->positiveIdentifier($stationId),
@@ -1547,6 +1642,7 @@ class RecordAuditEvent
 
         if ($eventKey === 'gaming.waitlist.created') {
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
                 'party_size' => $this->boundedCount($metadata['party_size'] ?? null, 1, 50),
             ];
@@ -1570,6 +1666,7 @@ class RecordAuditEvent
             $stationId = $metadata['station_id'] ?? null;
 
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'from' => $from,
                 'to' => $to,
                 'station_id' => $stationId === null ? null : $this->positiveIdentifier($stationId),
@@ -1587,15 +1684,18 @@ class RecordAuditEvent
                 throw new InvalidArgumentException('Invalid gaming session start audit metadata.');
             }
 
-            return ['station_id' => $stationId, 'device_type' => $deviceType];
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'station_id' => $stationId,
+                'device_type' => $deviceType,
+            ];
         }
 
         if ($eventKey === 'gaming.session.bill_paid') {
-            $amount = $metadata['amount'] ?? null;
+            $amount = $this->auditDecimal($metadata['amount'] ?? null, 12);
             $status = $metadata['status'] ?? null;
 
-            if (! is_string($amount)
-                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+            if ($amount === null
                 || Decimal::compare($amount, '0') <= 0
                 || ! is_string($status)
                 || ! in_array($status, ['partial', 'settled'], true)) {
@@ -1603,6 +1703,7 @@ class RecordAuditEvent
             }
 
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null),
                 'ledger_entry_id' => $this->positiveIdentifier($metadata['ledger_entry_id'] ?? null),
                 'amount' => $amount,
@@ -1639,7 +1740,10 @@ class RecordAuditEvent
                 throw new InvalidArgumentException('Invalid gaming session duration audit metadata.');
             }
 
-            return ['duration_seconds' => $duration];
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'duration_seconds' => $duration,
+            ];
         }
 
         if ($eventKey === 'gaming.session.result_recorded') {
@@ -1655,6 +1759,155 @@ class RecordAuditEvent
                 'session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null),
                 'revision' => $this->positiveIdentifier($metadata['revision'] ?? null),
             ];
+        }
+
+        if ($eventKey === 'restaurant.menu.entity_updated') {
+            $subjectType = $metadata['subject_type'] ?? null;
+            $revision = $metadata['revision'] ?? null;
+            $allowedFields = [
+                'menu_category' => ['name', 'sort_order'],
+                'menu_item' => ['category_id', 'name', 'description', 'price', 'currency'],
+                'modifier_group' => ['name', 'min_selections', 'max_selections'],
+                'modifier' => ['group_id', 'name', 'price_delta', 'currency'],
+            ];
+
+            if (! is_string($subjectType) || ! isset($allowedFields[$subjectType])
+                || ! is_int($revision) || $revision < 2) {
+                throw new InvalidArgumentException('Invalid restaurant menu entity audit metadata.');
+            }
+
+            $changedFields = array_values(array_intersect(
+                array_keys($metadata),
+                $allowedFields[$subjectType],
+            ));
+
+            if ($changedFields === []) {
+                throw new InvalidArgumentException('Restaurant menu entity audit must describe changed fields.');
+            }
+
+            return [
+                'subject_type' => $subjectType,
+                'revision' => $revision,
+                'changed_fields' => $changedFields,
+            ];
+        }
+
+        if ($eventKey === 'restaurant.menu.state_changed') {
+            $subjectType = $metadata['subject_type'] ?? null;
+            $from = $metadata['from'] ?? null;
+            $to = $metadata['to'] ?? null;
+            $allowedStates = [
+                'menu_category' => ['active', 'inactive'],
+                'menu_item' => ['available', 'unavailable'],
+                'modifier_group' => ['active', 'inactive'],
+                'modifier' => ['available', 'unavailable'],
+            ];
+
+            if (! is_string($subjectType) || ! isset($allowedStates[$subjectType])
+                || ! is_string($from) || ! in_array($from, $allowedStates[$subjectType], true)
+                || ! is_string($to) || ! in_array($to, $allowedStates[$subjectType], true)) {
+                throw new InvalidArgumentException('Invalid restaurant menu state audit metadata.');
+            }
+
+            return ['subject_type' => $subjectType, 'from' => $from, 'to' => $to];
+        }
+
+        if ($eventKey === 'restaurant.dining_table.updated') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+            $previousRevision = $metadata['previous_revision'] ?? null;
+
+            if (! is_int($previousRevision) || $previousRevision < 1) {
+                throw new InvalidArgumentException('Invalid restaurant dining table revision metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'area_id' => $this->positiveIdentifier($metadata['area_id'] ?? null),
+                'capacity' => $this->boundedCount($metadata['capacity'] ?? null, 1, 100),
+                'previous_revision' => $previousRevision,
+            ];
+        }
+
+        if ($eventKey === 'restaurant.dining_table.status_changed') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+            $before = $metadata['before'] ?? null;
+            $after = $metadata['after'] ?? null;
+
+            if (! is_string($before) || ! in_array($before, ['available', 'out_of_service'], true)
+                || ! is_string($after) || ! in_array($after, ['available', 'out_of_service'], true)) {
+                throw new InvalidArgumentException('Invalid restaurant dining table status audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'before' => $before,
+                'after' => $after,
+                'has_reason' => $this->boolean(isset($metadata['reason']) && $metadata['reason'] !== ''),
+            ];
+        }
+
+        if ($eventKey === 'restaurant.reservation.created') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+            $partySize = $metadata['party_size'] ?? null;
+            $startsAt = $metadata['starts_at'] ?? null;
+
+            if (! is_int($partySize) || $partySize < 1 || $partySize > 100
+                || ! is_string($startsAt) || strlen($startsAt) > 40 || strtotime($startsAt) === false) {
+                throw new InvalidArgumentException('Invalid restaurant reservation audit metadata.');
+            }
+
+            return ['branch_id' => $branchId, 'party_size' => $partySize, 'starts_at' => $startsAt];
+        }
+
+        if ($eventKey === 'restaurant.reservation.confirmed') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'table_id' => $this->positiveIdentifier($metadata['table_id'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'restaurant.reservation.status_changed') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+            $from = $metadata['from'] ?? null;
+            $to = $metadata['to'] ?? null;
+
+            if (! is_string($from) || ! in_array($from, ['confirmed', 'arrived', 'seated'], true)
+                || ! is_string($to) || ! in_array($to, ['arrived', 'cancelled', 'no_show'], true)) {
+                throw new InvalidArgumentException('Invalid restaurant reservation status audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'from' => $from,
+                'to' => $to,
+                'table_id' => isset($metadata['table_id'])
+                    ? $this->positiveIdentifier($metadata['table_id'])
+                    : null,
+            ];
+        }
+
+        if ($eventKey === 'restaurant.waitlist.created') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+            $partySize = $metadata['party_size'] ?? null;
+
+            if (! is_int($partySize) || $partySize < 1 || $partySize > 100) {
+                throw new InvalidArgumentException('Invalid restaurant waitlist audit metadata.');
+            }
+
+            return ['branch_id' => $branchId, 'party_size' => $partySize];
+        }
+
+        if ($eventKey === 'restaurant.waitlist.status_changed') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+            $from = $metadata['from'] ?? null;
+            $to = $metadata['to'] ?? null;
+
+            if (! is_string($from) || ! in_array($from, ['waiting', 'ready'], true)
+                || ! is_string($to) || ! in_array($to, ['ready', 'cancelled'], true)) {
+                throw new InvalidArgumentException('Invalid restaurant waitlist status audit metadata.');
+            }
+
+            return ['branch_id' => $branchId, 'from' => $from, 'to' => $to];
         }
 
         if ($eventKey === 'restaurant.menu_category.created') {
@@ -1675,7 +1928,7 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'restaurant.dining_area.created') {
-            return [];
+            return ['branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null)];
         }
 
         if ($eventKey === 'restaurant.dining_table.created') {
@@ -1685,7 +1938,10 @@ class RecordAuditEvent
                 throw new InvalidArgumentException('Invalid restaurant table capacity.');
             }
 
-            return ['capacity' => $capacity];
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'capacity' => $capacity,
+            ];
         }
 
         if ($eventKey === 'restaurant.modifier_group.created') {
@@ -1717,7 +1973,65 @@ class RecordAuditEvent
             return ['modifier_group_id' => $groupId];
         }
 
+        if ($eventKey === 'restaurant.inventory.warehouse_assigned') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+            $warehouseId = $this->positiveIdentifier($metadata['warehouse_id'] ?? null);
+            $revision = $metadata['revision'] ?? null;
+
+            if (! is_int($revision) || $revision < 1) {
+                throw new InvalidArgumentException('Invalid restaurant inventory warehouse audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'warehouse_id' => $warehouseId,
+                'revision' => $revision,
+            ];
+        }
+
+        if ($eventKey === 'restaurant.menu.recipe_revision_created') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+            $menuItemId = $this->positiveIdentifier($metadata['menu_item_id'] ?? null);
+            $revision = $metadata['revision'] ?? null;
+            $ingredientCount = $metadata['ingredient_count'] ?? null;
+
+            if (
+                ! is_int($revision) || $revision < 1
+                || ! is_int($ingredientCount) || $ingredientCount < 0 || $ingredientCount > 50
+            ) {
+                throw new InvalidArgumentException('Invalid restaurant recipe revision audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'menu_item_id' => $menuItemId,
+                'revision' => $revision,
+                'ingredient_count' => $ingredientCount,
+                'is_active' => $this->boolean($metadata['is_active'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'restaurant.order.inventory_reserved') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+            $reservationCount = $metadata['reservation_count'] ?? null;
+            $productCount = $metadata['product_count'] ?? null;
+
+            if (
+                ! is_int($reservationCount) || $reservationCount < 1 || $reservationCount > 10000
+                || ! is_int($productCount) || $productCount < 1 || $productCount > $reservationCount
+            ) {
+                throw new InvalidArgumentException('Invalid restaurant inventory reservation audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'reservation_count' => $reservationCount,
+                'product_count' => $productCount,
+            ];
+        }
+
         if ($eventKey === 'restaurant.order.created') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
             $channel = $metadata['channel'] ?? null;
             $lineCount = $metadata['line_count'] ?? null;
 
@@ -1727,6 +2041,7 @@ class RecordAuditEvent
             }
 
             return [
+                'branch_id' => $branchId,
                 'channel' => $channel,
                 'currency' => $this->currency($metadata['currency'] ?? null),
                 'line_count' => $lineCount,
@@ -1736,6 +2051,7 @@ class RecordAuditEvent
         if ($eventKey === 'restaurant.order.status_changed') {
             $before = $metadata['before'] ?? null;
             $after = $metadata['after'] ?? null;
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
             $revision = $metadata['revision'] ?? null;
 
             if (! is_string($before) || ! in_array($before, ['submitted', 'confirmed', 'preparing', 'ready'], true)
@@ -1745,6 +2061,7 @@ class RecordAuditEvent
             }
 
             return [
+                'branch_id' => $branchId,
                 'before' => $before,
                 'after' => $after,
                 'revision' => $revision,
@@ -1894,9 +2211,8 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'projects.wbs.revision.approved') {
-            $totalWeight = $metadata['total_weight_percent'] ?? null;
-            if (! is_string($totalWeight)
-                || preg_match('/^(?:0|[1-9][0-9]{0,2})\\.[0-9]{4}$/', $totalWeight) !== 1
+            $totalWeight = $this->auditDecimal($metadata['total_weight_percent'] ?? null, 3);
+            if ($totalWeight === null
                 || Decimal::compare($totalWeight, '0') < 0
                 || Decimal::compare($totalWeight, '100.0000') > 0) {
                 throw new InvalidArgumentException('Invalid WBS total weight audit metadata.');
@@ -2012,11 +2328,10 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'projects.contract.guarantee.issued') {
-            $amount = $metadata['amount'] ?? null;
+            $amount = $this->auditDecimal($metadata['amount'] ?? null, 12);
             $guaranteeType = $metadata['guarantee_type'] ?? null;
 
-            if (! is_string($amount)
-                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+            if ($amount === null
                 || Decimal::compare($amount, '0') <= 0
                 || ! is_string($guaranteeType)
                 || ! in_array($guaranteeType, ['advance', 'performance', 'retention', 'other'], true)) {
@@ -2038,10 +2353,9 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'projects.contract.guarantee.released') {
-            $amount = $metadata['amount'] ?? null;
+            $amount = $this->auditDecimal($metadata['amount'] ?? null, 12);
 
-            if (! is_string($amount)
-                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+            if ($amount === null
                 || Decimal::compare($amount, '0') <= 0) {
                 throw new InvalidArgumentException('Invalid contract guarantee release audit amount.');
             }
@@ -2126,12 +2440,11 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'projects.valuation.retention_released') {
-            $amount = $metadata['retention_amount'] ?? null;
+            $amount = $this->auditDecimal($metadata['retention_amount'] ?? null, 12);
             $valuationNumber = $metadata['valuation_number'] ?? null;
             $releaseNote = $metadata['release_note'] ?? null;
 
-            if (! is_string($amount)
-                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+            if ($amount === null
                 || Decimal::compare($amount, '0') <= 0
                 || ! is_string($valuationNumber)
                 || trim($valuationNumber) === ''
@@ -2170,6 +2483,36 @@ class RecordAuditEvent
         }
 
         return $normalized;
+    }
+
+    /**
+     * Resolve only allowlisted Restaurant menu entity tables before validating the
+     * audit subject. Keeping table selection separate avoids an unsafe dynamic table
+     * name and ensures unknown subject types fail closed.
+     */
+    private function restaurantMenuEntityExists(
+        int $subjectId,
+        Tenant $tenant,
+        Workspace $workspace,
+        array $metadata,
+    ): bool {
+        $table = match ($metadata['subject_type'] ?? null) {
+            'menu_category' => 'restaurant_menu_categories',
+            'menu_item' => 'restaurant_menu_items',
+            'modifier_group' => 'restaurant_modifier_groups',
+            'modifier' => 'restaurant_modifiers',
+            default => null,
+        };
+
+        if ($table === null) {
+            return false;
+        }
+
+        return DB::table($table)
+            ->where('id', $subjectId)
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->exists();
     }
 
     private function assertBranchMembershipAuditReferences(
@@ -2220,16 +2563,37 @@ class RecordAuditEvent
         }
     }
 
+    private function auditDecimal(mixed $value, int $maximumIntegerDigits = 16): ?string
+    {
+        if ((! is_string($value) && ! is_int($value) && ! is_float($value))
+            || (is_float($value) && ! is_finite($value))) {
+            return null;
+        }
+
+        try {
+            // Database drivers do not agree on the PHP type/scale used for DECIMAL.
+            // Convert accepted numeric values to the canonical four-place string.
+            $normalized = Decimal::add('0.0000', $value);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+
+        $integerPart = explode('.', ltrim($normalized, '-'), 2)[0] ?? '';
+
+        return strlen($integerPart) <= $maximumIntegerDigits ? $normalized : null;
+    }
+
     private function auditPercent(mixed $value, int $maximum): string
     {
-        if (! is_string($value)
-            || preg_match('/^(?:0|[1-9][0-9]{0,2})\\.[0-9]{4}$/', $value) !== 1
-            || Decimal::compare($value, '0') < 0
-            || Decimal::compare($value, (string) $maximum.'.0000') > 0) {
+        $normalized = $this->auditDecimal($value, 3);
+
+        if ($normalized === null
+            || Decimal::compare($normalized, '0') < 0
+            || Decimal::compare($normalized, (string) $maximum.'.0000') > 0) {
             throw new InvalidArgumentException('Invalid project stage audit percentage.');
         }
 
-        return $value;
+        return $normalized;
     }
 
     /**
@@ -2244,14 +2608,13 @@ class RecordAuditEvent
         $parentId = $value['parent_stage_id'] ?? null;
         $code = $value['code'] ?? null;
         $title = $value['title'] ?? null;
-        $weight = $value['weight_percent'] ?? null;
+        $weight = $this->auditDecimal($value['weight_percent'] ?? null, 3);
         $sortOrder = $value['sort_order'] ?? null;
 
         if (($parentId !== null && (! is_int($parentId) || $parentId < 1))
             || ! is_string($code) || trim($code) === '' || strlen($code) > 64
             || ! is_string($title) || trim($title) === '' || mb_strlen($title) > 180
-            || ! is_string($weight)
-            || preg_match('/^(?:0|[1-9][0-9]{0,2})\\.[0-9]{4}$/', $weight) !== 1
+            || $weight === null
             || Decimal::compare($weight, '0') < 0
             || Decimal::compare($weight, '100.0000') > 0
             || ! is_int($sortOrder) || $sortOrder < 0) {
@@ -2272,9 +2635,8 @@ class RecordAuditEvent
         }
 
         if (array_key_exists('budget_amount', $value)) {
-            $budget = $value['budget_amount'];
-            if (! is_string($budget)
-                || preg_match('/^(?:0|[1-9][0-9]{0,15})\\.[0-9]{4}$/', $budget) !== 1) {
+            $budget = $this->auditDecimal($value['budget_amount'], 16);
+            if ($budget === null || Decimal::compare($budget, '0') < 0) {
                 throw new InvalidArgumentException('Invalid WBS stage budget audit metadata.');
             }
             $normalized['budget_amount'] = $budget;
