@@ -3756,6 +3756,8 @@ class SharedOperationsServiceTest extends TestCase
             'amount' => '2.0000',
         ]);
 
+    }
+
     public function test_purchase_return_cash_refund_preserves_original_supplier_payment_and_posts_to_selected_account(): void
     {
         [$owner, $tenant, $workspace] = $this->business('بازپرداخت نقدی برگشت خرید');
@@ -3866,7 +3868,6 @@ class SharedOperationsServiceTest extends TestCase
             'credited_amount' => '0.0000',
             'status' => 'partially_paid',
         ]);
-    }
     }
 
 }
