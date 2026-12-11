@@ -95,3 +95,57 @@
 - **PRها:** PR اصلی #84 همچنان حفظ است؛ PR #89 برای انتقال A2 به integration candidate باز است و هنوز ادغام نشده.
 - **Progress:** حدود 82% آمادگی ماژول/70% یکپارچگی؛ این مرحله به‌عنوان 100% ثبت نمی‌شود تا A2 UI/API E2E و full-suite QA موفق شوند.
 - **NEXT ACTION:** ادغام PR #89 فقط پس از تطبیق SHAها در Candidate؛ اجرای واقعی RAG→Chat→Citation→History/Replay و Action/Form approval در Candidate؛ سپس رفع خطاهای Full SQLite و تکرار تست.
+
+
+## 2026-12-11 — ابزارهای خواندنی، API E2E و رقابت هم‌زمان Action
+
+- **Final code head:** \`a0a56856e5444a72253a0b78781af59db0e3ccd9\`
+- **Repository:** \`moeinmehrabanstarboy/lenya-ci-public\`
+- **Branch:** \`ai-200-assistant-2-tools-forms\`
+- **Draft PR #119:** head A2 → \`integration/lenya-ai-four-assistants-2026-12-09\`; open, unmerged.
+- **Previous PRs preserved:** #84 remains Draft to development; #89 remains the earlier PR merged into the isolated candidate.
+- **Branch safety:** development was observed at \`e2c9d4825e8662f03d1b7064074656503aa83258\`, main at \`e8a458e96ed9d49595469aaa0a87c5961a044729\`, and the integration candidate at \`b13adc507392a862c30462c43826ded41c9dc9b6\`. No write was performed to development or main.
+
+### Code commits added since the earlier A2 candidate snapshot
+
+- \`ced3f902\` — scoped inventory and tax read tools.
+- \`42b18104\` — integration PR/security workflow coverage.
+- \`133f5078\` and \`5b6ecdc3\` — Pint formatting and test corrections.
+- \`30094751\` — payroll run status reader with PayrollAuthorization branch scope.
+- \`c8cd8ab8\` — verified Composer security patches in composer.json/lock only.
+- \`319a3b8c\` — authenticated HTTP API contract test, formatter target filtering and independent dependency audits.
+- \`854d0053\` — Oxfmt helper formatting correction.
+- \`42ca3fb0\` — independent MySQL concurrent Action execution test and worker.
+- \`a0a56856\` — test database cleanup after concurrent workers.
+
+### Additional read-only integrations
+
+- \`store.inventory.read\` — \`store.view\`, existing SharedOperationsService, bounded inventory.
+- \`operations.inventory.read\` — \`operations.view\`, same real operations service and branch scope.
+- \`workspace.tax.submissions.read\` — \`tax_invoices.view\`, only status/operational metadata.
+- \`workspace.payroll.runs.read\` — \`payroll.view\`, PayrollAuthorization branch scope and no compensation/employee identity output.
+
+### E2E and concurrency
+
+- \`ActionApiContractTest\` exercised authenticated HTTP tool/form discovery and the branch Write lifecycle at \`/api/ai/v1\`. It asserted no branch row exists before Approval and that the approved Execute completes and creates the branch.
+- \`WorkspaceOperationalReadToolsTest\` covers the new inventory/tax read tools and fail-closed membership checks.
+- \`ActionLifecycleConcurrencyTest\` starts two independent PHP processes with a synchronization barrier against one approved Action. Both workers returned the same completed result; one branch was created and only one start/completed event pair was written.
+- The first MySQL concurrency run exposed test data leaking into later tests because the separate worker class did not explicitly truncate its DB state in tearDown. Added the same DatabaseTruncation teardown pattern used by the existing independent-process concurrency tests; the full run then passed. No assertion was weakened.
+
+### Final CI evidence
+
+- **Run 48710056209 — PASS** on code HEAD \`a0a56856...\`:
+  - MySQL 8.4: **713 passed, 1 skipped, 5,344 assertions**; the concurrency test passed; migrations rollback/reapply passed.
+  - A2 SQLite: **40 passed, 1 skipped, 165 assertions**; the MySQL-only concurrency test is the expected skip; SQLite migrations rollback/reapply passed.
+  - Security: Composer audit and npm audit passed.
+  - Quality: PHP/static checks, Pint, ESLint, TypeScript, Oxfmt, frontend contracts and build passed.
+  - Payment: gateway test suite and formatting passed.
+- **Pint run 48710056215 — PASS**; no automatic formatting commit required.
+
+### Open gates and handoff
+
+- Candidate-level full Core Chat/Citations/History/Replay and A4 rendered UI round-trip are not yet certified.
+- Last known general full SQLite suite baseline (run 48404101203, 2026-12-09) had 5 errors and 15 failures outside A2 in Project Accounting and shared Financial/Manufacturing/Operations DECIMAL serialization; it has not been rerun on the current candidate.
+- No local WAMP run, 1,000-active-user load/soak, production model benchmark, voice capacity or backup-restore drill is claimed.
+- PR #119 is Draft only; no merge to integration, development or main was performed.
+- **Next action:** run Candidate-level integration checks and coordinate the known cross-module SQLite failures with their owning assistants; wait for the owner’s local WAMP verification and explicit approval before any promotion.
