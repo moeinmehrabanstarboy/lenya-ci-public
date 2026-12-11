@@ -11,7 +11,7 @@
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 93% (implementation progress estimate; CRM bulk actions and Kanban pagination pass full GitHub CI, with owner-side MySQL/WAMP/browser acceptance remaining).
+- Overall weighted completion: 94% (implementation progress estimate; CRM bulk actions and Kanban pagination pass full GitHub CI, and the A/B sample-size planner is implemented with its CI run in progress).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -33,7 +33,7 @@
   - Kanban pagination test creates 201 leads and verifies that page one returns 200 records and page two returns the remaining record; this test passed in run 150.
   - Campaign creation/status management, UTM fields, actual spend entry and campaign performance.
   - Ten synthetic demo scenarios; sandbox uses synthetic data rather than customer records and does not execute customer operations.
-  - A/B experiment creation, weighted variants, deterministic pseudonymous visitor assignment and experiment reports with unique conversions, Wilson 95% confidence intervals and minimum-sample guidance.
+  - A/B experiment creation, weighted variants, deterministic pseudonymous visitor assignment and experiment reports with unique conversions, Wilson 95% confidence intervals and minimum-sample guidance; added an input-driven sample-size planner using two-sided 5% alpha, 80% power, equal allocation and relative minimum detectable lift.
   - Marketing Agent wired to the existing `LocalModelRuntime`; only aggregated Growth data is supplied and the agent has no action tools or external publishing capability.
   - Marketing content editor and SEO fields with persisted, admin-only version history; restore creates a draft rather than changing the public page.
   - Two-person publishing approval: edits/restores create drafts, explicit submission creates a pending review, neither the editor nor submitter can approve/reject their own version, reviewer approval is audited and publishes atomically, and rejection leaves live content unchanged.
