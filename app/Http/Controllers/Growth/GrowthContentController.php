@@ -5,13 +5,14 @@ namespace App\Http\Controllers\Growth;
 use App\Http\Controllers\Controller;
 use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthLandingPage;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
-use Illuminate\View\View;
 
 class GrowthContentController extends Controller
 {
@@ -94,7 +95,7 @@ class GrowthContentController extends Controller
         return back()->with('success', 'محتوای صفحه ذخیره شد.');
     }
 
-    public function versions(GrowthLandingPage $page): \Illuminate\Http\JsonResponse
+    public function versions(GrowthLandingPage $page): JsonResponse
     {
         return response()->json([
             'versions' => $page->versions()
