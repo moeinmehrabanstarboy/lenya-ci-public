@@ -10,6 +10,7 @@ on:
       - resources/js/hooks/ai/use-live-voice.ts
       - resources/js/components/ai/assistant-chat.tsx
       - resources/js/hooks/ai/use-ai-chat.ts
+      - tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
       - tests/Browser/Assistant4/assistant4.browser.test.mjs
       - tests/Load/Ai/load.js
       - tests/Load/Ai/load.test.mjs
