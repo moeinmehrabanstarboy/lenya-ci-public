@@ -110,7 +110,9 @@ export default function AssistantContextPanel({
     const [memoryTitle, setMemoryTitle] = useState('');
     const [memoryContent, setMemoryContent] = useState('');
     const [memoryConsent, setMemoryConsent] = useState(false);
-    const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
+    const [editingMemoryId, setEditingMemoryId] = useState<string | null>(
+        null,
+    );
     const [knowledgeFile, setKnowledgeFile] = useState<File | null>(null);
     const [knowledgeTitle, setKnowledgeTitle] = useState('');
     const [knowledgeConsent, setKnowledgeConsent] = useState(false);
@@ -539,7 +541,9 @@ export default function AssistantContextPanel({
                                     className="size-4"
                                 />
                             )}
-                            {editingMemoryId ? 'ذخیره تغییرات با رضایت من' : 'ذخیره با رضایت من'}
+                            {editingMemoryId
+                                ? 'ذخیره تغییرات با رضایت من'
+                                : 'ذخیره با رضایت من'}
                         </button>
                         {editingMemoryId ? (
                             <button
@@ -611,9 +615,13 @@ export default function AssistantContextPanel({
                                     <div className="flex shrink-0 items-center gap-1">
                                         <button
                                             type="button"
-                                            onClick={() => beginEditMemory(memory)}
+                                            onClick={() =>
+                                                beginEditMemory(memory)
+                                            }
                                             disabled={busyAction !== null}
-                                            aria-label={'ویرایش حافظه ' + memory.title}
+                                            aria-label={
+                                                'ویرایش حافظه ' + memory.title
+                                            }
                                             className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted disabled:opacity-40"
                                         >
                                             <Pencil
@@ -626,21 +634,23 @@ export default function AssistantContextPanel({
                                             onClick={() =>
                                                 void deleteMemory(memory)
                                             }
-                                        disabled={busyAction !== null}
-                                        aria-label={'حذف حافظه ' + memory.title}
-                                        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
-                                    >
-                                        {busyAction === 'memory-delete' ? (
-                                            <LoaderCircle
-                                                aria-hidden="true"
-                                                className="size-4 animate-spin"
-                                            />
-                                        ) : (
-                                            <Trash2
-                                                aria-hidden="true"
-                                                className="size-4"
-                                            />
-                                        )}
+                                            disabled={busyAction !== null}
+                                            aria-label={
+                                                'حذف حافظه ' + memory.title
+                                            }
+                                            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
+                                        >
+                                            {busyAction === 'memory-delete' ? (
+                                                <LoaderCircle
+                                                    aria-hidden="true"
+                                                    className="size-4 animate-spin"
+                                                />
+                                            ) : (
+                                                <Trash2
+                                                    aria-hidden="true"
+                                                    className="size-4"
+                                                />
+                                            )}
                                         </button>
                                     </div>
                                 </div>
