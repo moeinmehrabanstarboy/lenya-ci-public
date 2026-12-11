@@ -51,4 +51,16 @@ class GrowthCampaign extends Model
     {
         return $this->hasMany(GrowthConversion::class, 'campaign_id');
     }
+
+    public function spendReversals(): \\Illuminate\\Database\\Eloquent\\Relations\\HasManyThrough
+    {
+        return $this->hasManyThrough(
+            GrowthCampaignSpendReversal::class,
+            GrowthCampaignSpend::class,
+            'campaign_id',
+            'campaign_spend_id',
+            'id',
+            'id',
+        );
+    }
 }
