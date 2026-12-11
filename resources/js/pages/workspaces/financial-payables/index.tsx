@@ -22,6 +22,15 @@ type Account = {
     currency: string;
     branch_id: number | null;
 };
+type SupplierCreditAllocation = {
+    creditNoteId: number;
+    purchaseReturnId: number;
+    amount: string;
+    baseAmount: string;
+    currency: string;
+    journalEntryId: number | null;
+    creditedAt: string;
+};
 type Payment = {
     id: number;
     amount: string;
@@ -67,12 +76,14 @@ type Payable = {
     total: string;
     baseTotal: string;
     paid: string;
+    credited: string;
     remaining: string;
     status: string;
     journalEntryId: number | null;
     supplierPartyId: number | null;
     branchId: number | null;
     payments: Payment[];
+    creditAllocations: SupplierCreditAllocation[];
 };
 type PaymentAttemptMap = Record<number, Record<string, string>>;
 type SettlementAttemptMap = Record<
@@ -1061,7 +1072,7 @@ export default function FinancialPayablesPage() {
                                         </div>
                                     </CardHeader>
                                     <CardContent className="space-y-4">
-                                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                                             <div className="rounded-lg bg-muted/40 p-3">
                                                 <p className="text-xs text-muted-foreground">
                                                     مبلغ سند
@@ -1082,6 +1093,14 @@ export default function FinancialPayablesPage() {
                                                         item.paid,
                                                         item.currency,
                                                     )}
+                                                </p>
+                                            </div>
+                                            <div className="rounded-lg bg-muted/40 p-3">
+                                                <p className="text-xs text-muted-foreground">
+                                                    اعتبار برگشت
+                                                </p>
+                                                <p className="mt-1 font-semibold tabular-nums">
+                                                    {money(item.credited, item.currency)}
                                                 </p>
                                             </div>
                                             <div className="rounded-lg bg-muted/40 p-3">
@@ -1234,6 +1253,33 @@ export default function FinancialPayablesPage() {
                                                         </div>
                                                     ),
                                                 )}
+                                            </section>
+                                        )}
+
+                                        {item.creditAllocations.length > 0 && (
+                                            <section className="space-y-2 rounded-xl border p-4">
+                                                <h3 className="text-sm font-semibold">
+                                                    سوابق اعتبار برگشت تأمین‌کننده
+                                                </h3>
+                                                {item.creditAllocations.map((credit) => (
+                                                    <div
+                                                        key={credit.creditNoteId}
+                                                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-3 text-sm"
+                                                    >
+                                                        <span className="text-muted-foreground">
+                                                            {formatPersianDateTime(
+                                                                credit.creditedAt,
+                                                                props.policy.timezone,
+                                                            )}
+                                                            {' · '}برگشت خرید #{credit.purchaseReturnId}
+                                                            {' · '}اعتبار #{credit.creditNoteId}
+                                                        </span>
+                                                        <span className="font-medium tabular-nums">
+                                                            {money(credit.amount, credit.currency)}
+                                                            {' · '}سند دفترکل #{credit.journalEntryId ?? '—'}
+                                                        </span>
+                                                    </div>
+                                                ))}
                                             </section>
                                         )}
 
