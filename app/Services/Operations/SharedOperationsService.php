@@ -879,7 +879,9 @@ class SharedOperationsService
             'inventoryManageBranchIds' => $inventoryManageBranchIds->all(),
             'records' => [
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
-                'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
+                'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems,
+                'supplierPayablesByOrder' => $supplierPayablesByOrder,
+                'shifts' => $shifts,
                 'transfers' => $transfers, 'stocktakes' => $stocktakes, 'stocktakeItems' => $stocktakeItems,
                 'categories' => $scope(DB::table('operations_categories'))->orderBy('name')->get(),
                 'units' => $scope(DB::table('operations_units'))->orderBy('name')->get(),
