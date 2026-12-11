@@ -122,6 +122,7 @@ class GrowthContentController extends Controller
             'industry' => $page->industry,
             'experiments' => collect(),
             'campaignId' => null,
+            'campaignSlug' => null,
         ]);
     }
 }
