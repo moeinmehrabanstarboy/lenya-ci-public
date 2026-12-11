@@ -106,18 +106,22 @@ class GrowthContentVersionTest extends TestCase
 
         $this->assertDatabaseHas('growth_landing_pages', [
             'id' => $page->id,
-            'title' => 'نسخه اول',
-            'status' => 'draft',
-            'published_at' => null,
+            'title' => 'نسخه پایه',
+            'status' => 'published',
         ]);
         $this->assertDatabaseHas('growth_content_versions', [
             'landing_page_id' => $page->id,
             'version_number' => 3,
             'editor_id' => $admin->id,
+            'review_status' => 'draft',
         ]);
+
+        $restoredVersion = $page->versions()->where('version_number', 3)->firstOrFail();
+        $this->assertSame('نسخه اول', $restoredVersion->snapshot['title']);
+        $this->assertSame('published', $restoredVersion->snapshot['status']);
         $this->assertDatabaseHas('growth_audit_logs', [
             'action' => 'content.version_restored',
-            'subject_id' => $page->id,
+            'subject_id' => $restoredVersion->id,
         ]);
 
         $otherPage = GrowthLandingPage::query()->create([
