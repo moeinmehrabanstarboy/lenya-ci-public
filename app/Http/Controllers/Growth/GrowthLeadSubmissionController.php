@@ -32,8 +32,12 @@ class GrowthLeadSubmissionController extends Controller
             'message' => ['nullable', 'string', 'max:3000'],
         ]);
 
-        $campaign = isset($validated['campaign'])
-            ? GrowthCampaign::query()->where('slug', $validated['campaign'])->where('status', 'active')->first()
+        $campaignSlug = $validated['campaign'] ?? $request->query('utm_campaign');
+        $campaign = is_string($campaignSlug) && $campaignSlug !== ''
+            ? GrowthCampaign::query()
+                ->where('status', 'active')
+                ->where(fn ($query) => $query->where('slug', $campaignSlug)->orWhere('utm_campaign', $campaignSlug))
+                ->first()
             : null;
 
         $lead = DB::transaction(function () use ($validated, $campaign, $request): GrowthLead {
