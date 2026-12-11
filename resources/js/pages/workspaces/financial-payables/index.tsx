@@ -874,112 +874,159 @@ export default function FinancialPayablesPage() {
                                             id="supplier-return-credit-history-title"
                                             className="text-base font-semibold"
                                         >
-                                            تاریخچه برگشت خرید و اعتبار تأمین‌کننده
+                                            تاریخچه برگشت خرید و اعتبار
+                                            تأمین‌کننده
                                         </h2>
                                         <p className="text-sm text-muted-foreground">
-                                            صد برگشت اخیر؛ شامل اعتبار بدهی، بازپرداخت نقدی و سند حسابداری
+                                            صد برگشت اخیر؛ شامل اعتبار بدهی،
+                                            بازپرداخت نقدی و سند حسابداری
                                         </p>
                                     </div>
                                     <Badge variant="outline">
-                                        {props.supplierReturnCredits.length} برگشت
+                                        {props.supplierReturnCredits.length}{' '}
+                                        برگشت
                                     </Badge>
                                 </div>
                                 <div className="grid gap-3 xl:grid-cols-2">
-                                    {props.supplierReturnCredits.map((credit) => (
-                                        <article
-                                            key={credit.id}
-                                            className="space-y-3 rounded-xl border p-4"
-                                        >
-                                            <div className="flex flex-wrap items-start justify-between gap-3">
-                                                <div>
-                                                    <h3 className="font-semibold">
-                                                        برگشت خرید #{credit.purchaseReturnId}
-                                                    </h3>
-                                                    <p className="text-sm text-muted-foreground">
-                                                        {credit.supplier} · سفارش {credit.purchaseOrderNumber}
-                                                    </p>
+                                    {props.supplierReturnCredits.map(
+                                        (credit) => (
+                                            <article
+                                                key={credit.id}
+                                                className="space-y-3 rounded-xl border p-4"
+                                            >
+                                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                                    <div>
+                                                        <h3 className="font-semibold">
+                                                            برگشت خرید #
+                                                            {
+                                                                credit.purchaseReturnId
+                                                            }
+                                                        </h3>
+                                                        <p className="text-sm text-muted-foreground">
+                                                            {credit.supplier} ·
+                                                            سفارش{' '}
+                                                            {
+                                                                credit.purchaseOrderNumber
+                                                            }
+                                                        </p>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {formatPersianDateTime(
+                                                                credit.creditedAt,
+                                                                props.policy
+                                                                    .timezone,
+                                                            )}
+                                                        </p>
+                                                    </div>
+                                                    <Badge variant="secondary">
+                                                        اعتبار ثبت‌شده
+                                                    </Badge>
+                                                </div>
+                                                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                                                    <div>
+                                                        <dt className="text-muted-foreground">
+                                                            ارزش برگشت
+                                                        </dt>
+                                                        <dd className="font-medium tabular-nums">
+                                                            {money(
+                                                                credit.total,
+                                                                credit.currency,
+                                                            )}
+                                                        </dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt className="text-muted-foreground">
+                                                            اعتبار تخصیص‌یافته
+                                                        </dt>
+                                                        <dd className="font-medium tabular-nums">
+                                                            {money(
+                                                                credit.allocatedTotal,
+                                                                credit.currency,
+                                                            )}
+                                                        </dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt className="text-muted-foreground">
+                                                            بازپرداخت نقدی
+                                                        </dt>
+                                                        <dd className="font-medium tabular-nums">
+                                                            {money(
+                                                                credit.cashRefundAmount,
+                                                                credit.currency,
+                                                            )}
+                                                        </dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt className="text-muted-foreground">
+                                                            معادل ارز مبنا
+                                                        </dt>
+                                                        <dd className="font-medium tabular-nums">
+                                                            {money(
+                                                                credit.baseTotal,
+                                                                props.policy
+                                                                    .currency,
+                                                            )}
+                                                        </dd>
+                                                    </div>
+                                                </dl>
+                                                {Number(
+                                                    credit.cashRefundAmount,
+                                                ) > 0 && (
                                                     <p className="text-xs text-muted-foreground">
-                                                        {formatPersianDateTime(
-                                                            credit.creditedAt,
-                                                            props.policy.timezone,
+                                                        حساب بازپرداخت:{' '}
+                                                        {credit.financialAccount ??
+                                                            '—'}
+                                                        {' · '}سهم نقدی در ارز
+                                                        مبنا:{' '}
+                                                        {money(
+                                                            credit.cashRefundBaseAmount,
+                                                            props.policy
+                                                                .currency,
                                                         )}
                                                     </p>
-                                                </div>
-                                                <Badge variant="secondary">
-                                                    اعتبار ثبت‌شده
-                                                </Badge>
-                                            </div>
-                                            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                                                <div>
-                                                    <dt className="text-muted-foreground">
-                                                        ارزش برگشت
-                                                    </dt>
-                                                    <dd className="font-medium tabular-nums">
-                                                        {money(credit.total, credit.currency)}
-                                                    </dd>
-                                                </div>
-                                                <div>
-                                                    <dt className="text-muted-foreground">
-                                                        اعتبار تخصیص‌یافته
-                                                    </dt>
-                                                    <dd className="font-medium tabular-nums">
-                                                        {money(
-                                                            credit.allocatedTotal,
-                                                            credit.currency,
-                                                        )}
-                                                    </dd>
-                                                </div>
-                                                <div>
-                                                    <dt className="text-muted-foreground">
-                                                        بازپرداخت نقدی
-                                                    </dt>
-                                                    <dd className="font-medium tabular-nums">
-                                                        {money(credit.cashRefundAmount, credit.currency)}
-                                                    </dd>
-                                                </div>
-                                                <div>
-                                                    <dt className="text-muted-foreground">
-                                                        معادل ارز مبنا
-                                                    </dt>
-                                                    <dd className="font-medium tabular-nums">
-                                                        {money(credit.baseTotal, props.policy.currency)}
-                                                    </dd>
-                                                </div>
-                                            </dl>
-                                            {Number(credit.cashRefundAmount) > 0 && (
-                                                <p className="text-xs text-muted-foreground">
-                                                    حساب بازپرداخت: {credit.financialAccount ?? '—'}
-                                                    {' · '}سهم نقدی در ارز مبنا: {money(
-                                                        credit.cashRefundBaseAmount,
-                                                        props.policy.currency,
-                                                    )}
+                                                )}
+                                                {credit.allocations.length >
+                                                    0 && (
+                                                    <div className="space-y-2 border-t pt-3">
+                                                        <h4 className="text-sm font-medium">
+                                                            تخصیص به فاکتورهای
+                                                            پرداختنی
+                                                        </h4>
+                                                        <ul className="space-y-2">
+                                                            {credit.allocations.map(
+                                                                (
+                                                                    allocation,
+                                                                ) => (
+                                                                    <li
+                                                                        key={
+                                                                            allocation.payableId
+                                                                        }
+                                                                        className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                                                                    >
+                                                                        <span>
+                                                                            {
+                                                                                allocation.documentNumber
+                                                                            }
+                                                                        </span>
+                                                                        <span className="font-medium tabular-nums">
+                                                                            {money(
+                                                                                allocation.amount,
+                                                                                credit.currency,
+                                                                            )}
+                                                                        </span>
+                                                                    </li>
+                                                                ),
+                                                            )}
+                                                        </ul>
+                                                    </div>
+                                                )}
+                                                <p className="border-t pt-2 text-xs text-muted-foreground">
+                                                    سند دفترکل #
+                                                    {credit.journalEntryId ??
+                                                        '—'}
                                                 </p>
-                                            )}
-                                            {credit.allocations.length > 0 && (
-                                                <div className="space-y-2 border-t pt-3">
-                                                    <h4 className="text-sm font-medium">
-                                                        تخصیص به فاکتورهای پرداختنی
-                                                    </h4>
-                                                    <ul className="space-y-2">
-                                                        {credit.allocations.map((allocation) => (
-                                                            <li
-                                                                key={allocation.payableId}
-                                                                className="flex flex-wrap items-center justify-between gap-2 text-sm"
-                                                            >
-                                                                <span>{allocation.documentNumber}</span>
-                                                                <span className="font-medium tabular-nums">
-                                                                    {money(allocation.amount, credit.currency)}
-                                                                </span>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                </div>
-                                            )}
-                                            <p className="border-t pt-2 text-xs text-muted-foreground">
-                                                سند دفترکل #{credit.journalEntryId ?? '—'}
-                                            </p>
-                                        </article>
-                                    ))}
+                                            </article>
+                                        ),
+                                    )}
                                 </div>
                             </section>
                         )}
