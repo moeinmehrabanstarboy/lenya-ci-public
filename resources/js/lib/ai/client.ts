@@ -1,5 +1,19 @@
 import type { AiApiEnvelope, AiScope, AiStreamEvent } from '@/lib/ai/types';
 
+export type AiLiveVoiceSession = {
+    session_id: string;
+    websocket_url: string;
+    ticket: string;
+    expires_at: number;
+    max_session_seconds: number;
+    audio: {
+        encoding: 'pcm_s16le';
+        sample_rate: 16000;
+        channels: 1;
+        frame_samples: 320;
+    };
+};
+
 export class AiApiError extends Error {
     readonly status: number;
     readonly code: string;
@@ -397,6 +411,13 @@ class AiClient {
         } finally {
             reader.releaseLock();
         }
+    }
+
+    createLiveVoiceSession(): Promise<AiLiveVoiceSession> {
+        return this.request<AiLiveVoiceSession>('/voice/sessions', {
+            method: 'POST',
+            body: JSON.stringify({}),
+        });
     }
 
     async transcribeAudio(

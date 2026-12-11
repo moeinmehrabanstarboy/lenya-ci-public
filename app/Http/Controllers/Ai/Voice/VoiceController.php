@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Ai\Voice;
 
 use App\Ai\Contracts\AiVoiceProvider;
+use App\Ai\Voice\LiveVoiceTicketIssuer;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -14,7 +17,43 @@ final class VoiceController
 {
     public function __construct(
         private readonly AiVoiceProvider $voiceProvider,
+        private readonly LiveVoiceTicketIssuer $ticketIssuer,
     ) {}
+
+    public function createSession(Request $request): JsonResponse
+    {
+        $requestId = (string) Str::uuid();
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return $this->error($requestId, 'authentication_required', 'برای استفاده از مکالمه زنده وارد حساب کاربری شوید.', 401);
+        }
+
+        try {
+            $session = $this->ticketIssuer->issue(
+                $user,
+                (string) $request->headers->get('Origin', ''),
+            );
+
+            return response()->json([
+                'data' => $session,
+                'meta' => ['request_id' => $requestId],
+                'errors' => [],
+            ], 201, [
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'Pragma' => 'no-cache',
+            ]);
+        } catch (AuthorizationException) {
+            return $this->error($requestId, 'voice_origin_not_allowed', 'مبدأ مرورگر برای اتصال صوتی محلی مجاز نیست.', 403);
+        } catch (Throwable $exception) {
+            Log::warning('AI live voice session ticket could not be issued', [
+                'request_id' => $requestId,
+                'exception' => $exception::class,
+            ]);
+
+            return $this->error($requestId, 'voice_stream_unavailable', 'اتصال صوتی زنده پیکربندی نشده یا در دسترس نیست.', 503);
+        }
+    }
 
     public function transcribe(Request $request): JsonResponse
     {
@@ -46,21 +85,12 @@ final class VoiceController
             );
 
             $transcript = trim((string) ($result['text'] ?? $result['transcript'] ?? ''));
-
             if ($transcript === '') {
-                return $this->error(
-                    $requestId,
-                    'empty_transcript',
-                    'گفتاری برای تبدیل به متن شناسایی نشد.',
-                    422,
-                );
+                return $this->error($requestId, 'empty_transcript', 'گفتاری برای تبدیل به متن شناسایی نشد.', 422);
             }
 
             return response()->json([
-                'data' => [
-                    'transcript' => $transcript,
-                    'language' => 'fa',
-                ],
+                'data' => ['transcript' => $transcript, 'language' => 'fa'],
                 'meta' => ['request_id' => $requestId],
                 'errors' => [],
             ]);
@@ -108,7 +138,6 @@ final class VoiceController
             if (! is_string($audio)) {
                 $audio = implode('', iterator_to_array($audio));
             }
-
             if ($audio === '') {
                 throw new \RuntimeException('The local TTS service returned no audio.');
             }

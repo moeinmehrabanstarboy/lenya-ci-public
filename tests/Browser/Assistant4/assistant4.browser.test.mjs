@@ -46,6 +46,7 @@ async function installApiMocks(targetPage, options = {}) {
         draftPreviews: 0,
         transcriptions: 0,
         speechRequests: 0,
+        liveSessions: 0,
         conversationSearches: [],
         conversationLoads: [],
     };
@@ -316,6 +317,30 @@ async function installApiMocks(targetPage, options = {}) {
                         status: 'ready',
                         warnings: [],
                         impact: [],
+                    }),
+                ),
+            });
+            return;
+        }
+
+        if (path === '/api/ai/v1/voice/sessions' && method === 'POST') {
+            state.liveSessions += 1;
+            await route.fulfill({
+                status: 201,
+                contentType: 'application/json',
+                body: JSON.stringify(
+                    envelope({
+                        session_id: 'session-assistant4-live',
+                        websocket_url: 'ws://127.0.0.1:8090/live',
+                        ticket: 'browser-test-one-time-ticket',
+                        expires_at: Math.floor(Date.now() / 1000) + 45,
+                        max_session_seconds: 900,
+                        audio: {
+                            encoding: 'pcm_s16le',
+                            sample_rate: 16000,
+                            channels: 1,
+                            frame_samples: 320,
+                        },
                     }),
                 ),
             });
@@ -622,15 +647,21 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         );
     });
 
-    void it('interrupts local speech playback when the user speaks again', async () => {
+    void it('streams microphone PCM and interrupts chunked speech when the user speaks again', async () => {
         await page.addInitScript(() => {
             const state = (window.__assistant4LiveVoice = {
-                rms: 0,
-                recorderStarts: 0,
                 audioPlays: 0,
                 audioPauses: 0,
                 tracksStopped: 0,
+                sentFrames: 0,
+                ttsRequests: 0,
+                ttsCancellations: 0,
+                sessionStops: 0,
+                socket: null,
+                worklet: null,
+                currentAudio: null,
             });
+
             const track = {
                 stop: () => {
                     state.tracksStopped += 1;
@@ -648,6 +679,11 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
             class FakeAudioContext {
                 state = 'running';
+                sampleRate = 48000;
+                destination = {};
+                audioWorklet = {
+                    addModule: async () => undefined,
+                };
 
                 async resume() {}
 
@@ -656,51 +692,24 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                 }
 
                 createMediaStreamSource() {
-                    return { connect() {} };
-                }
-
-                createAnalyser() {
                     return {
-                        fftSize: 2048,
-                        smoothingTimeConstant: 0.15,
-                        getFloatTimeDomainData(samples) {
-                            samples.fill(state.rms);
-                        },
+                        connect() {},
+                        disconnect() {},
                     };
                 }
             }
 
-            class FakeMediaRecorder {
-                static isTypeSupported() {
-                    return true;
+            class FakeAudioWorkletNode {
+                constructor() {
+                    this.port = {
+                        onmessage: null,
+                    };
+                    state.worklet = this;
                 }
 
-                constructor(_stream, options = {}) {
-                    this.mimeType = options.mimeType ?? 'audio/webm';
-                    this.state = 'inactive';
-                    this.ondataavailable = null;
-                    this.onstop = null;
-                    this.onerror = null;
-                }
+                connect() {}
 
-                start() {
-                    this.state = 'recording';
-                    state.recorderStarts += 1;
-                }
-
-                stop() {
-                    if (this.state !== 'recording') {
-                        return;
-                    }
-
-                    this.state = 'inactive';
-                    this.ondataavailable?.({
-                        data: new Blob([new Uint8Array(2048)], {
-                            type: this.mimeType,
-                        }),
-                    });
-                    this.onstop?.();
-                }
+                disconnect() {}
             }
 
             class FakeAudio {
@@ -709,10 +718,12 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                     this.preload = 'none';
                     this.onended = null;
                     this.onerror = null;
+                    state.currentAudio = this;
                 }
 
                 play() {
                     state.audioPlays += 1;
+                    state.currentAudio = this;
                     return Promise.resolve();
                 }
 
@@ -729,18 +740,131 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                 load() {}
             }
 
+            class FakeWebSocket {
+                static CONNECTING = 0;
+                static OPEN = 1;
+                static CLOSING = 2;
+                static CLOSED = 3;
+
+                constructor(url) {
+                    this.url = url;
+                    this.readyState = FakeWebSocket.CONNECTING;
+                    this.bufferedAmount = 0;
+                    this.binaryType = 'blob';
+                    this.onopen = null;
+                    this.onmessage = null;
+                    this.onerror = null;
+                    this.onclose = null;
+                    state.socket = this;
+
+                    setTimeout(() => {
+                        if (this.readyState !== FakeWebSocket.CONNECTING) {
+                            return;
+                        }
+
+                        this.readyState = FakeWebSocket.OPEN;
+                        this.onopen?.({});
+                    }, 0);
+                }
+
+                emitJson(payload) {
+                    this.onmessage?.({
+                        data: JSON.stringify(payload),
+                    });
+                }
+
+                send(data) {
+                    if (data instanceof ArrayBuffer) {
+                        state.sentFrames += 1;
+                        return;
+                    }
+
+                    const payload = JSON.parse(String(data));
+                    state.commands = state.commands ?? [];
+                    state.commands.push(payload);
+
+                    if (payload.type === 'auth') {
+                        setTimeout(() => {
+                            this.emitJson({
+                                type: 'session.ready',
+                                session_id: 'session-assistant4-live',
+                                max_session_seconds: 900,
+                                audio: {
+                                    encoding: 'pcm_s16le',
+                                    sample_rate: 16000,
+                                    channels: 1,
+                                    frame_samples: 320,
+                                },
+                            });
+                        }, 0);
+                    } else if (payload.type === 'tts.synthesize') {
+                        state.ttsRequests += 1;
+                        const requestId = payload.request_id;
+
+                        setTimeout(() => {
+                            this.emitJson({
+                                type: 'tts.audio',
+                                request_id: requestId,
+                                mime_type: 'audio/wav',
+                            });
+
+                            const bytes = new Uint8Array(64);
+                            bytes.set([82, 73, 70, 70], 0);
+                            bytes.set([87, 65, 86, 69], 8);
+                            this.onmessage?.({
+                                data: bytes.buffer,
+                            });
+
+                            this.emitJson({
+                                type: 'tts.done',
+                                request_id: requestId,
+                            });
+                        }, 0);
+                    } else if (payload.type === 'tts.cancel') {
+                        state.ttsCancellations += 1;
+                    } else if (payload.type === 'session.stop') {
+                        state.sessionStops += 1;
+                    }
+                }
+
+                close(code = 1000, reason = 'closed') {
+                    if (this.readyState === FakeWebSocket.CLOSED) {
+                        return;
+                    }
+
+                    this.readyState = FakeWebSocket.CLOSED;
+                    setTimeout(() => {
+                        this.onclose?.({ code, reason });
+                    }, 0);
+                }
+            }
+
             Object.defineProperty(window, 'AudioContext', {
                 configurable: true,
                 value: FakeAudioContext,
             });
-            Object.defineProperty(window, 'MediaRecorder', {
+            Object.defineProperty(window, 'AudioWorkletNode', {
                 configurable: true,
-                value: FakeMediaRecorder,
+                value: FakeAudioWorkletNode,
             });
             Object.defineProperty(window, 'Audio', {
                 configurable: true,
                 value: FakeAudio,
             });
+            Object.defineProperty(window, 'WebSocket', {
+                configurable: true,
+                value: FakeWebSocket,
+            });
+
+            state.emitPcmFrame = () => {
+                const handler = state.worklet?.port?.onmessage;
+                handler?.({
+                    data: new ArrayBuffer(640),
+                });
+            };
+            state.emitServerEvent = (payload) => {
+                state.socket?.emitJson(payload);
+            };
         });
 
         await openFixture();
@@ -749,51 +873,119 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             .getByRole('button', { name: 'شروع مکالمه صوتی زنده' })
             .click();
         await page
-            .getByText('جلسه صوتی فعال است؛ پس از مکث گفتار ارسال می‌شود.')
-            .waitFor({ state: 'visible' });
+            .getByText('در حال شنود زنده؛ برای صحبت‌کردن مکث کوتاه کنید.')
+            .waitFor({ state: 'visible', timeout: 15000 });
 
         await page.evaluate(() => {
-            window.__assistant4LiveVoice.rms = 0.08;
+            window.__assistant4LiveVoice.emitPcmFrame();
+            window.__assistant4LiveVoice.emitPcmFrame();
+            window.__assistant4LiveVoice.emitPcmFrame();
         });
-        await page
-            .getByText('در حال ضبط بخش گفتاری…')
-            .waitFor({ state: 'visible' });
-        await page.waitForTimeout(650);
-        await page.evaluate(() => {
-            window.__assistant4LiveVoice.rms = 0;
-        });
-
-        await page
-            .getByText('در حال پخش پاسخ؛ برای قطع صدا و صحبت‌کردن شروع کنید.')
-            .waitFor({ state: 'visible', timeout: 30000 });
         await page.waitForFunction(
-            () => window.__assistant4LiveVoice.audioPlays === 1,
+            () => window.__assistant4LiveVoice.sentFrames >= 3,
         );
 
         await page.evaluate(() => {
-            window.__assistant4LiveVoice.rms = 0.08;
+            window.__assistant4LiveVoice.emitServerEvent({
+                type: 'speech.started',
+                session_id: 'session-assistant4-live',
+                utterance_id: 'utterance-first',
+            });
+            window.__assistant4LiveVoice.emitServerEvent({
+                type: 'transcript.partial',
+                session_id: 'session-assistant4-live',
+                utterance_id: 'utterance-first',
+                text: 'سلام',
+            });
         });
         await page
-            .getByText('در حال ضبط بخش گفتاری…')
-            .waitFor({ state: 'visible', timeout: 10000 });
+            .getByText('در حال تشخیص گفتار: سلام')
+            .waitFor({ state: 'visible' });
+
+        await page.evaluate(() => {
+            window.__assistant4LiveVoice.emitServerEvent({
+                type: 'transcript.final',
+                session_id: 'session-assistant4-live',
+                utterance_id: 'utterance-first',
+                text: 'سلام',
+            });
+        });
+
+        await page.waitForFunction(
+            () =>
+                window.__assistant4LiveVoice.audioPlays === 1 &&
+                window.__assistant4LiveVoice.ttsRequests === 1 &&
+                window.__assistant4LiveVoice.socket.readyState === 1,
+            null,
+            { timeout: 30000 },
+        );
+
+        await page.evaluate(() => {
+            window.__assistant4LiveVoice.emitServerEvent({
+                type: 'speech.started',
+                session_id: 'session-assistant4-live',
+                utterance_id: 'utterance-second',
+            });
+        });
+
         await page.waitForFunction(
             () =>
                 window.__assistant4LiveVoice.audioPauses >= 1 &&
-                window.__assistant4LiveVoice.recorderStarts >= 2,
+                window.__assistant4LiveVoice.ttsCancellations >= 1,
             null,
             { timeout: 10000 },
         );
+        await page
+            .getByText('در حال دریافت گفتار…')
+            .waitFor({ state: 'visible' });
 
-        assert.equal(apiState.transcriptions, 1);
-        assert.equal(apiState.messages, 1);
-        assert.equal(apiState.speechRequests, 1);
+        await page.waitForTimeout(150);
+        await page.evaluate(() => {
+            window.__assistant4LiveVoice.emitServerEvent({
+                type: 'transcript.partial',
+                session_id: 'session-assistant4-live',
+                utterance_id: 'utterance-second',
+                text: 'گزارش فروش',
+            });
+        });
+        await page
+            .getByText('در حال تشخیص گفتار: گزارش فروش')
+            .waitFor({ state: 'visible' });
+
+        await page.evaluate(() => {
+            window.__assistant4LiveVoice.emitServerEvent({
+                type: 'transcript.final',
+                session_id: 'session-assistant4-live',
+                utterance_id: 'utterance-second',
+                text: 'گزارش فروش',
+            });
+        });
+
+        for (
+            let attempt = 0;
+            attempt < 100 && apiState.messages < 2;
+            attempt += 1
+        ) {
+            await page.waitForTimeout(100);
+        }
+        assert.equal(apiState.messages, 2);
+        assert.equal(apiState.liveSessions, 1);
+        assert.equal(apiState.messageRequestIds.length, 2);
+        assert.equal(new Set(apiState.messageRequestIds).size, 2);
+        assert.ok(
+            apiState.messageRequestIds.every((id) => typeof id === 'string'),
+        );
 
         await page
             .getByRole('button', { name: 'پایان مکالمه صوتی زنده' })
             .click();
         await page.waitForFunction(
-            () => window.__assistant4LiveVoice.tracksStopped === 1,
+            () =>
+                window.__assistant4LiveVoice.tracksStopped === 1 &&
+                window.__assistant4LiveVoice.sessionStops === 1,
         );
+
+        assert.equal(apiState.transcriptions, 0);
         assert.equal(
             await page
                 .getByText('ضبط فقط با نگه‌داشتن دکمه میکروفون فعال می‌شود.')

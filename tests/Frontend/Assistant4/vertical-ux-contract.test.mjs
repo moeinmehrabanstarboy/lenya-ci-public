@@ -2106,26 +2106,39 @@ void test('Citation navigation is restricted to server-registered same-origin ta
     assert.ok(!message.includes('href={citation.href}'));
 });
 
-void test('Voice transcription preserves the captured media type and can be cancelled', () => {
+void test('Push-to-talk preserves the captured media type while Live Voice uses the authenticated WebSocket protocol', () => {
     const client = read('resources/js/lib/ai/client.ts');
-    const hook = read('resources/js/hooks/ai/use-push-to-talk.ts');
-    const liveVoiceHook = read('resources/js/hooks/ai/use-live-voice.ts');
+    const pushHook = read('resources/js/hooks/ai/use-push-to-talk.ts');
+    const liveHook = read('resources/js/hooks/ai/use-live-voice.ts');
     const composer = read('resources/js/components/ai/assistant-composer.tsx');
     const provider = read('app/Ai/Voice/LocalVoiceProvider.php');
 
     assert.ok(client.includes('signal?: AbortSignal'));
     assert.ok(client.includes('signal,'));
-    assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
-    assert.ok(liveVoiceHook.includes('speechControllerRef.current?.abort()'));
-    assert.ok(liveVoiceHook.includes('aiClient.synthesizeSpeech('));
-    assert.ok(client.includes('async synthesizeSpeech('));
-    assert.ok(hook.includes('controller.signal'));
+    assert.ok(pushHook.includes('transcriptionControllerRef.current?.abort()'));
+    assert.ok(pushHook.includes('controller.signal'));
     assert.ok(composer.includes("voice.status === 'transcribing'"));
     assert.ok(composer.includes('لغو تبدیل گفتار'));
     assert.ok(provider.includes("$options['mime_type'] ?? 'audio/webm'"));
     assert.ok(provider.includes("'audio/ogg' => 'ogg'"));
     assert.ok(provider.includes("'audio/mp4' => 'm4a'"));
     assert.ok(provider.includes("'Content-Type' => $mimeType"));
+
+    assert.ok(
+        client.includes(
+            'createLiveVoiceSession(): Promise<AiLiveVoiceSession>',
+        ),
+    );
+    assert.ok(client.includes("'/voice/sessions'"));
+    assert.ok(liveHook.includes('new WebSocket('));
+    assert.ok(liveHook.includes("type: 'auth'"));
+    assert.ok(liveHook.includes("type: 'tts.synthesize'"));
+    assert.ok(liveHook.includes("type: 'tts.cancel'"));
+    assert.ok(liveHook.includes("type: 'session.stop'"));
+    assert.ok(liveHook.includes('new AudioWorkletNode('));
+    assert.ok(liveHook.includes('audioWorklet.addModule'));
+    assert.ok(liveHook.includes('bufferedAmount > SOCKET_BUFFER_LIMIT'));
+    assert.ok(composer.includes('liveVoice.partialTranscript'));
 });
 
 void test('Message submission locks before async conversation creation and preserves retry for stream errors', () => {
@@ -2229,60 +2242,78 @@ void test('Knowledge citation payloads normalize source_title and snippet safely
     assert.ok(message.includes('citation.excerpt'));
 });
 
-void test('live voice uses explicit microphone consent and local turn-based ASR/TTS with cleanup', () => {
+void test('live voice uses explicit consent, PCM streaming, partial transcripts and chunked local TTS', () => {
     const hook = read('resources/js/hooks/ai/use-live-voice.ts');
     const composer = read('resources/js/components/ai/assistant-composer.tsx');
     const chat = read('resources/js/components/ai/assistant-chat.tsx');
     const client = read('resources/js/lib/ai/client.ts');
+    const worklet = read('public/audio/voice-capture-processor.js');
 
     assert.ok(hook.includes('navigator.mediaDevices.getUserMedia'));
     assert.ok(hook.includes('echoCancellation: true'));
     assert.ok(hook.includes('noiseSuppression: true'));
-    assert.ok(hook.includes('SILENCE_END_MS'));
-    assert.ok(hook.includes('MAX_UTTERANCE_MS'));
-    assert.ok(hook.includes('aiClient.transcribeAudio'));
-    assert.ok(hook.includes('onSubmitRef.current(transcript)'));
-    assert.ok(hook.includes('aiClient.synthesizeSpeech('));
-    assert.ok(hook.includes('speechController.signal'));
-    assert.ok(hook.includes('BARGE_IN_RMS_THRESHOLD = 0.035'));
-    assert.ok(hook.includes('BARGE_IN_CONFIRMATION_FRAMES = 10'));
-    assert.ok(
-        hook.includes("const speaking = statusRef.current === 'speaking'"),
-    );
-    assert.ok(composer.includes('برای قطع صدا و صحبت‌کردن'));
+    assert.ok(hook.includes('aiClient.createLiveVoiceSession()'));
+    assert.ok(hook.includes('new WebSocket('));
+    assert.ok(hook.includes('new AudioWorkletNode('));
+    assert.ok(hook.includes('audioWorklet.addModule'));
+    assert.ok(hook.includes("type: 'transcript.partial'"));
+    assert.ok(hook.includes("type: 'transcript.final'"));
+    assert.ok(hook.includes("type: 'speech.started'"));
+    assert.ok(hook.includes("type: 'tts.synthesize'"));
+    assert.ok(hook.includes("type: 'tts.cancel'"));
+    assert.ok(hook.includes("type: 'session.stop'"));
+    assert.ok(hook.includes('onSubmitRef.current(cleanTranscript, onDelta)'));
+    assert.ok(hook.includes('pendingTtsTextRef.current += delta'));
+    assert.ok(hook.includes('TTS_CHUNK_CHARACTERS = 1000'));
+    assert.ok(hook.includes('TTS_SESSION_CHARACTERS = 12000'));
+    assert.ok(hook.includes('SOCKET_BUFFER_LIMIT = 64 * 1024'));
+    assert.ok(hook.includes('handledUtteranceIdsRef'));
     assert.ok(hook.includes('track.stop()'));
-    assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
     assert.ok(hook.includes('URL.revokeObjectURL(url)'));
     assert.ok(!hook.includes('localStorage'));
     assert.ok(!hook.includes('indexedDB'));
+    assert.ok(!hook.includes('aiClient.transcribeAudio('));
+    assert.ok(!hook.includes('aiClient.synthesizeSpeech('));
 
+    assert.ok(worklet.includes("registerProcessor('lenya-voice-capture'"));
+    assert.ok(worklet.includes('Int16Array'));
+    assert.ok(worklet.includes('frameSamples'));
     assert.ok(composer.includes('شروع مکالمه صوتی زنده'));
     assert.ok(composer.includes('پایان مکالمه صوتی زنده'));
-    assert.ok(composer.includes('useLiveVoice(onVoiceSubmit, onStop)'));
-    assert.ok(composer.includes('disabled={disabled || liveVoice.active}'));
+    assert.ok(composer.includes('liveVoice.partialTranscript'));
+    assert.ok(composer.includes('liveVoice.stopSession()'));
     assert.ok(chat.includes('onVoiceSubmit={chat.sendVoiceMessage}'));
-    assert.ok(client.includes("'/voice/transcriptions'"));
-    assert.ok(client.includes('this.basePath}/voice/speech'));
+    assert.ok(client.includes('createLiveVoiceSession'));
+    assert.ok(client.includes("'/voice/sessions'"));
 });
 
-void test('live voice bounds utterances and safely cancels an active session', () => {
+void test('live voice bounds PCM, TTS output and WebSocket session lifetime', () => {
     const hook = read('resources/js/hooks/ai/use-live-voice.ts');
     const composer = read('resources/js/components/ai/assistant-composer.tsx');
 
-    assert.ok(hook.includes('const SILENCE_END_MS = 1000'));
-    assert.ok(hook.includes('const MAX_UTTERANCE_MS = 15000'));
-    assert.ok(hook.includes('const MAX_TTS_CHARACTERS = 6000'));
-    assert.ok(hook.includes('recorder.stop()'));
-    assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
+    assert.ok(hook.includes('const TTS_CHUNK_CHARACTERS = 1000'));
+    assert.ok(hook.includes('const TTS_SESSION_CHARACTERS = 12000'));
+    assert.ok(hook.includes('const SOCKET_BUFFER_LIMIT = 64 * 1024'));
+    assert.ok(hook.includes('socket.bufferedAmount > SOCKET_BUFFER_LIMIT'));
+    assert.ok(hook.includes('sessionTtsCharactersRef.current + clean.length'));
+    assert.ok(hook.includes("type: 'tts.cancel'"));
+    assert.ok(hook.includes("type: 'session.stop'"));
+    assert.ok(hook.includes('socket?.close(1000'));
+    assert.ok(hook.includes('generationRef.current += 1'));
+    assert.ok(hook.includes('clearTts()'));
     assert.ok(hook.includes('releasePlayback()'));
     assert.ok(hook.includes('releaseMedia()'));
-    assert.ok(hook.includes('sessionTokenRef.current += 1'));
-    assert.ok(hook.includes("if (previousStatus === 'thinking')"));
+    assert.ok(
+        hook.includes(
+            'streamRef.current?.getTracks().forEach((track) => track.stop())',
+        ),
+    );
+    assert.ok(hook.includes('URL.revokeObjectURL(url)'));
     assert.ok(composer.includes('aria-pressed={liveVoice.active}'));
     assert.ok(composer.includes('liveVoice.stopSession()'));
 });
 
-void test('Live Voice microphone capture is user-initiated and releases local media on stop', () => {
+void test('Live Voice microphone capture is user-initiated and releases media on socket cleanup', () => {
     const hook = read('resources/js/hooks/ai/use-live-voice.ts');
     const composer = read('resources/js/components/ai/assistant-composer.tsx');
 
@@ -2305,15 +2336,16 @@ void test('Live Voice microphone capture is user-initiated and releases local me
     assert.ok(startButton.includes("'شروع مکالمه صوتی زنده'"));
     assert.ok(startButton.includes('liveVoice.stopSession()'));
 
-    assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
+    assert.ok(hook.includes('aiClient.createLiveVoiceSession()'));
+    assert.ok(hook.includes('new WebSocket('));
     assert.ok(
-        hook.includes(
-            'streamRef.current?.getTracks().forEach((track) => track.stop())',
-        ),
+        hook.includes("socket.send(JSON.stringify({ type: 'session.stop' }))"),
     );
-    assert.ok(hook.includes('audio.pause()'));
+    assert.ok(hook.includes('socket?.close(1000'));
+    assert.ok(hook.includes('track.stop()'));
+    assert.ok(hook.includes('releasePlayback()'));
+    assert.ok(hook.includes('releaseMedia()'));
     assert.ok(hook.includes('URL.revokeObjectURL(url)'));
     assert.ok(hook.includes('void context.close().catch(() => undefined)'));
-    assert.ok(!hook.includes('new WebSocket('));
     assert.ok(!hook.includes('fetch('));
 });

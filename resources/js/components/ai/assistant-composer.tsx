@@ -21,7 +21,10 @@ export default function AssistantComposer({
     disabled?: boolean;
     sending: boolean;
     onSubmit: (content: string) => Promise<boolean>;
-    onVoiceSubmit: (content: string) => Promise<string | null>;
+    onVoiceSubmit: (
+        content: string,
+        onDelta?: (delta: string) => void,
+    ) => Promise<string | null>;
     onStop: () => void;
 }) {
     const [draft, setDraft] = useState('');
@@ -205,7 +208,7 @@ export default function AssistantComposer({
                     aria-pressed={liveVoice.active}
                     title={
                         liveVoice.active
-                            ? 'در حال مکالمه؛ هنگام پخش پاسخ می‌توانید با صحبت‌کردن آن را قطع کنید یا جلسه را متوقف کنید.'
+                            ? 'مکالمه زنده فعال است؛ پاسخ صوتی تکه‌ای پخش می‌شود و با صحبت‌کردن می‌توانید آن را قطع کنید.'
                             : 'با اجازه میکروفون، گفتار به گفتگو ارسال و پاسخ محلی پخش می‌شود'
                     }
                     className={
@@ -215,7 +218,7 @@ export default function AssistantComposer({
                     }
                 >
                     {liveVoice.status === 'requesting' ||
-                    liveVoice.status === 'transcribing' ||
+                    liveVoice.status === 'connecting' ||
                     liveVoice.status === 'thinking' ? (
                         <LoaderCircle
                             aria-hidden="true"
@@ -258,13 +261,17 @@ export default function AssistantComposer({
                     {liveVoice.active
                         ? {
                               requesting: 'در انتظار اجازه میکروفون…',
+                              connecting:
+                                  'در حال اتصال امن به سرویس صوتی محلی…',
                               listening:
-                                  'جلسه صوتی فعال است؛ پس از مکث گفتار ارسال می‌شود.',
-                              recording: 'در حال ضبط بخش گفتاری…',
-                              transcribing: 'در حال تبدیل گفتار محلی…',
-                              thinking: 'در حال دریافت پاسخ دستیار…',
+                                  'در حال شنود زنده؛ برای صحبت‌کردن مکث کوتاه کنید.',
+                              recording: liveVoice.partialTranscript
+                                  ? `در حال تشخیص گفتار: ${liveVoice.partialTranscript}`
+                                  : 'در حال دریافت گفتار…',
+                              thinking:
+                                  'در حال پاسخ‌گویی؛ می‌توانید صحبت را قطع کنید.',
                               speaking:
-                                  'در حال پخش پاسخ؛ برای قطع صدا و صحبت‌کردن شروع کنید.',
+                                  'در حال پخش بخش صوتی پاسخ؛ برای قطع آن صحبت کنید.',
                               idle: 'جلسه صوتی متوقف است.',
                               error: 'جلسه صوتی متوقف شد.',
                           }[liveVoice.status]

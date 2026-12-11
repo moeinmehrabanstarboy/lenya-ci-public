@@ -827,6 +827,7 @@ export function useAiChat() {
         async (
             pending: PendingRequest,
             isRetry = false,
+            onDelta?: (delta: string) => void,
         ): Promise<string | null> => {
             if (pendingRef.current) {
                 return null;
@@ -875,11 +876,15 @@ export function useAiChat() {
                             event.type === 'message.delta' ||
                             event.type === 'delta'
                         ) {
-                            assistantContent += asString(
+                            const delta = asString(
                                 payload.delta ??
                                     payload.content_delta ??
                                     payload.text,
                             );
+                            assistantContent += delta;
+                            if (delta) {
+                                onDelta?.(delta);
+                            }
                         } else if (
                             event.type === 'message.completed' &&
                             assistantContent.trim() === ''
@@ -966,7 +971,10 @@ export function useAiChat() {
     );
 
     const submitMessage = useCallback(
-        async (content: string): Promise<string | null> => {
+        async (
+            content: string,
+            onDelta?: (delta: string) => void,
+        ): Promise<string | null> => {
             const cleanContent = content.trim();
 
             if (
@@ -991,7 +999,7 @@ export function useAiChat() {
                 };
 
                 retryRef.current = pending;
-                return await transmit(pending);
+                return await transmit(pending, false, onDelta);
             } catch (reason) {
                 setError(
                     reason instanceof Error

@@ -3,6 +3,10 @@
 use App\Http\Controllers\Ai\Voice\VoiceController;
 use Illuminate\Support\Facades\Route;
 
+Route::post('/voice/sessions', [VoiceController::class, 'createSession'])
+    ->middleware('throttle:5,1')
+    ->name('ai.voice.sessions.create');
+
 Route::post('/voice/transcriptions', [VoiceController::class, 'transcribe'])
     ->middleware('throttle:10,1')
     ->name('ai.voice.transcriptions');
