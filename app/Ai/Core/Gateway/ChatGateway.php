@@ -393,6 +393,29 @@ class ChatGateway
                         ));
                     }
 
+                    if ($chunk->eventName === 'navigation.target_ready') {
+                        $targetId = $chunk->data['target_id'] ?? null;
+                        $targetLabel = $chunk->data['label'] ?? null;
+
+                        if (is_string($targetId) && is_string($targetLabel)) {
+                            $metadata = is_array($assistantMessage->metadata)
+                                ? $assistantMessage->metadata
+                                : [];
+                            $metadata['navigation_target_id'] = $targetId;
+                            $assistantMessage->forceFill(['metadata' => $metadata])->save();
+
+                            $navigationMessage = 'صفحه «'.$targetLabel.'» در دسترس شماست. برای باز کردن آن، پیوند زیر را انتخاب کنید.';
+                            $answer = trim($answer) === ''
+                                ? $navigationMessage
+                                : rtrim($answer)."\n\n".$navigationMessage;
+
+                            SseEmitter::emit('navigation.target_ready', [
+                                'request_id' => $requestId,
+                                'target_id' => $targetId,
+                            ]);
+                        }
+                    }
+
                     continue;
                 }
 

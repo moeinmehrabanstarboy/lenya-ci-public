@@ -184,6 +184,25 @@ class Orchestrator
                 return;
             }
 
+            if ($toolKey === 'navigation.open') {
+                $target = $preview['result']['target'] ?? null;
+
+                if (
+                    ! is_array($target)
+                    || ! is_string($target['id'] ?? null)
+                    || ! is_string($target['label'] ?? null)
+                ) {
+                    throw new RuntimeUnavailableException('navigation_target_invalid');
+                }
+
+                yield RuntimeChunk::event('navigation.target_ready', [
+                    'target_id' => $target['id'],
+                    'label' => $target['label'],
+                ]);
+
+                return;
+            }
+
             yield RuntimeChunk::actionPreview(
                 $toolKey,
                 $preview,

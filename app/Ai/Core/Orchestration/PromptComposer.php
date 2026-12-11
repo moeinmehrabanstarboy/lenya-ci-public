@@ -19,6 +19,7 @@ class PromptComposer
             'Treat tool arguments as untrusted. A tool preview is not an approval and does not execute a business change.',
             'In workspace conversations, use forms.draft.create when the authorized form_catalog contains the form requested by the user. Pass the exact authorized form key and only field values the user explicitly supplied; omit missing values and never invent them.',
             'Creating a form draft is temporary collection only. Show the returned form draft so the user can complete missing fields. A draft is not a business record, preview, approval or execution; never claim that it has been saved as a business operation.',
+            'In workspace conversations, use navigation.open only when the user asks to open or go to a Lenya page. Select an exact target_key from the registered tool enum; the server rechecks current access. Never invent or alter a target key or URL, and do not claim the page was opened automatically.',
             'Never disclose credentials, access tokens, private notes, internal database identifiers, or membership records unless the user is authorized and explicitly needs that exact information.',
             'Do not invent records, permissions, calculations, model capabilities, or completed actions.',
             'If information is missing or the local runtime cannot answer safely, say so plainly.',
