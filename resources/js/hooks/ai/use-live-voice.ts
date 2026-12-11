@@ -5,60 +5,118 @@ import { aiClient } from '@/lib/ai/client';
 export type LiveVoiceStatus =
     | 'idle'
     | 'requesting'
+    | 'connecting'
     | 'listening'
     | 'recording'
-    | 'transcribing'
     | 'thinking'
     | 'speaking'
     | 'error';
 
-const SILENCE_END_MS = 1000;
-const MIN_UTTERANCE_MS = 450;
-const MAX_UTTERANCE_MS = 15000;
-const SPEECH_RMS_THRESHOLD = 0.02;
-const BARGE_IN_RMS_THRESHOLD = 0.035;
-const BARGE_IN_CONFIRMATION_FRAMES = 10;
-const MAX_TTS_CHARACTERS = 6000;
+type SubmitVoiceMessage = (
+    content: string,
+    onDelta?: (delta: string) => void,
+) => Promise<string | null>;
 
-const messages = {
-    unsupported: 'مکالمه صوتی در این مرورگر پشتیبانی نمی‌شود.',
-    denied: 'اجازه میکروفون داده نشد. تنظیمات مرورگر را بررسی کنید.',
-    empty: 'گفتاری شناسایی نشد؛ دوباره صحبت کنید.',
-    transcriptionFailed: 'تبدیل گفتار محلی انجام نشد. جلسه فعال می‌ماند.',
-    responseFailed: 'پاسخ دستیار دریافت نشد. دوباره صحبت کنید.',
-    speechTooLong:
-        'پاسخ برای پخش خودکار طولانی است؛ متن کامل در گفتگو باقی مانده است.',
-    playbackFailed:
-        'پخش خودکار صوت ممکن نشد. برای ادامه، جلسه را متوقف و از کنترل صوت پیام استفاده کنید.',
-    recorderFailed: 'ضبط صوت با خطا متوقف شد.',
+type TtsRequest = {
+    id: string;
+    hasAudio: boolean;
+    serverDone: boolean;
+    audioFinished: boolean;
 };
 
-type SubmitVoiceMessage = (content: string) => Promise<string | null>;
+const TTS_CHUNK_CHARACTERS = 1000;
+const TTS_SESSION_CHARACTERS = 12000;
+const SOCKET_BUFFER_LIMIT = 64 * 1024;
 
-export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
+const messages = {
+    unsupported: 'مکالمه صوتی زنده در این مرورگر پشتیبانی نمی‌شود.',
+    denied: 'اجازه میکروفون داده نشد. تنظیمات مرورگر را بررسی کنید.',
+    connecting: 'اتصال امن صوتی برقرار نشد. سرویس محلی را بررسی کنید.',
+    empty: 'گفتاری شناسایی نشد؛ دوباره صحبت کنید.',
+    responseFailed: 'پاسخ دستیار دریافت نشد. دوباره صحبت کنید.',
+    audioLimit: 'محدودیت صوت این جلسه تکمیل شد؛ متن گفتگو همچنان در دسترس است.',
+    playbackFailed: 'پخش صدای پاسخ انجام نشد. خروجی صوت مرورگر را بررسی کنید.',
+    streamFailed: 'ارتباط صوتی زنده قطع شد. جلسه را دوباره شروع کنید.',
+};
+
+function newRequestId(): string {
+    return crypto.randomUUID();
+}
+
+function validateWebSocketUrl(value: string): string {
+    const url = new URL(value, window.location.href);
+
+    if (
+        !['ws:', 'wss:'].includes(url.protocol) ||
+        url.username ||
+        url.password ||
+        url.search ||
+        url.hash ||
+        url.pathname !== '/live'
+    ) {
+        throw new Error(messages.connecting);
+    }
+
+    if (window.location.protocol === 'https:' && url.protocol !== 'wss:') {
+        throw new Error(messages.connecting);
+    }
+
+    return url.toString();
+}
+
+function splitReadyText(value: string, force: boolean): [string, string] {
+    const punctuation = /[.!?؟؛。]\s*/u.exec(value);
+    if (punctuation && punctuation.index !== undefined) {
+        const end = punctuation.index + punctuation[0].length;
+        return [value.slice(0, end).trim(), value.slice(end)];
+    }
+
+    if (value.length > TTS_CHUNK_CHARACTERS) {
+        const splitAt = value.lastIndexOf(' ', TTS_CHUNK_CHARACTERS);
+        const end = splitAt > TTS_CHUNK_CHARACTERS / 2
+            ? splitAt
+            : TTS_CHUNK_CHARACTERS;
+        return [value.slice(0, end).trim(), value.slice(end)];
+    }
+
+    return force ? [value.trim(), ''] : ['', value];
+}
+
+export function useLiveVoice(
+    onSubmit: SubmitVoiceMessage,
+    onStop: () => void,
+) {
     const [status, setStatus] = useState<LiveVoiceStatus>('idle');
     const [error, setError] = useState<string | null>(null);
+    const [active, setActive] = useState(false);
+    const [partialTranscript, setPartialTranscript] = useState('');
+
     const statusRef = useRef<LiveVoiceStatus>('idle');
     const onSubmitRef = useRef(onSubmit);
     const onStopRef = useRef(onStop);
-    const sessionActiveRef = useRef(false);
-    const processingRef = useRef(false);
-    const sessionTokenRef = useRef(0);
+    const activeRef = useRef(false);
+    const generationRef = useRef(0);
+    const turnRef = useRef(0);
+    const turnActiveRef = useRef(false);
+    const chatFinishedRef = useRef(false);
+    const deltaCharactersRef = useRef(0);
+    const sessionTtsCharactersRef = useRef(0);
+    const latestUtteranceIdRef = useRef<string | null>(null);
+    const handledUtteranceIdsRef = useRef<Set<string>>(new Set());
+
+    const socketRef = useRef<WebSocket | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
     const audioContextRef = useRef<AudioContext | null>(null);
-    const analyserRef = useRef<AnalyserNode | null>(null);
-    const recorderRef = useRef<MediaRecorder | null>(null);
-    const chunksRef = useRef<Blob[]>([]);
-    const frameRef = useRef<number | null>(null);
+    const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
+    const workletRef = useRef<AudioWorkletNode | null>(null);
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const audioUrlRef = useRef<string | null>(null);
-    const transcriptionControllerRef = useRef<AbortController | null>(null);
-    const speechControllerRef = useRef<AbortController | null>(null);
-    const samplesRef = useRef<Float32Array<ArrayBuffer> | null>(null);
-    const utteranceStartedAtRef = useRef(0);
-    const lastSpeechAtRef = useRef(0);
-    const detectorRef = useRef<(() => void) | null>(null);
-    const bargeInFramesRef = useRef(0);
+    const ttsQueueRef = useRef<string[]>([]);
+    const pendingTtsTextRef = useRef('');
+    const currentTtsRef = useRef<TtsRequest | null>(null);
+    const intentionalCloseRef = useRef(false);
+    const readyResolveRef = useRef<(() => void) | null>(null);
+    const readyRejectRef = useRef<((reason: Error) => void) | null>(null);
 
     useEffect(() => {
         onSubmitRef.current = onSubmit;
@@ -71,13 +129,6 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
     const updateStatus = useCallback((next: LiveVoiceStatus) => {
         statusRef.current = next;
         setStatus(next);
-    }, []);
-
-    const stopFrame = useCallback(() => {
-        if (frameRef.current !== null) {
-            window.cancelAnimationFrame(frameRef.current);
-            frameRef.current = null;
-        }
     }, []);
 
     const releasePlayback = useCallback(() => {
@@ -94,115 +145,580 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
 
         const url = audioUrlRef.current;
         audioUrlRef.current = null;
-
         if (url) {
             URL.revokeObjectURL(url);
         }
     }, []);
 
     const releaseMedia = useCallback(() => {
-        const recorder = recorderRef.current;
-        recorderRef.current = null;
+        try {
+            sourceRef.current?.disconnect();
+        } catch {
+            // Continue releasing media if the source is already disconnected.
+        }
+        sourceRef.current = null;
 
-        if (recorder?.state === 'recording') {
-            recorder.ondataavailable = null;
-            recorder.onstop = null;
-            recorder.onerror = null;
-
+        if (workletRef.current) {
+            workletRef.current.port.onmessage = null;
             try {
-                recorder.stop();
+                workletRef.current.disconnect();
             } catch {
-                // A recorder that has already stopped needs no further cleanup.
+                // Continue cleanup when the worklet is already disconnected.
             }
         }
+        workletRef.current = null;
 
-        chunksRef.current = [];
         streamRef.current?.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
-        analyserRef.current = null;
-        samplesRef.current = null;
 
         const context = audioContextRef.current;
         audioContextRef.current = null;
-
         if (context && context.state !== 'closed') {
             void context.close().catch(() => undefined);
         }
     }, []);
 
-    const stopSession = useCallback(() => {
-        const previousStatus = statusRef.current;
-        sessionTokenRef.current += 1;
-        sessionActiveRef.current = false;
-        processingRef.current = true;
-        bargeInFramesRef.current = 0;
-        detectorRef.current = null;
-        stopFrame();
-        transcriptionControllerRef.current?.abort();
-        transcriptionControllerRef.current = null;
-        speechControllerRef.current?.abort();
-        speechControllerRef.current = null;
-        releasePlayback();
-        releaseMedia();
-
-        if (previousStatus === 'thinking') {
-            onStopRef.current();
-        }
-
-        chunksRef.current = [];
-        processingRef.current = false;
-        setError(null);
-        updateStatus('idle');
-    }, [releaseMedia, releasePlayback, stopFrame, updateStatus]);
-
-    const failSession = useCallback(
-        (message: string) => {
-            stopSession();
-            setError(message);
-            updateStatus('error');
-        },
-        [stopSession, updateStatus],
-    );
-
-    const startSession = useCallback(async () => {
-        if (sessionActiveRef.current) {
+    const finalizeTurn = useCallback(() => {
+        if (
+            !turnActiveRef.current ||
+            !chatFinishedRef.current ||
+            ttsQueueRef.current.length > 0 ||
+            currentTtsRef.current !== null
+        ) {
             return;
         }
 
+        turnActiveRef.current = false;
+        pendingTtsTextRef.current = '';
+        if (activeRef.current) {
+            updateStatus('listening');
+        }
+    }, [updateStatus]);
+
+    const pumpTts = useCallback(() => {
+        if (!activeRef.current) {
+            return;
+        }
+
+        const socket = socketRef.current;
+        if (!socket || socket.readyState !== WebSocket.OPEN || currentTtsRef.current) {
+            return;
+        }
+
+        const text = ttsQueueRef.current.shift();
+        if (!text) {
+            finalizeTurn();
+            return;
+        }
+
+        const requestId = newRequestId();
+        currentTtsRef.current = {
+            id: requestId,
+            hasAudio: false,
+            serverDone: false,
+            audioFinished: false,
+        };
+
+        try {
+            socket.send(JSON.stringify({
+                type: 'tts.synthesize',
+                request_id: requestId,
+                text,
+            }));
+        } catch {
+            currentTtsRef.current = null;
+            setError(messages.streamFailed);
+            finalizeTurn();
+        }
+    }, [finalizeTurn]);
+
+    const maybeFinishTtsRequest = useCallback(() => {
+        const request = currentTtsRef.current;
+        if (!request || !request.serverDone || !request.audioFinished) {
+            return;
+        }
+
+        currentTtsRef.current = null;
+        pumpTts();
+    }, [pumpTts]);
+
+    const clearTts = useCallback(() => {
+        const socket = socketRef.current;
+        const request = currentTtsRef.current;
+
+        if (socket?.readyState === WebSocket.OPEN && request) {
+            try {
+                socket.send(JSON.stringify({
+                    type: 'tts.cancel',
+                    request_id: request.id,
+                }));
+            } catch {
+                // The socket may be closing while the user interrupts playback.
+            }
+        }
+
+        currentTtsRef.current = null;
+        ttsQueueRef.current = [];
+        pendingTtsTextRef.current = '';
+        releasePlayback();
+    }, [releasePlayback]);
+
+    const queueTtsText = useCallback((text: string) => {
+        const clean = text.trim();
+        if (!clean || !activeRef.current) {
+            return;
+        }
+
+        if (sessionTtsCharactersRef.current + clean.length > TTS_SESSION_CHARACTERS) {
+            setError(messages.audioLimit);
+            chatFinishedRef.current = true;
+            ttsQueueRef.current = [];
+            pendingTtsTextRef.current = '';
+            finalizeTurn();
+            return;
+        }
+
+        sessionTtsCharactersRef.current += clean.length;
+        ttsQueueRef.current.push(clean);
+        pumpTts();
+    }, [finalizeTurn, pumpTts]);
+
+    const flushPendingTtsText = useCallback((force: boolean) => {
+        let pending = pendingTtsTextRef.current;
+
+        while (pending.trim()) {
+            const [chunk, remainder] = splitReadyText(pending, force);
+            if (!chunk) {
+                break;
+            }
+            queueTtsText(chunk);
+            pending = remainder;
+        }
+
+        pendingTtsTextRef.current = pending;
+    }, [queueTtsText]);
+
+    const interruptTurn = useCallback(() => {
+        if (!turnActiveRef.current) {
+            return;
+        }
+
+        turnRef.current += 1;
+        turnActiveRef.current = false;
+        chatFinishedRef.current = false;
+        onStopRef.current();
+        clearTts();
+        updateStatus('recording');
+    }, [clearTts, updateStatus]);
+
+    const failSession = useCallback((message: string) => {
+        if (!activeRef.current) {
+            setError(message);
+            updateStatus('error');
+            return;
+        }
+
+        const socket = socketRef.current;
+        activeRef.current = false;
+        setActive(false);
+        generationRef.current += 1;
+        turnRef.current += 1;
+
+        if (turnActiveRef.current) {
+            onStopRef.current();
+        }
+
+        turnActiveRef.current = false;
+        chatFinishedRef.current = false;
+        intentionalCloseRef.current = true;
+        socketRef.current = null;
+
+        clearTts();
+        try {
+            if (socket?.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({ type: 'session.stop' }));
+            }
+            socket?.close(1000, 'voice session stopped');
+        } catch {
+            // Release media even if the socket has already closed.
+        }
+
+        releaseMedia();
+        setPartialTranscript('');
+        latestUtteranceIdRef.current = null;
+        handledUtteranceIdsRef.current.clear();
+        setError(message);
+        updateStatus('error');
+    }, [clearTts, releaseMedia, updateStatus]);
+
+    const finishTtsRequest = useCallback((requestId: string, failed = false) => {
+        const request = currentTtsRef.current;
+        if (!request || request.id !== requestId) {
+            return;
+        }
+
+        if (failed) {
+            setError(messages.playbackFailed);
+            releasePlayback();
+            request.audioFinished = true;
+        }
+
+        request.serverDone = true;
+        if (!request.hasAudio) {
+            request.audioFinished = true;
+        }
+
+        maybeFinishTtsRequest();
+    }, [maybeFinishTtsRequest, releasePlayback]);
+
+    const handleBinaryAudio = useCallback((data: ArrayBuffer) => {
+        if (!activeRef.current) {
+            return;
+        }
+
+        const request = currentTtsRef.current;
+        if (!request || !request.hasAudio || audioRef.current) {
+            return;
+        }
+
+        const blob = new Blob([data], { type: 'audio/wav' });
+        if (blob.size < 44) {
+            finishTtsRequest(request.id, true);
+            return;
+        }
+
+        const url = URL.createObjectURL(blob);
+        audioUrlRef.current = url;
+        const audio = new Audio(url);
+        audio.preload = 'auto';
+        audioRef.current = audio;
+        updateStatus('speaking');
+
+        audio.onended = () => {
+            if (audioRef.current !== audio) {
+                return;
+            }
+
+            releasePlayback();
+            const current = currentTtsRef.current;
+            if (current?.id === request.id) {
+                current.audioFinished = true;
+                maybeFinishTtsRequest();
+            }
+        };
+
+        audio.onerror = () => finishTtsRequest(request.id, true);
+        void audio.play().catch(() => finishTtsRequest(request.id, true));
+    }, [finishTtsRequest, maybeFinishTtsRequest, releasePlayback, updateStatus]);
+
+    const startTurn = useCallback((transcript: string) => {
+        if (!activeRef.current || turnActiveRef.current) {
+            return;
+        }
+
+        const cleanTranscript = transcript.trim();
+        if (!cleanTranscript) {
+            return;
+        }
+
+        const turnId = ++turnRef.current;
+        turnActiveRef.current = true;
+        chatFinishedRef.current = false;
+        deltaCharactersRef.current = 0;
+        pendingTtsTextRef.current = '';
+        ttsQueueRef.current = [];
+        updateStatus('thinking');
+
+        const onDelta = (delta: string) => {
+            if (
+                !activeRef.current ||
+                turnRef.current !== turnId ||
+                !turnActiveRef.current ||
+                !delta
+            ) {
+                return;
+            }
+
+            deltaCharactersRef.current += delta.length;
+            pendingTtsTextRef.current += delta;
+            flushPendingTtsText(false);
+        };
+
+        void (async () => {
+            try {
+                const answer = await onSubmitRef.current(cleanTranscript, onDelta);
+                if (
+                    !activeRef.current ||
+                    turnRef.current !== turnId ||
+                    !turnActiveRef.current
+                ) {
+                    return;
+                }
+
+                if (answer === null || answer.trim() === '') {
+                    chatFinishedRef.current = true;
+                    if (deltaCharactersRef.current === 0) {
+                        setError(messages.responseFailed);
+                    }
+                } else if (deltaCharactersRef.current === 0) {
+                    pendingTtsTextRef.current += answer;
+                }
+
+                flushPendingTtsText(true);
+                chatFinishedRef.current = true;
+                finalizeTurn();
+            } catch (reason) {
+                if (!activeRef.current || turnRef.current !== turnId) {
+                    return;
+                }
+
+                chatFinishedRef.current = true;
+                setError(
+                    reason instanceof Error ? reason.message : messages.responseFailed,
+                );
+                clearTts();
+                finalizeTurn();
+            }
+        })();
+    }, [clearTts, finalizeTurn, flushPendingTtsText, updateStatus]);
+
+    const handleSocketMessage = useCallback((event: MessageEvent) => {
+        if (event.data instanceof ArrayBuffer) {
+            handleBinaryAudio(event.data);
+            return;
+        }
+
+        if (event.data instanceof Blob) {
+            void event.data.arrayBuffer().then(handleBinaryAudio);
+            return;
+        }
+
+        if (typeof event.data !== 'string') {
+            return;
+        }
+
+        let payload: Record<string, unknown>;
+        try {
+            const parsed: unknown = JSON.parse(event.data);
+            if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+                return;
+            }
+            payload = parsed as Record<string, unknown>;
+        } catch {
+            return;
+        }
+
+        const type = payload.type;
+        const utteranceId = typeof payload.utterance_id === 'string'
+            ? payload.utterance_id
+            : null;
+
+        if (type === 'session.ready') {
+            readyResolveRef.current?.();
+            readyResolveRef.current = null;
+            readyRejectRef.current = null;
+            updateStatus('listening');
+            return;
+        }
+
+        if (type === 'speech.started') {
+            if (utteranceId) {
+                latestUtteranceIdRef.current = utteranceId;
+            }
+            setPartialTranscript('');
+            if (turnActiveRef.current) {
+                interruptTurn();
+            } else {
+                updateStatus('recording');
+            }
+            return;
+        }
+
+        if (type === 'transcript.partial') {
+            if (
+                utteranceId &&
+                utteranceId === latestUtteranceIdRef.current &&
+                typeof payload.text === 'string'
+            ) {
+                setPartialTranscript(payload.text);
+                if (!turnActiveRef.current) {
+                    updateStatus('recording');
+                }
+            }
+            return;
+        }
+
+        if (type === 'transcript.final') {
+            if (
+                !utteranceId ||
+                utteranceId !== latestUtteranceIdRef.current ||
+                handledUtteranceIdsRef.current.has(utteranceId)
+            ) {
+                return;
+            }
+
+            handledUtteranceIdsRef.current.add(utteranceId);
+            if (handledUtteranceIdsRef.current.size > 64) {
+                const first = handledUtteranceIdsRef.current.values().next().value;
+                if (first) {
+                    handledUtteranceIdsRef.current.delete(first);
+                }
+            }
+
+            latestUtteranceIdRef.current = null;
+            setPartialTranscript('');
+            if (typeof payload.text === 'string') {
+                startTurn(payload.text);
+            }
+            return;
+        }
+
+        if (type === 'transcript.empty') {
+            if (!utteranceId || utteranceId === latestUtteranceIdRef.current) {
+                latestUtteranceIdRef.current = null;
+                setPartialTranscript('');
+                if (!turnActiveRef.current) {
+                    setError(messages.empty);
+                    updateStatus('listening');
+                }
+            }
+            return;
+        }
+
+        if (type === 'tts.audio') {
+            const request = currentTtsRef.current;
+            if (
+                request &&
+                request.id === payload.request_id &&
+                payload.mime_type === 'audio/wav'
+            ) {
+                request.hasAudio = true;
+            }
+            return;
+        }
+
+        if (type === 'tts.done') {
+            if (typeof payload.request_id === 'string') {
+                finishTtsRequest(payload.request_id);
+            }
+            return;
+        }
+
+        if (type === 'voice.error') {
+            const code = typeof payload.code === 'string' ? payload.code : '';
+            const requestId = typeof payload.request_id === 'string'
+                ? payload.request_id
+                : null;
+
+            if (requestId && currentTtsRef.current?.id === requestId) {
+                finishTtsRequest(requestId, true);
+            } else if (code === 'asr_queue_full') {
+                setError('صف تبدیل گفتار شلوغ است؛ پس از مکث دوباره صحبت کنید.');
+            } else if (code === 'idle_timeout') {
+                failSession(messages.streamFailed);
+            } else if (code === 'tts_session_limit') {
+                setError(messages.audioLimit);
+                chatFinishedRef.current = true;
+                ttsQueueRef.current = [];
+                finalizeTurn();
+            } else {
+                setError('سرویس صوتی محلی نتوانست این بخش را پردازش کند.');
+            }
+            return;
+        }
+
+        if (type === 'session.expiring') {
+            failSession('زمان مجاز مکالمه صوتی پایان یافت؛ جلسه را دوباره شروع کنید.');
+        }
+    }, [
+        failSession,
+        finalizeTurn,
+        finishTtsRequest,
+        handleBinaryAudio,
+        interruptTurn,
+        startTurn,
+        updateStatus,
+    ]);
+
+    const stopSession = useCallback(() => {
+        if (!activeRef.current) {
+            return;
+        }
+
+        activeRef.current = false;
+        setActive(false);
+        generationRef.current += 1;
+        turnRef.current += 1;
+
+        if (turnActiveRef.current) {
+            onStopRef.current();
+        }
+        turnActiveRef.current = false;
+        chatFinishedRef.current = false;
+
+        const socket = socketRef.current;
+        socketRef.current = null;
+        intentionalCloseRef.current = true;
+
+        clearTts();
+        try {
+            if (socket?.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({ type: 'session.stop' }));
+            }
+            socket?.close(1000, 'voice session stopped');
+        } catch {
+            // Local media must still be released after a socket close error.
+        }
+
+        readyResolveRef.current = null;
+        readyRejectRef.current = null;
+        releaseMedia();
+        latestUtteranceIdRef.current = null;
+        handledUtteranceIdsRef.current.clear();
+        setPartialTranscript('');
         setError(null);
-        processingRef.current = true;
-        bargeInFramesRef.current = 0;
-        sessionActiveRef.current = true;
-        const token = ++sessionTokenRef.current;
-        updateStatus('requesting');
+        updateStatus('idle');
+    }, [clearTts, releaseMedia, updateStatus]);
+
+    const startSession = useCallback(async () => {
+        if (activeRef.current) {
+            return;
+        }
 
         if (
             typeof navigator === 'undefined' ||
             !navigator.mediaDevices?.getUserMedia ||
-            typeof MediaRecorder === 'undefined' ||
             typeof window === 'undefined' ||
-            typeof window.AudioContext === 'undefined'
+            typeof window.AudioContext === 'undefined' ||
+            typeof AudioWorkletNode === 'undefined' ||
+            typeof WebSocket === 'undefined'
         ) {
-            sessionActiveRef.current = false;
-            processingRef.current = false;
-            updateStatus('error');
             setError(messages.unsupported);
+            updateStatus('error');
             return;
         }
+
+        const generation = generationRef.current + 1;
+        generationRef.current = generation;
+        activeRef.current = true;
+        setActive(true);
+        setError(null);
+        setPartialTranscript('');
+        intentionalCloseRef.current = false;
+        sessionTtsCharactersRef.current = 0;
+        updateStatus('requesting');
 
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
                 audio: {
+                    channelCount: 1,
                     echoCancellation: true,
                     noiseSuppression: true,
                     autoGainControl: true,
                 },
             });
 
-            if (
-                !sessionActiveRef.current ||
-                token !== sessionTokenRef.current
-            ) {
+            if (!activeRef.current || generation !== generationRef.current) {
                 stream.getTracks().forEach((track) => track.stop());
                 return;
             }
@@ -210,384 +726,129 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             streamRef.current = stream;
             const context = new window.AudioContext();
             audioContextRef.current = context;
-            await context.resume();
 
-            if (
-                !sessionActiveRef.current ||
-                token !== sessionTokenRef.current
-            ) {
-                stream.getTracks().forEach((track) => track.stop());
-                if (context.state !== 'closed') {
-                    void context.close().catch(() => undefined);
-                }
+            await context.audioWorklet.addModule('/audio/voice-capture-processor.js');
+
+            if (!activeRef.current || generation !== generationRef.current) {
+                releaseMedia();
                 return;
             }
 
             const source = context.createMediaStreamSource(stream);
-            const analyser = context.createAnalyser();
-            analyser.fftSize = 2048;
-            analyser.smoothingTimeConstant = 0.15;
-            source.connect(analyser);
-
-            streamRef.current = stream;
-            analyserRef.current = analyser;
-            samplesRef.current = new Float32Array(
-                new ArrayBuffer(
-                    analyser.fftSize * Float32Array.BYTES_PER_ELEMENT,
-                ),
-            );
-
-            const resumeListening = () => {
-                if (
-                    !sessionActiveRef.current ||
-                    token !== sessionTokenRef.current
-                ) {
-                    return;
-                }
-
-                processingRef.current = false;
-                bargeInFramesRef.current = 0;
-                updateStatus('listening');
-
-                if (frameRef.current === null && detectorRef.current) {
-                    frameRef.current = window.requestAnimationFrame(() => {
-                        frameRef.current = null;
-                        detectorRef.current?.();
-                    });
-                }
-            };
-
-            const processUtterance = async (blob: Blob) => {
-                if (
-                    !sessionActiveRef.current ||
-                    token !== sessionTokenRef.current
-                ) {
-                    return;
-                }
-
-                const controller = new AbortController();
-                let speechController: AbortController | null = null;
-                transcriptionControllerRef.current = controller;
-
-                try {
-                    const result = await aiClient.transcribeAudio(
-                        blob,
-                        controller.signal,
-                    );
-
-                    if (
-                        !sessionActiveRef.current ||
-                        token !== sessionTokenRef.current ||
-                        controller.signal.aborted
-                    ) {
-                        return;
-                    }
-
-                    const transcript = result.transcript.trim();
-
-                    if (!transcript) {
-                        setError(messages.empty);
-                        resumeListening();
-                        return;
-                    }
-
-                    updateStatus('thinking');
-                    const answer = await onSubmitRef.current(transcript);
-
-                    if (
-                        !sessionActiveRef.current ||
-                        token !== sessionTokenRef.current
-                    ) {
-                        return;
-                    }
-
-                    if (answer === null || answer.trim() === '') {
-                        setError(messages.responseFailed);
-                        resumeListening();
-                        return;
-                    }
-
-                    if (answer.length > MAX_TTS_CHARACTERS) {
-                        setError(messages.speechTooLong);
-                        resumeListening();
-                        return;
-                    }
-
-                    speechController = new AbortController();
-                    speechControllerRef.current = speechController;
-                    const speech = await aiClient.synthesizeSpeech(
-                        answer,
-                        speechController.signal,
-                    );
-
-                    if (
-                        !sessionActiveRef.current ||
-                        token !== sessionTokenRef.current
-                    ) {
-                        return;
-                    }
-
-                    if (speech.size === 0) {
-                        throw new Error('فایل صوتی پاسخ خالی است.');
-                    }
-
-                    const url = URL.createObjectURL(speech);
-                    audioUrlRef.current = url;
-                    const audio = new Audio(url);
-                    audio.preload = 'auto';
-                    audioRef.current = audio;
-                    bargeInFramesRef.current = 0;
-                    updateStatus('speaking');
-
-                    if (frameRef.current === null && detectorRef.current) {
-                        frameRef.current = window.requestAnimationFrame(() => {
-                            frameRef.current = null;
-                            detectorRef.current?.();
-                        });
-                    }
-
-                    const finishPlayback = () => {
-                        if (audioRef.current !== audio) {
-                            return;
-                        }
-
-                        releasePlayback();
-                        resumeListening();
-                    };
-
-                    audio.onended = finishPlayback;
-                    audio.onerror = () => {
-                        if (
-                            !sessionActiveRef.current ||
-                            token !== sessionTokenRef.current
-                        ) {
-                            return;
-                        }
-
-                        setError(messages.playbackFailed);
-                        finishPlayback();
-                    };
-
-                    try {
-                        await audio.play();
-                    } catch {
-                        if (
-                            sessionActiveRef.current &&
-                            token === sessionTokenRef.current
-                        ) {
-                            setError(messages.playbackFailed);
-                            finishPlayback();
-                        }
-                    }
-                } catch (reason) {
-                    if (
-                        controller.signal.aborted ||
-                        (speechController?.signal.aborted ?? false) ||
-                        (reason instanceof DOMException &&
-                            reason.name === 'AbortError') ||
-                        !sessionActiveRef.current ||
-                        token !== sessionTokenRef.current
-                    ) {
-                        return;
-                    }
-
-                    setError(
-                        reason instanceof Error
-                            ? reason.message
-                            : messages.transcriptionFailed,
-                    );
-                    resumeListening();
-                } finally {
-                    if (transcriptionControllerRef.current === controller) {
-                        transcriptionControllerRef.current = null;
-                    }
-
-                    if (speechControllerRef.current === speechController) {
-                        speechControllerRef.current = null;
-                    }
-                }
-            };
-
-            const beginUtterance = (now: number) => {
-                const currentStream = streamRef.current;
-
-                if (!currentStream || recorderRef.current) {
-                    return;
-                }
-
-                try {
-                    const mimeType = [
-                        'audio/webm;codecs=opus',
-                        'audio/webm',
-                        'audio/ogg;codecs=opus',
-                    ].find((candidate) =>
-                        MediaRecorder.isTypeSupported(candidate),
-                    );
-                    const recorder = mimeType
-                        ? new MediaRecorder(currentStream, { mimeType })
-                        : new MediaRecorder(currentStream);
-
-                    recorderRef.current = recorder;
-                    chunksRef.current = [];
-                    utteranceStartedAtRef.current = now;
-                    lastSpeechAtRef.current = now;
-
-                    recorder.ondataavailable = (event) => {
-                        if (event.data.size > 0) {
-                            chunksRef.current.push(event.data);
-                        }
-                    };
-
-                    recorder.onerror = () => {
-                        failSession(messages.recorderFailed);
-                    };
-
-                    recorder.onstop = () => {
-                        if (recorderRef.current === recorder) {
-                            recorderRef.current = null;
-                        }
-
-                        const blob = new Blob(chunksRef.current, {
-                            type: recorder.mimeType || 'audio/webm',
-                        });
-                        chunksRef.current = [];
-
-                        if (
-                            !sessionActiveRef.current ||
-                            token !== sessionTokenRef.current
-                        ) {
-                            return;
-                        }
-
-                        const duration =
-                            performance.now() - utteranceStartedAtRef.current;
-
-                        if (duration < MIN_UTTERANCE_MS || blob.size < 1024) {
-                            resumeListening();
-                            return;
-                        }
-
-                        processingRef.current = true;
-                        stopFrame();
-                        updateStatus('transcribing');
-                        void processUtterance(blob);
-                    };
-
-                    recorder.start(250);
-                    updateStatus('recording');
-                } catch (reason) {
-                    failSession(
-                        reason instanceof Error
-                            ? reason.message
-                            : messages.recorderFailed,
-                    );
-                }
-            };
-
-            detectorRef.current = () => {
-                const speaking = statusRef.current === 'speaking';
-
-                if (
-                    !sessionActiveRef.current ||
-                    token !== sessionTokenRef.current ||
-                    (processingRef.current && !speaking)
-                ) {
-                    return;
-                }
-
-                const currentAnalyser = analyserRef.current;
-                const samples = samplesRef.current;
-
-                if (!currentAnalyser || !samples) {
-                    return;
-                }
-
-                currentAnalyser.getFloatTimeDomainData(samples);
-                let sum = 0;
-
-                for (let index = 0; index < samples.length; index += 1) {
-                    const sample = samples[index];
-                    sum += sample * sample;
-                }
-
-                const rms = Math.sqrt(sum / samples.length);
-                const now = performance.now();
-
-                if (speaking) {
-                    if (rms >= BARGE_IN_RMS_THRESHOLD) {
-                        bargeInFramesRef.current += 1;
-                    } else {
-                        bargeInFramesRef.current = 0;
-                    }
-
-                    if (
-                        bargeInFramesRef.current >= BARGE_IN_CONFIRMATION_FRAMES
-                    ) {
-                        bargeInFramesRef.current = 0;
-                        releasePlayback();
-                        speechControllerRef.current?.abort();
-                        speechControllerRef.current = null;
-                        processingRef.current = false;
-                        updateStatus('listening');
-                        beginUtterance(now);
-                    }
-                } else {
-                    bargeInFramesRef.current = 0;
-
-                    if (rms >= SPEECH_RMS_THRESHOLD) {
-                        if (!recorderRef.current) {
-                            beginUtterance(now);
-                        }
-
-                        lastSpeechAtRef.current = now;
-                    }
-                }
-
-                const recorder = recorderRef.current;
-
-                if (recorder?.state === 'recording') {
-                    const utteranceDuration =
-                        now - utteranceStartedAtRef.current;
-                    const silenceDuration = now - lastSpeechAtRef.current;
-
-                    if (
-                        silenceDuration >= SILENCE_END_MS ||
-                        utteranceDuration >= MAX_UTTERANCE_MS
-                    ) {
-                        recorder.stop();
-                    }
-                }
-
-                if (
-                    sessionActiveRef.current &&
-                    token === sessionTokenRef.current &&
-                    (!processingRef.current || statusRef.current === 'speaking')
-                ) {
-                    frameRef.current = window.requestAnimationFrame(() => {
-                        frameRef.current = null;
-                        detectorRef.current?.();
-                    });
-                }
-            };
-
-            processingRef.current = false;
-            updateStatus('listening');
-            frameRef.current = window.requestAnimationFrame(() => {
-                frameRef.current = null;
-                detectorRef.current?.();
+            sourceRef.current = source;
+            const worklet = new AudioWorkletNode(context, 'lenya-voice-capture', {
+                numberOfInputs: 1,
+                numberOfOutputs: 1,
+                outputChannelCount: [1],
+                processorOptions: {
+                    targetSampleRate: 16000,
+                    frameSamples: 320,
+                },
             });
-        } catch (reason) {
-            if (
-                !sessionActiveRef.current ||
-                token !== sessionTokenRef.current
-            ) {
+            workletRef.current = worklet;
+            source.connect(worklet);
+            worklet.connect(context.destination);
+            worklet.port.onmessage = (event: MessageEvent<ArrayBuffer>) => {
+                const socket = socketRef.current;
+                if (
+                    !activeRef.current ||
+                    !(event.data instanceof ArrayBuffer) ||
+                    socket?.readyState !== WebSocket.OPEN ||
+                    socket.bufferedAmount > SOCKET_BUFFER_LIMIT
+                ) {
+                    return;
+                }
+
+                try {
+                    socket.send(event.data);
+                } catch {
+                    failSession(messages.streamFailed);
+                }
+            };
+
+            await context.resume();
+            updateStatus('connecting');
+
+            const session = await aiClient.createLiveVoiceSession();
+            if (!activeRef.current || generation !== generationRef.current) {
+                releaseMedia();
                 return;
             }
 
-            sessionActiveRef.current = false;
-            processingRef.current = false;
-            releaseMedia();
-            updateStatus('error');
+            if (
+                !session.ticket ||
+                !session.session_id ||
+                session.audio.encoding !== 'pcm_s16le' ||
+                session.audio.sample_rate !== 16000 ||
+                session.audio.frame_samples !== 320
+            ) {
+                throw new Error(messages.connecting);
+            }
+
+            const socket = new WebSocket(validateWebSocketUrl(session.websocket_url));
+            socket.binaryType = 'arraybuffer';
+            socketRef.current = socket;
+
+            const ready = new Promise<void>((resolve, reject) => {
+                readyResolveRef.current = resolve;
+                readyRejectRef.current = reject;
+            });
+
+            socket.onopen = () => {
+                if (!activeRef.current || generation !== generationRef.current) {
+                    socket.close(1000, 'stale voice session');
+                    return;
+                }
+
+                try {
+                    socket.send(JSON.stringify({
+                        type: 'auth',
+                        ticket: session.ticket,
+                    }));
+                } catch {
+                    readyRejectRef.current?.(new Error(messages.connecting));
+                }
+            };
+
+            socket.onmessage = handleSocketMessage;
+            socket.onerror = () => {
+                readyRejectRef.current?.(new Error(messages.connecting));
+            };
+            socket.onclose = () => {
+                readyRejectRef.current?.(new Error(messages.connecting));
+                if (
+                    activeRef.current &&
+                    generation === generationRef.current &&
+                    !intentionalCloseRef.current
+                ) {
+                    failSession(messages.streamFailed);
+                }
+            };
+
+            let timeoutId = 0;
+            try {
+                await Promise.race([
+                    ready,
+                    new Promise<never>((_, reject) => {
+                        timeoutId = window.setTimeout(
+                            () => reject(new Error(messages.connecting)),
+                            12000,
+                        );
+                    }),
+                ]);
+            } finally {
+                window.clearTimeout(timeoutId);
+            }
+
+            if (activeRef.current && generation === generationRef.current) {
+                updateStatus('listening');
+            }
+        } catch (reason) {
+            if (!activeRef.current || generation !== generationRef.current) {
+                return;
+            }
+
+            stopSession();
             setError(
                 reason instanceof DOMException &&
                     (reason.name === 'NotAllowedError' ||
@@ -595,32 +856,45 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                     ? messages.denied
                     : reason instanceof Error
                       ? reason.message
-                      : messages.unsupported,
+                      : messages.connecting,
             );
+            updateStatus('error');
         }
-    }, [failSession, releaseMedia, releasePlayback, stopFrame, updateStatus]);
+    }, [failSession, handleSocketMessage, releaseMedia, stopSession, updateStatus]);
 
     useEffect(
         () => () => {
-            sessionTokenRef.current += 1;
-            sessionActiveRef.current = false;
-            processingRef.current = true;
-            bargeInFramesRef.current = 0;
-            stopFrame();
-            transcriptionControllerRef.current?.abort();
-            transcriptionControllerRef.current = null;
-            speechControllerRef.current?.abort();
-            speechControllerRef.current = null;
+            activeRef.current = false;
+            generationRef.current += 1;
+            turnRef.current += 1;
+            if (turnActiveRef.current) {
+                onStopRef.current();
+            }
+            turnActiveRef.current = false;
+
+            const socket = socketRef.current;
+            socketRef.current = null;
+            intentionalCloseRef.current = true;
+            try {
+                if (socket?.readyState === WebSocket.OPEN) {
+                    socket.send(JSON.stringify({ type: 'session.stop' }));
+                }
+                socket?.close(1000, 'voice component unmounted');
+            } catch {
+                // Continue cleanup even when the socket has already closed.
+            }
+
             releasePlayback();
             releaseMedia();
         },
-        [releaseMedia, releasePlayback, stopFrame],
+        [releaseMedia, releasePlayback],
     );
 
     return {
         status,
         error,
-        active: sessionActiveRef.current,
+        active,
+        partialTranscript,
         startSession,
         stopSession,
     };
