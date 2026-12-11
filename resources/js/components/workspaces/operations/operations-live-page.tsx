@@ -3814,117 +3814,99 @@ export default function OperationsLivePage({
                                                             })}
                                                         </div>
                                                         {canManageFinancials ? (
-                                                            <div className="space-y-2 rounded-md border p-3">
+                                                            <div className="space-y-3 rounded-md border p-3">
                                                                 <p className="text-xs leading-5 text-muted-foreground">
-                                                                    اعتبار برگشت
-                                                                    فقط به
-                                                                    بدهی‌های
-                                                                    ثبت‌شده همین
-                                                                    سفارش خرید
-                                                                    تخصیص
-                                                                    می‌یابد. مبلغ
-                                                                    هر تخصیص
-                                                                    نباید از
-                                                                    مانده همان
-                                                                    فاکتور بیشتر
-                                                                    باشد و جمع
-                                                                    تخصیص‌ها باید
-                                                                    دقیقاً با
-                                                                    ارزش اقلام
-                                                                    مرجوعی برابر
-                                                                    شود.
+                                                                    مبلغ برگشت را میان اعتبار فاکتورهای باز و بازپرداخت نقدی تقسیم کنید.
+                                                                    جمع هر دو باید دقیقاً با ارزش اقلام مرجوعی برابر باشد.
+                                                                    بازپرداخت نقدی فقط به حساب بانکی/صندوق با ارز مبنای Workspace و
+                                                                    تا سقف پرداخت‌های قبلی همان تأمین‌کننده مجاز است.
                                                                 </p>
-                                                                {supplierPayablesForOrder(
-                                                                    row.id,
-                                                                ).length > 0 ? (
+                                                                {supplierPayablesForOrder(row.id).length > 0 ? (
                                                                     <div className="space-y-2">
-                                                                        {supplierPayablesForOrder(
-                                                                            row.id,
-                                                                        ).map(
-                                                                            (
-                                                                                payable,
-                                                                            ) => (
-                                                                                <label
-                                                                                    key={String(
-                                                                                        payable.id,
-                                                                                    )}
-                                                                                    className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-2 text-xs"
-                                                                                >
-                                                                                    <span className="min-w-0">
-                                                                                        <span className="block font-medium">
-                                                                                            فاکتور{' '}
-                                                                                            {display(
-                                                                                                payable.number,
-                                                                                            )}
-                                                                                        </span>
-                                                                                        <span className="text-muted-foreground">
-                                                                                            مانده
-                                                                                            قابل
-                                                                                            تخصیص:{' '}
-                                                                                            {display(
-                                                                                                payable.remaining,
-                                                                                            )}{' '}
-                                                                                            {display(
-                                                                                                payable.currency,
-                                                                                            )}
-                                                                                        </span>
+                                                                        <h3 className="text-xs font-semibold">
+                                                                            تخصیص اعتبار به فاکتورهای باز
+                                                                        </h3>
+                                                                        {supplierPayablesForOrder(row.id).map((payable) => (
+                                                                            <label
+                                                                                key={String(payable.id)}
+                                                                                className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-2 text-xs"
+                                                                            >
+                                                                                <span className="min-w-0">
+                                                                                    <span className="block font-medium">
+                                                                                        فاکتور {display(payable.number)}
                                                                                     </span>
-                                                                                    <Input
-                                                                                        type="number"
-                                                                                        min="0"
-                                                                                        max={scalarString(
-                                                                                            payable.remaining,
-                                                                                            '0',
-                                                                                        )}
-                                                                                        step="0.0001"
-                                                                                        aria-label={`اعتبار برگشت برای فاکتور ${display(payable.number)}`}
-                                                                                        value={val(
+                                                                                    <span className="text-muted-foreground">
+                                                                                        مانده: {display(payable.remaining)} {display(payable.currency)}
+                                                                                    </span>
+                                                                                </span>
+                                                                                <Input
+                                                                                    type="number"
+                                                                                    min="0"
+                                                                                    max={scalarString(payable.remaining, '0')}
+                                                                                    step="0.0001"
+                                                                                    aria-label={`اعتبار برگشت برای فاکتور ${display(payable.number)}`}
+                                                                                    value={val(`purchase_return_credit_${row.id}_${payable.id}`)}
+                                                                                    onChange={(event) =>
+                                                                                        set(
                                                                                             `purchase_return_credit_${row.id}_${payable.id}`,
-                                                                                        )}
-                                                                                        onChange={(
-                                                                                            event,
-                                                                                        ) =>
-                                                                                            set(
-                                                                                                `purchase_return_credit_${row.id}_${payable.id}`,
-                                                                                                event
-                                                                                                    .target
-                                                                                                    .value,
-                                                                                            )
-                                                                                        }
-                                                                                    />
-                                                                                </label>
-                                                                            ),
-                                                                        )}
+                                                                                            event.target.value,
+                                                                                        )
+                                                                                    }
+                                                                                />
+                                                                            </label>
+                                                                        ))}
                                                                     </div>
                                                                 ) : (
-                                                                    <p
-                                                                        role="status"
-                                                                        className="rounded-md border border-dashed p-3 text-xs text-muted-foreground"
-                                                                    >
-                                                                        برای این
-                                                                        سفارش
-                                                                        بدهی باز
-                                                                        و
-                                                                        ثبت‌شده‌ای
-                                                                        جهت
-                                                                        تخصیص
-                                                                        اعتبار
-                                                                        پیدا
-                                                                        نشد.
-                                                                        برگشت
-                                                                        فیزیکی
-                                                                        ثبت
-                                                                        می‌شود؛
-                                                                        بازپرداخت
-                                                                        نقدی تا
-                                                                        تعیین
-                                                                        سیاست
-                                                                        حسابداری
-                                                                        جداگانه
-                                                                        غیرفعال
-                                                                        است.
+                                                                    <p role="status" className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+                                                                        فاکتور بدهکارِ قابل تخصیص برای این سفارش پیدا نشد؛ در صورت وجود پرداخت قبلی، می‌توانید بازپرداخت نقدی را ثبت کنید.
                                                                     </p>
                                                                 )}
+                                                                <div className="grid gap-2 border-t pt-3 sm:grid-cols-2">
+                                                                    <label className="grid gap-1 text-xs">
+                                                                        مبلغ بازپرداخت نقدی
+                                                                        <Input
+                                                                            type="number"
+                                                                            min="0"
+                                                                            step="0.0001"
+                                                                            aria-label={`مبلغ بازپرداخت نقدی برگشت خرید ${display(row.number)}`}
+                                                                            value={val(`purchase_return_refund_amount_${row.id}`)}
+                                                                            onChange={(event) =>
+                                                                                set(
+                                                                                    `purchase_return_refund_amount_${row.id}`,
+                                                                                    event.target.value,
+                                                                                )
+                                                                            }
+                                                                        />
+                                                                    </label>
+                                                                    <label className="grid gap-1 text-xs">
+                                                                        حساب بانکی یا صندوق
+                                                                        <select
+                                                                            aria-label={`حساب بازپرداخت نقدی برگشت خرید ${display(row.number)}`}
+                                                                            value={val(`purchase_return_account_${row.id}`)}
+                                                                            onChange={(event) =>
+                                                                                set(
+                                                                                    `purchase_return_account_${row.id}`,
+                                                                                    event.target.value,
+                                                                                )
+                                                                            }
+                                                                            className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                        >
+                                                                            <option value="">انتخاب حساب</option>
+                                                                            {accounts
+                                                                                .filter(
+                                                                                    (account) =>
+                                                                                        String(account.currency).toUpperCase() ===
+                                                                                            String(props.workspace.currency).toUpperCase() &&
+                                                                                        ['bank', 'cash'].includes(String(account.type)),
+                                                                                )
+                                                                                .map((account) => (
+                                                                                    <option key={String(account.id)} value={String(account.id)}>
+                                                                                        {display(account.name)}
+                                                                                    </option>
+                                                                                ))}
+                                                                        </select>
+                                                                    </label>
+                                                                </div>
                                                             </div>
                                                         ) : null}
                                                         <Input
@@ -4051,63 +4033,53 @@ export default function OperationsLivePage({
                                                                                     line.quantity,
                                                                             }),
                                                                         );
-                                                                const supplierCreditAllocations =
-                                                                    supplierPayablesForOrder(
-                                                                        row.id,
-                                                                    )
-                                                                        .map(
-                                                                            (
-                                                                                payable,
-                                                                            ) => ({
-                                                                                payable_id:
-                                                                                    Number(
-                                                                                        payable.id,
-                                                                                    ),
-                                                                                amount: val(
-                                                                                    `purchase_return_credit_${row.id}_${payable.id}`,
-                                                                                ).trim(),
-                                                                            }),
-                                                                        )
-                                                                        .filter(
-                                                                            (
-                                                                                allocation,
-                                                                            ) =>
-                                                                                allocation.amount !==
-                                                                                '',
-                                                                        );
+                                                                const supplierCreditAllocations = supplierPayablesForOrder(row.id)
+                                                                    .map((payable) => ({
+                                                                        payable_id: Number(payable.id),
+                                                                        amount: val(
+                                                                            `purchase_return_credit_${row.id}_${payable.id}`,
+                                                                        ).trim(),
+                                                                    }))
+                                                                    .filter((allocation) => allocation.amount !== '');
+                                                                const cashRefundAmount = val(
+                                                                    `purchase_return_refund_amount_${row.id}`,
+                                                                ).trim();
+                                                                const cashAccountId = val(
+                                                                    `purchase_return_account_${row.id}`,
+                                                                );
+
                                                                 if (
-                                                                    supplierPayablesForOrder(
-                                                                        row.id,
-                                                                    ).length >
-                                                                        0 &&
-                                                                    supplierCreditAllocations.length ===
-                                                                        0
+                                                                    supplierPayablesForOrder(row.id).length > 0 &&
+                                                                    supplierCreditAllocations.length === 0 &&
+                                                                    !cashRefundAmount
                                                                 ) {
-                                                                    setFeedbackType(
-                                                                        'alert',
-                                                                    );
+                                                                    setFeedbackType('alert');
                                                                     setFeedback(
-                                                                        'برای سفارش دارای بدهی باز، مبلغ برگشت را به فاکتورهای قابل تخصیص مرتبط کنید.',
+                                                                        'برای سفارش دارای بدهی باز، اعتبار فاکتور یا بازپرداخت نقدی مجاز را مشخص کنید.',
                                                                     );
                                                                     return;
                                                                 }
                                                                 if (
                                                                     supplierCreditAllocations.some(
-                                                                        (
-                                                                            allocation,
-                                                                        ) =>
-                                                                            compareDecimalAmounts(
-                                                                                allocation.amount,
-                                                                                '0',
-                                                                            ) !==
-                                                                            1,
+                                                                        (allocation) =>
+                                                                            compareDecimalAmounts(allocation.amount, '0') !== 1,
                                                                     )
                                                                 ) {
-                                                                    setFeedbackType(
-                                                                        'alert',
-                                                                    );
+                                                                    setFeedbackType('alert');
                                                                     setFeedback(
                                                                         'مبلغ هر اعتبار باید عددی معتبر و بزرگ‌تر از صفر باشد.',
+                                                                    );
+                                                                    return;
+                                                                }
+                                                                if (
+                                                                    (cashRefundAmount !== '' &&
+                                                                        (compareDecimalAmounts(cashRefundAmount, '0') !== 1 ||
+                                                                            !cashAccountId)) ||
+                                                                    (cashRefundAmount === '' && cashAccountId !== '')
+                                                                ) {
+                                                                    setFeedbackType('alert');
+                                                                    setFeedback(
+                                                                        'برای بازپرداخت نقدی، مبلغ مثبت و حساب بانکی یا صندوق معتبر را هم‌زمان وارد کنید.',
                                                                     );
                                                                     return;
                                                                 }
@@ -4115,23 +4087,27 @@ export default function OperationsLivePage({
                                                                     lines.length
                                                                 )
                                                                     confirmAndSend(
-                                                                        supplierCreditAllocations.length >
-                                                                            0
-                                                                            ? 'مرجوعی اقلام و اعتبار تخصیص‌یافته به فاکتورهای تأمین‌کننده ثبت شود؟ جمع اعتبار باید برابر ارزش اقلام برگشتی باشد.'
-                                                                            : 'فقط برگشت فیزیکی اقلام ثبت شود؟ هیچ تغییری در مانده مالی تأمین‌کننده ایجاد نمی‌شود.',
+                                                                        supplierCreditAllocations.length > 0 && cashRefundAmount !== ''
+                                                                            ? 'مرجوعی اقلام با ترکیب اعتبار فاکتورها و بازپرداخت نقدی ثبت شود؟ جمع دو مبلغ باید برابر ارزش اقلام برگشتی باشد.'
+                                                                            : supplierCreditAllocations.length > 0
+                                                                              ? 'مرجوعی اقلام و اعتبار تخصیص‌یافته به فاکتورهای تأمین‌کننده ثبت شود؟'
+                                                                              : cashRefundAmount !== ''
+                                                                                ? 'مرجوعی اقلام و بازپرداخت نقدی ثبت شود؟ مبلغ نقدی از پرداخت قبلی تأمین‌کننده کسر خواهد شد.'
+                                                                                : 'فقط برگشت فیزیکی اقلام ثبت شود؟ هیچ تغییری در مانده مالی تأمین‌کننده ایجاد نمی‌شود.',
                                                                         `/purchasing/${row.id}/returns`,
                                                                         {
-                                                                            idempotency_key:
-                                                                                key(),
+                                                                            idempotency_key: key(),
                                                                             reason: val(
                                                                                 `purchase_return_reason_${row.id}`,
                                                                             ).trim(),
                                                                             items: lines,
-                                                                            ...(supplierCreditAllocations.length >
-                                                                            0
+                                                                            ...(supplierCreditAllocations.length > 0
+                                                                                ? { supplier_credit_allocations: supplierCreditAllocations }
+                                                                                : {}),
+                                                                            ...(cashRefundAmount !== ''
                                                                                 ? {
-                                                                                      supplier_credit_allocations:
-                                                                                          supplierCreditAllocations,
+                                                                                      refund_amount: cashRefundAmount,
+                                                                                      financial_account_id: Number(cashAccountId),
                                                                                   }
                                                                                 : {}),
                                                                         },
