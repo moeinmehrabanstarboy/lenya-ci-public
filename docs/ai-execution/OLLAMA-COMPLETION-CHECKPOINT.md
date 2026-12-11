@@ -57,55 +57,46 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 ### Validation status — reconciled 2026-12-11
 
 Repository state at the validated code head:
-- Current development HEAD before this checkpoint update: `4f3afccf23574d43193b8b595d2eb0cc473a8b99` (formatter-only follow-up to the Voice interruption implementation at `a14ddcb3620773808059f861a5a71bb4850bd1ee`).
+- Validated application/test HEAD: `4d7aff015e87256399f6c3ba53746e57383e4ffe`.
 - Main HEAD: `e8a458e96ed9d49595469aaa0a87c5961a044729`; untouched.
-- Development is 362 commits ahead / 0 behind main. No merge, PR merge or release-branch write was performed.
-- The current checkpoint update is documentation-only; it does not change application behavior.
+- Development is **364 commits ahead / 0 behind** main. No merge, PR merge or release-branch write was performed.
+- This checkpoint update is documentation-only; it does not change application behavior.
 
-**Previous fully green exact code head (`e24f521bccaa352e1fee19b79d7e00e5d33f8255`) — all four workflows passed**:
-- Tests `48774885536`: **SUCCESS**.
-- MySQL 8.4 `48774885469`: **SUCCESS**.
-- Dependency security audit `48774885960`: **SUCCESS**.
-- AI formatter `48774885477`: **SUCCESS**.
+**Exact HEAD CI — all four workflows passed on `4d7aff0`**:
+- Tests `48776690374`: **SUCCESS**.
+- MySQL 8.4 `48776690376`: **SUCCESS**.
+- Dependency security audit `48776690361`: **SUCCESS**.
+- AI formatter `48776690370`: **SUCCESS**.
 
-**Latest Voice interruption code (`a14ddcb`, followed by formatter commit `4f3afcc`)**:
-- The Assistant 4 browser job passed, including the new barge-in regression: **11 passed, 0 failed**.
-- MySQL 8.4 passed: **1,077 passed, 1 skipped, 8,305 assertions**.
-- Qwen3.5 and Piper/Faster-Whisper live jobs passed; the dependency audit passed with **0 reported vulnerabilities**.
-- The `tests` workflow for unformatted `a14ddcb` ended as failed only at `format:check:changed` because the hook and browser test needed formatting. Formatter workflow `48775856692` then fixed those two files and created `4f3afcc`.
-- A full validation run against the exact formatted HEAD is still required; do not treat the `a14ddcb` workflow as fully green.
+Quality and regression evidence at `4d7aff0`:
+- Full SQLite PHPUnit suite: **1,078 tests, 8,793 assertions, 13 skipped**; all executed tests passed.
+- MySQL 8.4 full Laravel suite: **1,077 passed, 1 skipped, 8,305 assertions**; latest MySQL migrations rolled back and reapplied successfully.
+- SQLite purchase-receipt integrity, workflow regression, loyalty regression, and migration rollback/reapply checks passed.
+- Static quality: **no warnings or lint errors across 230 files**.
+- Public OpenAPI contract validation passed.
+- Frontend contract tests: **257 passed, 0 failed**.
+- Production frontend build succeeded in **18.94 seconds**.
+- Assistant 4 browser/accessibility suite: **11 passed, 0 failed**; axe scans passed for the assistant page and floating panel.
+- Real browser-to-Laravel chat/history, Workspace Action/Form lifecycle, and unmocked API checks passed.
+- Isolated AI load-runner suite: **6 passed, 0 failed**. This verifies runner behavior against a local test fixture; it is not evidence that 1,000 real users were load-tested.
 
-Quality and regression evidence:
-- At the fully green `e24f521` code head, SQLite PHPUnit passed **1,078 tests, 8,793 assertions, 13 skipped**; all executed tests passed.
-- On the latest Voice code `a14ddcb`, the same **1,078 tests / 8,793 assertions / 13 skipped** passed; receipt/workflow regressions and SQLite migration rollback/reapply passed.
-- At `e24f521`, static quality, OpenAPI, **257 frontend contracts**, the production frontend build, and the complete browser suite passed.
-- On `a14ddcb`, frontend contracts reached the formatting gate, and the static analyzer reported no warnings or lint errors across **230 files**; the changed-file formatter gate alone failed before the formatter-only `4f3afcc` correction.
-- Assistant 4 browser/accessibility suite on `a14ddcb`: **11 passed, 0 failed**, including the new speech-interruption scenario; axe scans and real browser-to-Laravel chat/action/form E2E passed.
-- Real browser-to-Laravel chat/history and real Workspace action + form preview/approval/execute flows passed.
-- Isolated AI load-runner suite: **6 passed, 0 failed**. It verifies separate sessions, correct SSE event ordering, creation/network failures, duplicate-session rejection, configured concurrency guardrail, missing/invalid SSE start events and failed cleanup. This validates the load tool against a local fixture; it is not a real 1,000-user capacity test.
-
-Live AI runtime evidence:
-- Qwen3.5:4b on the latest Voice code: **3 tests / 10 assertions passed**, including real Persian generation and a structured function call. The CI runner recorded about **5.83 seconds** for the measured generation; this is not a WAMP/GPU hardware benchmark.
-- Piper + Faster-Whisper with ASR model `medium`: **1 test / 23 assertions passed**. Across 3 short Persian phrases, the latest measured WER was **31.6%**, average TTS **100 ms**, average ASR **4,103 ms**. This is a small CI sample, not a guarantee of conversational accuracy on the owner's hardware.
-- Voice now supports explicit user-controlled Live Voice start/stop, local VAD utterance capture, local ASR, normal chat processing, local TTS playback, and **barge-in**: while TTS is playing, the input detector remains active; sustained voice above the barge-in threshold for 10 frames cancels playback and starts recording the next utterance. This behavior is covered by the Assistant 4 browser regression and passed on `a14ddcb`.
-- This is still **interruptible turn-based Live Voice, not full-duplex streaming**: the browser uploads completed utterances through the REST ASR endpoint, waits for the full chat answer, fetches the complete TTS audio response and then plays it. Streaming ASR partials, chunked TTS playback over a persistent session, and a real authenticated WebSocket audio session are not implemented or validated yet.
+Live AI runtime evidence at `4d7aff0`:
+- Qwen3.5:4b: **3 tests / 10 assertions passed**, including Persian generation and structured function-call output. The CI runner recorded about **7.9 seconds** for the measured generation; this is not a WAMP/GPU hardware benchmark.
+- Piper + Faster-Whisper with ASR model `medium`: **1 test / 23 assertions passed**. Across 3 short Persian phrases, measured WER was **42.1%**, average TTS **99 ms**, average ASR **4,069 ms**. This passed the configured 55% WER gate, but the sample is small and does not guarantee conversational accuracy on the owner's hardware.
+- Voice supports explicit user-controlled start/stop, local VAD utterance capture, local ASR, normal chat processing, local TTS playback, and **barge-in**: while TTS is playing, the input detector remains active; sustained voice above the barge-in threshold for 10 frames cancels playback and starts recording the next utterance. The browser regression verified interruption, recorder restart and session cleanup.
+- This remains **interruptible turn-based Live Voice, not full-duplex streaming**: the browser uploads completed utterances through the REST ASR endpoint, waits for the full chat answer, fetches the complete TTS audio response and then plays it. Streaming ASR partials, chunked TTS playback over a persistent session, and a real authenticated WebSocket audio session are not implemented or validated.
 - Runtime defaults to the local Ollama router. The separate free-cloud runtime is not an automatic fallback from Ollama; it requires selecting the API driver and explicit server-side data-processing approval. It must not be enabled for the production critical path under the frozen Local-first product decision.
 
 Database and supply-chain evidence:
-- MySQL 8.4 at `e24f521`: **1,077 passed, 1 skipped, 8,305 assertions**. The latest MySQL run on `a14ddcb` also passed **1,077 tests, 1 skipped, 8,305 assertions**, including latest migration rollback/reapply.
-- Composer audit: no vulnerability advisories.
-- npm audit: **0 vulnerabilities**.
+- MySQL 8.4 exact-head run `48776690376`: **1,077 passed, 1 skipped, 8,305 assertions**; migration, complete suite and rollback/reapply steps all passed.
+- Dependency audit exact-head run `48776690361`: Composer audit and npm audit completed successfully; **0 vulnerabilities reported**.
 - Automated checks are not a penetration test or a production security certification.
 
-Completed in the latest continuation:
-- Added a mobile browser regression for opening conversation history, server-backed search, selecting/restoring a previous conversation and closing the mobile drawer.
-- Confirmed the real Knowledge/RAG integration path covers document ingestion → Workspace-only context → citation SSE → persisted citation/history → idempotent replay, while private conversations do not receive Workspace knowledge.
-- Added a sustained authenticated load runner supporting 1–1,000 virtual users, staged ramp-up, 15-minute default steady-state, sequential SSE requests per user, unique sessions, retry-after-aware backoff, latency percentiles, HTTP/failure reporting and conversation cleanup.
-- Added six isolated load-runner tests and wired them into full CI. The tests prove the runner rejects duplicate identities, over-capacity stages, incomplete SSE and failed cleanup; network failures creating a conversation are reported per virtual user.
-- Fixed the SSE parser to return the `started` state required to validate the event lifecycle.
-- The load runner defaults to a conservative 30-second think interval relative to the configured 2,400-request/minute global API limiter.
-- Updated the capacity contract to distinguish the default concurrency guardrail of 200 from the product acceptance target of 1,000.
-- Reconfirmed that the API runtime is a separately selected driver and requires explicit data-processing approval; the default Ollama path has no automatic cloud fallback.
+Incremental commits leading to the verified head:
+- `a14ddcb`: interruptible local TTS playback / barge-in implementation with browser regression.
+- `4f3afcc`: formatter-only normalization of the changed Voice hook and browser test.
+- `b364d15`: checkpoint correction documenting the full-duplex acceptance gap.
+- `4d7aff0`: frontend contract assertions for the barge-in threshold, confirmation frames, active speaking detector and Persian guidance. This is the exact validated HEAD.
 
 ### Remaining acceptance gates — not yet verified
 
