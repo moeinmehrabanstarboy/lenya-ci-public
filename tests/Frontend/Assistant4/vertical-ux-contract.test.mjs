@@ -2256,9 +2256,9 @@ void test('live voice uses explicit consent, PCM streaming, partial transcripts 
     assert.ok(hook.includes('new WebSocket('));
     assert.ok(hook.includes('new AudioWorkletNode('));
     assert.ok(hook.includes('audioWorklet.addModule'));
-    assert.ok(hook.includes("type: 'transcript.partial'"));
-    assert.ok(hook.includes("type: 'transcript.final'"));
-    assert.ok(hook.includes("type: 'speech.started'"));
+    assert.ok(hook.includes("type === 'transcript.partial'"));
+    assert.ok(hook.includes("type === 'transcript.final'"));
+    assert.ok(hook.includes("type === 'speech.started'"));
     assert.ok(hook.includes("type: 'tts.synthesize'"));
     assert.ok(hook.includes("type: 'tts.cancel'"));
     assert.ok(hook.includes("type: 'session.stop'"));
