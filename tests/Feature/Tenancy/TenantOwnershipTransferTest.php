@@ -9,6 +9,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -130,7 +131,7 @@ class TenantOwnershipTransferTest extends TestCase
                 'tenant-transfer-unverified-0001',
             );
             $this->fail('An unverified user must not receive Tenant ownership.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('target_user_id', $exception->errors());
         }
 
@@ -166,7 +167,7 @@ class TenantOwnershipTransferTest extends TestCase
                 'tenant-transfer-owner-count-0001',
             );
             $this->fail('A Tenant with multiple owners must not start an ownership transfer.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('target_user_id', $exception->errors());
         }
 
@@ -202,5 +203,4 @@ class TenantOwnershipTransferTest extends TestCase
             'role' => 'owner',
         ]);
     }
-
 }
