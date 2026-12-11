@@ -2163,6 +2163,94 @@ class FinancialDocumentService
                 }
             }
 
+            $cashRefundBaseAmount = '0.0000';
+            if (Decimal::compare($cashRefundAmount, '0') > 0) {
+                if ($currency !== strtoupper((string) $organization->currency)) {
+                    throw ValidationException::withMessages([
+                        'refund_amount' => 'بازپرداخت نقدی فقط برای برگشت با ارز مبنای Workspace فعال است؛ بازپرداخت ارزی نیازمند سیاست نرخ ارز مصوب است.',
+                    ]);
+                }
+
+                $cashAccount = DB::table('financial_accounts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $cashAccountId)
+                    ->whereIn('type', ['bank', 'cash'])
+                    ->where('is_active', true)
+                    ->where('currency', $currency)
+                    ->lockForUpdate()
+                    ->first(['id', 'currency', 'branch_id']);
+
+                if (! $cashAccount) {
+                    throw ValidationException::withMessages([
+                        'financial_account_id' => 'حساب بانکی یا صندوق فعال با ارز برگشت خرید انتخاب کنید.',
+                    ]);
+                }
+
+                $cashAccountBranchId = $cashAccount->branch_id === null
+                    ? null
+                    : (int) $cashAccount->branch_id;
+                if ($cashAccountBranchId !== null && $cashAccountBranchId !== $branchId) {
+                    throw ValidationException::withMessages([
+                        'financial_account_id' => 'حساب دریافت نقدی باید در همین شعبه یا در سطح کل Workspace باشد.',
+                    ]);
+                }
+                $this->assertFinancialBranchAccess($cashAccountBranchId, $branchScope);
+
+                $orderPayables = DB::table('financial_payables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('purchase_order_id', $purchaseReturn->purchase_order_id)
+                    ->where('supplier_party_id', $supplier->id)
+                    ->where('currency', $currency)
+                    ->whereNull('payroll_slip_id')
+                    ->when($branchId !== null, fn ($query) => $query->where('branch_id', $branchId))
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get([
+                        'id',
+                        'paid_amount',
+                        'credited_amount',
+                        'exchange_rate',
+                    ]);
+
+                $paidAvailable = '0.0000';
+                foreach ($orderPayables as $orderPayable) {
+                    $paidAvailableForDocument = Decimal::subtract(
+                        (string) $orderPayable->paid_amount,
+                        (string) $orderPayable->credited_amount,
+                    );
+                    if (Decimal::compare($paidAvailableForDocument, '0') <= 0) {
+                        continue;
+                    }
+
+                    if ($orderPayable->exchange_rate === null
+                        || Decimal::compare((string) $orderPayable->exchange_rate, '1') !== 0) {
+                        throw ValidationException::withMessages([
+                            'refund_amount' => 'نرخ ثبت فاکتورهای پرداخت‌شده یک نیست؛ بازپرداخت نقدی تا تعیین تکلیف تفاوت ارز متوقف شد.',
+                        ]);
+                    }
+
+                    $paidAvailable = Decimal::add($paidAvailable, $paidAvailableForDocument);
+                }
+
+                if (Decimal::compare($cashRefundAmount, $paidAvailable) > 0) {
+                    throw ValidationException::withMessages([
+                        'refund_amount' => 'بازپرداخت نقدی از مبلغی که قبلاً به همین تأمین‌کننده پرداخت شده بیشتر است؛ بخش باقیمانده را به بدهی باز تخصیص دهید.',
+                    ]);
+                }
+
+                if ($sharedExchangeRate !== null
+                    && Decimal::compare($sharedExchangeRate, '1') !== 0) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_allocations' => 'ترکیب اعتبار ارزی با بازپرداخت نقدی فقط با نرخ مبنای یک مجاز است.',
+                    ]);
+                }
+
+                $sharedExchangeRate = '1.0000';
+                $cashRefundBaseAmount = $cashRefundAmount;
+            }
+
             $expectedInventoryQuantities = [];
             $trackedReturnItemCount = 0;
             foreach ($returnItems as $item) {
