@@ -78,7 +78,7 @@ class GrowthDashboardMetrics
             'conversion_rate' => $visitors > 0 ? round(($leadCount / $visitors) * 100, 2) : null,
             // Actual campaign spend is not stored yet; budget is not spend.
             'customer_acquisition_cost' => null,
-            'revenue_attribution_minor' => $revenue > 0 ? (int) $revenue : null,
+            'revenue_attribution_minor' => $paid > 0 ? (int) $revenue : null,
             'revenue_currency' => 'IRR',
             'campaign_performance' => $campaignPerformance,
             'data_window' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
@@ -88,7 +88,7 @@ class GrowthDashboardMetrics
     /**
      * @return Collection<int, array{date: string, visitors: int, leads: int}>
      */
-    public function dailyTrend(CarbonImmutable $from, CarbonImmutable $to, ?int $industryId = null): Collection
+    public function dailyTrend(CarbonImmutable $from, CarbonImmutable $to, ?int $industryId = null, ?int $campaignId = null): Collection
     {
         $days = collect();
         for ($date = $from->startOfDay(); $date <= $to->startOfDay(); $date = $date->addDay()) {
@@ -100,6 +100,7 @@ class GrowthDashboardMetrics
             ->where('event_name', 'page_view')
             ->whereBetween('occurred_at', [$from, $to])
             ->when($industryId, fn (Builder $query) => $query->where('industry_id', $industryId))
+            ->when($campaignId, fn (Builder $query) => $query->where('campaign_id', $campaignId))
             ->groupByRaw('DATE(occurred_at)')
             ->get()
             ->each(function ($row) use ($days): void {
