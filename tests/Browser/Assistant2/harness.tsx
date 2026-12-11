@@ -139,7 +139,113 @@ const bankPage = {
     version: null,
 };
 
-const page = requestedPage === 'bank' ? bankPage : recurringPage;
+
+const payablesPage = {
+    component: 'workspaces/financial-payables/index',
+    props: {
+        workspace: { id: 81, name: 'فروشگاه آزمایشی' },
+        canManage: true,
+        policy: {
+            currency: 'IRR',
+            timezone: 'Asia/Tehran',
+            currencyPrecision: 0,
+            roundingMode: 'half_up',
+        },
+        payables: [
+            {
+                id: 301,
+                number: 'AP-301',
+                sourceType: 'supplier',
+                supplier: 'تأمین‌کننده آزمایشی',
+                payrollEmployeeCode: null,
+                payrollPeriodCode: null,
+                purchaseOrderId: 41,
+                receiptId: 51,
+                issueDate: '2026-12-01',
+                dueDate: '2026-12-15',
+                currency: 'IRR',
+                exchangeRate: '1.0000',
+                total: '2500.0000',
+                baseTotal: '2500.0000',
+                paid: '0.0000',
+                credited: '0.0000',
+                remaining: '2500.0000',
+                status: 'open',
+                journalEntryId: 401,
+                supplierPartyId: 77,
+                branchId: 6,
+                payments: [],
+                creditAllocations: [],
+            },
+            {
+                id: 302,
+                number: 'AP-302',
+                sourceType: 'supplier',
+                supplier: 'تأمین‌کننده آزمایشی',
+                payrollEmployeeCode: null,
+                payrollPeriodCode: null,
+                purchaseOrderId: 42,
+                receiptId: 52,
+                issueDate: '2026-12-02',
+                dueDate: '2026-12-16',
+                currency: 'IRR',
+                exchangeRate: '1.0000',
+                total: '5000.0000',
+                baseTotal: '5000.0000',
+                paid: '0.0000',
+                credited: '0.0000',
+                remaining: '5000.0000',
+                status: 'partially_paid',
+                journalEntryId: 402,
+                supplierPartyId: 77,
+                branchId: 6,
+                payments: [],
+                creditAllocations: [],
+            },
+            {
+                id: 303,
+                number: 'AP-303',
+                sourceType: 'supplier',
+                supplier: 'تأمین‌کننده دیگر',
+                payrollEmployeeCode: null,
+                payrollPeriodCode: null,
+                purchaseOrderId: 43,
+                receiptId: 53,
+                issueDate: '2026-12-03',
+                dueDate: '2026-12-17',
+                currency: 'IRR',
+                exchangeRate: '1.0000',
+                total: '7000.0000',
+                baseTotal: '7000.0000',
+                paid: '0.0000',
+                credited: '0.0000',
+                remaining: '7000.0000',
+                status: 'open',
+                journalEntryId: 403,
+                supplierPartyId: 88,
+                branchId: 6,
+                payments: [],
+                creditAllocations: [],
+            },
+        ],
+        settlements: [],
+        supplierReturnCredits: [],
+        accounts: [
+            {
+                id: 12,
+                name: 'حساب بانکی شعبه',
+                currency: 'IRR',
+                branch_id: 6,
+            },
+        ],
+        errors: {},
+        flash: {},
+    },
+    url: '/workspaces/81/financial-payables',
+    version: null,
+};
+
+const page = requestedPage === 'bank' ? bankPage : requestedPage === 'payables' ? payablesPage : recurringPage;
 
 void createInertiaApp({
     page,
@@ -153,6 +259,12 @@ void createInertiaApp({
         if (name === 'workspaces/bank-reconciliation/index') {
             return (
                 await import('@/pages/workspaces/bank-reconciliation/index')
+            ).default;
+        }
+
+        if (name === 'workspaces/financial-payables/index') {
+            return (
+                await import('@/pages/workspaces/financial-payables/index')
             ).default;
         }
 
