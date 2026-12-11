@@ -181,6 +181,7 @@ class AiExtensionRegistryTest extends TestCase
         $this->assertArrayNotHasKey('user_id', $context);
         $this->assertSame(999, $context[$provider::class]['user_id']);
     }
+
     public function test_invalid_context_blocks_context_and_tool_providers_before_invocation(): void
     {
         $contextCalls = (object) ['count' => 0];
@@ -321,5 +322,4 @@ class AiExtensionRegistryTest extends TestCase
             'user_message' => 'سلام',
         ];
     }
-
 }
