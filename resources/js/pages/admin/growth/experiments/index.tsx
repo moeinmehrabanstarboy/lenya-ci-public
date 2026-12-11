@@ -23,8 +23,9 @@ export default function GrowthExperiments({ experiments }: Props) {
         Number.isFinite(baseline)
         && Number.isFinite(relativeLift)
         && baseline > 0
-        && baseline < 1
+        && baseline <= 0.8
         && relativeLift > 0
+        && relativeLift <= 2
         && expectedVariantRate > baseline
         && expectedVariantRate < 1
     ) {
