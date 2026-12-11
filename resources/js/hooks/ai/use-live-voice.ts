@@ -51,7 +51,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const audioUrlRef = useRef<string | null>(null);
     const transcriptionControllerRef = useRef<AbortController | null>(null);
-    const samplesRef = useRef<Float32Array | null>(null);
+    const samplesRef = useRef<Float32Array<ArrayBuffer> | null>(null);
     const utteranceStartedAtRef = useRef(0);
     const lastSpeechAtRef = useRef(0);
     const detectorRef = useRef<(() => void) | null>(null);
@@ -223,7 +223,9 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
 
             streamRef.current = stream;
             analyserRef.current = analyser;
-            samplesRef.current = new Float32Array(analyser.fftSize);
+            samplesRef.current = new Float32Array(
+                new ArrayBuffer(analyser.fftSize * Float32Array.BYTES_PER_ELEMENT),
+            );
 
             const resumeListening = () => {
                 if (
