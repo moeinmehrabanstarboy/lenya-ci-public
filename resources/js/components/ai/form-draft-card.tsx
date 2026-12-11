@@ -115,7 +115,8 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     const [busy, setBusy] = useState<'save' | 'preview' | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+    const [validationErrors, setValidationErrors] =
+        useState<Record<string, string>>({});
     const [preview, setPreview] = useState<AiFormPreviewResult | null>(null);
 
     useEffect(() => {
@@ -191,17 +192,18 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             }
         } catch (reason) {
             if (reason instanceof AiApiError) {
-                const mappedErrors = Object.fromEntries(
-                    Object.entries(reason.fieldErrors).flatMap(([path, message]) => {
-                        const key = path.startsWith('fields.')
-                            ? path.slice('fields.'.length)
-                            : path;
+                const mappedErrors: Record<string, string> = {};
 
-                        return draft.fields.some((field) => field.key === key)
-                            ? [[key, message]]
-                            : [];
-                    }),
-                );
+                for (const path of Object.keys(reason.fieldErrors)) {
+                    const message = reason.fieldErrors[path];
+                    const key = path.startsWith('fields.')
+                        ? path.slice('fields.'.length)
+                        : path;
+
+                    if (draft.fields.some((field) => field.key === key)) {
+                        mappedErrors[key] = message;
+                    }
+                }
 
                 setValidationErrors(mappedErrors);
             }
@@ -251,6 +253,8 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             <div className="mt-4 grid gap-3">
                 {draft.fields.map((field) => {
                     const value = values[field.key] ?? '';
+                    const fieldId = `ai-field-${draft.id}-${field.key}`;
+                    const fieldErrorId = `ai-field-error-${draft.id}-${field.key}`;
                     const fieldError =
                         validationErrors[field.key] ??
                         field.error ??
@@ -259,7 +263,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                     return (
                         <div key={field.key} className="grid gap-1.5">
                             <label
-                                htmlFor={`ai-field-${draft.id}-${field.key}`}
+                                htmlFor={fieldId}
                                 className="text-sm font-medium"
                             >
                                 {field.label}
@@ -270,12 +274,10 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
 
                             {field.type === 'textarea' ? (
                                 <textarea
-                                    id={`ai-field-${draft.id}-${field.key}`}
+                                    id={fieldId}
                                     aria-invalid={Boolean(fieldError)}
                                     aria-describedby={
-                                        fieldError
-                                            ? `ai-field-error-${draft.id}-${field.key}`
-                                            : undefined
+                                        fieldError ? fieldErrorId : undefined
                                     }
                                     value={String(value)}
                                     onChange={(event) =>
@@ -294,12 +296,10 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                 />
                             ) : field.type === 'select' ? (
                                 <select
-                                    id={`ai-field-${draft.id}-${field.key}`}
+                                    id={fieldId}
                                     aria-invalid={Boolean(fieldError)}
                                     aria-describedby={
-                                        fieldError
-                                            ? `ai-field-error-${draft.id}-${field.key}`
-                                            : undefined
+                                        fieldError ? fieldErrorId : undefined
                                     }
                                     value={String(value)}
                                     onChange={(event) =>
@@ -327,12 +327,10 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                             ) : field.type === 'checkbox' ? (
                                 <label className="flex min-h-10 items-center gap-2 rounded-lg border px-3">
                                     <input
-                                        id={`ai-field-${draft.id}-${field.key}`}
+                                        id={fieldId}
                                         aria-invalid={Boolean(fieldError)}
                                         aria-describedby={
-                                            fieldError
-                                                ? `ai-field-error-${draft.id}-${field.key}`
-                                                : undefined
+                                            fieldError ? fieldErrorId : undefined
                                         }
                                         type="checkbox"
                                         checked={Boolean(value)}
@@ -354,12 +352,10 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                 </label>
                             ) : (
                                 <input
-                                    id={`ai-field-${draft.id}-${field.key}`}
+                                    id={fieldId}
                                     aria-invalid={Boolean(fieldError)}
                                     aria-describedby={
-                                        fieldError
-                                            ? `ai-field-error-${draft.id}-${field.key}`
-                                            : undefined
+                                        fieldError ? fieldErrorId : undefined
                                     }
                                     type={
                                         field.type === 'number' ||
@@ -388,7 +384,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
 
                             {fieldError ? (
                                 <p
-                                    id={`ai-field-error-${draft.id}-${field.key}`}
+                                    id={fieldErrorId}
                                     className="text-xs text-destructive"
                                     role="alert"
                                 >

@@ -58,15 +58,22 @@ function readEnvelopeData<T>(payload: unknown, status: number): T {
     const envelope = payload as AiApiEnvelope<T> | null;
     const errors = Array.isArray(envelope?.errors) ? envelope.errors : [];
     const firstError = errors[0];
-    const fieldErrors: Record<string, string> = {};
+    const fieldErrors = Object.create(null) as Record<string, string>;
 
     for (const item of errors) {
-        if (typeof item.field !== 'string' || typeof item.message !== 'string') {
+        if (
+            typeof item.field !== 'string' ||
+            typeof item.message !== 'string'
+        ) {
             continue;
         }
 
-        fieldErrors[item.field] = fieldErrors[item.field]
-            ? `${fieldErrors[item.field]} ${item.message}`
+        const previous = Object.hasOwn(fieldErrors, item.field)
+            ? fieldErrors[item.field]
+            : undefined;
+
+        fieldErrors[item.field] = previous
+            ? `${previous} ${item.message}`
             : item.message;
     }
 
