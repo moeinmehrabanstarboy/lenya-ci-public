@@ -9,7 +9,7 @@ const durationSeconds = Number(
     process.env.AI_LOAD_TEST_DURATION_SECONDS ?? 900,
 );
 const rampUpSeconds = Number(process.env.AI_LOAD_TEST_RAMP_UP_SECONDS ?? 0);
-const thinkTimeMs = Number(process.env.AI_LOAD_TEST_THINK_TIME_MS ?? 500);
+const thinkTimeMs = Number(process.env.AI_LOAD_TEST_THINK_TIME_MS ?? 20000);
 const maxErrors = Number(process.env.AI_LOAD_TEST_MAX_ERRORS ?? 0);
 const message =
     process.env.AI_LOAD_TEST_MESSAGE ??
@@ -301,6 +301,24 @@ async function createConversation(session) {
           };
 }
 
+function retryAfterMilliseconds(response) {
+    const retryAfter = response.headers.get('retry-after');
+
+    if (!retryAfter) {
+        return 0;
+    }
+
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds >= 0) {
+        return Math.min(seconds * 1000, 180000);
+    }
+
+    const timestamp = Date.parse(retryAfter);
+    return Number.isNaN(timestamp)
+        ? 0
+        : Math.min(Math.max(0, timestamp - Date.now()), 180000);
+}
+
 async function sendMessage(session, conversationId) {
     const startedAt = performance.now();
 
@@ -328,6 +346,7 @@ async function sendMessage(session, conversationId) {
                     response.status === 429
                         ? 'rate_or_capacity_limited'
                         : 'message_request_failed',
+                retryAfterMs: retryAfterMilliseconds(response),
                 completionMs: performance.now() - startedAt,
                 firstTokenMs: null,
                 fatalClientError:
@@ -436,7 +455,7 @@ async function runVirtualUser(
 
         const delay = messageResult.ok
             ? thinkTimeMs
-            : Math.max(1000, thinkTimeMs);
+            : Math.max(1000, thinkTimeMs, messageResult.retryAfterMs ?? 0);
         await sleep(delay);
     }
 
