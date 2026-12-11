@@ -42,7 +42,7 @@ class AiExtensionRegistryTest extends TestCase
         $this->assertSame(
             count(array_filter(
                 app()->tagged('lenya.ai.tool-providers'),
-                static fn ($provider): bool => $provider instanceof \\App\\Ai\\Contracts\\AiToolProvider,
+                static fn ($provider): bool => $provider instanceof AiToolProvider,
             )),
             $counts['tools'],
         );
@@ -175,12 +175,12 @@ class AiExtensionRegistryTest extends TestCase
     }
     public function test_invalid_context_blocks_context_and_tool_providers_before_invocation(): void
     {
-        $contextCalls = 0;
-        $toolCalls = 0;
+        $contextCalls = (object) ['count' => 0];
+        $toolCalls = (object) ['count' => 0];
 
         $contextProvider = new class($contextCalls) implements AiContextProvider
         {
-            public function __construct(private int &$calls) {}
+            public function __construct(private \stdClass $calls) {}
 
             public function buildContext(array $trustedContext): array
             {
@@ -190,9 +190,9 @@ class AiExtensionRegistryTest extends TestCase
             }
         };
 
-        $toolProvider = new class($toolCalls) implements \\App\\Ai\\Contracts\\AiToolProvider
+        $toolProvider = new class($toolCalls) implements AiToolProvider
         {
-            public function __construct(private int &$calls) {}
+            public function __construct(private \stdClass $calls) {}
 
             public function definitions(array $trustedContext): array
             {
@@ -250,7 +250,7 @@ class AiExtensionRegistryTest extends TestCase
         $this->assertSame(
             count(array_filter(
                 app()->tagged('lenya.ai.tool-providers'),
-                static fn ($provider): bool => $provider instanceof \\App\\Ai\\Contracts\\AiToolProvider,
+                static fn ($provider): bool => $provider instanceof AiToolProvider,
             )),
             $counts['tools'],
         );
