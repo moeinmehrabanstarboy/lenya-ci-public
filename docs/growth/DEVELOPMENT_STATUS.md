@@ -11,7 +11,7 @@
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 90% (implementation progress estimate; the newest CRM bulk-action changes still require a fresh CI run and owner-side MySQL/WAMP/browser acceptance).
+- Overall weighted completion: 91% (implementation progress estimate; Kanban pagination is implemented and awaiting CI, while owner-side MySQL/WAMP/browser acceptance remains outstanding).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -26,10 +26,11 @@
   - Private spend receipts: PDF/JPG/PNG uploads limited to 10 MB, private local storage, random storage filenames, SHA-256 metadata, audit events and nested campaign/spend-authorized downloads with private no-store headers.
   - CAC is calculated from recorded campaign spend divided by distinct paid lead customers, grouped by currency. No CAC is inferred from planned budget.
   - LTV, retention and churn are explicitly marked unavailable until customer lifecycle/cohort and gross-margin data exists.
-  - Lead CRM with search, stage changes, notes, audit logging and a Kanban board plus retained list view (Kanban currently displays the newest 200 matching leads).
+  - Lead CRM with search, stage changes, notes, audit logging and a Kanban board plus retained list view. Kanban now paginates at 200 leads per page, independently of list pagination.
   - CRM follow-up workflow: platform-admin-only assignee selection, follow-up scheduling/clearing/completion, closure automatically clears pending reminders, activity and audit trails; UI controls in board cards and list views.
   - CRM due reminders: scheduled every five minutes, assigned only to configured Growth admins, persisted as private database notifications, deduplicated by event key and linked to an immutable delivery ledger; notification read access is scoped to the recipient.
   - CRM bulk actions: select up to 100 leads from the paginated list, bulk-assign or clear an assignee, or bulk-change stage; operations lock records in stable ID order, enforce platform-admin assignee allowlists, and write per-lead activity and audit records. Closing stages clear pending follow-ups.
+  - Kanban pagination test creates 201 leads and verifies that page one returns 200 records and page two returns the remaining record; this test is awaiting run 150.
   - Campaign creation/status management, UTM fields, actual spend entry and campaign performance.
   - Ten synthetic demo scenarios; sandbox uses synthetic data rather than customer records and does not execute customer operations.
   - A/B experiment creation, weighted variants, deterministic pseudonymous visitor assignment and experiment reports with unique conversions, Wilson 95% confidence intervals and minimum-sample guidance.
@@ -45,10 +46,10 @@
   - Synthetic demo sandbox.
   - Deterministic A/B assignment and confidence reporting.
   - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
-  - New bulk CRM feature test covers audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; this test has not yet been executed by CI.
+  - Bulk CRM feature tests cover audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; all passed in run 146.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest completed CI run: `48891197540` (run 136) on checkpoint `1a1caa35b3ab195783358c7dcf1d366c519acbb1` — **all jobs passed**. Run 146 fully validates the CRM bulk-action code. Owner-side MySQL/WAMP migration and responsive browser acceptance remain outstanding.
-  - Growth backend: 21 tests, 215 assertions.
+- Latest completed CI run: `48901598731` (run 146) on checkpoint `f7e61c5570b60c67e8d7d67268b9a2c04b78e1b6` — **all jobs passed**. Run 150 (`48901871095`) is validating the Kanban pagination changes.
+  - Growth backend: 22 tests, 234 assertions.
   - Pint: passed.
   - Production frontend build: passed.
   - TypeScript and frontend checks: passed.
@@ -57,7 +58,7 @@
 
 ## Incomplete modules and known gaps
 - Analytics: strengthen revenue-quality validation and attribution cross-checks. LTV, retention and churn remain unavailable until reliable lifecycle/cohort data and gross-margin inputs exist.
-- CRM: bulk workflows and full Kanban pagination remain; current Kanban board displays the newest 200 matching leads. Internal due reminders and per-user notification UX are implemented.
+- CRM: bulk assignment/stage workflows and Kanban pagination are implemented; the Kanban pagination regression test is pending CI. Internal due reminders and per-user notification UX are implemented.
 - Content: add media library/asset retention, catalog/poster generation, richer side-by-side draft review and expanded SEO validation. Public publishing uses two-person approval.
 - Campaigns: receipt attachments and database-level spend/reversal immutability are implemented; richer cost attribution and attachment retention/cleanup policy remain.
 - A/B testing: add confidence interval edge-case tests, power/sample-size planning, richer breakdowns and safeguards against repeated-peeking interpretations.
@@ -80,7 +81,7 @@
 
 ## Environment limitations
 - GitHub connector can read and write repository files but does not provide the owner's local PHP/Node runtime.
-- GitHub Actions run 136 is green for the current code checkpoint; local WAMP/MySQL migration and browser verification remain outstanding.
+- GitHub Actions run 146 is green for the CRM bulk-action checkpoint; run 150 validates Kanban pagination. Local WAMP/MySQL migration and browser verification remain outstanding.
 - AI provider secrets and external marketing integrations are not assumed to exist.
 
 ## Exact last stopping point
