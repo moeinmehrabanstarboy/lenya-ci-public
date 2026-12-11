@@ -310,17 +310,26 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
 
         assert.ok(
             await page
-                .getByRole('heading', {
-                    name: 'تسویه گروهی اسناد تأمین‌کننده',
-                })
+                .getByText('تسویه گروهی اسناد تأمین‌کننده', { exact: true })
                 .isVisible(),
+        );
+        assert.equal(
+            await page.getByRole('alert').count(),
+            0,
+            'Compatible supplier payables must clear the selection warning.',
+        );
+
+        const submit = page.getByRole('button', {
+            name: 'ثبت تسویه گروهی',
+        });
+        assert.equal(
+            await submit.isDisabled(),
+            true,
+            'A settlement requires a valid financial account.',
         );
 
         await page.getByLabel('حساب پرداخت').selectOption('12');
         const allocationAmount = page.getByLabel('مبلغ تخصیص').first();
-        const submit = page.getByRole('button', {
-            name: 'ثبت تسویه گروهی',
-        });
 
         await allocationAmount.fill('999999999');
         assert.equal(
