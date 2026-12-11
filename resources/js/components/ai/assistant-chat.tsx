@@ -287,7 +287,7 @@ export default function AssistantChat({
                             type="button"
                             onClick={() => void refreshRuntimeStatus()}
                             disabled={runtimeStatus === 'loading'}
-                            aria-label="بررسی دوباره وضعیت مدل محلی"
+                            aria-label="بررسی دوباره وضعیت سرویس هوش مصنوعی"
                             title="بررسی وضعیت اتصال مدل محلی"
                             className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted disabled:opacity-50"
                         >

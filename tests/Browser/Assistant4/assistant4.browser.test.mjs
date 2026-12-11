@@ -386,6 +386,18 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.ok(
             await page.getByRole('heading', { name: 'Lenya AI' }).isVisible(),
         );
+        assert.equal(
+            await page
+                .getByText('مدل محلی آماده · qwen3.5:4b')
+                .count(),
+            1,
+        );
+        assert.equal(
+            await page.getByRole('button', {
+                name: 'بررسی دوباره وضعیت سرویس هوش مصنوعی',
+            }).count(),
+            1,
+        );
 
         await page.setViewportSize({ width: 375, height: 812 });
         await page.waitForTimeout(100);
