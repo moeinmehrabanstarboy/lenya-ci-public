@@ -72,7 +72,7 @@ class GrowthDashboardMetricsTest extends TestCase
             'amount_minor' => 50,
             'currency' => 'USD',
             'spent_at' => now(),
-            'idempotency_key' => (string) \Illuminate\Support\Str::uuid(),
+            'idempotency_key' => (string) Str::uuid(),
         ]);
 
         GrowthTrackingEvent::query()->create([
