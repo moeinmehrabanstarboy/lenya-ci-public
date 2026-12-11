@@ -127,12 +127,9 @@ async def run_live_websocket_round_trip() -> None:
         for _ in range(50):
             await websocket.send(bytes(frame_bytes))
 
-        await websocket.send(json.dumps({"type": "ping"}))
-        await receive_json(websocket, "pong", timeout=10)
-        transcript = await receive_json(websocket, "transcript.final", timeout=60)
-        if not str(transcript.get("text", "")).strip():
-            raise AssertionError("The live ASR returned an empty transcript.")
-
+        # VAD has now finalized the utterance and scheduled real ASR inference.
+        # Send TTS before waiting for that transcript: with independent model
+        # locks, the short Piper request must complete while ASR is still busy.
         request_id = str(uuid.uuid4())
         await websocket.send(json.dumps({
             "type": "tts.synthesize",
@@ -140,19 +137,65 @@ async def run_live_websocket_round_trip() -> None:
             "text": "سلام، پاسخ صوتی زنده لنیا آماده است.",
         }))
 
-        metadata = await receive_json(websocket, "tts.audio", timeout=45)
-        if metadata.get("request_id") != request_id or metadata.get("mime_type") != "audio/wav":
-            raise AssertionError(f"Unexpected TTS metadata: {metadata!r}")
+        transcript = None
+        metadata_received = False
+        audio_frame = None
+        tts_completed = False
+        partial_count = 0
+        event_order: list[str] = []
+        deadline = asyncio.get_running_loop().time() + 60
 
-        audio_frame = await asyncio.wait_for(websocket.recv(), timeout=45)
-        if not isinstance(audio_frame, bytes) or len(audio_frame) < 44:
-            raise AssertionError("The live TTS chunk is missing or too small.")
-        if audio_frame[:4] != b"RIFF" or audio_frame[8:12] != b"WAVE":
-            raise AssertionError("The live TTS chunk is not a WAV payload.")
+        while transcript is None or not tts_completed:
+            remaining = deadline - asyncio.get_running_loop().time()
+            if remaining <= 0:
+                raise TimeoutError("Concurrent ASR/TTS session did not finish in time.")
 
-        completed = await receive_json(websocket, "tts.done", timeout=10)
-        if completed.get("request_id") != request_id:
-            raise AssertionError("The live TTS completion does not match the request.")
+            message = await asyncio.wait_for(websocket.recv(), timeout=remaining)
+            if isinstance(message, bytes):
+                if not metadata_received or audio_frame is not None:
+                    raise AssertionError("Unexpected or duplicate binary TTS frame.")
+                if len(message) < 44 or message[:4] != b"RIFF" or message[8:12] != b"WAVE":
+                    raise AssertionError("The live TTS chunk is not a valid WAV payload.")
+                audio_frame = message
+                continue
+
+            payload = json.loads(message)
+            message_type = payload.get("type")
+
+            if message_type == "transcript.partial":
+                if payload.get("utterance_id") != utterance_id:
+                    raise AssertionError("Partial ASR transcript has the wrong utterance ID.")
+                if str(payload.get("text", "")).strip():
+                    partial_count += 1
+            elif message_type == "transcript.final":
+                if payload.get("utterance_id") != utterance_id:
+                    raise AssertionError("Final ASR transcript has the wrong utterance ID.")
+                if not str(payload.get("text", "")).strip():
+                    raise AssertionError("The live ASR returned an empty transcript.")
+                if transcript is None:
+                    transcript = payload
+                    event_order.append("transcript.final")
+            elif message_type == "tts.audio":
+                if payload.get("request_id") != request_id or payload.get("mime_type") != "audio/wav":
+                    raise AssertionError(f"Unexpected TTS metadata: {payload!r}")
+                metadata_received = True
+            elif message_type == "tts.done":
+                if payload.get("request_id") != request_id:
+                    raise AssertionError("The live TTS completion does not match the request.")
+                if not metadata_received or audio_frame is None:
+                    raise AssertionError("TTS completion arrived before its audio payload.")
+                if not tts_completed:
+                    tts_completed = True
+                    event_order.append("tts.done")
+            elif message_type == "voice.error":
+                raise AssertionError(f"Live voice service error: {payload!r}")
+
+        # The ASR utterance was finalized before the TTS command was sent. TTS
+        # completing first proves it was not serialized behind the ASR model.
+        if event_order != ["tts.done", "transcript.final"]:
+            raise AssertionError(
+                f"ASR and TTS did not overlap as required: {event_order!r}"
+            )
 
         await websocket.send(json.dumps({"type": "session.stop"}))
 
@@ -175,7 +218,9 @@ async def run_live_websocket_round_trip() -> None:
         "LIVE_WEBSOCKET "
         f"session={ready.get('session_id')} "
         f"asr_chars={len(transcript.get('text', ''))} "
-        f"tts_bytes={len(audio_frame)} replay_rejected=true"
+        f"partial_events={partial_count} "
+        f"tts_bytes={len(audio_frame)} "
+        "asr_tts_overlap=true replay_rejected=true"
     )
 
 
