@@ -474,10 +474,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
 
             void (async () => {
                 try {
-                    const answer = await onSubmitRef.current(
-                        cleanTranscript,
-                        onDelta,
-                    );
+                    const answer = await onSubmitRef.current(cleanTranscript, onDelta);
                     if (
                         !activeRef.current ||
                         turnRef.current !== turnId ||
