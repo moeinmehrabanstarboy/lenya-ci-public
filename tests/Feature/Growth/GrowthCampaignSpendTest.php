@@ -70,6 +70,7 @@ class GrowthCampaignSpendTest extends TestCase
             ->post('/admin/growth/campaigns/'.$campaign->id.'/spends', [...$payload, 'idempotency_key' => (string) Str::uuid()])
             ->assertForbidden();
     }
+
     public function test_campaign_spend_reversal_is_scoped_audited_idempotent_and_immutable(): void
     {
         $admin = User::factory()->create();
@@ -155,5 +156,4 @@ class GrowthCampaignSpendTest extends TestCase
         $nonAdmin = User::factory()->create();
         $this->actingAs($nonAdmin)->post($url, [...$payload, 'idempotency_key' => (string) Str::uuid()])->assertForbidden();
     }
-
 }
