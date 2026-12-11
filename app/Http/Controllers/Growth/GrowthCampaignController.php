@@ -278,7 +278,7 @@ class GrowthCampaignController extends Controller
         GrowthCampaign $campaign,
         GrowthCampaignSpend $spend,
         GrowthCampaignSpendReceipt $receipt,
-    ): \Symfony\Component\HttpFoundation\StreamedResponse {
+    ): StreamedResponse {
         $storedReceipt = GrowthCampaignSpendReceipt::query()
             ->whereKey($receipt->id)
             ->where('campaign_spend_id', $spend->id)
