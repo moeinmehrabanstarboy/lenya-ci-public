@@ -333,9 +333,7 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
         );
 
         await batchCard.getByLabel('حساب پرداخت').selectOption('12');
-        const allocationAmount = batchCard
-            .getByLabel('مبلغ تخصیص')
-            .first();
+        const allocationAmount = batchCard.getByLabel('مبلغ تخصیص').first();
 
         await allocationAmount.fill('999999999');
         assert.equal(
