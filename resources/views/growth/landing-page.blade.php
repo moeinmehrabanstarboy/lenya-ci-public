@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1">\n    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $page->meta_title ?: $page->title }} | لنیا</title>
     <meta name="description" content="{{ $page->meta_description }}">
     <meta name="robots" content="index,follow">
@@ -22,11 +22,11 @@
             <div class="relative mx-auto grid max-w-7xl gap-12 px-6 py-24 lg:grid-cols-[1.2fr_.8fr] lg:items-center">
                 <div>
                     <p class="mb-5 text-sm font-bold tracking-widest text-emerald-300">{{ $industry->name_fa }}</p>
-                    <h1 class="max-w-3xl text-4xl font-black leading-tight sm:text-6xl">{{ $page->title }}</h1>
+                    <h1 id="growth-hero-title" class="max-w-3xl text-4xl font-black leading-tight sm:text-6xl">{{ $page->title }}</h1>
                     @if($page->meta_description)
                         <p class="mt-7 max-w-2xl text-lg leading-9 text-slate-300">{{ $page->meta_description }}</p>
                     @endif
-                    <a href="#request-demo" class="mt-9 inline-flex rounded-full bg-emerald-400 px-7 py-4 font-bold text-slate-950 transition hover:-translate-y-1 hover:bg-emerald-300">تجربه دمو و دریافت مشاوره</a>
+                    <a id="growth-primary-cta" href="#request-demo" class="mt-9 inline-flex rounded-full bg-emerald-400 px-7 py-4 font-bold text-slate-950 transition hover:-translate-y-1 hover:bg-emerald-300">تجربه دمو و دریافت مشاوره</a>
                 </div>
                 <div class="rounded-[2rem] border border-white/10 bg-white/5 p-8 shadow-2xl shadow-emerald-950/30">
                     <div class="mb-6 flex items-center gap-3"><span class="size-3 rounded-full bg-emerald-400"></span><span class="text-sm text-slate-300">مدیریت هوشمند، متناسب با صنعت شما</span></div>
@@ -91,6 +91,59 @@
             </div>
         </section>
     </main>
-    <footer class="border-t border-white/10 px-6 py-8 text-center text-sm text-slate-500">© {{ date('Y') }} Lenya — مدیریت روشن، رشد پایدار</footer>
+
+    <script>
+        (() => {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+            const keyName = 'lenya_growth_visitor_v1';
+            const makeKey = () => {
+                const bytes = new Uint8Array(32);
+                crypto.getRandomValues(bytes);
+                return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+            };
+            let visitorKey = localStorage.getItem(keyName);
+            if (!visitorKey || !/^[a-f0-9]{64}$/i.test(visitorKey)) {
+                visitorKey = makeKey();
+                localStorage.setItem(keyName, visitorKey);
+            }
+            const sendEvent = (eventName) => {
+                const eventUuid = crypto.randomUUID();
+                fetch('/growth/events', {
+                    method: 'POST',
+                    keepalive: true,
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        event_uuid: eventUuid,
+                        event_name: eventName,
+                        visitor_key: visitorKey,
+                        industry_id: {{ (int) $industry->id }},
+                        campaign_id: {{ $campaignId ? (int) $campaignId : 'null' }},
+                        page_path: window.location.pathname,
+                        referrer: document.referrer || undefined,
+                        utm: Object.fromEntries(new URLSearchParams(window.location.search).entries().filter(([key]) => key.startsWith('utm_')))
+                    })
+                }).catch(() => {});
+            };
+            sendEvent('page_view');
+            document.querySelectorAll('a[href="#request-demo"]').forEach((link) => {
+                link.addEventListener('click', () => sendEvent('cta_click'));
+            });
+            document.querySelector('form[action="{{ route('growth.leads.store') }}"]')?.addEventListener('submit', () => sendEvent('lead_submit'));
+            const csrfHeaders = { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' };
+            @foreach($experiments as $experiment)
+                fetch('/growth/experiments/{{ $experiment }}/assign', {
+                    method: 'POST',
+                    headers: csrfHeaders,
+                    body: JSON.stringify({ visitor_key: visitorKey })
+                }).then((response) => response.json()).then((data) => {
+                    if (data.assigned && data.variant?.content?.headline) {
+                        const heading = document.getElementById('growth-hero-title');
+                        if (heading) heading.textContent = data.variant.content.headline;
+                    }
+                }).catch(() => {});
+            @endforeach
+        })();
+    </script>
+\n    <footer class="border-t border-white/10 px-6 py-8 text-center text-sm text-slate-500">© {{ date('Y') }} Lenya — مدیریت روشن، رشد پایدار</footer>
 </body>
 </html>
