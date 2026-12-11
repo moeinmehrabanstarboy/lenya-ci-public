@@ -49,9 +49,9 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 ### Final validation status — reconciled 2026-12-11
 
 Repository state at the validated code head:
-- Development code HEAD: `13a115620ae7921596e5d635ef71e8f53012d3c7`.
+- Development code HEAD: `708bcbe5ec04034c58614e50fd6ccc3e105e8b46`.
 - Main HEAD: `e8a458e96ed9d49595469aaa0a87c5961a044729`; untouched.
-- Development is 322 commits ahead / 0 behind main. No merge or release-branch write was performed.
+- Development is 323 commits ahead / 0 behind main. No merge or release-branch write was performed.
 - This checkpoint update is documentation-only; no application behavior or test code is changed by it.
 
 **Exact code-head CI — all four workflows passed**:
@@ -69,7 +69,7 @@ Quality and regression evidence:
 - Production frontend build succeeded in **18.14 seconds**.
 - Browser/accessibility suite: **10 passed, 0 failed**; axe scans passed for the page and floating panel.
 - Real browser-to-Laravel chat/history and real Workspace action + form preview/approval/execute flows passed.
-- Isolated AI load-runner suite: **6 passed, 0 failed**. It verifies separate sessions, correct SSE event ordering, creation/network failures, duplicate-session rejection, configured concurrency guardrail, failed stream ordering and cleanup failure behavior. This validates the load tool against a local fixture; it is not a real 1,000-user capacity test.
+- Isolated AI load-runner suite: **6 passed, 0 failed**. It verifies separate sessions, correct SSE event ordering, creation/network failures, duplicate-session rejection, configured concurrency guardrail, missing/invalid SSE start events and failed cleanup. This validates the load tool against a local fixture; it is not a real 1,000-user capacity test.
 
 Live AI runtime evidence:
 - Qwen3.5:4b: **3 tests / 10 assertions passed**, including Persian generation and structured function-call output. The CI runner logged about **7.97 seconds** for the measured generation; this is not a WAMP/GPU hardware benchmark.
@@ -91,6 +91,7 @@ Completed in the latest continuation:
 - Fixed the SSE parser to return the `started` state required to validate the event lifecycle.
 - The load runner defaults to a conservative 30-second think interval relative to the configured 2,400-request/minute global API limiter.
 - Updated the capacity contract to distinguish the default concurrency guardrail of 200 from the product acceptance target of 1,000.
+- Reconfirmed that the API runtime is a separately selected driver and requires explicit data-processing approval; the default Ollama path has no automatic cloud fallback.
 
 ### Remaining acceptance gates — not yet verified
 
@@ -99,7 +100,7 @@ Completed in the latest continuation:
 - **Owner's WAMP/Ollama hardware:** Qwen generation/tool-call latency and local microphone/device ASR/TTS quality have not been measured on the target machine.
 - **Production operations:** backup/restore rehearsal, centralized monitoring/alerting and a production-like data migration rehearsal remain outstanding.
 - **Independent assurance:** an external security assessment/penetration test has not been performed. Public production release remains blocked until this and production-operation gates are resolved or explicitly accepted by the owner.
-- Engineering implementation and CI coverage for the existing text, forms, Workspace memory/RAG, navigation, action lifecycle, push-to-talk and local ASR/TTS scope are green. The overall frozen product is **not 100% complete** because Live Voice, real staging capacity and production assurance remain open.
+- Engineering implementation and CI coverage for text, forms, Workspace memory/RAG, navigation, action lifecycle, push-to-talk and local ASR/TTS are green. The overall frozen product is **not 100% complete** because Live Voice, real staging capacity and production assurance remain open.
 
 ## Next actions
 
