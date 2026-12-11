@@ -177,33 +177,44 @@ function normalizeFormDraft(value: unknown): AiFormDraft | null {
 
         const rawType = asString(rawField.type);
         const type: AiFormDraft['fields'][number]['type'] =
-            rawType === 'number' || rawType === 'date' || rawType === 'textarea' || rawType === 'select'
+            rawType === 'number' ||
+            rawType === 'date' ||
+            rawType === 'textarea' ||
+            rawType === 'select'
                 ? rawType
                 : rawType === 'checkbox' || rawType === 'boolean'
                   ? 'checkbox'
                   : 'text';
         const rawValue = rawField.value;
-        const fieldValue = typeof rawValue === 'string' || typeof rawValue === 'number' || typeof rawValue === 'boolean'
-            ? rawValue
-            : null;
+        const fieldValue =
+            typeof rawValue === 'string' ||
+            typeof rawValue === 'number' ||
+            typeof rawValue === 'boolean'
+                ? rawValue
+                : null;
         const options = Array.isArray(rawField.options)
             ? rawField.options.flatMap((option) =>
-                  isRecord(option) && typeof option.value === 'string' && typeof option.label === 'string'
+                  isRecord(option) &&
+                  typeof option.value === 'string' &&
+                  typeof option.label === 'string'
                       ? [{ value: option.value, label: option.label }]
                       : [],
               )
             : undefined;
 
-        return [{
-            key,
-            label: asString(rawField.label, key),
-            type,
-            required: rawField.required === true,
-            readOnly: rawField.readOnly === true || rawField.read_only === true,
-            placeholder: asString(rawField.placeholder),
-            value: fieldValue,
-            options,
-        }];
+        return [
+            {
+                key,
+                label: asString(rawField.label, key),
+                type,
+                required: rawField.required === true,
+                readOnly:
+                    rawField.readOnly === true || rawField.read_only === true,
+                placeholder: asString(rawField.placeholder),
+                value: fieldValue,
+                options,
+            },
+        ];
     });
     const rawMissingFields = value.missingFields ?? value.missing_fields;
     const missingFields = Array.isArray(rawMissingFields)
@@ -215,11 +226,13 @@ function normalizeFormDraft(value: unknown): AiFormDraft | null {
                     : [],
           )
         : [];
-    const rawValidationErrors = value.validationErrors ?? value.validation_errors;
+    const rawValidationErrors =
+        value.validationErrors ?? value.validation_errors;
     const validationErrors = isRecord(rawValidationErrors)
         ? Object.fromEntries(
               Object.entries(rawValidationErrors).filter(
-                  (entry): entry is [string, string] => typeof entry[1] === 'string',
+                  (entry): entry is [string, string] =>
+                      typeof entry[1] === 'string',
               ),
           )
         : {};
@@ -755,9 +768,10 @@ export function useAiChat() {
                     event.type === 'form.draft_ready' ||
                     event.type === 'form.preview_ready'
                 ) {
-                    updated.formDraft = normalizeFormDraft(
-                        payload.draft ?? payload.form ?? payload,
-                    ) ?? undefined;
+                    updated.formDraft =
+                        normalizeFormDraft(
+                            payload.draft ?? payload.form ?? payload,
+                        ) ?? undefined;
                 } else if (event.type === 'message.completed') {
                     const streamedMessage = isRecord(payload.message)
                         ? payload.message
@@ -769,11 +783,15 @@ export function useAiChat() {
                     const finalMetadata = isRecord(streamedMessage.metadata)
                         ? streamedMessage.metadata
                         : {};
-                    const restoredDraft = normalizeFormDraft(finalMetadata.form_draft);
+                    const restoredDraft = normalizeFormDraft(
+                        finalMetadata.form_draft,
+                    );
                     if (restoredDraft) {
                         updated.formDraft = restoredDraft;
                     }
-                    const restoredAction = normalizeActionPreview(finalMetadata.action_preview);
+                    const restoredAction = normalizeActionPreview(
+                        finalMetadata.action_preview,
+                    );
                     if (restoredAction) {
                         updated.actionPreview = restoredAction;
                     }
