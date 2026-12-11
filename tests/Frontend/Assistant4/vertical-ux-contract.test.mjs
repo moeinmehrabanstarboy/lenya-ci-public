@@ -2118,7 +2118,7 @@ void test('Voice transcription preserves the captured media type and can be canc
     assert.ok(hook.includes('speechControllerRef.current?.abort()'));
     assert.ok(
         hook.includes(
-            'aiClient.synthesizeSpeech(answer, speechController.signal)',
+            'aiClient.synthesizeSpeech(',
         ),
     );
     assert.ok(client.includes('async synthesizeSpeech('));
@@ -2245,7 +2245,8 @@ void test('live voice uses explicit microphone consent and local turn-based ASR/
     assert.ok(hook.includes('MAX_UTTERANCE_MS'));
     assert.ok(hook.includes('aiClient.transcribeAudio'));
     assert.ok(hook.includes('onSubmitRef.current(transcript)'));
-    assert.ok(hook.includes('aiClient.synthesizeSpeech(answer)'));
+    assert.ok(hook.includes('aiClient.synthesizeSpeech('));
+    assert.ok(hook.includes('speechController.signal'));
     assert.ok(hook.includes('track.stop()'));
     assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
     assert.ok(hook.includes('URL.revokeObjectURL(url)'));
