@@ -119,7 +119,7 @@ class GrowthCampaignSpendReceiptTest extends TestCase
 
         $this->actingAs($admin)
             ->post($url, ['receipt' => UploadedFile::fake()->create('malware.txt', 10, 'text/plain')])
-            ->assertUnprocessable();
+            ->assertSessionHasErrors('receipt');
 
         $this->actingAs($otherUser)
             ->get($downloadUrl)
