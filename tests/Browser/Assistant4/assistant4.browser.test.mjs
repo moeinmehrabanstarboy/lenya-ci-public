@@ -45,6 +45,7 @@ async function installApiMocks(targetPage, options = {}) {
         draftUpdates: 0,
         draftPreviews: 0,
         transcriptions: 0,
+        conversationSearches: [],
     };
 
     await targetPage.route('**/api/ai/v1/**', async (route) => {
@@ -82,11 +83,51 @@ async function installApiMocks(targetPage, options = {}) {
         }
 
         if (path === '/api/ai/v1/conversations' && method === 'GET') {
+            const search = url.searchParams.get('search') ?? '';
+            state.conversationSearches.push(search);
+            const items = Array.isArray(options.historyItems)
+                ? options.historyItems.filter((item) =>
+                      String(item.title ?? '')
+                          .toLocaleLowerCase()
+                          .includes(search.toLocaleLowerCase()),
+                  )
+                : [];
+
             await route.fulfill({
                 contentType: 'application/json',
-                body: JSON.stringify(envelope({ items: [] })),
+                body: JSON.stringify(envelope({ items })),
             });
             return;
+        }
+
+        if (
+            path.startsWith('/api/ai/v1/conversations/') &&
+            method === 'GET'
+        ) {
+            const conversationId = path.split('/').at(-1);
+            const conversation = (options.historyItems ?? []).find(
+                (item) => item.id === conversationId,
+            );
+
+            if (conversation) {
+                await route.fulfill({
+                    contentType: 'application/json',
+                    body: JSON.stringify(
+                        envelope({
+                            conversation,
+                            messages: [
+                                {
+                                    id: 'history-message-assistant4',
+                                    role: 'assistant',
+                                    content: 'گفتگوی قبلی بارگذاری شد.',
+                                    created_at: '2026-12-10T10:00:00Z',
+                                },
+                            ],
+                        }),
+                    ),
+                });
+                return;
+            }
         }
 
         if (path === '/api/ai/v1/navigation/targets' && method === 'GET') {
@@ -428,6 +469,47 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.ok(bounds.x + bounds.width <= 376);
         assert.ok(bounds.y >= 0);
         assert.ok(bounds.y + bounds.height <= 813);
+    });
+
+    void it('opens and searches mobile history, then closes after selecting a conversation', async () => {
+        await openFixture({
+            historyItems: [
+                {
+                    id: 'history-conversation-assistant4',
+                    title: 'گزارش فروش آذر',
+                    scope: 'private',
+                    updated_at: '2026-12-10T10:00:00Z',
+                },
+            ],
+        });
+        await page.setViewportSize({ width: 375, height: 812 });
+
+        await page
+            .getByRole('button', { name: 'نمایش گفتگوهای قبلی' })
+            .click();
+
+        const search = page.getByRole('searchbox', {
+            name: 'جست‌وجوی عنوان گفتگوها',
+        });
+        await search.waitFor({ state: 'visible' });
+        await search.fill('گزارش فروش');
+        await page.waitForTimeout(350);
+
+        assert.ok(
+            apiState.conversationSearches.includes('گزارش فروش'),
+            'Mobile history search must reach the server-backed list endpoint.',
+        );
+
+        const previousConversation = page.getByRole('button', {
+            name: 'گزارش فروش آذر',
+        });
+        await previousConversation.waitFor({ state: 'visible' });
+        await previousConversation.click();
+
+        await page
+            .getByText('گفتگوی قبلی بارگذاری شد.', { exact: true })
+            .waitFor({ state: 'visible' });
+        await search.waitFor({ state: 'hidden' });
     });
 
     void it('streams chat and verifies citation, action, and form safety', async () => {
