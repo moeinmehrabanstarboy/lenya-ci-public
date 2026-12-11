@@ -58,6 +58,9 @@ Route::prefix('admin/growth')
         Route::post('/campaigns/{campaign}/spends', [GrowthCampaignController::class, 'recordSpend'])->middleware('throttle:20,1')->name('campaigns.spends.store');
         Route::post('/campaigns/{campaign}/spends/{spend}/reversals', [GrowthCampaignController::class, 'reverseSpend'])->middleware('throttle:20,1')->name('campaigns.spends.reversals.store');
         Route::patch('/campaigns/{campaign}/status', [GrowthCampaignController::class, 'updateStatus'])->middleware('throttle:20,1')->name('campaigns.status');
+        Route::patch('/leads/{lead}/assignment', [GrowthLeadController::class, 'assign'])->middleware('throttle:30,1')->name('leads.assignment');
+        Route::patch('/leads/{lead}/follow-up', [GrowthLeadController::class, 'scheduleFollowUp'])->middleware('throttle:30,1')->name('leads.follow-up');
+        Route::post('/leads/{lead}/follow-up/complete', [GrowthLeadController::class, 'completeFollowUp'])->middleware('throttle:30,1')->name('leads.follow-up.complete');
         Route::patch('/leads/{lead}/stage', [GrowthLeadController::class, 'updateStage'])->middleware('throttle:30,1')->name('leads.stage');
         Route::post('/leads/{lead}/notes', [GrowthLeadController::class, 'addNote'])->middleware('throttle:20,1')->name('leads.notes.store');
     });
