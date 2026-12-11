@@ -4,6 +4,7 @@ namespace Tests\Feature\Growth;
 
 use App\Models\Growth\GrowthCampaign;
 use App\Models\Growth\GrowthCampaignSpend;
+use App\Models\Growth\GrowthCampaignSpendReversal;
 use App\Models\Growth\GrowthConversion;
 use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLead;
@@ -12,6 +13,7 @@ use App\Services\Growth\GrowthDashboardMetrics;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use App\Models\User;
 use Tests\TestCase;
 
 class GrowthDashboardMetricsTest extends TestCase
@@ -75,6 +77,21 @@ class GrowthDashboardMetricsTest extends TestCase
             'idempotency_key' => (string) Str::uuid(),
         ]);
 
+        $admin = User::factory()->create();
+        $irrSpend = GrowthCampaignSpend::query()
+            ->where('campaign_id', $campaign->id)
+            ->where('currency', 'IRR')
+            ->firstOrFail();
+
+        GrowthCampaignSpendReversal::query()->create([
+            'campaign_spend_id' => $irrSpend->id,
+            'amount_minor' => 50000,
+            'currency' => 'IRR',
+            'reason' => 'اصلاح آزمایشی هزینه',
+            'idempotency_key' => (string) Str::uuid(),
+            'recorded_by' => $admin->id,
+        ]);
+
         GrowthTrackingEvent::query()->create([
             'event_name' => 'page_view',
             'visitor_key' => hash('sha256', 'metrics-visitor'),
@@ -95,7 +112,7 @@ class GrowthDashboardMetricsTest extends TestCase
         $this->assertNull($metrics['revenue_attribution_minor']);
         $this->assertSame(1, $metrics['campaign_performance']->first()->page_views_count);
         $this->assertSame(1, $metrics['industry_performance'][0]['leads']);
-        $this->assertSame(['IRR' => 250000, 'USD' => 50], $metrics['customer_acquisition_cost_by_currency']);
+        $this->assertSame(['IRR' => 200000, 'USD' => 50], $metrics['customer_acquisition_cost_by_currency']);
         $this->assertNull($metrics['customer_acquisition_cost']);
         $this->assertNull($metrics['lifetime_value']);
         $this->assertNull($metrics['retention_rate']);
