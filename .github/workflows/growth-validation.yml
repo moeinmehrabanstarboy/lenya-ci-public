@@ -82,6 +82,22 @@ jobs:
           node-version: '22'
           cache: npm
 
+      - name: Setup PHP for Wayfinder
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, pdo_sqlite, sqlite3, curl, xml, intl, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Install backend dependencies for Wayfinder
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare Laravel for Wayfinder
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
       - name: Install frontend dependencies
         run: npm ci
 
