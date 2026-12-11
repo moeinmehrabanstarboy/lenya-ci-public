@@ -678,6 +678,7 @@ export default function AssistantChat({
                             sending={chat.sending}
                             disabled={chat.loading}
                             onSubmit={chat.sendMessage}
+                            onVoiceSubmit={chat.sendVoiceMessage}
                             onStop={chat.stop}
                         />
                     </div>
