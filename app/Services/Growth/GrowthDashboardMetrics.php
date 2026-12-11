@@ -4,6 +4,7 @@ namespace App\Services\Growth;
 
 use App\Models\Growth\GrowthCampaign;
 use App\Models\Growth\GrowthCampaignSpend;
+use App\Models\Growth\GrowthCampaignSpendReversal;
 use App\Models\Growth\GrowthConversion;
 use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLead;
@@ -60,16 +61,33 @@ class GrowthDashboardMetrics
             ->mapWithKeys(fn ($row): array => [$row->currency => (int) $row->total])
             ->all();
 
-        $spendByCurrency = GrowthCampaignSpend::query()
+        $grossSpendByCurrency = GrowthCampaignSpend::query()
             ->whereBetween('spent_at', [$from, $to])
             ->when($campaignId, fn (Builder $query) => $query->where('campaign_id', $campaignId))
             ->when($industryId, fn (Builder $query) => $query->whereHas('campaign', fn (Builder $campaignQuery) => $campaignQuery->where('industry_id', $industryId)))
-            ->selectRaw('currency, SUM(amount_minor - COALESCE((SELECT SUM(growth_campaign_spend_reversals.amount_minor) FROM growth_campaign_spend_reversals WHERE growth_campaign_spend_reversals.campaign_spend_id = growth_campaign_spends.id), 0)) as total')
+            ->selectRaw('currency, SUM(amount_minor) as total')
             ->groupBy('currency')
-            ->orderBy('currency')
             ->get()
             ->mapWithKeys(fn ($row): array => [$row->currency => (int) $row->total])
             ->all();
+
+        $reversedSpendByCurrency = GrowthCampaignSpendReversal::query()
+            ->whereBetween('created_at', [$from, $to])
+            ->when($campaignId, fn (Builder $query) => $query->whereHas('spend', fn (Builder $spendQuery) => $spendQuery->where('campaign_id', $campaignId)))
+            ->when($industryId, fn (Builder $query) => $query->whereHas('spend.campaign', fn (Builder $campaignQuery) => $campaignQuery->where('industry_id', $industryId)))
+            ->selectRaw('currency, SUM(amount_minor) as total')
+            ->groupBy('currency')
+            ->get()
+            ->mapWithKeys(fn ($row): array => [$row->currency => (int) $row->total])
+            ->all();
+
+        $spendByCurrency = [];
+        foreach (array_unique([...array_keys($grossSpendByCurrency), ...array_keys($reversedSpendByCurrency)]) as $currency) {
+            $spendByCurrency[$currency] = max(
+                0,
+                ($grossSpendByCurrency[$currency] ?? 0) - ($reversedSpendByCurrency[$currency] ?? 0),
+            );
+        }
 
         $paidCustomersByCurrency = (clone $conversions)
             ->where('conversion_type', 'paid')
