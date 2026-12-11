@@ -25,6 +25,7 @@ class GrowthLeadController extends Controller
             'q' => ['nullable', 'string', 'max:120'],
             'stage' => ['nullable', Rule::in(self::STAGES)],
             'industry_id' => ['nullable', 'integer', 'exists:growth_industries,id'],
+            'kanban_page' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $presentLead = fn (GrowthLead $lead): array => [
@@ -62,7 +63,7 @@ class GrowthLeadController extends Controller
             ->withQueryString()
             ->through($presentLead);
 
-        $kanban = GrowthLead::query()
+        $kanbanPage = GrowthLead::query()
             ->with(['industry:id,name_fa', 'campaign:id,name', 'assignee:id,name'])
             ->when($filters['q'] ?? null, function ($query, string $term): void {
                 $query->where(function ($search) use ($term): void {
@@ -75,8 +76,10 @@ class GrowthLeadController extends Controller
             ->when($filters['stage'] ?? null, fn ($query, string $stage) => $query->where('stage', $stage))
             ->when($filters['industry_id'] ?? null, fn ($query, int $id) => $query->where('industry_id', $id))
             ->latest()
-            ->limit(200)
-            ->get()
+            ->paginate(200, ['*'], 'kanban_page', (int) ($filters['kanban_page'] ?? 1))
+            ->withQueryString();
+
+        $kanban = $kanbanPage->getCollection()
             ->map($presentLead)
             ->groupBy('stage');
 
@@ -88,6 +91,12 @@ class GrowthLeadController extends Controller
         return Inertia::render('admin/growth/leads/index', [
             'leads' => $leads,
             'kanban' => $kanban,
+            'kanban_pagination' => [
+                'current_page' => $kanbanPage->currentPage(),
+                'last_page' => $kanbanPage->lastPage(),
+                'total' => $kanbanPage->total(),
+                'per_page' => $kanbanPage->perPage(),
+            ],
             'filters' => $filters,
             'stages' => self::STAGES,
             'assignable_users' => User::query()
