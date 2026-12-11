@@ -10,6 +10,7 @@ on:
       - resources/js/hooks/ai/use-live-voice.ts
       - resources/js/components/ai/assistant-chat.tsx
       - resources/js/hooks/ai/use-ai-chat.ts
+      - resources/js/lib/ai/client.ts
       - tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
       - tests/Browser/Assistant4/assistant4.browser.test.mjs
       - tests/Load/Ai/load.js
@@ -51,6 +52,7 @@ jobs:
             "resources/js/hooks/ai/use-live-voice.ts"
             "resources/js/components/ai/assistant-chat.tsx"
             "resources/js/hooks/ai/use-ai-chat.ts"
+            "resources/js/lib/ai/client.ts"
             "tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
@@ -73,6 +75,7 @@ jobs:
             "resources/js/hooks/ai/use-live-voice.ts"
             "resources/js/components/ai/assistant-chat.tsx"
             "resources/js/hooks/ai/use-ai-chat.ts"
+            "resources/js/lib/ai/client.ts"
             "tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
