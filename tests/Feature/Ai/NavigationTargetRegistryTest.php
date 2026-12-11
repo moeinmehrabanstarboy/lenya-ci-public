@@ -3,11 +3,13 @@
 namespace Tests\Feature\Ai;
 
 use App\Ai\Knowledge\NavigationTargetRegistry;
+use App\Ai\Knowledge\NavigationToolProvider;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -74,5 +76,43 @@ class NavigationTargetRegistryTest extends TestCase
         }
 
         $this->assertNotContains('arbitrary.route', array_column($result['targets'], 'key'));
+
+        $trustedContext = [
+            'conversation_scope' => 'workspace',
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'user' => $owner,
+        ];
+        $provider = app(NavigationToolProvider::class);
+        $definitions = $provider->definitions($trustedContext);
+
+        $this->assertCount(1, $definitions);
+        $this->assertSame('navigation.open', $definitions[0]['key']);
+        $this->assertFalse($definitions[0]['requires_approval']);
+        $this->assertEqualsCanonicalizing(
+            $targetKeys,
+            $definitions[0]['parameters']['properties']['target_key']['enum'],
+        );
+
+        $preview = $provider->preview('navigation.open', [
+            'target_key' => 'workspace.store',
+        ], $trustedContext);
+        $this->assertSame([
+            'target' => [
+                'id' => 'workspace.store',
+                'label' => 'فروشگاه',
+            ],
+        ], $preview);
+
+        $this->assertSame([], $provider->definitions([
+            'conversation_scope' => 'private',
+            'user' => $owner,
+        ]));
+
+        $this->expectException(AuthorizationException::class);
+        $provider->preview('navigation.open', [
+            'target_key' => 'arbitrary.route',
+        ], $trustedContext);
     }
 }

@@ -139,6 +139,7 @@ function normalizeMessage(value: unknown): AiChatMessage | null {
         actionPreview:
             normalizeActionPreview(metadata.action_preview) ?? undefined,
         formDraft: normalizeFormDraft(metadata.form_draft) ?? undefined,
+        navigationTargetId: asId(metadata.navigation_target_id) ?? undefined,
     };
 }
 
@@ -695,6 +696,9 @@ export function useAiChat() {
                             ];
                         }
                     }
+                } else if (event.type === 'navigation.target_ready') {
+                    updated.navigationTargetId =
+                        asString(payload.target_id) || undefined;
                 } else if (event.type === 'extension.started') {
                     const item: AiTimelineItem = {
                         id: asString(payload.id, newId()),
@@ -733,6 +737,12 @@ export function useAiChat() {
                     const restoredAction = normalizeActionPreview(finalMetadata.action_preview);
                     if (restoredAction) {
                         updated.actionPreview = restoredAction;
+                    }
+                    const restoredNavigationTargetId = asString(
+                        finalMetadata.navigation_target_id,
+                    );
+                    if (restoredNavigationTargetId) {
+                        updated.navigationTargetId = restoredNavigationTargetId;
                     }
                     updated.timeline = (updated.timeline ?? []).map((item) =>
                         item.status === 'running'

@@ -15,6 +15,11 @@ export default function AssistantMessage({
     navigationTargets?: AiNavigationTarget[];
 }) {
     const isUser = message.role === 'user';
+    const navigationTarget = message.navigationTargetId
+        ? navigationTargets.find(
+              (target) => target.id === message.navigationTargetId,
+          )
+        : undefined;
     const [speechUrl, setSpeechUrl] = useState<string | null>(null);
     const [speechBusy, setSpeechBusy] = useState(false);
     const [speechError, setSpeechError] = useState<string | null>(null);
@@ -160,6 +165,23 @@ export default function AssistantMessage({
                 ) : null}
                 {message.formDraft ? (
                     <FormDraftCard draft={message.formDraft} />
+                ) : null}
+
+                {navigationTarget ? (
+                    <section
+                        className="mt-3 rounded-xl border bg-muted/30 p-3"
+                        aria-label="پیوند صفحه مجاز"
+                    >
+                        <p className="text-xs text-muted-foreground">
+                            صفحه موردنظر در محدوده دسترسی شما قرار دارد.
+                        </p>
+                        <Link
+                            href={navigationTarget.href}
+                            className="mt-2 inline-flex min-h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
+                        >
+                            باز کردن {navigationTarget.label}
+                        </Link>
+                    </section>
                 ) : null}
 
                 {message.citations?.length ? (
