@@ -273,7 +273,7 @@ class AiExtensionRegistry
      * conversation context constructed by ChatGateway. Untrusted or incomplete
      * contexts are rejected before any extension is invoked.
      *
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      */
     private function assertTrustedContext(array $trustedContext): void
     {
