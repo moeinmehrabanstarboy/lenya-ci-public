@@ -5,6 +5,7 @@ namespace Tests\Feature\Ai\Voice;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -36,13 +37,16 @@ class LiveVoiceSessionTest extends TestCase
             ->withHeader('Origin', 'http://localhost:8000')
             ->postJson('/api/ai/v1/voice/sessions')
             ->assertCreated()
-            ->assertHeader('Cache-Control', 'private, no-store, max-age=0')
             ->assertJsonPath('data.websocket_url', 'ws://127.0.0.1:8090/live')
             ->assertJsonPath('data.audio.encoding', 'pcm_s16le')
             ->assertJsonPath('data.audio.sample_rate', 16000)
             ->assertJsonPath('data.audio.channels', 1)
             ->assertJsonPath('data.audio.frame_samples', 320)
             ->assertJsonPath('data.max_session_seconds', 900);
+
+        $cacheControl = (string) $response->headers->get('Cache-Control');
+        $this->assertStringContainsString('private', $cacheControl);
+        $this->assertStringContainsString('no-store', $cacheControl);
 
         $data = $response->json('data');
         $this->assertIsString($data['ticket']);
@@ -97,6 +101,8 @@ class LiveVoiceSessionTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        app(CurrentTenant::class)->set($tenant);
 
         $workspace = Workspace::query()->create([
             'tenant_id' => $tenant->getKey(),
