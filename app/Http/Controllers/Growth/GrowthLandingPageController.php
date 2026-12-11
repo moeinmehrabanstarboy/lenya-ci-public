@@ -31,16 +31,20 @@ class GrowthLandingPageController extends Controller
             ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>=', now()))
             ->pluck('slug');
 
-        $campaign = GrowthCampaign::query()
-            ->where('slug', request()->query('utm_campaign'))
-            ->where('status', 'active')
-            ->value('id');
+        $campaignSlug = request()->query('utm_campaign');
+        $campaign = is_string($campaignSlug) && $campaignSlug !== ''
+            ? GrowthCampaign::query()
+                ->where('status', 'active')
+                ->where(fn ($query) => $query->where('slug', $campaignSlug)->orWhere('utm_campaign', $campaignSlug))
+                ->first(['id', 'slug'])
+            : null;
 
         return view('growth.landing-page', [
             'page' => $page,
             'industry' => $page->industry,
             'experiments' => $experiments,
-            'campaignId' => $campaign,
+            'campaignId' => $campaign?->id,
+            'campaignSlug' => $campaign?->slug,
         ]);
     }
 }
