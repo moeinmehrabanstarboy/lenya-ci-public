@@ -288,11 +288,13 @@ class GrowthCampaignController extends Controller
         $disk = Storage::disk('local');
         abort_unless($disk->exists($storedReceipt->stored_path), 404);
 
-        return $disk->download($storedReceipt->stored_path, $storedReceipt->original_name, [
+        $response = $disk->download($storedReceipt->stored_path, $storedReceipt->original_name, [
             'Content-Type' => $storedReceipt->mime_type,
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, no-store',
         ]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
     public function reverseSpend(Request $request, GrowthCampaign $campaign, GrowthCampaignSpend $spend): RedirectResponse
