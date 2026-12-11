@@ -221,6 +221,8 @@ class GrowthLeadController extends Controller
             $lockedLead = GrowthLead::query()->lockForUpdate()->findOrFail($lead->id);
             $previous = $lockedLead->stage;
             $next = $validated['stage'];
+            $previousFollowUp = $lockedLead->next_follow_up_at?->toIso8601String();
+            $closesLead = in_array($next, ['won', 'lost'], true);
 
             $lockedLead->forceFill([
                 'stage' => $next,
@@ -229,6 +231,7 @@ class GrowthLeadController extends Controller
                 'qualified_at' => $next === 'qualified' ? ($lockedLead->qualified_at ?? now()) : $lockedLead->qualified_at,
                 'won_at' => $next === 'won' ? ($lockedLead->won_at ?? now()) : null,
                 'lost_at' => $next === 'lost' ? ($lockedLead->lost_at ?? now()) : null,
+                'next_follow_up_at' => $closesLead ? null : $lockedLead->next_follow_up_at,
             ])->save();
 
             $lockedLead->activities()->create([
@@ -237,6 +240,7 @@ class GrowthLeadController extends Controller
                 'from_stage' => $previous,
                 'to_stage' => $next,
                 'description' => $next === 'lost' ? $validated['lost_reason'] : null,
+                'metadata' => ['cleared_follow_up_at' => $closesLead ? $previousFollowUp : null],
             ]);
 
             GrowthAuditLog::query()->create([
@@ -244,8 +248,8 @@ class GrowthLeadController extends Controller
                 'action' => 'lead.stage_changed',
                 'subject_type' => GrowthLead::class,
                 'subject_id' => $lockedLead->id,
-                'before' => ['stage' => $previous],
-                'after' => ['stage' => $next],
+                'before' => ['stage' => $previous, 'next_follow_up_at' => $previousFollowUp],
+                'after' => ['stage' => $next, 'next_follow_up_at' => $closesLead ? null : $previousFollowUp],
                 'ip_address' => $request->ip(),
                 'request_id' => $request->header('X-Request-Id'),
             ]);
