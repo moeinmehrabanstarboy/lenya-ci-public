@@ -256,6 +256,57 @@ class CoreChatApiTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_retrying_a_processing_request_is_not_reported_as_an_empty_success(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+        $clientRequestId = (string) Str::uuid();
+        $request = AiRequest::query()->create([
+            'conversation_id' => $conversation->getKey(),
+            'user_id' => $user->getKey(),
+            'client_request_id' => $clientRequestId,
+            'status' => 'processing',
+            'started_at' => now(),
+        ]);
+
+        AiMessage::query()->create([
+            'conversation_id' => $conversation->getKey(),
+            'user_id' => $user->getKey(),
+            'request_id' => $request->getKey(),
+            'role' => 'user',
+            'content' => 'همان پیام در حال پردازش',
+            'status' => 'completed',
+        ]);
+        AiMessage::query()->create([
+            'conversation_id' => $conversation->getKey(),
+            'user_id' => $user->getKey(),
+            'request_id' => $request->getKey(),
+            'role' => 'assistant',
+            'content' => '',
+            'status' => 'processing',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'همان پیام در حال پردازش',
+                'client_request_id' => $clientRequestId,
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+        $stream = $response->streamedContent();
+
+        $response->assertStatus(202);
+        $this->assertStringContainsString('event: error', $stream);
+        $this->assertStringContainsString('request_in_progress', $stream);
+        $this->assertStringNotContainsString('event: message.completed', $stream);
+    }
+
     public function test_message_stream_is_persisted_and_idempotent(): void
     {
         $runtime = new FakeAiRuntime;

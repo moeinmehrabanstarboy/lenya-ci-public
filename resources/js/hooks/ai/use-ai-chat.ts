@@ -723,6 +723,17 @@ export function useAiChat() {
                     if (finalContent) {
                         updated.content = finalContent;
                     }
+                    const finalMetadata = isRecord(streamedMessage.metadata)
+                        ? streamedMessage.metadata
+                        : {};
+                    const restoredDraft = normalizeFormDraft(finalMetadata.form_draft);
+                    if (restoredDraft) {
+                        updated.formDraft = restoredDraft;
+                    }
+                    const restoredAction = normalizeActionPreview(finalMetadata.action_preview);
+                    if (restoredAction) {
+                        updated.actionPreview = restoredAction;
+                    }
                     updated.timeline = (updated.timeline ?? []).map((item) =>
                         item.status === 'running'
                             ? { ...item, status: 'completed' }

@@ -213,11 +213,15 @@ class FormDraftWorkflowTest extends TestCase
             'title' => 'ساخت شعبه با دستیار',
         ]);
 
+        $messageContent = 'یک شعبه به نام شعبه هوشمند بساز.';
+        $clientRequestId = (string) Str::uuid();
+        $messageUrl = '/api/ai/v1/conversations/'.$conversation->getKey().'/messages';
+
         $response = $this->post(
-            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            $messageUrl,
             [
-                'content' => 'یک شعبه به نام شعبه هوشمند بساز.',
-                'client_request_id' => (string) Str::uuid(),
+                'content' => $messageContent,
+                'client_request_id' => $clientRequestId,
             ],
             ['Accept' => 'text/event-stream'],
         );
@@ -238,6 +242,22 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertSame('شعبه هوشمند', $draft->draft_data['name']);
         $this->assertSame('draft', $draft->status);
         $this->assertSame(0, $workspace->branches()->count());
+
+        $replayed = $this->post(
+            $messageUrl,
+            [
+                'content' => $messageContent,
+                'client_request_id' => $clientRequestId,
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+        $replayedStream = $replayed->streamedContent();
+
+        $replayed->assertOk();
+        $this->assertStringContainsString('event: form.draft_ready', $replayedStream);
+        $this->assertStringContainsString('event: message.completed', $replayedStream);
+        $this->assertSame(1, $runtime->calls);
+        $this->assertSame(1, AiFormDraft::query()->count());
 
         $this->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
             ->assertOk()

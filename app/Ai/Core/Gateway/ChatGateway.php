@@ -864,6 +864,17 @@ class ChatGateway
                 }
             }
 
+            if ($request->status === 'processing') {
+                SseEmitter::emit('error', [
+                    'request_id' => $requestId,
+                    'code' => 'request_in_progress',
+                    'message' => 'این درخواست هنوز در حال پردازش است؛ پس از پایان آن دوباره تلاش کنید.',
+                    'replayed' => true,
+                ]);
+
+                return;
+            }
+
             if ($request->status === 'action_preview_ready' && $assistantMessage) {
                 $actionPreview = $assistantMessage->metadata['action_preview'] ?? [];
 
@@ -900,6 +911,17 @@ class ChatGateway
             }
 
             if ($request->status === 'succeeded' && $assistantMessage) {
+                $formDraft = $metadata['form_draft'] ?? null;
+
+                if (is_array($formDraft) && is_string($formDraft['id'] ?? null)) {
+                    SseEmitter::emit('form.draft_ready', [
+                        'request_id' => $requestId,
+                        'message_id' => $assistantMessage->getKey(),
+                        'draft' => $formDraft,
+                        'replayed' => true,
+                    ]);
+                }
+
                 if ($assistantMessage->content !== '') {
                     SseEmitter::emit('message.delta', [
                         'request_id' => $requestId,

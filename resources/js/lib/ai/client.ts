@@ -261,6 +261,7 @@ class AiClient {
         let buffer = '';
         let eventName = '';
         let dataLines: string[] = [];
+        let terminalEventReceived = false;
 
         const dispatch = () => {
             if (dataLines.length === 0) {
@@ -277,7 +278,13 @@ class AiClient {
                 data = { text: raw };
             }
 
-            onEvent({ type: eventName || 'message', data });
+            const type = eventName || 'message';
+
+            if (type === 'message.completed' || type === 'error') {
+                terminalEventReceived = true;
+            }
+
+            onEvent({ type, data });
             eventName = '';
             dataLines = [];
         };
@@ -331,6 +338,14 @@ class AiClient {
             }
 
             dispatch();
+
+            if (!terminalEventReceived) {
+                throw new AiApiError(
+                    'جریان پاسخ پیش از دریافت رویداد پایان، قطع شد. برای بازیابی دوباره تلاش کنید.',
+                    response.status,
+                    'stream_incomplete',
+                );
+            }
         } finally {
             reader.releaseLock();
         }
