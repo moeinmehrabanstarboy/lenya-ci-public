@@ -288,6 +288,99 @@ class GrowthLeadController extends Controller
         return back()->with('success', 'مرحله سرنخ به‌روزرسانی شد.');
     }
 
+    public function bulkUpdate(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'lead_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'lead_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
+            'action' => ['required', Rule::in(['assign', 'stage'])],
+            'assigned_to' => ['nullable', 'integer', 'exists:users,id', 'required_if:action,assign'],
+            'stage' => ['nullable', Rule::in(self::STAGES), 'required_if:action,stage'],
+            'lost_reason' => ['nullable', 'string', 'max:500', 'required_if:stage,lost'],
+        ]);
+
+        $leadIds = array_values(array_unique(array_map('intval', $validated['lead_ids'])));
+        abort_unless(count($leadIds) === count($validated['lead_ids']), 422, 'Duplicate lead IDs are not allowed.');
+
+        $assignedTo = isset($validated['assigned_to']) ? (int) $validated['assigned_to'] : null;
+        if ($validated['action'] === 'assign') {
+            $allowedIds = array_map('intval', config('growth.platform_admin_ids', []));
+            abort_unless($assignedTo === null || in_array($assignedTo, $allowedIds, true), 422, 'The selected assignee is not authorized for Growth administration.');
+        }
+
+        DB::transaction(function () use ($request, $validated, $leadIds, $assignedTo): void {
+            $leads = GrowthLead::query()
+                ->whereIn('id', $leadIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            abort_unless($leads->count() === count($leadIds), 404, 'One or more selected leads no longer exist.');
+
+            foreach ($leads as $lead) {
+                if ($validated['action'] === 'assign') {
+                    $previous = $lead->assigned_to === null ? null : (int) $lead->assigned_to;
+                    if ($previous === $assignedTo) {
+                        continue;
+                    }
+
+                    $lead->forceFill(['assigned_to' => $assignedTo])->save();
+                    $lead->activities()->create([
+                        'actor_id' => $request->user()->id,
+                        'type' => 'assigned',
+                        'description' => $assignedTo === null ? 'مسئول پیگیری حذف شد (عملیات گروهی).' : 'مسئول پیگیری در عملیات گروهی تغییر کرد.',
+                        'metadata' => ['from_user_id' => $previous, 'to_user_id' => $assignedTo, 'bulk' => true],
+                    ]);
+                    $action = 'lead.assigned';
+                    $before = ['assigned_to' => $previous];
+                    $after = ['assigned_to' => $assignedTo];
+                } else {
+                    $next = $validated['stage'];
+                    $previous = $lead->stage;
+                    $previousFollowUp = $lead->next_follow_up_at?->toIso8601String();
+                    $closesLead = in_array($next, ['won', 'lost'], true);
+                    if ($previous === $next && ! ($closesLead && $previousFollowUp !== null)) {
+                        continue;
+                    }
+
+                    $lead->forceFill([
+                        'stage' => $next,
+                        'status' => $closesLead ? $next : 'open',
+                        'lost_reason' => $next === 'lost' ? $validated['lost_reason'] : null,
+                        'qualified_at' => $next === 'qualified' ? ($lead->qualified_at ?? now()) : $lead->qualified_at,
+                        'won_at' => $next === 'won' ? ($lead->won_at ?? now()) : null,
+                        'lost_at' => $next === 'lost' ? ($lead->lost_at ?? now()) : null,
+                        'next_follow_up_at' => $closesLead ? null : $lead->next_follow_up_at,
+                    ])->save();
+                    $lead->activities()->create([
+                        'actor_id' => $request->user()->id,
+                        'type' => 'stage_changed',
+                        'from_stage' => $previous,
+                        'to_stage' => $next,
+                        'description' => $next === 'lost' ? $validated['lost_reason'] : 'تغییر مرحله گروهی.',
+                        'metadata' => ['cleared_follow_up_at' => $closesLead ? $previousFollowUp : null, 'bulk' => true],
+                    ]);
+                    $action = 'lead.stage_changed';
+                    $before = ['stage' => $previous, 'next_follow_up_at' => $previousFollowUp];
+                    $after = ['stage' => $next, 'next_follow_up_at' => $closesLead ? null : $previousFollowUp];
+                }
+
+                GrowthAuditLog::query()->create([
+                    'actor_id' => $request->user()->id,
+                    'action' => $action,
+                    'subject_type' => GrowthLead::class,
+                    'subject_id' => $lead->id,
+                    'before' => $before,
+                    'after' => $after + ['bulk' => true],
+                    'ip_address' => $request->ip(),
+                    'request_id' => $request->header('X-Request-Id'),
+                ]);
+            }
+        });
+
+        return back()->with('success', 'عملیات گروهی با ثبت تاریخچه و گزارش حسابرسی انجام شد.');
+    }
+
     public function addNote(Request $request, GrowthLead $lead): RedirectResponse
     {
         $validated = $request->validate([
