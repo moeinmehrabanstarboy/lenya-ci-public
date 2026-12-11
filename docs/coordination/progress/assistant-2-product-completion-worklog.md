@@ -293,3 +293,16 @@
 - Current branch compare: 247 ahead / 0 behind development; 64 changed paths. Main `e8a458e96ed9d49595469aaa0a87c5961a044729` remains untouched. No PR or integration merge has been created.
 - NEXT: verify exact-head CI, correct any cash-refund accounting/test failure, then repeat SQLite, MySQL 8.4, static, frontend, Browser/Axe and security checks.
 
+
+
+## 2026-12-11 — Checkpoint 20: draft integration candidate and exact-head QA recovery
+
+- Active branch: `assistant-2-product-completion`.
+- Latest code-bearing snapshot: `4a4ba29598fa0350915cd18f2a66e2805bc88f25`; latest integrated development: `7fd01cbc54e9e258de087224815761f3b480972a`.
+- Branch comparison: 276 commits ahead / 0 behind; 65 changed paths.
+- Synchronized development twice using ordinary two-parent merge commits: `11a3854051b3076f0907b374c142908aefb93e2d` (two non-overlapping Assistant 4 voice test paths) and `4a4ba29598fa0350915cd18f2a66e2805bc88f25` (five non-overlapping voice validation/speech concurrency paths). No rebase, force-push, branch deletion or main/development write occurred.
+- Opened draft PR #120 targeting development to run the integration validation matrix. PR URL: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/120. It remains draft and unmerged.
+- CI on predecessor `4ae428d351048210f61ed57bc2f57bec7972523e`: MySQL 8.4 passed, security audit passed, Assistant 2 Browser/Axe passed; test workflow failed on a single PHP formatting issue. The formatting failure and further exact-head static issues found on first PR validation were corrected on the current branch.
+- Formatting-only commits: `5e6d5f8fda8ab28943cff4b8725f3f3082231723`, `e7c9bd12efebd3d517a34e2bdbbc630cf240237e`, `2e94061d88cde5409cbffef6865cd2f50af751d2`, `3558c535e41ca618df8a49baa35bbd5ce8ecc0f5`, `21e22ac50f2752fb94636a874f1092749678b508`, `780555a5d9fc285d99e971763b596bf19f12a269`.
+- Exact snapshot `4a4ba29598fa0350915cd18f2a66e2805bc88f25`: push MySQL `48836416934` in progress; push tests `48836417110` pending; push security `48836417023` pending; PR tests `48836428121`, PR MySQL `48836428210`, Assistant 2 validation `48836428108` pending/queued. No current-SHA pass is claimed.
+- Main remains `e8a458e96ed9d49595469aaa0a87c5961a044729`. No merge into development or main. Do not mark ready-for-review until exact-SHA validation completes.
