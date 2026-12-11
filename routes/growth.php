@@ -14,6 +14,7 @@ use App\Http\Controllers\Growth\GrowthLeadSubmissionController;
 use App\Http\Controllers\Growth\GrowthTrackingController;
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::get('/solutions/{slug}', GrowthLandingPageController::class)
     ->where('slug', '[a-z0-9-]+')
@@ -44,7 +45,7 @@ Route::prefix('admin/growth')
         Route::get('/experiments/{experiment}/report', [GrowthExperimentController::class, 'report'])->name('experiments.report');
         Route::get('/demos', [GrowthDemoController::class, 'index'])->name('demos.index');
         Route::post('/demos/{scenario}/run', [GrowthDemoController::class, 'run'])->middleware('throttle:20,1')->name('demos.run');
-        Route::get('/agent', fn () => \\Inertia\\Inertia::render('admin/growth/agent/index', ['prompt' => '', 'response' => null, 'runtime_status' => 'idle', 'data_window' => null]))->name('agent.index');
+        Route::get('/agent', fn () => Inertia::render('admin/growth/agent/index', ['prompt' => '', 'response' => null, 'runtime_status' => 'idle', 'data_window' => null]))->name('agent.index');
         Route::post('/agent', GrowthMarketingAgentController::class)->middleware('throttle:10,1')->name('agent.ask');
         Route::get('/content', [GrowthContentController::class, 'index'])->name('content.index');
         Route::patch('/content/{page}', [GrowthContentController::class, 'update'])->middleware('throttle:20,1')->name('content.update');
