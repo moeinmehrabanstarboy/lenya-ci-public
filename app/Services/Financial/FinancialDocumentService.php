@@ -1686,8 +1686,9 @@ class FinancialDocumentService
                 ]);
 
                 $paidAmount = Decimal::add((string) $payable->paid_amount, $amount);
-                $status = Decimal::compare($paidAmount, (string) $payable->total_amount) === 0
-                    ? 'paid'
+                $settledAmount = Decimal::add($paidAmount, (string) $payable->credited_amount);
+                $status = Decimal::compare($settledAmount, (string) $payable->total_amount) === 0
+                    ? (Decimal::compare((string) $payable->credited_amount, '0') > 0 ? 'settled' : 'paid')
                     : 'partially_paid';
 
                 DB::table('financial_payables')
