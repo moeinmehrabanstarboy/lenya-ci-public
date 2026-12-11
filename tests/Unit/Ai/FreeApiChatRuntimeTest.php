@@ -173,10 +173,22 @@ class FreeApiChatRuntimeTest extends TestCase
     {
         config(['ai.api.data_processing_approved' => false]);
 
-        $health = app(FreeApiChatRuntime::class)->health();
+        $runtime = app(FreeApiChatRuntime::class);
+        $health = $runtime->health();
 
         $this->assertSame('unconfigured', $health['status']);
         $this->assertFalse($health['data_processing_approved']);
+
+        try {
+            iterator_to_array($runtime->stream([
+                ['role' => 'user', 'content' => 'این پیام نباید به بیرون ارسال شود.'],
+            ]), false);
+            $this->fail('Unapproved third-party processing must fail closed.');
+        } catch (RuntimeUnavailableException $exception) {
+            $this->assertSame('runtime_not_configured', $exception->stableCode());
+        }
+
+        Http::assertNothingSent();
     }
 
     public function test_health_lists_only_configured_free_providers_without_disclosing_secrets(): void
