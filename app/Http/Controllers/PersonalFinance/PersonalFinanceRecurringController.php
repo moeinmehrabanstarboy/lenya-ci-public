@@ -143,6 +143,16 @@ class PersonalFinanceRecurringController extends Controller
         );
     }
 
+    public function markNotificationRead(
+        Request $request,
+        int $notification,
+        PersonalFinanceRecurringService $recurring,
+    ): RedirectResponse {
+        $recurring->markNotificationRead($request->user(), $notification);
+
+        return back()->with('status', 'personal-finance-recurring-notification-read');
+    }
+
     public function reviewOccurrence(
         Request $request,
         int $rule,
