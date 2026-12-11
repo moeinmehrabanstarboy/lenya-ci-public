@@ -19,7 +19,7 @@ class SetCurrentTenant
         $currentTenant->set(null);
 
         try {
-            if ($request->is('admin/growth', 'admin/growth/*', 'solutions/*', 'growth/leads', 'growth/events')) {
+            if ($request->is('admin/growth', 'admin/growth/*', 'solutions/*', 'growth/leads', 'growth/events', 'growth/experiments/*')) {
                 return $next($request);
             }
 
