@@ -121,7 +121,7 @@ export default function BankReconciliationPage() {
                 ?.trim() ?? '';
         if (reason.length < 5 || reason.length > 500) {
             setNotice(
-                'لغو تطبیق انجام نشد؛ دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.',
+                'بازگشایی تطبیق انجام نشد؛ دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.',
             );
             return;
         }
