@@ -203,9 +203,16 @@ Ticket فقط پس از احراز هویت Laravel صادر می‌شود، ب�
 ~~~powershell
 Set-Location 'C:\wamp64\www\lenya'
 
-py -3.11 --version
+$Python311 = Join-Path $env:LOCALAPPDATA 'Lenya\AI\Python311\python.exe'
+if (-not (Test-Path -LiteralPath $Python311 -PathType Leaf)) {
+    throw 'Run scripts/setup-wamp-ai.ps1 first to install the isolated Python 3.11 runtime.'
+}
+& $Python311 --version
 $PythonEnv = Join-Path $env:LOCALAPPDATA 'Lenya\AI\voice-venv'
-py -3.11 -m venv $PythonEnv
+if (-not (Test-Path -LiteralPath (Join-Path $PythonEnv 'Scripts\python.exe') -PathType Leaf)) {
+    & $Python311 -m venv $PythonEnv
+    if ($LASTEXITCODE -ne 0) { throw 'Creating the local Voice Python environment failed.' }
+}
 & (Join-Path $PythonEnv 'Scripts\python.exe') -m pip install --upgrade pip
 & (Join-Path $PythonEnv 'Scripts\python.exe') -m pip install -r tests\Support\LiveSpeechService\requirements.txt
 
