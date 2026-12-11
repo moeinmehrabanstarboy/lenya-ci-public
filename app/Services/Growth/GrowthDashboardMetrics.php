@@ -106,6 +106,22 @@ class GrowthDashboardMetrics
             ])
             ->all();
 
+        $channelPerformance = GrowthLead::query()
+            ->join('growth_campaigns', 'growth_campaigns.id', '=', 'growth_leads.campaign_id')
+            ->whereBetween('growth_leads.created_at', [$from, $to])
+            ->when($campaignId, fn (Builder $query) => $query->where('growth_leads.campaign_id', $campaignId))
+            ->when($industryId, fn (Builder $query) => $query->where('growth_leads.industry_id', $industryId))
+            ->selectRaw('growth_campaigns.channel as channel, COUNT(growth_leads.id) as leads')
+            ->groupBy('growth_campaigns.channel')
+            ->orderByDesc('leads')
+            ->limit(12)
+            ->get()
+            ->map(fn ($row): array => [
+                'channel' => (string) $row->channel,
+                'leads' => (int) $row->leads,
+            ])
+            ->all();
+
         $singleCurrency = count($revenueByCurrency) === 1;
         $revenueCurrency = $singleCurrency ? array_key_first($revenueByCurrency) : null;
         $revenue = $singleCurrency ? reset($revenueByCurrency) : null;
@@ -147,6 +163,7 @@ class GrowthDashboardMetrics
             'revenue_attribution_by_currency' => $revenueByCurrency,
             'industry_performance' => $industryPerformance,
             'campaign_performance' => $campaignPerformance,
+            'channel_performance' => $channelPerformance,
             'data_window' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
         ];
     }
