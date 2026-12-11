@@ -4633,26 +4633,12 @@ class FinancialDocumentService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('journal_entry_id', $journalEntryId)
-                ->whereNotExists(function ($reversals): void {
-                    $reversals->selectRaw('1')
-                        ->from('financial_bank_transaction_allocation_reversals as reversals')
-                        ->whereColumn('reversals.tenant_id', 'financial_bank_transaction_allocations.tenant_id')
-                        ->whereColumn('reversals.workspace_id', 'financial_bank_transaction_allocations.workspace_id')
-                        ->whereColumn('reversals.allocation_id', 'financial_bank_transaction_allocations.id');
-                })
                 ->exists();
 
             $alreadyInChequeSettlement = DB::table('financial_cheque_settlement_allocations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('journal_entry_id', $journalEntryId)
-                ->whereNotExists(function ($reversals): void {
-                    $reversals->selectRaw('1')
-                        ->from('financial_bank_transaction_allocation_reversals as reversals')
-                        ->whereColumn('reversals.tenant_id', 'financial_bank_transaction_allocations.tenant_id')
-                        ->whereColumn('reversals.workspace_id', 'financial_bank_transaction_allocations.workspace_id')
-                        ->whereColumn('reversals.allocation_id', 'financial_bank_transaction_allocations.id');
-                })
                 ->exists();
 
             if ($alreadyAllocated || $alreadyChequeReconciled || $alreadyInChequeSettlement) {
