@@ -1,7 +1,10 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
+import {
+    formatPersianDate,
+    formatPersianDateTime,
+} from '@/lib/persian-calendar';
 
 type Account = {
     id: number;
@@ -553,35 +556,57 @@ export default function BankReconciliationPage() {
                                 {item.reversedAllocations.length > 0 && (
                                     <details className="mt-2 rounded-lg border border-dashed p-3 text-xs">
                                         <summary className="cursor-pointer font-semibold">
-                                            تاریخچه بازگشایی تخصیص‌ها ({item.reversedAllocations.length})
+                                            تاریخچه بازگشایی تخصیص‌ها (
+                                            {item.reversedAllocations.length})
                                         </summary>
                                         <ul className="mt-2 space-y-2">
-                                            {item.reversedAllocations.map((reversal) => (
-                                                <li
-                                                    key={reversal.allocationId}
-                                                    className="space-y-1 rounded-md bg-muted/40 p-2"
-                                                >
-                                                    <div className="flex flex-wrap justify-between gap-2">
-                                                        <span className="font-medium tabular-nums">
-                                                            تخصیص #{reversal.allocationId} · سند دفترکل #{reversal.ledgerEntryId} · {reversal.amount} {item.currency}
-                                                        </span>
-                                                        <span className="text-muted-foreground">
-                                                            {formatPersianDateTime(
-                                                                reversal.reversedAt,
-                                                                props.policy.timezone,
-                                                            )}
-                                                        </span>
-                                                    </div>
-                                                    <p className="text-muted-foreground">
-                                                        دلیل: {reversal.reason}
-                                                    </p>
-                                                    {reversal.reversedBy && (
+                                            {item.reversedAllocations.map(
+                                                (reversal) => (
+                                                    <li
+                                                        key={
+                                                            reversal.allocationId
+                                                        }
+                                                        className="space-y-1 rounded-md bg-muted/40 p-2"
+                                                    >
+                                                        <div className="flex flex-wrap justify-between gap-2">
+                                                            <span className="font-medium tabular-nums">
+                                                                تخصیص #
+                                                                {
+                                                                    reversal.allocationId
+                                                                }{' '}
+                                                                · سند دفترکل #
+                                                                {
+                                                                    reversal.ledgerEntryId
+                                                                }{' '}
+                                                                ·{' '}
+                                                                {
+                                                                    reversal.amount
+                                                                }{' '}
+                                                                {item.currency}
+                                                            </span>
+                                                            <span className="text-muted-foreground">
+                                                                {formatPersianDateTime(
+                                                                    reversal.reversedAt,
+                                                                    props.policy
+                                                                        .timezone,
+                                                                )}
+                                                            </span>
+                                                        </div>
                                                         <p className="text-muted-foreground">
-                                                            ثبت‌کننده: {reversal.reversedBy}
+                                                            دلیل:{' '}
+                                                            {reversal.reason}
                                                         </p>
-                                                    )}
-                                                </li>
-                                            ))}
+                                                        {reversal.reversedBy && (
+                                                            <p className="text-muted-foreground">
+                                                                ثبت‌کننده:{' '}
+                                                                {
+                                                                    reversal.reversedBy
+                                                                }
+                                                            </p>
+                                                        )}
+                                                    </li>
+                                                ),
+                                            )}
                                         </ul>
                                     </details>
                                 )}
