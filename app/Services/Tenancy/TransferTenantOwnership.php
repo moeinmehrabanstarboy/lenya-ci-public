@@ -11,8 +11,8 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
-use Throwable;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class TransferTenantOwnership
 {
