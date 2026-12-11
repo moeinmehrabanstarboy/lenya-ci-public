@@ -8,6 +8,7 @@ use App\Models\Growth\GrowthIndustry;
 use App\Services\Growth\GrowthDashboardMetrics;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,7 +30,13 @@ class GrowthDashboardController extends Controller
             ? CarbonImmutable::createFromFormat('Y-m-d', $validated['from'])->startOfDay()
             : $to->subDays(29)->startOfDay();
 
-        if ($from->diffInDays($to) > 366) {\n            throw \\Illuminate\\Validation\\ValidationException::withMessages([\n                'from' => 'بازه گزارش نمی‌تواند بیشتر از ۳۶۶ روز باشد.',\n            ]);\n        }\n\n        return Inertia::render('admin/growth/dashboard', [
+        if ($from->diffInDays($to) > 366) {
+            throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                'from' => 'بازه گزارش نمی‌تواند بیشتر از ۳۶۶ روز باشد.',
+            ]);
+        }
+
+        return Inertia::render('admin/growth/dashboard', [
             'filters' => [
                 'from' => $from->toDateString(),
                 'to' => $to->toDateString(),
@@ -46,6 +53,7 @@ class GrowthDashboardController extends Controller
                 $from,
                 $to,
                 isset($validated['industry_id']) ? (int) $validated['industry_id'] : null,
+                isset($validated['campaign_id']) ? (int) $validated['campaign_id'] : null,
             ),
             'industries' => GrowthIndustry::query()->orderBy('sort_order')->get(['id', 'name_fa']),
             'campaigns' => GrowthCampaign::query()->orderBy('name')->get(['id', 'name']),
