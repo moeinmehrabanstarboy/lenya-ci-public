@@ -43,7 +43,7 @@ const stageLabels: Record<string, string> = {
     demo: 'دمو', trial: 'آزمایشی', negotiation: 'مذاکره', won: 'موفق', lost: 'از دست‌رفته',
 };
 
-export default function GrowthLeads({ leads, kanban, filters, stages, assignable_users, follow_up_reminders }: Props) {
+export default function GrowthLeads({ leads, kanban, kanban_pagination, filters, stages, assignable_users, follow_up_reminders }: Props) {
     const [query, setQuery] = useState(filters.q ?? '');
     const [stage, setStage] = useState(filters.stage ?? '');
     const [view, setView] = useState<'board' | 'list'>('board');
