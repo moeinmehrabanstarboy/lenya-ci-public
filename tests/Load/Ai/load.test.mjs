@@ -30,7 +30,10 @@ async function createFixture(maxConcurrency = 2) {
         const url = new URL(request.url ?? '/', 'http://127.0.0.1');
         request.resume();
 
-        if (request.method === 'GET' && url.pathname === '/api/ai/v1/bootstrap') {
+        if (
+            request.method === 'GET' &&
+            url.pathname === '/api/ai/v1/bootstrap'
+        ) {
             state.bootstrapRequests += 1;
             writeJson(response, 200, {
                 data: {
@@ -42,7 +45,10 @@ async function createFixture(maxConcurrency = 2) {
             return;
         }
 
-        if (request.method === 'POST' && url.pathname === '/api/ai/v1/conversations') {
+        if (
+            request.method === 'POST' &&
+            url.pathname === '/api/ai/v1/conversations'
+        ) {
             state.conversationsCreated += 1;
             writeJson(response, 201, {
                 data: {
@@ -54,9 +60,10 @@ async function createFixture(maxConcurrency = 2) {
             return;
         }
 
-        const messageMatch = /^\/api\/ai\/v1\/conversations\/([^/]+)\/messages$/.exec(
-            url.pathname,
-        );
+        const messageMatch =
+            /^\/api\/ai\/v1\/conversations\/([^/]+)\/messages$/.exec(
+                url.pathname,
+            );
 
         if (request.method === 'POST' && messageMatch) {
             state.messageRequests += 1;
@@ -83,9 +90,8 @@ async function createFixture(maxConcurrency = 2) {
             return;
         }
 
-        const conversationMatch = /^\/api\/ai\/v1\/conversations\/([^/]+)$/.exec(
-            url.pathname,
-        );
+        const conversationMatch =
+            /^\/api\/ai\/v1\/conversations\/([^/]+)$/.exec(url.pathname);
 
         if (request.method === 'DELETE' && conversationMatch) {
             state.conversationsDeleted += 1;
