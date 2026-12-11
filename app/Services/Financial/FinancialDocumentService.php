@@ -2185,7 +2185,11 @@ class FinancialDocumentService
                     ->where('supplier_party_id', $supplier->id)
                     ->where('currency', $currency)
                     ->whereNull('payroll_slip_id')
-                    ->when($branchId !== null, fn ($query) => $query->where('branch_id', $branchId))
+                    ->when(
+                        $branchId !== null,
+                        fn ($query) => $query->where('branch_id', $branchId),
+                        fn ($query) => $query->whereNull('branch_id'),
+                    )
                     ->orderBy('id')
                     ->lockForUpdate()
                     ->get([
