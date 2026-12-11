@@ -3869,5 +3869,4 @@ class SharedOperationsServiceTest extends TestCase
             'status' => 'partially_paid',
         ]);
     }
-
 }
