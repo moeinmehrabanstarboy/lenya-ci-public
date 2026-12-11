@@ -65,7 +65,7 @@ class GrowthLeadSubmissionController extends Controller
                 'description' => 'سرنخ از صفحه معرفی صنعت ثبت شد.',
             ]);
 
-            if (! empty($validated['message'])) {
+            if (filled($validated['message'] ?? null)) {
                 $lead->notes()->create(['body' => $validated['message']]);
             }
 
