@@ -2278,9 +2278,7 @@ void test('Live Voice microphone capture is user-initiated and releases local me
     const startSessionIndex = hook.indexOf(
         'const startSession = useCallback(async () =>',
     );
-    const microphoneIndex = hook.indexOf(
-        'navigator.mediaDevices.getUserMedia',
-    );
+    const microphoneIndex = hook.indexOf('navigator.mediaDevices.getUserMedia');
     const startCallIndex = composer.indexOf('void liveVoice.startSession()');
     const startButtonIndex = composer.lastIndexOf('<button', startCallIndex);
     const startButtonEndIndex = composer.indexOf('</button>', startCallIndex);
@@ -2297,10 +2295,14 @@ void test('Live Voice microphone capture is user-initiated and releases local me
     assert.ok(startButton.includes('liveVoice.stopSession()'));
 
     assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
-    assert.ok(hook.includes('streamRef.current?.getTracks().forEach((track) => track.stop())'));
+    assert.ok(
+        hook.includes(
+            'streamRef.current?.getTracks().forEach((track) => track.stop())',
+        ),
+    );
     assert.ok(hook.includes('audio.pause()'));
     assert.ok(hook.includes('URL.revokeObjectURL(url)'));
-    assert.ok(hook.includes("void context.close().catch(() => undefined)"));
+    assert.ok(hook.includes('void context.close().catch(() => undefined)'));
     assert.ok(!hook.includes('new WebSocket('));
     assert.ok(!hook.includes('fetch('));
 });
