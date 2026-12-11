@@ -32,4 +32,9 @@ class GrowthCampaignSpend extends Model
     {
         return $this->belongsTo(User::class, 'recorded_by');
     }
+
+    public function reversals(): HasMany
+    {
+        return $this->hasMany(GrowthCampaignSpendReversal::class, 'campaign_spend_id');
+    }
 }
