@@ -1884,6 +1884,7 @@ class FinancialDocumentService
                     'orders.party_id as supplier_party_id',
                     'orders.currency',
                     'orders.number as purchase_order_number',
+                    'orders.warehouse_id',
                     'warehouses.branch_id',
                 ]);
 
@@ -1966,6 +1967,7 @@ class FinancialDocumentService
                 ->orderBy('return_items.id')
                 ->get([
                     'return_items.quantity',
+                    'order_items.product_id',
                     'order_items.unit_price',
                     'products.track_inventory',
                 ]);
@@ -2126,27 +2128,46 @@ class FinancialDocumentService
                 }
             }
 
-            $trackedReturnItemCount = $returnItems->filter(
-                static fn (object $item): bool => (bool) $item->track_inventory,
-            )->count();
+            $expectedInventoryQuantities = [];
+            $trackedReturnItemCount = 0;
+            foreach ($returnItems as $item) {
+                if (! (bool) $item->track_inventory) {
+                    continue;
+                }
+
+                $trackedReturnItemCount++;
+                $productId = (int) $item->product_id;
+                $expectedInventoryQuantities[$productId] = Decimal::add(
+                    $expectedInventoryQuantities[$productId] ?? '0.0000',
+                    (string) $item->quantity,
+                );
+            }
 
             $returnMovements = DB::table('operations_inventory_movements')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('warehouse_id', $purchaseReturn->warehouse_id)
                 ->where('type', 'purchase_return')
                 ->where('reference_type', 'purchase_return')
                 ->where('reference_id', $purchaseReturnId)
                 ->orderBy('id')
-                ->get(['total_cost', 'valuation_currency']);
+                ->get(['product_id', 'quantity', 'total_cost', 'valuation_currency']);
 
             if ($returnMovements->count() !== $trackedReturnItemCount) {
                 throw ValidationException::withMessages([
-                    'supplier_credit_allocations' => 'برای تمام اقلام انباری برگشتی، Snapshot ارزش‌گذاری معتبر موجود نیست؛ اعتبار به دفترکل ثبت نشد.',
+                    'supplier_credit_allocations' => 'برای تمام اقلام انباری برگشتی، گردش خروج متناظر و Snapshot ارزش‌گذاری معتبر وجود ندارد؛ اعتبار به دفترکل ثبت نشد.',
                 ]);
             }
 
+            $movementQuantities = [];
             $inventoryMovementTotal = '0.0000';
             foreach ($returnMovements as $movement) {
+                $productId = (int) $movement->product_id;
+                $movementQuantities[$productId] = Decimal::add(
+                    $movementQuantities[$productId] ?? '0.0000',
+                    (string) $movement->quantity,
+                );
+
                 if ($movement->total_cost === null
                     || $movement->valuation_currency === null
                     || strtoupper((string) $movement->valuation_currency) !== $currency) {
@@ -2159,6 +2180,18 @@ class FinancialDocumentService
                     $inventoryMovementTotal,
                     (string) $movement->total_cost,
                 );
+            }
+
+            foreach ($expectedInventoryQuantities as $productId => $expectedQuantity) {
+                if (! array_key_exists($productId, $movementQuantities)
+                    || Decimal::compare(
+                        (string) $movementQuantities[$productId],
+                        '-'.$expectedQuantity,
+                    ) !== 0) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_allocations' => 'مقدار خروج انبار با اقلام برگشتی این سند یکسان نیست؛ اعتبار ثبت نشد.',
+                    ]);
+                }
             }
 
             if (Decimal::compare($inventoryMovementTotal, $inventoryReturnTotal) !== 0) {
