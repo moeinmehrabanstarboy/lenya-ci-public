@@ -4362,7 +4362,7 @@ class FinancialDocumentService
                         ->where('ledger_lines.financial_account_id', $bank->financial_account_id)
                         ->where('ledger_lines.side', $accountLineSide);
                 })
-                ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                ->whereNotExists(function ($query): void {
                     $query->selectRaw('1')
                         ->from('financial_bank_transactions as matched_transactions')
                         ->whereColumn('matched_transactions.tenant_id', 'entries.tenant_id')
@@ -4383,14 +4383,14 @@ class FinancialDocumentService
                                 ->whereColumn('reversals.allocation_id', 'allocations.id');
                         });
                 })
-                ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                ->whereNotExists(function ($query): void {
                     $query->selectRaw('1')
                         ->from('financial_bank_cheque_reconciliation_items as items')
                         ->whereColumn('items.tenant_id', 'entries.tenant_id')
                         ->whereColumn('items.workspace_id', 'entries.workspace_id')
                         ->whereColumn('items.journal_entry_id', 'entries.id');
                 })
-                ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                ->whereNotExists(function ($query): void {
                     $query->selectRaw('1')
                         ->from('financial_cheque_settlement_allocations as items')
                         ->whereColumn('items.tenant_id', 'entries.tenant_id')
