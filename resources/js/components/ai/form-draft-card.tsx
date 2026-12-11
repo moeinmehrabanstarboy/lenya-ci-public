@@ -150,9 +150,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
         setError(null);
 
         try {
-            const submittedEntries: Array<
-                [string, FormValue | null]
-            > = [];
+            const submittedEntries: Array<[string, FormValue | null]> = [];
 
             for (const [key, value] of Object.entries(values)) {
                 if (value !== '') {
