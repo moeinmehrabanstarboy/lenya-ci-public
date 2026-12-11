@@ -74,12 +74,13 @@
 
 .financial-command-page > header [data-slot='button'][data-variant='outline'] {
     border-color: rgb(223 244 228 / 28%);
-    background: rgb(255 255 255 / 8%);
+    background: #173c30;
     color: #f4fbf5;
 }
 
 .financial-command-page > header [data-slot='button'][data-variant='outline']:hover {
-    background: rgb(255 255 255 / 15%);
+    background: #24513f;
+    color: #f4fbf5;
 }
 
 .financial-command-page > header nav {
