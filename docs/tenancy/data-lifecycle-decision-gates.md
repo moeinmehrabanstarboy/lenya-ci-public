@@ -1,11 +1,11 @@
 # Tenant Ownership, Closure and Data Retention — Decision Gates
 
 **Status:** Governance/engineering proposal. No Tenant closure, permanent deletion or automatic anonymization behavior is enabled by this document.  
-**Current verified capability:** Workspace ownership transfer with password re-confirmation by the current owner and intended recipient, active membership checks, one-owner invariant, expiry, cancellation/decline and audit history. Workspace archive cancels pending ownership requests; that is not equivalent to Tenant closure.
+**Current verified capability:** Workspace ownership transfer has password re-confirmation by the current owner and intended recipient, active membership checks, one-owner invariant, expiry, cancellation/decline and audit history. A separate Tenant ownership-transfer service is also implemented: current Tenant owner re-authentication, verified active Tenant-member recipient, unique-owner invariant, pending request with expiry, recipient acceptance, decline/cancel, idempotency key/payload hash and audit history. Feature coverage for the Tenant-level role transition has been added; exact-head CI is pending. Workspace ownership and Tenant ownership remain separate authorities. Workspace archive cancels pending Workspace requests; neither transfer is equivalent to Tenant closure.
 
 ## 1. Verified implementation boundary
 
-The current data model exposes Tenant, tenant memberships, workspaces, subscriptions and payments. The existing ownership transfer is scoped to one Workspace. The reviewed route and service inventory did not show a complete Tenant closure, retention schedule, legal-hold, export-and-close, or permanent deletion workflow.
+The current data model exposes Tenant, tenant memberships, workspaces, subscriptions and payments. Tenant ownership transfer is implemented separately from Workspace ownership transfer. The reviewed route and service inventory still does not show a complete Tenant closure, retention schedule, legal-hold, export-and-close, or permanent deletion workflow.
 
 Do not infer that a Workspace owner is automatically authorized to close a Tenant, erase another member's data, or destroy shared financial and payroll records.
 
