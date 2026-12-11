@@ -120,7 +120,10 @@ ollama list
 در ریشه پروژه:
 
 ~~~powershell
-php artisan key:generate
+$AppKeyLine = Get-Content '.env' | Where-Object { $_ -match '^APP_KEY=' } | Select-Object -First 1
+if ($AppKeyLine -match '^APP_KEY=\s*$') {
+    php artisan key:generate
+}
 php artisan config:clear
 php artisan migrate --force
 php artisan route:list --path=api/ai/v1
@@ -168,11 +171,12 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 5
 Set-Location 'C:\wamp64\www\lenya'
 
 py -3.11 --version
-py -3.11 -m venv .venv-ai-voice
-.\.venv-ai-voice\Scripts\python.exe -m pip install --upgrade pip
-.\.venv-ai-voice\Scripts\python.exe -m pip install -r tests\Support\LiveSpeechService\requirements.txt
+$PythonEnv = Join-Path $env:LOCALAPPDATA 'Lenya\AI\voice-venv'
+py -3.11 -m venv $PythonEnv
+& (Join-Path $PythonEnv 'Scripts\python.exe') -m pip install --upgrade pip
+& (Join-Path $PythonEnv 'Scripts\python.exe') -m pip install -r tests\Support\LiveSpeechService\requirements.txt
 
-$ModelDir = Join-Path (Get-Location) 'tests\Support\LiveSpeechService\models'
+$ModelDir = Join-Path $env:LOCALAPPDATA 'Lenya\AI\SpeechModels'
 New-Item -ItemType Directory -Force -Path $ModelDir | Out-Null
 
 $Revision = 'cafdcbdb455e4a9ab2ef18dccb3e21dce6a25ee9'
@@ -190,11 +194,11 @@ Invoke-WebRequest "$BaseUrl/fa_IR-mana-medium.onnx.json" -OutFile (Join-Path $Mo
 Set-Location 'C:\wamp64\www\lenya'
 
 $env:AI_ASR_MODEL = 'medium'
-$env:AI_TTS_MODEL_PATH = (Join-Path (Get-Location) 'tests\Support\LiveSpeechService\models\fa_IR-mana-medium.onnx')
+$env:AI_TTS_MODEL_PATH = (Join-Path $env:LOCALAPPDATA 'Lenya\AI\SpeechModels\fa_IR-mana-medium.onnx')
 $env:AI_VOICE_HOST = '127.0.0.1'
 $env:AI_VOICE_PORT = '8090'
 
-.\.venv-ai-voice\Scripts\python.exe tests\Support\LiveSpeechService\app.py
+& (Join-Path $env:LOCALAPPDATA 'Lenya\AI\voice-venv\Scripts\python.exe') tests\Support\LiveSpeechService\app.py
 ~~~
 
 بعد از آماده‌شدن سرویس، در .env برنامه Laravel قرار دهید:
@@ -233,3 +237,4 @@ php artisan config:clear
 ## ۱۰. محدوده تأیید
 
 سبزشدن CI روی GitHub، موفقیت مدل روی سخت‌افزار WAMP را تضمین نمی‌کند. کیفیت ASR/TTS فارسی، زمان پاسخ Qwen، حافظه مصرفی و تعداد نشست‌های هم‌زمان باید روی همان رایانه هدف اندازه‌گیری شوند. آزمون بار محلی روی Fixture معادل اثبات ظرفیت ۱۰۰۰ کاربر هم‌زمان نیست.
+
