@@ -5,6 +5,11 @@ import { performance } from 'node:perf_hooks';
 const baseUrl = process.env.AI_LOAD_TEST_BASE_URL;
 const sessionsFile = process.env.AI_LOAD_TEST_SESSIONS_FILE;
 const targetVus = Number(process.env.AI_LOAD_TEST_TARGET_VUS ?? 1);
+const durationSeconds = Number(
+    process.env.AI_LOAD_TEST_DURATION_SECONDS ?? 900,
+);
+const rampUpSeconds = Number(process.env.AI_LOAD_TEST_RAMP_UP_SECONDS ?? 0);
+const thinkTimeMs = Number(process.env.AI_LOAD_TEST_THINK_TIME_MS ?? 500);
 const maxErrors = Number(process.env.AI_LOAD_TEST_MAX_ERRORS ?? 0);
 const message =
     process.env.AI_LOAD_TEST_MESSAGE ??
@@ -35,9 +40,45 @@ function assertConfiguration() {
         );
     }
 
+    if (
+        !Number.isInteger(durationSeconds) ||
+        durationSeconds < 1 ||
+        durationSeconds > 3600
+    ) {
+        throw new Error(
+            'AI_LOAD_TEST_DURATION_SECONDS must be an integer from 1 to 3600.',
+        );
+    }
+
+    if (
+        !Number.isInteger(rampUpSeconds) ||
+        rampUpSeconds < 0 ||
+        rampUpSeconds > 600
+    ) {
+        throw new Error(
+            'AI_LOAD_TEST_RAMP_UP_SECONDS must be an integer from 0 to 600.',
+        );
+    }
+
+    if (
+        !Number.isInteger(thinkTimeMs) ||
+        thinkTimeMs < 0 ||
+        thinkTimeMs > 30000
+    ) {
+        throw new Error(
+            'AI_LOAD_TEST_THINK_TIME_MS must be an integer from 0 to 30000.',
+        );
+    }
+
     if (!Number.isInteger(maxErrors) || maxErrors < 0) {
         throw new Error(
             'AI_LOAD_TEST_MAX_ERRORS must be a non-negative integer.',
+        );
+    }
+
+    if (!message.trim() || message.length > 2000) {
+        throw new Error(
+            'AI_LOAD_TEST_MESSAGE must contain between 1 and 2000 characters.',
         );
     }
 }
@@ -54,6 +95,14 @@ function percentile(values, fraction) {
     );
 
     return Number(sorted[index].toFixed(1));
+}
+
+function sleep(milliseconds) {
+    if (milliseconds <= 0) {
+        return Promise.resolve();
+    }
+
+    return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
 function headersFor(session, accept = 'application/json') {
@@ -89,7 +138,7 @@ async function verifyRuntimeCapacity(session) {
 
     if (!response.ok) {
         throw new Error(
-            `Authenticated AI bootstrap failed with HTTP ${response.status}.`,
+            'Authenticated AI bootstrap failed with HTTP ' + response.status + '.',
         );
     }
 
@@ -100,7 +149,11 @@ async function verifyRuntimeCapacity(session) {
 
     if (!Number.isInteger(configured) || configured < targetVus) {
         throw new Error(
-            `Configured AI concurrency is ${configured}; target is ${targetVus}. Configure and validate shared capacity before running this stage.`,
+            'Configured AI concurrency is ' +
+                configured +
+                '; target is ' +
+                targetVus +
+                '. Configure and validate shared capacity before running this stage.',
         );
     }
 
@@ -118,8 +171,10 @@ async function readSse(response, startedAt) {
     let eventName = '';
     let dataLines = [];
     let firstTokenMs = null;
+    let started = false;
     let completed = false;
     let streamError = false;
+    let invalidOrder = false;
 
     const dispatch = () => {
         if (dataLines.length === 0) {
@@ -133,11 +188,26 @@ async function readSse(response, startedAt) {
             streamError = true;
         }
 
-        if (eventName === 'message.delta' && firstTokenMs === null) {
-            firstTokenMs = performance.now() - startedAt;
+        if (eventName === 'message.started') {
+            if (started || completed) {
+                invalidOrder = true;
+            }
+            started = true;
+        }
+
+        if (eventName === 'message.delta') {
+            if (!started || completed) {
+                invalidOrder = true;
+            }
+            if (firstTokenMs === null) {
+                firstTokenMs = performance.now() - startedAt;
+            }
         }
 
         if (eventName === 'message.completed') {
+            if (!started || completed) {
+                invalidOrder = true;
+            }
             completed = true;
         }
 
@@ -197,145 +267,233 @@ async function readSse(response, startedAt) {
         reader.releaseLock();
     }
 
-    return { firstTokenMs, completed, streamError };
+    return {
+        firstTokenMs,
+        completed,
+        streamError,
+        invalidOrder,
+    };
 }
 
-async function runVirtualUser(session, index) {
-    const conversationResponse = await apiRequest(
-        session,
-        '/api/ai/v1/conversations',
-        {
-            method: 'POST',
-            body: JSON.stringify({ scope: 'private' }),
-        },
-    );
+async function createConversation(session) {
+    const response = await apiRequest(session, '/api/ai/v1/conversations', {
+        method: 'POST',
+        body: JSON.stringify({ scope: 'private' }),
+    });
 
-    if (conversationResponse.status !== 201) {
+    if (response.status !== 201) {
         return {
-            index,
-            ok: false,
-            status: conversationResponse.status,
+            id: null,
+            status: response.status,
             code: 'conversation_create_failed',
         };
     }
 
-    const created = await parseJson(conversationResponse);
-    const conversationId = created?.data?.conversation?.id;
+    const payload = await parseJson(response);
+    const id = payload?.data?.conversation?.id;
 
-    if (!conversationId) {
-        return {
-            index,
-            ok: false,
-            status: conversationResponse.status,
-            code: 'conversation_id_missing',
-        };
-    }
-
-    const startedAt = performance.now();
-    const messageResponse = await apiRequest(
-        session,
-        `/api/ai/v1/conversations/${encodeURIComponent(conversationId)}/messages`,
-        {
-            method: 'POST',
-            headers: { Accept: 'text/event-stream, application/json' },
-            body: JSON.stringify({
-                content: message,
-                client_request_id: randomUUID(),
-            }),
-        },
-    );
-
-    if (!messageResponse.ok) {
-        return {
-            index,
-            ok: false,
-            status: messageResponse.status,
-            code:
-                messageResponse.status === 429
-                    ? 'rate_or_capacity_limited'
-                    : 'message_request_failed',
-        };
-    }
-
-    const contentType = messageResponse.headers.get('content-type') ?? '';
-    if (!contentType.includes('text/event-stream')) {
-        return {
-            index,
-            ok: false,
-            status: messageResponse.status,
-            code: 'unexpected_response_content_type',
-        };
-    }
-
-    const result = await readSse(messageResponse, startedAt);
-    const completionMs = performance.now() - startedAt;
-
-    return {
-        index,
-        ok: result.completed && !result.streamError,
-        status: messageResponse.status,
-        firstTokenMs: result.firstTokenMs,
-        completionMs,
-        code: result.streamError
-            ? 'stream_error'
-            : result.completed
-              ? null
-              : 'stream_incomplete',
-    };
+    return id
+        ? { id, status: response.status, code: null }
+        : {
+              id: null,
+              status: response.status,
+              code: 'conversation_id_missing',
+          };
 }
 
-async function main() {
-    assertConfiguration();
+async function sendMessage(session, conversationId) {
+    const startedAt = performance.now();
 
-    const sessionData = JSON.parse(await readFile(sessionsFile, 'utf8'));
-    if (!Array.isArray(sessionData) || sessionData.length < targetVus) {
-        throw new Error(
-            `The session file must contain at least ${targetVus} independent authenticated sessions.`,
+    try {
+        const response = await apiRequest(
+            session,
+            '/api/ai/v1/conversations/' +
+                encodeURIComponent(conversationId) +
+                '/messages',
+            {
+                method: 'POST',
+                headers: { Accept: 'text/event-stream, application/json' },
+                body: JSON.stringify({
+                    content: message,
+                    client_request_id: randomUUID(),
+                }),
+            },
         );
+
+        if (!response.ok) {
+            return {
+                ok: false,
+                status: response.status,
+                code:
+                    response.status === 429
+                        ? 'rate_or_capacity_limited'
+                        : 'message_request_failed',
+                completionMs: performance.now() - startedAt,
+                firstTokenMs: null,
+                fatalClientError:
+                    response.status >= 400 &&
+                    response.status < 500 &&
+                    response.status !== 429,
+            };
+        }
+
+        const contentType = response.headers.get('content-type') ?? '';
+        if (!contentType.includes('text/event-stream')) {
+            return {
+                ok: false,
+                status: response.status,
+                code: 'unexpected_response_content_type',
+                completionMs: performance.now() - startedAt,
+                firstTokenMs: null,
+                fatalClientError: true,
+            };
+        }
+
+        const result = await readSse(response, startedAt);
+        const completionMs = performance.now() - startedAt;
+        const ok =
+            result.started &&
+            result.completed &&
+            !result.streamError &&
+            !result.invalidOrder;
+
+        return {
+            ok,
+            status: response.status,
+            code: result.streamError
+                ? 'stream_error'
+                : result.invalidOrder
+                  ? 'invalid_sse_event_order'
+                  : result.completed
+                    ? null
+                    : 'stream_incomplete',
+            completionMs,
+            firstTokenMs: result.firstTokenMs,
+            fatalClientError: false,
+        };
+    } catch {
+        return {
+            ok: false,
+            status: 0,
+            code: 'network_or_stream_exception',
+            completionMs: performance.now() - startedAt,
+            firstTokenMs: null,
+            fatalClientError: false,
+        };
+    }
+}
+
+async function deleteConversation(session, conversationId) {
+    try {
+        const response = await apiRequest(
+            session,
+            '/api/ai/v1/conversations/' + encodeURIComponent(conversationId),
+            { method: 'DELETE' },
+        );
+
+        return {
+            ok: response.ok,
+            status: response.status,
+        };
+    } catch {
+        return { ok: false, status: 0 };
+    }
+}
+
+async function runVirtualUser(
+    session,
+    index,
+    stageStartedAt,
+    stageEndsAt,
+    rampUpMs,
+) {
+    const rampOffset =
+        targetVus <= 1 ? 0 : (rampUpMs * (index - 1)) / (targetVus - 1);
+    await sleep(stageStartedAt + rampOffset - performance.now());
+
+    const created = await createConversation(session);
+    const result = {
+        index,
+        conversationCreated: Boolean(created.id),
+        conversationCreateStatus: created.status,
+        conversationCleanupOk: null,
+        conversationCleanupStatus: null,
+        messages: [],
+    };
+
+    if (!created.id) {
+        result.messages.push({
+            ok: false,
+            status: created.status,
+            code: created.code,
+            completionMs: null,
+            firstTokenMs: null,
+        });
+        return result;
     }
 
-    const sessions = sessionData.slice(0, targetVus);
-    for (const [index, session] of sessions.entries()) {
-        if (
-            !session ||
-            typeof session.cookie !== 'string' ||
-            !session.cookie.includes('=') ||
-            typeof session.csrfToken !== 'string' ||
-            session.csrfToken.length < 16
-        ) {
-            throw new Error(
-                `Session entry ${index + 1} is missing cookie or CSRF data.`,
-            );
+    while (performance.now() < stageEndsAt) {
+        const messageResult = await sendMessage(session, created.id);
+        result.messages.push(messageResult);
+
+        if (messageResult.fatalClientError) {
+            break;
+        }
+
+        const delay = messageResult.ok
+            ? thinkTimeMs
+            : Math.max(1000, thinkTimeMs);
+        await sleep(delay);
+    }
+
+    const cleanup = await deleteConversation(session, created.id);
+    result.conversationCleanupOk = cleanup.ok;
+    result.conversationCleanupStatus = cleanup.status;
+
+    return result;
+}
+
+function summarize(results, configuredConcurrency, actualDurationMs) {
+    const messages = results.flatMap((result) => result.messages);
+    const successful = messages.filter((result) => result.ok);
+    const failures = messages.filter((result) => !result.ok);
+    const statuses = {};
+    const failureCodes = {};
+
+    for (const result of messages) {
+        const status = String(result.status ?? 0);
+        statuses[status] = (statuses[status] ?? 0) + 1;
+
+        if (!result.ok && result.code) {
+            failureCodes[result.code] = (failureCodes[result.code] ?? 0) + 1;
         }
     }
 
-    const configuredConcurrency = await verifyRuntimeCapacity(sessions[0]);
-    const start = performance.now();
-    const results = await Promise.all(
-        sessions.map((session, index) => runVirtualUser(session, index + 1)),
-    );
-    const wallTimeMs = performance.now() - start;
-
-    const completed = results.filter((result) => result.ok);
-    const failures = results.filter((result) => !result.ok);
-    const statuses = {};
-    for (const result of results) {
-        const key = String(result.status);
-        statuses[key] = (statuses[key] ?? 0) + 1;
-    }
-
-    const ttft = completed
+    const ttft = successful
         .map((result) => result.firstTokenMs)
         .filter((value) => Number.isFinite(value));
-    const completion = completed
+    const completion = successful
         .map((result) => result.completionMs)
         .filter((value) => Number.isFinite(value));
+    const cleanupFailures = results.filter(
+        (result) => result.conversationCreated && !result.conversationCleanupOk,
+    );
 
-    const report = {
+    return {
         target_vus: targetVus,
+        started_vus: results.length,
         configured_concurrency: configuredConcurrency,
-        successful_streams: completed.length,
+        requested_duration_seconds: durationSeconds,
+        ramp_up_seconds: rampUpSeconds,
+        think_time_ms: thinkTimeMs,
+        observed_wall_time_ms: Number(actualDurationMs.toFixed(1)),
+        successful_streams: successful.length,
         failed_streams: failures.length,
+        message_attempts: messages.length,
+        conversation_create_failures: results.filter(
+            (result) => !result.conversationCreated,
+        ).length,
+        conversation_cleanup_failures: cleanupFailures.length,
         http_status_counts: statuses,
         ttft_ms: {
             p50: percentile(ttft, 0.5),
@@ -347,24 +505,79 @@ async function main() {
             p95: percentile(completion, 0.95),
             p99: percentile(completion, 0.99),
         },
-        wall_time_ms: Number(wallTimeMs.toFixed(1)),
-        throughput_streams_per_second: Number(
-            (completed.length / Math.max(wallTimeMs / 1000, 0.001)).toFixed(2),
+        throughput_successful_streams_per_second: Number(
+            (successful.length / Math.max(actualDurationMs / 1000, 0.001)).toFixed(2),
         ),
-        failure_codes: failures.reduce((counts, result) => {
-            counts[result.code] = (counts[result.code] ?? 0) + 1;
-            return counts;
-        }, {}),
+        failure_codes: failureCodes,
     };
+}
 
-    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+async function main() {
+    assertConfiguration();
 
-    if (failures.length > maxErrors) {
+    const sessionData = JSON.parse(await readFile(sessionsFile, 'utf8'));
+    if (!Array.isArray(sessionData) || sessionData.length < targetVus) {
+        throw new Error(
+            'The session file must contain at least ' +
+                targetVus +
+                ' independent authenticated sessions.',
+        );
+    }
+
+    const sessions = sessionData.slice(0, targetVus);
+    const distinctSessions = new Set();
+
+    for (const [index, session] of sessions.entries()) {
+        if (
+            !session ||
+            typeof session.cookie !== 'string' ||
+            !session.cookie.includes('=') ||
+            typeof session.csrfToken !== 'string' ||
+            session.csrfToken.length < 16
+        ) {
+            throw new Error(
+                'Session entry ' + (index + 1) + ' is missing cookie or CSRF data.',
+            );
+        }
+
+        if (distinctSessions.has(session.cookie)) {
+            throw new Error(
+                'Each virtual user must use a distinct authenticated session.',
+            );
+        }
+
+        distinctSessions.add(session.cookie);
+    }
+
+    const configuredConcurrency = await verifyRuntimeCapacity(sessions[0]);
+    const rampUpMs = rampUpSeconds * 1000;
+    const stageStartedAt = performance.now();
+    const stageEndsAt = stageStartedAt + rampUpMs + durationSeconds * 1000;
+    const results = await Promise.all(
+        sessions.map((session, index) =>
+            runVirtualUser(
+                session,
+                index + 1,
+                stageStartedAt,
+                stageEndsAt,
+                rampUpMs,
+            ),
+        ),
+    );
+    const wallTimeMs = performance.now() - stageStartedAt;
+    const report = summarize(results, configuredConcurrency, wallTimeMs);
+
+    process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+
+    const failures = report.failed_streams + report.conversation_create_failures;
+    const cleanupFailures = report.conversation_cleanup_failures;
+
+    if (failures > maxErrors || cleanupFailures > 0) {
         process.exitCode = 1;
     }
 }
 
 main().catch((error) => {
-    process.stderr.write(`AI load test aborted: ${error.message}\n`);
+    process.stderr.write('AI load test aborted: ' + error.message + '\n');
     process.exitCode = 1;
 });
