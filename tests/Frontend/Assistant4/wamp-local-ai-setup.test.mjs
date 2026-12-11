@@ -19,9 +19,12 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes("'ws://127.0.0.1:8090/live'"));
     assert.ok(setup.includes('[switch] $SkipVoice'));
     assert.ok(setup.includes("Get-Command 'pymanager'"));
-    assert.ok(setup.includes("Get-Command 'winget'"));
-    assert.ok(setup.includes('install 9NQ7512CXL7T -e --accept-package-agreements'));
+    assert.ok(setup.includes("Get-AppxPackage -Name 'PythonSoftwareFoundation.PythonManager'"));
+    assert.ok(setup.includes("Add-AppxPackage -Path $managerPackage"));
+    assert.ok(setup.includes('https://www.python.org/ftp/python/pymanager/python-manager-26.5.msix'));
+    assert.ok(setup.includes('D2C237955A362FE6176680F577D0E8BC11FCA75D55CF7905DA6BEA2393139418'));
     assert.ok(setup.includes('$manager.Source install "--target=$pythonRuntime" 3.11'));
+    assert.ok(!setup.includes('winget install'));
     assert.ok(setup.includes('$python311 -m venv $venvPath'));
     assert.ok(setup.includes("Join-Path $env:LOCALAPPDATA 'Lenya\\AI\\Python311\\python.exe'"));
     assert.ok(!setup.includes("throw 'Python Launcher (py.exe) was not found."));
