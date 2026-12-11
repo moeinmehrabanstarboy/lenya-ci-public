@@ -23,6 +23,7 @@ class GrowthCampaignController extends Controller
         return Inertia::render('admin/growth/campaigns/index', [
             'campaigns' => GrowthCampaign::query()
                 ->with('industry:id,name_fa')
+                ->with(['spends' => fn ($query) => $query->latest()->limit(10)->withSum('reversals as reversed_minor', 'amount_minor')])
                 ->withCount(['leads', 'trackingEvents', 'conversions'])
                 ->withSum('spends as gross_spend_minor', 'amount_minor')
                 ->withSum('spendReversals as reversed_spend_minor', 'amount_minor')
@@ -41,6 +42,16 @@ class GrowthCampaignController extends Controller
                     'gross_spend_minor' => (int) ($campaign->gross_spend_minor ?? 0),
                     'reversed_spend_minor' => (int) ($campaign->reversed_spend_minor ?? 0),
                     'actual_spend_minor' => max(0, (int) ($campaign->gross_spend_minor ?? 0) - (int) ($campaign->reversed_spend_minor ?? 0)),
+                    'spends' => $campaign->spends->map(fn (GrowthCampaignSpend $spend): array => [
+                        'id' => $spend->id,
+                        'amount_minor' => (int) $spend->amount_minor,
+                        'currency' => $spend->currency,
+                        'spent_at' => $spend->spent_at?->toIso8601String(),
+                        'description' => $spend->description,
+                        'reference' => $spend->reference,
+                        'reversed_minor' => (int) ($spend->reversed_minor ?? 0),
+                        'remaining_minor' => max(0, (int) $spend->amount_minor - (int) ($spend->reversed_minor ?? 0)),
+                    ])->all(),
                     'currency' => $campaign->currency,
                     'leads_count' => $campaign->leads_count,
                     'events_count' => $campaign->tracking_events_count,
