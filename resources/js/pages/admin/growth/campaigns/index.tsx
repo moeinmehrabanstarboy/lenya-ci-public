@@ -2,6 +2,15 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 
+type SpendReceipt = {
+    id: number;
+    original_name: string;
+    mime_type: string;
+    size_bytes: number;
+    description: string | null;
+    created_at: string | null;
+    download_url: string;
+};
 type CampaignSpend = {
     id: number;
     amount_minor: number;
@@ -11,6 +20,7 @@ type CampaignSpend = {
     reference: string | null;
     reversed_minor: number;
     remaining_minor: number;
+    receipts: SpendReceipt[];
 };
 type Campaign = {
     id: number; name: string; slug: string; industry: string | null; channel: string;
@@ -28,8 +38,10 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
     const [spendCampaign, setSpendCampaign] = useState<Campaign | null>(null);
     const [spendHistoryCampaign, setSpendHistoryCampaign] = useState<Campaign | null>(null);
     const [reversalSpend, setReversalSpend] = useState<CampaignSpend | null>(null);
+    const [receiptSpend, setReceiptSpend] = useState<CampaignSpend | null>(null);
     const spendForm = useForm({ amount_minor: '', spent_at: new Date().toISOString().slice(0, 10), description: '', reference: '' });
     const reversalForm = useForm({ amount_minor: '', reason: '', reference: '' });
+    const receiptForm = useForm({ receipt: null as File | null, description: '' });
     const form = useForm({
         name: '', industry_id: '', objective: 'lead_generation', channel: 'website',
         budget_minor: '', currency: 'IRR', starts_at: '', ends_at: '',
@@ -64,6 +76,23 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                 setSpendHistoryCampaign(null);
             },
         });
+    }
+
+    function submitReceipt(event: React.FormEvent) {
+        event.preventDefault();
+        if (!spendHistoryCampaign || !receiptSpend || !receiptForm.data.receipt) return;
+
+        receiptForm.post(
+            '/admin/growth/campaigns/' + spendHistoryCampaign.id + '/spends/' + receiptSpend.id + '/receipts',
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    receiptForm.reset();
+                    setReceiptSpend(null);
+                },
+            },
+        );
     }
 
     return (
@@ -126,10 +155,83 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                     </div>
                                 </div>
                                 {spend.remaining_minor > 0 && <button type="button" onClick={() => { setReversalSpend(spend); reversalForm.reset(); reversalForm.clearErrors(); }} className="mt-3 rounded-lg border px-3 py-2 text-xs font-bold">ثبت برگشت / اصلاح مستند</button>}
+
+                                <div className="mt-3 flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => { setReceiptSpend(spend); receiptForm.reset(); receiptForm.clearErrors(); }}
+                                        className="rounded-lg border px-3 py-2 text-xs font-bold"
+                                    >
+                                        افزودن رسید خصوصی
+                                    </button>
+                                    <span className="text-xs text-muted-foreground">{spend.receipts.length.toLocaleString('fa-IR')} پیوست</span>
+                                </div>
+                                {spend.receipts.length > 0 && (
+                                    <ul className="mt-3 space-y-2 border-t pt-3">
+                                        {spend.receipts.map((receipt) => (
+                                            <li key={receipt.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                <span className="min-w-0 break-all text-muted-foreground">
+                                                    {receipt.original_name} · {(receipt.size_bytes / 1024).toLocaleString('fa-IR', { maximumFractionDigits: 0 })} KB
+                                                    {receipt.description ? ' · ' + receipt.description : ''}
+                                                </span>
+                                                <a href={receipt.download_url} className="shrink-0 rounded-lg border px-3 py-2 font-bold">دریافت امن</a>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
                             </article>)}
                             {spendHistoryCampaign.spends.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">برای این کمپین هنوز هزینه‌ای ثبت نشده است.</p>}
                         </div>
                     </section>
+                </div>}
+
+                {receiptSpend && spendHistoryCampaign && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
+                    <form
+                        onSubmit={submitReceipt}
+                        className="w-full max-w-lg space-y-4 rounded-2xl border bg-card p-6 shadow-2xl"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="receipt-upload-title"
+                    >
+                        <div className="flex items-start justify-between gap-3">
+                            <div>
+                                <h2 id="receipt-upload-title" className="font-black">افزودن رسید خصوصی</h2>
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    فایل به‌صورت خصوصی ذخیره می‌شود و فقط مدیران مجاز Growth به آن دسترسی دارند.
+                                </p>
+                            </div>
+                            <button type="button" onClick={() => setReceiptSpend(null)} className="text-sm text-muted-foreground">بستن</button>
+                        </div>
+                        <label className="grid gap-2 text-sm">
+                            فایل رسید (PDF، JPG یا PNG؛ حداکثر ۱۰ مگابایت)
+                            <input
+                                required
+                                type="file"
+                                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                onChange={(event) => receiptForm.setData('receipt', event.target.files?.[0] ?? null)}
+                                className="block w-full rounded-lg border bg-background p-3 text-xs"
+                            />
+                        </label>
+                        <label className="grid gap-1 text-sm">
+                            توضیح (اختیاری)
+                            <textarea
+                                rows={2}
+                                maxLength={500}
+                                value={receiptForm.data.description}
+                                onChange={(event) => receiptForm.setData('description', event.target.value)}
+                                className="rounded-lg border bg-background p-3"
+                            />
+                        </label>
+                        {Object.values(receiptForm.errors).length > 0 && (
+                            <p role="alert" className="text-sm text-rose-600">{Object.values(receiptForm.errors).join(' · ')}</p>
+                        )}
+                        <button
+                            disabled={receiptForm.processing || !receiptForm.data.receipt}
+                            className="w-full rounded-lg bg-primary px-4 py-3 font-bold text-primary-foreground disabled:opacity-50"
+                        >
+                            {receiptForm.processing ? 'در حال بارگذاری…' : 'ذخیره خصوصی رسید'}
+                        </button>
+                    </form>
                 </div>}
 
                 {reversalSpend && spendHistoryCampaign && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
