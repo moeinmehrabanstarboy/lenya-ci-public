@@ -1924,6 +1924,12 @@ class FinancialDocumentService
 
             $requestedAmounts = [];
             foreach ($allocationData as $allocation) {
+                if (! is_array($allocation)) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_allocations' => 'هر ردیف تخصیص باید یک آرایه معتبر باشد.',
+                    ]);
+                }
+
                 $payableId = (int) ($allocation['payable_id'] ?? 0);
                 $rawAmount = trim((string) ($allocation['amount'] ?? ''));
 
@@ -1960,6 +1966,12 @@ class FinancialDocumentService
             $cashRefundAmount = filled($data['refund_amount'] ?? null)
                 ? $this->normalizeAmount((string) $data['refund_amount'], $currency, $organization)
                 : '0.0000';
+            if (Decimal::compare($cashRefundAmount, '0') < 0) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'مبلغ بازپرداخت نقدی نمی‌تواند منفی باشد.',
+                ]);
+            }
+
             $cashAccountId = Decimal::compare($cashRefundAmount, '0') > 0
                 ? (int) ($data['financial_account_id'] ?? 0)
                 : null;
