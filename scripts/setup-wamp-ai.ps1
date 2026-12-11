@@ -192,15 +192,31 @@ if (-not $SkipVoice) {
 
         $manager = Get-Command 'pymanager' -ErrorAction SilentlyContinue
         if ($null -eq $manager) {
-            $winget = Get-Command 'winget' -ErrorAction SilentlyContinue
-            if ($null -eq $winget) {
-                throw 'Python 3.11 (64-bit) was not found and WinGet is unavailable. Install the official Python install manager, then rerun this setup script.'
-            }
+            $existingManager = Get-AppxPackage -Name 'PythonSoftwareFoundation.PythonManager' -ErrorAction SilentlyContinue |
+                Sort-Object Version -Descending |
+                Select-Object -First 1
 
-            Write-Host 'Python 3.11 was not found. Installing the official Python install manager...' -ForegroundColor Cyan
-            & $winget.Source install 9NQ7512CXL7T -e --accept-package-agreements --disable-interactivity
-            if ($LASTEXITCODE -ne 0) {
-                throw "Installing the official Python install manager failed (WinGet exit code: $LASTEXITCODE)."
+            if ($null -eq $existingManager) {
+                $managerPackage = Join-Path $env:TEMP 'python-manager-26.5.msix'
+                $managerUrl = 'https://www.python.org/ftp/python/pymanager/python-manager-26.5.msix'
+                $expectedHash = 'D2C237955A362FE6176680F577D0E8BC11FCA75D55CF7905DA6BEA2393139418'
+
+                Write-Host 'Python 3.11 was not found. Downloading the official Python install manager...' -ForegroundColor Cyan
+                try {
+                    Invoke-WebRequest -Uri $managerUrl -OutFile $managerPackage -UseBasicParsing -TimeoutSec 600
+                    $actualHash = (Get-FileHash -LiteralPath $managerPackage -Algorithm SHA256).Hash.ToUpperInvariant()
+                    if ($actualHash -ne $expectedHash) {
+                        throw 'The downloaded Python install manager failed its official SHA-256 integrity check.'
+                    }
+
+                    if (-not (Get-Command Add-AppxPackage -ErrorAction SilentlyContinue)) {
+                        Import-Module Appx -ErrorAction Stop
+                    }
+                    Add-AppxPackage -Path $managerPackage -ErrorAction Stop
+                }
+                finally {
+                    Remove-Item -LiteralPath $managerPackage -Force -ErrorAction SilentlyContinue
+                }
             }
 
             $pathEntries = @(
