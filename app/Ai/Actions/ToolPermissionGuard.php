@@ -87,8 +87,8 @@ final class ToolPermissionGuard
      * Filter model-visible definitions using one verified tenant/workspace membership.
      * Actual previews and executions still run assertCanUse() independently.
      *
-     * @param list<array<string, mixed>> $definitions
-     * @param array<string, mixed> $trustedContext
+     * @param  list<array<string, mixed>>  $definitions
+     * @param  array<string, mixed>  $trustedContext
      * @return list<array<string, mixed>>
      */
     public function filterAllowed(array $definitions, array $trustedContext): array
