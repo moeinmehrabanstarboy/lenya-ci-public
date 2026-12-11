@@ -796,7 +796,7 @@ void test('private project document uploads expose progress and downloads verify
     );
 });
 
-void test('AI form validation keeps Persian API errors attached to accessible fields', () => {
+void test('AI form field errors are accessible and translated', () => {
     const formService = compact('app/Ai/Forms/FormDraftService.php');
     const aiClient = compact('resources/js/lib/ai/client.ts');
     const aiTypes = compact('resources/js/lib/ai/types.ts');
@@ -812,19 +812,25 @@ void test('AI form validation keeps Persian API errors attached to accessible fi
     assert.match(formCard, /aria-describedby=\{/);
 });
 
-void test('AI knowledge citations display the safe original file name', () => {
+void test('RAG citations show safe source filenames', () => {
     const retrieval = compact('app/Ai/Knowledge/KnowledgeRetrievalService.php');
     const normalizer = compact('resources/js/hooks/ai/use-ai-chat.ts');
     const types = compact('resources/js/lib/ai/types.ts');
     const message = compact('resources/js/components/ai/assistant-message.tsx');
 
-    assert.match(retrieval, /'source_filename'\s*=>\s*\$source->original_filename/);
-    assert.match(normalizer, /sourceFilename:\s*asString\(value\.source_filename/);
+    assert.match(
+        retrieval,
+        /'source_filename'\s*=>\s*\$source->original_filename/,
+    );
+    assert.match(
+        normalizer,
+        /sourceFilename:\s*asString\(value\.source_filename/,
+    );
     assert.match(types, /sourceFilename\?: string \| null/);
     assert.match(message, /فایل:\s*\{citation\.sourceFilename\}/);
 });
 
-void test('AI validation error maps ignore inherited object properties', () => {
+void test('AI validation error maps ignore inherited keys', () => {
     const client = compact('resources/js/lib/ai/client.ts');
     const card = compact('resources/js/components/ai/form-draft-card.tsx');
 

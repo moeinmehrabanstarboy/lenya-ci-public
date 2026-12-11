@@ -254,11 +254,15 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 {draft.fields.map((field) => {
                     const value = values[field.key] ?? '';
                     const fieldId = `ai-field-${draft.id}-${field.key}`;
-                    const fieldErrorId = `ai-field-error-${draft.id}-${field.key}`;
+                    const fieldErrorId =
+                        `ai-field-error-${draft.id}-${field.key}`;
                     const fieldError =
                         validationErrors[field.key] ??
                         field.error ??
                         draft.validationErrors?.[field.key];
+                    const describedBy = fieldError
+                        ? fieldErrorId
+                        : undefined;
 
                     return (
                         <div key={field.key} className="grid gap-1.5">
@@ -276,9 +280,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                 <textarea
                                     id={fieldId}
                                     aria-invalid={Boolean(fieldError)}
-                                    aria-describedby={
-                                        fieldError ? fieldErrorId : undefined
-                                    }
+                                    aria-describedby={describedBy}
                                     value={String(value)}
                                     onChange={(event) =>
                                         updateValue(
@@ -298,9 +300,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                 <select
                                     id={fieldId}
                                     aria-invalid={Boolean(fieldError)}
-                                    aria-describedby={
-                                        fieldError ? fieldErrorId : undefined
-                                    }
+                                    aria-describedby={describedBy}
                                     value={String(value)}
                                     onChange={(event) =>
                                         updateValue(
@@ -329,9 +329,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                     <input
                                         id={fieldId}
                                         aria-invalid={Boolean(fieldError)}
-                                        aria-describedby={
-                                            fieldError ? fieldErrorId : undefined
-                                        }
+                                        aria-describedby={describedBy}
                                         type="checkbox"
                                         checked={Boolean(value)}
                                         onChange={(event) =>
@@ -354,9 +352,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                 <input
                                     id={fieldId}
                                     aria-invalid={Boolean(fieldError)}
-                                    aria-describedby={
-                                        fieldError ? fieldErrorId : undefined
-                                    }
+                                    aria-describedby={describedBy}
                                     type={
                                         field.type === 'number' ||
                                         field.type === 'date'
