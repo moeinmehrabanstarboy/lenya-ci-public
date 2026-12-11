@@ -134,3 +134,13 @@ A new source or changed interpretation must create a new draft version. Never ed
 - Approve the source, rate, effective-date and evidence for any additional currency/FX policy used by payroll.
 
 The absence of these inputs is a release gate for calculations affected by them, not permission to insert guessed defaults.
+
+
+## 1405 official-source verification checkpoint — 2026-12-11
+
+- Located the Social Security Organization's official publication index for the 1405 wage basis: https://tamin.ir/news/item/197716
+- The official index identifies the publication date as 1405/02/08, an update on 1405/02/10, and links the wage-basis circular PDF plus the separate fixed-wage activity schedules.
+- The official page is evidence that the source documents exist, but the linked PDF endpoint was not retrievable in the current research environment. A third-party reproduction or news summary is not accepted as a substitute for inspecting the signed official circular and its annexes.
+- Status remains **source located / contents not independently verified**. Do not activate 1405 insurance values, fixed-wage categories, or payroll calculations from the index page alone.
+- The official Ministry of Labour source for the underlying minimum-wage circular could not be retrieved during this checkpoint. The official tax-authority source for 1405 salary-tax brackets and amendments was also not located. Those values remain inactive.
+- Next evidence required: obtain the signed official PDF and all amendments directly from the issuing authority; verify document number, effective date, scope, tables, exceptions and calculation examples; then create immutable versioned rule sets and independently reviewed test vectors.
