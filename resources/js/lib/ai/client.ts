@@ -53,7 +53,8 @@ function csrfHeaders(): Headers {
     }
 
     const cookie = document.cookie
-        .split('; ')
+        .split(';')
+        .map((item) => item.trim())
         .find((item) => item.startsWith('XSRF-TOKEN='))
         ?.slice('XSRF-TOKEN='.length);
 
@@ -66,6 +67,83 @@ function csrfHeaders(): Headers {
     }
 
     return headers;
+}
+
+function resolveAiApiBasePath(): string {
+    if (typeof document === 'undefined' || typeof window === 'undefined') {
+        return '/api/ai/v1';
+    }
+
+    const configured = document.querySelector<HTMLMetaElement>(
+        'meta[name="ai-api-base"]',
+    )?.content.trim();
+
+    if (!configured) {
+        return '/api/ai/v1';
+    }
+
+    try {
+        const url = new URL(configured, window.location.href);
+
+        // Only use a server-rendered same-origin path. Never send authenticated
+        // AI requests or session cookies to a cross-origin URL from page markup.
+        if (url.origin !== window.location.origin) {
+            return '/api/ai/v1';
+        }
+
+        return url.pathname.replace(/\/+$/, '') || '/api/ai/v1';
+    } catch {
+        return '/api/ai/v1';
+    }
+}
+
+function responseFailure(status: number): { code: string; message: string } {
+    if (status === 401) {
+        return {
+            code: 'authentication_required',
+            message: 'نشست ورود معتبر نیست؛ دوباره وارد حساب کاربری شوید.',
+        };
+    }
+
+    if (status === 403) {
+        return {
+            code: 'forbidden',
+            message: 'دسترسی لازم برای ارسال پیام وجود ندارد.',
+        };
+    }
+
+    if (status === 404) {
+        return {
+            code: 'api_route_not_found',
+            message: 'مسیر API دستیار پیدا نشد. نشانی پایه برنامه و تنظیم WAMP را بررسی کنید.',
+        };
+    }
+
+    if (status === 419) {
+        return {
+            code: 'csrf_token_mismatch',
+            message: 'نشست امنیتی منقضی شده است؛ صفحه را تازه‌سازی و دوباره وارد شوید.',
+        };
+    }
+
+    if (status === 429) {
+        return {
+            code: 'rate_limited',
+            message: 'تعداد درخواست‌ها بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید.',
+        };
+    }
+
+    if (status >= 500) {
+        return {
+            code: 'server_error',
+            message: 'سرور Lenya هنگام پردازش درخواست خطا داد؛ گزارش سرور را بررسی کنید.',
+        };
+    }
+
+    return {
+        code: 'invalid_api_response',
+        message: 'پاسخ معتبر از API دستیار دریافت نشد؛ مسیر API و پاسخ سرور را بررسی کنید.',
+    };
 }
 
 function readEnvelopeData<T>(payload: unknown, status: number): T {
@@ -92,11 +170,12 @@ function readEnvelopeData<T>(payload: unknown, status: number): T {
     }
 
     if (status < 200 || status >= 300 || errors.length > 0 || !envelope) {
+        const fallback = responseFailure(status);
+
         throw new AiApiError(
-            firstError?.message ||
-                'ارتباط با دستیار برقرار نشد. دوباره تلاش کنید.',
+            firstError?.message || fallback.message,
             status,
-            firstError?.code || 'request_failed',
+            firstError?.code || fallback.code,
             fieldErrors,
         );
     }
@@ -114,7 +193,9 @@ async function parseJson<T>(response: Response): Promise<T> {
 }
 
 class AiClient {
-    private readonly basePath = '/api/ai/v1';
+    private get basePath(): string {
+        return resolveAiApiBasePath();
+    }
 
     private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
         const headers = csrfHeaders();
@@ -129,11 +210,25 @@ class AiClient {
             headers.set('Content-Type', 'application/json');
         }
 
-        const response = await fetch(`${this.basePath}${path}`, {
-            ...init,
-            headers,
-            credentials: 'same-origin',
-        });
+        let response: Response;
+
+        try {
+            response = await fetch(`${this.basePath}${path}`, {
+                ...init,
+                headers,
+                credentials: 'same-origin',
+            });
+        } catch (reason) {
+            if (reason instanceof DOMException && reason.name === 'AbortError') {
+                throw reason;
+            }
+
+            throw new AiApiError(
+                'به سرور Lenya دسترسی برقرار نشد؛ اجرای برنامه و نشانی محلی را بررسی کنید.',
+                0,
+                'network_unavailable',
+            );
+        }
 
         return parseJson<T>(response);
     }

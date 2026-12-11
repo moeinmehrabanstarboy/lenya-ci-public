@@ -1912,6 +1912,20 @@ void test('Lenya AI UI is registered only in its owned route fragment and React 
     assert.ok(entry.includes('SettingsLayout, AssistantShell'));
 });
 
+void test('Chat client follows the Laravel base path in root and WAMP subdirectory installs', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const blade = read('resources/views/app.blade.php');
+
+    assert.ok(client.includes('function resolveAiApiBasePath(): string'));
+    assert.ok(client.includes('new URL(configured, window.location.href)'));
+    assert.ok(client.includes('url.origin !== window.location.origin'));
+    assert.ok(client.includes("return '/api/ai/v1'"));
+    assert.ok(blade.includes('name="ai-api-base"'));
+    assert.ok(blade.includes("url('/api/ai/v1')"));
+    assert.ok(blade.includes('name="csrf-token"'));
+    assert.ok(blade.includes('csrf_token()'));
+});
+
 void test('Chat client follows v1 endpoints, same-origin session and idempotent request contract', () => {
     const client = read('resources/js/lib/ai/client.ts');
     const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
@@ -1928,7 +1942,20 @@ void test('Chat client follows v1 endpoints, same-origin session and idempotent 
         );
     }
 
-    assert.ok(client.includes("private readonly basePath = '/api/ai/v1'"));
+    assert.ok(client.includes('function resolveAiApiBasePath(): string'));
+    assert.ok(client.includes('meta[name="ai-api-base"]'));
+    assert.ok(client.includes("url.origin !== window.location.origin"));
+    assert.ok(client.includes("return '/api/ai/v1'"));
+    assert.ok(
+        read('resources/views/app.blade.php').includes(
+            'name="ai-api-base" content="{{ url(\'/api/ai/v1\') }}"',
+        ),
+    );
+    assert.ok(
+        read('resources/views/app.blade.php').includes(
+            'name="csrf-token" content="{{ csrf_token() }}"',
+        ),
+    );
     assert.ok(client.includes('/actions/'));
     assert.ok(client.includes('/form-drafts/'));
     assert.ok(client.includes("credentials: 'same-origin'"));
