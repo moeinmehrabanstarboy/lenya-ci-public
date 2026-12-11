@@ -819,6 +819,61 @@ class FinancialDocumentService
             ->get()
             ->groupBy('payable_id');
 
+        $settlements = DB::table('financial_supplier_settlements as settlements')
+            ->join('operations_parties as suppliers', function ($join): void {
+                $join->on('suppliers.id', '=', 'settlements.supplier_party_id')
+                    ->on('suppliers.tenant_id', '=', 'settlements.tenant_id')
+                    ->on('suppliers.workspace_id', '=', 'settlements.workspace_id');
+            })
+            ->join('financial_accounts as accounts', function ($join): void {
+                $join->on('accounts.id', '=', 'settlements.financial_account_id')
+                    ->on('accounts.tenant_id', '=', 'settlements.tenant_id')
+                    ->on('accounts.workspace_id', '=', 'settlements.workspace_id');
+            })
+            ->where('settlements.tenant_id', $tenant->getKey())
+            ->where('settlements.workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('settlements.branch_id', $branchScope))
+            ->orderByDesc('settlements.paid_at')
+            ->orderByDesc('settlements.id')
+            ->limit(100)
+            ->get([
+                'settlements.id',
+                'settlements.supplier_party_id',
+                'suppliers.name as supplier_name',
+                'settlements.branch_id',
+                'settlements.financial_account_id',
+                'accounts.name as financial_account_name',
+                'settlements.journal_entry_id',
+                'settlements.currency',
+                'settlements.exchange_rate',
+                'settlements.total_amount',
+                'settlements.base_total',
+                'settlements.note',
+                'settlements.paid_at',
+            ]);
+
+        $settlementIds = $settlements->pluck('id');
+        $settlementAllocations = $settlementIds->isEmpty()
+            ? collect()
+            : DB::table('financial_payable_payments as payments')
+                ->join('financial_payables as payables', function ($join): void {
+                    $join->on('payables.id', '=', 'payments.payable_id')
+                        ->on('payables.tenant_id', '=', 'payments.tenant_id')
+                        ->on('payables.workspace_id', '=', 'payments.workspace_id');
+                })
+                ->where('payments.tenant_id', $tenant->getKey())
+                ->where('payments.workspace_id', $workspace->getKey())
+                ->whereIn('payments.settlement_id', $settlementIds)
+                ->orderBy('payments.id')
+                ->get([
+                    'payments.settlement_id',
+                    'payments.payable_id',
+                    'payments.amount',
+                    'payments.currency',
+                    'payables.document_number',
+                ])
+                ->groupBy('settlement_id');
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
@@ -828,6 +883,29 @@ class FinancialDocumentService
                 'currencyPrecision' => (int) $organization->currency_precision,
                 'roundingMode' => $organization->rounding_mode,
             ],
+            'settlements' => $settlements->map(fn ($settlement): array => [
+                'id' => (int) $settlement->id,
+                'supplier' => (string) $settlement->supplier_name,
+                'branchId' => $settlement->branch_id === null ? null : (int) $settlement->branch_id,
+                'financialAccount' => (string) $settlement->financial_account_name,
+                'journalEntryId' => $settlement->journal_entry_id === null ? null : (int) $settlement->journal_entry_id,
+                'currency' => (string) $settlement->currency,
+                'exchangeRate' => (string) $settlement->exchange_rate,
+                'total' => (string) $settlement->total_amount,
+                'baseTotal' => (string) $settlement->base_total,
+                'note' => $settlement->note === null ? null : (string) $settlement->note,
+                'paidAt' => CarbonImmutable::parse($settlement->paid_at, 'UTC')
+                    ->setTimezone($organization->timezone)
+                    ->format('Y-m-d H:i'),
+                'allocations' => $settlementAllocations->get($settlement->id, collect())->map(
+                    fn ($allocation): array => [
+                        'payableId' => (int) $allocation->payable_id,
+                        'documentNumber' => (string) $allocation->document_number,
+                        'amount' => (string) $allocation->amount,
+                        'currency' => (string) $allocation->currency,
+                    ],
+                )->values(),
+            ])->values(),
             'payables' => $payables->map(fn ($payable): array => [
                 'id' => (int) $payable->id,
                 'number' => $payable->document_number,
