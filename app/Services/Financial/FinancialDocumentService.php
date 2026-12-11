@@ -2207,17 +2207,12 @@ class FinancialDocumentService
                     ->get([
                         'id',
                         'paid_amount',
-                        'credited_amount',
                         'exchange_rate',
                     ]);
 
                 $paidAvailable = '0.0000';
                 foreach ($orderPayables as $orderPayable) {
-                    $paidAvailableForDocument = Decimal::subtract(
-                        (string) $orderPayable->paid_amount,
-                        (string) $orderPayable->credited_amount,
-                    );
-                    if (Decimal::compare($paidAvailableForDocument, '0') <= 0) {
+                    if (Decimal::compare((string) $orderPayable->paid_amount, '0') <= 0) {
                         continue;
                     }
 
@@ -2228,7 +2223,37 @@ class FinancialDocumentService
                         ]);
                     }
 
-                    $paidAvailable = Decimal::add($paidAvailable, $paidAvailableForDocument);
+                    $paidAvailable = Decimal::add($paidAvailable, (string) $orderPayable->paid_amount);
+                }
+
+                $priorCashRefunds = DB::table('financial_supplier_credit_notes')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('purchase_order_id', $purchaseReturn->purchase_order_id)
+                    ->where('supplier_party_id', $supplier->id)
+                    ->where('currency', $currency)
+                    ->when(
+                        $branchId !== null,
+                        fn ($query) => $query->where('branch_id', $branchId),
+                        fn ($query) => $query->whereNull('branch_id'),
+                    )
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get(['cash_refund_amount']);
+
+                $alreadyRefunded = '0.0000';
+                foreach ($priorCashRefunds as $priorRefund) {
+                    $alreadyRefunded = Decimal::add(
+                        $alreadyRefunded,
+                        (string) $priorRefund->cash_refund_amount,
+                    );
+                }
+
+                $paidAvailable = Decimal::subtract($paidAvailable, $alreadyRefunded);
+                if (Decimal::compare($paidAvailable, '0') < 0) {
+                    throw ValidationException::withMessages([
+                        'refund_amount' => 'جمع بازپرداخت‌های نقدی قبلی از پرداخت ثبت‌شده بیشتر شده است؛ ابتدا مغایرت را بررسی کنید.',
+                    ]);
                 }
 
                 if (Decimal::compare($cashRefundAmount, $paidAvailable) > 0) {
