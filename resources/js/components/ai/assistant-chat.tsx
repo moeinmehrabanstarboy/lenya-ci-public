@@ -218,7 +218,6 @@ export default function AssistantChat({
                             <p
                                 className="mt-1 flex items-center gap-1.5 text-[10px] text-muted-foreground"
                                 role="status"
-                                aria-live="polite"
                             >
                                 <span
                                     className={[
