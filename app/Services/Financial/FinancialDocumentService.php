@@ -2763,7 +2763,14 @@ class FinancialDocumentService
                     ->from('financial_bank_transaction_allocations as allocations')
                     ->whereColumn('allocations.tenant_id', 'entries.tenant_id')
                     ->whereColumn('allocations.workspace_id', 'entries.workspace_id')
-                    ->whereColumn('allocations.journal_entry_id', 'entries.id');
+                    ->whereColumn('allocations.journal_entry_id', 'entries.id')
+                    ->whereNotExists(function ($reversals): void {
+                        $reversals->selectRaw('1')
+                            ->from('financial_bank_transaction_allocation_reversals as reversals')
+                            ->whereColumn('reversals.tenant_id', 'allocations.tenant_id')
+                            ->whereColumn('reversals.workspace_id', 'allocations.workspace_id')
+                            ->whereColumn('reversals.allocation_id', 'allocations.id');
+                    });
             })
             ->whereNotExists(function ($query) use ($tenant, $workspace): void {
                 $query->selectRaw('1')
@@ -2867,7 +2874,14 @@ class FinancialDocumentService
                     ->selectRaw('COUNT(*)')
                     ->whereColumn('allocations.tenant_id', 'transactions.tenant_id')
                     ->whereColumn('allocations.workspace_id', 'transactions.workspace_id')
-                    ->whereColumn('allocations.bank_transaction_id', 'transactions.id'),
+                    ->whereColumn('allocations.bank_transaction_id', 'transactions.id')
+                    ->whereNotExists(function ($reversals): void {
+                        $reversals->selectRaw('1')
+                            ->from('financial_bank_transaction_allocation_reversals as reversals')
+                            ->whereColumn('reversals.tenant_id', 'allocations.tenant_id')
+                            ->whereColumn('reversals.workspace_id', 'allocations.workspace_id')
+                            ->whereColumn('reversals.allocation_id', 'allocations.id');
+                    }),
                 'matched_allocation_count',
             )
             ->paginate(50)
@@ -3356,7 +3370,14 @@ class FinancialDocumentService
                         ->from('financial_bank_transaction_allocations as allocations')
                         ->whereColumn('allocations.tenant_id', 'entries.tenant_id')
                         ->whereColumn('allocations.workspace_id', 'entries.workspace_id')
-                        ->whereColumn('allocations.journal_entry_id', 'entries.id');
+                        ->whereColumn('allocations.journal_entry_id', 'entries.id')
+                    ->whereNotExists(function ($reversals): void {
+                        $reversals->selectRaw('1')
+                            ->from('financial_bank_transaction_allocation_reversals as reversals')
+                            ->whereColumn('reversals.tenant_id', 'allocations.tenant_id')
+                            ->whereColumn('reversals.workspace_id', 'allocations.workspace_id')
+                            ->whereColumn('reversals.allocation_id', 'allocations.id');
+                    });
                 })
                 ->whereNotExists(function ($query) use ($tenant, $workspace): void {
                     $query->selectRaw('1')
@@ -3604,18 +3625,39 @@ class FinancialDocumentService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('journal_entry_id', $journalEntryId)
+                ->whereNotExists(function ($reversals): void {
+                    $reversals->selectRaw('1')
+                        ->from('financial_bank_transaction_allocation_reversals as reversals')
+                        ->whereColumn('reversals.tenant_id', 'financial_bank_transaction_allocations.tenant_id')
+                        ->whereColumn('reversals.workspace_id', 'financial_bank_transaction_allocations.workspace_id')
+                        ->whereColumn('reversals.allocation_id', 'financial_bank_transaction_allocations.id');
+                })
                 ->exists();
 
             $alreadyChequeReconciled = DB::table('financial_bank_cheque_reconciliation_items')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('journal_entry_id', $journalEntryId)
+                ->whereNotExists(function ($reversals): void {
+                    $reversals->selectRaw('1')
+                        ->from('financial_bank_transaction_allocation_reversals as reversals')
+                        ->whereColumn('reversals.tenant_id', 'financial_bank_transaction_allocations.tenant_id')
+                        ->whereColumn('reversals.workspace_id', 'financial_bank_transaction_allocations.workspace_id')
+                        ->whereColumn('reversals.allocation_id', 'financial_bank_transaction_allocations.id');
+                })
                 ->exists();
 
             $alreadyInChequeSettlement = DB::table('financial_cheque_settlement_allocations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('journal_entry_id', $journalEntryId)
+                ->whereNotExists(function ($reversals): void {
+                    $reversals->selectRaw('1')
+                        ->from('financial_bank_transaction_allocation_reversals as reversals')
+                        ->whereColumn('reversals.tenant_id', 'financial_bank_transaction_allocations.tenant_id')
+                        ->whereColumn('reversals.workspace_id', 'financial_bank_transaction_allocations.workspace_id')
+                        ->whereColumn('reversals.allocation_id', 'financial_bank_transaction_allocations.id');
+                })
                 ->exists();
 
             if ($alreadyAllocated || $alreadyChequeReconciled || $alreadyInChequeSettlement) {
@@ -3775,13 +3817,9 @@ class FinancialDocumentService
 
             abort_unless($transaction, 404);
 
-            $ledgerEntryId = $transaction->matched_ledger_entry_id === null
-                ? null
-                : (int) $transaction->matched_ledger_entry_id;
-
-            if ($transaction->status !== 'matched' || $ledgerEntryId === null) {
+            if ($transaction->status !== 'matched') {
                 throw ValidationException::withMessages([
-                    'transaction' => 'فقط تطبیق مستقیم بانکی با یک سند دفترکل مستقل قابل لغو است.',
+                    'transaction' => 'فقط تراکنش بانکی تطبیق‌شده قابل بازگشایی است.',
                 ]);
             }
 
@@ -3799,51 +3837,129 @@ class FinancialDocumentService
                 $branchScope,
             );
 
-            $entry = DB::table('ledger_entries')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('id', $ledgerEntryId)
-                ->lockForUpdate()
-                ->first(['id', 'branch_id']);
-
-            abort_unless($entry, 404);
-
-            if ($account->branch_id !== null
-                && (int) ($entry->branch_id ?? 0) !== (int) $account->branch_id) {
-                throw ValidationException::withMessages([
-                    'transaction' => 'شعبه سند دفترکل با شعبه حساب بانکی یکسان نیست.',
-                ]);
-            }
-
-            $hasAllocations = DB::table('financial_bank_transaction_allocations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('bank_transaction_id', $bankTransactionId)
-                ->exists();
-
             $hasChequeReconciliation = DB::table('financial_bank_cheque_reconciliations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('bank_transaction_id', $bankTransactionId)
                 ->exists();
 
+            if ($hasChequeReconciliation) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'تطبیق مرتبط با تسویه چک باید از گردش تخصصی چک اصلاح شود.',
+                ]);
+            }
+
+            $allocations = DB::table('financial_bank_transaction_allocations as allocations')
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspace->getKey())
+                ->where('allocations.bank_transaction_id', $bankTransactionId)
+                ->whereNotExists(function ($reversals): void {
+                    $reversals->selectRaw('1')
+                        ->from('financial_bank_transaction_allocation_reversals as reversals')
+                        ->whereColumn('reversals.tenant_id', 'allocations.tenant_id')
+                        ->whereColumn('reversals.workspace_id', 'allocations.workspace_id')
+                        ->whereColumn('reversals.allocation_id', 'allocations.id');
+                })
+                ->orderBy('allocations.id')
+                ->lockForUpdate()
+                ->get([
+                    'allocations.id',
+                    'allocations.journal_entry_id',
+                    'allocations.amount',
+                ]);
+
+            $directLedgerEntryId = $transaction->matched_ledger_entry_id === null
+                ? null
+                : (int) $transaction->matched_ledger_entry_id;
+
+            if ($directLedgerEntryId === null && $allocations->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'برای این تراکنش تطبیق مستقیم یا تخصیص فعال پیدا نشد.',
+                ]);
+            }
+
+            if ($directLedgerEntryId !== null && $allocations->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'وضعیت تطبیق مستقیم و تخصیصی هم‌زمان است؛ ابتدا ناسازگاری داده بررسی شود.',
+                ]);
+            }
+
+            $journalEntryIds = $directLedgerEntryId !== null
+                ? [$directLedgerEntryId]
+                : $allocations->pluck('journal_entry_id')->map(static fn ($id): int => (int) $id)->all();
+
+            $entries = DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $journalEntryIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id', 'branch_id'])
+                ->keyBy('id');
+
+            if ($entries->count() !== count(array_unique($journalEntryIds))) {
+                abort(404);
+            }
+
+            foreach ($entries as $entry) {
+                if ($account->branch_id !== null
+                    && (int) ($entry->branch_id ?? 0) !== (int) $account->branch_id) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'شعبه یکی از اسناد دفترکل با شعبه حساب بانکی یکسان نیست.',
+                    ]);
+                }
+            }
+
             $hasChequeReconciliationItem = DB::table('financial_bank_cheque_reconciliation_items')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('journal_entry_id', $ledgerEntryId)
+                ->whereIn('journal_entry_id', $journalEntryIds)
                 ->exists();
 
             $hasChequeSettlementAllocation = DB::table('financial_cheque_settlement_allocations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('journal_entry_id', $ledgerEntryId)
+                ->whereIn('journal_entry_id', $journalEntryIds)
                 ->exists();
 
-            if ($hasAllocations || $hasChequeReconciliation
-                || $hasChequeReconciliationItem || $hasChequeSettlementAllocation) {
+            if ($hasChequeReconciliationItem || $hasChequeSettlementAllocation) {
                 throw ValidationException::withMessages([
-                    'transaction' => 'تطبیق تخصیصی یا مرتبط با تسویه چک باید از گردش تخصصی خودش اصلاح شود.',
+                    'transaction' => 'یکی از اسناد دفترکل به تسویه چک متصل است و باید از گردش تخصصی چک اصلاح شود.',
                 ]);
+            }
+
+            if ($directLedgerEntryId !== null) {
+                $hasActiveAllocation = DB::table('financial_bank_transaction_allocations as allocations')
+                    ->where('allocations.tenant_id', $tenant->getKey())
+                    ->where('allocations.workspace_id', $workspace->getKey())
+                    ->where('allocations.journal_entry_id', $directLedgerEntryId)
+                    ->whereNotExists(function ($reversals): void {
+                        $reversals->selectRaw('1')
+                            ->from('financial_bank_transaction_allocation_reversals as reversals')
+                            ->whereColumn('reversals.tenant_id', 'allocations.tenant_id')
+                            ->whereColumn('reversals.workspace_id', 'allocations.workspace_id')
+                            ->whereColumn('reversals.allocation_id', 'allocations.id');
+                    })
+                    ->exists();
+
+                if ($hasActiveAllocation) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'سند دفترکل در یک تخصیص بانکی فعال استفاده شده است.',
+                    ]);
+                }
+            } else {
+                foreach ($allocations as $allocation) {
+                    DB::table('financial_bank_transaction_allocation_reversals')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'allocation_id' => $allocation->id,
+                        'created_by' => $actor->getKey(),
+                        'reason' => $reason,
+                        'reversed_at' => now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
             }
 
             DB::table('financial_bank_transactions')
@@ -3851,7 +3967,6 @@ class FinancialDocumentService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $bankTransactionId)
                 ->where('status', 'matched')
-                ->where('matched_ledger_entry_id', $ledgerEntryId)
                 ->update([
                     'matched_ledger_entry_id' => null,
                     'status' => 'unmatched',
@@ -3864,11 +3979,15 @@ class FinancialDocumentService
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
                 (int) $actor->getKey(),
-                'financial.bank.transaction_unmatched',
+                $directLedgerEntryId === null
+                    ? 'financial.bank.transaction_allocations_unmatched'
+                    : 'financial.bank.transaction_unmatched',
                 'financial_bank_transaction',
                 $bankTransactionId,
                 [
-                    'ledger_entry_id' => $ledgerEntryId,
+                    'ledger_entry_ids' => $journalEntryIds,
+                    'allocation_ids' => $allocations->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+                    'allocation_count' => $allocations->count(),
                     'previous_matched_by' => $transaction->matched_by,
                     'previous_matched_at' => $transaction->matched_at,
                     'reason' => $reason,
@@ -4045,6 +4164,13 @@ class FinancialDocumentService
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('journal_entry_id', $journalEntryId)
+                    ->whereNotExists(function ($reversals): void {
+                        $reversals->selectRaw('1')
+                            ->from('financial_bank_transaction_allocation_reversals as reversals')
+                            ->whereColumn('reversals.tenant_id', 'financial_bank_transaction_allocations.tenant_id')
+                            ->whereColumn('reversals.workspace_id', 'financial_bank_transaction_allocations.workspace_id')
+                            ->whereColumn('reversals.allocation_id', 'financial_bank_transaction_allocations.id');
+                    })
                     ->lockForUpdate()
                     ->pluck('amount');
 
@@ -4075,6 +4201,26 @@ class FinancialDocumentService
                         ->where('financial_account_id', $bank->financial_account_id)
                         ->where('side', $accountLineSide)
                         ->exists();
+
+                $alreadyAllocatedToThisBank = DB::table('financial_bank_transaction_allocations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('bank_transaction_id', $bankTransactionId)
+                    ->where('journal_entry_id', $journalEntryId)
+                    ->whereNotExists(function ($reversals): void {
+                        $reversals->selectRaw('1')
+                            ->from('financial_bank_transaction_allocation_reversals as reversals')
+                            ->whereColumn('reversals.tenant_id', 'financial_bank_transaction_allocations.tenant_id')
+                            ->whereColumn('reversals.workspace_id', 'financial_bank_transaction_allocations.workspace_id')
+                            ->whereColumn('reversals.allocation_id', 'financial_bank_transaction_allocations.id');
+                    })
+                    ->exists();
+
+                if ($alreadyAllocatedToThisBank) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.ledger_entry_id" => 'این سند در همین تراکنش بانکی قبلاً تخصیص فعال دارد.',
+                    ]);
+                }
 
                 $payablePayment = $accountLineSide === 'credit'
                     ? DB::table('financial_payable_payments')
@@ -4455,12 +4601,26 @@ class FinancialDocumentService
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->whereIn('journal_entry_id', $journalIds)
+                    ->whereNotExists(function ($reversals): void {
+                        $reversals->selectRaw('1')
+                            ->from('financial_bank_transaction_allocation_reversals as reversals')
+                            ->whereColumn('reversals.tenant_id', 'financial_bank_transaction_allocations.tenant_id')
+                            ->whereColumn('reversals.workspace_id', 'financial_bank_transaction_allocations.workspace_id')
+                            ->whereColumn('reversals.allocation_id', 'financial_bank_transaction_allocations.id');
+                    })
                     ->exists();
 
                 $alreadyChequeReconciled = DB::table('financial_bank_cheque_reconciliation_items')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->whereIn('journal_entry_id', $journalIds)
+                    ->whereNotExists(function ($reversals): void {
+                        $reversals->selectRaw('1')
+                            ->from('financial_bank_transaction_allocation_reversals as reversals')
+                            ->whereColumn('reversals.tenant_id', 'financial_bank_transaction_allocations.tenant_id')
+                            ->whereColumn('reversals.workspace_id', 'financial_bank_transaction_allocations.workspace_id')
+                            ->whereColumn('reversals.allocation_id', 'financial_bank_transaction_allocations.id');
+                    })
                     ->exists();
 
                 if ($alreadyMatched || $alreadyAllocated || $alreadyChequeReconciled) {
