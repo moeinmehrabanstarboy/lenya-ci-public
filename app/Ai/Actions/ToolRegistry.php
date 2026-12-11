@@ -19,6 +19,8 @@ final class ToolRegistry
 {
     public const PROVIDER_TAG = 'lenya.ai.tool-providers';
 
+    public const CATALOG_CONTEXT_KEY = '_lenya_actions_catalog_discovery';
+
     /** @var array<string, array{definition: array<string, mixed>, provider: AiToolProvider}>|null */
     private ?array $registered = null;
 
@@ -154,7 +156,7 @@ final class ToolRegistry
                 throw new LogicException('Every tagged AI tool provider must implement AiToolProvider.');
             }
 
-            foreach ($provider->definitions([]) as $definition) {
+            foreach ($provider->definitions([self::CATALOG_CONTEXT_KEY => true]) as $definition) {
                 $this->assertDefinition($definition);
                 $key = $definition['key'];
 

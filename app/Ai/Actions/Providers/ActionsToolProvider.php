@@ -3,6 +3,8 @@
 namespace App\Ai\Actions\Providers;
 
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
+use App\Ai\Actions\ToolPermissionGuard;
+use App\Ai\Actions\ToolRegistry;
 use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
@@ -42,11 +44,12 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
         private readonly WorkspaceAuthorization $workspaceAuthorization,
+        private readonly ToolPermissionGuard $permissionGuard,
     ) {}
 
     public function definitions(array $trustedContext = []): array
     {
-        return [
+        $definitions = [
             [
                 'key' => 'finance.report.read',
                 'version' => '1.0.0',
@@ -824,10 +827,28 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
         ];
+
+        if (($trustedContext[ToolRegistry::CATALOG_CONTEXT_KEY] ?? false) === true) {
+            return $definitions;
+        }
+
+        try {
+            $trustedContext = $this->resolveTrustedContext($trustedContext);
+        } catch (AuthorizationException|ModelNotFoundException) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $definitions,
+            fn (array $definition): bool => $this->permissionGuard->allows($definition, $trustedContext),
+        ));
     }
 
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
+        $trustedContext = $this->resolveTrustedContext($trustedContext);
+        $this->assertToolPermission($toolKey, $trustedContext);
+
         return match ($toolKey) {
             'finance.report.read' => $this->previewFinancialReport($arguments, $trustedContext),
             'finance.budgets.read' => $this->previewWorkspaceBudgets($trustedContext),
@@ -846,6 +867,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
 
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
+        $trustedContext = $this->resolveTrustedContext($trustedContext);
+        $this->assertToolPermission($toolKey, $trustedContext);
+
         if ($toolKey === 'projects.project.create') {
             return $this->executeProjectCreation($arguments, $trustedContext);
         }
@@ -1577,6 +1601,86 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /** @param array<string, mixed> $trustedContext
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function resolveTrustedContext(array $trustedContext): array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        $normalizeId = static function (mixed $value): ?int {
+            if (is_int($value) && $value > 0) {
+                return $value;
+            }
+
+            if (is_string($value) && preg_match('/^[1-9][0-9]*$/', $value) === 1) {
+                return (int) $value;
+            }
+
+            return null;
+        };
+
+        $userId = $normalizeId($trustedContext['user_id'] ?? ($actor instanceof User ? $actor->getKey() : null));
+        $tenantId = $normalizeId($trustedContext['tenant_id'] ?? ($tenant instanceof Tenant ? $tenant->getKey() : null));
+        $workspaceId = $normalizeId($trustedContext['workspace_id'] ?? ($workspace instanceof Workspace ? $workspace->getKey() : null));
+
+        if ($userId === null || $tenantId === null || $workspaceId === null) {
+            throw new AuthorizationException('A trusted user, tenant and workspace context is required.');
+        }
+
+        $actor = $actor instanceof User
+            ? $actor
+            : User::query()->find($userId);
+        $tenant = $tenant instanceof Tenant
+            ? $tenant
+            : Tenant::query()->find($tenantId);
+        $workspace = $workspace instanceof Workspace
+            ? $workspace
+            : Workspace::query()
+                ->where('tenant_id', $tenantId)
+                ->find($workspaceId);
+
+        if (! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $actor->getKey() !== $userId
+            || (int) $tenant->getKey() !== $tenantId
+            || (int) $workspace->getKey() !== $workspaceId
+            || (int) $workspace->tenant_id !== $tenantId
+            || $this->currentTenant->id() !== $tenantId
+            || $this->currentWorkspace->id() !== $workspaceId) {
+            throw new AuthorizationException('The active tenant or workspace context is invalid.');
+        }
+
+        return array_merge($trustedContext, [
+            'user' => $actor,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+        ]);
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function assertToolPermission(string $toolKey, array $trustedContext): void
+    {
+        $definition = null;
+
+        foreach ($this->definitions([ToolRegistry::CATALOG_CONTEXT_KEY => true]) as $candidate) {
+            if (($candidate['key'] ?? null) === $toolKey) {
+                $definition = $candidate;
+
+                break;
+            }
+        }
+
+        if ($definition === null) {
+            throw new InvalidArgumentException('Unknown or unavailable tool.');
+        }
+
+        $this->permissionGuard->assertCanUse($definition, $trustedContext);
+    }
+
     private function trustedModels(array $trustedContext): array
     {
         $actor = $trustedContext['user'] ?? null;

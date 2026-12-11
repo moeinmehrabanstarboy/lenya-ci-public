@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\Providers\ActionsToolProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
 use App\Models\Tenant;
@@ -61,6 +62,44 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->assertSame(0, $payrollRuns['total']);
         $this->assertSame([], $payrollRuns['status_counts']);
         $this->assertSame([], $payrollRuns['recent_runs']);
+    }
+
+    public function test_core_provider_only_exposes_tools_with_a_trusted_active_workspace_scope(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessContext();
+        $provider = app(ActionsToolProvider::class);
+
+        $trustedCoreContext = [
+            'user_id' => (int) $owner->getKey(),
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'request_id' => 'trusted-core-provider-context',
+        ];
+
+        $visibleKeys = array_column($provider->definitions($trustedCoreContext), 'key');
+
+        $this->assertContains('store.inventory.read', $visibleKeys);
+        $this->assertContains('workspace.tax.submissions.read', $visibleKeys);
+        $this->assertContains('workspace.payroll.runs.read', $visibleKeys);
+
+        $this->assertSame([], $provider->definitions([
+            'user_id' => (int) $owner->getKey(),
+            'tenant_id' => (int) $tenant->getKey(),
+        ]));
+
+        $outsider = User::factory()->create();
+
+        $this->assertSame([], $provider->definitions([
+            'user_id' => (int) $outsider->getKey(),
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+        ]));
+
+        $this->assertSame([], $provider->definitions([
+            'user_id' => (int) $owner->getKey(),
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey() + 9999,
+        ]));
     }
 
     public function test_read_tools_fail_closed_without_an_active_tenant_and_workspace_membership(): void
