@@ -3543,4 +3543,115 @@ class SharedOperationsServiceTest extends TestCase
             ->where('event_key', 'financial.payable.payment_recorded')
             ->count());
     }
+
+    public function test_purchase_return_supplier_credit_note_reduces_payable_without_rewriting_original_payment(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اعتبار برگشت خرید');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD']);
+
+        $productId = $this->product($owner, $workspace, 'SUPPLIER-CREDIT-RETURN-PRODUCT');
+        $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CREDIT-RETURN-WH');
+        $supplierId = app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده اعتبار برگشت',
+            'type' => 'supplier',
+        ]);
+        $orderId = app(SharedOperationsService::class)->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'supplier-credit-return-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->value('id');
+
+        app(SharedOperationsService::class)->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'supplier-credit-return-receipt-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '2.0000',
+            ]],
+        ]);
+        $receiptId = (int) DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->value('id');
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_receipt_id', $receiptId)
+            ->firstOrFail();
+
+        $documents = app(FinancialDocumentService::class);
+        $payableJournalId = $documents->postPayable(
+            $workspace->getKey(),
+            (int) $payable->id,
+            $owner,
+            [],
+        );
+        $this->assertGreaterThan(0, $payableJournalId);
+
+        $operations = app(SharedOperationsService::class);
+        $operations->returnPurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'supplier-credit-return-0001',
+            'reason' => 'بخشی از اقلام برگشت داده شد',
+            'supplier_credit_allocations' => [[
+                'payable_id' => (int) $payable->id,
+                'amount' => '2.0000',
+            ]],
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
+
+        $creditNote = DB::table('financial_supplier_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->firstOrFail();
+
+        $this->assertNotNull($creditNote->journal_entry_id);
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $creditNote->total_amount));
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $creditNote->cash_refund_amount));
+        $this->assertDatabaseHas('financial_supplier_credit_note_allocations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'credit_note_id' => $creditNote->id,
+            'payable_id' => $payable->id,
+            'amount' => '2.0000',
+        ]);
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payable->id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'paid_amount' => '0.0000',
+            'credited_amount' => '2.0000',
+            'status' => 'partially_paid',
+            'journal_entry_id' => $payableJournalId,
+        ]);
+
+        $this->assertSame(1, DB::table('financial_supplier_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $creditNote->purchase_return_id)
+            ->count());
+        $this->assertDatabaseHas('operations_purchase_returns', [
+            'id' => $creditNote->purchase_return_id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+        ]);
+    }
+
 }
