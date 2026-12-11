@@ -285,5 +285,4 @@ class GrowthLeadWorkflowTest extends TestCase
                 ->where('kanban_pagination.current_page', 2)
                 ->where('kanban.new', fn ($leads) => count($leads) === 1));
     }
-
 }
