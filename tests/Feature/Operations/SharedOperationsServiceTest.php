@@ -3755,6 +3755,118 @@ class SharedOperationsServiceTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'amount' => '2.0000',
         ]);
+
+    public function test_purchase_return_cash_refund_preserves_original_supplier_payment_and_posts_to_selected_account(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('بازپرداخت نقدی برگشت خرید');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD']);
+
+        $productId = $this->product($owner, $workspace, 'SUPPLIER-CASH-REFUND-PRODUCT');
+        $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CASH-REFUND-WH');
+        $supplierId = app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده بازپرداخت نقدی',
+            'type' => 'supplier',
+        ]);
+        $orderId = app(SharedOperationsService::class)->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'supplier-cash-refund-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->value('id');
+
+        app(SharedOperationsService::class)->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'supplier-cash-refund-receipt-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '2.0000',
+            ]],
+        ]);
+        $receiptId = (int) DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->value('id');
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_receipt_id', $receiptId)
+            ->firstOrFail();
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق بازپرداخت تأمین‌کننده',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $documents = app(FinancialDocumentService::class);
+        $documents->postPayable($workspace->getKey(), (int) $payable->id, $owner, []);
+        $paymentId = $documents->payPayable($workspace->getKey(), (int) $payable->id, $owner, [
+            'amount' => '2.0000',
+            'financial_account_id' => $account->getKey(),
+            'idempotency_key' => 'supplier-cash-refund-payment-0001',
+            'note' => 'پرداخت اولیه تأمین‌کننده',
+        ]);
+
+        app(SharedOperationsService::class)->returnPurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'supplier-cash-refund-return-0001',
+            'reason' => 'بازگشت بخشی از کالای خریداری‌شده',
+            'refund_amount' => '2.0000',
+            'financial_account_id' => $account->getKey(),
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
+
+        $creditNote = DB::table('financial_supplier_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->firstOrFail();
+
+        $this->assertNotNull($creditNote->journal_entry_id);
+        $this->assertSame((int) $account->getKey(), (int) $creditNote->financial_account_id);
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $creditNote->cash_refund_amount));
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $creditNote->cash_refund_base_amount));
+        $this->assertSame(0, DB::table('financial_supplier_credit_note_allocations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('credit_note_id', $creditNote->id)
+            ->count());
+
+        $this->assertSame(1, DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payable->id)
+            ->count());
+        $this->assertDatabaseHas('financial_payable_payments', [
+            'id' => $paymentId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'payable_id' => $payable->id,
+            'amount' => '2.0000',
+        ]);
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payable->id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'paid_amount' => '2.0000',
+            'credited_amount' => '0.0000',
+            'status' => 'partially_paid',
+        ]);
+    }
     }
 
 }
