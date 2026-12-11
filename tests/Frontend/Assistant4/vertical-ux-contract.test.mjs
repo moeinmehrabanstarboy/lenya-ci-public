@@ -1944,7 +1944,7 @@ void test('Chat client follows v1 endpoints, same-origin session and idempotent 
 
     assert.ok(client.includes('function resolveAiApiBasePath(): string'));
     assert.ok(client.includes('meta[name="ai-api-base"]'));
-    assert.ok(client.includes("url.origin !== window.location.origin"));
+    assert.ok(client.includes('url.origin !== window.location.origin'));
     assert.ok(client.includes("return '/api/ai/v1'"));
     assert.ok(
         read('resources/views/app.blade.php').includes(
