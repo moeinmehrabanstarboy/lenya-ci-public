@@ -261,3 +261,13 @@
 - No PR, development merge, main write, force-push, or branch deletion occurred. Main remains `e8a458e96ed9d49595469aaa0a87c5961a044729`.
 - NEXT: verify exact-head CI and address failures; continue supplier credit-note return/settlement, bank reconciliation correction and cross-product browser/Axe coverage.
 
+
+
+## 2026-12-11 — Checkpoint 17: supplier credit-note immutability and latest development sync
+
+- Added regression coverage to `tests/Feature/Operations/SharedOperationsServiceTest.php`: same-payload credit-note replay returns the original note; database triggers reject update/delete attempts on posted supplier credit notes and their allocation rows; persisted amounts remain unchanged.
+- The latest `development` formatting-only commit `862f17dd221051b7489898052b38df437598f569` was merged into the authorized Assistant 2 branch with two parents in `c25c773fcd432268a9c4253b5a29fca33eedc03b`. Branch compare: 238 ahead / 0 behind, 63 scoped changed paths.
+- No PR or merge into `development`/ `main`; no history rewrite or branch deletion. Main remains `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+- Earlier CI on SHA `633e26c720a762970d7bd476c5e81356487167bc` had security audit in progress and SQLite/MySQL jobs queued. Those runs are not exact-head evidence.
+- NEXT: run full SQLite, MySQL 8.4, security, static/frontend/OpenAPI/build and Assistant 2 Browser/Axe checks on the latest code tree `c25c773fcd432268a9c4253b5a29fca33eedc03b`; fix failures and repeat.
+
