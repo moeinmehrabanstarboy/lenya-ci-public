@@ -811,3 +811,15 @@ void test('AI form validation keeps Persian API errors attached to accessible fi
     assert.match(formCard, /aria-invalid=\{Boolean\(fieldError\)\}/);
     assert.match(formCard, /aria-describedby=\{/);
 });
+
+void test('AI knowledge citations display the safe original file name', () => {
+    const retrieval = compact('app/Ai/Knowledge/KnowledgeRetrievalService.php');
+    const normalizer = compact('resources/js/hooks/ai/use-ai-chat.ts');
+    const types = compact('resources/js/lib/ai/types.ts');
+    const message = compact('resources/js/components/ai/assistant-message.tsx');
+
+    assert.match(retrieval, /'source_filename'\s*=>\s*\$source->original_filename/);
+    assert.match(normalizer, /sourceFilename:\s*asString\(value\.source_filename/);
+    assert.match(types, /sourceFilename\?: string \| null/);
+    assert.match(message, /فایل:\s*\{citation\.sourceFilename\}/);
+});

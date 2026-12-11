@@ -13,6 +13,7 @@ export type AiCitation = {
     sourceId?: string | number | null;
     chunkId?: string | number | null;
     chunkReference?: string | null;
+    sourceFilename?: string | null;
     sourceChecksum?: string | null;
     trustBoundary?: string | null;
 };
@@ -47,6 +48,7 @@ export type AiKnowledgeResult = {
     snippet: string;
     page?: number | null;
     chunkReference?: string;
+    filename?: string;
     trustBoundary?: string;
 };
 

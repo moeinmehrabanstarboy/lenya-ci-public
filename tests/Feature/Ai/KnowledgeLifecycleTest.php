@@ -51,6 +51,7 @@ class KnowledgeLifecycleTest extends TestCase
         $this->assertNotEmpty($results);
         $this->assertSame($source->getKey(), $results[0]['source_id']);
         $this->assertSame('Warehouse procedure', $results[0]['source_title']);
+        $this->assertSame('operations.txt', $results[0]['source_filename']);
         $this->assertSame('untrusted_source_data', $results[0]['trust_boundary']);
         $this->assertStringContainsString('signed delivery note', $results[0]['snippet']);
 
@@ -244,6 +245,7 @@ class KnowledgeLifecycleTest extends TestCase
 
         $this->assertStringContainsString('event: citation', $stream);
         $this->assertStringContainsString('"title":"Receiving procedure"', $stream);
+        $this->assertStringContainsString('"sourceFilename":"receiving.txt"', $stream);
         $this->assertStringContainsString('"sourceType":"knowledge"', $stream);
         $this->assertStringContainsString('"trustBoundary":"untrusted_source_data"', $stream);
         $this->assertStringContainsString('signed delivery note', $stream);
@@ -276,7 +278,8 @@ class KnowledgeLifecycleTest extends TestCase
         $history = $this->getJson('/api/ai/v1/conversations/'.$conversation->getKey());
         $history->assertOk()
             ->assertJsonPath('data.messages.items.1.citations.0.title', 'Receiving procedure')
-            ->assertJsonPath('data.messages.items.1.citations.0.sourceType', 'knowledge');
+            ->assertJsonPath('data.messages.items.1.citations.0.sourceType', 'knowledge')
+            ->assertJsonPath('data.messages.items.1.citations.0.sourceFilename', 'receiving.txt');
         $publicCitation = $history->json('data.messages.items.1.citations.0');
         $this->assertIsArray($publicCitation);
         $this->assertArrayNotHasKey('source_id', $publicCitation);

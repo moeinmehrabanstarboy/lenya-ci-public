@@ -217,6 +217,11 @@ export default function AssistantMessage({
                                         <summary className="cursor-pointer font-medium">
                                             {citation.title}
                                         </summary>
+                                        {citation.sourceFilename ? (
+                                            <p className="mt-2 text-[11px] text-muted-foreground">
+                                                فایل: {citation.sourceFilename}
+                                            </p>
+                                        ) : null}
                                         {citation.excerpt ? (
                                             <p className="mt-2 max-w-prose leading-6 text-muted-foreground">
                                                 {citation.excerpt}
