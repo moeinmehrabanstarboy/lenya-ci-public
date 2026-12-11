@@ -232,6 +232,9 @@ class ChatGateway
         $sourceId = filter_var($data['source_id'] ?? null, FILTER_VALIDATE_INT);
         $chunkId = filter_var($data['chunk_id'] ?? null, FILTER_VALIDATE_INT);
         $title = is_string($data['source_title'] ?? null) ? trim($data['source_title']) : '';
+        $rawFilename = is_string($data['source_filename'] ?? null) ? trim($data['source_filename']) : '';
+        $filename = basename(str_replace('\\\\', '/', $rawFilename));
+        $filename = preg_replace('/[\\x00-\\x1F\\x7F]/u', '', $filename) ?? '';
         $excerpt = is_string($data['snippet'] ?? null) ? trim($data['snippet']) : '';
         $checksum = is_string($data['source_checksum'] ?? null) ? trim($data['source_checksum']) : '';
         $chunkReference = is_string($data['chunk_reference'] ?? null) ? trim($data['chunk_reference']) : '';
@@ -256,6 +259,7 @@ class ChatGateway
         $public = [
             'id' => $citationId,
             'title' => mb_substr($title, 0, 180, 'UTF-8'),
+            ...($filename !== '' ? ['sourceFilename' => mb_substr($filename, 0, 180, 'UTF-8')] : []),
             'excerpt' => mb_substr($excerpt, 0, 360, 'UTF-8'),
             'page' => is_int($page) && $page > 0 ? $page : null,
             'sourceType' => 'knowledge',
