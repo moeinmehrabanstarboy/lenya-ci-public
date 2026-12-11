@@ -9,7 +9,7 @@ const durationSeconds = Number(
     process.env.AI_LOAD_TEST_DURATION_SECONDS ?? 900,
 );
 const rampUpSeconds = Number(process.env.AI_LOAD_TEST_RAMP_UP_SECONDS ?? 0);
-const thinkTimeMs = Number(process.env.AI_LOAD_TEST_THINK_TIME_MS ?? 20000);
+const thinkTimeMs = Number(process.env.AI_LOAD_TEST_THINK_TIME_MS ?? 30000);
 const maxErrors = Number(process.env.AI_LOAD_TEST_MAX_ERRORS ?? 0);
 const message =
     process.env.AI_LOAD_TEST_MESSAGE ??
