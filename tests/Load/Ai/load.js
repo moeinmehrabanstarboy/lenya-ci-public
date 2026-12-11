@@ -416,19 +416,13 @@ async function runVirtualUser(
         index,
         conversationCreated: Boolean(created.id),
         conversationCreateStatus: created.status,
+        conversationCreateCode: created.code,
         conversationCleanupOk: null,
         conversationCleanupStatus: null,
         messages: [],
     };
 
     if (!created.id) {
-        result.messages.push({
-            ok: false,
-            status: created.status,
-            code: created.code,
-            completionMs: null,
-            firstTokenMs: null,
-        });
         return result;
     }
 
@@ -458,7 +452,9 @@ function summarize(results, configuredConcurrency, actualDurationMs) {
     const successful = messages.filter((result) => result.ok);
     const failures = messages.filter((result) => !result.ok);
     const statuses = {};
+    const createStatuses = {};
     const failureCodes = {};
+    const createFailures = results.filter((result) => !result.conversationCreated);
 
     for (const result of messages) {
         const status = String(result.status ?? 0);
@@ -466,6 +462,16 @@ function summarize(results, configuredConcurrency, actualDurationMs) {
 
         if (!result.ok && result.code) {
             failureCodes[result.code] = (failureCodes[result.code] ?? 0) + 1;
+        }
+    }
+
+    for (const result of results) {
+        const status = String(result.conversationCreateStatus ?? 0);
+        createStatuses[status] = (createStatuses[status] ?? 0) + 1;
+
+        if (!result.conversationCreated && result.conversationCreateCode) {
+            failureCodes[result.conversationCreateCode] =
+                (failureCodes[result.conversationCreateCode] ?? 0) + 1;
         }
     }
 
@@ -490,9 +496,8 @@ function summarize(results, configuredConcurrency, actualDurationMs) {
         successful_streams: successful.length,
         failed_streams: failures.length,
         message_attempts: messages.length,
-        conversation_create_failures: results.filter(
-            (result) => !result.conversationCreated,
-        ).length,
+        conversation_create_failures: createFailures.length,
+        conversation_create_status_counts: createStatuses,
         conversation_cleanup_failures: cleanupFailures.length,
         http_status_counts: statuses,
         ttft_ms: {
