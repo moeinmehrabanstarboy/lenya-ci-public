@@ -282,3 +282,14 @@
 - CI: security audit succeeded on `c25c773fcd432268a9c4253b5a29fca33eedc03b` and `d8c02609b3c1d6d1e4c783220ad3e3a3185b062b`; MySQL 8.4 succeeded on `c25c773fcd432268a9c4253b5a29fca33eedc03b`. SQLite full suite and Assistant 2 Browser/Axe passed on earlier SHA `10cb335b2b3259180f779d465229e2325e3b7c7d`, but static quality then failed on Core formatting; later test runs were cancelled during branch updates.
 - NEXT: run exact-head CI on the latest code tree `c4c619c99ae0ad39df0f0a324e282b05b9e05cde`; fix any new test/static/frontend/MySQL failures and repeat.
 
+
+
+## 2026-12-11 — Checkpoint 19: cash-refund test syntax correction and exact CI restart
+
+- The new cash-refund regression test was initially inserted inside the preceding credit-note test, producing a PHPUnit parse error. Corrected the method boundary in commit `4ae428d351048210f61ed57bc2f57bec7972523e`; no production code was changed for this syntax correction.
+- The preceding exact test SHA `d8c02609b3c1d6d1e4c783220ad3e3a3185b062b` passed the full SQLite PHPUnit suite, purchase receipt integrity tests, SQLite workflow regressions and Assistant 2 Browser/Axe. Static quality identified one remaining PHPDoc spacing issue in `AiExtensionRegistry.php`, corrected in `bbe4d9a0b80b8b86ff06d6deab4accfacea8179c`.
+- On SHA `c4c619c99ae0ad39df0f0a324e282b05b9e05cde`, security audit and Assistant 2 frontend formatter passed; SQLite suite stopped at the test syntax error. MySQL 8.4 was still in progress.
+- Exact-head CI after syntax correction: tests run `48774680481` pending; MySQL run `48774680603` pending; security audit `48774680553` in progress.
+- Current branch compare: 247 ahead / 0 behind development; 64 changed paths. Main `e8a458e96ed9d49595469aaa0a87c5961a044729` remains untouched. No PR or integration merge has been created.
+- NEXT: verify exact-head CI, correct any cash-refund accounting/test failure, then repeat SQLite, MySQL 8.4, static, frontend, Browser/Axe and security checks.
+
