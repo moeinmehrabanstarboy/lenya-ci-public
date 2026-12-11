@@ -2887,6 +2887,36 @@ class FinancialDocumentService
             ->paginate(50)
             ->withQueryString();
 
+        $pageTransactionIds = collect($transactions->items())
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $reversedAllocations = $pageTransactionIds === []
+            ? collect()
+            : DB::table('financial_bank_transaction_allocation_reversals as reversals')
+                ->join('financial_bank_transaction_allocations as allocations', function ($join): void {
+                    $join->on('allocations.id', '=', 'reversals.allocation_id')
+                        ->on('allocations.tenant_id', '=', 'reversals.tenant_id')
+                        ->on('allocations.workspace_id', '=', 'reversals.workspace_id');
+                })
+                ->leftJoin('users as actors', 'actors.id', '=', 'reversals.created_by')
+                ->where('reversals.tenant_id', $tenant->getKey())
+                ->where('reversals.workspace_id', $workspace->getKey())
+                ->whereIn('allocations.bank_transaction_id', $pageTransactionIds)
+                ->orderByDesc('reversals.reversed_at')
+                ->orderByDesc('reversals.id')
+                ->get([
+                    'allocations.bank_transaction_id',
+                    'allocations.id as allocation_id',
+                    'allocations.journal_entry_id',
+                    'allocations.amount',
+                    'reversals.reason',
+                    'reversals.reversed_at',
+                    'actors.name as reversed_by_name',
+                ])
+                ->groupBy('bank_transaction_id');
+
         // Only load settled cheques referenced by the 50 current bank rows.
         // Querying every cleared cheque in a large Workspace on each page
         // would make this view's memory and query cost grow without bound.
@@ -2928,6 +2958,7 @@ class FinancialDocumentService
 
         $transactions = $transactions->through(function ($transaction) use (
             $settledCheques,
+            $reversedAllocations,
             $organization,
             $tenant,
             $workspace,
@@ -3003,6 +3034,20 @@ class FinancialDocumentService
                     ? null
                     : (int) $transaction->matched_cheque_allocation_count,
                 'matchedAllocationCount' => (int) $transaction->matched_allocation_count,
+                'reversedAllocations' => $reversedAllocations->get($transaction->id, collect())->map(
+                    fn ($allocation): array => [
+                        'allocationId' => (int) $allocation->allocation_id,
+                        'ledgerEntryId' => (int) $allocation->journal_entry_id,
+                        'amount' => (string) $allocation->amount,
+                        'reason' => (string) $allocation->reason,
+                        'reversedAt' => CarbonImmutable::parse($allocation->reversed_at, 'UTC')
+                            ->setTimezone((string) $organization->timezone)
+                            ->format('Y-m-d H:i'),
+                        'reversedBy' => $allocation->reversed_by_name === null
+                            ? null
+                            : (string) $allocation->reversed_by_name,
+                    ],
+                )->values(),
                 'matchedBy' => $transaction->matched_by,
                 'lastIgnoredBy' => $transaction->last_ignored_by === null ? null : (int) $transaction->last_ignored_by,
                 'lastIgnoredAt' => $transaction->last_ignored_at,
