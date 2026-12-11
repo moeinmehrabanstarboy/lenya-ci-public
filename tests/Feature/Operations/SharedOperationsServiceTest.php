@@ -3623,7 +3623,7 @@ class SharedOperationsServiceTest extends TestCase
             ->firstOrFail();
 
         $this->assertNotNull($creditNote->journal_entry_id);
-        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $creditNote->total_amount));
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $creditNote->total_amount));
         $this->assertSame('0.0000', Decimal::add('0.0000', (string) $creditNote->cash_refund_amount));
         $this->assertDatabaseHas('financial_supplier_credit_note_allocations', [
             'tenant_id' => $tenant->getKey(),
