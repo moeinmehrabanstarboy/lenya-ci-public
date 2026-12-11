@@ -421,7 +421,7 @@ class AiClient {
 
     updateFormDraft<T = unknown>(
         id: string,
-        fields: Record<string, string | number | boolean>,
+        fields: Record<string, string | number | boolean | null>,
     ): Promise<T> {
         return this.request<T>(`/form-drafts/${encodeURIComponent(id)}`, {
             method: 'PATCH',
