@@ -506,7 +506,9 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await page
             .getByText('گفتگوی قبلی بارگذاری شد.', { exact: true })
             .waitFor({ state: 'visible' });
-        assert.deepEqual(apiState.conversationLoads, ['history-conversation-assistant4']);
+        assert.deepEqual(apiState.conversationLoads, [
+            'history-conversation-assistant4',
+        ]);
         await search.waitFor({ state: 'hidden' });
     });
 
