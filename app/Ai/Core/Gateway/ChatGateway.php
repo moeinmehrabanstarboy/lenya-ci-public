@@ -1032,6 +1032,7 @@ class ChatGateway
             'tool_preview_too_large' => 'خروجی پیش‌نمایش از سقف مجاز بیشتر است.',
             'tool_preview_failed' => 'ساخت پیش‌نمایش عملیات با خطا روبه‌رو شد.',
             'tool_preview_invalid' => 'خروجی پیش‌نمایش معتبر نیست.',
+            'ai_context_invalid' => 'بافت دسترسی گفتگو معتبر نیست؛ دسترسی به Providerهای هوش مصنوعی مسدود شد.',
             'runtime_unavailable' => 'هیچ موتور هوش مصنوعی در حال حاضر پاسخ‌گو نیست.',
             'runtime_model_unavailable' => 'مدل انتخاب‌شده در سرویس هوش مصنوعی در دسترس نیست.',
             'runtime_stream_interrupted' => 'ارتباط با موتور محلی هنگام تولید پاسخ قطع شد.',
