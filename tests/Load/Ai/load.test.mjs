@@ -180,7 +180,7 @@ function createSessions() {
     ];
 }
 
-test('AI load runner streams for independent sessions and cleans up conversations', async () => {
+void test('AI load runner streams for independent sessions and cleans up conversations', async () => {
     const fixture = await createFixture(2);
 
     try {
@@ -208,7 +208,7 @@ test('AI load runner streams for independent sessions and cleans up conversation
     }
 });
 
-test('AI load runner rejects a duplicated authenticated session before sending requests', async () => {
+void test('AI load runner rejects a duplicated authenticated session before sending requests', async () => {
     const fixture = await createFixture(2);
     const duplicateSessions = createSessions();
     duplicateSessions[1] = {
@@ -227,7 +227,7 @@ test('AI load runner rejects a duplicated authenticated session before sending r
     }
 });
 
-test('AI load runner refuses a stage above the configured concurrency ceiling', async () => {
+void test('AI load runner refuses a stage above the configured concurrency ceiling', async () => {
     const fixture = await createFixture(1);
 
     try {
