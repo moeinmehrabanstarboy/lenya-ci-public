@@ -25,6 +25,14 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 
 ## Current implementation slice
 
+### Latest Voice interruption slice — 2026-12-11
+
+- Added input monitoring during TTS playback while the user-controlled microphone session is active.
+- A sustained signal above the higher barge-in RMS threshold must remain present for 10 animation frames before the current audio is paused and the next utterance recorder starts; this limits interruptions caused by brief noise.
+- Stopping the session still invalidates the session token, cancels pending ASR/TTS requests, pauses playback, stops the recorder and releases microphone tracks.
+- Added a browser regression using controllable microphone samples, recorder and audio playback doubles. It verifies the first local ASR/chat/TTS turn, speech-triggered playback interruption, recorder restart, and explicit session cleanup.
+- Commit sequence: `a14ddcb` (feature and browser test), `4f3afcc` (formatter-only correction). A full exact-HEAD CI run is required after this checkpoint update.
+- This slice improves turn-taking UX but does not close the streaming/full-duplex acceptance gap.
 ### Completed in this continuation
 - Confirmed the real installed local model inventory supplied by the owner includes qwen3.5:4b and kimi-k2.6:cloud.
 - Added automatic local Ollama model discovery when AI_RUNTIME_MODEL is blank.
@@ -46,39 +54,45 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 - Extend navigation security coverage to prove regular members cannot discover or invoke finance-only destinations.
 - Added replay protection for incomplete streams and restoration of completed form-draft events without silently presenting an unfinished request as a successful empty answer.
 
-### Final validation status — reconciled 2026-12-11
+### Validation status — reconciled 2026-12-11
 
 Repository state at the validated code head:
-- Development code HEAD: `708bcbe5ec04034c58614e50fd6ccc3e105e8b46`.
+- Current development HEAD before this checkpoint update: `4f3afccf23574d43193b8b595d2eb0cc473a8b99` (formatter-only follow-up to the Voice interruption implementation at `a14ddcb3620773808059f861a5a71bb4850bd1ee`).
 - Main HEAD: `e8a458e96ed9d49595469aaa0a87c5961a044729`; untouched.
-- Development is 323 commits ahead / 0 behind main. No merge or release-branch write was performed.
-- This checkpoint update is documentation-only; no application behavior or test code is changed by it.
+- Development is 362 commits ahead / 0 behind main. No merge, PR merge or release-branch write was performed.
+- The current checkpoint update is documentation-only; it does not change application behavior.
 
-**Exact code-head CI — all four workflows passed**:
-- Tests `48711216137`: **SUCCESS**.
-- MySQL 8.4 `48711216210`: **SUCCESS**.
-- Dependency security audit `48711216146`: **SUCCESS**.
-- AI formatter `48711216294`: **SUCCESS**.
+**Previous fully green exact code head (`e24f521bccaa352e1fee19b79d7e00e5d33f8255`) — all four workflows passed**:
+- Tests `48774885536`: **SUCCESS**.
+- MySQL 8.4 `48774885469`: **SUCCESS**.
+- Dependency security audit `48774885960`: **SUCCESS**.
+- AI formatter `48774885477`: **SUCCESS**.
+
+**Latest Voice interruption code (`a14ddcb`, followed by formatter commit `4f3afcc`)**:
+- The Assistant 4 browser job passed, including the new barge-in regression: **11 passed, 0 failed**.
+- MySQL 8.4 passed: **1,077 passed, 1 skipped, 8,305 assertions**.
+- Qwen3.5 and Piper/Faster-Whisper live jobs passed; the dependency audit passed with **0 reported vulnerabilities**.
+- The `tests` workflow for unformatted `a14ddcb` ended as failed only at `format:check:changed` because the hook and browser test needed formatting. Formatter workflow `48775856692` then fixed those two files and created `4f3afcc`.
+- A full validation run against the exact formatted HEAD is still required; do not treat the `a14ddcb` workflow as fully green.
 
 Quality and regression evidence:
-- Full SQLite PHPUnit suite: **1,076 tests, 8,786 assertions, 13 skipped**; all executed tests passed.
-- SQLite migration rollback/reapply and dedicated receipt, workflow and loyalty regressions passed.
-- Static quality: no warnings or lint errors across **229 files**.
-- Public OpenAPI contract validation passed.
-- Frontend contract tests: **254 passed, 0 failed**.
-- Production frontend build succeeded in **18.14 seconds**.
-- Browser/accessibility suite: **10 passed, 0 failed**; axe scans passed for the page and floating panel.
+- At the fully green `e24f521` code head, SQLite PHPUnit passed **1,078 tests, 8,793 assertions, 13 skipped**; all executed tests passed.
+- On the latest Voice code `a14ddcb`, the same **1,078 tests / 8,793 assertions / 13 skipped** passed; receipt/workflow regressions and SQLite migration rollback/reapply passed.
+- At `e24f521`, static quality, OpenAPI, **257 frontend contracts**, the production frontend build, and the complete browser suite passed.
+- On `a14ddcb`, frontend contracts reached the formatting gate, and the static analyzer reported no warnings or lint errors across **230 files**; the changed-file formatter gate alone failed before the formatter-only `4f3afcc` correction.
+- Assistant 4 browser/accessibility suite on `a14ddcb`: **11 passed, 0 failed**, including the new speech-interruption scenario; axe scans and real browser-to-Laravel chat/action/form E2E passed.
 - Real browser-to-Laravel chat/history and real Workspace action + form preview/approval/execute flows passed.
 - Isolated AI load-runner suite: **6 passed, 0 failed**. It verifies separate sessions, correct SSE event ordering, creation/network failures, duplicate-session rejection, configured concurrency guardrail, missing/invalid SSE start events and failed cleanup. This validates the load tool against a local fixture; it is not a real 1,000-user capacity test.
 
 Live AI runtime evidence:
-- Qwen3.5:4b: **3 tests / 10 assertions passed**, including Persian generation and structured function-call output. The CI runner logged about **7.97 seconds** for the measured generation; this is not a WAMP/GPU hardware benchmark.
-- Piper + Faster-Whisper with ASR model `medium`: **1 test / 23 assertions passed**. Across 3 short Persian phrases, measured WER was **21.1%**, average TTS **143 ms**, average ASR **7,802 ms**. This passes the configured 55% WER gate, but is a small CI sample and does not guarantee conversational accuracy on the owner's hardware.
-- Voice UI currently provides explicit push-to-talk, local transcription into the composer, and on-demand response speech generation/playback. A continuous bidirectional Live Voice session is **not yet implemented or validated**.
+- Qwen3.5:4b on the latest Voice code: **3 tests / 10 assertions passed**, including real Persian generation and a structured function call. The CI runner recorded about **5.83 seconds** for the measured generation; this is not a WAMP/GPU hardware benchmark.
+- Piper + Faster-Whisper with ASR model `medium`: **1 test / 23 assertions passed**. Across 3 short Persian phrases, the latest measured WER was **31.6%**, average TTS **100 ms**, average ASR **4,103 ms**. This is a small CI sample, not a guarantee of conversational accuracy on the owner's hardware.
+- Voice now supports explicit user-controlled Live Voice start/stop, local VAD utterance capture, local ASR, normal chat processing, local TTS playback, and **barge-in**: while TTS is playing, the input detector remains active; sustained voice above the barge-in threshold for 10 frames cancels playback and starts recording the next utterance. This behavior is covered by the Assistant 4 browser regression and passed on `a14ddcb`.
+- This is still **interruptible turn-based Live Voice, not full-duplex streaming**: the browser uploads completed utterances through the REST ASR endpoint, waits for the full chat answer, fetches the complete TTS audio response and then plays it. Streaming ASR partials, chunked TTS playback over a persistent session, and a real authenticated WebSocket audio session are not implemented or validated yet.
 - Runtime defaults to the local Ollama router. The separate free-cloud runtime is not an automatic fallback from Ollama; it requires selecting the API driver and explicit server-side data-processing approval. It must not be enabled for the production critical path under the frozen Local-first product decision.
 
 Database and supply-chain evidence:
-- MySQL 8.4: **1,075 passed, 1 skipped, 8,298 assertions**; migrations, complete application suite and latest migration rollback/reapply all passed.
+- MySQL 8.4 at `e24f521`: **1,077 passed, 1 skipped, 8,305 assertions**. The latest MySQL run on `a14ddcb` also passed **1,077 tests, 1 skipped, 8,305 assertions**, including latest migration rollback/reapply.
 - Composer audit: no vulnerability advisories.
 - npm audit: **0 vulnerabilities**.
 - Automated checks are not a penetration test or a production security certification.
@@ -96,7 +110,7 @@ Completed in the latest continuation:
 ### Remaining acceptance gates — not yet verified
 
 - **1,000 concurrent AI users:** unverified. Requires staging with independent test accounts/sessions, shared lock-capable Redis/cache, measured PHP/DB/runtime replicas and a sustained 15-minute staged load report. The local fixture tests only prove runner correctness.
-- **Continuous bidirectional Live Voice:** remains a product implementation gap. Current push-to-talk and on-demand TTS are not full-duplex live conversation.
+- **True full-duplex streaming Live Voice:** remains a product implementation gap. The newly added barge-in makes turn-based TTS interruptible, but ASR is still one-shot REST, TTS is fetched as one complete audio blob, and there is no authenticated persistent audio WebSocket or chunked playback.
 - **Owner's WAMP/Ollama hardware:** Qwen generation/tool-call latency and local microphone/device ASR/TTS quality have not been measured on the target machine.
 - **Production operations:** backup/restore rehearsal, centralized monitoring/alerting and a production-like data migration rehearsal remain outstanding.
 - **Independent assurance:** an external security assessment/penetration test has not been performed. Public production release remains blocked until this and production-operation gates are resolved or explicitly accepted by the owner.
@@ -104,7 +118,7 @@ Completed in the latest continuation:
 
 ## Next actions
 
-1. Design and implement continuous bidirectional Live Voice with an explicit user-controlled start/stop, local streaming ASR/TTS, cancellation and no hidden microphone capture; add browser/API tests before claiming completion.
+1. Design and implement authenticated persistent local audio streaming with explicit user-controlled start/stop, local incremental ASR, chunked Piper TTS playback, cancellation and barge-in; keep audio transient and add cross-tenant authorization, origin, expiry, frame-size and resource-limit tests before claiming full-duplex completion.
 2. Prepare staging with unique test accounts, shared Redis/locks and production-like worker/runtime capacity; run the documented 10 → 25 → 50 → 100 → 200 → 300 → 500 → 750 → 1,000 VU stages and record P50/P95/P99, throughput, errors and resource consumption.
 3. Run Qwen3.5:4b and Persian push-to-talk/TTS against the owner's WAMP machine and record local timings and sample quality.
 4. Complete production backup/restore, monitoring, data-migration rehearsal and independent security assessment before public release.
