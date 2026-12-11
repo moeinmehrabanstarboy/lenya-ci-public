@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from piper_tts import PiperVoice
 
 from live_protocol import TicketValidationError, verify_ticket
+from model_concurrency import ASR_MODEL_LOCK, TTS_MODEL_LOCK
 
 ASR_MODEL_NAME = os.getenv("AI_ASR_MODEL", "small")
 TTS_MODEL_PATH = Path(
@@ -31,7 +32,6 @@ TTS_MODEL_PATH = Path(
 MAX_AUDIO_BYTES = int(os.getenv("AI_VOICE_MAX_AUDIO_BYTES", str(20 * 1024 * 1024)))
 MAX_TEXT_CHARS = int(os.getenv("AI_VOICE_MAX_TEXT_CHARS", "6000"))
 
-model_lock = threading.RLock()
 used_ticket_jtis: dict[str, int] = {}
 used_ticket_lock = threading.Lock()
 connection_limit = asyncio.Semaphore(max(1, int(os.getenv('AI_VOICE_MAX_CONNECTIONS', '2'))))
@@ -85,7 +85,7 @@ async def transcribe(file: Annotated[UploadFile, File()]) -> dict[str, object]:
             handle.write(data)
             temp_path = handle.name
 
-        with model_lock:
+        with ASR_MODEL_LOCK:
             segments, info = asr_model.transcribe(
                 temp_path,
                 language="fa",
@@ -116,7 +116,7 @@ def synthesize(request: SpeechRequest) -> Response:
 
     audio_buffer = io.BytesIO()
     try:
-        with model_lock:
+        with TTS_MODEL_LOCK:
             with wave.open(audio_buffer, "wb") as wav_file:
                 tts_voice.synthesize_wav(request.input.strip(), wav_file)
     except Exception as exc:
@@ -143,7 +143,7 @@ def transcribe_pcm(pcm: bytes) -> str:
         return ""
 
     samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
-    with model_lock:
+    with ASR_MODEL_LOCK:
         segments, _info = asr_model.transcribe(
             samples,
             language="fa",
@@ -155,7 +155,7 @@ def transcribe_pcm(pcm: bytes) -> str:
 
 def synthesize_wav(text: str) -> bytes:
     output = io.BytesIO()
-    with model_lock:
+    with TTS_MODEL_LOCK:
         with wave.open(output, "wb") as wav_file:
             tts_voice.synthesize_wav(text.strip(), wav_file)
 

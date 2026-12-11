@@ -79,8 +79,10 @@ jobs:
           .venv/bin/python -m pip install -r tests/Support/LiveSpeechService/requirements.txt
           .venv/bin/python -c "from piper_tts import PiperVoice; assert callable(getattr(PiperVoice, 'synthesize_wav', None)); print('PiperVoice 1.9.0 API import OK')"
 
-      - name: Verify live voice ticket protocol
-        run: python -m unittest discover -s tests/Support/LiveSpeechService -p 'test_live_protocol.py' -v
+      - name: Verify live voice ticket protocol and model lock isolation
+        run: |
+          python -m unittest discover -s tests/Support/LiveSpeechService -p 'test_live_protocol.py' -v
+          python -m unittest discover -s tests/Support/LiveSpeechService -p 'test_model_concurrency.py' -v
 
       - name: Download pinned Persian Piper voice
         shell: bash
