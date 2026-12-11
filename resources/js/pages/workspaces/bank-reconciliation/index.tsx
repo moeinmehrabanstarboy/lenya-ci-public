@@ -6,6 +6,16 @@ import {
     formatPersianDateTime,
 } from '@/lib/persian-calendar';
 
+type BankImport = {
+    id: number;
+    fileName: string;
+    accountName: string;
+    rows: number;
+    imported: number;
+    duplicates: number;
+    importedAt: string;
+    importedBy: string | null;
+};
 type Account = {
     id: number;
     name: string;
@@ -61,6 +71,7 @@ type Props = {
     canManage: boolean;
     policy: { timezone: string };
     accounts: Account[];
+    imports: BankImport[];
     transactions: Paginator;
     filters: { account_id: string | number; status: string };
     errors?: Record<string, string>;
@@ -375,6 +386,59 @@ export default function BankReconciliationPage() {
                                 : 'ورود تراکنش‌ها'}
                         </button>
                     </form>
+                )}
+                {props.imports.length > 0 && (
+                    <section className="space-y-3" aria-labelledby="bank-import-history-title">
+                        <div className="flex flex-wrap items-end justify-between gap-2">
+                            <div>
+                                <h2 id="bank-import-history-title" className="text-base font-semibold">
+                                    تاریخچه ورود صورت‌حساب‌ها
+                                </h2>
+                                <p className="text-sm text-muted-foreground">
+                                    ۵۰ فایل اخیر در حساب‌های بانکی قابل دسترس این فضای کاری
+                                </p>
+                            </div>
+                            <span className="rounded-full border px-3 py-1 text-xs tabular-nums">
+                                {props.imports.length} ورود
+                            </span>
+                        </div>
+                        <div className="grid gap-3 xl:grid-cols-2">
+                            {props.imports.map((item) => (
+                                <article key={item.id} className="space-y-2 rounded-xl border p-4">
+                                    <div className="flex flex-wrap items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <h3 className="break-all font-medium">{item.fileName}</h3>
+                                            <p className="text-xs text-muted-foreground">
+                                                {item.accountName} · {item.importedAt}
+                                            </p>
+                                        </div>
+                                        <span className="rounded-md bg-muted px-2 py-1 text-xs">
+                                            ورود #{item.id}
+                                        </span>
+                                    </div>
+                                    <dl className="grid grid-cols-3 gap-2 text-sm">
+                                        <div>
+                                            <dt className="text-xs text-muted-foreground">کل ردیف‌ها</dt>
+                                            <dd className="mt-1 font-semibold tabular-nums">{item.rows}</dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-xs text-muted-foreground">واردشده</dt>
+                                            <dd className="mt-1 font-semibold tabular-nums">{item.imported}</dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-xs text-muted-foreground">تکراری</dt>
+                                            <dd className="mt-1 font-semibold tabular-nums">{item.duplicates}</dd>
+                                        </div>
+                                    </dl>
+                                    {item.importedBy && (
+                                        <p className="text-xs text-muted-foreground">
+                                            ثبت‌کننده: {item.importedBy}
+                                        </p>
+                                    )}
+                                </article>
+                            ))}
+                        </div>
+                    </section>
                 )}
                 <form
                     onSubmit={(e) => {
