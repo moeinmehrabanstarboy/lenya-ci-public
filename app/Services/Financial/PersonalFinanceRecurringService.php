@@ -1047,7 +1047,7 @@ class PersonalFinanceRecurringService
                     (int) $workspace->getKey(),
                     $ruleId,
                     $actor,
-                    'automatic_posting_blocked_invalid_local_time',
+                    'automatic_posting_dst_time_blocked',
                     (string) $rule->status,
                     (string) $rule->status,
                     $dueDate,

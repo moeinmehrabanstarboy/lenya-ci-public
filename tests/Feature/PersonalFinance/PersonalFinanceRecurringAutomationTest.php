@@ -262,6 +262,15 @@ class PersonalFinanceRecurringAutomationTest extends TestCase
             'posting_status' => 'needs_review',
             'ledger_entry_id' => null,
         ]);
+        $this->assertDatabaseHas('personal_finance_recurring_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'rule_id' => $ruleId,
+            'event_key' => 'automatic_posting_dst_time_blocked',
+            'due_date' => '2027-10-31',
+            'due_time' => '02:30:00',
+        ]);
+
         $this->assertSame(0, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
