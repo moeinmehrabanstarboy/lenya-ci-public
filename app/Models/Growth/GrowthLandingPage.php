@@ -25,6 +25,11 @@ class GrowthLandingPage extends Model
         return $this->belongsTo(GrowthIndustry::class, 'industry_id');
     }
 
+    public function versions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(GrowthContentVersion::class, 'landing_page_id')->orderByDesc('version_number');
+    }
+
     public function editor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
