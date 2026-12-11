@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const read = (path) => readFileSync(resolve(root, path), 'utf8');
+
+void test('WAMP AI setup preserves the existing environment and creates local voice secrets safely', () => {
+    const setup = read('scripts/setup-wamp-ai.ps1');
+
+    assert.ok(setup.includes("Copy-Item -LiteralPath $envFile -Destination $backup"));
+    assert.ok(setup.includes('[System.Security.Cryptography.RandomNumberGenerator]::Create()'));
+    assert.ok(setup.includes("Set-EnvValue -Name 'AI_VOICE_STREAM_SECRET'"));
+    assert.ok(setup.includes('GetLeftPart([UriPartial]::Authority)'));
+    assert.ok(setup.includes("'http://127.0.0.1:8090/asr/transcribe'"));
+    assert.ok(setup.includes("'http://127.0.0.1:8090/tts/synthesize'"));
+    assert.ok(setup.includes("'ws://127.0.0.1:8090/live'"));
+    assert.ok(setup.includes('[switch] $SkipVoice'));
+    assert.ok(!/migrate:fresh|DROP\s+DATABASE|db:wipe/i.test(setup));
+    assert.ok(!/Write-Host\s+\$secret/i.test(setup));
+});
+
+void test('WAMP Voice launcher uses loopback, validates configuration and avoids duplicate service processes', () => {
+    const launcher = read('scripts/start-local-ai-voice.ps1');
+
+    assert.ok(launcher.includes('$secret.Length -lt 32'));
+    assert.ok(launcher.includes("'127.0.0.1', 8090"));
+    assert.ok(launcher.includes("'http://127.0.0.1:8090/health'"));
+    assert.ok(launcher.includes("$env:AI_VOICE_HOST = '127.0.0.1'"));
+    assert.ok(launcher.includes('$env:AI_VOICE_ALLOWED_ORIGINS = $BrowserOrigin'));
+    assert.ok(launcher.includes('Keep this PowerShell window open'));
+    assert.ok(!/Write-Host\s+\$secret/i.test(launcher));
+    assert.ok(!launcher.includes("$env:AI_VOICE_HOST = '0.0.0.0'"));
+});
+
+void test('WAMP AI setup documentation points to the one-command installer and separate Voice launcher', () => {
+    const guide = read('docs/ai-execution/WAMP-LOCAL-AI-SETUP.md');
+
+    assert.ok(guide.includes('.\\scripts\\setup-wamp-ai.ps1'));
+    assert.ok(guide.includes('.\\scripts\\start-local-ai-voice.ps1'));
+    assert.ok(guide.includes('SkipVoice'));
+});
