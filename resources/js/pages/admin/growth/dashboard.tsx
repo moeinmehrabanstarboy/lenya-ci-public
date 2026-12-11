@@ -2,7 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 
-type Campaign = { id: number; name: string; channel: string; status: string; visitors_count: number; leads_count: number; paid_conversions_count: number };
+type Campaign = { id: number; name: string; channel: string; status: string; page_views_count: number; leads_count: number; paid_conversions_count: number };
 type Industry = { id: number; name_fa: string };
 type Metrics = {
     visitors: number;
@@ -13,8 +13,13 @@ type Metrics = {
     paid_conversions: number;
     conversion_rate: number | null;
     customer_acquisition_cost: number | null;
+    lifetime_value: number | null;
+    retention_rate: number | null;
+    churn_rate: number | null;
     revenue_attribution_minor: number | null;
-    revenue_currency: string;
+    revenue_currency: string | null;
+    revenue_attribution_by_currency: Record<string, number>;
+    industry_performance: { id: number; industry: string; leads: number }[];
     campaign_performance: Campaign[];
     data_window: { from: string; to: string };
 };
@@ -85,8 +90,11 @@ export default function GrowthDashboard({ filters, metrics, trend, industries, c
                         </article>
                     ))}
                     <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">نرخ تبدیل بازدید به سرنخ</p><p className="mt-3 text-3xl font-black">{metrics.conversion_rate === null ? 'داده کافی نیست' : metrics.conversion_rate.toLocaleString('fa-IR') + '٪'}</p></article>
-                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">هزینه جذب مشتری (CAC)</p><p className="mt-3 text-xl font-black text-muted-foreground">داده کافی نیست</p><p className="mt-2 text-xs text-muted-foreground">هزینه واقعی کمپین هنوز ثبت نمی‌شود؛ بودجه مصوب معادل هزینه واقعی نیست.</p></article>
-                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">درآمد منتسب به بازاریابی</p><p className="mt-3 text-xl font-black">{metrics.revenue_attribution_minor === null ? 'داده کافی نیست' : number(metrics.revenue_attribution_minor) + ' ' + metrics.revenue_currency}</p></article>
+                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">هزینه جذب مشتری (CAC)</p><p className="mt-3 text-xl font-black text-muted-foreground">{number(metrics.customer_acquisition_cost)}</p><p className="mt-2 text-xs text-muted-foreground">تا زمان ثبت هزینه واقعی کمپین، محاسبه معتبر نیست.</p></article>
+                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">ارزش طول عمر مشتری (LTV)</p><p className="mt-3 text-xl font-black text-muted-foreground">{number(metrics.lifetime_value)}</p><p className="mt-2 text-xs text-muted-foreground">به داده درآمد و حاشیه سود در طول عمر مشتری نیاز دارد.</p></article>
+                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">ماندگاری مشتری</p><p className="mt-3 text-xl font-black text-muted-foreground">{number(metrics.retention_rate)}</p><p className="mt-2 text-xs text-muted-foreground">تا زمان شکل‌گیری داده‌های cohort قابل محاسبه نیست.</p></article>
+                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">نرخ ریزش</p><p className="mt-3 text-xl font-black text-muted-foreground">{number(metrics.churn_rate)}</p><p className="mt-2 text-xs text-muted-foreground">به وضعیت اشتراک و مشتری در ابتدا و انتهای دوره نیاز دارد.</p></article>
+                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">درآمد منتسب به بازاریابی</p><p className="mt-3 text-xl font-black">{Object.keys(metrics.revenue_attribution_by_currency).length === 0 ? 'داده کافی نیست' : Object.entries(metrics.revenue_attribution_by_currency).map(([currency, amount]) => number(amount) + ' ' + currency).join(' · ')}</p><p className="mt-2 text-xs text-muted-foreground">درآمدها به تفکیک ارز گزارش می‌شوند و با هم جمع نمی‌شوند.</p></article>
                 </section>
 
                 <section className="rounded-2xl border bg-card p-5 sm:p-7">
@@ -98,11 +106,22 @@ export default function GrowthDashboard({ filters, metrics, trend, industries, c
                 </section>
 
                 <section className="rounded-2xl border bg-card p-5 sm:p-7">
+                    <h2 className="text-xl font-black">عملکرد صنایع</h2>
+                    <div className="mt-5 overflow-x-auto">
+                        <table className="w-full min-w-[420px] text-right text-sm">
+                            <thead><tr className="border-b text-muted-foreground"><th className="p-3">صنعت</th><th className="p-3">سرنخ‌های ثبت‌شده</th></tr></thead>
+                            <tbody>{metrics.industry_performance.map((industry) => <tr key={industry.id} className="border-b last:border-0"><td className="p-3 font-semibold">{industry.industry}</td><td className="p-3 tabular-nums">{number(industry.leads)}</td></tr>)}</tbody>
+                        </table>
+                        {metrics.industry_performance.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">هنوز داده‌ای برای نمایش صنایع ثبت نشده است.</p>}
+                    </div>
+                </section>
+
+                <section className="rounded-2xl border bg-card p-5 sm:p-7">
                     <h2 className="text-xl font-black">عملکرد کمپین‌ها</h2>
                     <div className="mt-5 overflow-x-auto">
                         <table className="w-full min-w-[640px] text-right text-sm">
                             <thead><tr className="border-b text-muted-foreground"><th className="p-3">کمپین</th><th className="p-3">کانال</th><th className="p-3">بازدید</th><th className="p-3">سرنخ</th><th className="p-3">مشتری پرداخت‌کننده</th></tr></thead>
-                            <tbody>{metrics.campaign_performance.map((campaign) => <tr key={campaign.id} className="border-b last:border-0"><td className="p-3 font-semibold">{campaign.name}</td><td className="p-3">{campaign.channel}</td><td className="p-3 tabular-nums">{number(campaign.visitors_count)}</td><td className="p-3 tabular-nums">{number(campaign.leads_count)}</td><td className="p-3 tabular-nums">{number(campaign.paid_conversions_count)}</td></tr>)}</tbody>
+                            <tbody>{metrics.campaign_performance.map((campaign) => <tr key={campaign.id} className="border-b last:border-0"><td className="p-3 font-semibold">{campaign.name}</td><td className="p-3">{campaign.channel}</td><td className="p-3 tabular-nums">{number(campaign.page_views_count)}</td><td className="p-3 tabular-nums">{number(campaign.leads_count)}</td><td className="p-3 tabular-nums">{number(campaign.paid_conversions_count)}</td></tr>)}</tbody>
                         </table>
                         {metrics.campaign_performance.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">هنوز داده‌ای برای نمایش کمپین‌ها ثبت نشده است.</p>}
                     </div>

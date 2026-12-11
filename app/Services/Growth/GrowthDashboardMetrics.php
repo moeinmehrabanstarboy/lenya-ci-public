@@ -4,6 +4,7 @@ namespace App\Services\Growth;
 
 use App\Models\Growth\GrowthCampaign;
 use App\Models\Growth\GrowthConversion;
+use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLead;
 use App\Models\Growth\GrowthTrackingEvent;
 use Carbon\CarbonImmutable;
@@ -49,7 +50,33 @@ class GrowthDashboardMetrics
         $demoRequests = (clone $conversions)->where('conversion_type', 'demo_request')->count();
         $trials = (clone $conversions)->where('conversion_type', 'trial_activation')->count();
         $paid = (clone $conversions)->where('conversion_type', 'paid')->count();
-        $revenue = (clone $conversions)->where('conversion_type', 'paid')->sum('value_minor');
+        $revenueByCurrency = (clone $conversions)
+            ->where('conversion_type', 'paid')
+            ->selectRaw('currency, SUM(value_minor) as total')
+            ->groupBy('currency')
+            ->orderBy('currency')
+            ->get()
+            ->mapWithKeys(fn ($row): array => [$row->currency => (int) $row->total])
+            ->all();
+
+        $industryPerformance = GrowthIndustry::query()
+            ->withCount(['leads' => fn (Builder $query) => $query
+                ->whereBetween('created_at', [$from, $to])
+                ->when($campaignId, fn (Builder $leadQuery) => $leadQuery->where('campaign_id', $campaignId))])
+            ->when($industryId, fn (Builder $query) => $query->whereKey($industryId))
+            ->orderByDesc('leads_count')
+            ->limit(10)
+            ->get(['id', 'name_fa'])
+            ->map(fn (GrowthIndustry $industry): array => [
+                'id' => $industry->id,
+                'industry' => $industry->name_fa,
+                'leads' => (int) $industry->leads_count,
+            ])
+            ->all();
+
+        $singleCurrency = count($revenueByCurrency) === 1;
+        $revenueCurrency = $singleCurrency ? array_key_first($revenueByCurrency) : null;
+        $revenue = $singleCurrency ? reset($revenueByCurrency) : null;
 
         $campaignPerformance = GrowthCampaign::query()
             ->withCount([
@@ -77,9 +104,16 @@ class GrowthDashboardMetrics
             'paid_conversions' => $paid,
             'conversion_rate' => $visitors > 0 ? round(($leadCount / $visitors) * 100, 2) : null,
             // Actual campaign spend is not stored yet; budget is not spend.
+            // CAC, LTV, retention and churn remain unavailable until actual spend
+            // and customer cohort/lifecycle records are captured.
             'customer_acquisition_cost' => null,
-            'revenue_attribution_minor' => $paid > 0 ? (int) $revenue : null,
-            'revenue_currency' => 'IRR',
+            'lifetime_value' => null,
+            'retention_rate' => null,
+            'churn_rate' => null,
+            'revenue_attribution_minor' => $revenue,
+            'revenue_currency' => $revenueCurrency,
+            'revenue_attribution_by_currency' => $revenueByCurrency,
+            'industry_performance' => $industryPerformance,
             'campaign_performance' => $campaignPerformance,
             'data_window' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
         ];

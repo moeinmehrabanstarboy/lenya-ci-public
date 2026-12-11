@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Growth;
 
+use App\Models\Growth\GrowthCampaign;
 use App\Models\Growth\GrowthIndustry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -47,7 +48,7 @@ class GrowthPublicAcquisitionTest extends TestCase
             'name_fa' => 'خرده‌فروشی',
             'status' => 'active',
         ]);
-        $campaign = \App\Models\Growth\GrowthCampaign::query()->create([
+        $campaign = GrowthCampaign::query()->create([
             'industry_id' => $industry->id,
             'name' => 'کمپین تابستانی',
             'slug' => 'summer-campaign',
