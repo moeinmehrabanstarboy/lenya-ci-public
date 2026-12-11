@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class GrowthCampaign extends Model
 {
@@ -52,7 +53,7 @@ class GrowthCampaign extends Model
         return $this->hasMany(GrowthConversion::class, 'campaign_id');
     }
 
-    public function spendReversals(): \\Illuminate\\Database\\Eloquent\\Relations\\HasManyThrough
+    public function spendReversals(): HasManyThrough
     {
         return $this->hasManyThrough(
             GrowthCampaignSpendReversal::class,
