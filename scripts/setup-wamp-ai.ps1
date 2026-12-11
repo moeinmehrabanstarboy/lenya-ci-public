@@ -204,6 +204,7 @@ if (-not $SkipVoice) {
             }
 
             $pathEntries = @(
+                $env:Path,
                 [Environment]::GetEnvironmentVariable('Path', 'Machine'),
                 [Environment]::GetEnvironmentVariable('Path', 'User'),
                 (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'),
