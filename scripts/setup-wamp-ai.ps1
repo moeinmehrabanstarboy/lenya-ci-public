@@ -177,6 +177,7 @@ if (-not $SkipVoice) {
         $knownPaths = @(
             (Join-Path $env:LOCALAPPDATA 'Programs\Python\Python311\python.exe'),
             (Join-Path $env:LOCALAPPDATA 'Python\pythoncore-3.11-64\python.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Lenya\AI\Python311\python\python.exe'),
             (Join-Path $env:LOCALAPPDATA 'Lenya\AI\Python311\python.exe'),
             (Join-Path $env:ProgramFiles 'Python311\python.exe')
         )
