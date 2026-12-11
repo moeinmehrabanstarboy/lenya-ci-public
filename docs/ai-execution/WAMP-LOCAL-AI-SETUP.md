@@ -6,6 +6,35 @@
 C:\wamp64\www\lenya
 ~~~
 
+## نصب خودکار پیشنهادی
+
+برای پیکربندی چت محلی و نصب سرویس گفتار فارسی، از ریشه پروژه یک PowerShell باز کنید و اسکریپت آماده را اجرا کنید:
+
+~~~powershell
+Set-Location 'C:\wamp64\www\lenya'
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\scripts\setup-wamp-ai.ps1
+~~~
+
+این اسکریپت از `.env` موجود نسخه پشتیبان می‌گیرد و تنظیمات AI را بدون جایگزینی سایر مقادیر حفظ می‌کند؛ Secret گفتار را روی همان سیستم تولید می‌کند، Python 3.11 و وابستگی‌های سرویس را آماده می‌کند و مدل Piper فارسی را در `%LOCALAPPDATA%` قرار می‌دهد. دیتابیس را پاک نمی‌کند و هیچ Migration یا Reset دیتابیسی اجرا نمی‌کند.
+
+برای آماده‌سازی فقط چت متنی و رد کردن نصب اختیاری Voice:
+
+~~~powershell
+.\scripts\setup-wamp-ai.ps1 -SkipVoice
+~~~
+
+Origin مرورگر از بخش scheme/host/port تنظیم `APP_URL` استخراج می‌شود و مسیرهایی مانند `/lenya/public` به Origin اضافه نمی‌شوند. اگر برنامه را با نشانی دیگری باز می‌کنید، همان Origin را صریحاً بدهید؛ برای نمونه `-BrowserOrigin 'http://localhost'`.
+
+پس از نصب Voice، در یک پنجره PowerShell جداگانه سرویس را اجرا کنید:
+
+~~~powershell
+Set-Location 'C:\wamp64\www\lenya'
+.\scripts\start-local-ai-voice.ps1
+~~~
+
+پنجره سرویس باید هنگام استفاده از Voice باز بماند. مدل Faster-Whisper با اندازه `small` در اولین اجرای سرویس دریافت می‌شود؛ بنابراین شروع اول می‌تواند به دانلود چندصد مگابایتی نیاز داشته باشد. سرویس فقط روی `127.0.0.1:8090` گوش می‌دهد.
+
 ## اصول ایمنی پیش از نصب
 
 - از فایل .env موجود نسخه پشتیبان بگیرید؛ آن را با .env.example جایگزین نکنید.
