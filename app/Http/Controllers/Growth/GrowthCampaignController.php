@@ -227,7 +227,7 @@ class GrowthCampaignController extends Controller
         $originalName = mb_substr($originalName !== '' ? $originalName : 'receipt.'.$extension, 0, 255);
         $sha256 = hash_file('sha256', $file->getRealPath());
 
-        if (! is_string($sha256)) {
+        if (!is_string($sha256)) {
             Storage::disk('local')->delete($storedPath);
             abort(500, 'The uploaded receipt could not be verified.');
         }
