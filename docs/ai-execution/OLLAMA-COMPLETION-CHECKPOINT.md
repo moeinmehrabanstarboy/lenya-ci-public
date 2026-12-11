@@ -37,12 +37,16 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 - Stored form-draft metadata encrypted at rest; decrypted it only for the creating user and hid it from other members reading a shared workspace conversation.
 - Added safe frontend normalization for form drafts received over the stream or restored from conversation history.
 - Hardened form-card updates to omit untouched blank optional fields and explicitly clear only previously persisted values.
+- Added consent-based memory editing in the assistant context panel; the existing server update endpoint still requires fresh explicit consent and enforces private/workspace permissions.
+- Added chat navigation through a registered tool whose target enum is built from the current user's authorized internal routes; the server rechecks permissions and the UI resolves the returned target key only against the same user's server-provided navigation registry.
 - Added replay protection for incomplete streams and restoration of completed form-draft events without silently presenting an unfinished request as a successful empty answer.
 
 ### Validation status
-- Tests are authored but not yet run in this continuation.
-- A live local Persian generation and tool-calling benchmark remains required on the owner's WAMP/Ollama machine.
-- Full application, MySQL, frontend, security and load-test gates remain pending.
+- The exact-head CI run at commit 6a15aa7 completed the full SQLite PHPUnit and migration checks, the real Qwen Persian inference/tool-call job, and the Assistant 4 browser/axe job successfully, but the quality job failed on frontend formatting in form-draft-card.tsx. The formatter-sensitive code was simplified and recommitted at c2137ac.
+- The exact-head CI run for navigation commit d47196a is still being evaluated: security audit completed successfully; MySQL workflow is in progress; the main tests workflow is queued/pending at the latest check.
+- Added a feature-level chat navigation integration test covering the emitted event, persisted target ID and history restoration; execution is pending CI.
+- A live local Persian generation and tool-calling benchmark on the owner's WAMP/Ollama machine remains required.
+- Full application, MySQL, frontend, security and load-test gates must be green before local handoff.
 
 ## Next actions
 

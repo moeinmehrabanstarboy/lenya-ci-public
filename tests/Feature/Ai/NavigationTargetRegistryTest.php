@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Ai\Core\Runtime\LocalModelRuntime;
+use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Knowledge\NavigationTargetRegistry;
 use App\Ai\Knowledge\NavigationToolProvider;
+use App\Models\AiConversation;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -12,6 +15,8 @@ use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\Support\FakeAiRuntime;
 use Tests\TestCase;
 
 class NavigationTargetRegistryTest extends TestCase
@@ -115,4 +120,104 @@ class NavigationTargetRegistryTest extends TestCase
             'target_key' => 'arbitrary.route',
         ], $trustedContext);
     }
+    public function test_workspace_chat_emits_and_restores_a_registered_navigation_target(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = Tenant::query()->create([
+            'name' => 'AI navigation chat tenant',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = Workspace::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'AI navigation chat workspace',
+            'slug' => 'ai-navigation-chat-workspace',
+            'personal_tenant_id' => null,
+        ]);
+
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Navigation tool integration',
+        ]);
+
+        $runtime = new FakeAiRuntime;
+        $runtime->chunks = [
+            RuntimeChunk::toolCall('navigation.open', [
+                'target_key' => 'workspace.store',
+            ]),
+        ];
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+
+        // The request middleware restores verified tenancy from the session.
+        app(CurrentTenant::class)->set(null);
+        app(CurrentWorkspace::class)->set(null);
+
+        $this->actingAs($owner)->withSession([
+            'current_tenant_id' => $tenant->getKey(),
+            'current_workspace_id' => $workspace->getKey(),
+        ]);
+
+        $clientRequestId = (string) Str::uuid();
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'صفحه فروشگاه را باز کن',
+                'client_request_id' => $clientRequestId,
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $response->assertOk();
+        $stream = $response->streamedContent();
+        $this->assertStringContainsString('event: navigation.target_ready', $stream);
+        $this->assertStringContainsString('"target_id":"workspace.store"', $stream);
+        $this->assertStringContainsString('event: message.completed', $stream);
+        $this->assertStringNotContainsString('https://', $stream);
+
+        $assistantMessage = $conversation->messages()
+            ->where('role', 'assistant')
+            ->firstOrFail();
+        $this->assertSame(
+            'workspace.store',
+            data_get($assistantMessage->metadata, 'navigation_target_id'),
+        );
+
+        $this->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
+            ->assertOk()
+            ->assertJsonPath(
+                'data.messages.items.1.metadata.navigation_target_id',
+                'workspace.store',
+            );
+
+        $this->assertSame(1, $runtime->calls);
+        $this->assertNull(app(CurrentTenant::class)->get());
+        $this->assertNull(app(CurrentWorkspace::class)->get());
+    }
+
 }
