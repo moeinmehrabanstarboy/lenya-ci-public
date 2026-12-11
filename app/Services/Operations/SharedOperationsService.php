@@ -739,6 +739,56 @@ class SharedOperationsService
             $orderItemsQuery->addSelect(['received_quantity' => DB::table('operations_purchase_receipt_items')->selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('purchase_order_item_id', $orderItemsTable.'.id')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)]);
         }
         $orderItems = $orderItemsQuery->orderBy($orderItemsTable.'.id')->get();
+
+        $supplierPayablesByOrder = [];
+        if ($section === 'purchasing'
+            && $isWorkspaceWritable
+            && $canManageFinancials
+            && $orderIds !== []) {
+            $supplierPayablesByOrder = DB::table('financial_payables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('purchase_order_id', $orderIds)
+                ->whereNull('payroll_slip_id')
+                ->whereNotNull('journal_entry_id')
+                ->whereIn('status', ['open', 'partially_paid'])
+                ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('branch_id', $allowedBranchIds))
+                ->orderBy('purchase_order_id')
+                ->orderBy('due_date')
+                ->orderBy('id')
+                ->get([
+                    'id',
+                    'purchase_order_id',
+                    'document_number',
+                    'currency',
+                    'total_amount',
+                    'paid_amount',
+                    'credited_amount',
+                    'status',
+                    'exchange_rate',
+                    'branch_id',
+                ])
+                ->map(fn (object $payable): array => [
+                    'id' => (int) $payable->id,
+                    'purchaseOrderId' => (int) $payable->purchase_order_id,
+                    'number' => (string) $payable->document_number,
+                    'currency' => (string) $payable->currency,
+                    'total' => (string) $payable->total_amount,
+                    'paid' => (string) $payable->paid_amount,
+                    'credited' => (string) $payable->credited_amount,
+                    'remaining' => Decimal::subtract(
+                        Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
+                        (string) $payable->credited_amount,
+                    ),
+                    'status' => (string) $payable->status,
+                    'exchangeRate' => (string) $payable->exchange_rate,
+                    'branchId' => $payable->branch_id === null ? null : (int) $payable->branch_id,
+                ])
+                ->groupBy('purchaseOrderId')
+                ->map(static fn ($items) => $items->values()->all())
+                ->all();
+        }
+
         $shiftsQuery = $scope(DB::table('operations_cash_shifts'));
         if (! $canViewFinancials) {
             $shiftsQuery->whereRaw('1 = 0');
@@ -4521,6 +4571,13 @@ class SharedOperationsService
             $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_purchase_orders', $orderId) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             [$idempotencyKey, $reason] = $this->normalizedReturnRequest($data);
+
+            if (array_key_exists('refund_amount', $data)) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'دریافت نقدی برگشت خرید تا تعیین سیاست حسابداری و حساب‌های متناظر غیرفعال است؛ برای کاهش بدهی باز، اعتبار تأمین‌کننده را تخصیص دهید.',
+                ]);
+            }
+
             $order = DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
             if (! $order || ! in_array($order->status, ['partially_received', 'received'], true)) {
                 throw ValidationException::withMessages(['order' => 'فقط سفارش دریافت‌شده قابل برگشت است.']);
@@ -4560,26 +4617,20 @@ class SharedOperationsService
                     'purchase_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
-            if (isset($data['refund_amount'])) {
-                $this->assertFinanceWritePermission($workspace->getKey(), $actor);
-
-                if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) {
-                    throw ValidationException::withMessages(['refund_amount' => 'مبلغ مالی باید برابر ارزش اقلام برگشتی باشد.']);
-                }
-                $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('type', 'income')->where('is_active', true)->first();
-                if (! $category) {
-                    throw ValidationException::withMessages(['category_id' => 'دسته درآمد معتبر نیست.']);
-                }
-                $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'income', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'دریافت برگشت خرید '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.purchase-return:'.$returnId)]);
-                DB::table('operations_purchase_returns')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('id', $returnId)
-                    ->update(['ledger_entry_id' => $ledger->id]);
+            $creditNoteId = null;
+            if (! empty($data['supplier_credit_allocations'])) {
+                $creditNoteId = $this->financialDocuments->recordSupplierReturnCredit(
+                    $workspace->getKey(),
+                    (int) $returnId,
+                    $actor,
+                    $data['supplier_credit_allocations'],
+                );
             }
+
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.returned', 'operations_purchase_return', $returnId, [
                 'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),
-                'has_financial_entry' => isset($data['refund_amount']),
+                'has_supplier_credit_note' => $creditNoteId !== null,
+                'supplier_credit_note_id' => $creditNoteId,
             ]);
         });
     }
