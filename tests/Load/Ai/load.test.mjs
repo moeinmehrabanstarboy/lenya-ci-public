@@ -185,7 +185,11 @@ void test('AI load runner streams for independent sessions and cleans up convers
 
     try {
         const result = await runLoadRunner(fixture, createSessions());
-        assert.equal(result.exitCode, 0, result.stderr);
+        assert.equal(
+            result.exitCode,
+            0,
+            'Load runner failed.\nSTDERR:\n' + result.stderr + '\nSTDOUT:\n' + result.stdout,
+        );
 
         const report = JSON.parse(result.stdout);
         assert.equal(report.target_vus, 2);
