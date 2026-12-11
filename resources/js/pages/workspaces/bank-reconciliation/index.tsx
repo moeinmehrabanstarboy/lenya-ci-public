@@ -111,13 +111,13 @@ export default function BankReconciliationPage() {
     }
 
     function unmatch(item: Transaction) {
-        if (busy !== null || item.matchedEntryId === null) {
+        if (busy !== null || (item.matchedEntryId === null && item.matchedAllocationCount === 0)) {
             return;
         }
 
         const reason =
             window
-                .prompt('دلیل لغو تطبیق مستقیم را وارد کنید (حداقل ۵ نویسه):')
+                .prompt('دلیل بازگشایی تطبیق بانکی را وارد کنید (حداقل ۵ نویسه):')
                 ?.trim() ?? '';
         if (reason.length < 5 || reason.length > 500) {
             setNotice(
@@ -138,11 +138,11 @@ export default function BankReconciliationPage() {
                 preserveScroll: true,
                 onSuccess: () =>
                     setNotice(
-                        'تطبیق مستقیم لغو شد؛ تراکنش به صف بررسی بازگشت.',
+                        'تطبیق بانکی بازگشایی شد؛ تراکنش به صف بررسی بازگشت.',
                     ),
                 onError: () =>
                     setNotice(
-                        'لغو تطبیق مجاز نیست؛ ممکن است رکورد به تخصیص چندگانه یا تسویه چک مرتبط باشد.',
+                        'بازگشایی مجاز نیست؛ ممکن است تطبیق به تسویه چک وابسته باشد یا مجوز کافی نداشته باشید.',
                     ),
                 onFinish: () => setBusy(null),
             },
@@ -642,14 +642,13 @@ export default function BankReconciliationPage() {
                             )}
                             {props.canManage &&
                             item.status === 'matched' &&
-                            item.matchedEntryId !== null &&
+                            (item.matchedEntryId !== null || item.matchedAllocationCount > 0) &&
                             item.matchedChequeNumber === null &&
-                            item.matchedAllocationCount === 0 &&
                             (item.matchedChequeAllocationCount ?? 0) === 0 ? (
                                 <button
                                     type="button"
                                     aria-label={
-                                        'لغو تطبیق مستقیم تراکنش بانکی ' +
+                                        'بازگشایی تطبیق تراکنش بانکی ' +
                                         item.id
                                     }
                                     disabled={busy !== null}
@@ -658,7 +657,7 @@ export default function BankReconciliationPage() {
                                 >
                                     {busy === item.id
                                         ? '…'
-                                        : 'لغو تطبیق مستقیم'}
+                                         : 'بازگشایی تطبیق'}
                                 </button>
                             ) : null}
                             {props.canManage && item.status === 'ignored' ? (
