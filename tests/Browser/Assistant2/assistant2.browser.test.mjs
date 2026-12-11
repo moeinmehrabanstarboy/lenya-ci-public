@@ -319,7 +319,11 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
             'Compatible supplier payables must clear the selection warning.',
         );
 
-        const submit = page.getByRole('button', {
+        const batchCard = page
+            .locator('[data-slot="card"]')
+            .filter({ hasText: 'تسویه گروهی اسناد تأمین‌کننده' })
+            .first();
+        const submit = batchCard.getByRole('button', {
             name: 'ثبت تسویه گروهی',
         });
         assert.equal(
@@ -328,8 +332,10 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
             'A settlement requires a valid financial account.',
         );
 
-        await page.getByLabel('حساب پرداخت').selectOption('12');
-        const allocationAmount = page.getByLabel('مبلغ تخصیص').first();
+        await batchCard.getByLabel('حساب پرداخت').selectOption('12');
+        const allocationAmount = batchCard
+            .getByLabel('مبلغ تخصیص')
+            .first();
 
         await allocationAmount.fill('999999999');
         assert.equal(
