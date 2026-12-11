@@ -16,6 +16,7 @@ class GrowthLeadReminderCommandTest extends TestCase
     {
         $admin = User::factory()->create();
         $otherUser = User::factory()->create();
+        $nonAdmin = User::factory()->create();
         config(['growth.platform_admin_ids' => [$admin->id, $otherUser->id]]);
 
         $lead = GrowthLead::query()->create([
@@ -40,7 +41,7 @@ class GrowthLeadReminderCommandTest extends TestCase
             'source' => 'landing_page',
             'stage' => 'new',
             'status' => 'open',
-            'assigned_to' => $otherUser->id,
+            'assigned_to' => $nonAdmin->id,
             'next_follow_up_at' => now()->subHour(),
         ]);
 
