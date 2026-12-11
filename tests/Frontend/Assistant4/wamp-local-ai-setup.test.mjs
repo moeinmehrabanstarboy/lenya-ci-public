@@ -26,6 +26,7 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes('$manager.Source install "--target=$pythonRuntime" 3.11'));
     assert.ok(!setup.includes('winget install'));
     assert.ok(setup.includes('$python311 -m venv $venvPath'));
+    assert.ok(setup.includes("Join-Path $env:LOCALAPPDATA 'Lenya\\AI\\Python311\\python\\python.exe'"));
     assert.ok(setup.includes("Join-Path $env:LOCALAPPDATA 'Lenya\\AI\\Python311\\python.exe'"));
     assert.ok(!setup.includes("throw 'Python Launcher (py.exe) was not found."));
     assert.ok(!/migrate:fresh|DROP\s+DATABASE|db:wipe/i.test(setup));
