@@ -82,7 +82,7 @@ export default function GrowthContent({ pages }: Props) {
             const data = await response.json() as { versions: ContentVersion[] };
             setVersionHistory(data.versions);
         } catch {
-            setVersionHistory(null);
+            setVersionHistory([]);
             setVersionError('دریافت تاریخچه نسخه‌ها ناموفق بود.');
         } finally {
             setHistoryLoading(false);
