@@ -1,18 +1,25 @@
 from __future__ import annotations
 
+import asyncio
 import io
+import json
 import os
 import tempfile
 import threading
+import time
+import uuid
 import wave
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+import numpy as np
+from fastapi import FastAPI, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import Response
 from faster_whisper import WhisperModel
 from pydantic import BaseModel, Field
 from piper_tts import PiperVoice
+
+from live_protocol import TicketValidationError, verify_ticket
 
 ASR_MODEL_NAME = os.getenv("AI_ASR_MODEL", "small")
 TTS_MODEL_PATH = Path(
@@ -25,6 +32,9 @@ MAX_AUDIO_BYTES = int(os.getenv("AI_VOICE_MAX_AUDIO_BYTES", str(20 * 1024 * 1024
 MAX_TEXT_CHARS = int(os.getenv("AI_VOICE_MAX_TEXT_CHARS", "6000"))
 
 model_lock = threading.RLock()
+used_ticket_jtis: dict[str, int] = {}
+used_ticket_lock = threading.Lock()
+connection_limit = asyncio.Semaphore(max(1, int(os.getenv('AI_VOICE_MAX_CONNECTIONS', '2'))))
 app = FastAPI(title="Lenya Persian Speech QA", docs_url=None, redoc_url=None)
 
 # Deliberately load real models at process startup. A missing model must fail
@@ -125,6 +135,443 @@ def synthesize(request: SpeechRequest) -> Response:
         },
     )
 
+
+
+
+def transcribe_pcm(pcm: bytes) -> str:
+    if len(pcm) < 16000:
+        return ""
+
+    samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
+    with model_lock:
+        segments, _info = asr_model.transcribe(
+            samples,
+            language="fa",
+            beam_size=2,
+            vad_filter=True,
+        )
+        return " ".join(segment.text.strip() for segment in segments).strip()
+
+
+def synthesize_wav(text: str) -> bytes:
+    output = io.BytesIO()
+    with model_lock:
+        with wave.open(output, "wb") as wav_file:
+            tts_voice.synthesize_wav(text.strip(), wav_file)
+
+    payload = output.getvalue()
+    if len(payload) < 44 or payload[:4] != b"RIFF" or payload[8:12] != b"WAVE":
+        raise RuntimeError("Piper returned an invalid WAV payload.")
+
+    return payload
+
+
+@app.websocket("/live")
+async def live_voice(websocket: WebSocket) -> None:
+    origin = (websocket.headers.get("origin") or "").rstrip("/")
+    allowed_origins = {
+        value.strip().rstrip("/")
+        for value in os.getenv(
+            "AI_VOICE_ALLOWED_ORIGINS",
+            "http://localhost:8000,http://127.0.0.1:8000",
+        ).split(",")
+        if value.strip()
+    }
+    shared_secret = os.getenv("AI_VOICE_STREAM_SECRET", "")
+
+    if not origin or origin not in allowed_origins:
+        await websocket.close(code=1008, reason="Origin is not allowed.")
+        return
+
+    if len(shared_secret.encode("utf-8")) < 32:
+        await websocket.close(code=1011, reason="Voice streaming is not configured.")
+        return
+
+    if websocket.url.query:
+        await websocket.close(code=1008, reason="Query parameters are not accepted.")
+        return
+
+    await websocket.accept()
+
+    try:
+        auth_message = await asyncio.wait_for(websocket.receive_text(), timeout=5)
+        if len(auth_message) > 12288:
+            raise TicketValidationError("Authentication message is too large.")
+
+        auth = json.loads(auth_message)
+        if not isinstance(auth, dict) or auth.get("type") != "auth":
+            raise TicketValidationError("Authentication must be the first message.")
+
+        with used_ticket_lock:
+            claims = verify_ticket(
+                str(auth.get("ticket", "")),
+                origin=origin,
+                allowed_origins=allowed_origins,
+                secret=shared_secret,
+                used_jtis=used_ticket_jtis,
+            )
+    except (
+        asyncio.TimeoutError,
+        json.JSONDecodeError,
+        TicketValidationError,
+        ValueError,
+    ):
+        await websocket.close(code=4401, reason="Voice authentication failed.")
+        return
+
+    acquired = False
+    try:
+        try:
+            await asyncio.wait_for(connection_limit.acquire(), timeout=0.25)
+            acquired = True
+        except asyncio.TimeoutError:
+            await websocket.close(code=1013, reason="Voice capacity is temporarily full.")
+            return
+
+        session_id = str(claims["sid"])
+        max_session_seconds = max(
+            60,
+            min(1800, int(os.getenv("AI_VOICE_MAX_SESSION_SECONDS", "900"))),
+        )
+        session_deadline = time.monotonic() + max_session_seconds
+        send_lock = asyncio.Lock()
+        tts_lock = asyncio.Semaphore(1)
+        cancelled_tts: set[str] = set()
+        seen_tts_requests: set[str] = set()
+        session_tts_characters = 0
+        max_tts_chunk_characters = max(
+            100,
+            min(1200, int(os.getenv("AI_VOICE_MAX_TTS_CHUNK_CHARACTERS", "1200"))),
+        )
+        max_tts_session_characters = max(
+            1000,
+            min(24000, int(os.getenv("AI_VOICE_MAX_TTS_SESSION_CHARACTERS", "12000"))),
+        )
+        max_frame_bytes = 4096
+        max_utterance_bytes = 16000 * 2 * 15
+        silence_end_ms = 850
+        speech_threshold = 0.02
+
+        async def send_json_safely(payload: dict[str, object]) -> None:
+            async with send_lock:
+                await websocket.send_json(payload)
+
+        async def transcribe_and_send(utterance_id: str, pcm: bytes) -> None:
+            try:
+                transcript = await asyncio.to_thread(transcribe_pcm, pcm)
+                if transcript:
+                    await send_json_safely({
+                        "type": "transcript.final",
+                        "session_id": session_id,
+                        "utterance_id": utterance_id,
+                        "text": transcript,
+                    })
+                else:
+                    await send_json_safely({
+                        "type": "transcript.empty",
+                        "session_id": session_id,
+                        "utterance_id": utterance_id,
+                    })
+            except Exception:
+                await send_json_safely({
+                    "type": "voice.error",
+                    "code": "asr_unavailable",
+                    "session_id": session_id,
+                })
+
+        async def synthesize_and_send(request_id: str, text: str) -> None:
+            try:
+                async with tts_lock:
+                    audio = await asyncio.to_thread(synthesize_wav, text)
+                    if request_id in cancelled_tts:
+                        return
+
+                    async with send_lock:
+                        await websocket.send_json({
+                            "type": "tts.audio",
+                            "request_id": request_id,
+                            "mime_type": "audio/wav",
+                        })
+                        if request_id in cancelled_tts:
+                            return
+                        await websocket.send_bytes(audio)
+                        if request_id not in cancelled_tts:
+                            await websocket.send_json({
+                                "type": "tts.done",
+                                "request_id": request_id,
+                            })
+            except Exception:
+                await send_json_safely({
+                    "type": "voice.error",
+                    "code": "tts_unavailable",
+                    "request_id": request_id,
+                })
+
+        await send_json_safely({
+            "type": "session.ready",
+            "session_id": session_id,
+            "max_session_seconds": max_session_seconds,
+            "audio": {
+                "encoding": "pcm_s16le",
+                "sample_rate": 16000,
+                "channels": 1,
+                "frame_samples": 320,
+                "max_frame_bytes": max_frame_bytes,
+                "max_utterance_seconds": 15,
+            },
+        })
+
+        audio_buffer = bytearray()
+        speech_started = False
+        silence_duration_ms = 0.0
+        current_utterance_id: str | None = None
+        last_partial_at = 0.0
+        last_partial_text = ""
+        partial_task: asyncio.Task[str] | None = None
+        partial_task_id: str | None = None
+        transcript_tasks: set[asyncio.Task[None]] = set()
+        tts_tasks: set[asyncio.Task[None]] = set()
+        closing = False
+
+        def reset_utterance() -> None:
+            nonlocal speech_started, silence_duration_ms, current_utterance_id
+            nonlocal last_partial_at, last_partial_text
+            audio_buffer.clear()
+            speech_started = False
+            silence_duration_ms = 0.0
+            current_utterance_id = None
+            last_partial_at = 0.0
+            last_partial_text = ""
+
+        async def publish_finished_partial() -> None:
+            nonlocal partial_task, partial_task_id, last_partial_text
+
+            if partial_task is None or not partial_task.done():
+                return
+
+            task = partial_task
+            task_id = partial_task_id
+            partial_task = None
+            partial_task_id = None
+
+            try:
+                transcript = (await task).strip()
+            except Exception:
+                return
+
+            if transcript and task_id and transcript != last_partial_text:
+                last_partial_text = transcript
+                await send_json_safely({
+                    "type": "transcript.partial",
+                    "session_id": session_id,
+                    "utterance_id": task_id,
+                    "text": transcript,
+                })
+
+        async def finish_utterance() -> None:
+            nonlocal current_utterance_id
+
+            utterance_id = current_utterance_id
+            pcm = bytes(audio_buffer)
+            reset_utterance()
+
+            if not utterance_id or len(pcm) < 16000:
+                return
+
+            if len(transcript_tasks) >= 2:
+                await send_json_safely({
+                    "type": "voice.error",
+                    "code": "asr_queue_full",
+                    "session_id": session_id,
+                })
+                return
+
+            task = asyncio.create_task(transcribe_and_send(utterance_id, pcm))
+            transcript_tasks.add(task)
+            task.add_done_callback(transcript_tasks.discard)
+
+        async def handle_tts_command(payload: dict[str, object]) -> None:
+            nonlocal session_tts_characters
+
+            request_id = str(payload.get("request_id", ""))
+            text = payload.get("text")
+
+            try:
+                uuid.UUID(request_id)
+            except ValueError:
+                await send_json_safely({
+                    "type": "voice.error",
+                    "code": "invalid_tts_request",
+                })
+                return
+
+            if (
+                request_id in seen_tts_requests
+                or not isinstance(text, str)
+                or not text.strip()
+                or len(text) > max_tts_chunk_characters
+            ):
+                await send_json_safely({
+                    "type": "voice.error",
+                    "code": "invalid_tts_request",
+                    "request_id": request_id,
+                })
+                return
+
+            session_tts_characters += len(text)
+            if session_tts_characters > max_tts_session_characters:
+                await send_json_safely({
+                    "type": "voice.error",
+                    "code": "tts_session_limit",
+                    "request_id": request_id,
+                })
+                return
+
+            seen_tts_requests.add(request_id)
+            task = asyncio.create_task(synthesize_and_send(request_id, text.strip()))
+            tts_tasks.add(task)
+            task.add_done_callback(tts_tasks.discard)
+
+        try:
+            while not closing:
+                remaining = session_deadline - time.monotonic()
+                if remaining <= 0:
+                    await send_json_safely({
+                        "type": "session.expiring",
+                        "reason": "maximum_session_duration",
+                    })
+                    break
+
+                try:
+                    message = await asyncio.wait_for(
+                        websocket.receive(),
+                        timeout=min(30.0, remaining),
+                    )
+                except asyncio.TimeoutError:
+                    if time.monotonic() >= session_deadline:
+                        await send_json_safely({
+                            "type": "session.expiring",
+                            "reason": "maximum_session_duration",
+                        })
+                    else:
+                        await send_json_safely({
+                            "type": "voice.error",
+                            "code": "idle_timeout",
+                        })
+                    break
+
+                if message.get("type") == "websocket.disconnect":
+                    break
+
+                await publish_finished_partial()
+
+                frame = message.get("bytes")
+                text_message = message.get("text")
+
+                if isinstance(frame, bytes):
+                    if not frame or len(frame) > max_frame_bytes or len(frame) % 2:
+                        await websocket.close(code=1003, reason="Invalid PCM frame.")
+                        break
+
+                    samples = np.frombuffer(frame, dtype="<i2").astype(np.float32)
+                    rms = float(np.sqrt(np.mean(np.square(samples / 32768.0))))
+                    frame_duration_ms = (len(frame) / 2 / 16000) * 1000
+
+                    if (
+                        speech_started
+                        and len(audio_buffer) + len(frame) > max_utterance_bytes
+                    ):
+                        await finish_utterance()
+
+                    if rms >= speech_threshold:
+                        if not speech_started:
+                            speech_started = True
+                            current_utterance_id = str(uuid.uuid4())
+                            last_partial_at = 0.0
+                            last_partial_text = ""
+                        silence_duration_ms = 0.0
+                    elif speech_started:
+                        silence_duration_ms += frame_duration_ms
+
+                    if speech_started:
+                        audio_buffer.extend(frame)
+                        elapsed_audio_ms = (len(audio_buffer) / 2 / 16000) * 1000
+                        now = time.monotonic()
+
+                        if (
+                            elapsed_audio_ms >= 2500
+                            and now - last_partial_at >= 2.0
+                            and (partial_task is None or partial_task.done())
+                        ):
+                            partial_task = asyncio.create_task(
+                                asyncio.to_thread(transcribe_pcm, bytes(audio_buffer))
+                            )
+                            partial_task_id = current_utterance_id
+                            last_partial_at = now
+
+                        if (
+                            silence_duration_ms >= silence_end_ms
+                            or len(audio_buffer) >= max_utterance_bytes
+                        ):
+                            await finish_utterance()
+
+                elif isinstance(text_message, str):
+                    if len(text_message) > 4096:
+                        await websocket.close(code=1009, reason="Control frame is too large.")
+                        break
+
+                    try:
+                        payload = json.loads(text_message)
+                    except json.JSONDecodeError:
+                        await websocket.close(code=1003, reason="Invalid control message.")
+                        break
+
+                    if not isinstance(payload, dict):
+                        await websocket.close(code=1003, reason="Invalid control message.")
+                        break
+
+                    command = payload.get("type")
+
+                    if command == "tts.synthesize":
+                        await handle_tts_command(payload)
+                    elif command == "tts.cancel":
+                        request_id = payload.get("request_id")
+                        if isinstance(request_id, str) and request_id in seen_tts_requests:
+                            cancelled_tts.add(request_id)
+                    elif command == "ping":
+                        await send_json_safely({"type": "pong"})
+                    elif command == "session.stop":
+                        closing = True
+                    else:
+                        await send_json_safely({
+                            "type": "voice.error",
+                            "code": "unknown_command",
+                        })
+                else:
+                    await websocket.close(code=1003, reason="Unsupported message type.")
+                    break
+        finally:
+            reset_utterance()
+            if partial_task is not None and not partial_task.done():
+                partial_task.cancel()
+
+            for task in list(transcript_tasks):
+                task.cancel()
+            for task in list(tts_tasks):
+                task.cancel()
+
+            await asyncio.gather(
+                *transcript_tasks,
+                *tts_tasks,
+                *([partial_task] if partial_task is not None else []),
+                return_exceptions=True,
+            )
+
+    except WebSocketDisconnect:
+        pass
+    finally:
+        if acquired:
+            connection_limit.release()
 
 if __name__ == "__main__":
     import uvicorn
