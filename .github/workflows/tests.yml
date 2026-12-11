@@ -452,6 +452,8 @@ jobs:
 
       - name: Check AI load runner syntax
         run: node --check tests/Load/Ai/load.js
+      - name: Test AI load runner against isolated local API
+        run: node --test tests/Load/Ai/load.test.mjs
 
       - name: Run unmocked browser-to-Laravel AI API validation
         env:
@@ -549,7 +551,7 @@ jobs:
           if [ -f /tmp/lenya-ollama.log ]; then tail -n 160 /tmp/lenya-ollama.log; fi
 
   ai-live-persian-voice:
-    if: ${{ (github.event_name == 'push' && github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10')) }}
+    if: ${{ (github.event_name == 'push' && (github.ref_name == 'development' || github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10')) }}
     name: Live Persian Piper and Faster-Whisper round trip
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -557,7 +559,7 @@ jobs:
       contents: read
     env:
       APP_ENV: testing
-      AI_ASR_MODEL: small
+      AI_ASR_MODEL: medium
       PIPER_MODEL_REVISION: cafdcbdb455e4a9ab2ef18dccb3e21dce6a25ee9
       AI_TTS_MODEL_PATH: ${{ github.workspace }}/tests/Support/LiveSpeechService/models/fa_IR-mana-medium.onnx
       LIVE_VOICE_BASE_URL: http://127.0.0.1:8090

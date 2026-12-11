@@ -2115,6 +2115,9 @@ void test('Voice transcription preserves the captured media type and can be canc
     assert.ok(client.includes('signal?: AbortSignal'));
     assert.ok(client.includes('signal,'));
     assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
+    assert.ok(hook.includes('speechControllerRef.current?.abort()'));
+    assert.ok(hook.includes('aiClient.synthesizeSpeech('));
+    assert.ok(client.includes('async synthesizeSpeech('));
     assert.ok(hook.includes('controller.signal'));
     assert.ok(composer.includes("voice.status === 'transcribing'"));
     assert.ok(composer.includes('لغو تبدیل گفتار'));
@@ -2223,4 +2226,87 @@ void test('Knowledge citation payloads normalize source_title and snippet safely
     assert.ok(navigation.includes('parsed.origin !== origin'));
     assert.ok(message.includes('navigationTargets.find'));
     assert.ok(message.includes('citation.excerpt'));
+});
+
+void test('live voice uses explicit microphone consent and local turn-based ASR/TTS with cleanup', () => {
+    const hook = read('resources/js/hooks/ai/use-live-voice.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+    const chat = read('resources/js/components/ai/assistant-chat.tsx');
+    const client = read('resources/js/lib/ai/client.ts');
+
+    assert.ok(hook.includes('navigator.mediaDevices.getUserMedia'));
+    assert.ok(hook.includes('echoCancellation: true'));
+    assert.ok(hook.includes('noiseSuppression: true'));
+    assert.ok(hook.includes('SILENCE_END_MS'));
+    assert.ok(hook.includes('MAX_UTTERANCE_MS'));
+    assert.ok(hook.includes('aiClient.transcribeAudio'));
+    assert.ok(hook.includes('onSubmitRef.current(transcript)'));
+    assert.ok(hook.includes('aiClient.synthesizeSpeech('));
+    assert.ok(hook.includes('speechController.signal'));
+    assert.ok(hook.includes('track.stop()'));
+    assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
+    assert.ok(hook.includes('URL.revokeObjectURL(url)'));
+    assert.ok(!hook.includes('localStorage'));
+    assert.ok(!hook.includes('indexedDB'));
+
+    assert.ok(composer.includes('شروع مکالمه صوتی زنده'));
+    assert.ok(composer.includes('پایان مکالمه صوتی زنده'));
+    assert.ok(composer.includes('useLiveVoice(onVoiceSubmit, onStop)'));
+    assert.ok(composer.includes('disabled={disabled || liveVoice.active}'));
+    assert.ok(chat.includes('onVoiceSubmit={chat.sendVoiceMessage}'));
+    assert.ok(client.includes("'/voice/transcriptions'"));
+    assert.ok(client.includes("'/voice/speech'"));
+});
+
+void test('live voice bounds utterances and safely cancels an active session', () => {
+    const hook = read('resources/js/hooks/ai/use-live-voice.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+
+    assert.ok(hook.includes('const SILENCE_END_MS = 1000'));
+    assert.ok(hook.includes('const MAX_UTTERANCE_MS = 15000'));
+    assert.ok(hook.includes('const MAX_TTS_CHARACTERS = 6000'));
+    assert.ok(hook.includes('recorder.stop()'));
+    assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
+    assert.ok(hook.includes('releasePlayback()'));
+    assert.ok(hook.includes('releaseMedia()'));
+    assert.ok(hook.includes('sessionTokenRef.current += 1'));
+    assert.ok(hook.includes("if (previousStatus === 'thinking')"));
+    assert.ok(composer.includes('aria-pressed={liveVoice.active}'));
+    assert.ok(composer.includes('liveVoice.stopSession()'));
+});
+
+void test('Live Voice microphone capture is user-initiated and releases local media on stop', () => {
+    const hook = read('resources/js/hooks/ai/use-live-voice.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+
+    const startSessionIndex = hook.indexOf(
+        'const startSession = useCallback(async () =>',
+    );
+    const microphoneIndex = hook.indexOf('navigator.mediaDevices.getUserMedia');
+    const startCallIndex = composer.indexOf('void liveVoice.startSession()');
+    const startButtonIndex = composer.lastIndexOf('<button', startCallIndex);
+    const startButtonEndIndex = composer.indexOf('</button>', startCallIndex);
+    const startButton = composer.slice(startButtonIndex, startButtonEndIndex);
+
+    assert.ok(startSessionIndex >= 0);
+    assert.ok(microphoneIndex > startSessionIndex);
+    assert.ok(startCallIndex > 0);
+    assert.ok(startButtonIndex >= 0);
+    assert.ok(startButtonEndIndex > startCallIndex);
+    assert.ok(startButton.includes('onClick'));
+    assert.ok(startButton.includes('aria-label'));
+    assert.ok(startButton.includes("'شروع مکالمه صوتی زنده'"));
+    assert.ok(startButton.includes('liveVoice.stopSession()'));
+
+    assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
+    assert.ok(
+        hook.includes(
+            'streamRef.current?.getTracks().forEach((track) => track.stop())',
+        ),
+    );
+    assert.ok(hook.includes('audio.pause()'));
+    assert.ok(hook.includes('URL.revokeObjectURL(url)'));
+    assert.ok(hook.includes('void context.close().catch(() => undefined)'));
+    assert.ok(!hook.includes('new WebSocket('));
+    assert.ok(!hook.includes('fetch('));
 });

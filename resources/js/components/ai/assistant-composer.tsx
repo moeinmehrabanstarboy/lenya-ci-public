@@ -1,17 +1,27 @@
 import { useCallback, useRef, useState } from 'react';
-import { ArrowUp, LoaderCircle, Mic, Square, XCircle } from 'lucide-react';
+import {
+    ArrowUp,
+    AudioLines,
+    LoaderCircle,
+    Mic,
+    Square,
+    XCircle,
+} from 'lucide-react';
 
+import { useLiveVoice } from '@/hooks/ai/use-live-voice';
 import { usePushToTalk } from '@/hooks/ai/use-push-to-talk';
 
 export default function AssistantComposer({
     disabled,
     sending,
     onSubmit,
+    onVoiceSubmit,
     onStop,
 }: {
     disabled?: boolean;
     sending: boolean;
     onSubmit: (content: string) => Promise<boolean>;
+    onVoiceSubmit: (content: string) => Promise<string | null>;
     onStop: () => void;
 }) {
     const [draft, setDraft] = useState('');
@@ -25,6 +35,7 @@ export default function AssistantComposer({
     }, []);
 
     const voice = usePushToTalk(addTranscript);
+    const liveVoice = useLiveVoice(onVoiceSubmit, onStop);
 
     function handleMicPointerDown(
         event: React.PointerEvent<HTMLButtonElement>,
@@ -123,13 +134,13 @@ export default function AssistantComposer({
                     rows={1}
                     maxLength={12000}
                     placeholder="پیام خود را بنویسید…"
-                    disabled={disabled}
+                    disabled={disabled || liveVoice.active}
                     className="max-h-44 min-h-11 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-60"
                 />
 
                 <button
                     type="button"
-                    disabled={disabled || sending}
+                    disabled={disabled || sending || liveVoice.active}
                     onPointerDown={handleMicPointerDown}
                     onPointerUp={voice.stopRecording}
                     onPointerCancel={voice.cancelRecording}
@@ -173,8 +184,60 @@ export default function AssistantComposer({
 
                 <button
                     type="button"
+                    onClick={() => {
+                        if (liveVoice.active) {
+                            liveVoice.stopSession();
+                        } else {
+                            void liveVoice.startSession();
+                        }
+                    }}
+                    disabled={
+                        disabled ||
+                        (!liveVoice.active &&
+                            (sending ||
+                                !['idle', 'error'].includes(voice.status)))
+                    }
+                    aria-label={
+                        liveVoice.active
+                            ? 'پایان مکالمه صوتی زنده'
+                            : 'شروع مکالمه صوتی زنده'
+                    }
+                    aria-pressed={liveVoice.active}
+                    title={
+                        liveVoice.active
+                            ? 'جلسه صوتی فعال است؛ برای توقف لمس کنید'
+                            : 'با اجازه میکروفون، گفتار به گفتگو ارسال و پاسخ محلی پخش می‌شود'
+                    }
+                    className={
+                        liveVoice.active
+                            ? 'flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary bg-primary/10 text-primary transition-colors disabled:cursor-not-allowed disabled:opacity-40'
+                            : 'flex size-10 shrink-0 items-center justify-center rounded-xl border transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40'
+                    }
+                >
+                    {liveVoice.status === 'requesting' ||
+                    liveVoice.status === 'transcribing' ||
+                    liveVoice.status === 'thinking' ? (
+                        <LoaderCircle
+                            aria-hidden="true"
+                            className="size-4 animate-spin"
+                        />
+                    ) : liveVoice.active ? (
+                        <Square
+                            aria-hidden="true"
+                            className="size-4 fill-current"
+                        />
+                    ) : (
+                        <AudioLines aria-hidden="true" className="size-4" />
+                    )}
+                </button>
+
+                <button
+                    type="button"
                     onClick={() => void submit()}
-                    disabled={!sending && (disabled || !draft.trim())}
+                    disabled={
+                        !sending &&
+                        (disabled || liveVoice.active || !draft.trim())
+                    }
                     aria-label={sending ? 'توقف پاسخ' : 'ارسال پیام'}
                     className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
                 >
@@ -191,16 +254,37 @@ export default function AssistantComposer({
 
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
                 <span>Enter برای ارسال · Shift + Enter برای خط جدید</span>
-                <span>
-                    {voice.status === 'recording'
-                        ? 'در حال ضبط؛ برای پایان، دکمه میکروفون را رها کنید.'
-                        : voice.status === 'requesting'
-                          ? 'در انتظار اجازه میکروفون…'
-                          : voice.status === 'transcribing'
-                            ? 'در حال تبدیل گفتار؛ برای لغو، دکمه میکروفون را لمس کنید.'
-                            : 'ضبط فقط با نگه‌داشتن دکمه میکروفون فعال می‌شود.'}
+                <span role={liveVoice.active ? 'status' : undefined}>
+                    {liveVoice.active
+                        ? {
+                              requesting: 'در انتظار اجازه میکروفون…',
+                              listening:
+                                  'جلسه صوتی فعال است؛ پس از مکث گفتار ارسال می‌شود.',
+                              recording: 'در حال ضبط بخش گفتاری…',
+                              transcribing: 'در حال تبدیل گفتار محلی…',
+                              thinking: 'در حال دریافت پاسخ دستیار…',
+                              speaking: 'در حال پخش پاسخ صوتی…',
+                              idle: 'جلسه صوتی متوقف است.',
+                              error: 'جلسه صوتی متوقف شد.',
+                          }[liveVoice.status]
+                        : voice.status === 'recording'
+                          ? 'در حال ضبط؛ برای پایان، دکمه میکروفون را رها کنید.'
+                          : voice.status === 'requesting'
+                            ? 'در انتظار اجازه میکروفون…'
+                            : voice.status === 'transcribing'
+                              ? 'در حال تبدیل گفتار؛ برای لغو، دکمه میکروفون را لمس کنید.'
+                              : 'ضبط فقط با نگه‌داشتن دکمه میکروفون فعال می‌شود.'}
                 </span>
             </div>
+
+            {liveVoice.error ? (
+                <div
+                    className="mt-2 rounded-lg bg-destructive/5 px-3 py-2 text-xs text-destructive"
+                    role="alert"
+                >
+                    {liveVoice.error}
+                </div>
+            ) : null}
 
             {voice.error ? (
                 <div

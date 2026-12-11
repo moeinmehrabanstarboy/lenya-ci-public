@@ -177,33 +177,44 @@ function normalizeFormDraft(value: unknown): AiFormDraft | null {
 
         const rawType = asString(rawField.type);
         const type: AiFormDraft['fields'][number]['type'] =
-            rawType === 'number' || rawType === 'date' || rawType === 'textarea' || rawType === 'select'
+            rawType === 'number' ||
+            rawType === 'date' ||
+            rawType === 'textarea' ||
+            rawType === 'select'
                 ? rawType
                 : rawType === 'checkbox' || rawType === 'boolean'
                   ? 'checkbox'
                   : 'text';
         const rawValue = rawField.value;
-        const fieldValue = typeof rawValue === 'string' || typeof rawValue === 'number' || typeof rawValue === 'boolean'
-            ? rawValue
-            : null;
+        const fieldValue =
+            typeof rawValue === 'string' ||
+            typeof rawValue === 'number' ||
+            typeof rawValue === 'boolean'
+                ? rawValue
+                : null;
         const options = Array.isArray(rawField.options)
             ? rawField.options.flatMap((option) =>
-                  isRecord(option) && typeof option.value === 'string' && typeof option.label === 'string'
+                  isRecord(option) &&
+                  typeof option.value === 'string' &&
+                  typeof option.label === 'string'
                       ? [{ value: option.value, label: option.label }]
                       : [],
               )
             : undefined;
 
-        return [{
-            key,
-            label: asString(rawField.label, key),
-            type,
-            required: rawField.required === true,
-            readOnly: rawField.readOnly === true || rawField.read_only === true,
-            placeholder: asString(rawField.placeholder),
-            value: fieldValue,
-            options,
-        }];
+        return [
+            {
+                key,
+                label: asString(rawField.label, key),
+                type,
+                required: rawField.required === true,
+                readOnly:
+                    rawField.readOnly === true || rawField.read_only === true,
+                placeholder: asString(rawField.placeholder),
+                value: fieldValue,
+                options,
+            },
+        ];
     });
     const rawMissingFields = value.missingFields ?? value.missing_fields;
     const missingFields = Array.isArray(rawMissingFields)
@@ -215,11 +226,13 @@ function normalizeFormDraft(value: unknown): AiFormDraft | null {
                     : [],
           )
         : [];
-    const rawValidationErrors = value.validationErrors ?? value.validation_errors;
+    const rawValidationErrors =
+        value.validationErrors ?? value.validation_errors;
     const validationErrors = isRecord(rawValidationErrors)
         ? Object.fromEntries(
               Object.entries(rawValidationErrors).filter(
-                  (entry): entry is [string, string] => typeof entry[1] === 'string',
+                  (entry): entry is [string, string] =>
+                      typeof entry[1] === 'string',
               ),
           )
         : {};
@@ -407,6 +420,7 @@ export function useAiChat() {
     const searchConversations = useCallback(
         (value: string) => {
             const search = value.slice(0, 100);
+            conversationLoadSequenceRef.current += 1;
             setConversationSearch(search);
 
             if (conversationSearchTimerRef.current !== null) {
@@ -754,9 +768,10 @@ export function useAiChat() {
                     event.type === 'form.draft_ready' ||
                     event.type === 'form.preview_ready'
                 ) {
-                    updated.formDraft = normalizeFormDraft(
-                        payload.draft ?? payload.form ?? payload,
-                    ) ?? undefined;
+                    updated.formDraft =
+                        normalizeFormDraft(
+                            payload.draft ?? payload.form ?? payload,
+                        ) ?? undefined;
                 } else if (event.type === 'message.completed') {
                     const streamedMessage = isRecord(payload.message)
                         ? payload.message
@@ -768,11 +783,15 @@ export function useAiChat() {
                     const finalMetadata = isRecord(streamedMessage.metadata)
                         ? streamedMessage.metadata
                         : {};
-                    const restoredDraft = normalizeFormDraft(finalMetadata.form_draft);
+                    const restoredDraft = normalizeFormDraft(
+                        finalMetadata.form_draft,
+                    );
                     if (restoredDraft) {
                         updated.formDraft = restoredDraft;
                     }
-                    const restoredAction = normalizeActionPreview(finalMetadata.action_preview);
+                    const restoredAction = normalizeActionPreview(
+                        finalMetadata.action_preview,
+                    );
                     if (restoredAction) {
                         updated.actionPreview = restoredAction;
                     }
@@ -805,9 +824,12 @@ export function useAiChat() {
     );
 
     const transmit = useCallback(
-        async (pending: PendingRequest, isRetry = false): Promise<boolean> => {
+        async (
+            pending: PendingRequest,
+            isRetry = false,
+        ): Promise<string | null> => {
             if (pendingRef.current) {
-                return false;
+                return null;
             }
 
             pendingRef.current = true;
@@ -837,6 +859,7 @@ export function useAiChat() {
 
             const controller = new AbortController();
             controllerRef.current = controller;
+            let assistantContent = '';
 
             try {
                 await aiClient.streamMessage(
@@ -846,6 +869,26 @@ export function useAiChat() {
                     controller.signal,
                     (event) => {
                         applyEvent(pending.assistantMessageId, event);
+                        const payload = isRecord(event.data) ? event.data : {};
+
+                        if (
+                            event.type === 'message.delta' ||
+                            event.type === 'delta'
+                        ) {
+                            assistantContent += asString(
+                                payload.delta ??
+                                    payload.content_delta ??
+                                    payload.text,
+                            );
+                        } else if (
+                            event.type === 'message.completed' &&
+                            assistantContent.trim() === ''
+                        ) {
+                            const message = isRecord(payload.message)
+                                ? payload.message
+                                : {};
+                            assistantContent = asString(message.content);
+                        }
 
                         if (event.type === 'error') {
                             const payload = isRecord(event.data)
@@ -882,7 +925,7 @@ export function useAiChat() {
                     ),
                 );
                 retryRef.current = null;
-                return true;
+                return assistantContent;
             } catch (reason) {
                 if (
                     reason instanceof DOMException &&
@@ -895,7 +938,7 @@ export function useAiChat() {
                                 : message,
                         ),
                     );
-                    return false;
+                    return null;
                 }
 
                 const message =
@@ -912,7 +955,7 @@ export function useAiChat() {
                     ),
                 );
 
-                return false;
+                return null;
             } finally {
                 pendingRef.current = false;
                 controllerRef.current = null;
@@ -922,8 +965,8 @@ export function useAiChat() {
         [applyEvent],
     );
 
-    const sendMessage = useCallback(
-        async (content: string): Promise<boolean> => {
+    const submitMessage = useCallback(
+        async (content: string): Promise<string | null> => {
             const cleanContent = content.trim();
 
             if (
@@ -931,7 +974,7 @@ export function useAiChat() {
                 pendingRef.current ||
                 sendInProgressRef.current
             ) {
-                return false;
+                return null;
             }
 
             // Lock before the asynchronous conversation creation request to prevent
@@ -955,7 +998,7 @@ export function useAiChat() {
                         ? reason.message
                         : 'گفتگوی جدید ایجاد نشد.',
                 );
-                return false;
+                return null;
             } finally {
                 sendInProgressRef.current = false;
             }
@@ -963,13 +1006,21 @@ export function useAiChat() {
         [startConversation, transmit],
     );
 
+    const sendMessage = useCallback(
+        async (content: string): Promise<boolean> =>
+            (await submitMessage(content)) !== null,
+        [submitMessage],
+    );
+
+    const sendVoiceMessage = submitMessage;
+
     const retry = useCallback(async () => {
         const pending = retryRef.current;
         if (!pending || pendingRef.current) {
             return false;
         }
 
-        return transmit(pending, true);
+        return (await transmit(pending, true)) !== null;
     }, [transmit]);
 
     const stop = useCallback(() => {
@@ -1025,6 +1076,7 @@ export function useAiChat() {
         loadConversations,
         selectConversation,
         sendMessage,
+        sendVoiceMessage,
         retry,
         stop,
         newConversation,

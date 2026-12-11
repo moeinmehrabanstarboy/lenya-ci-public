@@ -6,8 +6,14 @@ on:
       - development
     paths:
       - resources/js/components/ai/assistant-context-panel.tsx
+      - resources/js/components/ai/assistant-composer.tsx
+      - resources/js/hooks/ai/use-live-voice.ts
       - resources/js/components/ai/assistant-chat.tsx
+      - resources/js/hooks/ai/use-ai-chat.ts
+      - tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
       - tests/Browser/Assistant4/assistant4.browser.test.mjs
+      - tests/Load/Ai/load.js
+      - tests/Load/Ai/load.test.mjs
       - .github/workflows/ai-context-panel-format.yml
 
 permissions:
@@ -35,14 +41,21 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Format the assistant context panel
+      - name: Format Assistant UI, Live Voice and AI test contracts
         shell: bash
         run: |
           set -euo pipefail
           targets=(
             "resources/js/components/ai/assistant-context-panel.tsx"
+            "resources/js/components/ai/assistant-composer.tsx"
+            "resources/js/hooks/ai/use-live-voice.ts"
             "resources/js/components/ai/assistant-chat.tsx"
+            "resources/js/hooks/ai/use-ai-chat.ts"
+            "tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
+            "tests/Browser/Assistant4/assistant4.browser.test.mjs"
+            "tests/Load/Ai/load.js"
+            "tests/Load/Ai/load.test.mjs"
           )
 
           for target in "${targets[@]}"; do
@@ -56,8 +69,15 @@ jobs:
           set -euo pipefail
           targets=(
             "resources/js/components/ai/assistant-context-panel.tsx"
+            "resources/js/components/ai/assistant-composer.tsx"
+            "resources/js/hooks/ai/use-live-voice.ts"
             "resources/js/components/ai/assistant-chat.tsx"
+            "resources/js/hooks/ai/use-ai-chat.ts"
+            "tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
+            "tests/Browser/Assistant4/assistant4.browser.test.mjs"
+            "tests/Load/Ai/load.js"
+            "tests/Load/Ai/load.test.mjs"
           )
 
           changed=false
@@ -68,12 +88,12 @@ jobs:
           done
 
           if [ "$changed" = false ]; then
-            echo "All AI assistant frontend and browser test files already match the repository formatter."
+            echo "All AI assistant frontend, Live Voice and test contract files already match the repository formatter."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- "${targets[@]}"
-          git commit -m "style(ai): format assistant browser regression tests"
+          git commit -m "style(ai): format assistant Live Voice and test contracts"
           git push origin HEAD:development

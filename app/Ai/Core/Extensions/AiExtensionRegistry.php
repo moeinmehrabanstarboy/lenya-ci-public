@@ -5,17 +5,28 @@ namespace App\Ai\Core\Extensions;
 use App\Ai\Contracts\AiContextProvider;
 use App\Ai\Contracts\AiToolProvider;
 use App\Ai\Contracts\AiVoiceProvider;
+use App\Ai\Core\Gateway\ConversationAccess;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
+use App\Models\AiConversation;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class AiExtensionRegistry
 {
+    public function __construct(
+        private readonly ConversationAccess $conversationAccess,
+    ) {}
+
     /** @param array<string, mixed> $trustedContext
      * @return array<string, array<string, mixed>>
      */
     public function context(array $trustedContext): array
     {
+        $this->assertTrustedContext($trustedContext);
+
         $contexts = [];
         $contextChars = 0;
         $maxContextChars = max(1024, (int) config('ai.max_context_chars', 16000));
@@ -74,6 +85,8 @@ class AiExtensionRegistry
      */
     public function toolDefinitions(array $trustedContext): array
     {
+        $this->assertTrustedContext($trustedContext);
+
         $definitions = [];
         $ambiguousKeys = [];
         $definitionBytes = 0;
@@ -145,6 +158,8 @@ class AiExtensionRegistry
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
+        $this->assertTrustedContext($trustedContext);
+
         $matches = [];
 
         foreach ($this->tagged('lenya.ai.tool-providers') as $provider) {
@@ -238,11 +253,142 @@ class AiExtensionRegistry
     /** @return array{context: int, tools: int, voice: int} */
     public function counts(): array
     {
+        $contextProviders = array_filter(
+            $this->tagged('lenya.ai.context-providers'),
+            fn ($provider): bool => $provider instanceof AiContextProvider,
+        );
+        $toolProviders = array_filter(
+            $this->tagged('lenya.ai.tool-providers'),
+            fn ($provider): bool => $provider instanceof AiToolProvider,
+        );
+
         return [
-            'context' => count($this->tagged('lenya.ai.context-providers')),
-            'tools' => count($this->tagged('lenya.ai.tool-providers')),
+            'context' => count($contextProviders),
+            'tools' => count($toolProviders),
             'voice' => count($this->voiceProviders()),
         ];
+    }
+
+    /**
+     * Provider code may only receive a server-authenticated, currently accessible
+     * conversation context constructed by ChatGateway. Untrusted or incomplete
+     * contexts are rejected before any extension is invoked.
+     *
+     * @param array<string, mixed> $trustedContext
+     */
+    private function assertTrustedContext(array $trustedContext): void
+    {
+        $requiredKeys = [
+            'request_id',
+            'user_id',
+            'tenant_id',
+            'workspace_id',
+            'conversation_tenant_id',
+            'conversation_workspace_id',
+            'conversation_id',
+            'conversation_scope',
+            'user',
+            'tenant',
+            'workspace',
+            'user_message',
+        ];
+
+        foreach ($requiredKeys as $key) {
+            if (! array_key_exists($key, $trustedContext)) {
+                throw new RuntimeUnavailableException('ai_context_invalid');
+            }
+        }
+
+        $user = $trustedContext['user'];
+        $userId = filter_var($trustedContext['user_id'], FILTER_VALIDATE_INT);
+        $conversationId = filter_var($trustedContext['conversation_id'], FILTER_VALIDATE_INT);
+        $requestId = $trustedContext['request_id'];
+        $scope = $trustedContext['conversation_scope'];
+        $message = $trustedContext['user_message'];
+
+        if (
+            ! $user instanceof User
+            || ! is_int($userId)
+            || $userId < 1
+            || (int) $user->getKey() !== $userId
+            || ! is_int($conversationId)
+            || $conversationId < 1
+            || ! is_string($requestId)
+            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD', $requestId) !== 1
+            || ! in_array($scope, ['private', 'workspace'], true)
+            || ! is_string($message)
+            || trim($message) === ''
+        ) {
+            throw new RuntimeUnavailableException('ai_context_invalid');
+        }
+
+        try {
+            $conversation = $this->conversationAccess->findFor($user, $conversationId);
+        } catch (Throwable $exception) {
+            Log::notice('ai.extension.context_rejected', [
+                'request_id' => $requestId,
+                'exception' => $exception::class,
+            ]);
+
+            throw new RuntimeUnavailableException('ai_context_invalid');
+        }
+
+        $conversationTenantId = $conversation->tenant_id === null
+            ? null
+            : (int) $conversation->tenant_id;
+        $conversationWorkspaceId = $conversation->workspace_id === null
+            ? null
+            : (int) $conversation->workspace_id;
+
+        $tenantId = $this->nullableContextId($trustedContext['tenant_id']);
+        $workspaceId = $this->nullableContextId($trustedContext['workspace_id']);
+        $recordTenantId = $this->nullableContextId($trustedContext['conversation_tenant_id']);
+        $recordWorkspaceId = $this->nullableContextId($trustedContext['conversation_workspace_id']);
+
+        if (
+            $conversation->scope !== $scope
+            || ($scope === 'private' && (int) $conversation->user_id !== $userId)
+            || $tenantId !== $conversationTenantId
+            || $workspaceId !== $conversationWorkspaceId
+            || $recordTenantId !== $conversationTenantId
+            || $recordWorkspaceId !== $conversationWorkspaceId
+        ) {
+            throw new RuntimeUnavailableException('ai_context_invalid');
+        }
+
+        if ($scope === 'workspace') {
+            $tenant = $trustedContext['tenant'];
+            $workspace = $trustedContext['workspace'];
+
+            if (
+                ! $tenant instanceof Tenant
+                || ! $workspace instanceof Workspace
+                || $conversationTenantId === null
+                || $conversationWorkspaceId === null
+                || (int) $tenant->getKey() !== $conversationTenantId
+                || (int) $workspace->getKey() !== $conversationWorkspaceId
+                || (int) $workspace->tenant_id !== $conversationTenantId
+            ) {
+                throw new RuntimeUnavailableException('ai_context_invalid');
+            }
+
+            return;
+        }
+
+        if ($trustedContext['tenant'] !== null || $trustedContext['workspace'] !== null) {
+            throw new RuntimeUnavailableException('ai_context_invalid');
+        }
+    }
+
+    private function nullableContextId(mixed $value): ?int
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $id = filter_var($value, FILTER_VALIDATE_INT);
+
+        return is_int($id) && $id > 0 ? $id : -1;
     }
 
     /**

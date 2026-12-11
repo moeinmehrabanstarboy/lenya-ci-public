@@ -418,7 +418,10 @@ class AiClient {
         });
     }
 
-    async synthesizeSpeech(text: string): Promise<Blob> {
+    async synthesizeSpeech(
+        text: string,
+        signal?: AbortSignal,
+    ): Promise<Blob> {
         const headers = csrfHeaders();
         headers.set('Accept', 'audio/wav');
         headers.set('Content-Type', 'application/json');
@@ -428,6 +431,7 @@ class AiClient {
             credentials: 'same-origin',
             headers,
             body: JSON.stringify({ text }),
+            signal,
         });
 
         if (!response.ok) {

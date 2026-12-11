@@ -3,8 +3,14 @@
 namespace Tests\Unit\Ai;
 
 use App\Ai\Contracts\AiContextProvider;
+use App\Ai\Contracts\AiToolProvider;
 use App\Ai\Core\Extensions\AiExtensionRegistry;
+use App\Ai\Core\Gateway\ConversationAccess;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
+use App\Models\AiConversation;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
 use Tests\Support\FakeAiToolProvider;
 use Tests\TestCase;
 
@@ -12,10 +18,11 @@ class AiExtensionRegistryTest extends TestCase
 {
     public function test_optional_extension_discovery_handles_the_integrated_provider_set(): void
     {
-        $registry = new AiExtensionRegistry;
+        $trustedContext = $this->trustedContext('workspace');
+        $registry = app(AiExtensionRegistry::class);
 
-        $contexts = $registry->context(['user_id' => 7]);
-        $definitions = $registry->toolDefinitions(['user_id' => 7]);
+        $contexts = $registry->context($trustedContext);
+        $definitions = $registry->toolDefinitions($trustedContext);
         $voices = $registry->voiceProviders();
         $counts = $registry->counts();
 
@@ -26,8 +33,20 @@ class AiExtensionRegistryTest extends TestCase
         $this->assertGreaterThan(0, $counts['context']);
         $this->assertGreaterThan(0, $counts['tools']);
         $this->assertGreaterThanOrEqual(0, $counts['voice']);
-        $this->assertSame($counts['context'], count(app()->tagged('lenya.ai.context-providers')));
-        $this->assertSame($counts['tools'], count(app()->tagged('lenya.ai.tool-providers')));
+        $this->assertSame(
+            count(array_filter(
+                $this->taggedServices('lenya.ai.context-providers'),
+                static fn ($provider): bool => $provider instanceof AiContextProvider,
+            )),
+            $counts['context'],
+        );
+        $this->assertSame(
+            count(array_filter(
+                $this->taggedServices('lenya.ai.tool-providers'),
+                static fn ($provider): bool => $provider instanceof AiToolProvider,
+            )),
+            $counts['tools'],
+        );
     }
 
     public function test_registered_tool_definitions_are_normalized_for_runtime_consumption(): void
@@ -36,7 +55,8 @@ class AiExtensionRegistryTest extends TestCase
         $this->app->instance($provider::class, $provider);
         $this->app->tag($provider::class, 'lenya.ai.tool-providers');
 
-        $definitions = app(AiExtensionRegistry::class)->toolDefinitions(['user_id' => 7]);
+        $trustedContext = $this->trustedContext('workspace');
+        $definitions = app(AiExtensionRegistry::class)->toolDefinitions($trustedContext);
         $matching = array_values(array_filter(
             $definitions,
             static fn (array $definition): bool => $definition['key'] === 'workspace.create_report',
@@ -54,10 +74,11 @@ class AiExtensionRegistryTest extends TestCase
         $this->app->instance($provider::class, $provider);
         $this->app->tag($provider::class, 'lenya.ai.tool-providers');
 
+        $trustedContext = $this->trustedContext('workspace');
         $preview = app(AiExtensionRegistry::class)->preview(
             'workspace.create_report',
             ['period' => 'month'],
-            ['user_id' => 7, 'workspace_id' => 42],
+            $trustedContext,
         );
 
         $this->assertSame(1, $provider->previewCalls);
@@ -68,11 +89,14 @@ class AiExtensionRegistryTest extends TestCase
 
     public function test_unknown_tool_preview_is_rejected(): void
     {
+        $trustedContext = $this->trustedContext();
+        $registry = app(AiExtensionRegistry::class);
+
         try {
-            app(AiExtensionRegistry::class)->preview(
+            $registry->preview(
                 'system.run_shell',
                 ['command' => 'x'],
-                ['user_id' => 7],
+                $trustedContext,
             );
             $this->fail('An unregistered tool was previewed.');
         } catch (RuntimeUnavailableException $exception) {
@@ -91,9 +115,9 @@ class AiExtensionRegistryTest extends TestCase
             'test.ai.tool-provider.second',
         ], 'lenya.ai.tool-providers');
 
+        $trustedContext = $this->trustedContext('workspace');
         $registry = app(AiExtensionRegistry::class);
-
-        $remainingDefinitions = $registry->toolDefinitions(['user_id' => 7]);
+        $remainingDefinitions = $registry->toolDefinitions($trustedContext);
         $remainingKeys = array_column($remainingDefinitions, 'key');
 
         $this->assertNotContains('workspace.create_report', $remainingKeys);
@@ -103,7 +127,7 @@ class AiExtensionRegistryTest extends TestCase
             $registry->preview(
                 'workspace.create_report',
                 ['period' => 'month'],
-                ['user_id' => 7],
+                $trustedContext,
             );
             $this->fail('An ambiguous tool was previewed.');
         } catch (RuntimeUnavailableException $exception) {
@@ -118,12 +142,14 @@ class AiExtensionRegistryTest extends TestCase
         $provider = new FakeAiToolProvider;
         $this->app->instance($provider::class, $provider);
         $this->app->tag($provider::class, 'lenya.ai.tool-providers');
+        $trustedContext = $this->trustedContext('workspace');
+        $registry = app(AiExtensionRegistry::class);
 
         try {
-            app(AiExtensionRegistry::class)->preview(
+            $registry->preview(
                 'workspace.create_report',
                 ['period' => str_repeat('x', 300)],
-                ['user_id' => 7],
+                $trustedContext,
             );
             $this->fail('Oversized tool arguments were passed to a provider.');
         } catch (RuntimeUnavailableException $exception) {
@@ -149,9 +175,151 @@ class AiExtensionRegistryTest extends TestCase
         $this->app->instance($provider::class, $provider);
         $this->app->tag($provider::class, 'lenya.ai.context-providers');
 
-        $context = app(AiExtensionRegistry::class)->context(['user_id' => 7]);
+        $trustedContext = $this->trustedContext();
+        $context = app(AiExtensionRegistry::class)->context($trustedContext);
 
         $this->assertArrayNotHasKey('user_id', $context);
         $this->assertSame(999, $context[$provider::class]['user_id']);
     }
+    public function test_invalid_context_blocks_context_and_tool_providers_before_invocation(): void
+    {
+        $contextCalls = (object) ['count' => 0];
+        $toolCalls = (object) ['count' => 0];
+
+        $contextProvider = new class($contextCalls) implements AiContextProvider
+        {
+            public function __construct(private \stdClass $calls) {}
+
+            public function buildContext(array $trustedContext): array
+            {
+                $this->calls->count++;
+
+                return ['should_not_run' => true];
+            }
+        };
+
+        $toolProvider = new class($toolCalls) implements AiToolProvider
+        {
+            public function __construct(private \stdClass $calls) {}
+
+            public function definitions(array $trustedContext): array
+            {
+                $this->calls->count++;
+
+                return [];
+            }
+
+            public function preview(string $toolKey, array $arguments, array $trustedContext): array
+            {
+                $this->calls->count++;
+
+                return [];
+            }
+        };
+
+        $this->app->instance($contextProvider::class, $contextProvider);
+        $this->app->instance($toolProvider::class, $toolProvider);
+        $this->app->tag($contextProvider::class, 'lenya.ai.context-providers');
+        $this->app->tag($toolProvider::class, 'lenya.ai.tool-providers');
+
+        foreach ([
+            fn () => app(AiExtensionRegistry::class)->context(['user_id' => 7]),
+            fn () => app(AiExtensionRegistry::class)->toolDefinitions(['user_id' => 7]),
+            fn () => app(AiExtensionRegistry::class)->preview('workspace.create_report', [], ['user_id' => 7]),
+        ] as $operation) {
+            try {
+                $operation();
+                $this->fail('A provider was accessed without a valid trusted context.');
+            } catch (RuntimeUnavailableException $exception) {
+                $this->assertSame('ai_context_invalid', $exception->stableCode());
+            }
+        }
+
+        $this->assertSame(0, $contextCalls->count);
+        $this->assertSame(0, $toolCalls->count);
+    }
+
+    public function test_extension_counts_ignore_tagged_services_that_do_not_implement_provider_contracts(): void
+    {
+        $this->app->instance('test.ai.invalid-context-provider', new \stdClass);
+        $this->app->instance('test.ai.invalid-tool-provider', new \stdClass);
+        $this->app->tag('test.ai.invalid-context-provider', 'lenya.ai.context-providers');
+        $this->app->tag('test.ai.invalid-tool-provider', 'lenya.ai.tool-providers');
+
+        $counts = app(AiExtensionRegistry::class)->counts();
+
+        $this->assertSame(
+            count(array_filter(
+                $this->taggedServices('lenya.ai.context-providers'),
+                static fn ($provider): bool => $provider instanceof AiContextProvider,
+            )),
+            $counts['context'],
+        );
+        $this->assertSame(
+            count(array_filter(
+                $this->taggedServices('lenya.ai.tool-providers'),
+                static fn ($provider): bool => $provider instanceof AiToolProvider,
+            )),
+            $counts['tools'],
+        );
+    }
+
+    /** @return array<int, mixed> */
+    private function taggedServices(string $tag): array
+    {
+        return iterator_to_array(app()->tagged($tag), false);
+    }
+
+    private function trustedContext(string $scope = 'private'): array
+    {
+        $user = new User;
+        $user->forceFill(['id' => 7]);
+
+        $tenant = null;
+        $workspace = null;
+        $tenantId = null;
+        $workspaceId = null;
+
+        if ($scope === 'workspace') {
+            $tenant = new Tenant;
+            $tenant->forceFill(['id' => 5]);
+
+            $workspace = new Workspace;
+            $workspace->forceFill(['id' => 42, 'tenant_id' => 5]);
+
+            $tenantId = 5;
+            $workspaceId = 42;
+        }
+
+        $conversation = new AiConversation;
+        $conversation->forceFill([
+            'id' => 11,
+            'user_id' => 7,
+            'scope' => $scope,
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+        ]);
+
+        $access = \Mockery::mock(ConversationAccess::class);
+        $access->shouldReceive('findFor')
+            ->with($user, 11)
+            ->andReturn($conversation);
+        $this->app->instance(ConversationAccess::class, $access);
+
+        return [
+            'request_id' => '11111111-1111-4111-8111-111111111111',
+            'user_id' => 7,
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'conversation_tenant_id' => $tenantId,
+            'conversation_workspace_id' => $workspaceId,
+            'conversation_id' => '11',
+            'conversation_scope' => $scope,
+            'user' => $user,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'user_message' => 'سلام',
+        ];
+    }
+
 }

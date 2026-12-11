@@ -10,8 +10,8 @@ use App\Models\AiConversation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
-use Throwable;
 use Illuminate\Support\Facades\Validator;
+use Throwable;
 
 class AiConversationController extends Controller
 {

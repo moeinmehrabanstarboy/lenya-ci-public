@@ -1,0 +1,240 @@
+# راه‌اندازی هوش مصنوعی Lenya در Windows / WAMP
+
+این راهنما برای اجرای محلی Lenya روی Windows با WAMP، MySQL و Ollama نوشته شده است. مسیر نمونه پروژه:
+
+~~~powershell
+C:\wamp64\www\lenya
+~~~
+
+## اصول ایمنی پیش از نصب
+
+- از فایل .env موجود نسخه پشتیبان بگیرید؛ آن را با .env.example جایگزین نکنید.
+- از migrate:fresh، حذف دیتابیس یا پاک‌کردن جدول‌ها برای نصب استفاده نکنید.
+- Ollama و سرویس گفتار را فقط روی loopback اجرا کنید؛ آن‌ها را با 0.0.0.0 در شبکه منتشر نکنید.
+- مسیر پیش‌فرض تولید متن محلی و Ollama است. تأیید ارسال داده به سرویس بیرونی خاموش می‌ماند.
+- فایل‌های وزن مدل‌های صوتی داخل Git نیستند و باید جداگانه در سیستم مقصد تهیه شوند.
+
+## ۱. بررسی پیش‌نیازهای Windows
+
+در PowerShell:
+
+~~~powershell
+Set-Location 'C:\wamp64\www\lenya'
+
+php --version
+php -m
+composer --version
+node --version
+npm --version
+ollama --version
+~~~
+
+نسخه PHP پروژه باید با شرط PHP ^8.3 در composer.json سازگار باشد. در WAMP، نسخه PHP فعال در CLI را با نسخه مورد استفاده Apache اشتباه نگیرید. افزونه‌های موردنیاز Laravel و این برنامه، از جمله curl، fileinfo، mbstring، openssl، pdo_mysql، intl، tokenizer، xml و ctype باید فعال باشند.
+
+Node و npm را مطابق نسخه‌های پشتیبانی‌شده در CI نگه دارید. CI فعلی فرانت‌اند را با Node 22 آزمایش می‌کند؛ نسخه‌های دیگر باید در خود سیستم مقصد نیز build شوند.
+
+در پنل WAMP، سرویس MySQL را روشن کنید. دیتابیس موجود را حفظ کنید. اگر دیتابیس Lenya هنوز ایجاد نشده، فقط یک بار با phpMyAdmin یا MySQL آن را با utf8mb4 بسازید؛ دیتابیس موجود را Drop یا Reset نکنید.
+
+## ۲. نصب وابستگی‌ها
+
+در ریشه پروژه:
+
+~~~powershell
+composer install --no-interaction
+npm ci
+~~~
+
+این دستورات وابستگی‌ها را نصب می‌کنند و فایل .env موجود را بازنویسی نمی‌کنند.
+
+اگر .env وجود ندارد، آن را یک بار از نمونه بسازید:
+
+~~~powershell
+if (-not (Test-Path '.env')) {
+    Copy-Item '.env.example' '.env'
+}
+~~~
+
+## ۳. تنظیم دیتابیس و AI در .env
+
+مقادیر دیتابیس را با تنظیمات واقعی MySQL در WAMP هماهنگ کنید. نمونه زیر فقط در صورتی مناسب است که دیتابیس lenia و کاربر محلی root بدون رمز در سیستم شما تعریف شده باشد:
+
+~~~dotenv
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://localhost:8000
+APP_LOCALE=fa
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=lenia
+DB_USERNAME=root
+DB_PASSWORD=
+
+AI_RUNTIME_DRIVER=ollama
+AI_RUNTIME_BASE_URL=http://127.0.0.1:11434
+AI_RUNTIME_MODEL=
+AI_RUNTIME_MODEL_DISCOVERY=true
+AI_RUNTIME_PREFERRED_MODELS=qwen3.5:4b,qwen3.5:2b,qwen3:4b
+AI_RUNTIME_ALLOWED_HOSTS=
+AI_RUNTIME_CONNECT_TIMEOUT=3
+AI_RUNTIME_TIMEOUT=60
+AI_RUNTIME_HEALTH_TIMEOUT=2
+AI_RUNTIME_THINK=
+
+AI_API_DATA_PROCESSING_APPROVED=false
+
+AI_VOICE_ALLOWED_HOSTS=localhost,127.0.0.1
+AI_VOICE_ASR_URL=
+AI_VOICE_TTS_URL=
+AI_VOICE_TIMEOUT=60
+AI_VOICE_CONNECT_TIMEOUT=5
+~~~
+
+AI_RUNTIME_MODEL را خالی بگذارید تا مدل‌های محلی نصب‌شده کشف شوند و اولویت مدل‌های فهرست‌شده اعمال شود. اگر مدل مشخصی می‌خواهید، ابتدا مطمئن شوید همان نام دقیق در ollama list وجود دارد و سپس آن را در این متغیر قرار دهید.
+
+رمز واقعی دیتابیس، کلیدها و سایر اطلاعات حساس را در مخزن Commit نکنید. اگر MySQL شما رمز دارد، مقدار DB_PASSWORD را مطابق سیستم خود تنظیم کنید.
+
+## ۴. آماده‌سازی Ollama
+
+Ollama باید روی همان سیستم در حال اجرا باشد. در یک PowerShell جداگانه:
+
+~~~powershell
+ollama list
+Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 5
+~~~
+
+اگر مدل پیشنهادی نصب نیست و دسترسی دریافت آن را دارید:
+
+~~~powershell
+ollama pull qwen3.5:4b
+ollama list
+~~~
+
+اگر ollama serve از قبل به‌عنوان سرویس یا برنامه پس‌زمینه اجرا می‌شود، نمونه دیگری را روی همان پورت اجرا نکنید. در غیر این صورت آن را در پنجره جداگانه با ollama serve اجرا کنید.
+
+مدل‌های دارای پسوند :cloud در انتخاب خودکار مدل محلی استفاده نمی‌شوند. مسیر تولید متن به‌صورت پیش‌فرض به API ابری Failover نمی‌کند.
+
+## ۵. آماده‌سازی Laravel و ساخت فرانت‌اند
+
+در ریشه پروژه:
+
+~~~powershell
+$AppKeyLine = Get-Content '.env' | Where-Object { $_ -match '^APP_KEY=' } | Select-Object -First 1
+if ($AppKeyLine -match '^APP_KEY=\s*$') {
+    php artisan key:generate
+}
+php artisan config:clear
+php artisan migrate --force
+php artisan route:list --path=api/ai/v1
+npm run build
+~~~
+
+اگر APP_KEY از قبل مقدار دارد، آن را بی‌دلیل دوباره تولید نکنید؛ تغییر کلید می‌تواند دسترسی به داده‌های رمزنگاری‌شده موجود را مختل کند. php artisan key:generate فقط برای نصب تازه و زمانی اجرا شود که APP_KEY خالی است.
+
+migrate --force مهاجرت‌های اعمال‌نشده را اجرا می‌کند و دیتابیس را از نو نمی‌سازد. اگر Migration خطا داد، پیام خطا و وضعیت دیتابیس را بررسی کنید؛ برای رفع خطا دیتابیس را پاک نکنید.
+
+## ۶. اجرای Lenya
+
+برای همان حالت توسعه محلی مورد استفاده این راهنما، در یک PowerShell:
+
+~~~powershell
+php artisan serve --host=127.0.0.1 --port=8000
+~~~
+
+سپس برنامه را در مرورگر باز کنید:
+
+http://localhost:8000
+
+در صورت استفاده از Apache و VirtualHost در WAMP، DocumentRoot باید به پوشه public پروژه اشاره کند؛ پوشه ریشه پروژه را به‌عنوان DocumentRoot عمومی منتشر نکنید. برای دسترسی میکروفون، از localhost یا HTTPS استفاده کنید و مجوز میکروفون را فقط هنگام شروع قابلیت صوتی بدهید.
+
+## ۷. بررسی اتصال AI
+
+ابتدا API Ollama را بررسی کنید:
+
+~~~powershell
+Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/version' -TimeoutSec 5
+Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 5
+~~~
+
+سپس با یک کاربر وارد برنامه شوید، صفحه دستیار را باز کنید و یک پیام فارسی ارسال کنید. موفقیت واقعی یعنی پاسخ از مدل محلی دریافت شود و پیام و پاسخ در تاریخچه گفتگو باقی بمانند؛ نمایش صرف وضعیت سبز Runtime به‌تنهایی تست مکالمه محسوب نمی‌شود.
+
+در صورت model_unavailable، نام دقیق مدل را بررسی کنید. در صورت runtime_unavailable، اجرای Ollama، پورت 11434 و تنظیم URL را بررسی کنید. بعد از هر تغییر .env، php artisan config:clear را اجرا کنید.
+
+## ۸. راه‌اندازی اختیاری گفتار فارسی محلی (ASR/TTS)
+
+چت متنی به سرویس گفتار وابسته نیست. برای Voice محلی، سرویس مرجع QA موجود در tests/Support/LiveSpeechService به Python 3.11، وابستگی‌های همان پوشه، ffmpeg، مدل Faster-Whisper و فایل مدل Piper فارسی نیاز دارد. وزن مدل‌ها داخل Git نیستند.
+
+در PowerShell از ریشه پروژه:
+
+~~~powershell
+Set-Location 'C:\wamp64\www\lenya'
+
+py -3.11 --version
+$PythonEnv = Join-Path $env:LOCALAPPDATA 'Lenya\AI\voice-venv'
+py -3.11 -m venv $PythonEnv
+& (Join-Path $PythonEnv 'Scripts\python.exe') -m pip install --upgrade pip
+& (Join-Path $PythonEnv 'Scripts\python.exe') -m pip install -r tests\Support\LiveSpeechService\requirements.txt
+
+$ModelDir = Join-Path $env:LOCALAPPDATA 'Lenya\AI\SpeechModels'
+New-Item -ItemType Directory -Force -Path $ModelDir | Out-Null
+
+$Revision = 'cafdcbdb455e4a9ab2ef18dccb3e21dce6a25ee9'
+$BaseUrl = "https://huggingface.co/MahtaFetrat/Mana-Persian-Piper/resolve/$($Revision)"
+
+Invoke-WebRequest "$BaseUrl/fa_IR-mana-medium.onnx" -OutFile (Join-Path $ModelDir 'fa_IR-mana-medium.onnx')
+Invoke-WebRequest "$BaseUrl/fa_IR-mana-medium.onnx.json" -OutFile (Join-Path $ModelDir 'fa_IR-mana-medium.onnx.json')
+~~~
+
+دریافت اولیه مدل Faster-Whisper نیز ممکن است به شبکه نیاز داشته باشد. سرویس در اولین اجرا مدل را واقعاً بارگذاری می‌کند؛ فایل مدل غایب یا سرویس آماده‌نشده با پاسخ ساختگی جایگزین نمی‌شود.
+
+برای راه‌اندازی سرویس گفتار، در یک پنجره PowerShell جداگانه:
+
+~~~powershell
+Set-Location 'C:\wamp64\www\lenya'
+
+$env:AI_ASR_MODEL = 'medium'
+$env:AI_TTS_MODEL_PATH = (Join-Path $env:LOCALAPPDATA 'Lenya\AI\SpeechModels\fa_IR-mana-medium.onnx')
+$env:AI_VOICE_HOST = '127.0.0.1'
+$env:AI_VOICE_PORT = '8090'
+
+& (Join-Path $env:LOCALAPPDATA 'Lenya\AI\voice-venv\Scripts\python.exe') tests\Support\LiveSpeechService\app.py
+~~~
+
+بعد از آماده‌شدن سرویس، در .env برنامه Laravel قرار دهید:
+
+~~~dotenv
+AI_VOICE_ALLOWED_HOSTS=localhost,127.0.0.1
+AI_VOICE_ASR_URL=http://127.0.0.1:8090/asr/transcribe
+AI_VOICE_TTS_URL=http://127.0.0.1:8090/tts/synthesize
+AI_VOICE_TIMEOUT=180
+AI_VOICE_CONNECT_TIMEOUT=5
+~~~
+
+سپس در PowerShell دیگری سرویس را بررسی کنید:
+
+~~~powershell
+Invoke-RestMethod -Uri 'http://127.0.0.1:8090/health' -TimeoutSec 10
+~~~
+
+در نهایت پیکربندی Laravel را پاک‌سازی کنید و برنامه را دوباره راه‌اندازی کنید:
+
+~~~powershell
+php artisan config:clear
+~~~
+
+ضبط فقط پس از کلیک کاربر و تأیید مرورگر شروع می‌شود. برای آزمون کامل، شروع مکالمه صوتی، تشخیص گفتار فارسی، دریافت پاسخ مدل، تولید صدای فارسی، توقف جلسه و بسته‌شدن میکروفون را بررسی کنید.
+
+## ۹. عیب‌یابی سریع
+
+- could not find driver: افزونه pdo_mysql در PHP فعال WAMP/CLI را بررسی کنید.
+- runtime_unavailable: Ollama و آدرس 127.0.0.1:11434 را بررسی کنید.
+- runtime_model_unavailable: نام مدل را با ollama list تطبیق دهید.
+- voice_unavailable: سرویس Python، مدل‌های واقعی، پورت 8090 و دو URL در .env را بررسی کنید.
+- خطای میکروفون: مجوز مرورگر و استفاده از localhost/HTTPS را بررسی کنید.
+- تغییر .env اثر ندارد: php artisan config:clear را اجرا و PHP server را دوباره راه‌اندازی کنید.
+
+## ۱۰. محدوده تأیید
+
+سبزشدن CI روی GitHub، موفقیت مدل روی سخت‌افزار WAMP را تضمین نمی‌کند. کیفیت ASR/TTS فارسی، زمان پاسخ Qwen، حافظه مصرفی و تعداد نشست‌های هم‌زمان باید روی همان رایانه هدف اندازه‌گیری شوند. آزمون بار محلی روی Fixture معادل اثبات ظرفیت ۱۰۰۰ کاربر هم‌زمان نیست.
+
