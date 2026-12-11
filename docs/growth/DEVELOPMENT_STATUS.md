@@ -5,13 +5,13 @@
 - Working branch: `feature/lenya-growth-platform`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
-- Latest implementation checkpoint: `0fd32e6c792a737a7e4831596530fd5bc9b96eb5`
-- Latest refreshed comparison: 168 commits ahead of `development`, 2 behind; status is diverged. Re-run the comparison before opening an integration PR.
+- Latest implementation checkpoint: `1a1caa35b3ab195783358c7dcf1d366c519acbb1`
+- Latest refreshed comparison: 226 commits ahead of `development`, 2 behind; status is diverged. The only two development-only files are `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; neither overlaps Growth. Re-run the comparison before opening an integration PR.
 - The two commits on `development` touch only `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; no overlapping Growth files were found. They have not been merged into this branch to avoid pulling in another assistant's unrelated work.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 82% (implementation and branch CI; excluding owner-side MySQL/WAMP and browser acceptance).
+- Overall weighted completion: 89% (Growth implementation and branch CI; excluding remaining optional product slices and owner-side MySQL/WAMP/browser acceptance).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -23,10 +23,12 @@
   - Revenue attribution is grouped by currency; different currencies are never added together.
   - Campaign spend ledger: original spend records are append-only in the UI, currency is inherited from the campaign, each entry has a unique idempotency key and admin audit log, and duplicate payloads cannot be silently changed under the same key.
   - Campaign spend correction: partial/full reversals are separately recorded, UUID-idempotent, amount-capped, transactionally locked and audit-logged; original spend and reversal rows both reject raw updates/deletes at the database layer in SQLite and MySQL. CAC metrics subtract reversal postings in the selected report period and retain currency separation.
+  - Private spend receipts: PDF/JPG/PNG uploads limited to 10 MB, private local storage, random storage filenames, SHA-256 metadata, audit events and nested campaign/spend-authorized downloads with private no-store headers.
   - CAC is calculated from recorded campaign spend divided by distinct paid lead customers, grouped by currency. No CAC is inferred from planned budget.
   - LTV, retention and churn are explicitly marked unavailable until customer lifecycle/cohort and gross-margin data exists.
   - Lead CRM with search, stage changes, notes, audit logging and a Kanban board plus retained list view (Kanban currently displays the newest 200 matching leads).
   - CRM follow-up workflow: platform-admin-only assignee selection, follow-up scheduling/clearing/completion, closure automatically clears pending reminders, activity and audit trails; UI controls in board cards and list views.
+  - CRM due reminders: scheduled every five minutes, assigned only to configured Growth admins, persisted as private database notifications, deduplicated by event key and linked to an immutable delivery ledger; notification read access is scoped to the recipient.
   - Campaign creation/status management, UTM fields, actual spend entry and campaign performance.
   - Ten synthetic demo scenarios; sandbox uses synthetic data rather than customer records and does not execute customer operations.
   - A/B experiment creation, weighted variants, deterministic pseudonymous visitor assignment and experiment reports with unique conversions, Wilson 95% confidence intervals and minimum-sample guidance.
@@ -34,25 +36,28 @@
   - Marketing content editor and SEO fields with persisted, admin-only version history; restore creates a draft rather than changing the public page.
   - Two-person publishing approval: edits/restores create drafts, explicit submission creates a pending review, neither the editor nor submitter can approve/reject their own version, reviewer approval is audited and publishes atomically, and rejection leaves live content unchanged.
   - Dedicated Growth GitHub Actions validation workflow with Wayfinder generation, backend tests, PHP formatting, TypeScript, frontend checks/build and dependency audits.
-- Feature tests currently passing:
+- Feature tests currently passing (21 Growth tests, 215 assertions in the latest CI run):
   - Platform-admin allowlist access.
-  - Campaign spend authorization, audit logging and idempotency.
-  - Content version history and authorization.
-  - Dashboard industry, currency and CAC calculations.
+  - Campaign spend/reversal authorization, immutable ledger, private receipt uploads/downloads, audit logging and idempotency.
+  - Content version history, scoped restore and two-person approval/rejection.
+  - Dashboard industry, currency, CAC, channel attribution and previous-period comparisons.
   - Synthetic demo sandbox.
-  - Deterministic A/B assignment.
+  - Deterministic A/B assignment and confidence reporting.
+  - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest CI runs:
-  - Historical baseline `48882726969` passed before the new feature-hardening commits.
-  - Current run `48886957105` (run 91): Growth backend tests passed; Pint passed; Composer and npm audits passed. Production build is active, with TypeScript and frontend checks pending.
-  - Do not claim branch CI green until run 91 completes successfully.
+- Latest CI run: `48891197540` (run 136) on checkpoint `1a1caa35b3ab195783358c7dcf1d366c519acbb1` — **all jobs passed**.
+  - Growth backend: 21 tests, 215 assertions.
+  - Pint: passed.
+  - Production frontend build: passed.
+  - TypeScript and frontend checks: passed.
+  - Composer and npm dependency audits: passed.
 - This is CI verification on GitHub Actions, not local execution on the owner's WAMP machine.
 
 ## Incomplete modules and known gaps
 - Analytics: strengthen revenue-quality validation and attribution cross-checks. LTV, retention and churn remain unavailable until reliable lifecycle/cohort data and gross-margin inputs exist.
-- CRM: implement reminder delivery, overdue queue/notification UX, bulk workflows and full pagination for Kanban (current board cap: 200).
-- Content: add media library, asset upload/retention, catalog/poster generation, and richer side-by-side draft review. Public publishing now uses two-person approval.
-- Campaigns: add receipt/media attachments and richer cost attribution. Database-level update/delete protection for original spend rows remains a hardening candidate; reversal rows are immutable.
+- CRM: bulk workflows and full Kanban pagination remain; current Kanban board displays the newest 200 matching leads. Internal due reminders and per-user notification UX are implemented.
+- Content: add media library/asset retention, catalog/poster generation, richer side-by-side draft review and expanded SEO validation. Public publishing uses two-person approval.
+- Campaigns: receipt attachments and database-level spend/reversal immutability are implemented; richer cost attribution and attachment retention/cleanup policy remain.
 - A/B testing: add confidence interval edge-case tests, power/sample-size planning, richer breakdowns and safeguards against repeated-peeking interpretations.
 - Marketing Agent: runtime connection is implemented but requires a configured and healthy local AI provider; external/sensitive actions intentionally remain unavailable pending human approval design.
 - Industry pages: ten initial content sets exist; further editorial review, industry-specific catalogs/posters, SEO validation and responsive browser review remain.
@@ -73,25 +78,23 @@
 
 ## Environment limitations
 - GitHub connector can read and write repository files but does not provide the owner's local PHP/Node runtime.
-- CI is green for the current code checkpoint; local WAMP migration/browser verification remains outstanding.
+- GitHub Actions run 136 is green for the current code checkpoint; local WAMP/MySQL migration and browser verification remain outstanding.
 - AI provider secrets and external marketing integrations are not assumed to exist.
 
 ## Exact last stopping point
-- Added immutable, audited campaign spend reversals and currency-aware period CAC handling.
-- Added CRM assignment and follow-up lifecycle with allowlisted assignees and audit history.
+- Added immutable campaign spend and reversal ledger, private receipt upload/download and period-aware CAC calculations.
+- Added CRM assignment, follow-up lifecycle, scheduled database reminders, idempotent delivery ledger and recipient-scoped read state.
 - Added Wilson confidence reporting for A/B experiments and unique-conversion tests.
-- Reworked content editing/restoration into draft-only changes and a two-person approval workflow; author self-approval is blocked.
-- Added channel-level lead attribution and equal-calendar-period dashboard comparisons.
-- Fixed the content history JSX parse error and Pint import ordering; rewrote content UI with explicit handlers and draft-save copy.
-- Latest code checkpoint `668898b1801f77f76edc943c69358e678d9e9578`.
-- Latest workflow run `48886957105`: Growth feature tests passed, Pint passed, and Composer/npm security audits passed; production frontend build, TypeScript and frontend checks are still running at checkpoint time.
-- No merge or PR has been performed.
+- Reworked content editing/restoration into draft-only changes and two-person approval; neither editor nor submitter can approve their version.
+- Added channel-level acquisition attribution and equal-calendar-period dashboard comparisons.
+- Verified final code checkpoint `1a1caa35b3ab195783358c7dcf1d366c519acbb1` with CI run `48891197540` (run 136): 21 tests / 215 assertions, Pint, production build, TypeScript, frontend checks, Composer audit and npm audit all passed.
+- Branch is 226 commits ahead and 2 behind `development`; the two development-only files are unrelated WAMP/Assistant 4 changes.
+- No PR or merge has been performed. Owner-side WAMP/MySQL migration and visual browser acceptance remain outstanding.
 
 ## Next actions
-1. Confirm run `48887314880` (run 100) passes after new spend immutability, CRM closure and editor self-review protections.
-2. Add receipt/media attachments with retention and authorization.
-3. Complete CRM overdue reminders, bulk workflow and pagination.
-4. Add media library and catalog/poster workflows; improve content review/preview and SEO validation.
-5. Improve A/B sample-size/power guidance and analytics revenue-quality tests.
-6. Complete security review and responsive/browser acceptance.
-7. Re-check the two unrelated `development` commits before any future branch synchronization. Keep this feature branch unmerged pending owner approval.
+1. Add CRM bulk assignment/stage actions and paginate the Kanban board beyond the current 200-record cap.
+2. Complete the content media library, asset retention, catalogs/posters and richer side-by-side review.
+3. Add A/B power/sample-size planning, interval edge-case tests and safeguards against repeated-peeking interpretations.
+4. Strengthen revenue attribution quality checks; LTV/retention/churn need reliable lifecycle and margin data.
+5. Complete responsive/browser acceptance and migrate all new tables against the owner's actual WAMP/MySQL version.
+6. Keep the two unrelated `development` commits separate; do not merge or open a PR until the owner explicitly approves integration.
