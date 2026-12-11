@@ -1380,6 +1380,9 @@ class FinancialDocumentService
                 return (int) $existing->id;
             }
 
+            // Use one server-authoritative timestamp across settlement, journal and allocations.
+            $paidAt = now($organization->timezone);
+
             $supplier = DB::table('operations_parties')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1471,7 +1474,7 @@ class FinancialDocumentService
                 'payload_hash' => $payloadHash,
                 'note' => $note !== '' ? $note : null,
                 'created_by' => $actor->getKey(),
-                'paid_at' => now(),
+                'paid_at' => $paidAt,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -1531,7 +1534,7 @@ class FinancialDocumentService
 
             $entryId = $this->journals->execute($workspace, $actor, [
                 'currency' => $organization->currency,
-                'occurred_at' => $data['paid_at'] ?? now($organization->timezone)->toDateTimeString(),
+                'occurred_at' => $paidAt->toDateTimeString(),
                 'description' => 'تسویه گروهی بدهی تأمین‌کننده',
                 'source_type' => 'supplier_settlement',
                 'source_id' => $settlementId,
@@ -1581,7 +1584,7 @@ class FinancialDocumentService
                     'payload_hash' => $paymentPayloadHash,
                     'note' => $note !== '' ? $note : null,
                     'created_by' => $actor->getKey(),
-                    'paid_at' => now(),
+                    'paid_at' => $paidAt,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
