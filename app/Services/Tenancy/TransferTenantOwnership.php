@@ -5,10 +5,13 @@ namespace App\Services\Tenancy;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Notifications\TenantOwnershipTransferNotification;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Throwable;
 use Illuminate\Validation\ValidationException;
 
 class TransferTenantOwnership
@@ -112,7 +115,7 @@ class TransferTenantOwnership
             ]);
         }
 
-        return DB::transaction(function () use ($tenant, $actor, $targetUserId, $idempotencyKey): int {
+        $transferId = DB::transaction(function () use ($tenant, $actor, $targetUserId, $idempotencyKey): int {
             $lockedTenant = Tenant::query()
                 ->whereKey($tenant->getKey())
                 ->lockForUpdate()
@@ -222,6 +225,54 @@ class TransferTenantOwnership
 
             return $transferId;
         }, 3);
+
+        $recipient = User::query()->findOrFail($targetUserId);
+        $transfer = DB::table('tenant_ownership_transfers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('id', $transferId)
+            ->first(['expires_at']);
+
+        try {
+            Notification::route('mail', $recipient->email)->notify(
+                new TenantOwnershipTransferNotification(
+                    (string) $tenant->name,
+                    (string) $actor->name,
+                    route('tenant-ownership.index'),
+                    (string) $transfer->expires_at,
+                ),
+            );
+        } catch (Throwable $exception) {
+            DB::transaction(function () use ($tenant, $actor, $transferId): void {
+                $cancelled = DB::table('tenant_ownership_transfers')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('id', $transferId)
+                    ->where('status', 'pending')
+                    ->update([
+                        'status' => 'cancelled',
+                        'cancelled_at' => now(),
+                        'cancelled_by' => $actor->getKey(),
+                        'updated_at' => now(),
+                    ]);
+
+                if ($cancelled > 0) {
+                    $this->auditEvents->execute(
+                        $tenant,
+                        $this->personalWorkspace($tenant),
+                        $actor,
+                        'tenant.ownership_transfer.notification_failed',
+                        $transferId,
+                    );
+                }
+            });
+
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'target_user_id' => 'ارسال اطلاعیه به مالک جدید انجام نشد؛ درخواست لغو شد و می‌توانید پس از بررسی ایمیل دوباره تلاش کنید.',
+            ]);
+        }
+
+        return $transferId;
     }
 
     public function accept(User $actor, int $transferId, string $password): void
