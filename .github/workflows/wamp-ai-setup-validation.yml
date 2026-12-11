@@ -71,13 +71,26 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $manager = Get-Command 'pymanager' -ErrorAction SilentlyContinue
           if ($null -eq $manager) {
-            $winget = Get-Command 'winget' -ErrorAction SilentlyContinue
-            if ($null -eq $winget) {
-              throw 'WinGet is unavailable on the Windows runner.'
-            }
-            & $winget.Source install 9NQ7512CXL7T -e --accept-package-agreements --disable-interactivity
-            if ($LASTEXITCODE -ne 0) {
-              throw "Python install manager installation failed: $LASTEXITCODE"
+            $existingManager = Get-AppxPackage -Name 'PythonSoftwareFoundation.PythonManager' -ErrorAction SilentlyContinue |
+              Sort-Object Version -Descending |
+              Select-Object -First 1
+            if ($null -eq $existingManager) {
+              $managerPackage = Join-Path $env:RUNNER_TEMP 'python-manager-26.5.msix'
+              try {
+                Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/pymanager/python-manager-26.5.msix' -OutFile $managerPackage -UseBasicParsing -TimeoutSec 600
+                $actualHash = (Get-FileHash -LiteralPath $managerPackage -Algorithm SHA256).Hash.ToUpperInvariant()
+                $expectedHash = 'D2C237955A362FE6176680F577D0E8BC11FCA75D55CF7905DA6BEA2393139418'
+                if ($actualHash -ne $expectedHash) {
+                  throw 'The official Python install manager failed its SHA-256 integrity check.'
+                }
+                if (-not (Get-Command Add-AppxPackage -ErrorAction SilentlyContinue)) {
+                  Import-Module Appx -ErrorAction Stop
+                }
+                Add-AppxPackage -Path $managerPackage -ErrorAction Stop
+              }
+              finally {
+                Remove-Item -LiteralPath $managerPackage -Force -ErrorAction SilentlyContinue
+              }
             }
             $env:Path = @(
               $env:Path,
