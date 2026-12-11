@@ -12,13 +12,30 @@ let browser;
 let context;
 let page;
 let browserErrors = [];
+let browserFailedRequests = [];
 
 async function openFixture(query) {
     await page.goto(fixtureUrl + query, { waitUntil: 'domcontentloaded' });
-    await page.locator('#app main').waitFor({
-        state: 'visible',
-        timeout: 20000,
-    });
+    try {
+        await page.locator('#app main').waitFor({
+            state: 'visible',
+            timeout: 20000,
+        });
+    } catch (error) {
+        const diagnostic = {
+            url: page.url(),
+            bodyText: await page.locator('body').innerText().catch(() => ''),
+            appHtml: await page.locator('#app').innerHTML().catch(() => ''),
+            browserErrors,
+            failedRequests: browserFailedRequests,
+        };
+
+        throw new Error(
+            'Assistant 2 fixture failed to render its main region: ' +
+                JSON.stringify(diagnostic),
+            { cause: error },
+        );
+    }
 
     const expectedHeading = query.includes('page=bank')
         ? 'تطبیق بانکی و ورود تراکنش‌ها'
@@ -81,9 +98,17 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
         });
         page = await context.newPage();
         browserErrors = [];
+        browserFailedRequests = [];
 
         page.on('pageerror', (error) => {
             browserErrors.push(error.stack ?? error.message);
+        });
+        page.on('requestfailed', (request) => {
+            browserFailedRequests.push({
+                url: request.url(),
+                method: request.method(),
+                error: request.failure()?.errorText ?? 'unknown',
+            });
         });
         page.on('console', (message) => {
             if (message.type() === 'error') {
