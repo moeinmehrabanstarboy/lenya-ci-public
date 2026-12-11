@@ -232,9 +232,57 @@ class PersonalFinanceRecurringService
                 'postedAt' => $item->posted_at,
             ])->values();
 
+        $notifications = DB::table('personal_finance_recurring_notifications as notifications')
+            ->join('personal_finance_recurring_rules as rules', function ($join): void {
+                $join->on('rules.id', '=', 'notifications.rule_id')
+                    ->on('rules.tenant_id', '=', 'notifications.tenant_id')
+                    ->on('rules.workspace_id', '=', 'notifications.workspace_id');
+            })
+            ->where('notifications.tenant_id', $tenant->getKey())
+            ->where('notifications.workspace_id', $workspace->getKey())
+            ->where('notifications.recipient_user_id', $actor->getKey())
+            ->orderByDesc('notifications.occurred_at')
+            ->orderByDesc('notifications.id')
+            ->limit(30)
+            ->get([
+                'notifications.id',
+                'notifications.event_key',
+                'notifications.title',
+                'notifications.message',
+                'notifications.occurred_at',
+                'notifications.read_at',
+                'notifications.occurrence_id',
+                'rules.timezone',
+            ])
+            ->map(fn (object $notification): array => [
+                'id' => (int) $notification->id,
+                'eventKey' => (string) $notification->event_key,
+                'title' => (string) $notification->title,
+                'message' => (string) $notification->message,
+                'occurredAt' => CarbonImmutable::parse($notification->occurred_at, 'UTC')
+                    ->setTimezone((string) $notification->timezone)
+                    ->toIso8601String(),
+                'timezone' => (string) $notification->timezone,
+                'readAt' => $notification->read_at === null
+                    ? null
+                    : CarbonImmutable::parse($notification->read_at, 'UTC')
+                        ->setTimezone((string) $notification->timezone)
+                        ->toIso8601String(),
+                'occurrenceId' => (int) $notification->occurrence_id,
+            ])->values();
+
+        $unreadNotificationCount = DB::table('personal_finance_recurring_notifications')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('recipient_user_id', $actor->getKey())
+            ->whereNull('read_at')
+            ->count();
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name, 'type' => $workspace->type],
             'timezoneDefault' => config('app.timezone'),
+            'notifications' => $notifications,
+            'unreadNotificationCount' => $unreadNotificationCount,
             'rules' => $rules->map(fn (object $rule): array => $this->rulePayload($rule))->values(),
             'occurrences' => $occurrences,
             'financialAccounts' => FinancialAccount::query()
@@ -647,6 +695,60 @@ class PersonalFinanceRecurringService
         ]);
     }
 
+    private function recordNotification(
+        int $tenantId,
+        int $workspaceId,
+        int $recipientUserId,
+        int $ruleId,
+        int $occurrenceId,
+        string $eventKey,
+        string $title,
+        string $message,
+        string $idempotencyKey,
+    ): void {
+        DB::table('personal_finance_recurring_notifications')->insertOrIgnore([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'recipient_user_id' => $recipientUserId,
+            'rule_id' => $ruleId,
+            'occurrence_id' => $occurrenceId,
+            'event_key' => $eventKey,
+            'title' => mb_substr($title, 0, 180),
+            'message' => mb_substr($message, 0, 500),
+            'idempotency_key' => $idempotencyKey,
+            'occurred_at' => now(),
+            'read_at' => null,
+            'created_at' => now(),
+        ]);
+    }
+
+    public function markNotificationRead(User $actor, int $notificationId): void
+    {
+        [$tenant, $workspace] = $this->context($actor, true);
+
+        DB::transaction(function () use ($actor, $tenant, $workspace, $notificationId): void {
+            $notification = DB::table('personal_finance_recurring_notifications')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('recipient_user_id', $actor->getKey())
+                ->where('id', $notificationId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($notification, 404);
+
+            if ($notification->read_at === null) {
+                DB::table('personal_finance_recurring_notifications')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('recipient_user_id', $actor->getKey())
+                    ->where('id', $notificationId)
+                    ->whereNull('read_at')
+                    ->update(['read_at' => now()]);
+            }
+        });
+    }
+
     public function updateStatus(
         User $actor, int $ruleId, int $expectedRevision, string $nextStatus,
         string $idempotencyKey, ?string $reason = null,
@@ -963,6 +1065,18 @@ class PersonalFinanceRecurringService
                     ['occurrence_id' => $occurrenceId, 'due_date' => $dueDate, 'due_time' => $dueTime],
                 );
 
+                $this->recordNotification(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $actor->getKey(),
+                    $ruleId,
+                    $occurrenceId,
+                    'automatic_posting_needs_review',
+                    'موعد تکرارشونده نیازمند بررسی است',
+                    'زمان محلی انتخاب‌شده ناموجود یا مبهم است؛ هیچ سند مالی ثبت نشد.',
+                    'pfr-n-'.substr(hash('sha256', $postingKey.'|invalid-local-time'), 0, 58),
+                );
+
                 return ['status' => 'needs_review', 'occurrenceId' => $occurrenceId];
             }
 
@@ -1076,6 +1190,22 @@ class PersonalFinanceRecurringService
                     'exception' => get_class($exception),
                 ]);
 
+                $this->recordNotification(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $actor->getKey(),
+                    $ruleId,
+                    $occurrenceId,
+                    $needsReview ? 'automatic_posting_needs_review' : 'automatic_posting_retry_scheduled',
+                    $needsReview
+                        ? 'موعد تکرارشونده نیازمند بررسی است'
+                        : 'تلاش مجدد برای ثبت تراکنش زمان‌بندی شد',
+                    $needsReview
+                        ? 'حداکثر تلاش خودکار انجام شد؛ ثبت مالی متوقف ماند و بررسی دستی لازم است.'
+                        : 'ثبت خودکار انجام نشد؛ تلاش مجدد با تأخیر زمان‌بندی شد.',
+                    'pfr-n-'.substr(hash('sha256', $postingKey.'|'.($needsReview ? 'needs-review' : 'retry-scheduled')), 0, 58),
+                );
+
                 return [
                     'status' => $needsReview ? 'needs_review' : 'retry_scheduled',
                     'occurrenceId' => $occurrenceId,
@@ -1164,6 +1294,18 @@ class PersonalFinanceRecurringService
                 'personal_finance.recurring.automatic_posting_succeeded',
                 $ruleId,
                 ['occurrence_id' => $occurrenceId, 'ledger_entry_id' => (int) $entry->getKey()],
+            );
+
+            $this->recordNotification(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                $ruleId,
+                $occurrenceId,
+                'automatic_posting_succeeded',
+                'تراکنش تکرارشونده در دفترکل ثبت شد',
+                'سند دفترکل برای موعد تعیین‌شده ثبت شد؛ هیچ پرداخت یا دریافت بانکی انجام نشده است.',
+                'pfr-n-'.substr(hash('sha256', $postingKey.'|posted'), 0, 58),
             );
 
             return [
