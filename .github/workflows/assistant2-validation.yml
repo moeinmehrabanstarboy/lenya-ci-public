@@ -8,6 +8,7 @@ on:
       - ai-200-assistant-2-tools-forms
     paths-ignore:
       - 'docs/coordination/progress/**'
+      - 'docs/ai-execution/assistant-2/**'
   pull_request:
     branches:
       - development
@@ -224,13 +225,17 @@ jobs:
           node-version: '22'
           cache: npm
 
-      - name: Install dependencies
-        run: |
-          composer install --no-interaction --prefer-dist
-          npm ci
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Install npm dependencies
+        if: always()
+        run: npm ci --ignore-scripts
 
       - name: Audit Composer dependencies
+        if: always()
         run: composer audit --locked --no-interaction --abandoned=report
 
       - name: Audit npm dependencies
+        if: always()
         run: npm audit --audit-level=high
