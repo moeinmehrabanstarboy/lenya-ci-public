@@ -361,10 +361,7 @@ export default function AssistantChat({
                             title="گفتگوهای قبلی"
                             className={`flex size-9 items-center justify-center rounded-lg border hover:bg-muted ${variant === 'page' ? 'xl:hidden' : ''}`}
                         >
-                            <History
-                                aria-hidden="true"
-                                className="size-4"
-                            />
+                            <History aria-hidden="true" className="size-4" />
                         </button>
                         <button
                             type="button"
