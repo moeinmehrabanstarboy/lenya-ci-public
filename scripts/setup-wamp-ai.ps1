@@ -1,0 +1,217 @@
+[CmdletBinding()]
+param(
+    [string] $ProjectRoot = (Split-Path -Parent $PSScriptRoot),
+    [string] $BrowserOrigin = '',
+    [switch] $SkipVoice
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+if (-not (Test-Path -LiteralPath $ProjectRoot -PathType Container)) {
+    throw "Project directory was not found: $ProjectRoot"
+}
+$ProjectRoot = (Resolve-Path -LiteralPath $ProjectRoot).Path
+Set-Location -LiteralPath $ProjectRoot
+
+$envFile = Join-Path $ProjectRoot '.env'
+$envExample = Join-Path $ProjectRoot '.env.example'
+if (-not (Test-Path -LiteralPath $envFile -PathType Leaf)) {
+    if (-not (Test-Path -LiteralPath $envExample -PathType Leaf)) {
+        throw 'Neither .env nor .env.example exists in the project root.'
+    }
+    Copy-Item -LiteralPath $envExample -Destination $envFile
+    Write-Host 'Created .env from .env.example.' -ForegroundColor Green
+}
+else {
+    $backup = '{0}.backup-{1}' -f $envFile, (Get-Date -Format 'yyyyMMdd-HHmmss')
+    Copy-Item -LiteralPath $envFile -Destination $backup
+    Write-Host "Protected existing .env: $backup" -ForegroundColor DarkGray
+}
+
+$script:EnvText = [System.IO.File]::ReadAllText($envFile)
+
+function Get-EnvValue {
+    param([Parameter(Mandatory)][string] $Name)
+    $pattern = '(?m)^[ \t]*{0}=(.*)$' -f [regex]::Escape($Name)
+    $match = [regex]::Match($script:EnvText, $pattern)
+    if (-not $match.Success) { return '' }
+
+    $value = $match.Groups[1].Value.Trim()
+    if ($value.Length -ge 2) {
+        $first = $value[0]
+        $last = $value[$value.Length - 1]
+        if (($first -eq '"' -and $last -eq '"') -or ($first -eq "'" -and $last -eq "'")) {
+            $value = $value.Substring(1, $value.Length - 2)
+        }
+    }
+    return $value
+}
+
+function Set-EnvValue {
+    param(
+        [Parameter(Mandatory)][string] $Name,
+        [Parameter(Mandatory)][AllowEmptyString()][string] $Value
+    )
+    $pattern = '(?m)^[ \t]*{0}=.*$' -f [regex]::Escape($Name)
+    $replacement = '{0}={1}' -f $Name, $Value
+    if ([regex]::IsMatch($script:EnvText, $pattern)) {
+        $regex = [regex]::new($pattern)
+        $script:EnvText = $regex.Replace($script:EnvText, $replacement, 1)
+    }
+    else {
+        $script:EnvText = $script:EnvText.TrimEnd([char]13, [char]10) + [Environment]::NewLine + $replacement + [Environment]::NewLine
+    }
+}
+
+function Set-EnvDefault {
+    param([Parameter(Mandatory)][string] $Name, [Parameter(Mandatory)][string] $Value)
+    if ([string]::IsNullOrWhiteSpace((Get-EnvValue -Name $Name))) {
+        Set-EnvValue -Name $Name -Value $Value
+    }
+}
+
+function Get-Origin {
+    param([Parameter(Mandatory)][string] $Url)
+    $parsed = $null
+    if (-not [uri]::TryCreate($Url, [UriKind]::Absolute, [ref] $parsed)) {
+        throw 'APP_URL or BrowserOrigin is not a valid absolute URL.'
+    }
+    if ($parsed.Scheme -notin @('http', 'https')) {
+        throw 'The browser origin must use HTTP or HTTPS.'
+    }
+    return $parsed.GetLeftPart([UriPartial]::Authority).TrimEnd('/')
+}
+
+Set-EnvDefault -Name 'APP_URL' -Value 'http://localhost:8000'
+Set-EnvDefault -Name 'AI_RUNTIME_DRIVER' -Value 'ollama'
+Set-EnvDefault -Name 'AI_RUNTIME_BASE_URL' -Value 'http://127.0.0.1:11434'
+Set-EnvDefault -Name 'AI_RUNTIME_MODEL_DISCOVERY' -Value 'true'
+Set-EnvDefault -Name 'AI_RUNTIME_PREFERRED_MODELS' -Value 'qwen3.5:4b,qwen3.5:2b,qwen3:4b'
+Set-EnvDefault -Name 'AI_RUNTIME_CONNECT_TIMEOUT' -Value '3'
+Set-EnvDefault -Name 'AI_RUNTIME_TIMEOUT' -Value '60'
+
+if (-not $SkipVoice) {
+    if ([string]::IsNullOrWhiteSpace($BrowserOrigin)) {
+        $BrowserOrigin = Get-Origin -Url (Get-EnvValue -Name 'APP_URL')
+    }
+    else {
+        $BrowserOrigin = Get-Origin -Url $BrowserOrigin
+    }
+
+    Set-EnvDefault -Name 'AI_VOICE_ALLOWED_HOSTS' -Value 'localhost,127.0.0.1'
+    Set-EnvValue -Name 'AI_VOICE_ALLOWED_ORIGINS' -Value $BrowserOrigin
+    Set-EnvValue -Name 'AI_VOICE_ASR_URL' -Value 'http://127.0.0.1:8090/asr/transcribe'
+    Set-EnvValue -Name 'AI_VOICE_TTS_URL' -Value 'http://127.0.0.1:8090/tts/synthesize'
+    Set-EnvValue -Name 'AI_VOICE_WS_URL' -Value 'ws://127.0.0.1:8090/live'
+    Set-EnvValue -Name 'AI_VOICE_TIMEOUT' -Value '180'
+    Set-EnvValue -Name 'AI_VOICE_CONNECT_TIMEOUT' -Value '5'
+
+    $secret = Get-EnvValue -Name 'AI_VOICE_STREAM_SECRET'
+    if ($secret.Length -lt 32) {
+        $bytes = New-Object byte[] 32
+        $random = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        try { $random.GetBytes($bytes) } finally { $random.Dispose() }
+        $secret = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+        Set-EnvValue -Name 'AI_VOICE_STREAM_SECRET' -Value $secret
+    }
+    Remove-Variable secret -ErrorAction SilentlyContinue
+
+    # Save the generated secret and local endpoints before installing large dependencies.
+    $encoding = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($envFile, $script:EnvText, $encoding)
+
+    if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
+        throw 'Python Launcher (py.exe) was not found. Install 64-bit Python 3.11, then rerun this script.'
+    }
+    $pythonProbe = & py -3.11 -c 'import sys, struct; print("%d.%d;%d" % (sys.version_info.major, sys.version_info.minor, struct.calcsize("P") * 8))'
+    if ($LASTEXITCODE -ne 0 -or $pythonProbe.Trim() -ne '3.11;64') {
+        throw 'A 64-bit Python 3.11 installation is required. Check it with: py -3.11 --version'
+    }
+
+    $voiceRoot = Join-Path $env:LOCALAPPDATA 'Lenya\AI'
+    $venvPath = Join-Path $voiceRoot 'voice-venv'
+    $venvPython = Join-Path $venvPath 'Scripts\python.exe'
+    $modelDirectory = Join-Path $voiceRoot 'SpeechModels'
+    New-Item -ItemType Directory -Force -Path $voiceRoot, $modelDirectory | Out-Null
+
+    if (-not (Test-Path -LiteralPath $venvPython -PathType Leaf)) {
+        & py -3.11 -m venv $venvPath
+        if ($LASTEXITCODE -ne 0) { throw 'Creating the local Voice Python environment failed.' }
+    }
+
+    & $venvPython -m pip install --upgrade pip --disable-pip-version-check
+    if ($LASTEXITCODE -ne 0) { throw 'Updating pip in the local Voice environment failed.' }
+
+    $requirements = Join-Path $ProjectRoot 'tests\Support\LiveSpeechService\requirements.txt'
+    if (-not (Test-Path -LiteralPath $requirements -PathType Leaf)) {
+        throw 'The bundled local speech requirements file is missing.'
+    }
+    & $venvPython -m pip install -r $requirements
+    if ($LASTEXITCODE -ne 0) { throw 'Installing the local Voice Python dependencies failed.' }
+
+    $revision = 'cafdcbdb455e4a9ab2ef18dccb3e21dce6a25ee9'
+    $modelBaseUrl = "https://huggingface.co/MahtaFetrat/Mana-Persian-Piper/resolve/$revision"
+    foreach ($modelFile in @('fa_IR-mana-medium.onnx', 'fa_IR-mana-medium.onnx.json')) {
+        $destination = Join-Path $modelDirectory $modelFile
+        if (Test-Path -LiteralPath $destination -PathType Leaf) { continue }
+
+        $temporary = "$destination.download"
+        try {
+            Invoke-WebRequest -Uri "$modelBaseUrl/$modelFile" -OutFile $temporary -UseBasicParsing -TimeoutSec 600
+            if (-not (Test-Path -LiteralPath $temporary -PathType Leaf) -or (Get-Item -LiteralPath $temporary).Length -lt 1024) {
+                throw "Downloaded model file is incomplete: $modelFile"
+            }
+            Move-Item -LiteralPath $temporary -Destination $destination -Force
+        }
+        finally {
+            Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    Write-Host "Local Voice dependencies and Persian Piper model are ready. Browser origin: $BrowserOrigin" -ForegroundColor Green
+    Write-Host 'Faster-Whisper small is downloaded by the speech service on its first start.' -ForegroundColor DarkGray
+}
+else {
+    Write-Host 'Voice installation was skipped; local text AI settings were prepared.' -ForegroundColor Yellow
+}
+
+$encoding = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText($envFile, $script:EnvText, $encoding)
+
+if ((Test-Path -LiteralPath (Join-Path $ProjectRoot 'artisan')) -and (Test-Path -LiteralPath (Join-Path $ProjectRoot 'vendor\autoload.php'))) {
+    if (Get-Command php -ErrorAction SilentlyContinue) {
+        & php artisan config:clear
+        if ($LASTEXITCODE -ne 0) { throw 'Laravel config:clear failed.' }
+    }
+}
+
+if ((Test-Path -LiteralPath (Join-Path $ProjectRoot 'node_modules')) -and (Get-Command npm -ErrorAction SilentlyContinue)) {
+    & npm run build
+    if ($LASTEXITCODE -ne 0) { throw 'The frontend production build failed.' }
+}
+else {
+    Write-Warning 'Frontend build was skipped because node_modules or npm is unavailable. Run npm ci, then npm run build.'
+}
+
+try {
+    $ollama = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 4
+    $modelCount = @($ollama.models).Count
+    if ($modelCount -eq 0) {
+        Write-Warning 'Ollama is reachable but has no models. Install a supported local model before testing chat.'
+    }
+    else {
+        Write-Host "Ollama is reachable ($modelCount model(s) installed)." -ForegroundColor Green
+    }
+}
+catch {
+    Write-Warning 'Ollama is not reachable at 127.0.0.1:11434. Start Ollama before testing text chat.'
+}
+
+Write-Host ''
+Write-Host 'Lenya local AI setup is complete.' -ForegroundColor Green
+if (-not $SkipVoice) {
+    Write-Host 'Start local Persian Voice in a separate PowerShell window:' -ForegroundColor Cyan
+    Write-Host '.\scripts\start-local-ai-voice.ps1'
+}
+Write-Host 'No database reset or migration was executed. Existing .env values were preserved except the AI settings configured above.' -ForegroundColor DarkGray
