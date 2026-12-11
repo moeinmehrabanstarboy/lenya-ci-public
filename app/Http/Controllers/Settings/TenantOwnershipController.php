@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Tenancy\TransferTenantOwnership;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +20,27 @@ class TenantOwnershipController extends Controller
         abort_unless($actor instanceof User, 401);
 
         return Inertia::render('settings/tenant-ownership', $transfers->pageData($actor));
+    }
+
+    public function open(
+        Request $request,
+        int $transfer,
+        TransferTenantOwnership $transfers,
+        CurrentTenant $currentTenant,
+    ): RedirectResponse {
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+
+        $tenant = $transfers->tenantForIncomingTransfer($actor, $transfer);
+
+        if ($currentTenant->id() !== (int) $tenant->getKey()) {
+            $request->session()->forget('current_workspace_id');
+            $request->session()->put('current_tenant_id', $tenant->getKey());
+            $request->session()->regenerate();
+            $currentTenant->set($tenant);
+        }
+
+        return to_route('tenant-ownership.index');
     }
 
     public function request(Request $request, TransferTenantOwnership $transfers): RedirectResponse
