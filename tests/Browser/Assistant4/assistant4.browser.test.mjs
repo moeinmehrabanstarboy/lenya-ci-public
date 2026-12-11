@@ -46,6 +46,7 @@ async function installApiMocks(targetPage, options = {}) {
         draftPreviews: 0,
         transcriptions: 0,
         conversationSearches: [],
+        conversationLoads: [],
     };
 
     await targetPage.route('**/api/ai/v1/**', async (route) => {
@@ -102,6 +103,7 @@ async function installApiMocks(targetPage, options = {}) {
 
         if (path.startsWith('/api/ai/v1/conversations/') && method === 'GET') {
             const conversationId = path.split('/').at(-1);
+            state.conversationLoads.push(conversationId);
             const conversation = (options.historyItems ?? []).find(
                 (item) => item.id === conversationId,
             );
@@ -504,6 +506,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await page
             .getByText('گفتگوی قبلی بارگذاری شد.', { exact: true })
             .waitFor({ state: 'visible' });
+        assert.deepEqual(apiState.conversationLoads, ['history-conversation-assistant4']);
         await search.waitFor({ state: 'hidden' });
     });
 
