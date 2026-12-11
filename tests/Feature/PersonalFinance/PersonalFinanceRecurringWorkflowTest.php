@@ -542,5 +542,4 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
                 ->has('notifications', 1)
                 ->where('notifications.0.id', $ownerNotificationId));
     }
-
 }
