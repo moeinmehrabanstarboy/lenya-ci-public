@@ -11,7 +11,7 @@
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 91% (implementation progress estimate; Kanban pagination is implemented and awaiting CI, while owner-side MySQL/WAMP/browser acceptance remains outstanding).
+- Overall weighted completion: 92% (implementation progress estimate; Kanban pagination backend tests and formatting pass, while frontend checks and owner-side MySQL/WAMP/browser acceptance remain outstanding).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -30,7 +30,7 @@
   - CRM follow-up workflow: platform-admin-only assignee selection, follow-up scheduling/clearing/completion, closure automatically clears pending reminders, activity and audit trails; UI controls in board cards and list views.
   - CRM due reminders: scheduled every five minutes, assigned only to configured Growth admins, persisted as private database notifications, deduplicated by event key and linked to an immutable delivery ledger; notification read access is scoped to the recipient.
   - CRM bulk actions: select up to 100 leads from the paginated list, bulk-assign or clear an assignee, or bulk-change stage; operations lock records in stable ID order, enforce platform-admin assignee allowlists, and write per-lead activity and audit records. Closing stages clear pending follow-ups.
-  - Kanban pagination test creates 201 leads and verifies that page one returns 200 records and page two returns the remaining record; this test is awaiting run 150.
+  - Kanban pagination test creates 201 leads and verifies that page one returns 200 records and page two returns the remaining record; this test passed in run 150.
   - Campaign creation/status management, UTM fields, actual spend entry and campaign performance.
   - Ten synthetic demo scenarios; sandbox uses synthetic data rather than customer records and does not execute customer operations.
   - A/B experiment creation, weighted variants, deterministic pseudonymous visitor assignment and experiment reports with unique conversions, Wilson 95% confidence intervals and minimum-sample guidance.
@@ -38,7 +38,7 @@
   - Marketing content editor and SEO fields with persisted, admin-only version history; restore creates a draft rather than changing the public page.
   - Two-person publishing approval: edits/restores create drafts, explicit submission creates a pending review, neither the editor nor submitter can approve/reject their own version, reviewer approval is audited and publishes atomically, and rejection leaves live content unchanged.
   - Dedicated Growth GitHub Actions validation workflow with Wayfinder generation, backend tests, PHP formatting, TypeScript, frontend checks/build and dependency audits.
-- Feature tests currently passing (22 Growth tests, 234 assertions in the latest CI run):
+- Feature tests currently passing (23 Growth tests, 264 assertions in the latest CI run):
   - Platform-admin allowlist access.
   - Campaign spend/reversal authorization, immutable ledger, private receipt uploads/downloads, audit logging and idempotency.
   - Content version history, scoped restore and two-person approval/rejection.
@@ -48,8 +48,7 @@
   - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
   - Bulk CRM feature tests cover audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; all passed in run 146.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest completed CI run: `48901598731` (run 146) on checkpoint `f7e61c5570b60c67e8d7d67268b9a2c04b78e1b6` — **all jobs passed**. Run 150 (`48901871095`) is validating the Kanban pagination changes.
-  - Growth backend: 22 tests, 234 assertions.
+- Latest completed CI run: `48901598731` (run 146) on checkpoint `f7e61c5570b60c67e8d7d67268b9a2c04b78e1b6` — **all jobs passed**. Run 150 (`48901871095`) has passed Growth backend (23 tests / 264 assertions), Pint and both dependency audits; production frontend build, TypeScript and frontend checks are still running.
   - Pint: passed.
   - Production frontend build: passed.
   - TypeScript and frontend checks: passed.
@@ -58,7 +57,7 @@
 
 ## Incomplete modules and known gaps
 - Analytics: strengthen revenue-quality validation and attribution cross-checks. LTV, retention and churn remain unavailable until reliable lifecycle/cohort data and gross-margin inputs exist.
-- CRM: bulk assignment/stage workflows and Kanban pagination are implemented; the Kanban pagination regression test is pending CI. Internal due reminders and per-user notification UX are implemented.
+- CRM: bulk assignment/stage workflows and Kanban pagination are implemented and covered by passing backend tests. Internal due reminders and per-user notification UX are implemented.
 - Content: add media library/asset retention, catalog/poster generation, richer side-by-side draft review and expanded SEO validation. Public publishing uses two-person approval.
 - Campaigns: receipt attachments and database-level spend/reversal immutability are implemented; richer cost attribution and attachment retention/cleanup policy remain.
 - A/B testing: add confidence interval edge-case tests, power/sample-size planning, richer breakdowns and safeguards against repeated-peeking interpretations.
