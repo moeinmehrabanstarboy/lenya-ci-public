@@ -30,9 +30,28 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 - Replaced the earlier one-shot-only voice path with an authenticated, persistent local WebSocket session. Laravel issues a short-lived, origin-bound, one-use HMAC ticket containing only server-resolved user/Tenant/Workspace scope; the speech service verifies the ticket before accepting audio.
 - Browser capture sends bounded 16 kHz mono PCM frames only after an explicit user gesture. Server-side VAD emits speech-start and partial/final Persian transcripts; chat token deltas are segmented into bounded text chunks, synthesized locally by Piper, and returned as non-cacheable WAV binary messages over the same session.
 - The client supports stop, cancel, interruption/barge-in, session expiry, queue and size limits, and cleanup of microphone tracks, worklet, AudioContext, socket and playback. Audio is transient and is not stored as conversation history.
-- The real CI WebSocket round-trip on commit `026f9dfd106c3242417da8c53eb40f8903bc1aca` passed: ticket protocol, real Piper/Faster-Whisper ASR/TTS, partial/final flow, binary WAV response and replay rejection (run `48781704766`). This is prior-head evidence, not an exact-`e772446` full repository validation.
+- Real authenticated WebSocket end-to-end validation on backend commit `7fd01cbc54e9e258de087224815761f3b480972a` passed in run `48836325510`: ticket/protocol checks, separate ASR/TTS lock tests, real Piper/Faster-Whisper service, partial/final transcript flow, 138,284-byte WAV response and replay rejection. The later commits to the current application HEAD are limited to the React Voice hook; the current-head browser suite separately verifies PCM framing, partial/final events, interruption and cleanup using a controlled WebSocket test double.
 - Remaining architecture issue found during review: ASR and TTS shared one Python model lock, unnecessarily serializing the separate local models. The current continuation separates the locks while keeping each individual model protected against concurrent calls and adds deterministic threading tests. It does not claim hardware capacity or production multi-worker replay protection.
 - This is persistent bidirectional audio transport with incremental recognition and sentence/text-chunk speech output; it is not yet sample-level PCM TTS streaming or native streaming ASR decoding.
+
+### Exact current-head CI validation — 2026-12-11
+
+Validated application/frontend HEAD: `aa8486d93e1bb9b34853988e3cdec2dfb72eed3d`.
+
+- Main remains `e8a458e96ed9d49595469aaa0a87c5961a044729`; untouched. The current branch contains no merge into main.
+- Main tests workflow `48837332201`: **SUCCESS on exact HEAD `aa8486d`**. SQLite PHPUnit: **1,084 tests, 8,831 assertions, 13 skipped**; executed tests passed.
+- SQLite purchase-receipt integrity, workflow regression and migration rollback/reapply checks passed. Loyalty regression: **8 passed / 57 assertions**.
+- Static quality: **no warnings or lint errors across 230 files**. Wayfinder generation and public OpenAPI lint passed.
+- Frontend contract tests: **257 passed / 0 failed**. Production build succeeded: **2,468 modules transformed; 15.56 seconds**.
+- Assistant 4 browser/accessibility: **11 passed / 0 failed**, including axe checks for the page and floating panel, PCM framing, partial/final transcript handling, TTS interruption and cleanup. The browser test uses controlled browser doubles for the WebSocket lifecycle.
+- AI load-runner fixture tests: **6 passed / 0 failed**; unmocked browser-to-Laravel API and Action/Form lifecycle checks also passed. These verify the runner and application lifecycle, not 1,000-user capacity.
+- Live local Qwen3.5:4b: **3 tests / 10 assertions passed**, including Persian generation and structured tool-call output; one measured generation took about **5.67 seconds** in CI.
+- Live Piper + Faster-Whisper (`medium`): **1 test / 23 assertions passed**. Across three short Persian phrases: WER **31.6%**, average TTS **71 ms**, average ASR **3,472 ms**. This small CI sample is not a Persian quality guarantee on the owner's hardware.
+- Authenticated persistent WebSocket real-model round trip and replay protection passed in run `48836325510` on backend commit `7fd01cb`; MySQL 8.4 full suite passed in run `48836325421` with **1,083 passed, 1 skipped, 8,343 assertions**, including migration rollback/reapply. Subsequent commits from `7fd01cb` to `aa8486d` changed only the React Voice hook, not PHP, migrations or database behavior.
+- Security audit `48837332136`: Composer reported **no vulnerability advisories** and npm reported **0 vulnerabilities**. Three abandoned Composer packages were reported and remain a dependency-maintenance item; an automated audit is not a penetration test.
+- AI formatter workflow `48837332214`: **SUCCESS**. All CI jobs in the current-head tests workflow completed successfully.
+
+Progress estimate (checklist-based, not a measured performance metric): approximately **90% of planned software implementation and automated coverage**; approximately **65% production/release readiness**. The remaining release work is concentrated in real 1,000-user staging capacity, the owner's WAMP hardware benchmark, native streaming audio improvements, backup/restore operations and independent security assessment.
 
 ### Latest Voice interruption slice — 2026-12-11
 
@@ -40,7 +59,7 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 - A sustained signal above the higher barge-in RMS threshold must remain present for 10 animation frames before the current audio is paused and the next utterance recorder starts; this limits interruptions caused by brief noise.
 - Stopping the session still invalidates the session token, cancels pending ASR/TTS requests, pauses playback, stops the recorder and releases microphone tracks.
 - Added a browser regression using controllable microphone samples, recorder and audio playback doubles. It verifies the first local ASR/chat/TTS turn, speech-triggered playback interruption, recorder restart, and explicit session cleanup.
-- Commit sequence: `a14ddcb` (feature and browser test), `4f3afcc` (formatter-only correction). A full exact-HEAD CI run is required after this checkpoint update.
+- Commit sequence: `a14ddcb` (feature and browser test), `4f3afcc` (formatter-only correction). The later persistent WebSocket work and current exact-head CI evidence are recorded in the sections above.
 - This slice improves turn-taking UX but does not close the streaming/full-duplex acceptance gap.
 ### Completed in this continuation
 - Confirmed the real installed local model inventory supplied by the owner includes qwen3.5:4b and kimi-k2.6:cloud.
@@ -63,7 +82,7 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 - Extend navigation security coverage to prove regular members cannot discover or invoke finance-only destinations.
 - Added replay protection for incomplete streams and restoration of completed form-draft events without silently presenting an unfinished request as a successful empty answer.
 
-### Validation status — reconciled 2026-12-11
+### Historical validation baseline — 2026-12-11 (HEAD `4d7aff0`)
 
 Repository state at the validated code head:
 - Validated application/test HEAD: `4d7aff015e87256399f6c3ba53746e57383e4ffe`.
@@ -118,7 +137,7 @@ Incremental commits leading to the verified head:
 
 ## Next actions
 
-1. Revalidate the persistent WebSocket Voice path on the exact current development HEAD; add simultaneous ASR/TTS, partial-transcript, cancellation and disconnect regressions, then measure actual WAMP microphone latency and Persian recognition quality. Keep sample-level streaming ASR/TTS as a separate follow-up rather than calling sentence-level WAV delivery full-duplex PCM.
+1. Add an end-to-end test that proves ASR and TTS actually overlap during one active WebSocket session, including cancellation and disconnect while both directions are active; then test microphone/loopback behavior on the owner's WAMP machine. Keep native streaming ASR decoder state and sample-level PCM TTS as separate work; do not describe sentence-level WAV chunks as PCM full-duplex.
 2. Prepare staging with unique test accounts, shared Redis/locks and production-like worker/runtime capacity; run the documented 10 → 25 → 50 → 100 → 200 → 300 → 500 → 750 → 1,000 VU stages and record P50/P95/P99, throughput, errors and resource consumption.
 3. Run Qwen3.5:4b and Persian push-to-talk/TTS against the owner's WAMP machine and record local timings and sample quality.
 4. Complete production backup/restore, monitoring, data-migration rehearsal and independent security assessment before public release.
