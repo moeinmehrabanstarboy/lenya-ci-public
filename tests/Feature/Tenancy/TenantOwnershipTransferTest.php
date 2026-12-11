@@ -9,6 +9,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class TenantOwnershipTransferTest extends TestCase
@@ -143,4 +144,63 @@ class TenantOwnershipTransferTest extends TestCase
             'role' => 'owner',
         ]);
     }
+
+    public function test_tenant_transfer_requires_one_owner_and_rejects_non_owner_requests(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $secondOwner = User::factory()->create();
+        $member = User::factory()->create();
+        $tenant->users()->attach($secondOwner->getKey(), ['role' => 'owner']);
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+
+        try {
+            app(TransferTenantOwnership::class)->request(
+                $owner,
+                $member->getKey(),
+                'password',
+                'tenant-transfer-owner-count-0001',
+            );
+            $this->fail('A Tenant with multiple owners must not start an ownership transfer.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('target_user_id', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('tenant_ownership_transfers', [
+            'tenant_id' => $tenant->getKey(),
+            'to_user_id' => $member->getKey(),
+        ]);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $secondOwner->getKey())
+            ->update(['role' => 'member']);
+
+        try {
+            app(TransferTenantOwnership::class)->request(
+                $member,
+                $owner->getKey(),
+                'password',
+                'tenant-transfer-non-owner-0001',
+            );
+            $this->fail('A Tenant member must not initiate an ownership transfer.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+
+        $this->assertDatabaseMissing('tenant_ownership_transfers', [
+            'tenant_id' => $tenant->getKey(),
+            'from_user_id' => $member->getKey(),
+        ]);
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+        ]);
+    }
+
 }
