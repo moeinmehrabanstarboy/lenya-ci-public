@@ -4574,12 +4574,6 @@ class SharedOperationsService
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             [$idempotencyKey, $reason] = $this->normalizedReturnRequest($data);
 
-            if (array_key_exists('refund_amount', $data)) {
-                throw ValidationException::withMessages([
-                    'refund_amount' => 'دریافت نقدی برگشت خرید تا تعیین سیاست حسابداری و حساب‌های متناظر غیرفعال است؛ برای کاهش بدهی باز، اعتبار تأمین‌کننده را تخصیص دهید.',
-                ]);
-            }
-
             $order = DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
             if (! $order || ! in_array($order->status, ['partially_received', 'received'], true)) {
                 throw ValidationException::withMessages(['order' => 'فقط سفارش دریافت‌شده قابل برگشت است.']);
@@ -4620,12 +4614,17 @@ class SharedOperationsService
                 ]);
             }
             $creditNoteId = null;
-            if (! empty($data['supplier_credit_allocations'])) {
+            if (! empty($data['supplier_credit_allocations'])
+                || Decimal::compare((string) ($data['refund_amount'] ?? '0'), '0') > 0) {
                 $creditNoteId = $this->financialDocuments->recordSupplierReturnCredit(
                     $workspace->getKey(),
                     (int) $returnId,
                     $actor,
-                    $data['supplier_credit_allocations'],
+                    [
+                        'supplier_credit_allocations' => $data['supplier_credit_allocations'] ?? [],
+                        'refund_amount' => $data['refund_amount'] ?? null,
+                        'financial_account_id' => $data['financial_account_id'] ?? null,
+                    ],
                 );
             }
 
