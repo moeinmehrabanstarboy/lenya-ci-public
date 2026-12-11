@@ -11,9 +11,9 @@ use App\Models\Growth\GrowthLead;
 use App\Models\Growth\GrowthTrackingEvent;
 use App\Services\Growth\GrowthDashboardMetrics;
 use Carbon\CarbonImmutable;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
-use App\Models\User;
 use Tests\TestCase;
 
 class GrowthDashboardMetricsTest extends TestCase
