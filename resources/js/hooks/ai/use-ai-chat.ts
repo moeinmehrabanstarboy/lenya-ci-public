@@ -334,6 +334,7 @@ function assistantMessage(
 
 export function useAiChat() {
     const [conversations, setConversations] = useState<AiConversation[]>([]);
+    const [conversationSearch, setConversationSearch] = useState('');
     const [activeConversationId, setActiveConversationId] = useState<
         string | null
     >(null);
@@ -352,18 +353,28 @@ export function useAiChat() {
     const sendInProgressRef = useRef(false);
     const formDraftInProgressRef = useRef(false);
     const retryRef = useRef<PendingRequest | null>(null);
+    const conversationLoadSequenceRef = useRef(0);
+    const conversationSearchTimerRef = useRef<ReturnType<
+        typeof setTimeout
+    > | null>(null);
 
     const setActiveId = useCallback((id: string | null) => {
         activeIdRef.current = id;
         setActiveConversationId(id);
     }, []);
 
-    const loadConversations = useCallback(async () => {
+    const loadConversations = useCallback(async (search = '') => {
+        const sequence = ++conversationLoadSequenceRef.current;
+
         setLoading(true);
         setError(null);
 
         try {
-            const result = await aiClient.listConversations<unknown>();
+            const result = await aiClient.listConversations<unknown>(search);
+            if (sequence !== conversationLoadSequenceRef.current) {
+                return;
+            }
+
             const root = isRecord(result) ? result : {};
             const list = Array.isArray(result)
                 ? result
@@ -379,20 +390,45 @@ export function useAiChat() {
                     .filter((item): item is AiConversation => item !== null),
             );
         } catch (reason) {
-            setError(
-                reason instanceof Error
-                    ? reason.message
-                    : 'بارگذاری گفتگوها انجام نشد.',
-            );
+            if (sequence === conversationLoadSequenceRef.current) {
+                setError(
+                    reason instanceof Error
+                        ? reason.message
+                        : 'بارگذاری گفتگوها انجام نشد.',
+                );
+            }
         } finally {
-            setLoading(false);
+            if (sequence === conversationLoadSequenceRef.current) {
+                setLoading(false);
+            }
         }
     }, []);
+
+    const searchConversations = useCallback(
+        (value: string) => {
+            const search = value.slice(0, 100);
+            setConversationSearch(search);
+
+            if (conversationSearchTimerRef.current !== null) {
+                clearTimeout(conversationSearchTimerRef.current);
+            }
+
+            conversationSearchTimerRef.current = setTimeout(() => {
+                void loadConversations(search);
+            }, 250);
+        },
+        [loadConversations],
+    );
 
     useEffect(() => {
         void loadConversations();
 
         return () => {
+            if (conversationSearchTimerRef.current !== null) {
+                clearTimeout(conversationSearchTimerRef.current);
+            }
+
+            conversationLoadSequenceRef.current += 1;
             controllerRef.current?.abort();
         };
     }, [loadConversations]);
@@ -984,6 +1020,8 @@ export function useAiChat() {
         loading,
         sending,
         error,
+        conversationSearch,
+        searchConversations,
         loadConversations,
         selectConversation,
         sendMessage,

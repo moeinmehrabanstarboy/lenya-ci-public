@@ -474,12 +474,30 @@ export default function AssistantChat({
                                 <button
                                     type="button"
                                     onClick={() =>
-                                        void chat.loadConversations()
+                                        void chat.loadConversations(
+                                            chat.conversationSearch,
+                                        )
                                     }
                                     className="text-xs text-muted-foreground hover:text-foreground"
                                 >
                                     تازه‌سازی
                                 </button>
+                            </div>
+                            <div className="shrink-0 border-b p-2">
+                                <input
+                                    type="search"
+                                    aria-label="جست‌وجوی عنوان گفتگوها"
+                                    placeholder="جست‌وجو در گفتگوها"
+                                    value={chat.conversationSearch}
+                                    maxLength={100}
+                                    autoComplete="off"
+                                    onChange={(event) =>
+                                        chat.searchConversations(
+                                            event.target.value,
+                                        )
+                                    }
+                                    className="min-h-9 w-full rounded-lg border bg-background px-3 py-2 text-right text-xs"
+                                />
                             </div>
                             <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
                                 {chat.conversations.map((conversation) => (
@@ -525,7 +543,9 @@ export default function AssistantChat({
                                 ))}
                                 {chat.conversations.length === 0 ? (
                                     <p className="px-3 py-5 text-center text-xs text-muted-foreground">
-                                        هنوز گفتگویی ثبت نشده است.
+                                        {chat.conversationSearch.trim()
+                                            ? 'گفتگویی با این عنوان پیدا نشد.'
+                                            : 'هنوز گفتگویی ثبت نشده است.'}
                                     </p>
                                 ) : null}
                             </div>
@@ -534,8 +554,23 @@ export default function AssistantChat({
 
                     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                         {historyOpen && variant === 'panel' ? (
-                            <div className="max-h-48 shrink-0 overflow-y-auto border-b bg-muted/20 p-2">
-                                {chat.conversations.map((conversation) => (
+                            <div className="flex max-h-56 shrink-0 flex-col border-b bg-muted/20 p-2">
+                                <input
+                                    type="search"
+                                    aria-label="جست‌وجوی عنوان گفتگوها"
+                                    placeholder="جست‌وجو در گفتگوها"
+                                    value={chat.conversationSearch}
+                                    maxLength={100}
+                                    autoComplete="off"
+                                    onChange={(event) =>
+                                        chat.searchConversations(
+                                            event.target.value,
+                                        )
+                                    }
+                                    className="mb-2 min-h-9 w-full shrink-0 rounded-lg border bg-background px-3 py-2 text-right text-xs"
+                                />
+                                <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+                                    {chat.conversations.map((conversation) => (
                                     <button
                                         key={conversation.id}
                                         type="button"
@@ -550,11 +585,14 @@ export default function AssistantChat({
                                         {conversation.title}
                                     </button>
                                 ))}
-                                {chat.conversations.length === 0 ? (
-                                    <p className="p-3 text-center text-xs text-muted-foreground">
-                                        گفتگوی قبلی وجود ندارد.
-                                    </p>
-                                ) : null}
+                                    {chat.conversations.length === 0 ? (
+                                        <p className="p-3 text-center text-xs text-muted-foreground">
+                                            {chat.conversationSearch.trim()
+                                                ? 'گفتگویی با این عنوان پیدا نشد.'
+                                                : 'گفتگوی قبلی وجود ندارد.'}
+                                        </p>
+                                    ) : null}
+                                </div>
                             </div>
                         ) : null}
 

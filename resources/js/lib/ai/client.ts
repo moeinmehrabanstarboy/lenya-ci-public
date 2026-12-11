@@ -128,8 +128,14 @@ class AiClient {
         return this.request<T>('/bootstrap');
     }
 
-    listConversations<T = unknown>(): Promise<T> {
-        return this.request<T>('/conversations');
+    listConversations<T = unknown>(search = ''): Promise<T> {
+        const query = search.trim();
+
+        return this.request<T>(
+            query
+                ? `/conversations?search=${encodeURIComponent(query)}`
+                : '/conversations',
+        );
     }
 
     createConversation<T = unknown>(scope: AiScope): Promise<T> {
