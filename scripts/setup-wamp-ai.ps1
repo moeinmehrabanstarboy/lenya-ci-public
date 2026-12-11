@@ -121,22 +121,132 @@ if (-not $SkipVoice) {
     $encoding = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($envFile, $script:EnvText, $encoding)
 
-    if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
-        throw 'Python Launcher (py.exe) was not found. Install 64-bit Python 3.11, then rerun this script.'
-    }
-    $pythonProbe = & py -3.11 -c 'import sys, struct; print("%d.%d;%d" % (sys.version_info.major, sys.version_info.minor, struct.calcsize("P") * 8))'
-    if ($LASTEXITCODE -ne 0 -or $pythonProbe.Trim() -ne '3.11;64') {
-        throw 'A 64-bit Python 3.11 installation is required. Check it with: py -3.11 --version'
+    function Test-Python311Executable {
+        param(
+            [Parameter(Mandatory)][string] $Executable,
+            [string[]] $LauncherArguments = @()
+        )
+
+        if (-not (Test-Path -LiteralPath $Executable -PathType Leaf)) {
+            return $null
+        }
+
+        try {
+            $probe = & $Executable @LauncherArguments -c 'import sys, struct; print("%d.%d;%d;%s" % (sys.version_info.major, sys.version_info.minor, struct.calcsize("P") * 8, sys.executable))' 2>$null
+            if ($LASTEXITCODE -ne 0) { return $null }
+
+            $line = @($probe) | Select-Object -Last 1
+            if ($null -eq $line) { return $null }
+            $parts = $line.ToString().Trim().Split(';')
+            if ($parts.Length -ne 4 -or $parts[0] -ne '3.11' -or $parts[1] -ne '64') {
+                return $null
+            }
+
+            $resolved = $parts[3].Trim()
+            if (Test-Path -LiteralPath $resolved -PathType Leaf) {
+                return (Resolve-Path -LiteralPath $resolved).Path
+            }
+        }
+        catch {
+            return $null
+        }
+
+        return $null
     }
 
-    $voiceRoot = Join-Path $env:LOCALAPPDATA 'Lenya\AI'
+    function Resolve-Python311Executable {
+        $launchers = @(
+            @{ Name = 'py'; Arguments = @('-3.11') },
+            @{ Name = 'python'; Arguments = @() },
+            @{ Name = 'python3'; Arguments = @() }
+        )
+
+        foreach ($launcher in $launchers) {
+            $command = Get-Command $launcher.Name -ErrorAction SilentlyContinue
+            if ($null -eq $command -or $command.CommandType -ne 'Application') {
+                continue
+            }
+
+            $candidate = Test-Python311Executable -Executable $command.Source -LauncherArguments $launcher.Arguments
+            if ($candidate) {
+                Write-Host "Using existing 64-bit Python 3.11: $candidate" -ForegroundColor Green
+                return $candidate
+            }
+        }
+
+        $knownPaths = @(
+            (Join-Path $env:LOCALAPPDATA 'Programs\\Python\\Python311\\python.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Python\\pythoncore-3.11-64\\python.exe'),
+            (Join-Path $env:ProgramFiles 'Python311\\python.exe')
+        )
+        foreach ($knownPath in $knownPaths) {
+            if (-not [string]::IsNullOrWhiteSpace($knownPath)) {
+                $candidate = Test-Python311Executable -Executable $knownPath
+                if ($candidate) {
+                    Write-Host "Using existing 64-bit Python 3.11: $candidate" -ForegroundColor Green
+                    return $candidate
+                }
+            }
+        }
+
+        $manager = Get-Command 'pymanager' -ErrorAction SilentlyContinue
+        if ($null -eq $manager) {
+            $winget = Get-Command 'winget' -ErrorAction SilentlyContinue
+            if ($null -eq $winget) {
+                throw 'Python 3.11 (64-bit) was not found and WinGet is unavailable. Install the official Python install manager, then rerun this setup script.'
+            }
+
+            Write-Host 'Python 3.11 was not found. Installing the official Python install manager...' -ForegroundColor Cyan
+            & $winget.Source install 9NQ7512CXL7T -e --accept-package-agreements --disable-interactivity
+            if ($LASTEXITCODE -ne 0) {
+                throw "Installing the official Python install manager failed (WinGet exit code: $LASTEXITCODE)."
+            }
+
+            $pathEntries = @(
+                [Environment]::GetEnvironmentVariable('Path', 'Machine'),
+                [Environment]::GetEnvironmentVariable('Path', 'User'),
+                (Join-Path $env:LOCALAPPDATA 'Microsoft\\WindowsApps'),
+                (Join-Path $env:LOCALAPPDATA 'Python\\bin')
+            ) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+            $env:Path = ($pathEntries -join ';')
+
+            $manager = Get-Command 'pymanager' -ErrorAction SilentlyContinue
+        }
+
+        if ($null -eq $manager -or $manager.CommandType -ne 'Application') {
+            throw 'The Python install manager was installed, but the pymanager command is not available in this PowerShell session. Close and reopen PowerShell, then rerun scripts/setup-wamp-ai.ps1.'
+        }
+
+        # Extract a private project runtime; do not replace global Python or modify system PATH.
+        $pythonRuntime = Join-Path $env:LOCALAPPDATA 'Lenya\\AI\\Python311'
+        New-Item -ItemType Directory -Force -Path $pythonRuntime | Out-Null
+        $env:PYTHON_MANAGER_CONFIRM = 'false'
+        Write-Host 'Installing the official CPython 3.11 runtime into the Lenya user data directory...' -ForegroundColor Cyan
+        & $manager.Source install "--target=$pythonRuntime" 3.11
+        if ($LASTEXITCODE -ne 0) {
+            throw "Installing the Python 3.11 runtime failed (pymanager exit code: $LASTEXITCODE)."
+        }
+
+        $runtimeExecutable = Join-Path $pythonRuntime 'python.exe'
+        $candidate = Test-Python311Executable -Executable $runtimeExecutable
+        if (-not $candidate) {
+            throw 'The Python install manager did not produce a working 64-bit Python 3.11 runtime.'
+        }
+
+        Write-Host "Installed isolated Python runtime: $candidate" -ForegroundColor Green
+        return $candidate
+    }
+
+    $python311 = Resolve-Python311Executable
+
+    $voiceRoot = Join-Path $env:LOCALAPPDATA 'Lenya\\AI'
     $venvPath = Join-Path $voiceRoot 'voice-venv'
-    $venvPython = Join-Path $venvPath 'Scripts\python.exe'
+    $venvPython = Join-Path $venvPath 'Scripts\\python.exe'
     $modelDirectory = Join-Path $voiceRoot 'SpeechModels'
     New-Item -ItemType Directory -Force -Path $voiceRoot, $modelDirectory | Out-Null
 
     if (-not (Test-Path -LiteralPath $venvPython -PathType Leaf)) {
-        & py -3.11 -m venv $venvPath
+        & $python311 -m venv $venvPath
         if ($LASTEXITCODE -ne 0) { throw 'Creating the local Voice Python environment failed.' }
     }
 
