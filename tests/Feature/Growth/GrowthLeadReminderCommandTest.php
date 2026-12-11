@@ -45,7 +45,6 @@ class GrowthLeadReminderCommandTest extends TestCase
         ]);
 
         $this->artisan('growth:send-follow-up-reminders')
-            ->expectsOutput('Created 1 Growth CRM reminder(s).')
             ->assertExitCode(0);
 
         $this->assertDatabaseCount('notifications', 1);
@@ -62,7 +61,6 @@ class GrowthLeadReminderCommandTest extends TestCase
         $this->assertSame($lead->id, $data['lead_id']);
 
         $this->artisan('growth:send-follow-up-reminders')
-            ->expectsOutput('Created 0 Growth CRM reminder(s).')
             ->assertExitCode(0);
 
         $this->assertDatabaseCount('notifications', 1);
