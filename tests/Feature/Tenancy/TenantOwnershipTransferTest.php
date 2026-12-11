@@ -1,16 +1,15 @@
 <?php
 
-namespace Tests\\Feature\\Tenancy;
+namespace Tests\Feature\Tenancy;
 
-use App\\Models\\Plan;
-use App\\Models\\User;
-use App\\Services\\Tenancy\\ProvisionPersonalTenant;
-use App\\Services\\Tenancy\\TransferTenantOwnership;
-use App\\Support\\Tenancy\\CurrentTenant;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Notification;
-use Tests\\TestCase;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Tenancy\TransferTenantOwnership;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
 
 class TenantOwnershipTransferTest extends TestCase
 {
@@ -130,7 +129,7 @@ class TenantOwnershipTransferTest extends TestCase
                 'tenant-transfer-unverified-0001',
             );
             $this->fail('An unverified user must not receive Tenant ownership.');
-        } catch (\\Illuminate\\Validation\\ValidationException $exception) {
+        } catch (\Illuminate\Validation\ValidationException $exception) {
             $this->assertArrayHasKey('target_user_id', $exception->errors());
         }
 
