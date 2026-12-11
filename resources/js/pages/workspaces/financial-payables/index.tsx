@@ -69,6 +69,7 @@ type SupplierReturnCredit = {
     branchId: number | null;
     currency: string;
     total: string;
+    allocatedTotal: string;
     cashRefundAmount: string;
     cashRefundBaseAmount: string;
     baseTotal: string;
@@ -923,11 +924,7 @@ export default function FinancialPayablesPage() {
                                                     </dt>
                                                     <dd className="font-medium tabular-nums">
                                                         {money(
-                                                            credit.allocations.reduce(
-                                                                (total, allocation) =>
-                                                                    total + Number(allocation.amount),
-                                                                0,
-                                                            ).toFixed(4),
+                                                            credit.allocatedTotal,
                                                             credit.currency,
                                                         )}
                                                     </dd>
