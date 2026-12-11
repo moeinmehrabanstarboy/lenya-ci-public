@@ -235,3 +235,18 @@
 - On exact checkpoint SHA `813359b6083395800fd35bec168f39b158ca16ca`: security audit and frontend formatting passed; full tests in progress, MySQL queued.
 - Earlier runs failed on the missing Tenant audit event and missing `expires_at` metadata allowlist entry; both fixes are included in this checkpoint and require exact-head rerun.
 - Next: complete exact-head CI, then continue Store return/settlement, bank correction, manufacturing and product-wide accessibility coverage. External provider, FX, abnormal scrap, legal payroll and irreversible Tenant lifecycle decisions remain gated.
+
+
+## 2026-12-11 — Checkpoint 15: exact CI review and development divergence gate
+
+- Latest inspected branch HEAD before this documentation checkpoint: `e4b11d470f1e56142a913617ad906576c2d4a422`; latest code-bearing SHA: `813359b6083395800fd35bec168f39b158ca16ca`. The two commits after the code-bearing SHA only update documentation.
+- Current `development` HEAD: `d6523068792cdd187922035e377f357d142c60bc`; last common development SHA: `1810775daa9d01f622922552956e6510791824d1`. Branch compare is diverged: 230 ahead / 66 behind. Four shared changed paths require coordinator reconciliation: `.github/workflows/tests.yml`, `app/Ai/Core/Gateway/ChatGateway.php`, `app/Http/Controllers/Ai/Core/AiConversationController.php`, `tests/Frontend/Assistant2/extension-contract.test.mjs`.
+- Exact code SHA CI:
+  - MySQL 8.4 run `48704090355`: success; 1,095 passed, 1 skipped, 8,513 assertions.
+  - Security audit `48704090247`: success.
+  - Assistant 2 Browser/Axe job in test run `48704090228`: success.
+  - Frontend formatter `48704090321`: success.
+  - Test run `48704090228`: SQLite PHPUnit suite, purchase receipt integrity, workflow regression and SQLite migration rollback/reapply passed. Job failed only at static PHP formatting: import order in Core-owned `app/Http/Controllers/Ai/Core/AiConversationController.php` requires `Validator` before `Throwable`. Frontend/OpenAPI/build steps were skipped after the quality gate.
+- No production code was changed; no PR, merge, force-push, or changes to `development`/`main` were performed. `main` remains `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+- Branch governance requires the coordinator to resolve unexpected divergence before additional code work. Do not edit the shared Core paths from Assistant 2.
+- NEXT ACTION: obtain coordinator approval for the branch sync and resolution of the four shared paths, then rerun exact-head validation; resume Store credit-note/return and supplier settlement edge cases, bank correction and wider RTL/browser/accessibility coverage.
