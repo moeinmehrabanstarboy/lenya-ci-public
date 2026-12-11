@@ -4891,11 +4891,17 @@ export default function OperationsLivePage({
                                 label="دسته مالی"
                                 value={val('category_id')}
                                 onChange={(v) => set('category_id', v)}
-                                options={optionRows(
+                                options={
                                     val('direction', 'in') === 'in'
-                                        ? incomeCategories
-                                        : expenseCategories,
-                                )}
+                                        ? incomeCategories.map((category) => ({
+                                              value: String(category.id),
+                                              label: optionLabel(category),
+                                          }))
+                                        : expenseCategories.map((category) => ({
+                                              value: String(category.id),
+                                              label: optionLabel(category),
+                                          }))
+                                }
                                 required
                             />
                             <Field
