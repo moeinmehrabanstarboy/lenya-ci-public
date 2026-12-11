@@ -22,10 +22,13 @@ type Metrics = {
     revenue_attribution_by_currency: Record<string, number>;
     industry_performance: { id: number; industry: string; leads: number }[];
     campaign_performance: Campaign[];
+    channel_performance: { channel: string; leads: number }[];
     data_window: { from: string; to: string };
 };
 type TrendPoint = { date: string; visitors: number; leads: number };
+type ComparisonValue = { current: number | null; previous: number | null; change_percent: number | null };
 type Props = {
+    comparison: { period_from: string; period_to: string; metrics: Record<string, ComparisonValue>; revenue_by_currency: Record<string, ComparisonValue>; cac_by_currency: Record<string, ComparisonValue> };
     filters: { from: string; to: string; industry_id: number | null; campaign_id: number | null };
     metrics: Metrics;
     trend: TrendPoint[];
@@ -34,6 +37,7 @@ type Props = {
 };
 
 const number = (value: number | null) => value === null ? 'داده کافی نیست' : value.toLocaleString('fa-IR');
+const changeLabel = (value: number | null) => value === null ? 'مبنای مقایسه ندارد' : (value > 0 ? '+' : '') + value.toLocaleString('fa-IR') + '٪ نسبت به دوره قبل';
 const cards = [
     ['بازدیدکنندگان', 'visitors'],
     ['سرنخ‌ها', 'leads'],
@@ -43,7 +47,7 @@ const cards = [
     ['تبدیل به مشتری', 'paid_conversions'],
 ] as const;
 
-export default function GrowthDashboard({ filters, metrics, trend, industries, campaigns }: Props) {
+export default function GrowthDashboard({ filters, metrics, trend, industries, campaigns, comparison }: Props) {
     const [from, setFrom] = useState(filters.from);
     const [to, setTo] = useState(filters.to);
     const [industryId, setIndustryId] = useState(filters.industry_id?.toString() ?? '');
@@ -87,15 +91,15 @@ export default function GrowthDashboard({ filters, metrics, trend, industries, c
                     {cards.map(([label, key]) => (
                         <article key={key} className="rounded-2xl border bg-card p-5 transition hover:-translate-y-1 hover:shadow-lg">
                             <p className="text-sm text-muted-foreground">{label}</p>
-                            <p className="mt-3 text-3xl font-black tabular-nums">{number(metrics[key])}</p>
+                            <p className="mt-3 text-3xl font-black tabular-nums">{number(metrics[key])}</p><p className="mt-2 text-xs text-muted-foreground">{changeLabel(comparison.metrics[key]?.change_percent ?? null)}</p>
                         </article>
                     ))}
                     <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">نرخ تبدیل بازدید به سرنخ</p><p className="mt-3 text-3xl font-black">{metrics.conversion_rate === null ? 'داده کافی نیست' : metrics.conversion_rate.toLocaleString('fa-IR') + '٪'}</p></article>
-                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">هزینه جذب مشتری (CAC)</p><p className="mt-3 text-xl font-black text-muted-foreground">{Object.keys(metrics.customer_acquisition_cost_by_currency).length === 0 ? 'داده کافی نیست' : Object.entries(metrics.customer_acquisition_cost_by_currency).map(([currency, amount]) => number(amount) + ' ' + currency).join(' · ')}</p><p className="mt-2 text-xs text-muted-foreground">بر پایه هزینه ثبت‌شده و مشتریان پرداخت‌کننده یکتا، به تفکیک ارز.</p></article>
+                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">هزینه جذب مشتری (CAC)</p><p className="mt-3 text-xl font-black text-muted-foreground">{Object.keys(metrics.customer_acquisition_cost_by_currency).length === 0 ? 'داده کافی نیست' : Object.entries(metrics.customer_acquisition_cost_by_currency).map(([currency, amount]) => number(amount) + ' ' + currency).join(' · ')}</p><p className="mt-2 text-xs text-muted-foreground">بر پایه هزینه خالص ثبت‌شده پس از برگشت و مشتریان پرداخت‌کننده یکتا، به تفکیک ارز.</p>{Object.entries(comparison.cac_by_currency).length > 0 && <p className="mt-2 text-xs text-muted-foreground">{Object.entries(comparison.cac_by_currency).map(([currency, value]) => currency + ': ' + changeLabel(value.change_percent)).join(' · ')}</p>}</article>
                     <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">ارزش طول عمر مشتری (LTV)</p><p className="mt-3 text-xl font-black text-muted-foreground">{number(metrics.lifetime_value)}</p><p className="mt-2 text-xs text-muted-foreground">به داده درآمد و حاشیه سود در طول عمر مشتری نیاز دارد.</p></article>
                     <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">ماندگاری مشتری</p><p className="mt-3 text-xl font-black text-muted-foreground">{number(metrics.retention_rate)}</p><p className="mt-2 text-xs text-muted-foreground">تا زمان شکل‌گیری داده‌های cohort قابل محاسبه نیست.</p></article>
                     <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">نرخ ریزش</p><p className="mt-3 text-xl font-black text-muted-foreground">{number(metrics.churn_rate)}</p><p className="mt-2 text-xs text-muted-foreground">به وضعیت اشتراک و مشتری در ابتدا و انتهای دوره نیاز دارد.</p></article>
-                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">درآمد منتسب به بازاریابی</p><p className="mt-3 text-xl font-black">{Object.keys(metrics.revenue_attribution_by_currency).length === 0 ? 'داده کافی نیست' : Object.entries(metrics.revenue_attribution_by_currency).map(([currency, amount]) => number(amount) + ' ' + currency).join(' · ')}</p><p className="mt-2 text-xs text-muted-foreground">درآمدها به تفکیک ارز گزارش می‌شوند و با هم جمع نمی‌شوند.</p></article>
+                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">درآمد منتسب به بازاریابی</p><p className="mt-3 text-xl font-black">{Object.keys(metrics.revenue_attribution_by_currency).length === 0 ? 'داده کافی نیست' : Object.entries(metrics.revenue_attribution_by_currency).map(([currency, amount]) => number(amount) + ' ' + currency).join(' · ')}</p><p className="mt-2 text-xs text-muted-foreground">درآمدها به تفکیک ارز گزارش می‌شوند و با هم جمع نمی‌شوند.</p>{Object.entries(comparison.revenue_by_currency).length > 0 && <p className="mt-2 text-xs text-muted-foreground">{Object.entries(comparison.revenue_by_currency).map(([currency, value]) => currency + ': ' + changeLabel(value.change_percent)).join(' · ')}</p>}</article>
                 </section>
 
                 <section className="rounded-2xl border bg-card p-5 sm:p-7">
@@ -114,6 +118,17 @@ export default function GrowthDashboard({ filters, metrics, trend, industries, c
                             <tbody>{metrics.industry_performance.map((industry) => <tr key={industry.id} className="border-b last:border-0"><td className="p-3 font-semibold">{industry.industry}</td><td className="p-3 tabular-nums">{number(industry.leads)}</td></tr>)}</tbody>
                         </table>
                         {metrics.industry_performance.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">هنوز داده‌ای برای نمایش صنایع ثبت نشده است.</p>}
+                    </div>
+                </section>
+
+                <section className="rounded-2xl border bg-card p-5 sm:p-7">
+                    <h2 className="text-xl font-black">جذب سرنخ بر اساس کانال</h2>
+                    <div className="mt-5 overflow-x-auto">
+                        <table className="w-full min-w-[420px] text-right text-sm">
+                            <thead><tr className="border-b text-muted-foreground"><th className="p-3">کانال کمپین</th><th className="p-3">سرنخ ثبت‌شده</th></tr></thead>
+                            <tbody>{metrics.channel_performance.map((item) => <tr key={item.channel} className="border-b last:border-0"><td className="p-3 font-semibold">{item.channel}</td><td className="p-3 tabular-nums">{number(item.leads)}</td></tr>)}</tbody>
+                        </table>
+                        {metrics.channel_performance.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">برای این بازه سرنخی با انتساب کمپین ثبت نشده است.</p>}
                     </div>
                 </section>
 
