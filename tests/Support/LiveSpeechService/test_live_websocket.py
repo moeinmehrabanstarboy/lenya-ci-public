@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 
 import numpy as np
 import websockets
+from websockets.exceptions import ConnectionClosed
 from live_protocol import sign_ticket
 
 
@@ -160,7 +161,7 @@ async def run_live_websocket_round_trip() -> None:
         ) as replay:
             await replay.send(json.dumps({"type": "auth", "ticket": ticket}))
             await replay.recv()
-    except websockets.ConnectionClosed as exc:
+    except ConnectionClosed as exc:
         if exc.code != 4401:
             raise AssertionError(f"Replayed ticket closed with unexpected code {exc.code}.") from exc
     else:

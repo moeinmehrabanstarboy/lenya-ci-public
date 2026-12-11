@@ -232,7 +232,7 @@ AI_VOICE_ALLOWED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
 AI_VOICE_ASR_URL=http://127.0.0.1:8090/asr/transcribe
 AI_VOICE_TTS_URL=http://127.0.0.1:8090/tts/synthesize
 AI_VOICE_WS_URL=ws://127.0.0.1:8090/live
-AI_VOICE_STREAM_SECRET=<set-the-64-character-local-secret>
+# AI_VOICE_STREAM_SECRET must keep the same 64-character value generated above; do not replace it.
 AI_VOICE_STREAM_TICKET_TTL=45
 AI_VOICE_MAX_SESSION_SECONDS=900
 AI_VOICE_MAX_CONNECTIONS=2
