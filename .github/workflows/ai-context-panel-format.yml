@@ -9,6 +9,7 @@ on:
       - resources/js/components/ai/assistant-chat.tsx
       - resources/js/hooks/ai/use-ai-chat.ts
       - tests/Browser/Assistant4/assistant4.browser.test.mjs
+      - tests/Load/Ai/load.js
       - .github/workflows/ai-context-panel-format.yml
 
 permissions:
@@ -36,7 +37,7 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Format the assistant context panel
+      - name: Format Assistant UI, browser tests and AI load runner
         shell: bash
         run: |
           set -euo pipefail
@@ -45,6 +46,7 @@ jobs:
             "resources/js/components/ai/assistant-chat.tsx"
             "resources/js/hooks/ai/use-ai-chat.ts"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
+            "tests/Load/Ai/load.js"
           )
 
           for target in "${targets[@]}"; do
@@ -61,6 +63,7 @@ jobs:
             "resources/js/components/ai/assistant-chat.tsx"
             "resources/js/hooks/ai/use-ai-chat.ts"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
+            "tests/Load/Ai/load.js"
           )
 
           changed=false
@@ -78,5 +81,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- "${targets[@]}"
-          git commit -m "style(ai): format assistant browser regression tests"
+          git commit -m "style(ai): format assistant browser and load regression tests"
           git push origin HEAD:development
