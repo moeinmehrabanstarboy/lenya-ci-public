@@ -439,9 +439,22 @@ class SharedOperationsController extends Controller
         ];
     }
 
+    private function purchaseReturnRules(): array
+    {
+        return [
+            ...$this->returnRules(),
+            'refund_amount' => ['prohibited'],
+            'financial_account_id' => ['prohibited'],
+            'category_id' => ['prohibited'],
+            'supplier_credit_allocations' => ['nullable', 'array', 'min:1', 'max:50'],
+            'supplier_credit_allocations.*.payable_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'supplier_credit_allocations.*.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+        ];
+    }
+
     public function returnPurchase(Request $request, int $workspace, int $order): RedirectResponse
     {
-        $this->operations->returnPurchase($workspace, $order, $request->user(), $request->validate($this->returnRules()));
+        $this->operations->returnPurchase($workspace, $order, $request->user(), $request->validate($this->purchaseReturnRules()));
 
         return back()->with('success', 'برگشت خرید ثبت شد.');
     }
