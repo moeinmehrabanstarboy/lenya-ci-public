@@ -39,6 +39,38 @@ class GrowthPublicAcquisitionTest extends TestCase
         $this->assertDatabaseHas('growth_audit_logs', ['action' => 'lead.created.public']);
     }
 
+    public function test_public_lead_submission_resolves_utm_campaign_attribution(): void
+    {
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'retail',
+            'name' => 'Retail',
+            'name_fa' => 'خرده‌فروشی',
+            'status' => 'active',
+        ]);
+        $campaign = \App\Models\Growth\GrowthCampaign::query()->create([
+            'industry_id' => $industry->id,
+            'name' => 'کمپین تابستانی',
+            'slug' => 'summer-campaign',
+            'objective' => 'lead_generation',
+            'channel' => 'social',
+            'status' => 'active',
+            'currency' => 'IRR',
+            'utm_campaign' => 'summer-2026',
+        ]);
+
+        $this->post('/growth/leads', [
+            'name' => 'مریم رضایی',
+            'email' => 'campaign@example.test',
+            'industry_id' => $industry->id,
+            'campaign' => 'summer-campaign',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('growth_leads', [
+            'email' => 'campaign@example.test',
+            'campaign_id' => $campaign->id,
+        ]);
+    }
+
     public function test_tracking_events_are_idempotent_and_store_pseudonymous_visitor_keys(): void
     {
         $industry = GrowthIndustry::query()->create([
