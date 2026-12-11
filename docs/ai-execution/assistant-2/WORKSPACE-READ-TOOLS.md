@@ -29,3 +29,10 @@ The response is bounded to 100 warehouses and the first 20 stock-balance rows. I
 - The active tenant/workspace must match the trusted request context.
 - Output is validated against a bounded schema before returning to the caller.
 - Business mutations remain available only through the existing preview → explicit approval → execution lifecycle.
+
+## Payroll run status
+
+- \`workspace.payroll.runs.read\` — requires \`payroll.view\` and delegates branch visibility to \`PayrollAuthorization::branchScope\`.
+- Exposes run status, period metadata, branch label and employee count only.
+- Does not expose employee names, contract information, salary, gross/net compensation, tax or insurance amounts, or payroll calculation snapshots.
+- The API returns up to 20 runs plus aggregate run-status counts.

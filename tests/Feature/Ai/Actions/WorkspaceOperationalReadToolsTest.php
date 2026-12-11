@@ -42,6 +42,7 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->assertContains('store.inventory.read', $available);
         $this->assertContains('operations.inventory.read', $available);
         $this->assertContains('workspace.tax.submissions.read', $available);
+        $this->assertContains('workspace.payroll.runs.read', $available);
 
         $inventory = $registry->preview('store.inventory.read', [], $context);
         $this->assertSame($workspace->name, $inventory['workspace_name']);
@@ -54,6 +55,12 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->assertSame(0, $taxSubmissions['total']);
         $this->assertSame([], $taxSubmissions['by_status']);
         $this->assertSame([], $taxSubmissions['recent_submissions']);
+
+        $payrollRuns = $registry->preview('workspace.payroll.runs.read', [], $context);
+        $this->assertSame($workspace->name, $payrollRuns['workspace_name']);
+        $this->assertSame(0, $payrollRuns['total']);
+        $this->assertSame([], $payrollRuns['status_counts']);
+        $this->assertSame([], $payrollRuns['recent_runs']);
     }
 
     public function test_read_tools_fail_closed_without_an_active_tenant_and_workspace_membership(): void

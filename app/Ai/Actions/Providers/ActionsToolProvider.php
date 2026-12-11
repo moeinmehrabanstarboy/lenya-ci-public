@@ -12,6 +12,7 @@ use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Payroll\PayrollAuthorization;
 use App\Services\Projects\ProjectAccountingService;
 use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Services\Workspaces\CreateBranch;
@@ -35,6 +36,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly BuildVerticalOperationalReport $verticalReports,
         private readonly ManufacturingService $manufacturing,
         private readonly SharedOperationsService $sharedOperations,
+        private readonly PayrollAuthorization $payrollAuthorization,
         private readonly ProjectAccountingService $projects,
         private readonly CreateBranch $createBranch,
         private readonly CurrentTenant $currentTenant,
@@ -760,6 +762,67 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     ],
                 ],
             ],
+            [
+                'key' => 'workspace.payroll.runs.read',
+                'version' => '1.0.0',
+                'description' => 'Read bounded payroll run status and period summaries using the existing payroll authorization and branch scope; compensation values and employee identities are excluded.',
+                'operation' => 'read',
+                'permissions' => ['payroll.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'payroll_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'total', 'truncated', 'status_counts', 'recent_runs'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'status_counts' => [
+                            'type' => 'array',
+                            'maxItems' => 20,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['status', 'count'],
+                                'properties' => [
+                                    'status' => ['type' => 'string', 'maxLength' => 32],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'recent_runs' => [
+                            'type' => 'array',
+                            'maxItems' => 20,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'status', 'period_code', 'period_title', 'branch_name', 'employee_count', 'currency', 'created_at'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'status' => ['type' => 'string', 'maxLength' => 32],
+                                    'period_code' => ['type' => 'string', 'maxLength' => 80],
+                                    'period_title' => ['type' => 'string', 'maxLength' => 180],
+                                    'branch_name' => ['type' => 'string', 'maxLength' => 180],
+                                    'employee_count' => ['type' => 'integer', 'minimum' => 0],
+                                    'currency' => ['type' => 'string', 'maxLength' => 3],
+                                    'created_at' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -776,6 +839,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
             'store.inventory.read', 'operations.inventory.read' => $this->previewWorkspaceInventory($trustedContext),
             'workspace.tax.submissions.read' => $this->previewWorkspaceTaxSubmissions($trustedContext),
+            'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
             default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
         };
     }
@@ -1061,6 +1125,83 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'truncated' => $total > count($recent),
             'by_status' => $byStatus,
             'recent_submissions' => $recent,
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewWorkspacePayrollRuns(array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $branchScope = $this->payrollAuthorization->branchScope(
+            $workspace,
+            $actor,
+            'payroll.view',
+        );
+
+        $query = DB::table('payroll_runs as runs')
+            ->join('payroll_periods as periods', function ($join): void {
+                $join->on('periods.id', '=', 'runs.period_id')
+                    ->on('periods.tenant_id', '=', 'runs.tenant_id')
+                    ->on('periods.workspace_id', '=', 'runs.workspace_id');
+            })
+            ->leftJoin('branches', function ($join): void {
+                $join->on('branches.id', '=', 'runs.branch_id')
+                    ->on('branches.tenant_id', '=', 'runs.tenant_id')
+                    ->on('branches.workspace_id', '=', 'runs.workspace_id');
+            })
+            ->where('runs.tenant_id', $tenant->getKey())
+            ->where('runs.workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($runs) => $runs->whereIn('runs.branch_id', $branchScope));
+
+        $total = (clone $query)->count();
+        $statusCounts = (clone $query)
+            ->select('runs.status')
+            ->selectRaw('COUNT(*) as count')
+            ->groupBy('runs.status')
+            ->orderBy('runs.status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => (string) $row->status,
+                'count' => (int) $row->count,
+            ])
+            ->all();
+
+        $recentRuns = (clone $query)
+            ->orderByDesc('runs.created_at')
+            ->orderByDesc('runs.id')
+            ->limit(20)
+            ->get([
+                'runs.id',
+                'runs.status',
+                'periods.period_code',
+                'periods.title as period_title',
+                'branches.name as branch_name',
+                'runs.employee_count',
+                'runs.currency',
+                'runs.created_at',
+            ])
+            ->map(static fn (object $run): array => [
+                'id' => (int) $run->id,
+                'status' => (string) $run->status,
+                'period_code' => (string) $run->period_code,
+                'period_title' => (string) $run->period_title,
+                'branch_name' => (string) ($run->branch_name ?? 'همه شعب'),
+                'employee_count' => (int) $run->employee_count,
+                'currency' => strtoupper((string) $run->currency),
+                'created_at' => (string) $run->created_at,
+            ])
+            ->all();
+
+        return [
+            'workspace_name' => (string) $workspace->name,
+            'total' => $total,
+            'truncated' => $total > count($recentRuns),
+            'status_counts' => $statusCounts,
+            'recent_runs' => $recentRuns,
         ];
     }
 
