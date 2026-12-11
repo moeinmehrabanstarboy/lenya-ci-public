@@ -34,8 +34,18 @@ return new class extends Migration
             );
         }
 
-        Schema::table('financial_supplier_credit_notes', function (Blueprint $table): void {
+        $dropCashAccountForeignKey = static function (Blueprint $table): void {
+            if (DB::getDriverName() === 'sqlite') {
+                $table->dropForeign(['tenant_id', 'workspace_id', 'financial_account_id']);
+
+                return;
+            }
+
             $table->dropForeign('fin_supplier_credit_notes_cash_account_fk');
+        };
+
+        Schema::table('financial_supplier_credit_notes', function (Blueprint $table) use ($dropCashAccountForeignKey): void {
+            $dropCashAccountForeignKey($table);
             $table->dropColumn([
                 'financial_account_id',
                 'cash_refund_amount',

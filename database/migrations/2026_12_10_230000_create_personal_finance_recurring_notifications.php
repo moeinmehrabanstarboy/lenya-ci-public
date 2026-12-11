@@ -42,7 +42,7 @@ return new class extends Migration
                 ->references(['tenant_id', 'id'])
                 ->on('workspaces')
                 ->restrictOnDelete();
-            $table->foreign('recipient_user_id')
+            $table->foreign('recipient_user_id', 'pfr_notifications_recipient_fk')
                 ->references('id')
                 ->on('users')
                 ->restrictOnDelete();
