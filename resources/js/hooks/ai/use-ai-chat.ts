@@ -824,7 +824,10 @@ export function useAiChat() {
     );
 
     const transmit = useCallback(
-        async (pending: PendingRequest, isRetry = false): Promise<string | null> => {
+        async (
+            pending: PendingRequest,
+            isRetry = false,
+        ): Promise<string | null> => {
             if (pendingRef.current) {
                 return false;
             }
@@ -868,9 +871,14 @@ export function useAiChat() {
                         applyEvent(pending.assistantMessageId, event);
                         const payload = isRecord(event.data) ? event.data : {};
 
-                        if (event.type === 'message.delta' || event.type === 'delta') {
+                        if (
+                            event.type === 'message.delta' ||
+                            event.type === 'delta'
+                        ) {
                             assistantContent += asString(
-                                payload.delta ?? payload.content_delta ?? payload.text,
+                                payload.delta ??
+                                    payload.content_delta ??
+                                    payload.text,
                             );
                         } else if (
                             event.type === 'message.completed' &&
