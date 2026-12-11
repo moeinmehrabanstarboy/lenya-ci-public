@@ -2117,7 +2117,7 @@ void test('Voice transcription preserves the captured media type and can be canc
     assert.ok(client.includes('signal,'));
     assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
     assert.ok(liveVoiceHook.includes('speechControllerRef.current?.abort()'));
-    assert.ok(hook.includes('aiClient.synthesizeSpeech('));
+    assert.ok(liveVoiceHook.includes('aiClient.synthesizeSpeech('));
     assert.ok(client.includes('async synthesizeSpeech('));
     assert.ok(hook.includes('controller.signal'));
     assert.ok(composer.includes("voice.status === 'transcribing'"));
