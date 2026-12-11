@@ -3058,10 +3058,47 @@ class FinancialDocumentService
             ];
         });
 
+        $imports = DB::table('financial_bank_imports as imports')
+            ->join('financial_accounts as accounts', function ($join): void {
+                $join->on('accounts.id', '=', 'imports.financial_account_id')
+                    ->on('accounts.tenant_id', '=', 'imports.tenant_id')
+                    ->on('accounts.workspace_id', '=', 'imports.workspace_id');
+            })
+            ->leftJoin('users as actors', 'actors.id', '=', 'imports.created_by')
+            ->where('imports.tenant_id', $tenant->getKey())
+            ->where('imports.workspace_id', $workspace->getKey())
+            ->whereIn('imports.financial_account_id', $accessibleAccountIds)
+            ->orderByDesc('imports.imported_at')
+            ->orderByDesc('imports.id')
+            ->limit(50)
+            ->get([
+                'imports.id',
+                'imports.file_name',
+                'imports.row_count',
+                'imports.imported_count',
+                'imports.duplicate_count',
+                'imports.imported_at',
+                'accounts.name as account_name',
+                'actors.name as imported_by',
+            ])
+            ->map(fn (object $import): array => [
+                'id' => (int) $import->id,
+                'fileName' => (string) $import->file_name,
+                'accountName' => (string) $import->account_name,
+                'rows' => (int) $import->row_count,
+                'imported' => (int) $import->imported_count,
+                'duplicates' => (int) $import->duplicate_count,
+                'importedAt' => CarbonImmutable::parse($import->imported_at, 'UTC')
+                    ->setTimezone((string) $organization->timezone)
+                    ->format('Y-m-d H:i'),
+                'importedBy' => $import->imported_by === null ? null : (string) $import->imported_by,
+            ])->values();
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
             'policy' => ['timezone' => (string) $organization->timezone],
+            'imports' => $imports,
             'accounts' => $accounts,
             'transactions' => $transactions,
             'filters' => [
