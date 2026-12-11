@@ -1,0 +1,113 @@
+import { Head, router } from '@inertiajs/react';
+import { useState } from 'react';
+import AppLayout from '@/layouts/app-layout';
+
+type Campaign = { id: number; name: string; channel: string; status: string; visitors_count: number; leads_count: number; paid_conversions_count: number };
+type Industry = { id: number; name_fa: string };
+type Metrics = {
+    visitors: number;
+    leads: number;
+    qualified_leads: number;
+    demo_requests: number;
+    trial_activations: number;
+    paid_conversions: number;
+    conversion_rate: number | null;
+    customer_acquisition_cost: number | null;
+    revenue_attribution_minor: number | null;
+    revenue_currency: string;
+    campaign_performance: Campaign[];
+    data_window: { from: string; to: string };
+};
+type TrendPoint = { date: string; visitors: number; leads: number };
+type Props = {
+    filters: { from: string; to: string; industry_id: number | null; campaign_id: number | null };
+    metrics: Metrics;
+    trend: TrendPoint[];
+    industries: Industry[];
+    campaigns: { id: number; name: string }[];
+};
+
+const number = (value: number | null) => value === null ? 'داده کافی نیست' : value.toLocaleString('fa-IR');
+const cards = [
+    ['بازدیدکنندگان', 'visitors'],
+    ['سرنخ‌ها', 'leads'],
+    ['سرنخ واجد شرایط', 'qualified_leads'],
+    ['درخواست دمو', 'demo_requests'],
+    ['فعال‌سازی آزمایشی', 'trial_activations'],
+    ['تبدیل به مشتری', 'paid_conversions'],
+] as const;
+
+export default function GrowthDashboard({ filters, metrics, trend, industries, campaigns }: Props) {
+    const [from, setFrom] = useState(filters.from);
+    const [to, setTo] = useState(filters.to);
+    const [industryId, setIndustryId] = useState(filters.industry_id?.toString() ?? '');
+    const [campaignId, setCampaignId] = useState(filters.campaign_id?.toString() ?? '');
+    const maxTrend = Math.max(1, ...trend.map((point) => Math.max(point.visitors, point.leads)));
+
+    function applyFilters() {
+        router.get('/admin/growth', {
+            from,
+            to,
+            industry_id: industryId || undefined,
+            campaign_id: campaignId || undefined,
+        }, { preserveState: true, preserveScroll: true });
+    }
+
+    return (
+        <AppLayout breadcrumbs={[{ title: 'رشد لنیا', href: '/admin/growth' }]}>
+            <Head title="داشبورد رشد لنیا" />
+            <main dir="rtl" className="space-y-8 p-4 sm:p-6 lg:p-8">
+                <header className="relative overflow-hidden rounded-[2rem] bg-slate-950 p-7 text-white sm:p-10">
+                    <div className="pointer-events-none absolute -left-12 -top-20 size-72 rounded-full bg-emerald-400/20 blur-3xl" />
+                    <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+                        <div>
+                            <p className="text-sm font-bold tracking-widest text-emerald-300">LENYA GROWTH / CONTROL CENTER</p>
+                            <h1 className="mt-4 text-3xl font-black sm:text-4xl">مرکز فرمان رشد</h1>
+                            <p className="mt-3 max-w-2xl leading-8 text-slate-300">عملکرد جذب، سرنخ‌ها و تبدیل مشتری را بر پایه داده‌های ثبت‌شده در Growth دنبال کنید.</p>
+                        </div>
+                        <span className="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-4 py-2 text-sm text-emerald-200">داده‌های واقعی سیستم</span>
+                    </div>
+                </header>
+
+                <section className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5">
+                    <label className="grid gap-2 text-sm">از تاریخ<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
+                    <label className="grid gap-2 text-sm">تا تاریخ<input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
+                    <label className="grid gap-2 text-sm">صنعت<select value={industryId} onChange={(event) => setIndustryId(event.target.value)} className="h-10 rounded-lg border bg-background px-3"><option value="">همه صنایع</option>{industries.map((industry) => <option key={industry.id} value={industry.id}>{industry.name_fa}</option>)}</select></label>
+                    <label className="grid gap-2 text-sm">کمپین<select value={campaignId} onChange={(event) => setCampaignId(event.target.value)} className="h-10 rounded-lg border bg-background px-3"><option value="">همه کمپین‌ها</option>{campaigns.map((campaign) => <option key={campaign.id} value={campaign.id}>{campaign.name}</option>)}</select></label>
+                    <button type="button" onClick={applyFilters} className="self-end rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground">اعمال فیلتر</button>
+                </section>
+
+                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    {cards.map(([label, key]) => (
+                        <article key={key} className="rounded-2xl border bg-card p-5 transition hover:-translate-y-1 hover:shadow-lg">
+                            <p className="text-sm text-muted-foreground">{label}</p>
+                            <p className="mt-3 text-3xl font-black tabular-nums">{number(metrics[key])}</p>
+                        </article>
+                    ))}
+                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">نرخ تبدیل بازدید به سرنخ</p><p className="mt-3 text-3xl font-black">{metrics.conversion_rate === null ? 'داده کافی نیست' : metrics.conversion_rate.toLocaleString('fa-IR') + '٪'}</p></article>
+                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">هزینه جذب مشتری (CAC)</p><p className="mt-3 text-xl font-black text-muted-foreground">داده کافی نیست</p><p className="mt-2 text-xs text-muted-foreground">هزینه واقعی کمپین هنوز ثبت نمی‌شود؛ بودجه مصوب معادل هزینه واقعی نیست.</p></article>
+                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">درآمد منتسب به بازاریابی</p><p className="mt-3 text-xl font-black">{metrics.revenue_attribution_minor === null ? 'داده کافی نیست' : number(metrics.revenue_attribution_minor) + ' ' + metrics.revenue_currency}</p></article>
+                </section>
+
+                <section className="rounded-2xl border bg-card p-5 sm:p-7">
+                    <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-black">روند روزانه</h2><p className="mt-1 text-sm text-muted-foreground">مقایسه بازدیدکنندگان یکتا و سرنخ‌های ثبت‌شده</p></div><div className="flex gap-4 text-xs"><span>● بازدید</span><span className="text-emerald-600">● سرنخ</span></div></div>
+                    <div className="mt-8 flex h-48 items-end gap-1 overflow-x-auto border-b pb-2">
+                        {trend.map((point) => <div key={point.date} title={point.date + ' · بازدید: ' + point.visitors + ' · سرنخ: ' + point.leads} className="flex h-full min-w-3 flex-1 items-end gap-0.5"><div className="w-1/2 rounded-t bg-slate-400/70" style={{ height: Math.max(2, point.visitors / maxTrend * 100) + '%' }} /><div className="w-1/2 rounded-t bg-emerald-500" style={{ height: Math.max(2, point.leads / maxTrend * 100) + '%' }} /></div>)}
+                    </div>
+                    <p className="mt-3 text-xs text-muted-foreground">{trend.length.toLocaleString('fa-IR')} روز در بازه انتخاب‌شده</p>
+                </section>
+
+                <section className="rounded-2xl border bg-card p-5 sm:p-7">
+                    <h2 className="text-xl font-black">عملکرد کمپین‌ها</h2>
+                    <div className="mt-5 overflow-x-auto">
+                        <table className="w-full min-w-[640px] text-right text-sm">
+                            <thead><tr className="border-b text-muted-foreground"><th className="p-3">کمپین</th><th className="p-3">کانال</th><th className="p-3">بازدید</th><th className="p-3">سرنخ</th><th className="p-3">مشتری پرداخت‌کننده</th></tr></thead>
+                            <tbody>{metrics.campaign_performance.map((campaign) => <tr key={campaign.id} className="border-b last:border-0"><td className="p-3 font-semibold">{campaign.name}</td><td className="p-3">{campaign.channel}</td><td className="p-3 tabular-nums">{number(campaign.visitors_count)}</td><td className="p-3 tabular-nums">{number(campaign.leads_count)}</td><td className="p-3 tabular-nums">{number(campaign.paid_conversions_count)}</td></tr>)}</tbody>
+                        </table>
+                        {metrics.campaign_performance.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">هنوز داده‌ای برای نمایش کمپین‌ها ثبت نشده است.</p>}
+                    </div>
+                </section>
+            </main>
+        </AppLayout>
+    );
+}
