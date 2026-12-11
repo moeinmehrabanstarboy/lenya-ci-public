@@ -1,0 +1,436 @@
+<?php
+
+namespace App\Services\Tenancy;
+
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+
+class TransferTenantOwnership
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly RecordAuditEvent $auditEvents,
+    ) {}
+
+    public function pageData(User $actor): array
+    {
+        $tenant = $this->currentTenant->require();
+
+        $members = DB::table('tenant_user as memberships')
+            ->join('users', 'users.id', '=', 'memberships.user_id')
+            ->where('memberships.tenant_id', $tenant->getKey())
+            ->orderByRaw("CASE WHEN memberships.role = 'owner' THEN 0 ELSE 1 END")
+            ->orderBy('users.name')
+            ->get([
+                'memberships.user_id',
+                'memberships.role',
+                'users.name',
+                'users.email',
+            ])
+            ->map(fn (object $member): array => [
+                'id' => (int) $member->user_id,
+                'name' => (string) $member->name,
+                'email' => (string) $member->email,
+                'role' => (string) $member->role,
+            ])->values();
+
+        $ownerCount = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('role', 'owner')
+            ->count();
+
+        $actorMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->first(['role']);
+
+        $transfer = DB::table('tenant_ownership_transfers as transfers')
+            ->join('users as from_users', 'from_users.id', '=', 'transfers.from_user_id')
+            ->join('users as to_users', 'to_users.id', '=', 'transfers.to_user_id')
+            ->where('transfers.tenant_id', $tenant->getKey())
+            ->where('transfers.status', 'pending')
+            ->where('transfers.expires_at', '>', now())
+            ->orderByDesc('transfers.id')
+            ->first([
+                'transfers.id',
+                'transfers.from_user_id',
+                'transfers.to_user_id',
+                'transfers.expires_at',
+                'from_users.name as from_name',
+                'to_users.name as to_name',
+                'from_users.email as from_email',
+                'to_users.email as to_email',
+            ]);
+
+        return [
+            'tenant' => [
+                'id' => (int) $tenant->getKey(),
+                'name' => (string) $tenant->name,
+            ],
+            'members' => $members,
+            'ownerCount' => $ownerCount,
+            'canRequest' => $actorMembership?->role === 'owner' && $ownerCount === 1,
+            'pendingTransfer' => $transfer ? [
+                'id' => (int) $transfer->id,
+                'fromUserId' => (int) $transfer->from_user_id,
+                'toUserId' => (int) $transfer->to_user_id,
+                'fromName' => (string) $transfer->from_name,
+                'toName' => (string) $transfer->to_name,
+                'fromEmail' => (string) $transfer->from_email,
+                'toEmail' => (string) $transfer->to_email,
+                'expiresAt' => (string) $transfer->expires_at,
+                'canAccept' => (int) $transfer->to_user_id === (int) $actor->getKey(),
+                'canCancel' => (int) $transfer->from_user_id === (int) $actor->getKey(),
+            ] : null,
+        ];
+    }
+
+    public function request(
+        User $actor,
+        int $targetUserId,
+        string $password,
+        string $idempotencyKey,
+    ): int {
+        $tenant = $this->currentTenant->require();
+        $this->assertPassword($actor, $password);
+        $this->assertIdempotencyKey($idempotencyKey);
+
+        if ($targetUserId === (int) $actor->getKey()) {
+            throw ValidationException::withMessages([
+                'target_user_id' => 'مالک فعلی نمی‌تواند خودش را به‌عنوان مالک جدید انتخاب کند.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($tenant, $actor, $targetUserId, $idempotencyKey): int {
+            $lockedTenant = Tenant::query()
+                ->whereKey($tenant->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $memberships = DB::table('tenant_user')
+                ->where('tenant_id', $lockedTenant->getKey())
+                ->whereIn('user_id', [$actor->getKey(), $targetUserId])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('user_id');
+
+            $currentMembership = $memberships->get($actor->getKey());
+            $targetMembership = $memberships->get($targetUserId);
+
+            if (! $currentMembership || $currentMembership->role !== 'owner') {
+                abort(403, 'Only the current Tenant owner can request this transfer.');
+            }
+
+            $ownerCount = DB::table('tenant_user')
+                ->where('tenant_id', $lockedTenant->getKey())
+                ->where('role', 'owner')
+                ->count();
+
+            if ($ownerCount !== 1) {
+                throw ValidationException::withMessages([
+                    'target_user_id' => 'حساب دقیقاً یک مالک فعال ندارد؛ ابتدا وضعیت مالکیت باید بررسی شود.',
+                ]);
+            }
+
+            if (! $targetMembership || $targetMembership->role === 'owner') {
+                throw ValidationException::withMessages([
+                    'target_user_id' => 'مالک جدید باید عضو همین Tenant و غیرمالک فعلی باشد.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'tenant_id' => (int) $lockedTenant->getKey(),
+                'from_user_id' => (int) $actor->getKey(),
+                'to_user_id' => $targetUserId,
+            ], JSON_THROW_ON_ERROR));
+
+            $existingByKey = DB::table('tenant_ownership_transfers')
+                ->where('tenant_id', $lockedTenant->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingByKey) {
+                if (! hash_equals((string) $existingByKey->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه قبلاً برای انتقال مالکیت دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existingByKey->id;
+            }
+
+            DB::table('tenant_ownership_transfers')
+                ->where('tenant_id', $lockedTenant->getKey())
+                ->where('status', 'pending')
+                ->where('expires_at', '<=', now())
+                ->update([
+                    'status' => 'expired',
+                    'updated_at' => now(),
+                ]);
+
+            $pending = DB::table('tenant_ownership_transfers')
+                ->where('tenant_id', $lockedTenant->getKey())
+                ->where('status', 'pending')
+                ->where('expires_at', '>', now())
+                ->lockForUpdate()
+                ->exists();
+
+            if ($pending) {
+                throw ValidationException::withMessages([
+                    'target_user_id' => 'یک درخواست انتقال مالکیت در انتظار پاسخ است.',
+                ]);
+            }
+
+            $transferId = (int) DB::table('tenant_ownership_transfers')->insertGetId([
+                'tenant_id' => $lockedTenant->getKey(),
+                'from_user_id' => $actor->getKey(),
+                'to_user_id' => $targetUserId,
+                'status' => 'pending',
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'expires_at' => now()->addDays(3),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $workspace = $this->personalWorkspace($lockedTenant);
+            $this->auditEvents->execute(
+                $lockedTenant,
+                $workspace,
+                $actor,
+                'tenant.ownership_transfer.requested',
+                $transferId,
+                [
+                    'from_user_id' => (int) $actor->getKey(),
+                    'to_user_id' => $targetUserId,
+                    'expires_at' => now()->addDays(3)->toIso8601String(),
+                ],
+            );
+
+            return $transferId;
+        }, 3);
+    }
+
+    public function accept(User $actor, int $transferId, string $password): void
+    {
+        $tenant = $this->currentTenant->require();
+        $this->assertPassword($actor, $password);
+
+        DB::transaction(function () use ($tenant, $actor, $transferId): void {
+            $lockedTenant = Tenant::query()
+                ->whereKey($tenant->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $transfer = DB::table('tenant_ownership_transfers')
+                ->where('tenant_id', $lockedTenant->getKey())
+                ->where('id', $transferId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($transfer, 404);
+
+            if ((int) $transfer->to_user_id !== (int) $actor->getKey()) {
+                abort(403, 'Only the invited Tenant owner can accept this transfer.');
+            }
+
+            if ($transfer->status !== 'pending' || CarbonImmutable::parse($transfer->expires_at)->isPast()) {
+                throw ValidationException::withMessages([
+                    'transfer' => 'درخواست انتقال مالکیت منقضی یا تعیین‌تکلیف شده است.',
+                ]);
+            }
+
+            $memberships = DB::table('tenant_user')
+                ->where('tenant_id', $lockedTenant->getKey())
+                ->whereIn('user_id', [$transfer->from_user_id, $transfer->to_user_id])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('user_id');
+
+            $currentOwner = $memberships->get($transfer->from_user_id);
+            $newOwner = $memberships->get($transfer->to_user_id);
+            $ownerCount = DB::table('tenant_user')
+                ->where('tenant_id', $lockedTenant->getKey())
+                ->where('role', 'owner')
+                ->count();
+
+            if (! $currentOwner || $currentOwner->role !== 'owner'
+                || ! $newOwner || $newOwner->role === 'owner'
+                || $ownerCount !== 1) {
+                throw ValidationException::withMessages([
+                    'transfer' => 'وضعیت مالکیت یا عضویت Tenant تغییر کرده است؛ انتقال خودکار متوقف شد.',
+                ]);
+            }
+
+            DB::table('tenant_user')
+                ->where('tenant_id', $lockedTenant->getKey())
+                ->where('user_id', $transfer->from_user_id)
+                ->where('role', 'owner')
+                ->update([
+                    'role' => 'member',
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('tenant_user')
+                ->where('tenant_id', $lockedTenant->getKey())
+                ->where('user_id', $transfer->to_user_id)
+                ->where('role', 'member')
+                ->update([
+                    'role' => 'owner',
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('tenant_ownership_transfers')
+                ->where('tenant_id', $lockedTenant->getKey())
+                ->where('id', $transferId)
+                ->where('status', 'pending')
+                ->update([
+                    'status' => 'accepted',
+                    'accepted_at' => now(),
+                    'accepted_by' => $actor->getKey(),
+                    'updated_at' => now(),
+                ]);
+
+            $workspace = $this->personalWorkspace($lockedTenant);
+            $this->auditEvents->execute(
+                $lockedTenant,
+                $workspace,
+                $actor,
+                'tenant.ownership_transfer.accepted',
+                $transferId,
+                [
+                    'from_user_id' => (int) $transfer->from_user_id,
+                    'to_user_id' => (int) $transfer->to_user_id,
+                    'workspace_ownership_changed' => false,
+                ],
+            );
+        }, 3);
+    }
+
+    public function decline(User $actor, int $transferId, string $password): void
+    {
+        $tenant = $this->currentTenant->require();
+        $this->assertPassword($actor, $password);
+
+        DB::transaction(function () use ($tenant, $actor, $transferId): void {
+            $transfer = DB::table('tenant_ownership_transfers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $transferId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($transfer, 404);
+
+            if ((int) $transfer->to_user_id !== (int) $actor->getKey()) {
+                abort(403);
+            }
+            if ($transfer->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'transfer' => 'این درخواست قبلاً تعیین‌تکلیف شده است.',
+                ]);
+            }
+
+            DB::table('tenant_ownership_transfers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $transferId)
+                ->where('status', 'pending')
+                ->update([
+                    'status' => 'declined',
+                    'updated_at' => now(),
+                ]);
+
+            $workspace = $this->personalWorkspace($tenant);
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'tenant.ownership_transfer.declined',
+                $transferId,
+                [
+                    'from_user_id' => (int) $transfer->from_user_id,
+                    'to_user_id' => (int) $transfer->to_user_id,
+                ],
+            );
+        });
+    }
+
+    public function cancel(User $actor, int $transferId, string $password): void
+    {
+        $tenant = $this->currentTenant->require();
+        $this->assertPassword($actor, $password);
+
+        DB::transaction(function () use ($tenant, $actor, $transferId): void {
+            $transfer = DB::table('tenant_ownership_transfers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $transferId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($transfer, 404);
+
+            if ((int) $transfer->from_user_id !== (int) $actor->getKey()) {
+                abort(403);
+            }
+            if ($transfer->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'transfer' => 'این درخواست قبلاً تعیین‌تکلیف شده است.',
+                ]);
+            }
+
+            DB::table('tenant_ownership_transfers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $transferId)
+                ->where('status', 'pending')
+                ->update([
+                    'status' => 'cancelled',
+                    'cancelled_at' => now(),
+                    'cancelled_by' => $actor->getKey(),
+                    'updated_at' => now(),
+                ]);
+
+            $workspace = $this->personalWorkspace($tenant);
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'tenant.ownership_transfer.cancelled',
+                $transferId,
+            );
+        });
+    }
+
+    private function personalWorkspace(Tenant $tenant): Workspace
+    {
+        return Workspace::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('type', 'personal')
+            ->firstOrFail();
+    }
+
+    private function assertPassword(User $actor, string $password): void
+    {
+        if (! Hash::check($password, (string) $actor->getAuthPassword())) {
+            throw ValidationException::withMessages([
+                'password' => 'تأیید مجدد رمز عبور انجام نشد.',
+            ]);
+        }
+    }
+
+    private function assertIdempotencyKey(string $key): void
+    {
+        if (preg_match('/^[A-Za-z0-9._:-]{16,64}$/', $key) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'شناسه درخواست معتبر نیست.',
+            ]);
+        }
+    }
+}
