@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Growth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Growth\GrowthCampaign;
+use App\Models\Growth\GrowthExperiment;
 use App\Models\Growth\GrowthLandingPage;
 use Illuminate\View\View;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -22,9 +24,23 @@ class GrowthLandingPageController extends Controller
             throw new NotFoundHttpException;
         }
 
-        $experiments = GrowthExperiment::query()\n            ->where('landing_page_id', $page->id)\n            ->where('status', 'running')\n            ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))\n            ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>=', now()))\n            ->pluck('slug');\n        $campaign = GrowthCampaign::query()\n            ->where('slug', request()->query('utm_campaign'))\n            ->where('status', 'active')\n            ->value('id');\n\n        return view('growth.landing-page', [
+        $experiments = GrowthExperiment::query()
+            ->where('landing_page_id', $page->id)
+            ->where('status', 'running')
+            ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+            ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>=', now()))
+            ->pluck('slug');
+
+        $campaign = GrowthCampaign::query()
+            ->where('slug', request()->query('utm_campaign'))
+            ->where('status', 'active')
+            ->value('id');
+
+        return view('growth.landing-page', [
             'page' => $page,
-            'industry' => $page->industry,\n            'experiments' => $experiments,\n            'campaignId' => $campaign,
+            'industry' => $page->industry,
+            'experiments' => $experiments,
+            'campaignId' => $campaign,
         ]);
     }
 }
