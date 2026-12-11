@@ -73,6 +73,9 @@
                 <form method="POST" action="{{ route('growth.leads.store') }}" class="grid gap-4 rounded-3xl border border-white/10 bg-slate-950 p-7">
                     @csrf
                     <input type="hidden" name="industry_id" value="{{ $industry->id }}">
+                    @if($campaignSlug)
+                        <input type="hidden" name="campaign" value="{{ $campaignSlug }}">
+                    @endif
                     <label class="sr-only" for="growth-website">وب‌سایت</label>
                     <input id="growth-website" name="website" tabindex="-1" autocomplete="off" class="absolute -left-[10000px] h-px w-px" aria-hidden="true">
                     <label class="grid gap-2 text-sm">نام و نام خانوادگی<input required name="name" maxlength="160" autocomplete="name" class="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white"></label>
