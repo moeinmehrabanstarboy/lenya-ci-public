@@ -15,6 +15,11 @@ class RecordAuditEvent
 {
     private const SUBJECT_TYPES = [
         'tenant.switched' => 'tenant',
+        'tenant.ownership_transfer.requested' => 'tenant_ownership_transfer',
+        'tenant.ownership_transfer.accepted' => 'tenant_ownership_transfer',
+        'tenant.ownership_transfer.declined' => 'tenant_ownership_transfer',
+        'tenant.ownership_transfer.cancelled' => 'tenant_ownership_transfer',
+        'tenant.ownership_transfer.notification_failed' => 'tenant_ownership_transfer',
         'workspace.updated' => 'workspace',
         'workspace.archived' => 'workspace',
         'workspace.restored' => 'workspace',
@@ -191,6 +196,11 @@ class RecordAuditEvent
 
     private const METADATA_KEYS = [
         'tenant.switched' => [],
+        'tenant.ownership_transfer.requested' => ['from_user_id', 'to_user_id'],
+        'tenant.ownership_transfer.accepted' => ['from_user_id', 'to_user_id', 'workspace_ownership_changed'],
+        'tenant.ownership_transfer.declined' => ['from_user_id', 'to_user_id'],
+        'tenant.ownership_transfer.cancelled' => [],
+        'tenant.ownership_transfer.notification_failed' => [],
         'workspace.updated' => ['changed_fields'],
         'workspace.archived' => [],
         'workspace.restored' => [],
@@ -420,6 +430,10 @@ class RecordAuditEvent
             'tenant' => DB::table('tenants')
                 ->where('id', $subjectId)
                 ->where('id', $tenant->getKey())
+                ->exists(),
+            'tenant_ownership_transfer' => DB::table('tenant_ownership_transfers')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
                 ->exists(),
             'workspace' => DB::table('workspaces')
                 ->where('id', $subjectId)
@@ -961,6 +975,30 @@ class RecordAuditEvent
                 'from_user_id' => $this->positiveIdentifier($metadata['from_user_id'] ?? null),
                 'to_user_id' => $this->positiveIdentifier($metadata['to_user_id'] ?? null),
             ];
+        }
+
+        if ($eventKey === 'tenant.ownership_transfer.requested'
+            || $eventKey === 'tenant.ownership_transfer.declined') {
+            return [
+                'from_user_id' => $this->positiveIdentifier($metadata['from_user_id'] ?? null),
+                'to_user_id' => $this->positiveIdentifier($metadata['to_user_id'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'tenant.ownership_transfer.accepted') {
+            if (! is_bool($metadata['workspace_ownership_changed'] ?? null)) {
+                throw new InvalidArgumentException('Invalid Tenant ownership transfer audit metadata.');
+            }
+
+            return [
+                'from_user_id' => $this->positiveIdentifier($metadata['from_user_id'] ?? null),
+                'to_user_id' => $this->positiveIdentifier($metadata['to_user_id'] ?? null),
+                'workspace_ownership_changed' => $metadata['workspace_ownership_changed'],
+            ];
+        }
+
+        if (str_starts_with($eventKey, 'tenant.ownership_transfer.')) {
+            return [];
         }
 
         if (str_starts_with($eventKey, 'workspace.ownership_transfer.')) {
