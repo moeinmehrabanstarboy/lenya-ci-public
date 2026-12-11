@@ -112,6 +112,7 @@ class GrowthDashboardMetricsTest extends TestCase
         $this->assertNull($metrics['revenue_attribution_minor']);
         $this->assertSame(1, $metrics['campaign_performance']->first()->page_views_count);
         $this->assertSame(1, $metrics['industry_performance'][0]['leads']);
+        $this->assertSame([['channel' => 'social', 'leads' => 1]], $metrics['channel_performance']);
         $this->assertSame(['IRR' => 200000, 'USD' => 50], $metrics['customer_acquisition_cost_by_currency']);
         $this->assertNull($metrics['customer_acquisition_cost']);
         $this->assertNull($metrics['lifetime_value']);
