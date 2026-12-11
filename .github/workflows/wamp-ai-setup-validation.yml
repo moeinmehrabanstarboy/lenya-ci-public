@@ -12,6 +12,17 @@ on:
       - .env.example
       - package.json
       - .github/workflows/wamp-ai-setup-validation.yml
+  pull_request:
+    branches:
+      - development
+    paths:
+      - scripts/setup-wamp-ai.ps1
+      - scripts/start-local-ai-voice.ps1
+      - tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
+      - docs/ai-execution/WAMP-LOCAL-AI-SETUP.md
+      - .env.example
+      - package.json
+      - .github/workflows/wamp-ai-setup-validation.yml
 
 permissions:
   contents: read
