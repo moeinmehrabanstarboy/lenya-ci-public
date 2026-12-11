@@ -349,24 +349,23 @@ export default function AssistantChat({
                         >
                             <FilePlus2 aria-hidden="true" className="size-4" />
                         </button>
-                        {variant === 'panel' ? (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setHistoryOpen((open) => !open);
-                                    setFormsOpen(false);
-                                    setContextOpen(false);
-                                }}
-                                aria-expanded={historyOpen}
-                                aria-label="نمایش گفتگوهای قبلی"
-                                className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
-                            >
-                                <History
-                                    aria-hidden="true"
-                                    className="size-4"
-                                />
-                            </button>
-                        ) : null}
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setHistoryOpen((open) => !open);
+                                setFormsOpen(false);
+                                setContextOpen(false);
+                            }}
+                            aria-expanded={historyOpen}
+                            aria-label="نمایش گفتگوهای قبلی"
+                            title="گفتگوهای قبلی"
+                            className={`flex size-9 items-center justify-center rounded-lg border hover:bg-muted ${variant === 'page' ? 'xl:hidden' : ''}`}
+                        >
+                            <History
+                                aria-hidden="true"
+                                className="size-4"
+                            />
+                        </button>
                         <button
                             type="button"
                             onClick={chat.newConversation}
@@ -507,11 +506,12 @@ export default function AssistantChat({
                                     >
                                         <button
                                             type="button"
-                                            onClick={() =>
+                                            onClick={() => {
+                                                setHistoryOpen(false);
                                                 void chat.selectConversation(
                                                     conversation.id,
-                                                )
-                                            }
+                                                );
+                                            }}
                                             className={`min-w-0 flex-1 rounded-lg px-3 py-2 text-right text-sm hover:bg-muted ${chat.activeConversationId === conversation.id ? 'bg-muted font-semibold' : ''}`}
                                         >
                                             <span className="block truncate">
@@ -553,8 +553,10 @@ export default function AssistantChat({
                     ) : null}
 
                     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                        {historyOpen && variant === 'panel' ? (
-                            <div className="flex max-h-56 shrink-0 flex-col border-b bg-muted/20 p-2">
+                        {historyOpen ? (
+                            <div
+                                className={`flex max-h-56 shrink-0 flex-col border-b bg-muted/20 p-2 ${variant === 'page' ? 'xl:hidden' : ''}`}
+                            >
                                 <input
                                     type="search"
                                     aria-label="جست‌وجوی عنوان گفتگوها"

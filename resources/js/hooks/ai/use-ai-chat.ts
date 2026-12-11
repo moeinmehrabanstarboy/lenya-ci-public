@@ -407,6 +407,7 @@ export function useAiChat() {
     const searchConversations = useCallback(
         (value: string) => {
             const search = value.slice(0, 100);
+            conversationLoadSequenceRef.current += 1;
             setConversationSearch(search);
 
             if (conversationSearchTimerRef.current !== null) {
