@@ -961,14 +961,20 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             });
         });
 
-        for (let attempt = 0; attempt < 100 && apiState.messages < 2; attempt += 1) {
+        for (
+            let attempt = 0;
+            attempt < 100 && apiState.messages < 2;
+            attempt += 1
+        ) {
             await page.waitForTimeout(100);
         }
         assert.equal(apiState.messages, 2);
         assert.equal(apiState.liveSessions, 1);
         assert.equal(apiState.messageRequestIds.length, 2);
         assert.equal(new Set(apiState.messageRequestIds).size, 2);
-        assert.ok(apiState.messageRequestIds.every((id) => typeof id === 'string'));
+        assert.ok(
+            apiState.messageRequestIds.every((id) => typeof id === 'string'),
+        );
 
         await page
             .getByRole('button', { name: 'پایان مکالمه صوتی زنده' })

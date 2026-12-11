@@ -261,13 +261,17 @@ export default function AssistantComposer({
                     {liveVoice.active
                         ? {
                               requesting: 'در انتظار اجازه میکروفون…',
-                              connecting: 'در حال اتصال امن به سرویس صوتی محلی…',
-                              listening: 'در حال شنود زنده؛ برای صحبت‌کردن مکث کوتاه کنید.',
+                              connecting:
+                                  'در حال اتصال امن به سرویس صوتی محلی…',
+                              listening:
+                                  'در حال شنود زنده؛ برای صحبت‌کردن مکث کوتاه کنید.',
                               recording: liveVoice.partialTranscript
                                   ? `در حال تشخیص گفتار: ${liveVoice.partialTranscript}`
                                   : 'در حال دریافت گفتار…',
-                              thinking: 'در حال پاسخ‌گویی؛ می‌توانید صحبت را قطع کنید.',
-                              speaking: 'در حال پخش بخش صوتی پاسخ؛ برای قطع آن صحبت کنید.',
+                              thinking:
+                                  'در حال پاسخ‌گویی؛ می‌توانید صحبت را قطع کنید.',
+                              speaking:
+                                  'در حال پخش بخش صوتی پاسخ؛ برای قطع آن صحبت کنید.',
                               idle: 'جلسه صوتی متوقف است.',
                               error: 'جلسه صوتی متوقف شد.',
                           }[liveVoice.status]

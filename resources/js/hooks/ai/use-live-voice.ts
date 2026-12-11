@@ -73,19 +73,15 @@ function splitReadyText(value: string, force: boolean): [string, string] {
 
     if (value.length > TTS_CHUNK_CHARACTERS) {
         const splitAt = value.lastIndexOf(' ', TTS_CHUNK_CHARACTERS);
-        const end = splitAt > TTS_CHUNK_CHARACTERS / 2
-            ? splitAt
-            : TTS_CHUNK_CHARACTERS;
+        const end =
+            splitAt > TTS_CHUNK_CHARACTERS / 2 ? splitAt : TTS_CHUNK_CHARACTERS;
         return [value.slice(0, end).trim(), value.slice(end)];
     }
 
     return force ? [value.trim(), ''] : ['', value];
 }
 
-export function useLiveVoice(
-    onSubmit: SubmitVoiceMessage,
-    onStop: () => void,
-) {
+export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
     const [status, setStatus] = useState<LiveVoiceStatus>('idle');
     const [error, setError] = useState<string | null>(null);
     const [active, setActive] = useState(false);
@@ -201,7 +197,11 @@ export function useLiveVoice(
         }
 
         const socket = socketRef.current;
-        if (!socket || socket.readyState !== WebSocket.OPEN || currentTtsRef.current) {
+        if (
+            !socket ||
+            socket.readyState !== WebSocket.OPEN ||
+            currentTtsRef.current
+        ) {
             return;
         }
 
@@ -220,11 +220,13 @@ export function useLiveVoice(
         };
 
         try {
-            socket.send(JSON.stringify({
-                type: 'tts.synthesize',
-                request_id: requestId,
-                text,
-            }));
+            socket.send(
+                JSON.stringify({
+                    type: 'tts.synthesize',
+                    request_id: requestId,
+                    text,
+                }),
+            );
         } catch {
             currentTtsRef.current = null;
             setError(messages.streamFailed);
@@ -248,10 +250,12 @@ export function useLiveVoice(
 
         if (socket?.readyState === WebSocket.OPEN && request) {
             try {
-                socket.send(JSON.stringify({
-                    type: 'tts.cancel',
-                    request_id: request.id,
-                }));
+                socket.send(
+                    JSON.stringify({
+                        type: 'tts.cancel',
+                        request_id: request.id,
+                    }),
+                );
             } catch {
                 // The socket may be closing while the user interrupts playback.
             }
@@ -263,40 +267,49 @@ export function useLiveVoice(
         releasePlayback();
     }, [releasePlayback]);
 
-    const queueTtsText = useCallback((text: string) => {
-        const clean = text.trim();
-        if (!clean || !activeRef.current) {
-            return;
-        }
-
-        if (sessionTtsCharactersRef.current + clean.length > TTS_SESSION_CHARACTERS) {
-            setError(messages.audioLimit);
-            chatFinishedRef.current = true;
-            ttsQueueRef.current = [];
-            pendingTtsTextRef.current = '';
-            finalizeTurn();
-            return;
-        }
-
-        sessionTtsCharactersRef.current += clean.length;
-        ttsQueueRef.current.push(clean);
-        pumpTts();
-    }, [finalizeTurn, pumpTts]);
-
-    const flushPendingTtsText = useCallback((force: boolean) => {
-        let pending = pendingTtsTextRef.current;
-
-        while (pending.trim()) {
-            const [chunk, remainder] = splitReadyText(pending, force);
-            if (!chunk) {
-                break;
+    const queueTtsText = useCallback(
+        (text: string) => {
+            const clean = text.trim();
+            if (!clean || !activeRef.current) {
+                return;
             }
-            queueTtsText(chunk);
-            pending = remainder;
-        }
 
-        pendingTtsTextRef.current = pending;
-    }, [queueTtsText]);
+            if (
+                sessionTtsCharactersRef.current + clean.length >
+                TTS_SESSION_CHARACTERS
+            ) {
+                setError(messages.audioLimit);
+                chatFinishedRef.current = true;
+                ttsQueueRef.current = [];
+                pendingTtsTextRef.current = '';
+                finalizeTurn();
+                return;
+            }
+
+            sessionTtsCharactersRef.current += clean.length;
+            ttsQueueRef.current.push(clean);
+            pumpTts();
+        },
+        [finalizeTurn, pumpTts],
+    );
+
+    const flushPendingTtsText = useCallback(
+        (force: boolean) => {
+            let pending = pendingTtsTextRef.current;
+
+            while (pending.trim()) {
+                const [chunk, remainder] = splitReadyText(pending, force);
+                if (!chunk) {
+                    break;
+                }
+                queueTtsText(chunk);
+                pending = remainder;
+            }
+
+            pendingTtsTextRef.current = pending;
+        },
+        [queueTtsText],
+    );
 
     const interruptTurn = useCallback(() => {
         if (!turnActiveRef.current) {
@@ -311,334 +324,375 @@ export function useLiveVoice(
         updateStatus('recording');
     }, [clearTts, updateStatus]);
 
-    const failSession = useCallback((message: string) => {
-        if (!activeRef.current) {
+    const failSession = useCallback(
+        (message: string) => {
+            if (!activeRef.current) {
+                setError(message);
+                updateStatus('error');
+                return;
+            }
+
+            const socket = socketRef.current;
+            activeRef.current = false;
+            setActive(false);
+            generationRef.current += 1;
+            turnRef.current += 1;
+
+            if (turnActiveRef.current) {
+                onStopRef.current();
+            }
+
+            turnActiveRef.current = false;
+            chatFinishedRef.current = false;
+            intentionalCloseRef.current = true;
+            socketRef.current = null;
+
+            clearTts();
+            try {
+                if (socket?.readyState === WebSocket.OPEN) {
+                    socket.send(JSON.stringify({ type: 'session.stop' }));
+                }
+                socket?.close(1000, 'voice session stopped');
+            } catch {
+                // Release media even if the socket has already closed.
+            }
+
+            releaseMedia();
+            setPartialTranscript('');
+            latestUtteranceIdRef.current = null;
+            handledUtteranceIdsRef.current.clear();
             setError(message);
             updateStatus('error');
-            return;
-        }
+        },
+        [clearTts, releaseMedia, updateStatus],
+    );
 
-        const socket = socketRef.current;
-        activeRef.current = false;
-        setActive(false);
-        generationRef.current += 1;
-        turnRef.current += 1;
-
-        if (turnActiveRef.current) {
-            onStopRef.current();
-        }
-
-        turnActiveRef.current = false;
-        chatFinishedRef.current = false;
-        intentionalCloseRef.current = true;
-        socketRef.current = null;
-
-        clearTts();
-        try {
-            if (socket?.readyState === WebSocket.OPEN) {
-                socket.send(JSON.stringify({ type: 'session.stop' }));
-            }
-            socket?.close(1000, 'voice session stopped');
-        } catch {
-            // Release media even if the socket has already closed.
-        }
-
-        releaseMedia();
-        setPartialTranscript('');
-        latestUtteranceIdRef.current = null;
-        handledUtteranceIdsRef.current.clear();
-        setError(message);
-        updateStatus('error');
-    }, [clearTts, releaseMedia, updateStatus]);
-
-    const finishTtsRequest = useCallback((requestId: string, failed = false) => {
-        const request = currentTtsRef.current;
-        if (!request || request.id !== requestId) {
-            return;
-        }
-
-        if (failed) {
-            setError(messages.playbackFailed);
-            releasePlayback();
-            request.audioFinished = true;
-        }
-
-        request.serverDone = true;
-        if (!request.hasAudio) {
-            request.audioFinished = true;
-        }
-
-        maybeFinishTtsRequest();
-    }, [maybeFinishTtsRequest, releasePlayback]);
-
-    const handleBinaryAudio = useCallback((data: ArrayBuffer) => {
-        if (!activeRef.current) {
-            return;
-        }
-
-        const request = currentTtsRef.current;
-        if (!request || !request.hasAudio || audioRef.current) {
-            return;
-        }
-
-        const blob = new Blob([data], { type: 'audio/wav' });
-        if (blob.size < 44) {
-            finishTtsRequest(request.id, true);
-            return;
-        }
-
-        const url = URL.createObjectURL(blob);
-        audioUrlRef.current = url;
-        const audio = new Audio(url);
-        audio.preload = 'auto';
-        audioRef.current = audio;
-        updateStatus('speaking');
-
-        audio.onended = () => {
-            if (audioRef.current !== audio) {
+    const finishTtsRequest = useCallback(
+        (requestId: string, failed = false) => {
+            const request = currentTtsRef.current;
+            if (!request || request.id !== requestId) {
                 return;
             }
 
-            releasePlayback();
-            const current = currentTtsRef.current;
-            if (current?.id === request.id) {
-                current.audioFinished = true;
-                maybeFinishTtsRequest();
+            if (failed) {
+                setError(messages.playbackFailed);
+                releasePlayback();
+                request.audioFinished = true;
             }
-        };
 
-        audio.onerror = () => finishTtsRequest(request.id, true);
-        void audio.play().catch(() => finishTtsRequest(request.id, true));
-    }, [finishTtsRequest, maybeFinishTtsRequest, releasePlayback, updateStatus]);
+            request.serverDone = true;
+            if (!request.hasAudio) {
+                request.audioFinished = true;
+            }
 
-    const startTurn = useCallback((transcript: string) => {
-        if (!activeRef.current || turnActiveRef.current) {
-            return;
-        }
+            maybeFinishTtsRequest();
+        },
+        [maybeFinishTtsRequest, releasePlayback],
+    );
 
-        const cleanTranscript = transcript.trim();
-        if (!cleanTranscript) {
-            return;
-        }
-
-        const turnId = ++turnRef.current;
-        turnActiveRef.current = true;
-        chatFinishedRef.current = false;
-        deltaCharactersRef.current = 0;
-        pendingTtsTextRef.current = '';
-        ttsQueueRef.current = [];
-        updateStatus('thinking');
-
-        const onDelta = (delta: string) => {
-            if (
-                !activeRef.current ||
-                turnRef.current !== turnId ||
-                !turnActiveRef.current ||
-                !delta
-            ) {
+    const handleBinaryAudio = useCallback(
+        (data: ArrayBuffer) => {
+            if (!activeRef.current) {
                 return;
             }
 
-            deltaCharactersRef.current += delta.length;
-            pendingTtsTextRef.current += delta;
-            flushPendingTtsText(false);
-        };
+            const request = currentTtsRef.current;
+            if (!request || !request.hasAudio || audioRef.current) {
+                return;
+            }
 
-        void (async () => {
-            try {
-                const answer = await onSubmitRef.current(cleanTranscript, onDelta);
+            const blob = new Blob([data], { type: 'audio/wav' });
+            if (blob.size < 44) {
+                finishTtsRequest(request.id, true);
+                return;
+            }
+
+            const url = URL.createObjectURL(blob);
+            audioUrlRef.current = url;
+            const audio = new Audio(url);
+            audio.preload = 'auto';
+            audioRef.current = audio;
+            updateStatus('speaking');
+
+            audio.onended = () => {
+                if (audioRef.current !== audio) {
+                    return;
+                }
+
+                releasePlayback();
+                const current = currentTtsRef.current;
+                if (current?.id === request.id) {
+                    current.audioFinished = true;
+                    maybeFinishTtsRequest();
+                }
+            };
+
+            audio.onerror = () => finishTtsRequest(request.id, true);
+            void audio.play().catch(() => finishTtsRequest(request.id, true));
+        },
+        [
+            finishTtsRequest,
+            maybeFinishTtsRequest,
+            releasePlayback,
+            updateStatus,
+        ],
+    );
+
+    const startTurn = useCallback(
+        (transcript: string) => {
+            if (!activeRef.current || turnActiveRef.current) {
+                return;
+            }
+
+            const cleanTranscript = transcript.trim();
+            if (!cleanTranscript) {
+                return;
+            }
+
+            const turnId = ++turnRef.current;
+            turnActiveRef.current = true;
+            chatFinishedRef.current = false;
+            deltaCharactersRef.current = 0;
+            pendingTtsTextRef.current = '';
+            ttsQueueRef.current = [];
+            updateStatus('thinking');
+
+            const onDelta = (delta: string) => {
                 if (
                     !activeRef.current ||
                     turnRef.current !== turnId ||
-                    !turnActiveRef.current
+                    !turnActiveRef.current ||
+                    !delta
                 ) {
                     return;
                 }
 
-                if (answer === null || answer.trim() === '') {
-                    chatFinishedRef.current = true;
-                    if (deltaCharactersRef.current === 0) {
-                        setError(messages.responseFailed);
-                    }
-                } else if (deltaCharactersRef.current === 0) {
-                    pendingTtsTextRef.current += answer;
-                }
+                deltaCharactersRef.current += delta.length;
+                pendingTtsTextRef.current += delta;
+                flushPendingTtsText(false);
+            };
 
-                flushPendingTtsText(true);
-                chatFinishedRef.current = true;
-                finalizeTurn();
-            } catch (reason) {
-                if (!activeRef.current || turnRef.current !== turnId) {
+            void (async () => {
+                try {
+                    const answer = await onSubmitRef.current(
+                        cleanTranscript,
+                        onDelta,
+                    );
+                    if (
+                        !activeRef.current ||
+                        turnRef.current !== turnId ||
+                        !turnActiveRef.current
+                    ) {
+                        return;
+                    }
+
+                    if (answer === null || answer.trim() === '') {
+                        chatFinishedRef.current = true;
+                        if (deltaCharactersRef.current === 0) {
+                            setError(messages.responseFailed);
+                        }
+                    } else if (deltaCharactersRef.current === 0) {
+                        pendingTtsTextRef.current += answer;
+                    }
+
+                    flushPendingTtsText(true);
+                    chatFinishedRef.current = true;
+                    finalizeTurn();
+                } catch (reason) {
+                    if (!activeRef.current || turnRef.current !== turnId) {
+                        return;
+                    }
+
+                    chatFinishedRef.current = true;
+                    setError(
+                        reason instanceof Error
+                            ? reason.message
+                            : messages.responseFailed,
+                    );
+                    clearTts();
+                    finalizeTurn();
+                }
+            })();
+        },
+        [clearTts, finalizeTurn, flushPendingTtsText, updateStatus],
+    );
+
+    const handleSocketMessage = useCallback(
+        (event: MessageEvent) => {
+            if (event.data instanceof ArrayBuffer) {
+                handleBinaryAudio(event.data);
+                return;
+            }
+
+            if (event.data instanceof Blob) {
+                void event.data.arrayBuffer().then(handleBinaryAudio);
+                return;
+            }
+
+            if (typeof event.data !== 'string') {
+                return;
+            }
+
+            let payload: Record<string, unknown>;
+            try {
+                const parsed: unknown = JSON.parse(event.data);
+                if (
+                    typeof parsed !== 'object' ||
+                    parsed === null ||
+                    Array.isArray(parsed)
+                ) {
+                    return;
+                }
+                payload = parsed as Record<string, unknown>;
+            } catch {
+                return;
+            }
+
+            const type = payload.type;
+            const utteranceId =
+                typeof payload.utterance_id === 'string'
+                    ? payload.utterance_id
+                    : null;
+
+            if (type === 'session.ready') {
+                readyResolveRef.current?.();
+                readyResolveRef.current = null;
+                readyRejectRef.current = null;
+                updateStatus('listening');
+                return;
+            }
+
+            if (type === 'speech.started') {
+                if (utteranceId) {
+                    latestUtteranceIdRef.current = utteranceId;
+                }
+                setPartialTranscript('');
+                if (turnActiveRef.current) {
+                    interruptTurn();
+                } else {
+                    updateStatus('recording');
+                }
+                return;
+            }
+
+            if (type === 'transcript.partial') {
+                if (
+                    utteranceId &&
+                    utteranceId === latestUtteranceIdRef.current &&
+                    typeof payload.text === 'string'
+                ) {
+                    setPartialTranscript(payload.text);
+                    if (!turnActiveRef.current) {
+                        updateStatus('recording');
+                    }
+                }
+                return;
+            }
+
+            if (type === 'transcript.final') {
+                if (
+                    !utteranceId ||
+                    utteranceId !== latestUtteranceIdRef.current ||
+                    handledUtteranceIdsRef.current.has(utteranceId)
+                ) {
                     return;
                 }
 
-                chatFinishedRef.current = true;
-                setError(
-                    reason instanceof Error ? reason.message : messages.responseFailed,
-                );
-                clearTts();
-                finalizeTurn();
-            }
-        })();
-    }, [clearTts, finalizeTurn, flushPendingTtsText, updateStatus]);
-
-    const handleSocketMessage = useCallback((event: MessageEvent) => {
-        if (event.data instanceof ArrayBuffer) {
-            handleBinaryAudio(event.data);
-            return;
-        }
-
-        if (event.data instanceof Blob) {
-            void event.data.arrayBuffer().then(handleBinaryAudio);
-            return;
-        }
-
-        if (typeof event.data !== 'string') {
-            return;
-        }
-
-        let payload: Record<string, unknown>;
-        try {
-            const parsed: unknown = JSON.parse(event.data);
-            if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-                return;
-            }
-            payload = parsed as Record<string, unknown>;
-        } catch {
-            return;
-        }
-
-        const type = payload.type;
-        const utteranceId = typeof payload.utterance_id === 'string'
-            ? payload.utterance_id
-            : null;
-
-        if (type === 'session.ready') {
-            readyResolveRef.current?.();
-            readyResolveRef.current = null;
-            readyRejectRef.current = null;
-            updateStatus('listening');
-            return;
-        }
-
-        if (type === 'speech.started') {
-            if (utteranceId) {
-                latestUtteranceIdRef.current = utteranceId;
-            }
-            setPartialTranscript('');
-            if (turnActiveRef.current) {
-                interruptTurn();
-            } else {
-                updateStatus('recording');
-            }
-            return;
-        }
-
-        if (type === 'transcript.partial') {
-            if (
-                utteranceId &&
-                utteranceId === latestUtteranceIdRef.current &&
-                typeof payload.text === 'string'
-            ) {
-                setPartialTranscript(payload.text);
-                if (!turnActiveRef.current) {
-                    updateStatus('recording');
+                handledUtteranceIdsRef.current.add(utteranceId);
+                if (handledUtteranceIdsRef.current.size > 64) {
+                    const first = handledUtteranceIdsRef.current
+                        .values()
+                        .next().value;
+                    if (first) {
+                        handledUtteranceIdsRef.current.delete(first);
+                    }
                 }
-            }
-            return;
-        }
 
-        if (type === 'transcript.final') {
-            if (
-                !utteranceId ||
-                utteranceId !== latestUtteranceIdRef.current ||
-                handledUtteranceIdsRef.current.has(utteranceId)
-            ) {
-                return;
-            }
-
-            handledUtteranceIdsRef.current.add(utteranceId);
-            if (handledUtteranceIdsRef.current.size > 64) {
-                const first = handledUtteranceIdsRef.current.values().next().value;
-                if (first) {
-                    handledUtteranceIdsRef.current.delete(first);
-                }
-            }
-
-            latestUtteranceIdRef.current = null;
-            setPartialTranscript('');
-            if (typeof payload.text === 'string') {
-                startTurn(payload.text);
-            }
-            return;
-        }
-
-        if (type === 'transcript.empty') {
-            if (!utteranceId || utteranceId === latestUtteranceIdRef.current) {
                 latestUtteranceIdRef.current = null;
                 setPartialTranscript('');
-                if (!turnActiveRef.current) {
-                    setError(messages.empty);
-                    updateStatus('listening');
+                if (typeof payload.text === 'string') {
+                    startTurn(payload.text);
                 }
+                return;
             }
-            return;
-        }
 
-        if (type === 'tts.audio') {
-            const request = currentTtsRef.current;
-            if (
-                request &&
-                request.id === payload.request_id &&
-                payload.mime_type === 'audio/wav'
-            ) {
-                request.hasAudio = true;
+            if (type === 'transcript.empty') {
+                if (
+                    !utteranceId ||
+                    utteranceId === latestUtteranceIdRef.current
+                ) {
+                    latestUtteranceIdRef.current = null;
+                    setPartialTranscript('');
+                    if (!turnActiveRef.current) {
+                        setError(messages.empty);
+                        updateStatus('listening');
+                    }
+                }
+                return;
             }
-            return;
-        }
 
-        if (type === 'tts.done') {
-            if (typeof payload.request_id === 'string') {
-                finishTtsRequest(payload.request_id);
+            if (type === 'tts.audio') {
+                const request = currentTtsRef.current;
+                if (
+                    request &&
+                    request.id === payload.request_id &&
+                    payload.mime_type === 'audio/wav'
+                ) {
+                    request.hasAudio = true;
+                }
+                return;
             }
-            return;
-        }
 
-        if (type === 'voice.error') {
-            const code = typeof payload.code === 'string' ? payload.code : '';
-            const requestId = typeof payload.request_id === 'string'
-                ? payload.request_id
-                : null;
-
-            if (requestId && currentTtsRef.current?.id === requestId) {
-                finishTtsRequest(requestId, true);
-            } else if (code === 'asr_queue_full') {
-                setError('صف تبدیل گفتار شلوغ است؛ پس از مکث دوباره صحبت کنید.');
-            } else if (code === 'idle_timeout') {
-                failSession(messages.streamFailed);
-            } else if (code === 'tts_session_limit') {
-                setError(messages.audioLimit);
-                chatFinishedRef.current = true;
-                ttsQueueRef.current = [];
-                finalizeTurn();
-            } else {
-                setError('سرویس صوتی محلی نتوانست این بخش را پردازش کند.');
+            if (type === 'tts.done') {
+                if (typeof payload.request_id === 'string') {
+                    finishTtsRequest(payload.request_id);
+                }
+                return;
             }
-            return;
-        }
 
-        if (type === 'session.expiring') {
-            failSession('زمان مجاز مکالمه صوتی پایان یافت؛ جلسه را دوباره شروع کنید.');
-        }
-    }, [
-        failSession,
-        finalizeTurn,
-        finishTtsRequest,
-        handleBinaryAudio,
-        interruptTurn,
-        startTurn,
-        updateStatus,
-    ]);
+            if (type === 'voice.error') {
+                const code =
+                    typeof payload.code === 'string' ? payload.code : '';
+                const requestId =
+                    typeof payload.request_id === 'string'
+                        ? payload.request_id
+                        : null;
+
+                if (requestId && currentTtsRef.current?.id === requestId) {
+                    finishTtsRequest(requestId, true);
+                } else if (code === 'asr_queue_full') {
+                    setError(
+                        'صف تبدیل گفتار شلوغ است؛ پس از مکث دوباره صحبت کنید.',
+                    );
+                } else if (code === 'idle_timeout') {
+                    failSession(messages.streamFailed);
+                } else if (code === 'tts_session_limit') {
+                    setError(messages.audioLimit);
+                    chatFinishedRef.current = true;
+                    ttsQueueRef.current = [];
+                    finalizeTurn();
+                } else {
+                    setError('سرویس صوتی محلی نتوانست این بخش را پردازش کند.');
+                }
+                return;
+            }
+
+            if (type === 'session.expiring') {
+                failSession(
+                    'زمان مجاز مکالمه صوتی پایان یافت؛ جلسه را دوباره شروع کنید.',
+                );
+            }
+        },
+        [
+            failSession,
+            finalizeTurn,
+            finishTtsRequest,
+            handleBinaryAudio,
+            interruptTurn,
+            startTurn,
+            updateStatus,
+        ],
+    );
 
     const stopSession = useCallback(() => {
         if (!activeRef.current) {
@@ -727,7 +781,9 @@ export function useLiveVoice(
             const context = new window.AudioContext();
             audioContextRef.current = context;
 
-            await context.audioWorklet.addModule('/audio/voice-capture-processor.js');
+            await context.audioWorklet.addModule(
+                '/audio/voice-capture-processor.js',
+            );
 
             if (!activeRef.current || generation !== generationRef.current) {
                 releaseMedia();
@@ -736,15 +792,19 @@ export function useLiveVoice(
 
             const source = context.createMediaStreamSource(stream);
             sourceRef.current = source;
-            const worklet = new AudioWorkletNode(context, 'lenya-voice-capture', {
-                numberOfInputs: 1,
-                numberOfOutputs: 1,
-                outputChannelCount: [1],
-                processorOptions: {
-                    targetSampleRate: 16000,
-                    frameSamples: 320,
+            const worklet = new AudioWorkletNode(
+                context,
+                'lenya-voice-capture',
+                {
+                    numberOfInputs: 1,
+                    numberOfOutputs: 1,
+                    outputChannelCount: [1],
+                    processorOptions: {
+                        targetSampleRate: 16000,
+                        frameSamples: 320,
+                    },
                 },
-            });
+            );
             workletRef.current = worklet;
             source.connect(worklet);
             worklet.connect(context.destination);
@@ -785,7 +845,9 @@ export function useLiveVoice(
                 throw new Error(messages.connecting);
             }
 
-            const socket = new WebSocket(validateWebSocketUrl(session.websocket_url));
+            const socket = new WebSocket(
+                validateWebSocketUrl(session.websocket_url),
+            );
             socket.binaryType = 'arraybuffer';
             socketRef.current = socket;
 
@@ -795,16 +857,21 @@ export function useLiveVoice(
             });
 
             socket.onopen = () => {
-                if (!activeRef.current || generation !== generationRef.current) {
+                if (
+                    !activeRef.current ||
+                    generation !== generationRef.current
+                ) {
                     socket.close(1000, 'stale voice session');
                     return;
                 }
 
                 try {
-                    socket.send(JSON.stringify({
-                        type: 'auth',
-                        ticket: session.ticket,
-                    }));
+                    socket.send(
+                        JSON.stringify({
+                            type: 'auth',
+                            ticket: session.ticket,
+                        }),
+                    );
                 } catch {
                     readyRejectRef.current?.(new Error(messages.connecting));
                 }
@@ -860,7 +927,13 @@ export function useLiveVoice(
             );
             updateStatus('error');
         }
-    }, [failSession, handleSocketMessage, releaseMedia, stopSession, updateStatus]);
+    }, [
+        failSession,
+        handleSocketMessage,
+        releaseMedia,
+        stopSession,
+        updateStatus,
+    ]);
 
     useEffect(
         () => () => {
