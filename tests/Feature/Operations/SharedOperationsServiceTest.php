@@ -3350,6 +3350,24 @@ class SharedOperationsServiceTest extends TestCase
             $this->assertArrayHasKey('allocations', $exception->errors());
         }
 
+        try {
+            $documents->settleSupplierPayables(
+                $workspace->getKey(),
+                $owner,
+                [
+                    'allocations' => [
+                        ['payable_id' => $payableIds[0], 'amount' => '1.0000'],
+                        ['payable_id' => $payableIds[0], 'amount' => '1.0000'],
+                    ],
+                    'financial_account_id' => $account->getKey(),
+                    'idempotency_key' => 'supplier-batch-duplicate-0001',
+                ],
+            );
+            $this->fail('A payable may appear only once in a grouped settlement.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('allocations', $exception->errors());
+        }
+
         $this->assertSame(2, DB::table('financial_payable_payments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
