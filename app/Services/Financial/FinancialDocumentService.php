@@ -901,6 +901,69 @@ class FinancialDocumentService
                 ])
                 ->groupBy('settlement_id');
 
+        $supplierReturnCredits = DB::table('financial_supplier_credit_notes as notes')
+            ->join('operations_parties as suppliers', function ($join): void {
+                $join->on('suppliers.id', '=', 'notes.supplier_party_id')
+                    ->on('suppliers.tenant_id', '=', 'notes.tenant_id')
+                    ->on('suppliers.workspace_id', '=', 'notes.workspace_id');
+            })
+            ->join('operations_purchase_orders as orders', function ($join): void {
+                $join->on('orders.id', '=', 'notes.purchase_order_id')
+                    ->on('orders.tenant_id', '=', 'notes.tenant_id')
+                    ->on('orders.workspace_id', '=', 'notes.workspace_id');
+            })
+            ->leftJoin('financial_accounts as accounts', function ($join): void {
+                $join->on('accounts.id', '=', 'notes.financial_account_id')
+                    ->on('accounts.tenant_id', '=', 'notes.tenant_id')
+                    ->on('accounts.workspace_id', '=', 'notes.workspace_id');
+            })
+            ->where('notes.tenant_id', $tenant->getKey())
+            ->where('notes.workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('notes.branch_id', $branchScope))
+            ->orderByDesc('notes.credited_at')
+            ->orderByDesc('notes.id')
+            ->limit(100)
+            ->get([
+                'notes.id',
+                'notes.purchase_return_id',
+                'notes.purchase_order_id',
+                'orders.number as purchase_order_number',
+                'notes.supplier_party_id',
+                'suppliers.name as supplier_name',
+                'notes.branch_id',
+                'notes.currency',
+                'notes.total_amount',
+                'notes.cash_refund_amount',
+                'notes.cash_refund_base_amount',
+                'notes.base_total',
+                'notes.financial_account_id',
+                'accounts.name as financial_account_name',
+                'notes.journal_entry_id',
+                'notes.credited_at',
+            ]);
+
+        $supplierReturnCreditIds = $supplierReturnCredits->pluck('id');
+        $supplierReturnCreditAllocations = $supplierReturnCreditIds->isEmpty()
+            ? collect()
+            : DB::table('financial_supplier_credit_note_allocations as allocations')
+                ->join('financial_payables as payables', function ($join): void {
+                    $join->on('payables.id', '=', 'allocations.payable_id')
+                        ->on('payables.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('payables.workspace_id', '=', 'allocations.workspace_id');
+                })
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspace->getKey())
+                ->whereIn('allocations.credit_note_id', $supplierReturnCreditIds)
+                ->orderBy('allocations.id')
+                ->get([
+                    'allocations.credit_note_id',
+                    'allocations.payable_id',
+                    'allocations.amount',
+                    'allocations.base_amount',
+                    'payables.document_number',
+                ])
+                ->groupBy('credit_note_id');
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
@@ -910,6 +973,38 @@ class FinancialDocumentService
                 'currencyPrecision' => (int) $organization->currency_precision,
                 'roundingMode' => $organization->rounding_mode,
             ],
+            'supplierReturnCredits' => $supplierReturnCredits->map(
+                fn ($credit): array => [
+                    'id' => (int) $credit->id,
+                    'purchaseReturnId' => (int) $credit->purchase_return_id,
+                    'purchaseOrderId' => (int) $credit->purchase_order_id,
+                    'purchaseOrderNumber' => (string) $credit->purchase_order_number,
+                    'supplier' => (string) $credit->supplier_name,
+                    'branchId' => $credit->branch_id === null ? null : (int) $credit->branch_id,
+                    'currency' => (string) $credit->currency,
+                    'total' => (string) $credit->total_amount,
+                    'cashRefundAmount' => (string) $credit->cash_refund_amount,
+                    'cashRefundBaseAmount' => (string) $credit->cash_refund_base_amount,
+                    'baseTotal' => (string) $credit->base_total,
+                    'financialAccount' => $credit->financial_account_name === null
+                        ? null
+                        : (string) $credit->financial_account_name,
+                    'journalEntryId' => $credit->journal_entry_id === null
+                        ? null
+                        : (int) $credit->journal_entry_id,
+                    'creditedAt' => CarbonImmutable::parse($credit->credited_at, 'UTC')
+                        ->setTimezone($organization->timezone)
+                        ->format('Y-m-d H:i'),
+                    'allocations' => $supplierReturnCreditAllocations->get($credit->id, collect())->map(
+                        fn ($allocation): array => [
+                            'payableId' => (int) $allocation->payable_id,
+                            'documentNumber' => (string) $allocation->document_number,
+                            'amount' => (string) $allocation->amount,
+                            'baseAmount' => (string) $allocation->base_amount,
+                        ],
+                    )->values(),
+                ],
+            )->values(),
             'settlements' => $settlements->map(fn ($settlement): array => [
                 'id' => (int) $settlement->id,
                 'supplier' => (string) $settlement->supplier_name,
