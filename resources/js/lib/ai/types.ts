@@ -13,6 +13,7 @@ export type AiCitation = {
     sourceId?: string | number | null;
     chunkId?: string | number | null;
     chunkReference?: string | null;
+    sourceFilename?: string | null;
     sourceChecksum?: string | null;
     trustBoundary?: string | null;
 };
@@ -47,6 +48,7 @@ export type AiKnowledgeResult = {
     snippet: string;
     page?: number | null;
     chunkReference?: string;
+    filename?: string;
     trustBoundary?: string;
 };
 
@@ -141,5 +143,5 @@ export type AiStreamEvent = {
 export type AiApiEnvelope<T> = {
     data: T | null;
     meta?: { request_id?: string };
-    errors?: Array<{ code?: string; message?: string }>;
+    errors?: Array<{ code?: string; field?: string; message?: string }>;
 };

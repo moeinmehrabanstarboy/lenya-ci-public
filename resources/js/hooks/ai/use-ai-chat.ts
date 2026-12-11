@@ -96,6 +96,8 @@ function normalizeCitation(value: unknown): AiCitation | null {
         chunkId: asId(value.chunk_id ?? value.chunkId) ?? null,
         chunkReference:
             asString(value.chunk_reference ?? value.chunkReference) || null,
+        sourceFilename:
+            asString(value.source_filename ?? value.sourceFilename) || null,
         sourceChecksum:
             asString(value.source_checksum ?? value.sourceChecksum) || null,
         trustBoundary:

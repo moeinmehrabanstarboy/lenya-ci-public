@@ -795,3 +795,31 @@ void test('private project document uploads expose progress and downloads verify
         /test_private_project_document_download_rejects_modified_file_and_records_integrity_event/,
     );
 });
+
+void test('AI form validation keeps Persian API errors attached to accessible fields', () => {
+    const formService = compact('app/Ai/Forms/FormDraftService.php');
+    const aiClient = compact('resources/js/lib/ai/client.ts');
+    const aiTypes = compact('resources/js/lib/ai/types.ts');
+    const formCard = compact('resources/js/components/ai/form-draft-card.tsx');
+
+    assert.match(formService, /localizedValidationMessage/);
+    assert.match(formService, /باید با قالب مجاز وارد شود/);
+    assert.match(aiClient, /readonly fieldErrors: Record<string, string>/);
+    assert.match(aiClient, /item\.field/);
+    assert.match(aiTypes, /field\?: string/);
+    assert.match(formCard, /setValidationErrors/);
+    assert.match(formCard, /aria-invalid=\{Boolean\(fieldError\)\}/);
+    assert.match(formCard, /aria-describedby=\{/);
+});
+
+void test('AI knowledge citations display the safe original file name', () => {
+    const retrieval = compact('app/Ai/Knowledge/KnowledgeRetrievalService.php');
+    const normalizer = compact('resources/js/hooks/ai/use-ai-chat.ts');
+    const types = compact('resources/js/lib/ai/types.ts');
+    const message = compact('resources/js/components/ai/assistant-message.tsx');
+
+    assert.match(retrieval, /'source_filename'\s*=>\s*\$source->original_filename/);
+    assert.match(normalizer, /sourceFilename:\s*asString\(value\.source_filename/);
+    assert.match(types, /sourceFilename\?: string \| null/);
+    assert.match(message, /فایل:\s*\{citation\.sourceFilename\}/);
+});

@@ -3,12 +3,19 @@ import type { AiApiEnvelope, AiScope, AiStreamEvent } from '@/lib/ai/types';
 export class AiApiError extends Error {
     readonly status: number;
     readonly code: string;
+    readonly fieldErrors: Record<string, string>;
 
-    constructor(message: string, status = 0, code = 'request_failed') {
+    constructor(
+        message: string,
+        status = 0,
+        code = 'request_failed',
+        fieldErrors: Record<string, string> = {},
+    ) {
         super(message);
         this.name = 'AiApiError';
         this.status = status;
         this.code = code;
+        this.fieldErrors = fieldErrors;
     }
 }
 
@@ -49,14 +56,27 @@ function csrfHeaders(): Headers {
 
 function readEnvelopeData<T>(payload: unknown, status: number): T {
     const envelope = payload as AiApiEnvelope<T> | null;
-    const firstError = envelope?.errors?.[0];
+    const errors = Array.isArray(envelope?.errors) ? envelope.errors : [];
+    const firstError = errors[0];
+    const fieldErrors: Record<string, string> = {};
 
-    if (status < 200 || status >= 300 || firstError || !envelope) {
+    for (const item of errors) {
+        if (typeof item.field !== 'string' || typeof item.message !== 'string') {
+            continue;
+        }
+
+        fieldErrors[item.field] = fieldErrors[item.field]
+            ? `${fieldErrors[item.field]} ${item.message}`
+            : item.message;
+    }
+
+    if (status < 200 || status >= 300 || errors.length > 0 || !envelope) {
         throw new AiApiError(
             firstError?.message ||
                 'ارتباط با دستیار برقرار نشد. دوباره تلاش کنید.',
             status,
             firstError?.code || 'request_failed',
+            fieldErrors,
         );
     }
 

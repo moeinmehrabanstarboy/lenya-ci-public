@@ -78,6 +78,7 @@ final class KnowledgeRetrievalService
                 return [
                     'source_id' => (int) $source->getKey(),
                     'source_title' => $source->title,
+                    'source_filename' => $source->original_filename,
                     'source_checksum' => $source->checksum,
                     'snippet' => $candidate['snippet'],
                     'page' => $chunk->page_number,

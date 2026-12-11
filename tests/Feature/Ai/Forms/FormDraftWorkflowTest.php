@@ -355,16 +355,24 @@ class FormDraftWorkflowTest extends TestCase
         [, , , $context] = $this->createBusinessContext();
         $drafts = app(FormDraftService::class);
 
-        $this->expectException(ValidationException::class);
-        $drafts->create(
-            'workspace.branch.create',
-            [
-                'name' => 'نام معتبر',
-                'code' => 'INVALID CODE WITH SPACES',
-            ],
-            'form-idempotency-0002',
-            $context,
-        );
+        try {
+            $drafts->create(
+                'workspace.branch.create',
+                [
+                    'name' => 'نام معتبر',
+                    'code' => 'INVALID CODE WITH SPACES',
+                ],
+                'form-idempotency-0002',
+                $context,
+            );
+
+            $this->fail('An invalid branch code must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(
+                'مقدار فیلد «کد شعبه» نامعتبر است؛ باید با قالب مجاز وارد شود.',
+                $exception->errors()['fields.code'][0],
+            );
+        }
     }
 
     public function test_form_registry_only_exposes_forms_for_available_tools(): void
