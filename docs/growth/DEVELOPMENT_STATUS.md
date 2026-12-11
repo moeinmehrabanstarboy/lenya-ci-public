@@ -5,7 +5,7 @@
 - Working branch: `feature/lenya-growth-platform`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
-- Latest implementation checkpoint before the status-only update: `3b336442da58bebf2c5971bbce9318b2b3de7504`
+- Latest implementation checkpoint before the status-only update: `f7e61c5570b60c67e8d7d67268b9a2c04b78e1b6`
 - Latest refreshed comparison: 234 commits ahead of `development`, 2 behind; status is diverged. The only two development-only files are `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; neither overlaps Growth. Re-run the comparison before opening an integration PR.
 - The two commits on `development` touch only `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; no overlapping Growth files were found. They have not been merged into this branch to avoid pulling in another assistant's unrelated work.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
@@ -28,7 +28,8 @@
   - LTV, retention and churn are explicitly marked unavailable until customer lifecycle/cohort and gross-margin data exists.
   - Lead CRM with search, stage changes, notes, audit logging and a Kanban board plus retained list view (Kanban currently displays the newest 200 matching leads).
   - CRM follow-up workflow: platform-admin-only assignee selection, follow-up scheduling/clearing/completion, closure automatically clears pending reminders, activity and audit trails; UI controls in board cards and list views.
-  - CRM due reminders: scheduled every five minutes, assigned only to configured Growth admins, persisted as private database notifications, deduplicated by event key and linked to an immutable delivery ledger; notification read access is scoped to the recipient.\n  - CRM bulk actions: select up to 100 leads from the paginated list, bulk-assign or clear an assignee, or bulk-change stage; operations lock records in stable ID order, enforce platform-admin assignee allowlists, and write per-lead activity and audit records. Closing stages clear pending follow-ups.
+  - CRM due reminders: scheduled every five minutes, assigned only to configured Growth admins, persisted as private database notifications, deduplicated by event key and linked to an immutable delivery ledger; notification read access is scoped to the recipient.
+  - CRM bulk actions: select up to 100 leads from the paginated list, bulk-assign or clear an assignee, or bulk-change stage; operations lock records in stable ID order, enforce platform-admin assignee allowlists, and write per-lead activity and audit records. Closing stages clear pending follow-ups.
   - Campaign creation/status management, UTM fields, actual spend entry and campaign performance.
   - Ten synthetic demo scenarios; sandbox uses synthetic data rather than customer records and does not execute customer operations.
   - A/B experiment creation, weighted variants, deterministic pseudonymous visitor assignment and experiment reports with unique conversions, Wilson 95% confidence intervals and minimum-sample guidance.
@@ -43,9 +44,10 @@
   - Dashboard industry, currency, CAC, channel attribution and previous-period comparisons.
   - Synthetic demo sandbox.
   - Deterministic A/B assignment and confidence reporting.
-  - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.\n  - New bulk CRM feature test covers audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; this test has not yet been executed by CI.
+  - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
+  - New bulk CRM feature test covers audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; this test has not yet been executed by CI.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest completed CI run: `48891197540` (run 136) on checkpoint `1a1caa35b3ab195783358c7dcf1d366c519acbb1` — **all jobs passed**. Run 136 predates the CRM bulk-action commits. Run 142 is the first post-change run and is not green because the test exhausted the route throttle; the throttle correction awaits a fresh run.
+- Latest completed CI run: `48891197540` (run 136) on checkpoint `1a1caa35b3ab195783358c7dcf1d366c519acbb1` — **all jobs passed**. Run 136 predates the CRM bulk-action commits. Runs 142 and 144 identified and drove fixes for the throttle and test formatting; run 146 is the current validation attempt.
   - Growth backend: 21 tests, 215 assertions.
   - Pint: passed.
   - Production frontend build: passed.
