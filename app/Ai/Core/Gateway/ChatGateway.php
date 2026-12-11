@@ -585,10 +585,7 @@ class ChatGateway
         }
     }
 
-    /**
-     * @param  array<string, mixed>  $actionPreview
-     */
-    /** @param array<string, mixed> $formDraft */
+    /** @param  array<string, mixed>  $formDraft */
     private function completeAsFormDraft(
         AiRequest $request,
         AiMessage $assistantMessage,
@@ -632,6 +629,7 @@ class ChatGateway
         });
     }
 
+    /** @param  array<string, mixed>  $actionPreview */
     private function completeAsActionPreview(
         AiRequest $request,
         AiMessage $assistantMessage,
