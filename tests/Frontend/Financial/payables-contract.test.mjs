@@ -40,7 +40,6 @@ void test('payroll payable payments never enter the generic supplier webhook pay
     assert.match(surrounding, /if \(\$payable->supplier_party_id !== null\)/);
 });
 
-
 void test('supplier batch settlement UI restricts invoice groups and persists only an idempotency fingerprint', () => {
     const source = read(
         'resources/js/pages/workspaces/financial-payables/index.tsx',

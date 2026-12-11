@@ -92,13 +92,9 @@ const formatterIgnoredPaths = [
 ];
 
 const files = changedFiles.filter((file) => {
-    const supported = supportedExtensions.has(
-        path.extname(file).toLowerCase(),
-    );
+    const supported = supportedExtensions.has(path.extname(file).toLowerCase());
     const ignored = formatterIgnoredPaths.some((pattern) =>
-        pattern.endsWith('/')
-            ? file.startsWith(pattern)
-            : file === pattern,
+        pattern.endsWith('/') ? file.startsWith(pattern) : file === pattern,
     );
 
     return supported && !ignored;
@@ -142,7 +138,8 @@ const ignoredOnlyMessage =
 const hasOnlyIgnoredTargets =
     outputLines.includes(ignoredOnlyMessage) &&
     outputLines.every(
-        (line) => line === ignoredOnlyMessage || line === 'Checking formatting...',
+        (line) =>
+            line === ignoredOnlyMessage || line === 'Checking formatting...',
     );
 
 if (hasOnlyIgnoredTargets) {

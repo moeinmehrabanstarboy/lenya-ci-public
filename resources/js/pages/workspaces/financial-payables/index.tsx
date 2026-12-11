@@ -105,7 +105,9 @@ export default function FinancialPayablesPage() {
     const paymentAttempts = useRef<PaymentAttemptMap>({});
     const settlementAttempts = useRef<SettlementAttemptMap>({});
     const [batchSelection, setBatchSelection] = useState<number[]>([]);
-    const [batchAmounts, setBatchAmounts] = useState<Record<number, string>>({});
+    const [batchAmounts, setBatchAmounts] = useState<Record<number, string>>(
+        {},
+    );
     const [batchAccount, setBatchAccount] = useState('');
     const [batchRate, setBatchRate] = useState('');
     const [batchNote, setBatchNote] = useState('');
@@ -315,7 +317,12 @@ export default function FinancialPayablesPage() {
     }
 
     async function settleSelectedPayables() {
-        if (!batchCanSubmit || !firstBatchPayable || batchBusy || busy !== null) {
+        if (
+            !batchCanSubmit ||
+            !firstBatchPayable ||
+            batchBusy ||
+            busy !== null
+        ) {
             setNotice(
                 'برای تسویه گروهی، حداقل دو سند مجاز از یک تأمین‌کننده، شعبه و ارز انتخاب کنید.',
             );
@@ -340,8 +347,7 @@ export default function FinancialPayablesPage() {
             exchangeRate: batchRate,
             note: batchNote,
         });
-        const signatureHash =
-            await paymentPayloadFingerprint(payloadSignature);
+        const signatureHash = await paymentPayloadFingerprint(payloadSignature);
         const sessionKey =
             'lenya:financial-supplier-settlement:' +
             props.workspace.id +
@@ -598,423 +604,95 @@ export default function FinancialPayablesPage() {
                     <>
                         {props.canManage && batchSelection.length > 0 && (
                             <Card>
-                                    <CardHeader>
-                                        <CardTitle>تسویه گروهی اسناد تأمین‌کننده</CardTitle>
-                                        <CardDescription>
-                                            هر تسویه فقط برای اسناد یک تأمین‌کننده، یک ارز و یک شعبه انجام می‌شود.
-                                            تمام تخصیص‌ها یک سند دفترکل مشترک خواهند داشت.
-                                        </CardDescription>
-                                    </CardHeader>
-                                    <CardContent className="space-y-4">
-                                        {!batchGroupCompatible ? (
-                                            <p className="text-sm text-destructive" role="alert">
-                                                برای تسویه گروهی حداقل دو سند ثبت‌شده و پرداخت‌پذیر از یک
-                                                تأمین‌کننده، ارز و شعبه انتخاب کنید. انتخاب‌های ناسازگار را بردارید.
-                                            </p>
-                                        ) : (
-                                            <>
-                                                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                                    {selectedBatch.map((item) => (
-                                                        <label
-                                                            key={item.id}
-                                                            className="grid gap-1 rounded-lg border p-3 text-sm"
-                                                        >
-                                                            <span className="font-medium">
-                                                                {item.number} · مانده {money(item.remaining, item.currency)}
-                                                            </span>
-                                                            <span className="text-xs text-muted-foreground">
-                                                                مبلغ تخصیص
-                                                            </span>
-                                                            <input
-                                                                required
-                                                                type="number"
-                                                                min="0.0001"
-                                                                max={item.remaining}
-                                                                step="0.0001"
-                                                                value={batchAmounts[item.id] ?? item.remaining}
-                                                                onChange={(event) =>
-                                                                    setBatchAmounts((current) => ({
-                                                                        ...current,
-                                                                        [item.id]: event.target.value,
-                                                                    }))
-                                                                }
-                                                                className="h-10 rounded-md border bg-background px-3 tabular-nums"
-                                                            />
-                                                        </label>
-                                                    ))}
-                                                </div>
-                                                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                                                    <label className="grid gap-1 text-sm">
-                                                        <span>حساب پرداخت</span>
-                                                        <select
-                                                            required
-                                                            value={batchAccount}
-                                                            onChange={(event) => setBatchAccount(event.target.value)}
-                                                            className="h-10 rounded-md border bg-background px-3"
-                                                        >
-                                                            <option value="">انتخاب حساب بانکی یا صندوق</option>
-                                                            {batchAccounts.map((account) => (
-                                                                <option key={account.id} value={account.id}>
-                                                                    {account.name} · {account.currency}
-                                                                </option>
-                                                            ))}
-                                                        </select>
-                                                    </label>
-                                                    <label className="grid gap-1 text-sm">
-                                                        <span>
-                                                            نرخ تبدیل به {props.policy.currency}
-                                                            {batchRateRequired ? ' · الزامی' : ' · ارز مبنا'}
-                                                        </span>
-                                                        <input
-                                                            type="number"
-                                                            min="0.0001"
-                                                            step="0.0001"
-                                                            required={batchRateRequired}
-                                                            disabled={!batchRateRequired}
-                                                            value={batchRateRequired ? batchRate : '1'}
-                                                            onChange={(event) => setBatchRate(event.target.value)}
-                                                            placeholder="مثلاً 1.0000"
-                                                            className="h-10 rounded-md border bg-background px-3 tabular-nums disabled:opacity-70"
-                                                        />
-                                                    </label>
-                                                    <label className="grid gap-1 text-sm">
-                                                        <span>شرح تسویه (اختیاری)</span>
-                                                        <input
-                                                            maxLength={255}
-                                                            value={batchNote}
-                                                            onChange={(event) => setBatchNote(event.target.value)}
-                                                            className="h-10 rounded-md border bg-background px-3"
-                                                        />
-                                                    </label>
-                                                </div>
-                                                {batchAccounts.length === 0 && (
-                                                    <p className="text-sm text-destructive" role="status">
-                                                        حساب فعالی با ارز و محدوده شعبه مناسب در دسترس نیست.
-                                                    </p>
-                                                )}
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <Button
-                                                        type="button"
-                                                        disabled={!batchCanSubmit || batchBusy || busy !== null}
-                                                        onClick={() => void settleSelectedPayables()}
-                                                    >
-                                                        <CreditCard className="size-4" />
-                                                        {batchBusy ? 'در حال ثبت تسویه…' : 'ثبت تسویه گروهی'}
-                                                    </Button>
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        disabled={batchBusy}
-                                                        onClick={() => {
-                                                            setBatchSelection([]);
-                                                            setBatchAmounts({});
-                                                        }}
-                                                    >
-                                                        پاک‌کردن انتخاب‌ها
-                                                    </Button>
-                                                </div>
-                                            </>
-                                        )}
-                                    </CardContent>
-                            </Card>
-                        )}
-                        {props.payables.map((item) => {
-                        const selectableAccounts = props.accounts.filter(
-                            (account) =>
-                                account.currency === item.currency ||
-                                account.currency === props.policy.currency,
-                        );
-                        return (
-                            <Card key={item.id}>
                                 <CardHeader>
-                                    <div className="flex flex-wrap items-start justify-between gap-3">
-                                        <div>
-                                            <CardTitle className="flex flex-wrap items-center gap-2">
-                                                {item.number}
-                                                <Badge variant="outline">
-                                                    {statusLabel[item.status] ??
-                                                        item.status}
-                                                </Badge>
-                                            </CardTitle>
-                                            <CardDescription className="mt-1">
-                                                {item.sourceType === 'payroll'
-                                                    ? 'حقوق و دستمزد · دوره ' +
-                                                      (item.payrollPeriodCode ??
-                                                          '—') +
-                                                      ' · کد پرسنلی ' +
-                                                      (item.payrollEmployeeCode ??
-                                                          '—')
-                                                    : item.supplier +
-                                                      ' · سفارش #' +
-                                                      (item.purchaseOrderId ??
-                                                          '—') +
-                                                      ' · رسید #' +
-                                                      (item.receiptId ?? '—')}
-                                            </CardDescription>
-                                        </div>
-                                        {props.canManage &&
-                                            item.sourceType === 'supplier' &&
-                                            item.supplierPartyId !== null &&
-                                            item.journalEntryId !== null &&
-                                            ['open', 'partially_paid'].includes(item.status) && (
-                                                <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={batchSelection.includes(item.id)}
-                                                        disabled={batchBusy}
-                                                        onChange={(event) =>
-                                                            setBatchSelection((current) =>
-                                                                event.target.checked
-                                                                    ? [...current, item.id]
-                                                                    : current.filter((id) => id !== item.id),
-                                                            )
-                                                        }
-                                                    />
-                                                    انتخاب برای تسویه گروهی
-                                                </label>
-                                            )}
-                                        {item.journalEntryId && (
-                                            <span className="text-xs text-muted-foreground">
-                                                سند دفترکل #
-                                                {item.journalEntryId}
-                                            </span>
-                                        )}
-                                    </div>
+                                    <CardTitle>
+                                        تسویه گروهی اسناد تأمین‌کننده
+                                    </CardTitle>
+                                    <CardDescription>
+                                        هر تسویه فقط برای اسناد یک تأمین‌کننده،
+                                        یک ارز و یک شعبه انجام می‌شود. تمام
+                                        تخصیص‌ها یک سند دفترکل مشترک خواهند داشت.
+                                    </CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-4">
-                                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                                        <div className="rounded-lg bg-muted/40 p-3">
-                                            <p className="text-xs text-muted-foreground">
-                                                مبلغ سند
-                                            </p>
-                                            <p className="mt-1 font-semibold tabular-nums">
-                                                {money(
-                                                    item.total,
-                                                    item.currency,
-                                                )}
-                                            </p>
-                                        </div>
-                                        <div className="rounded-lg bg-muted/40 p-3">
-                                            <p className="text-xs text-muted-foreground">
-                                                پرداخت‌شده
-                                            </p>
-                                            <p className="mt-1 font-semibold tabular-nums">
-                                                {money(
-                                                    item.paid,
-                                                    item.currency,
-                                                )}
-                                            </p>
-                                        </div>
-                                        <div className="rounded-lg bg-muted/40 p-3">
-                                            <p className="text-xs text-muted-foreground">
-                                                مانده
-                                            </p>
-                                            <p className="mt-1 font-semibold tabular-nums">
-                                                {money(
-                                                    item.remaining,
-                                                    item.currency,
-                                                )}
-                                            </p>
-                                        </div>
-                                        <div className="rounded-lg bg-muted/40 p-3">
-                                            <p className="text-xs text-muted-foreground">
-                                                سررسید
-                                            </p>
-                                            <p className="mt-1 font-semibold">
-                                                {formatPersianDate(
-                                                    item.dueDate,
-                                                )}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    {props.canManage &&
-                                        item.status === 'draft' && (
-                                            <div className="grid gap-3 rounded-xl border p-4 sm:grid-cols-[1fr_auto] sm:items-end">
-                                                <label className="grid gap-1 text-sm">
-                                                    <span>
-                                                        نرخ تبدیل به{' '}
-                                                        {props.policy.currency}{' '}
-                                                        {item.currency ===
-                                                        props.policy.currency
-                                                            ? '(ارز مبنا)'
-                                                            : '(هر واحد ارز سند)'}
-                                                    </span>
-                                                    <input
-                                                        required={
-                                                            item.currency !==
-                                                            props.policy
-                                                                .currency
-                                                        }
-                                                        disabled={
-                                                            item.currency ===
-                                                            props.policy
-                                                                .currency
-                                                        }
-                                                        inputMode="decimal"
-                                                        value={
-                                                            rates[item.id] ??
-                                                            (item.currency ===
-                                                            props.policy
-                                                                .currency
-                                                                ? '1'
-                                                                : '')
-                                                        }
-                                                        onChange={(event) =>
-                                                            setRates(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [item.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            )
-                                                        }
-                                                        placeholder="مثلاً 1.0000"
-                                                        className="h-10 rounded-md border bg-background px-3"
-                                                    />
-                                                </label>
-                                                <Button
-                                                    type="button"
-                                                    disabled={busy !== null}
-                                                    onClick={() =>
-                                                        postDocument(item)
-                                                    }
-                                                >
-                                                    <CheckCircle2 className="size-4" />{' '}
-                                                    ثبت سند بدهی
-                                                </Button>
-                                            </div>
-                                        )}
-
-                                    {item.payments.length > 0 && (
-                                        <section className="space-y-2">
-                                            <h3 className="text-sm font-semibold">
-                                                سوابق پرداخت
-                                            </h3>
-                                            {item.payments.map((payment) => (
-                                                <div
-                                                    key={payment.id}
-                                                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
-                                                >
-                                                    <span>
-                                                        {formatPersianDateTime(
-                                                            payment.paidAt,
-                                                            props.policy
-                                                                .timezone,
-                                                        )}
-                                                        {payment.note
-                                                            ? ' · ' +
-                                                              payment.note
-                                                            : ''}
-                                                        {payment.reversedAt
-                                                            ? ' · تاریخ برگشت: ' +
-                                                              formatPersianDateTime(
-                                                                  payment.reversedAt,
-                                                                  props.policy
-                                                                      .timezone,
-                                                              )
-                                                            : ''}
-                                                    </span>
-                                                    <span className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
-                                                        <Badge
-                                                            variant={
-                                                                payment.reversedAt
-                                                                    ? 'destructive'
-                                                                    : 'outline'
+                                    {!batchGroupCompatible ? (
+                                        <p
+                                            className="text-sm text-destructive"
+                                            role="alert"
+                                        >
+                                            برای تسویه گروهی حداقل دو سند ثبت‌شده
+                                            و پرداخت‌پذیر از یک تأمین‌کننده، ارز و
+                                            شعبه انتخاب کنید. انتخاب‌های ناسازگار
+                                            را بردارید.
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                                {selectedBatch.map((item) => (
+                                                    <label
+                                                        key={item.id}
+                                                        className="grid gap-1 rounded-lg border p-3 text-sm"
+                                                    >
+                                                        <span className="font-medium">
+                                                            {item.number} ·
+                                                            مانده{' '}
+                                                            {money(
+                                                                item.remaining,
+                                                                item.currency,
+                                                            )}
+                                                        </span>
+                                                        <span className="text-xs text-muted-foreground">
+                                                            مبلغ تخصیص
+                                                        </span>
+                                                        <input
+                                                            required
+                                                            type="number"
+                                                            min="0.0001"
+                                                            max={item.remaining}
+                                                            step="0.0001"
+                                                            value={
+                                                                batchAmounts[
+                                                                    item.id
+                                                                ] ??
+                                                                item.remaining
                                                             }
-                                                        >
-                                                            {payment.reversedAt
-                                                                ? 'پرداخت برگشت‌خورده'
-                                                                : 'پرداخت ثبت‌شده'}
-                                                        </Badge>
-                                                        {money(
-                                                            payment.amount,
-                                                            payment.currency,
-                                                        )}{' '}
-                                                        · سند #
-                                                        {payment.journalEntryId}
-                                                        {payment.reversalJournalEntryId
-                                                            ? ' · سند برگشت #' +
-                                                              payment.reversalJournalEntryId
-                                                            : ''}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                        </section>
-                                    )}
-
-                                    {props.canManage &&
-                                        ['open', 'partially_paid'].includes(
-                                            item.status,
-                                        ) && (
-                                            <form
-                                                className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 xl:grid-cols-4"
-                                                onSubmit={(event) => {
-                                                    event.preventDefault();
-                                                    void pay(item).catch(() => {
-                                                        setNotice(
-                                                            'پرداخت انجام نشد؛ وضعیت اتصال و اطلاعات پرداخت را بررسی کنید.',
-                                                        );
-                                                        setBusy(null);
-                                                    });
-                                                }}
-                                            >
-                                                <label className="grid gap-1 text-sm">
-                                                    <span>
-                                                        مبلغ پرداخت (
-                                                        {item.currency})
-                                                    </span>
-                                                    <input
-                                                        required
-                                                        type="number"
-                                                        min="0.0001"
-                                                        max={item.remaining}
-                                                        step="0.0001"
-                                                        value={
-                                                            amounts[item.id] ??
-                                                            item.remaining
-                                                        }
-                                                        onChange={(event) =>
-                                                            setAmounts(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [item.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            )
-                                                        }
-                                                        className="h-10 rounded-md border bg-background px-3"
-                                                    />
-                                                </label>
+                                                            onChange={(event) =>
+                                                                setBatchAmounts(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [item.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                )
+                                                            }
+                                                            className="h-10 rounded-md border bg-background px-3 tabular-nums"
+                                                        />
+                                                    </label>
+                                                ))}
+                                            </div>
+                                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                                                 <label className="grid gap-1 text-sm">
                                                     <span>حساب پرداخت</span>
                                                     <select
                                                         required
-                                                        value={
-                                                            accounts[item.id] ??
-                                                            ''
-                                                        }
+                                                        value={batchAccount}
                                                         onChange={(event) =>
-                                                            setAccounts(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [item.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
+                                                            setBatchAccount(
+                                                                event.target
+                                                                    .value,
                                                             )
                                                         }
                                                         className="h-10 rounded-md border bg-background px-3"
                                                     >
                                                         <option value="">
-                                                            انتخاب حساب
+                                                            انتخاب حساب بانکی یا
+                                                            صندوق
                                                         </option>
-                                                        {selectableAccounts.map(
+                                                        {batchAccounts.map(
                                                             (account) => (
                                                                 <option
                                                                     key={
@@ -1038,82 +716,545 @@ export default function FinancialPayablesPage() {
                                                 </label>
                                                 <label className="grid gap-1 text-sm">
                                                     <span>
-                                                        نرخ تبدیل پرداخت به ارز
-                                                        مبنا{' '}
-                                                        {item.currency ===
-                                                        props.policy.currency
-                                                            ? '(ارز مبنا)'
-                                                            : '(الزامی برای ارز خارجی)'}
+                                                        نرخ تبدیل به{' '}
+                                                        {props.policy.currency}
+                                                        {batchRateRequired
+                                                            ? ' · الزامی'
+                                                            : ' · ارز مبنا'}
                                                     </span>
                                                     <input
+                                                        type="number"
+                                                        min="0.0001"
+                                                        step="0.0001"
                                                         required={
-                                                            item.currency !==
-                                                            props.policy
-                                                                .currency
+                                                            batchRateRequired
                                                         }
-                                                        inputMode="decimal"
+                                                        disabled={
+                                                            !batchRateRequired
+                                                        }
                                                         value={
-                                                            paymentRates[
-                                                                item.id
-                                                            ] ?? ''
+                                                            batchRateRequired
+                                                                ? batchRate
+                                                                : '1'
                                                         }
                                                         onChange={(event) =>
-                                                            setPaymentRates(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [item.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
+                                                            setBatchRate(
+                                                                event.target
+                                                                    .value,
                                                             )
                                                         }
-                                                        placeholder="در صورت نیاز"
-                                                        className="h-10 rounded-md border bg-background px-3"
+                                                        placeholder="مثلاً 1.0000"
+                                                        className="h-10 rounded-md border bg-background px-3 tabular-nums disabled:opacity-70"
                                                     />
                                                 </label>
                                                 <label className="grid gap-1 text-sm">
-                                                    <span>یادداشت</span>
+                                                    <span>
+                                                        شرح تسویه (اختیاری)
+                                                    </span>
                                                     <input
                                                         maxLength={255}
-                                                        value={
-                                                            notes[item.id] ?? ''
-                                                        }
+                                                        value={batchNote}
                                                         onChange={(event) =>
-                                                            setNotes(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [item.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
+                                                            setBatchNote(
+                                                                event.target
+                                                                    .value,
                                                             )
                                                         }
-                                                        placeholder="اختیاری"
                                                         className="h-10 rounded-md border bg-background px-3"
                                                     />
                                                 </label>
-                                                <Button
-                                                    type="submit"
-                                                    disabled={
-                                                        busy !== null ||
-                                                        batchBusy ||
-                                                        batchSelection.length > 0 ||
-                                                        selectableAccounts.length ===
-                                                            0
-                                                    }
-                                                    className="sm:col-span-2 xl:col-span-4"
+                                            </div>
+                                            {batchAccounts.length === 0 && (
+                                                <p
+                                                    className="text-sm text-destructive"
+                                                    role="status"
                                                 >
-                                                    <CreditCard className="size-4" />{' '}
-                                                    ثبت پرداخت و تسعیر احتمالی
+                                                    حساب فعالی با ارز و محدوده
+                                                    شعبه مناسب در دسترس نیست.
+                                                </p>
+                                            )}
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <Button
+                                                    type="button"
+                                                    disabled={
+                                                        !batchCanSubmit ||
+                                                        batchBusy ||
+                                                        busy !== null
+                                                    }
+                                                    onClick={() =>
+                                                        void settleSelectedPayables()
+                                                    }
+                                                >
+                                                    <CreditCard className="size-4" />
+                                                    {batchBusy
+                                                        ? 'در حال ثبت تسویه…'
+                                                        : 'ثبت تسویه گروهی'}
                                                 </Button>
-                                            </form>
-                                        )}
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    disabled={batchBusy}
+                                                    onClick={() => {
+                                                        setBatchSelection([]);
+                                                        setBatchAmounts({});
+                                                    }}
+                                                >
+                                                    پاک‌کردن انتخاب‌ها
+                                                </Button>
+                                            </div>
+                                        </>
+                                    )}
                                 </CardContent>
                             </Card>
-                        );
-                    })}
+                        )}
+                        {props.payables.map((item) => {
+                            const selectableAccounts = props.accounts.filter(
+                                (account) =>
+                                    account.currency === item.currency ||
+                                    account.currency === props.policy.currency,
+                            );
+                            return (
+                                <Card key={item.id}>
+                                    <CardHeader>
+                                        <div className="flex flex-wrap items-start justify-between gap-3">
+                                            <div>
+                                                <CardTitle className="flex flex-wrap items-center gap-2">
+                                                    {item.number}
+                                                    <Badge variant="outline">
+                                                        {statusLabel[
+                                                            item.status
+                                                        ] ?? item.status}
+                                                    </Badge>
+                                                </CardTitle>
+                                                <CardDescription className="mt-1">
+                                                    {item.sourceType ===
+                                                    'payroll'
+                                                        ? 'حقوق و دستمزد · دوره ' +
+                                                          (item.payrollPeriodCode ??
+                                                              '—') +
+                                                          ' · کد پرسنلی ' +
+                                                          (item.payrollEmployeeCode ??
+                                                              '—')
+                                                        : item.supplier +
+                                                          ' · سفارش #' +
+                                                          (item.purchaseOrderId ??
+                                                              '—') +
+                                                          ' · رسید #' +
+                                                          (item.receiptId ??
+                                                              '—')}
+                                                </CardDescription>
+                                            </div>
+                                            {props.canManage &&
+                                                item.sourceType ===
+                                                    'supplier' &&
+                                                item.supplierPartyId !== null &&
+                                                item.journalEntryId !== null &&
+                                                [
+                                                    'open',
+                                                    'partially_paid',
+                                                ].includes(item.status) && (
+                                                    <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={batchSelection.includes(
+                                                                item.id,
+                                                            )}
+                                                            disabled={batchBusy}
+                                                            onChange={(event) =>
+                                                                setBatchSelection(
+                                                                    (current) =>
+                                                                        event
+                                                                            .target
+                                                                            .checked
+                                                                            ? [
+                                                                                  ...current,
+                                                                                  item.id,
+                                                                              ]
+                                                                            : current.filter(
+                                                                                  (
+                                                                                      id,
+                                                                                  ) =>
+                                                                                      id !==
+                                                                                      item.id,
+                                                                              ),
+                                                                )
+                                                            }
+                                                        />
+                                                        انتخاب برای تسویه گروهی
+                                                    </label>
+                                                )}
+                                            {item.journalEntryId && (
+                                                <span className="text-xs text-muted-foreground">
+                                                    سند دفترکل #
+                                                    {item.journalEntryId}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </CardHeader>
+                                    <CardContent className="space-y-4">
+                                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                            <div className="rounded-lg bg-muted/40 p-3">
+                                                <p className="text-xs text-muted-foreground">
+                                                    مبلغ سند
+                                                </p>
+                                                <p className="mt-1 font-semibold tabular-nums">
+                                                    {money(
+                                                        item.total,
+                                                        item.currency,
+                                                    )}
+                                                </p>
+                                            </div>
+                                            <div className="rounded-lg bg-muted/40 p-3">
+                                                <p className="text-xs text-muted-foreground">
+                                                    پرداخت‌شده
+                                                </p>
+                                                <p className="mt-1 font-semibold tabular-nums">
+                                                    {money(
+                                                        item.paid,
+                                                        item.currency,
+                                                    )}
+                                                </p>
+                                            </div>
+                                            <div className="rounded-lg bg-muted/40 p-3">
+                                                <p className="text-xs text-muted-foreground">
+                                                    مانده
+                                                </p>
+                                                <p className="mt-1 font-semibold tabular-nums">
+                                                    {money(
+                                                        item.remaining,
+                                                        item.currency,
+                                                    )}
+                                                </p>
+                                            </div>
+                                            <div className="rounded-lg bg-muted/40 p-3">
+                                                <p className="text-xs text-muted-foreground">
+                                                    سررسید
+                                                </p>
+                                                <p className="mt-1 font-semibold">
+                                                    {formatPersianDate(
+                                                        item.dueDate,
+                                                    )}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {props.canManage &&
+                                            item.status === 'draft' && (
+                                                <div className="grid gap-3 rounded-xl border p-4 sm:grid-cols-[1fr_auto] sm:items-end">
+                                                    <label className="grid gap-1 text-sm">
+                                                        <span>
+                                                            نرخ تبدیل به{' '}
+                                                            {
+                                                                props.policy
+                                                                    .currency
+                                                            }{' '}
+                                                            {item.currency ===
+                                                            props.policy
+                                                                .currency
+                                                                ? '(ارز مبنا)'
+                                                                : '(هر واحد ارز سند)'}
+                                                        </span>
+                                                        <input
+                                                            required={
+                                                                item.currency !==
+                                                                props.policy
+                                                                    .currency
+                                                            }
+                                                            disabled={
+                                                                item.currency ===
+                                                                props.policy
+                                                                    .currency
+                                                            }
+                                                            inputMode="decimal"
+                                                            value={
+                                                                rates[
+                                                                    item.id
+                                                                ] ??
+                                                                (item.currency ===
+                                                                props.policy
+                                                                    .currency
+                                                                    ? '1'
+                                                                    : '')
+                                                            }
+                                                            onChange={(event) =>
+                                                                setRates(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [item.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                )
+                                                            }
+                                                            placeholder="مثلاً 1.0000"
+                                                            className="h-10 rounded-md border bg-background px-3"
+                                                        />
+                                                    </label>
+                                                    <Button
+                                                        type="button"
+                                                        disabled={busy !== null}
+                                                        onClick={() =>
+                                                            postDocument(item)
+                                                        }
+                                                    >
+                                                        <CheckCircle2 className="size-4" />{' '}
+                                                        ثبت سند بدهی
+                                                    </Button>
+                                                </div>
+                                            )}
+
+                                        {item.payments.length > 0 && (
+                                            <section className="space-y-2">
+                                                <h3 className="text-sm font-semibold">
+                                                    سوابق پرداخت
+                                                </h3>
+                                                {item.payments.map(
+                                                    (payment) => (
+                                                        <div
+                                                            key={payment.id}
+                                                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
+                                                        >
+                                                            <span>
+                                                                {formatPersianDateTime(
+                                                                    payment.paidAt,
+                                                                    props.policy
+                                                                        .timezone,
+                                                                )}
+                                                                {payment.note
+                                                                    ? ' · ' +
+                                                                      payment.note
+                                                                    : ''}
+                                                                {payment.reversedAt
+                                                                    ? ' · تاریخ برگشت: ' +
+                                                                      formatPersianDateTime(
+                                                                          payment.reversedAt,
+                                                                          props
+                                                                              .policy
+                                                                              .timezone,
+                                                                      )
+                                                                    : ''}
+                                                            </span>
+                                                            <span className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
+                                                                <Badge
+                                                                    variant={
+                                                                        payment.reversedAt
+                                                                            ? 'destructive'
+                                                                            : 'outline'
+                                                                    }
+                                                                >
+                                                                    {payment.reversedAt
+                                                                        ? 'پرداخت برگشت‌خورده'
+                                                                        : 'پرداخت ثبت‌شده'}
+                                                                </Badge>
+                                                                {money(
+                                                                    payment.amount,
+                                                                    payment.currency,
+                                                                )}{' '}
+                                                                · سند #
+                                                                {
+                                                                    payment.journalEntryId
+                                                                }
+                                                                {payment.reversalJournalEntryId
+                                                                    ? ' · سند برگشت #' +
+                                                                      payment.reversalJournalEntryId
+                                                                    : ''}
+                                                            </span>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </section>
+                                        )}
+
+                                        {props.canManage &&
+                                            ['open', 'partially_paid'].includes(
+                                                item.status,
+                                            ) && (
+                                                <form
+                                                    className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 xl:grid-cols-4"
+                                                    onSubmit={(event) => {
+                                                        event.preventDefault();
+                                                        void pay(item).catch(
+                                                            () => {
+                                                                setNotice(
+                                                                    'پرداخت انجام نشد؛ وضعیت اتصال و اطلاعات پرداخت را بررسی کنید.',
+                                                                );
+                                                                setBusy(null);
+                                                            },
+                                                        );
+                                                    }}
+                                                >
+                                                    <label className="grid gap-1 text-sm">
+                                                        <span>
+                                                            مبلغ پرداخت (
+                                                            {item.currency})
+                                                        </span>
+                                                        <input
+                                                            required
+                                                            type="number"
+                                                            min="0.0001"
+                                                            max={item.remaining}
+                                                            step="0.0001"
+                                                            value={
+                                                                amounts[
+                                                                    item.id
+                                                                ] ??
+                                                                item.remaining
+                                                            }
+                                                            onChange={(event) =>
+                                                                setAmounts(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [item.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                )
+                                                            }
+                                                            className="h-10 rounded-md border bg-background px-3"
+                                                        />
+                                                    </label>
+                                                    <label className="grid gap-1 text-sm">
+                                                        <span>حساب پرداخت</span>
+                                                        <select
+                                                            required
+                                                            value={
+                                                                accounts[
+                                                                    item.id
+                                                                ] ?? ''
+                                                            }
+                                                            onChange={(event) =>
+                                                                setAccounts(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [item.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                )
+                                                            }
+                                                            className="h-10 rounded-md border bg-background px-3"
+                                                        >
+                                                            <option value="">
+                                                                انتخاب حساب
+                                                            </option>
+                                                            {selectableAccounts.map(
+                                                                (account) => (
+                                                                    <option
+                                                                        key={
+                                                                            account.id
+                                                                        }
+                                                                        value={
+                                                                            account.id
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            account.name
+                                                                        }{' '}
+                                                                        ·{' '}
+                                                                        {
+                                                                            account.currency
+                                                                        }
+                                                                    </option>
+                                                                ),
+                                                            )}
+                                                        </select>
+                                                    </label>
+                                                    <label className="grid gap-1 text-sm">
+                                                        <span>
+                                                            نرخ تبدیل پرداخت به
+                                                            ارز مبنا{' '}
+                                                            {item.currency ===
+                                                            props.policy
+                                                                .currency
+                                                                ? '(ارز مبنا)'
+                                                                : '(الزامی برای ارز خارجی)'}
+                                                        </span>
+                                                        <input
+                                                            required={
+                                                                item.currency !==
+                                                                props.policy
+                                                                    .currency
+                                                            }
+                                                            inputMode="decimal"
+                                                            value={
+                                                                paymentRates[
+                                                                    item.id
+                                                                ] ?? ''
+                                                            }
+                                                            onChange={(event) =>
+                                                                setPaymentRates(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [item.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                )
+                                                            }
+                                                            placeholder="در صورت نیاز"
+                                                            className="h-10 rounded-md border bg-background px-3"
+                                                        />
+                                                    </label>
+                                                    <label className="grid gap-1 text-sm">
+                                                        <span>یادداشت</span>
+                                                        <input
+                                                            maxLength={255}
+                                                            value={
+                                                                notes[
+                                                                    item.id
+                                                                ] ?? ''
+                                                            }
+                                                            onChange={(event) =>
+                                                                setNotes(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [item.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                )
+                                                            }
+                                                            placeholder="اختیاری"
+                                                            className="h-10 rounded-md border bg-background px-3"
+                                                        />
+                                                    </label>
+                                                    <Button
+                                                        type="submit"
+                                                        disabled={
+                                                            busy !== null ||
+                                                            batchBusy ||
+                                                            batchSelection.length >
+                                                                0 ||
+                                                            selectableAccounts.length ===
+                                                                0
+                                                        }
+                                                        className="sm:col-span-2 xl:col-span-4"
+                                                    >
+                                                        <CreditCard className="size-4" />{' '}
+                                                        ثبت پرداخت و تسعیر
+                                                        احتمالی
+                                                    </Button>
+                                                </form>
+                                            )}
+                                    </CardContent>
+                                </Card>
+                            );
+                        })}
                     </>
                 )}
             </main>

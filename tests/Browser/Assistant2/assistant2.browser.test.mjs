@@ -148,16 +148,25 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
             await calendarTrigger.getAttribute('aria-haspopup'),
             'dialog',
         );
-        assert.equal(await calendarTrigger.getAttribute('aria-expanded'), 'false');
+        assert.equal(
+            await calendarTrigger.getAttribute('aria-expanded'),
+            'false',
+        );
         await calendarTrigger.click();
-        assert.equal(await calendarTrigger.getAttribute('aria-expanded'), 'true');
+        assert.equal(
+            await calendarTrigger.getAttribute('aria-expanded'),
+            'true',
+        );
         assert.ok(
             await page
                 .getByRole('dialog', { name: 'تقویم خورشیدی' })
                 .isVisible(),
         );
         await page.keyboard.press('Escape');
-        assert.equal(await calendarTrigger.getAttribute('aria-expanded'), 'false');
+        assert.equal(
+            await calendarTrigger.getAttribute('aria-expanded'),
+            'false',
+        );
         assert.equal(
             await page.getByRole('dialog', { name: 'تقویم خورشیدی' }).count(),
             0,
