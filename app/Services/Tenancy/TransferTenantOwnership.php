@@ -116,7 +116,9 @@ class TransferTenantOwnership
             ]);
         }
 
-        $transferId = DB::transaction(function () use ($tenant, $actor, $targetUserId, $idempotencyKey): int {
+        $shouldNotifyRecipient = false;
+
+        $transferId = DB::transaction(function () use ($tenant, $actor, $targetUserId, $idempotencyKey, &$shouldNotifyRecipient): int {
             $lockedTenant = Tenant::query()
                 ->whereKey($tenant->getKey())
                 ->lockForUpdate()
@@ -223,6 +225,7 @@ class TransferTenantOwnership
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            $shouldNotifyRecipient = true;
 
             $workspace = $this->personalWorkspace($lockedTenant);
             $this->auditEvents->execute(
@@ -240,6 +243,10 @@ class TransferTenantOwnership
 
             return $transferId;
         }, 3);
+
+        if (! $shouldNotifyRecipient) {
+            return $transferId;
+        }
 
         $recipient = User::query()->findOrFail($targetUserId);
         $transfer = DB::table('tenant_ownership_transfers')
