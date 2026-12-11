@@ -9,6 +9,7 @@ use App\Models\Growth\GrowthIndustry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -19,6 +20,7 @@ class GrowthCampaignSpendReceiptTest extends TestCase
 
     public function test_private_receipts_are_validated_audited_and_downloaded_only_through_the_nested_spend(): void
     {
+        $this->withoutMiddleware(ThrottleRequests::class);
         Storage::fake('local');
 
         $admin = User::factory()->create();
