@@ -841,7 +841,8 @@ export default function FinancialPayablesPage() {
                                             تاریخچه تسویه گروهی تأمین‌کنندگان
                                         </h2>
                                         <p className="text-sm text-muted-foreground">
-                                            حداکثر ۱۰۰ تسویه اخیر و تخصیص هر پرداخت به اسناد مربوط
+                                            حداکثر ۱۰۰ تسویه اخیر و تخصیص هر
+                                            پرداخت به اسناد مربوط
                                         </p>
                                     </div>
                                     <Badge variant="outline">
@@ -849,94 +850,129 @@ export default function FinancialPayablesPage() {
                                     </Badge>
                                 </div>
                                 <div className="grid gap-3 xl:grid-cols-2">
-                                    {(props.settlements ?? []).map((settlement) => (
-                                        <article
-                                            key={settlement.id}
-                                            className="space-y-3 rounded-xl border p-4"
-                                        >
-                                            <div className="flex flex-wrap items-start justify-between gap-3">
-                                                <div>
-                                                    <h3 className="font-semibold">
-                                                        تسویه گروهی #{settlement.id}
-                                                    </h3>
-                                                    <p className="text-sm text-muted-foreground">
-                                                        {settlement.supplier} · {settlement.financialAccount}
-                                                    </p>
-                                                    <p className="text-xs text-muted-foreground">
-                                                        {formatPersianDateTime(
-                                                            settlement.paidAt,
-                                                            props.policy.timezone,
+                                    {(props.settlements ?? []).map(
+                                        (settlement) => (
+                                            <article
+                                                key={settlement.id}
+                                                className="space-y-3 rounded-xl border p-4"
+                                            >
+                                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                                    <div>
+                                                        <h3 className="font-semibold">
+                                                            تسویه گروهی #
+                                                            {settlement.id}
+                                                        </h3>
+                                                        <p className="text-sm text-muted-foreground">
+                                                            {
+                                                                settlement.supplier
+                                                            }{' '}
+                                                            ·{' '}
+                                                            {
+                                                                settlement.financialAccount
+                                                            }
+                                                        </p>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {formatPersianDateTime(
+                                                                settlement.paidAt,
+                                                                props.policy
+                                                                    .timezone,
+                                                            )}
+                                                        </p>
+                                                    </div>
+                                                    <Badge variant="secondary">
+                                                        {
+                                                            settlement
+                                                                .allocations
+                                                                .length
+                                                        }{' '}
+                                                        سند
+                                                    </Badge>
+                                                </div>
+                                                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                                                    <div>
+                                                        <dt className="text-muted-foreground">
+                                                            مبلغ تسویه
+                                                        </dt>
+                                                        <dd className="font-medium tabular-nums">
+                                                            {money(
+                                                                settlement.total,
+                                                                settlement.currency,
+                                                            )}
+                                                        </dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt className="text-muted-foreground">
+                                                            معادل ارز مبنا
+                                                        </dt>
+                                                        <dd className="font-medium tabular-nums">
+                                                            {money(
+                                                                settlement.baseTotal,
+                                                                props.policy
+                                                                    .currency,
+                                                            )}
+                                                        </dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt className="text-muted-foreground">
+                                                            نرخ تبدیل
+                                                        </dt>
+                                                        <dd className="font-medium tabular-nums">
+                                                            {
+                                                                settlement.exchangeRate
+                                                            }
+                                                        </dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt className="text-muted-foreground">
+                                                            سند دفترکل
+                                                        </dt>
+                                                        <dd className="font-medium tabular-nums">
+                                                            {settlement.journalEntryId ===
+                                                            null
+                                                                ? '—'
+                                                                : '#' +
+                                                                  settlement.journalEntryId}
+                                                        </dd>
+                                                    </div>
+                                                </dl>
+                                                <div className="space-y-2 border-t pt-3">
+                                                    <h4 className="text-sm font-medium">
+                                                        تخصیص به فاکتورها
+                                                    </h4>
+                                                    <ul className="space-y-2">
+                                                        {settlement.allocations.map(
+                                                            (allocation) => (
+                                                                <li
+                                                                    key={
+                                                                        allocation.payableId
+                                                                    }
+                                                                    className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                                                                >
+                                                                    <span>
+                                                                        {
+                                                                            allocation.documentNumber
+                                                                        }
+                                                                    </span>
+                                                                    <span className="font-medium tabular-nums">
+                                                                        {money(
+                                                                            allocation.amount,
+                                                                            allocation.currency,
+                                                                        )}
+                                                                    </span>
+                                                                </li>
+                                                            ),
                                                         )}
+                                                    </ul>
+                                                </div>
+                                                {settlement.note && (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        توضیحات:{' '}
+                                                        {settlement.note}
                                                     </p>
-                                                </div>
-                                                <Badge variant="secondary">
-                                                    {settlement.allocations.length} سند
-                                                </Badge>
-                                            </div>
-                                            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                                                <div>
-                                                    <dt className="text-muted-foreground">
-                                                        مبلغ تسویه
-                                                    </dt>
-                                                    <dd className="font-medium tabular-nums">
-                                                        {money(settlement.total, settlement.currency)}
-                                                    </dd>
-                                                </div>
-                                                <div>
-                                                    <dt className="text-muted-foreground">
-                                                        معادل ارز مبنا
-                                                    </dt>
-                                                    <dd className="font-medium tabular-nums">
-                                                        {money(settlement.baseTotal, props.policy.currency)}
-                                                    </dd>
-                                                </div>
-                                                <div>
-                                                    <dt className="text-muted-foreground">
-                                                        نرخ تبدیل
-                                                    </dt>
-                                                    <dd className="font-medium tabular-nums">
-                                                        {settlement.exchangeRate}
-                                                    </dd>
-                                                </div>
-                                                <div>
-                                                    <dt className="text-muted-foreground">
-                                                        سند دفترکل
-                                                    </dt>
-                                                    <dd className="font-medium tabular-nums">
-                                                        {settlement.journalEntryId === null
-                                                            ? '—'
-                                                            : '#' + settlement.journalEntryId}
-                                                    </dd>
-                                                </div>
-                                            </dl>
-                                            <div className="space-y-2 border-t pt-3">
-                                                <h4 className="text-sm font-medium">
-                                                    تخصیص به فاکتورها
-                                                </h4>
-                                                <ul className="space-y-2">
-                                                    {settlement.allocations.map((allocation) => (
-                                                        <li
-                                                            key={allocation.payableId}
-                                                            className="flex flex-wrap items-center justify-between gap-2 text-sm"
-                                                        >
-                                                            <span>{allocation.documentNumber}</span>
-                                                            <span className="font-medium tabular-nums">
-                                                                {money(
-                                                                    allocation.amount,
-                                                                    allocation.currency,
-                                                                )}
-                                                            </span>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            </div>
-                                            {settlement.note && (
-                                                <p className="text-xs text-muted-foreground">
-                                                    توضیحات: {settlement.note}
-                                                </p>
-                                            )}
-                                        </article>
-                                    ))}
+                                                )}
+                                            </article>
+                                        ),
+                                    )}
                                 </div>
                             </section>
                         )}
