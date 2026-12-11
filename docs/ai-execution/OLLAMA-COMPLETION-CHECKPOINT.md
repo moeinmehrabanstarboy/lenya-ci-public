@@ -25,6 +25,15 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 
 ## Current implementation slice
 
+### Persistent local WebSocket Voice slice — 2026-12-11
+
+- Replaced the earlier one-shot-only voice path with an authenticated, persistent local WebSocket session. Laravel issues a short-lived, origin-bound, one-use HMAC ticket containing only server-resolved user/Tenant/Workspace scope; the speech service verifies the ticket before accepting audio.
+- Browser capture sends bounded 16 kHz mono PCM frames only after an explicit user gesture. Server-side VAD emits speech-start and partial/final Persian transcripts; chat token deltas are segmented into bounded text chunks, synthesized locally by Piper, and returned as non-cacheable WAV binary messages over the same session.
+- The client supports stop, cancel, interruption/barge-in, session expiry, queue and size limits, and cleanup of microphone tracks, worklet, AudioContext, socket and playback. Audio is transient and is not stored as conversation history.
+- The real CI WebSocket round-trip on commit `026f9dfd106c3242417da8c53eb40f8903bc1aca` passed: ticket protocol, real Piper/Faster-Whisper ASR/TTS, partial/final flow, binary WAV response and replay rejection (run `48781704766`). This is prior-head evidence, not an exact-`e772446` full repository validation.
+- Remaining architecture issue found during review: ASR and TTS shared one Python model lock, unnecessarily serializing the separate local models. The current continuation separates the locks while keeping each individual model protected against concurrent calls and adds deterministic threading tests. It does not claim hardware capacity or production multi-worker replay protection.
+- This is persistent bidirectional audio transport with incremental recognition and sentence/text-chunk speech output; it is not yet sample-level PCM TTS streaming or native streaming ASR decoding.
+
 ### Latest Voice interruption slice — 2026-12-11
 
 - Added input monitoring during TTS playback while the user-controlled microphone session is active.
@@ -101,7 +110,7 @@ Incremental commits leading to the verified head:
 ### Remaining acceptance gates — not yet verified
 
 - **1,000 concurrent AI users:** unverified. Requires staging with independent test accounts/sessions, shared lock-capable Redis/cache, measured PHP/DB/runtime replicas and a sustained 15-minute staged load report. The local fixture tests only prove runner correctness.
-- **True full-duplex streaming Live Voice:** remains a product implementation gap. The newly added barge-in makes turn-based TTS interruptible, but ASR is still one-shot REST, TTS is fetched as one complete audio blob, and there is no authenticated persistent audio WebSocket or chunked playback.
+- **Low-latency full-duplex audio:** the authenticated persistent WebSocket, continuous PCM uplink, incremental ASR partials/finals, interruptible turn handling and bounded sentence-level Piper WAV responses are implemented and covered by a real-model round trip on the previously validated voice commit. Remaining gap: ASR partials are repeated inference over the captured utterance rather than native streaming decoder state, and each TTS text chunk is returned as a complete WAV payload rather than low-latency PCM/audio-frame streaming. Overlapping ASR/TTS is now allowed by independent model locks, but concurrent speech/output behavior still needs a dedicated real-device regression and benchmark.
 - **Owner's WAMP/Ollama hardware:** Qwen generation/tool-call latency and local microphone/device ASR/TTS quality have not been measured on the target machine.
 - **Production operations:** backup/restore rehearsal, centralized monitoring/alerting and a production-like data migration rehearsal remain outstanding.
 - **Independent assurance:** an external security assessment/penetration test has not been performed. Public production release remains blocked until this and production-operation gates are resolved or explicitly accepted by the owner.
@@ -109,7 +118,7 @@ Incremental commits leading to the verified head:
 
 ## Next actions
 
-1. Design and implement authenticated persistent local audio streaming with explicit user-controlled start/stop, local incremental ASR, chunked Piper TTS playback, cancellation and barge-in; keep audio transient and add cross-tenant authorization, origin, expiry, frame-size and resource-limit tests before claiming full-duplex completion.
+1. Revalidate the persistent WebSocket Voice path on the exact current development HEAD; add simultaneous ASR/TTS, partial-transcript, cancellation and disconnect regressions, then measure actual WAMP microphone latency and Persian recognition quality. Keep sample-level streaming ASR/TTS as a separate follow-up rather than calling sentence-level WAV delivery full-duplex PCM.
 2. Prepare staging with unique test accounts, shared Redis/locks and production-like worker/runtime capacity; run the documented 10 → 25 → 50 → 100 → 200 → 300 → 500 → 750 → 1,000 VU stages and record P50/P95/P99, throughput, errors and resource consumption.
 3. Run Qwen3.5:4b and Persian push-to-talk/TTS against the owner's WAMP machine and record local timings and sample quality.
 4. Complete production backup/restore, monitoring, data-migration rehearsal and independent security assessment before public release.
