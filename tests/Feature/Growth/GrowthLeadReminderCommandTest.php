@@ -16,7 +16,7 @@ class GrowthLeadReminderCommandTest extends TestCase
     {
         $admin = User::factory()->create();
         $otherUser = User::factory()->create();
-        config(['growth.platform_admin_ids' => [$admin->id]]);
+        config(['growth.platform_admin_ids' => [$admin->id, $otherUser->id]]);
 
         $lead = GrowthLead::query()->create([
             'name' => 'سرنخ نیازمند پیگیری',
