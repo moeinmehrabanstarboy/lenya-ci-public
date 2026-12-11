@@ -271,3 +271,14 @@
 - Earlier CI on SHA `633e26c720a762970d7bd476c5e81356487167bc` had security audit in progress and SQLite/MySQL jobs queued. Those runs are not exact-head evidence.
 - NEXT: run full SQLite, MySQL 8.4, security, static/frontend/OpenAPI/build and Assistant 2 Browser/Axe checks on the latest code tree `c25c773fcd432268a9c4253b5a29fca33eedc03b`; fix failures and repeat.
 
+
+
+## 2026-12-11 — Checkpoint 18: supplier cash refund and preservation of payment history
+
+- Added `test_purchase_return_cash_refund_preserves_original_supplier_payment_and_posts_to_selected_account`. It creates and posts a purchase payable, records a partial supplier payment, returns part of the received stock with a cash refund, and asserts the credit note is posted to the selected cash account while original payment rows and payable paid amount remain intact.
+- Existing supplier credit-note test now also checks idempotent replay and database-trigger rejection of update/delete attempts on posted notes and allocation rows.
+- Latest development commit `04eda6cebb1474c33bb6a57c1d3df343f3be1109` was merged into the Assistant 2 branch. Latest merge commit `c4c619c99ae0ad39df0f0a324e282b05b9e05cde`; branch compare 243 ahead / 0 behind, 64 Assistant 2 changed paths.
+- Fixed the two PHP formatting issues in shared AI extension registry as formatting-only QA (removed unused import; normalized PHPDoc). No business/runtime behavior changed.
+- CI: security audit succeeded on `c25c773fcd432268a9c4253b5a29fca33eedc03b` and `d8c02609b3c1d6d1e4c783220ad3e3a3185b062b`; MySQL 8.4 succeeded on `c25c773fcd432268a9c4253b5a29fca33eedc03b`. SQLite full suite and Assistant 2 Browser/Axe passed on earlier SHA `10cb335b2b3259180f779d465229e2325e3b7c7d`, but static quality then failed on Core formatting; later test runs were cancelled during branch updates.
+- NEXT: run exact-head CI on the latest code tree `c4c619c99ae0ad39df0f0a324e282b05b9e05cde`; fix any new test/static/frontend/MySQL failures and repeat.
+
