@@ -138,7 +138,9 @@ async function verifyRuntimeCapacity(session) {
 
     if (!response.ok) {
         throw new Error(
-            'Authenticated AI bootstrap failed with HTTP ' + response.status + '.',
+            'Authenticated AI bootstrap failed with HTTP ' +
+                response.status +
+                '.',
         );
     }
 
@@ -473,7 +475,9 @@ function summarize(results, configuredConcurrency, actualDurationMs) {
     const statuses = {};
     const createStatuses = {};
     const failureCodes = {};
-    const createFailures = results.filter((result) => !result.conversationCreated);
+    const createFailures = results.filter(
+        (result) => !result.conversationCreated,
+    );
 
     for (const result of messages) {
         const status = String(result.status ?? 0);
@@ -530,7 +534,9 @@ function summarize(results, configuredConcurrency, actualDurationMs) {
             p99: percentile(completion, 0.99),
         },
         throughput_successful_streams_per_second: Number(
-            (successful.length / Math.max(actualDurationMs / 1000, 0.001)).toFixed(2),
+            (
+                successful.length / Math.max(actualDurationMs / 1000, 0.001)
+            ).toFixed(2),
         ),
         failure_codes: failureCodes,
     };
@@ -560,7 +566,9 @@ async function main() {
             session.csrfToken.length < 16
         ) {
             throw new Error(
-                'Session entry ' + (index + 1) + ' is missing cookie or CSRF data.',
+                'Session entry ' +
+                    (index + 1) +
+                    ' is missing cookie or CSRF data.',
             );
         }
 
@@ -593,7 +601,8 @@ async function main() {
 
     process.stdout.write(JSON.stringify(report, null, 2) + '\n');
 
-    const failures = report.failed_streams + report.conversation_create_failures;
+    const failures =
+        report.failed_streams + report.conversation_create_failures;
     const cleanupFailures = report.conversation_cleanup_failures;
 
     if (failures > maxErrors || cleanupFailures > 0) {
