@@ -1,4 +1,4 @@
-import { Form, Head, useForm, usePage } from '@inertiajs/react';
+import { Form, Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
@@ -135,6 +135,19 @@ export default function Profile() {
                     )}
                 </Form>
             </div>
+
+            <section className="space-y-2 rounded-xl border p-4">
+                <h2 className="font-semibold">مالکیت حساب</h2>
+                <p className="text-sm text-muted-foreground">
+                    اعضای Tenant و انتقال مالکیت حساب را بدون تغییر مالکیت مستقل Workspaceها مدیریت کنید.
+                </p>
+                <Link
+                    href="/settings/tenant-ownership"
+                    className="inline-flex rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+                >
+                    مدیریت مالکیت Tenant
+                </Link>
+            </section>
 
             <DeleteUser canDeleteAccount={canDeleteAccount} />
         </>
