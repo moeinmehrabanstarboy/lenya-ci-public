@@ -21,8 +21,10 @@ type Lead = {
 };
 type PaginationLink = { url: string | null; label: string; active: boolean };
 type AssignableUser = { id: number; name: string };
+type FollowUpReminder = { id: string; title: string; message: string; lead_id: number; lead_name: string; follow_up_at: string | null; read_at: string | null; created_at: string | null };
 type Props = {
     assignable_users: AssignableUser[];
+    follow_up_reminders: FollowUpReminder[];
     leads: { data: Lead[]; links: PaginationLink[]; current_page: number; last_page: number; total: number };
     kanban: Record<string, Lead[]>;
     filters: { q?: string; stage?: string; industry_id?: number };
@@ -40,7 +42,7 @@ const stageLabels: Record<string, string> = {
     demo: 'دمو', trial: 'آزمایشی', negotiation: 'مذاکره', won: 'موفق', lost: 'از دست‌رفته',
 };
 
-export default function GrowthLeads({ leads, kanban, filters, stages, assignable_users }: Props) {
+export default function GrowthLeads({ leads, kanban, filters, stages, assignable_users, follow_up_reminders }: Props) {
     const [query, setQuery] = useState(filters.q ?? '');
     const [stage, setStage] = useState(filters.stage ?? '');
     const [view, setView] = useState<'board' | 'list'>('board');
@@ -104,6 +106,45 @@ export default function GrowthLeads({ leads, kanban, filters, stages, assignable
                     <div><p className="text-sm font-bold text-emerald-600">LENYA GROWTH / CRM</p><h1 className="mt-2 text-3xl font-black">مدیریت سرنخ‌ها</h1><p className="mt-2 text-sm text-muted-foreground">اطلاعات تماس، منبع جذب و مرحله فروش را در یک نمای امن مدیریت کنید.</p></div>
                     <Link href="/admin/growth" className="rounded-lg border px-4 py-2 text-sm font-semibold">بازگشت به داشبورد</Link>
                 </header>
+                {follow_up_reminders.length > 0 && <section className="space-y-3 rounded-2xl border bg-card p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 className="font-black">یادآوری‌های پیگیری</h2>
+                            <p className="mt-1 text-xs text-muted-foreground">اعلان‌های داخلیِ سررسید که فقط به مسئول مجاز Growth تحویل شده‌اند.</p>
+                        </div>
+                        <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold">
+                            {follow_up_reminders.filter((reminder) => !reminder.read_at).length.toLocaleString('fa-IR')} خوانده‌نشده
+                        </span>
+                    </div>
+                    <div className="grid gap-2 lg:grid-cols-2">
+                        {follow_up_reminders.map((reminder) => (
+                            <article key={reminder.id} className={'flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 ' + (reminder.read_at ? 'opacity-70' : 'border-amber-500/40')}>
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-sm font-bold">{reminder.title}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">{reminder.message}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        {reminder.follow_up_at ? new Date(reminder.follow_up_at).toLocaleString('fa-IR') : ''}
+                                    </p>
+                                </div>
+                                <div className="flex shrink-0 gap-2">
+                                    <Link
+                                        href={'/admin/growth/leads?q=' + encodeURIComponent(reminder.lead_name)}
+                                        className="rounded-lg border px-3 py-2 text-xs font-bold"
+                                    >
+                                        مشاهده سرنخ
+                                    </Link>
+                                    {!reminder.read_at && <button
+                                        type="button"
+                                        onClick={() => router.post('/admin/growth/leads/reminders/' + reminder.id + '/read', {}, { preserveScroll: true })}
+                                        className="rounded-lg border px-3 py-2 text-xs"
+                                    >
+                                        خوانده شد
+                                    </button>}
+                                </div>
+                            </article>
+                        ))}
+                    </div>
+                </section>}
                 <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row">
                     <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && search()} placeholder="جست‌وجوی نام، شرکت، ایمیل یا تلفن" className="h-11 flex-1 rounded-lg border bg-background px-3 text-sm" />
                     <select value={stage} onChange={(event) => setStage(event.target.value)} className="h-11 rounded-lg border bg-background px-3 text-sm"><option value="">همه مراحل</option>{stages.map((value) => <option key={value} value={value}>{stageLabels[value] ?? value}</option>)}</select>
