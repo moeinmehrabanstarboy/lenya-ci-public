@@ -83,7 +83,14 @@ export default function GrowthLeads({ leads, kanban, filters, stages, assignable
     }
 
     function completeFollowUp(lead: Lead) {
-        router.post('/admin/growth/leads/' + lead.id + '/follow-up/complete', {}, { preserveScroll: true });
+        router.post('/admin/growth/leads/' + lead.id + '/follow-up/complete', {}, {
+            preserveScroll: true,
+            onSuccess: () => setFollowUpValues((previous) => {
+                const next = { ...previous };
+                delete next[lead.id];
+                return next;
+            }),
+        });
     }
 
     return (
