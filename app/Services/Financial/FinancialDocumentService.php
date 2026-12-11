@@ -820,6 +820,32 @@ class FinancialDocumentService
             ->get()
             ->groupBy('payable_id');
 
+        $payableIds = $payables->pluck('id');
+        $creditAllocations = $payableIds->isEmpty()
+            ? collect()
+            : DB::table('financial_supplier_credit_note_allocations as allocations')
+                ->join('financial_supplier_credit_notes as notes', function ($join): void {
+                    $join->on('notes.id', '=', 'allocations.credit_note_id')
+                        ->on('notes.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('notes.workspace_id', '=', 'allocations.workspace_id');
+                })
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspace->getKey())
+                ->whereIn('allocations.payable_id', $payableIds)
+                ->orderByDesc('notes.credited_at')
+                ->orderByDesc('notes.id')
+                ->get([
+                    'allocations.payable_id',
+                    'allocations.amount',
+                    'allocations.base_amount',
+                    'notes.id as credit_note_id',
+                    'notes.purchase_return_id',
+                    'notes.journal_entry_id',
+                    'notes.currency',
+                    'notes.credited_at',
+                ])
+                ->groupBy('payable_id');
+
         $settlements = DB::table('financial_supplier_settlements as settlements')
             ->join('operations_parties as suppliers', function ($join): void {
                 $join->on('suppliers.id', '=', 'settlements.supplier_party_id')
@@ -932,6 +958,21 @@ class FinancialDocumentService
                 'journalEntryId' => $payable->journal_entry_id === null ? null : (int) $payable->journal_entry_id,
                 'supplierPartyId' => $payable->supplier_party_id === null ? null : (int) $payable->supplier_party_id,
                 'branchId' => $payable->branch_id === null ? null : (int) $payable->branch_id,
+                'creditAllocations' => $creditAllocations->get($payable->id, collect())->map(
+                    fn ($credit): array => [
+                        'creditNoteId' => (int) $credit->credit_note_id,
+                        'purchaseReturnId' => (int) $credit->purchase_return_id,
+                        'amount' => (string) $credit->amount,
+                        'baseAmount' => (string) $credit->base_amount,
+                        'currency' => (string) $credit->currency,
+                        'journalEntryId' => $credit->journal_entry_id === null
+                            ? null
+                            : (int) $credit->journal_entry_id,
+                        'creditedAt' => CarbonImmutable::parse($credit->credited_at, 'UTC')
+                            ->setTimezone($organization->timezone)
+                            ->format('Y-m-d H:i'),
+                    ],
+                )->values(),
                 'payments' => $payments->get($payable->id, collect())->map(fn ($payment): array => [
                     'id' => (int) $payment->id,
                     'amount' => (string) $payment->amount,
