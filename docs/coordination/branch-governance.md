@@ -4,7 +4,7 @@
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Integration branch:** `development`  
 **Release branch:** `main`  
-**Status:** Four active workstream branches are authorized. The Assistant 4 workstream was reassigned on 2026-12-10; its previous source branch remains frozen and preserved.
+**Status:** Four standard assistant workstream branches plus the owner-assigned Assistant 3 Lenya Growth branch are authorized. The Assistant 4 workstream was reassigned on 2026-12-10; its previous source branch remains frozen and preserved.
 
 ## 1. Authorized active branches
 
@@ -15,6 +15,7 @@ Only the following branches may receive new assistant development work:
 | 1 | Payroll, insurance, tax, cheques, bank reconciliation and liquidity | `assistant-1-compliance-operations` | No open PR at audit time |
 | 2 | Manufacturing, factory, costing, WIP and project accounting | `assistant-2-manufacturing-costing` | No open PR at audit time |
 | 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | No open PR (PR #68 closed) |
+| 3 — Growth | Platform acquisition, campaigns, CRM, analytics, experiments, demos and content | `feature/lenya-growth-platform` | Not opened; owner approval required |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 
 The four workstream branches are distinct and must not be used by another assistant.
@@ -23,7 +24,7 @@ The former Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and
 
 ## 2. Frozen branches
 
-Every branch in this repository other than the four authorized branches above, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
+Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform` branch, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
 
 This includes (but is not limited to) branches with prefixes/names such as:
 - `ai-*`
@@ -124,3 +125,11 @@ Scope and boundaries:
 - Do not delete, rename, force-push, or rewrite existing branches.
 - main remains untouched until the owner completes local acceptance and separately authorizes a release.
 - Maintain the durable progress checkpoint at docs/ai-execution/OLLAMA-COMPLETION-CHECKPOINT.md.
+
+## 12. Owner-assigned Assistant 3 Lenya Growth workstream (2026-12-11)
+
+The project owner explicitly assigned Assistant 3 to the Lenya Growth platform workstream on `feature/lenya-growth-platform` in this repository. This is a narrow exception to the general freeze of `feature/*` branches, and it applies only to this exact branch and Growth scope.
+
+Scope: platform-level Growth acquisition and landing pages, lead CRM, campaigns and auditable spend, analytics and attribution, A/B experiments, synthetic demos, content/versioning/media workflows, and the isolated Growth Marketing Agent. Growth must remain separate from customer Tenant/Workspace ownership. Platform administration must use the explicit immutable user-ID allowlist; public tracking must remain pseudonymous and minimized; demo data must remain synthetic; Marketing Agent must not publish, send messages, mutate customer data, or invoke external side effects without a separately approved human workflow.
+
+Keep all new work on `feature/lenya-growth-platform`. Do not push directly to `development` or `main`, do not merge any branch, and do not open a non-draft integration PR until the owner authorizes that step. Preserve all branch histories. Maintain `docs/growth/DEVELOPMENT_STATUS.md` as the recovery checkpoint and update it after each logical slice. The branch currently diverges from `development` by two unrelated WAMP/Assistant 4 commits; do not import those commits into Growth without a deliberate, conflict-checked review.
