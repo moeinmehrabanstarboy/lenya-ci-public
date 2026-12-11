@@ -4,10 +4,13 @@ namespace Tests\Feature\Ai\Forms;
 
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\Providers\ActionsToolProvider;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
+use App\Ai\Forms\FormCatalogContextProvider;
 use App\Ai\Forms\FormDraftService;
 use App\Ai\Forms\FormRegistry;
+use App\Ai\Forms\FormsToolProvider;
 use App\Ai\Forms\Models\AiFormDraft;
 use App\Models\AiConversation;
 use App\Models\Plan;
@@ -300,6 +303,51 @@ class FormDraftWorkflowTest extends TestCase
         $this->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
             ->assertOk()
             ->assertJsonMissingPath('data.messages.items.1.metadata.form_draft');
+    }
+
+    public function test_workspace_model_tools_and_form_catalog_hide_modules_without_member_permissions(): void
+    {
+        [, $tenant, $workspace] = $this->createBusinessContext();
+        $member = User::factory()->create();
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+        $context = [
+            'user' => $member,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'request_id' => 'test-member-tool-filter',
+            'conversation_scope' => 'workspace',
+        ];
+
+        $this->assertSame([], app(FormCatalogContextProvider::class)->buildContext($context));
+        $this->assertSame([], app(FormsToolProvider::class)->definitions($context));
+
+        $toolKeys = array_column(
+            app(ActionsToolProvider::class)->definitions($context),
+            'key',
+        );
+
+        $this->assertNotContains('workspace.branch.create', $toolKeys);
+        $this->assertNotContains('finance.report.read', $toolKeys);
+        $this->assertContains('vertical.report.read', $toolKeys);
     }
 
     public function test_form_draft_rejects_unknown_fields_and_invalid_values(): void
