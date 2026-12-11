@@ -163,7 +163,7 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 5
 
 ## ۸. راه‌اندازی اختیاری گفتار فارسی محلی (ASR/TTS)
 
-چت متنی به سرویس گفتار وابسته نیست. برای Voice محلی، سرویس مرجع QA موجود در tests/Support/LiveSpeechService به Python 3.11، وابستگی‌های همان پوشه، ffmpeg، مدل Faster-Whisper و فایل مدل Piper فارسی نیاز دارد. وزن مدل‌ها داخل Git نیستند.
+چت متنی به سرویس گفتار وابسته نیست. برای Voice محلی، سرویس مرجع موجود در tests/Support/LiveSpeechService به Python 3.11، وابستگی‌های همان پوشه، ffmpeg، مدل Faster-Whisper و فایل مدل Piper فارسی نیاز دارد. وزن مدل‌ها داخل Git نیستند. ارتباط زنده از WebSocket محلی استفاده می‌کند؛ Ticket آن فقط پس از احراز هویت Laravel صادر می‌شود، به Origin و Tenant/Workspace جاری محدود است، یک‌بارمصرف است و پس از ۴۵ ثانیه منقضی می‌شود. Secret مشترک را هرگز در Git Commit نکنید. سرویس را فقط با یک process روی loopback اجرا کنید؛ cache ضد Replay فعلاً در حافظه همان process است و برای چند worker باید به store مشترک منتقل شود.
 
 در PowerShell از ریشه پروژه:
 
@@ -188,11 +188,34 @@ Invoke-WebRequest "$BaseUrl/fa_IR-mana-medium.onnx.json" -OutFile (Join-Path $Mo
 
 دریافت اولیه مدل Faster-Whisper نیز ممکن است به شبکه نیاز داشته باشد. سرویس در اولین اجرا مدل را واقعاً بارگذاری می‌کند؛ فایل مدل غایب یا سرویس آماده‌نشده با پاسخ ساختگی جایگزین نمی‌شود.
 
+ابتدا در یک PowerShell از ریشه پروژه یک Secret مستقل بسازید و مقدار آن را فقط در فایل محلی `.env` قرار دهید. خروجی را در مخزن یا چت Commit نکنید:
+
+~~~powershell
+php -r "echo bin2hex(random_bytes(32));"
+~~~
+
+مقدار ۶۴ کاراکتری خروجی را در `AI_VOICE_STREAM_SECRET` در `.env` قرار دهید. PHP و سرویس Python باید دقیقاً همان مقدار را بخوانند.
+
 برای راه‌اندازی سرویس گفتار، در یک پنجره PowerShell جداگانه:
 
 ~~~powershell
 Set-Location 'C:\wamp64\www\lenya'
 
+$SecretLine = Get-Content '.env' | Where-Object { $_ -match '^AI_VOICE_STREAM_SECRET=' } | Select-Object -First 1
+if (-not $SecretLine) {
+    throw 'AI_VOICE_STREAM_SECRET is missing from .env.'
+}
+$VoiceSecret = ($SecretLine -replace '^AI_VOICE_STREAM_SECRET=', '').Trim().Trim('"').Trim("'")
+if ($VoiceSecret.Length -lt 32) {
+    throw 'AI_VOICE_STREAM_SECRET must contain at least 32 characters.'
+}
+
+$env:AI_VOICE_STREAM_SECRET = $VoiceSecret
+$env:AI_VOICE_ALLOWED_ORIGINS = 'http://localhost:8000,http://127.0.0.1:8000'
+$env:AI_VOICE_MAX_CONNECTIONS = '2'
+$env:AI_VOICE_MAX_SESSION_SECONDS = '900'
+$env:AI_VOICE_MAX_TTS_CHUNK_CHARACTERS = '1200'
+$env:AI_VOICE_MAX_TTS_SESSION_CHARACTERS = '12000'
 $env:AI_ASR_MODEL = 'medium'
 $env:AI_TTS_MODEL_PATH = (Join-Path $env:LOCALAPPDATA 'Lenya\AI\SpeechModels\fa_IR-mana-medium.onnx')
 $env:AI_VOICE_HOST = '127.0.0.1'
@@ -205,8 +228,16 @@ $env:AI_VOICE_PORT = '8090'
 
 ~~~dotenv
 AI_VOICE_ALLOWED_HOSTS=localhost,127.0.0.1
+AI_VOICE_ALLOWED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
 AI_VOICE_ASR_URL=http://127.0.0.1:8090/asr/transcribe
 AI_VOICE_TTS_URL=http://127.0.0.1:8090/tts/synthesize
+AI_VOICE_WS_URL=ws://127.0.0.1:8090/live
+AI_VOICE_STREAM_SECRET=<set-the-64-character-local-secret>
+AI_VOICE_STREAM_TICKET_TTL=45
+AI_VOICE_MAX_SESSION_SECONDS=900
+AI_VOICE_MAX_CONNECTIONS=2
+AI_VOICE_MAX_TTS_CHUNK_CHARACTERS=1200
+AI_VOICE_MAX_TTS_SESSION_CHARACTERS=12000
 AI_VOICE_TIMEOUT=180
 AI_VOICE_CONNECT_TIMEOUT=5
 ~~~
@@ -216,6 +247,16 @@ AI_VOICE_CONNECT_TIMEOUT=5
 ~~~powershell
 Invoke-RestMethod -Uri 'http://127.0.0.1:8090/health' -TimeoutSec 10
 ~~~
+
+برای جلوگیری از افشای Secret، مقدار آن را چاپ نکنید؛ فقط طول آن را بررسی کنید:
+
+~~~powershell
+if ($env:AI_VOICE_STREAM_SECRET.Length -lt 32) {
+    throw 'Voice stream secret is not available in the service process.'
+}
+~~~
+
+سرویس باید روی همان process واحد باقی بماند؛ چند نمونه یا چند worker مستقل، cache ضد Replay جداگانه خواهند داشت. ارتباط زنده صدا را به دیسک ذخیره نمی‌کند و با بستن جلسه، bufferهای موقت همان اتصال آزاد می‌شوند.
 
 در نهایت پیکربندی Laravel را پاک‌سازی کنید و برنامه را دوباره راه‌اندازی کنید:
 
