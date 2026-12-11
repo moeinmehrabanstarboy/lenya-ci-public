@@ -113,6 +113,7 @@ class GrowthDashboardMetrics
             ->selectRaw('DATE(created_at) as day, COUNT(*) as total')
             ->whereBetween('created_at', [$from, $to])
             ->when($industryId, fn (Builder $query) => $query->where('industry_id', $industryId))
+            ->when($campaignId, fn (Builder $query) => $query->where('campaign_id', $campaignId))
             ->groupByRaw('DATE(created_at)')
             ->get()
             ->each(function ($row) use ($days): void {
