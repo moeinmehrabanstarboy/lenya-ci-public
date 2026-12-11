@@ -139,7 +139,6 @@ const bankPage = {
     version: null,
 };
 
-
 const payablesPage = {
     component: 'workspaces/financial-payables/index',
     props: {
@@ -245,7 +244,12 @@ const payablesPage = {
     version: null,
 };
 
-const page = requestedPage === 'bank' ? bankPage : requestedPage === 'payables' ? payablesPage : recurringPage;
+const page =
+    requestedPage === 'bank'
+        ? bankPage
+        : requestedPage === 'payables'
+          ? payablesPage
+          : recurringPage;
 
 void createInertiaApp({
     page,
@@ -263,9 +267,8 @@ void createInertiaApp({
         }
 
         if (name === 'workspaces/financial-payables/index') {
-            return (
-                await import('@/pages/workspaces/financial-payables/index')
-            ).default;
+            return (await import('@/pages/workspaces/financial-payables/index'))
+                .default;
         }
 
         throw new Error('Unexpected Assistant 2 fixture page: ' + name);
