@@ -1,25 +1,26 @@
 # Assistant 2 — Product Completion Status
 
-**Status snapshot:** 2026-12-11 — post-development sync  
+**Status snapshot:** 2026-12-11 — latest development sync and supplier audit  
 **Repository:** https://github.com/moeinmehrabanstarboy/lenya-ci-public  
 **Active branch:** `assistant-2-product-completion`  
 **Base branch:** `development`  
-**Latest integrated development SHA:** `ef33eadea42c5f98f6c41d3dac8d7bfe75c925b3`  
-**Latest branch HEAD:** `7d9abf6e2042bc72bac4a78855e0570e3ce7cfd1` (development sync merge commit)  
-**Branch comparison:** 234 commits ahead / 0 behind `development`, with 63 Assistant 2 changed paths. The two overlapping paths `.github/workflows/tests.yml` and `app/Ai/Core/Gateway/ChatGateway.php` were manually reconciled; other latest development changes are preserved.  
-**Validation:** previous code SHA `813359b6083395800fd35bec168f39b158ca16ca` passed MySQL 8.4 (**1,095 passed, 1 skipped, 8,513 assertions**), security audit and Assistant 2 Browser/Axe; its test workflow failed only on Core import ordering. Development's corrected `AiConversationController.php` is now included. On merge SHA `10cb335b2b3259180f779d465229e2325e3b7c7d`, security audit and frontend formatter passed; SQLite quality/browser and MySQL jobs were still running at last poll. Fresh exact-head CI for `7d9abf6e2042bc72bac4a78855e0570e3ce7cfd1` is pending.  
+**Latest integrated development SHA:** `862f17dd221051b7489898052b38df437598f569`  
+**Latest branch HEAD:** `c25c773fcd432268a9c4253b5a29fca33eedc03b` (latest development sync merge commit)  
+**Branch comparison:** 238 commits ahead / 0 behind `development`, with 63 Assistant 2 changed paths. The two overlapping paths `.github/workflows/tests.yml` and `app/Ai/Core/Gateway/ChatGateway.php` were manually reconciled; other latest development changes are preserved.  
+**Validation:** previous code SHA `813359b6083395800fd35bec168f39b158ca16ca` passed MySQL 8.4 (**1,095 passed, 1 skipped, 8,513 assertions**), security audit and Assistant 2 Browser/Axe; its test workflow failed only on Core import ordering. Development's corrected `AiConversationController.php` is now included. On merge SHA `10cb335b2b3259180f779d465229e2325e3b7c7d`, security audit and frontend formatter passed; SQLite quality/browser and MySQL jobs were still running at last poll. A new supplier-credit-note regression test now verifies idempotent replay and database-enforced immutability for posted notes and allocations. Fresh exact-head CI for `c25c773fcd432268a9c4253b5a29fca33eedc03b` is pending.  
 **main SHA:** `e8a458e96ed9d49595469aaa0a87c5961a044729` — untouched by this work.  
 **Pull request:** none created. Development was merged into this Assistant 2 branch only; no merge into `development` or `main` was performed.
 
-## Current coordination checkpoint — 2026-12-11 post-sync
+## Current coordination checkpoint — 2026-12-11 latest sync
 
-- Latest refs: `assistant-2-product-completion` = `7d9abf6e2042bc72bac4a78855e0570e3ce7cfd1`; `development` = `ef33eadea42c5f98f6c41d3dac8d7bfe75c925b3`; `main` = `e8a458e96ed9d49595469aaa0a87c5961a044729`.
-- Resolved the unexpected branch divergence with two ordinary two-parent merge commits on the Assistant 2 branch only. The first merged development `b2586f90ea0f54e226a1bb1e02b6b7519d8758af`; the second incorporated its latest formatting-only successor `ef33eadea42c5f98f6c41d3dac8d7bfe75c925b3`. Both parents and all Assistant 2 history are preserved. No force-push or history rewrite was used.
-- The resulting branch is now 234 commits ahead / 0 behind development, with 63 Assistant 2 changed paths. Only two actual overlapping paths were manually reconciled: workflow test matrix and AI ChatGateway. The workflow retains Assistant 2 browser QA and now includes development's AI load test, live voice trigger and ASR model update. ChatGateway retains safe citation filename sanitization and includes development's AI context error mapping. The newer development import-order fix and AI history search tests remain preserved from the development tree.
-- On intermediate merge SHA `10cb335b2b3259180f779d465229e2325e3b7c7d`, security audit `48773421958` passed and Assistant 2 frontend formatter `48773421956` passed. Test workflow `48773421950` and MySQL `48773421920` were still running at last poll. These results are not final validation for the latest SHA.
-- Fresh exact-head validation for `7d9abf6e2042bc72bac4a78855e0570e3ce7cfd1` is required. Check SQLite full suite, static quality, OpenAPI/frontend contracts/build, Assistant 2 Browser/Axe, MySQL 8.4, and security.
-- `main` remains `e8a458e96ed9d49595469aaa0a87c5961a044729`. No PR has been opened; no changes were merged into `development` or `main`.
-- NEXT: inspect exact-head CI, fix any failures only within Assistant 2 ownership, then continue supplier credit-note/return and grouped settlement edge cases, bank reconciliation corrections and broader product QA. Approval-gated FX, abnormal scrap, provider integration, legal payroll values and irreversible Tenant retention/purge remain fail-closed.
+- Latest refs: `assistant-2-product-completion` = `c25c773fcd432268a9c4253b5a29fca33eedc03b`; `development` = `862f17dd221051b7489898052b38df437598f569`; `main` = `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+- Development has been synchronized into the Assistant 2 branch with ordinary two-parent merge commits; latest sync commit `c25c773fcd432268a9c4253b5a29fca33eedc03b` includes development formatting correction `862f17dd221051b7489898052b38df437598f569`. Branch history remains intact, with no force-push or rebase.
+- Branch is 238 commits ahead / 0 behind development; the 63 changed paths are Assistant 2 scope. The two actual overlaps in the initial reconciliation were manually combined: `.github/workflows/tests.yml` preserves Assistant 2 Browser/Axe and includes current AI load/voice tests; `ChatGateway.php` preserves safe citation filename sanitization and current AI context error mapping.
+- Supplier return/credit-note audit: posted notes and allocation rows are protected by database triggers against update/delete; a focused Feature test now checks same-payload idempotent replay plus update/delete rejection for both the credit note and allocation row. No accounting values or posting policies were loosened.
+- Intermediate SHA `633e26c720a762970d7bd476c5e81356487167bc` had a security audit run in progress and SQLite/MySQL jobs pending at last poll. These results do not validate the latest sync SHA.
+- Exact-head SQLite, static quality, OpenAPI/frontend/build, Assistant 2 Browser/Axe, MySQL 8.4 and security validation must run on `c25c773fcd432268a9c4253b5a29fca33eedc03b`.
+- `main` remains `e8a458e96ed9d49595469aaa0a87c5961a044729`. No PR has been opened and no work has been merged into `development` or `main`.
+- NEXT: inspect exact-head CI, fix any Assistant 2-owned failures and rerun. Continue supplier settlement/return edge cases, bank reconciliation corrections and broader product QA. FX, abnormal scrap, external provider, statutory payroll and irreversible Tenant retention/purge remain fail-closed pending approvals.
 
 
 ## Overall progress
