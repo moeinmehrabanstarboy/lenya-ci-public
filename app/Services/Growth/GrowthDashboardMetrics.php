@@ -80,7 +80,7 @@ class GrowthDashboardMetrics
 
         $campaignPerformance = GrowthCampaign::query()
             ->withCount([
-                'trackingEvents as visitors_count' => fn (Builder $query) => $query
+                'trackingEvents as page_views_count' => fn (Builder $query) => $query
                     ->where('event_name', 'page_view')
                     ->whereBetween('occurred_at', [$from, $to]),
                 'leads as leads_count' => fn (Builder $query) => $query
