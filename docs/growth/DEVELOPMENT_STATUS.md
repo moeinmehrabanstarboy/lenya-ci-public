@@ -11,7 +11,7 @@
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 89% (Growth implementation and branch CI; excluding remaining optional product slices and owner-side MySQL/WAMP/browser acceptance).
+- Overall weighted completion: 90% (implementation progress estimate; the newest CRM bulk-action changes still require a fresh CI run and owner-side MySQL/WAMP/browser acceptance).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -28,7 +28,7 @@
   - LTV, retention and churn are explicitly marked unavailable until customer lifecycle/cohort and gross-margin data exists.
   - Lead CRM with search, stage changes, notes, audit logging and a Kanban board plus retained list view (Kanban currently displays the newest 200 matching leads).
   - CRM follow-up workflow: platform-admin-only assignee selection, follow-up scheduling/clearing/completion, closure automatically clears pending reminders, activity and audit trails; UI controls in board cards and list views.
-  - CRM due reminders: scheduled every five minutes, assigned only to configured Growth admins, persisted as private database notifications, deduplicated by event key and linked to an immutable delivery ledger; notification read access is scoped to the recipient.
+  - CRM due reminders: scheduled every five minutes, assigned only to configured Growth admins, persisted as private database notifications, deduplicated by event key and linked to an immutable delivery ledger; notification read access is scoped to the recipient.\n  - CRM bulk actions: select up to 100 leads from the paginated list, bulk-assign or clear an assignee, or bulk-change stage; operations lock records in stable ID order, enforce platform-admin assignee allowlists, and write per-lead activity and audit records. Closing stages clear pending follow-ups.
   - Campaign creation/status management, UTM fields, actual spend entry and campaign performance.
   - Ten synthetic demo scenarios; sandbox uses synthetic data rather than customer records and does not execute customer operations.
   - A/B experiment creation, weighted variants, deterministic pseudonymous visitor assignment and experiment reports with unique conversions, Wilson 95% confidence intervals and minimum-sample guidance.
@@ -43,9 +43,9 @@
   - Dashboard industry, currency, CAC, channel attribution and previous-period comparisons.
   - Synthetic demo sandbox.
   - Deterministic A/B assignment and confidence reporting.
-  - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
+  - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.\n  - New bulk CRM feature test covers audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; this test has not yet been executed by CI.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest CI run: `48891197540` (run 136) on checkpoint `1a1caa35b3ab195783358c7dcf1d366c519acbb1` — **all jobs passed**.
+- Latest completed CI run: `48891197540` (run 136) on checkpoint `1a1caa35b3ab195783358c7dcf1d366c519acbb1` — **all jobs passed**. This run predates the new CRM bulk-action commits; no post-change CI run is currently available.
   - Growth backend: 21 tests, 215 assertions.
   - Pint: passed.
   - Production frontend build: passed.
@@ -92,7 +92,7 @@
 - No PR or merge has been performed. Owner-side WAMP/MySQL migration and visual browser acceptance remain outstanding.
 
 ## Next actions
-1. Add CRM bulk assignment/stage actions and paginate the Kanban board beyond the current 200-record cap.
+1. Paginate the Kanban board beyond the current 200-record cap; bulk assignment/stage actions are implemented but await CI validation.
 2. Complete the content media library, asset retention, catalogs/posters and richer side-by-side review.
 3. Add A/B power/sample-size planning, interval edge-case tests and safeguards against repeated-peeking interpretations.
 4. Strengthen revenue attribution quality checks; LTV/retention/churn need reliable lifecycle and margin data.
