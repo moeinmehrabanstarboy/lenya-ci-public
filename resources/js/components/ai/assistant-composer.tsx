@@ -1,5 +1,12 @@
 import { useCallback, useRef, useState } from 'react';
-import { ArrowUp, AudioLines, LoaderCircle, Mic, Square, XCircle } from 'lucide-react';
+import {
+    ArrowUp,
+    AudioLines,
+    LoaderCircle,
+    Mic,
+    Square,
+    XCircle,
+} from 'lucide-react';
 
 import { useLiveVoice } from '@/hooks/ai/use-live-voice';
 import { usePushToTalk } from '@/hooks/ai/use-push-to-talk';
@@ -227,7 +234,10 @@ export default function AssistantComposer({
                 <button
                     type="button"
                     onClick={() => void submit()}
-                    disabled={!sending && (disabled || liveVoice.active || !draft.trim())}
+                    disabled={
+                        !sending &&
+                        (disabled || liveVoice.active || !draft.trim())
+                    }
                     aria-label={sending ? 'توقف پاسخ' : 'ارسال پیام'}
                     className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
                 >
@@ -248,7 +258,8 @@ export default function AssistantComposer({
                     {liveVoice.active
                         ? {
                               requesting: 'در انتظار اجازه میکروفون…',
-                              listening: 'جلسه صوتی فعال است؛ پس از مکث گفتار ارسال می‌شود.',
+                              listening:
+                                  'جلسه صوتی فعال است؛ پس از مکث گفتار ارسال می‌شود.',
                               recording: 'در حال ضبط بخش گفتاری…',
                               transcribing: 'در حال تبدیل گفتار محلی…',
                               thinking: 'در حال دریافت پاسخ دستیار…',

@@ -33,10 +33,7 @@ const messages = {
 
 type SubmitVoiceMessage = (content: string) => Promise<string | null>;
 
-export function useLiveVoice(
-    onSubmit: SubmitVoiceMessage,
-    onStop: () => void,
-) {
+export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
     const [status, setStatus] = useState<LiveVoiceStatus>('idle');
     const [error, setError] = useState<string | null>(null);
     const statusRef = useRef<LiveVoiceStatus>('idle');
@@ -226,9 +223,7 @@ export function useLiveVoice(
 
             streamRef.current = stream;
             analyserRef.current = analyser;
-            samplesRef.current = new Float32Array(
-                analyser.fftSize,
-            );
+            samplesRef.current = new Float32Array(analyser.fftSize);
 
             const resumeListening = () => {
                 if (
@@ -421,8 +416,7 @@ export function useLiveVoice(
                         }
 
                         const duration =
-                            performance.now() -
-                            utteranceStartedAtRef.current;
+                            performance.now() - utteranceStartedAtRef.current;
 
                         if (duration < MIN_UTTERANCE_MS || blob.size < 1024) {
                             resumeListening();
@@ -486,8 +480,7 @@ export function useLiveVoice(
                 if (recorder?.state === 'recording') {
                     const utteranceDuration =
                         now - utteranceStartedAtRef.current;
-                    const silenceDuration =
-                        now - lastSpeechAtRef.current;
+                    const silenceDuration = now - lastSpeechAtRef.current;
 
                     if (
                         silenceDuration >= SILENCE_END_MS ||
