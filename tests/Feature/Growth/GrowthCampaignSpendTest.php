@@ -209,5 +209,4 @@ class GrowthCampaignSpendTest extends TestCase
             ]);
         }
     }
-
 }
