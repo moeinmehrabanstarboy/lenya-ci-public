@@ -196,7 +196,7 @@ class RecordAuditEvent
 
     private const METADATA_KEYS = [
         'tenant.switched' => [],
-        'tenant.ownership_transfer.requested' => ['from_user_id', 'to_user_id'],
+        'tenant.ownership_transfer.requested' => ['from_user_id', 'to_user_id', 'expires_at'],
         'tenant.ownership_transfer.accepted' => ['from_user_id', 'to_user_id', 'workspace_ownership_changed'],
         'tenant.ownership_transfer.declined' => ['from_user_id', 'to_user_id'],
         'tenant.ownership_transfer.cancelled' => [],
@@ -977,8 +977,15 @@ class RecordAuditEvent
             ];
         }
 
-        if ($eventKey === 'tenant.ownership_transfer.requested'
-            || $eventKey === 'tenant.ownership_transfer.declined') {
+        if ($eventKey === 'tenant.ownership_transfer.requested') {
+            return [
+                'from_user_id' => $this->positiveIdentifier($metadata['from_user_id'] ?? null),
+                'to_user_id' => $this->positiveIdentifier($metadata['to_user_id'] ?? null),
+                'expires_at' => $this->isoTimestamp($metadata['expires_at'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'tenant.ownership_transfer.declined') {
             return [
                 'from_user_id' => $this->positiveIdentifier($metadata['from_user_id'] ?? null),
                 'to_user_id' => $this->positiveIdentifier($metadata['to_user_id'] ?? null),
