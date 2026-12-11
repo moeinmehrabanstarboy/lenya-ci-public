@@ -115,7 +115,8 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     const [busy, setBusy] = useState<'save' | 'preview' | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+    const [validationErrors, setValidationErrors] =
+        useState<Record<string, string>>({});
     const [preview, setPreview] = useState<AiFormPreviewResult | null>(null);
 
     useEffect(() => {
@@ -191,17 +192,18 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             }
         } catch (reason) {
             if (reason instanceof AiApiError) {
-                const mappedErrors = Object.fromEntries(
-                    Object.entries(reason.fieldErrors).flatMap(([path, message]) => {
-                        const key = path.startsWith('fields.')
-                            ? path.slice('fields.'.length)
-                            : path;
+                const mappedErrors: Record<string, string> = {};
 
-                        return draft.fields.some((field) => field.key === key)
-                            ? [[key, message]]
-                            : [];
-                    }),
-                );
+                for (const path in reason.fieldErrors) {
+                    const message = reason.fieldErrors[path];
+                    const key = path.startsWith('fields.')
+                        ? path.slice('fields.'.length)
+                        : path;
+
+                    if (draft.fields.some((field) => field.key === key)) {
+                        mappedErrors[key] = message;
+                    }
+                }
 
                 setValidationErrors(mappedErrors);
             }

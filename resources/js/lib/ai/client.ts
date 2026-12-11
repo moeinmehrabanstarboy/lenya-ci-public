@@ -61,7 +61,10 @@ function readEnvelopeData<T>(payload: unknown, status: number): T {
     const fieldErrors: Record<string, string> = {};
 
     for (const item of errors) {
-        if (typeof item.field !== 'string' || typeof item.message !== 'string') {
+        if (
+            typeof item.field !== 'string' ||
+            typeof item.message !== 'string'
+        ) {
             continue;
         }
 

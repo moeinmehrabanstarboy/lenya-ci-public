@@ -235,6 +235,10 @@ class ChatGateway
         $excerpt = is_string($data['snippet'] ?? null) ? trim($data['snippet']) : '';
         $checksum = is_string($data['source_checksum'] ?? null) ? trim($data['source_checksum']) : '';
         $chunkReference = is_string($data['chunk_reference'] ?? null) ? trim($data['chunk_reference']) : '';
+        $rawFilename = is_string($data['source_filename'] ?? null) ? trim($data['source_filename']) : '';
+        $sourceFilename = $rawFilename !== ''
+            ? mb_substr(basename(str_replace('\\', '/', $rawFilename)), 0, 180, 'UTF-8')
+            : '';
         $trustBoundary = $data['trust_boundary'] ?? null;
 
         if (
@@ -260,6 +264,7 @@ class ChatGateway
             'page' => is_int($page) && $page > 0 ? $page : null,
             'sourceType' => 'knowledge',
             'chunkReference' => mb_substr($chunkReference, 0, 80, 'UTF-8'),
+            'sourceFilename' => $sourceFilename !== '' ? $sourceFilename : null,
             'sourceChecksum' => $checksum,
             'trustBoundary' => 'untrusted_source_data',
         ];
