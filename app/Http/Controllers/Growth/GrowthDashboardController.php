@@ -30,7 +30,7 @@ class GrowthDashboardController extends Controller
             ? CarbonImmutable::createFromFormat('Y-m-d', $validated['from'])->startOfDay()
             : $to->subDays(29)->startOfDay();
 
-        if ($from->diffInDays($to) > 366) {
+        if ($from->startOfDay()->diffInDays($to->startOfDay()) >= 366) {
             throw ValidationException::withMessages([
                 'from' => 'بازه گزارش نمی‌تواند بیشتر از ۳۶۶ روز باشد.',
             ]);
