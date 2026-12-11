@@ -96,7 +96,6 @@ async def run_live_websocket_round_trip() -> None:
 
     ticket = build_ticket()
     pcm = synthesize_reference_pcm()
-    uri_count = 0
 
     async with websockets.connect(
         WS_URL,
@@ -119,6 +118,11 @@ async def run_live_websocket_round_trip() -> None:
                 frame = frame[:-1]
             if frame:
                 await websocket.send(frame)
+
+        started = await receive_json(websocket, "speech.started", timeout=10)
+        utterance_id = started.get("utterance_id")
+        if not isinstance(utterance_id, str) or not utterance_id:
+            raise AssertionError("The live VAD did not announce a valid utterance identifier.")
 
         for _ in range(50):
             await websocket.send(bytes(frame_bytes))
