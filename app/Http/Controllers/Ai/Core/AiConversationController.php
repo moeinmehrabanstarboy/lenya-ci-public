@@ -22,7 +22,27 @@ class AiConversationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $page = $this->access->queryFor($request->user())
+        $validator = Validator::make($request->query(), [
+            'search' => ['sometimes', 'nullable', 'string', 'max:100'],
+        ]);
+
+        if ($validator->fails()) {
+            return AiApiResponse::failure(
+                $request,
+                'validation_failed',
+                'عبارت جست‌وجو معتبر نیست.',
+                422,
+            );
+        }
+
+        $search = trim((string) ($validator->validated()['search'] ?? ''));
+        $query = $this->access->queryFor($request->user());
+
+        if ($search !== '') {
+            $query->where('title', 'like', '%'.$search.'%');
+        }
+
+        $page = $query
             ->withCount('messages')
             ->orderByDesc('last_message_at')
             ->orderByDesc('id')

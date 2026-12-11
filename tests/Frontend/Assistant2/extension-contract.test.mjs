@@ -838,3 +838,23 @@ void test('AI validation error maps ignore inherited keys', () => {
     assert.match(client, /Object\.hasOwn\(fieldErrors, item\.field\)/);
     assert.match(card, /Object\.keys\(reason\.fieldErrors\)/);
 });
+
+void test('AI conversation history search stays server-scoped and responsive', () => {
+    const controller = compact(
+        'app/Http/Controllers/Ai/Core/AiConversationController.php',
+    );
+    const client = compact('resources/js/lib/ai/client.ts');
+    const hook = compact('resources/js/hooks/ai/use-ai-chat.ts');
+    const chat = compact('resources/js/components/ai/assistant-chat.tsx');
+    const feature = compact('tests/Feature/Ai/CoreChatApiTest.php');
+
+    assert.match(controller, /'search' => \['sometimes', 'nullable', 'string', 'max:100'\]/);
+    assert.match(controller, /queryFor\(\$request->user\(\)\)/);
+    assert.match(controller, /where\('title', 'like'/);
+    assert.match(client, /encodeURIComponent\(query\)/);
+    assert.match(hook, /conversationLoadSequenceRef/);
+    assert.match(hook, /searchConversations/);
+    assert.match(chat, /aria-label="جست‌وجوی عنوان گفتگوها"/);
+    assert.match(feature, /test_conversation_search_is_limited_to_the_authenticated_users_visible_history/);
+    assert.match(feature, /test_conversation_search_rejects_terms_longer_than_one_hundred_characters/);
+});

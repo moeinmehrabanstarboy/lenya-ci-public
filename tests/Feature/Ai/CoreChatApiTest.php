@@ -225,6 +225,42 @@ class CoreChatApiTest extends TestCase
             ->assertJsonPath('data.messages.items.0.metadata.action_preview.tool_key', 'workspace.create_report');
     }
 
+    public function test_conversation_search_is_limited_to_the_authenticated_users_visible_history(): void
+    {
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'scope' => 'private',
+            'title' => 'گزارش فروش ماهانه',
+        ]);
+        AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'scope' => 'private',
+            'title' => 'گفتگوی منابع انسانی',
+        ]);
+        AiConversation::query()->create([
+            'user_id' => $otherUser->getKey(),
+            'scope' => 'private',
+            'title' => 'گزارش فروش محرمانه',
+        ]);
+
+        $this->actingAs($owner)
+            ->getJson('/api/ai/v1/conversations?search='.urlencode('گزارش فروش'))
+            ->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.items.0.title', 'گزارش فروش ماهانه');
+    }
+
+    public function test_conversation_search_rejects_terms_longer_than_one_hundred_characters(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->getJson('/api/ai/v1/conversations?search='.str_repeat('الف', 101))
+            ->assertStatus(422)
+            ->assertJsonPath('errors.0.code', 'validation_failed');
+    }
+
     public function test_private_conversation_is_only_visible_to_its_owner(): void
     {
         $owner = User::factory()->create();
