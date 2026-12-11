@@ -136,7 +136,7 @@ class GrowthExperimentController extends Controller
                 })
                 ->where('assignments.variant_id', $variant->id)
                 ->selectRaw('COUNT(DISTINCT assignments.id) as assigned')
-                ->selectRaw('COUNT(DISTINCT events.id) as conversions')
+                ->selectRaw('COUNT(DISTINCT CASE WHEN events.id IS NOT NULL THEN assignments.visitor_key END) as conversions')
                 ->first();
 
             $assigned = (int) ($assignments->assigned ?? 0);
