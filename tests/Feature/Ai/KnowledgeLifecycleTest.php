@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Ai;
 
-use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Knowledge\KnowledgeContextProvider;
 use App\Ai\Knowledge\KnowledgeRetrievalService;
 use App\Ai\Knowledge\KnowledgeSourceManager;
+use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Models\AiConversation;
 use App\Models\Tenant;
 use App\Models\User;
