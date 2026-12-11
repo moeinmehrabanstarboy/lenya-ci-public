@@ -5,8 +5,8 @@
 - Working branch: `feature/lenya-growth-platform`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
-- Latest implementation checkpoint: `1a1caa35b3ab195783358c7dcf1d366c519acbb1`
-- Latest refreshed comparison: 226 commits ahead of `development`, 2 behind; status is diverged. The only two development-only files are `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; neither overlaps Growth. Re-run the comparison before opening an integration PR.
+- Latest implementation checkpoint before the status-only update: `3b336442da58bebf2c5971bbce9318b2b3de7504`
+- Latest refreshed comparison: 234 commits ahead of `development`, 2 behind; status is diverged. The only two development-only files are `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; neither overlaps Growth. Re-run the comparison before opening an integration PR.
 - The two commits on `development` touch only `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; no overlapping Growth files were found. They have not been merged into this branch to avoid pulling in another assistant's unrelated work.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
@@ -45,7 +45,7 @@
   - Deterministic A/B assignment and confidence reporting.
   - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.\n  - New bulk CRM feature test covers audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; this test has not yet been executed by CI.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest completed CI run: `48891197540` (run 136) on checkpoint `1a1caa35b3ab195783358c7dcf1d366c519acbb1` — **all jobs passed**. This run predates the new CRM bulk-action commits; no post-change CI run is currently available.
+- Latest completed CI run: `48891197540` (run 136) on checkpoint `1a1caa35b3ab195783358c7dcf1d366c519acbb1` — **all jobs passed**. Run 136 predates the CRM bulk-action commits. Run 142 is the first post-change run and is not green because the test exhausted the route throttle; the throttle correction awaits a fresh run.
   - Growth backend: 21 tests, 215 assertions.
   - Pint: passed.
   - Production frontend build: passed.
