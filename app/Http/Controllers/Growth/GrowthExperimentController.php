@@ -124,6 +124,28 @@ class GrowthExperimentController extends Controller
         return back()->with('success', 'وضعیت آزمایش به‌روزرسانی شد.');
     }
 
+    private function wilsonInterval95(int $assigned, int $conversions): ?array
+    {
+        if ($assigned < 1) {
+            return null;
+        }
+
+        $z = 1.96;
+        $proportion = min(1, max(0, $conversions / $assigned));
+        $zSquared = $z * $z;
+        $denominator = 1 + ($zSquared / $assigned);
+        $center = ($proportion + ($zSquared / (2 * $assigned))) / $denominator;
+        $margin = ($z * sqrt(
+            ($proportion * (1 - $proportion) / $assigned)
+            + ($zSquared / (4 * $assigned * $assigned)),
+        )) / $denominator;
+
+        return [
+            'lower' => round(max(0, $center - $margin) * 100, 2),
+            'upper' => round(min(1, $center + $margin) * 100, 2),
+        ];
+    }
+
     public function report(GrowthExperiment $experiment): JsonResponse
     {
         $variants = $experiment->variants()->withCount('assignments')->get();
@@ -147,6 +169,9 @@ class GrowthExperimentController extends Controller
                 'assigned' => $assigned,
                 'conversions' => $conversions,
                 'conversion_rate' => $assigned > 0 ? round($conversions / $assigned * 100, 2) : null,
+                'confidence_interval_95' => $this->wilsonInterval95($assigned, $conversions),
+                'sample_size_status' => $assigned < 100 ? 'insufficient' : 'directional',
+                'minimum_sample_target' => 100,
             ];
         })->values();
 
@@ -154,7 +179,7 @@ class GrowthExperimentController extends Controller
             'experiment' => $experiment->name,
             'goal_event' => $experiment->goal_event,
             'variants' => $report,
-            'note' => 'این گزارش توصیفی است؛ برای اعلام برنده به حجم نمونه و تحلیل آماری کافی نیاز است.',
+            'note' => 'بازه اطمینان ۹۵٪ با روش ویلسون محاسبه شده است. کمتر از ۱۰۰ تخصیص برای هر نسخه صرفاً نمونه ناکافی محسوب می‌شود؛ این آستانه تضمین توان آماری نیست و به‌تنهایی اعلام برنده را مجاز نمی‌کند.',
         ]);
     }
 }
