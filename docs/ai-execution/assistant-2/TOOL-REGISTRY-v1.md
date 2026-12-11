@@ -1,13 +1,13 @@
 # Tool Registry v1 — دستیار دوم
 
 ## قرارداد اتصال
-این ماژول فقط از Interface ثابت App\Ai\Contracts\AiToolProvider استفاده می‌کند. Provider از طریق Tag زیر کشف می‌شود:
+این ماژول فقط از Interface ثابت `App\\Ai\\Contracts\\AiToolProvider` استفاده می‌کند. Provider از طریق Tag زیر کشف می‌شود:
 
-- lenya.ai.tool-providers
-- Provider اختصاصی: App\Ai\Actions\ActionsServiceProvider
-- Route fragment: routes/ai/actions.php؛ Prefix و middleware فقط توسط Core loader اعمال می‌شود.
+- `lenya.ai.tool-providers`
+- Provider اختصاصی: `App\\Ai\\Actions\\ActionsServiceProvider`
+- Route fragment: `routes/ai/actions.php`؛ Prefix و middleware فقط توسط Core loader اعمال می‌شود.
 
-هیچ Interface مشترک، bootstrap/providers.php، routes/ai.php یا Provider مرکزی در این شاخه تغییر نمی‌کند.
+هیچ Interface مشترک، `bootstrap/providers.php`، `routes/ai.php` یا Provider مرکزی در این شاخه تغییر نمی‌کند.
 
 ## قالب تعریف Tool
 هر تعریف شامل key یکتا، version سه‌قسمتی، شرح، operation، permissionهای لازم، scope، sensitivity، نیاز Approval، timeout، rate-limit و Schema ورودی/خروجی است. Tool ناشناخته، تعریف تکراری، نسخه نامعتبر و Schema ناقص fail-closed هستند.
@@ -17,39 +17,51 @@ Schema validator فقط subset کنترل‌شده JSON Schema را می‌پذ�
 Rate limit در Backend و بر اساس User/Workspace/Tool اعمال می‌شود؛ Preview و Execute quota جداگانه دارند. بازبینی داخلی Snapshot هنگام اجرای Action سهمیه Preview را مصرف نمی‌کند.
 
 ## Context قابل اعتماد
-trustedContext باید توسط Core/Middleware از Session Auth و Context سمت سرور ساخته شود و حداقل این موارد را نگه دارد:
+`trustedContext` باید توسط Core/Middleware از Session Auth و Context سمت سرور ساخته شود و حداقل این موارد را نگه دارد:
 
-- user: مدل احرازشده App\Models\User
-- tenant: مدل Tenant فعال
-- workspace: مدل Workspace فعال
-- request_id: شناسه درخواست
+- `user`: مدل احرازشده `App\\Models\\User`
+- `tenant`: مدل Tenant فعال
+- `workspace`: مدل Workspace فعال
+- `request_id`: شناسه درخواست
 
-شناسه Tenant/Workspace ارسالی مدل یا JSON مرورگر هرگز منبع حقیقت نیست. Permissionها با عضویت فعال Tenant، عضویت فعال Workspace، نقش و WorkspacePermission اصلی Lenya بررسی می‌شوند. مجوزها هنگام Preview، Approval، خواندن Action و Execute دوباره بررسی می‌شوند.
+شناسه Tenant/Workspace ارسالی مدل یا JSON مرورگر هرگز منبع حقیقت نیست. Permissionها با عضویت فعال Tenant، عضویت فعال Workspace، نقش و `WorkspacePermission` اصلی Lenya بررسی می‌شوند. مجوزها هنگام Preview، Approval، خواندن Action و Execute دوباره بررسی می‌شوند.
 
-## Toolهای فعال
+## Catalog فعال — ۱۲ ابزار
 
-### finance.report.read@1.0.0
-- سرویس واقعی: App\Services\Financial\BuildFinancialReport
-- مجوزها: finance.view و reports.view
-- عملیات: فقط Read؛ بدون Approval و بدون Mutation
-- ورودی مجاز: from، to، branch_id
-- خروجی: summary و categories با Schema محدود
-- به دلیل محدودیت branch-scope در نسخه پایه این شاخه، فعلاً فقط نقش‌های owner و admin مجازند. نقش‌های دیگر از فهرست Tool حذف می‌شوند.
+| Tool | نوع | Permission | سرویس/مرز مسئول |
+|---|---|---|---|
+| `finance.report.read@1.0.0` | Read | `finance.view`, `reports.view`; فقط owner/admin | `BuildFinancialReport` |
+| `finance.budgets.read@1.0.0` | Read | `finance.view`; فقط owner/admin | `ListWorkspaceBudgets` |
+| `workspace.audit.read@1.0.0` | Read | `members.view` | `ListWorkspaceAuditEvents` |
+| `vertical.report.read@1.0.0` | Read | `workspace.view` | `BuildVerticalOperationalReport`; سرویس مجوز عمودی/شعبه را اعمال می‌کند |
+| `projects.list.read@1.0.0` | Read | `projects.view` | `ProjectAccountingService::pageData` |
+| `projects.project.create@1.0.0` | Write + Approval | `projects.manage` | `ProjectAccountingService::createProject` |
+| `manufacturing.orders.read@1.0.0` | Read | `manufacturing.view` | `ManufacturingService::pageData` |
+| `workspace.branch.create@1.0.0` | Write + Approval | `branches.manage` | `CreateBranch` |
+| `store.inventory.read@1.0.0` | Read | `store.view` | `SharedOperationsService::pageData(..., 'inventory')` |
+| `operations.inventory.read@1.0.0` | Read | `operations.view` | `SharedOperationsService::pageData(..., 'inventory')` |
+| `workspace.tax.submissions.read@1.0.0` | Read | `tax_invoices.view` | محدود به Tenant/Workspace و شعبه فعال؛ فقط وضعیت و metadata عملیاتی |
+| `workspace.payroll.runs.read@1.0.0` | Read | `payroll.view` | `PayrollAuthorization::branchScope`; بدون هویت کارکنان یا اطلاعات حقوق |
 
-گزارش از منطق محاسباتی موجود Lenya عبور می‌کند؛ این ماژول Ledger یا محاسبه مالی را بازنویسی نمی‌کند.
+### مرزهای مهم داده
+- ابزار گزارش مالی فقط برای owner/admin قابل مشاهده است؛ تا زمانی که Service گزارش، محدودسازی شعبه را خودش تضمین نکند، این محدودیت حذف نمی‌شود.
+- بودجه مالی نیز فقط برای owner/admin ارائه می‌شود؛ Service فعلی branch-scope کامل ندارد.
+- گزارش‌های عمودی از سرویس موجود استفاده می‌کنند؛ داده خام و رکوردهای خارج از محدوده مجاز serialize نمی‌شوند.
+- موجودی از سرویس Operations می‌گذرد و فقط انبارها/موجودی‌های مجاز شعبه را برمی‌گرداند؛ خروجی به ۱۰۰ انبار و ۲۰ ردیف موجودی محدود است.
+- ابزار Tax فقط شمارش وضعیت و حداکثر ۳۰ خلاصه عملیاتی را برمی‌گرداند؛ شناسه‌های مالیاتی، UID فاکتور، payload، گواهی، credential و snapshot افشا نمی‌شوند.
+- ابزار Payroll فقط وضعیت دوره، نام شعبه و تعداد کارکنان را نشان می‌دهد؛ نام، قرارداد، حقوق ناخالص/خالص، مالیات، بیمه و snapshot محاسبات افشا نمی‌شوند.
 
-### workspace.branch.create@1.0.0
-- سرویس واقعی: App\Services\Workspaces\CreateBranch
-- مجوز: branches.manage
-- عملیات: Write؛ Approval الزامی؛ Idempotency الزامی
-- ورودی: name و code اجباری؛ اطلاعات تماس، نشانی، کشور، شهر، وضعیت و is_main اختیاری.
-- Preview: سازمان و Workspace فعال، داده‌های شعبه، وضعیت فعال/غیرفعال و شعبه اصلی فعلی که ممکن است demote شود را نشان می‌دهد.
-- Execute: تنها پس از تأیید همان Snapshot؛ Service اصلی Lenya مسئول lock، entitlement، permission، transaction و Audit باقی می‌ماند.
-- فقط فضای کاری تجاری فعال پذیرفته می‌شود؛ Actionهای Workspace شخصی یا آرشیوشده fail-closed هستند.
-- اگر داده مؤثر از Preview تا Execute تغییر کند، Approval قبلی باطل می‌شود و Preview جدید لازم است.
+## عملیات Write و چرخه تأیید
+Writeهای ثبت‌شده در این نسخه:
+- `workspace.branch.create` از `CreateBranch` عبور می‌کند؛ Preview سازمان و Workspace فعال، داده‌های شعبه و شعبه اصلی‌ای را که ممکن است demote شود نمایش می‌دهد.
+- `projects.project.create` از `ProjectAccountingService` عبور می‌کند؛ مقدار مالی یا بودجه از مدل دریافت نمی‌کند و بعد از Approval به‌صورت مقدار پیش‌فرض امن ثبت می‌شود.
 
-## Toolهای در صف توسعه
-گسترش ابزارهای واقعی Workspace، فروشگاه/موجودی، رستوران، گیمینگ، اقامتگاه، تولید/پروژه، Payroll/Tax و گزارش‌ها هنوز کامل نشده است. هر ابزار تنها پس از یافتن Service و Permission واقعی به Registry اضافه می‌شود؛ منطق کسب‌وکار در این شاخه تکرار نمی‌شود.
+هر دو Write نیازمند Approval صریح Snapshot هستند. Execute مجوز را دوباره بررسی می‌کند، Preview را مجدداً می‌سازد و اگر اثر مؤثر تغییر کرده باشد Approval قبلی را باطل می‌کند. مدل یا کلاینت نمی‌تواند SQL، Shell، URL یا Route دلخواه اجرا کند.
+
+## Timeout و عملیات طولانی
+- `timeout_ms` برای هر Tool اجباری و در محدوده ۱۰۰ تا ۳۰٬۰۰۰ میلی‌ثانیه اعتبارسنجی می‌شود.
+- در نسخه فعلی این مقدار metadata قرارداد است و هنوز deadline اجرایی مستقل برای قطع یک Tool synchronous یا Queue/Job پیگیری‌پذیر برای عملیات طولانی اعمال نشده است.
+- بنابراین هیچ ادعایی درباره تضمین hard timeout یا اجرای async برای Toolها مطرح نیست. افزودن این قابلیت باید با سازگاری PHP/FPM/Windows، transaction و زیرساخت Queue موجود طراحی و تست شود؛ استفاده از `set_time_limit` یا signal handler به‌عنوان تضمین عمومی پذیرفته نیست.
 
 ## ممنوعیت‌ها
-هیچ SQL، Shell، URL یا Route آزاد در Tool قابل اجرا نیست. ابزار جدید فقط با Service/Permission واقعی Lenya و Schema allowlist‌شده ثبت می‌شود. Preview برای عملیات Write نباید اجرا یا تغییری در داده ایجاد کند. timeout در تعریف Tool metadata است؛ timeout اجرایی و صف‌کردن عملیات طولانی تا تکمیل زیرساخت و تست مربوطه یک Deliverable باز محسوب می‌شود.
+هیچ SQL، Shell، URL یا Route آزاد در Tool قابل اجرا نیست. ابزار جدید فقط با Service/Permission واقعی Lenya و Schema allowlist‌شده ثبت می‌شود. Preview برای عملیات Write نباید اجرا یا تغییری در داده ایجاد کند.
