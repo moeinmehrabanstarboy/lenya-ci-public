@@ -54,7 +54,7 @@ export function useLiveVoice(
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const audioUrlRef = useRef<string | null>(null);
     const transcriptionControllerRef = useRef<AbortController | null>(null);
-    const samplesRef = useRef<Float32Array<ArrayBuffer> | null>(null);
+    const samplesRef = useRef<Float32Array | null>(null);
     const utteranceStartedAtRef = useRef(0);
     const lastSpeechAtRef = useRef(0);
     const detectorRef = useRef<(() => void) | null>(null);
@@ -204,6 +204,7 @@ export function useLiveVoice(
 
             streamRef.current = stream;
             const context = new window.AudioContext();
+            audioContextRef.current = context;
             await context.resume();
 
             if (
@@ -224,11 +225,10 @@ export function useLiveVoice(
             source.connect(analyser);
 
             streamRef.current = stream;
-            audioContextRef.current = context;
             analyserRef.current = analyser;
             samplesRef.current = new Float32Array(
                 analyser.fftSize,
-            ) as Float32Array<ArrayBuffer>;
+            );
 
             const resumeListening = () => {
                 if (
