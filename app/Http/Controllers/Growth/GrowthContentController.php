@@ -260,7 +260,12 @@ class GrowthContentController extends Controller
                 ->firstOrFail();
 
             abort_unless($lockedVersion->review_status === 'pending', 409);
-            abort_if((int) $lockedVersion->submitted_by === (int) $request->user()->id, 403, 'The submitter cannot approve their own content version.');
+            abort_if(
+                (int) $lockedVersion->submitted_by === (int) $request->user()->id
+                || (int) $lockedVersion->editor_id === (int) $request->user()->id,
+                403,
+                'The editor and submitter cannot review their own content version.',
+            );
 
             $snapshot = $lockedVersion->snapshot;
             abort_unless(
