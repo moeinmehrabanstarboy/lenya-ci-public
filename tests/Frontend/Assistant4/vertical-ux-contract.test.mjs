@@ -2253,3 +2253,20 @@ void test('live voice uses explicit microphone consent and local turn-based ASR/
     assert.ok(client.includes("'/voice/transcriptions'"));
     assert.ok(client.includes("'/voice/speech'"));
 });
+
+void test('live voice bounds utterances and safely cancels an active session', () => {
+    const hook = read('resources/js/hooks/ai/use-live-voice.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+
+    assert.ok(hook.includes('const SILENCE_END_MS = 1000'));
+    assert.ok(hook.includes('const MAX_UTTERANCE_MS = 15000'));
+    assert.ok(hook.includes('const MAX_TTS_CHARACTERS = 6000'));
+    assert.ok(hook.includes('recorder.stop()'));
+    assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
+    assert.ok(hook.includes('releasePlayback()'));
+    assert.ok(hook.includes('releaseMedia()'));
+    assert.ok(hook.includes('sessionTokenRef.current += 1'));
+    assert.ok(hook.includes('if (previousStatus === \'thinking\')'));
+    assert.ok(composer.includes('aria-pressed={liveVoice.active}'));
+    assert.ok(composer.includes('liveVoice.stopSession()'));
+});
