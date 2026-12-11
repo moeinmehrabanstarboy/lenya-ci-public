@@ -183,3 +183,10 @@
 - The full SQLite suite reached 1078 tests and exposed one remaining assertion error in the new batch test. The shared journal service does not store `source_type` or `source_id` as ledger table columns; it embeds the source reference into the immutable ledger description and the journal-posted audit metadata. Updated the assertion to verify the persisted description contains `supplier_settlement {id}`.
 - The batch settlement itself had already passed allocation count, shared journal ID, idempotency replay, changed-payload rejection and overpayment checks before the invalid schema assertion.
 - Current-HEAD formatter, SQLite, MySQL 8.4, Playwright/Axe, frontend contracts, production build and security runs must all pass before this feature is accepted.
+
+
+## 2026-12-10 — Checkpoint 10: exact-head supplier settlement contract coverage
+
+- Oxfmt workflow succeeded on `5b57cccbfc44ec6813f2ee5bff0d220dfc65ce4e` and committed the formatter-only update as `4df7bd8d80ed0877c1e7aa30bc4ac506860348e2`. The branch is now 114 commits ahead of development and 0 behind.
+- The formatter-only commit did not trigger a new push test workflow; the earlier SQLite/MySQL runs were still pending on the pre-format SHA. Added explicit frontend contract assertions for same-supplier, same-branch, same-currency and posted-payable selection, plus the rule that browser session storage persists only a payload fingerprint and idempotency key.
+- This test-only checkpoint forces a new CI run against the formatter-normalized source. It changes no product behavior and no accounting policy.

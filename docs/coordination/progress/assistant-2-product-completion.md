@@ -128,3 +128,8 @@ The Financial Payables page now exposes a controlled batch-selection workflow fo
 ## Latest QA correction — 2026-12-10
 
 The batch settlement UI's nested conditional was corrected after the formatter identified the JSX parse error. The new integration test now checks the source reference where the shared journal service actually persists it (immutable description/audit metadata), not as nonexistent ledger columns. Exact-HEAD tests are still required.
+
+
+## Exact-head validation handoff — 2026-12-10
+
+After Oxfmt succeeded, the formatter bot created `4df7bd8`; that formatter-only commit did not trigger the full test matrix. Expanded the payable frontend contract to assert supplier/branch/currency constraints and fingerprint-only session persistence so the next run validates the fully formatted exact head.

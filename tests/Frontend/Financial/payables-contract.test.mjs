@@ -54,4 +54,25 @@ void test('supplier batch settlement UI restricts invoice groups and persists on
     assert.match(source, /sessionStorage\.getItem\(sessionKey\)/);
     assert.match(source, /idempotency_key: idempotencyKey/);
     assert.match(source, /selectedBatch\.length >= 2/);
+    assert.match(
+        source,
+        /item\.supplierPartyId === firstBatchPayable\?\.supplierPartyId/,
+    );
+    assert.match(
+        source,
+        /item\.branchId === firstBatchPayable\?\.branchId/,
+    );
+    assert.match(
+        source,
+        /item\.currency === firstBatchPayable\?\.currency/,
+    );
+    assert.match(source, /item\.journalEntryId !== null/);
+
+    const settlementStorageWrite = source.match(
+        /window\.sessionStorage\.setItem\(\s*sessionKey,\s*JSON\.stringify\(\{\s*signatureHash,\s*idempotencyKey,?\s*\}\),\s*\)/,
+    );
+    assert.ok(
+        settlementStorageWrite,
+        'Only the fingerprint and idempotency key may be persisted for a batch settlement.',
+    );
 });
