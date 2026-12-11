@@ -243,6 +243,14 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertSame('draft', $draft->status);
         $this->assertSame(0, $workspace->branches()->count());
 
+        $assistantMessage = $conversation->messages()
+            ->where('role', 'assistant')
+            ->firstOrFail();
+        $storedMetadata = $assistantMessage->metadata;
+        $this->assertIsString($storedMetadata['form_draft_encrypted'] ?? null);
+        $this->assertArrayNotHasKey('form_draft', $storedMetadata);
+        $this->assertStringNotContainsString('شعبه هوشمند', $storedMetadata['form_draft_encrypted']);
+
         $replayed = $this->post(
             $messageUrl,
             [

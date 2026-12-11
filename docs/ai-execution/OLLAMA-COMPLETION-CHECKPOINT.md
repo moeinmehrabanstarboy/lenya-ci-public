@@ -34,8 +34,10 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 - Added runtime capability inspection for local model tools, thinking, vision and context window; exposed active-process details where Ollama reports them.
 - Connected authorized workspace forms to chat: the model sees the server-filtered form catalog and can create a temporary encrypted draft using only user-provided field values.
 - Filtered model-visible action tools by the current workspace member's role and permissions before sending definitions to the runtime; preview/execution authorization remains independently enforced.
-- Stored form-draft metadata with owner isolation and hid the private draft from other members reading a shared workspace conversation.
+- Stored form-draft metadata encrypted at rest; decrypted it only for the creating user and hid it from other members reading a shared workspace conversation.
 - Added safe frontend normalization for form drafts received over the stream or restored from conversation history.
+- Hardened form-card updates to omit untouched blank optional fields and explicitly clear only previously persisted values.
+- Added replay protection for incomplete streams and restoration of completed form-draft events without silently presenting an unfinished request as a successful empty answer.
 
 ### Validation status
 - Tests are authored but not yet run in this continuation.

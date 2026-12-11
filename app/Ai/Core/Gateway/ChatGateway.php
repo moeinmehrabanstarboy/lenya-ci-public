@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -293,7 +294,11 @@ class ChatGateway
     private function publicMetadata(mixed $metadata): array
     {
         $metadata = is_array($metadata) ? $metadata : [];
-        unset($metadata['citation_provenance'], $metadata['form_draft_owner_user_id']);
+        unset(
+            $metadata['citation_provenance'],
+            $metadata['form_draft_encrypted'],
+            $metadata['form_draft_owner_user_id'],
+        );
 
         return $metadata;
     }
@@ -616,8 +621,9 @@ class ChatGateway
             ])->save();
 
             $metadata = is_array($assistantMessage->metadata) ? $assistantMessage->metadata : [];
-            $metadata['form_draft'] = $formDraft;
+            $metadata['form_draft_encrypted'] = Crypt::encrypt($formDraft);
             $metadata['form_draft_owner_user_id'] = $ownerUserId;
+            unset($metadata['form_draft']);
 
             $assistantMessage->forceFill([
                 'content' => $messageContent,
@@ -911,7 +917,18 @@ class ChatGateway
             }
 
             if ($request->status === 'succeeded' && $assistantMessage) {
-                $formDraft = $metadata['form_draft'] ?? null;
+                $formDraft = null;
+                $draftOwnerId = (int) ($metadata['form_draft_owner_user_id'] ?? 0);
+                $encryptedDraft = $metadata['form_draft_encrypted'] ?? null;
+
+                if ($draftOwnerId === (int) $request->user_id && is_string($encryptedDraft)) {
+                    try {
+                        $decryptedDraft = Crypt::decrypt($encryptedDraft);
+                        $formDraft = is_array($decryptedDraft) ? $decryptedDraft : null;
+                    } catch (Throwable) {
+                        $formDraft = null;
+                    }
+                }
 
                 if (is_array($formDraft) && is_string($formDraft['id'] ?? null)) {
                     SseEmitter::emit('form.draft_ready', [

@@ -9,6 +9,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AiConversation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Throwable;
 use Illuminate\Support\Facades\Validator;
 
 class AiConversationController extends Controller
@@ -95,12 +97,28 @@ class AiConversationController extends Controller
                         : [];
                     unset($metadata['citation_provenance']);
 
-                    if ((int) ($metadata['form_draft_owner_user_id'] ?? 0)
-                        !== (int) $request->user()->getAuthIdentifier()) {
-                        unset($metadata['form_draft']);
+                    $isDraftOwner = (int) ($metadata['form_draft_owner_user_id'] ?? 0)
+                        === (int) $request->user()->getAuthIdentifier();
+
+                    if ($isDraftOwner && is_string($metadata['form_draft_encrypted'] ?? null)) {
+                        try {
+                            $draft = Crypt::decrypt($metadata['form_draft_encrypted']);
+                            if (is_array($draft)) {
+                                $metadata['form_draft'] = $draft;
+                            }
+                        } catch (Throwable) {
+                            // Fail closed: corrupt or undecryptable private draft metadata is hidden.
+                        }
                     }
 
-                    unset($metadata['form_draft_owner_user_id']);
+                    unset(
+                        $metadata['form_draft_encrypted'],
+                        $metadata['form_draft_owner_user_id'],
+                    );
+
+                    if (! $isDraftOwner) {
+                        unset($metadata['form_draft']);
+                    }
 
                     return [
                         'id' => $message->getKey(),
