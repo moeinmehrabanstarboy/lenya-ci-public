@@ -2,11 +2,22 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 
+type CampaignSpend = {
+    id: number;
+    amount_minor: number;
+    currency: string;
+    spent_at: string | null;
+    description: string | null;
+    reference: string | null;
+    reversed_minor: number;
+    remaining_minor: number;
+};
 type Campaign = {
     id: number; name: string; slug: string; industry: string | null; channel: string;
     objective: string; status: string; budget_minor: number | null; currency: string;
     leads_count: number; events_count: number; conversions_count: number;
     starts_at: string | null; ends_at: string | null; actual_spend_minor: number;
+    spends: CampaignSpend[];
 };
 type Industry = { id: number; name_fa: string };
 type Props = { campaigns: { data: Campaign[]; total: number }; industries: Industry[] };
@@ -15,7 +26,10 @@ const statuses: Record<string, string> = { draft: 'پیش‌نویس', active: '
 
 export default function GrowthCampaigns({ campaigns, industries }: Props) {
     const [spendCampaign, setSpendCampaign] = useState<Campaign | null>(null);
+    const [spendHistoryCampaign, setSpendHistoryCampaign] = useState<Campaign | null>(null);
+    const [reversalSpend, setReversalSpend] = useState<CampaignSpend | null>(null);
     const spendForm = useForm({ amount_minor: '', spent_at: new Date().toISOString().slice(0, 10), description: '', reference: '' });
+    const reversalForm = useForm({ amount_minor: '', reason: '', reference: '' });
     const form = useForm({
         name: '', industry_id: '', objective: 'lead_generation', channel: 'website',
         budget_minor: '', currency: 'IRR', starts_at: '', ends_at: '',
@@ -35,6 +49,21 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
     function submit(event: React.FormEvent) {
         event.preventDefault();
         form.post('/admin/growth/campaigns', { preserveScroll: true, onSuccess: () => form.reset() });
+    }
+
+    function submitReversal(event: React.FormEvent) {
+        event.preventDefault();
+        if (!spendHistoryCampaign || !reversalSpend) return;
+
+        reversalForm.transform((data) => ({ ...data, idempotency_key: crypto.randomUUID() }));
+        reversalForm.post('/admin/growth/campaigns/' + spendHistoryCampaign.id + '/spends/' + reversalSpend.id + '/reversals', {
+            preserveScroll: true,
+            onSuccess: () => {
+                reversalForm.reset();
+                setReversalSpend(null);
+                setSpendHistoryCampaign(null);
+            },
+        });
     }
 
     return (
@@ -74,9 +103,61 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                     </form>
                 </div>}
 
+                {spendHistoryCampaign && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <section className="max-h-[85vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-2xl border bg-card p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="spend-history-title">
+                        <div className="flex items-start justify-between gap-3">
+                            <div>
+                                <h2 id="spend-history-title" className="font-black">سوابق و اصلاح هزینه‌ها</h2>
+                                <p className="mt-1 text-sm text-muted-foreground">{spendHistoryCampaign.name} · هزینه خالص {spendHistoryCampaign.actual_spend_minor.toLocaleString('fa-IR')} {spendHistoryCampaign.currency}</p>
+                            </div>
+                            <button type="button" onClick={() => { setSpendHistoryCampaign(null); setReversalSpend(null); }} className="text-sm text-muted-foreground">بستن</button>
+                        </div>
+                        <div className="space-y-3">
+                            {spendHistoryCampaign.spends.map((spend) => <article key={spend.id} className="rounded-xl border p-4">
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div>
+                                        <p className="font-bold">{spend.amount_minor.toLocaleString('fa-IR')} {spend.currency}</p>
+                                        <p className="mt-1 text-xs text-muted-foreground">{spend.spent_at ? new Date(spend.spent_at).toLocaleString('fa-IR') : ''} · {spend.reference ?? 'بدون مرجع'}</p>
+                                        {spend.description && <p className="mt-2 text-sm text-muted-foreground">{spend.description}</p>}
+                                    </div>
+                                    <div className="text-left text-xs">
+                                        <p>برگشت‌شده: {spend.reversed_minor.toLocaleString('fa-IR')} {spend.currency}</p>
+                                        <p className="mt-1 font-bold">مانده: {spend.remaining_minor.toLocaleString('fa-IR')} {spend.currency}</p>
+                                    </div>
+                                </div>
+                                {spend.remaining_minor > 0 && <button type="button" onClick={() => { setReversalSpend(spend); reversalForm.reset(); reversalForm.clearErrors(); }} className="mt-3 rounded-lg border px-3 py-2 text-xs font-bold">ثبت برگشت / اصلاح مستند</button>}
+                            </article>)}
+                            {spendHistoryCampaign.spends.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">برای این کمپین هنوز هزینه‌ای ثبت نشده است.</p>}
+                        </div>
+                    </section>
+                </div>}
+
+                {reversalSpend && spendHistoryCampaign && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
+                    <form onSubmit={submitReversal} className="w-full max-w-lg space-y-4 rounded-2xl border bg-card p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="reversal-title">
+                        <div className="flex items-start justify-between gap-3">
+                            <div>
+                                <h2 id="reversal-title" className="font-black">اصلاح / برگشت هزینه</h2>
+                                <p className="mt-1 text-sm text-muted-foreground">حداکثر مبلغ قابل برگشت: {reversalSpend.remaining_minor.toLocaleString('fa-IR')} {reversalSpend.currency}</p>
+                            </div>
+                            <button type="button" onClick={() => setReversalSpend(null)} className="text-sm text-muted-foreground">بستن</button>
+                        </div>
+                        <label className="grid gap-1 text-sm">مبلغ برگشت (واحد خرد پول)
+                            <input required type="number" min="1" max={reversalSpend.remaining_minor} value={reversalForm.data.amount_minor} onChange={(event) => reversalForm.setData('amount_minor', event.target.value)} className="h-10 rounded-lg border bg-background px-3" />
+                        </label>
+                        <label className="grid gap-1 text-sm">دلیل اصلاح (الزامی)
+                            <textarea required minLength={5} maxLength={500} rows={3} value={reversalForm.data.reason} onChange={(event) => reversalForm.setData('reason', event.target.value)} className="rounded-lg border bg-background p-3" />
+                        </label>
+                        <label className="grid gap-1 text-sm">شناسه سند اصلاحی (اختیاری)
+                            <input maxLength={160} value={reversalForm.data.reference} onChange={(event) => reversalForm.setData('reference', event.target.value)} className="h-10 rounded-lg border bg-background px-3" />
+                        </label>
+                        {Object.values(reversalForm.errors).length > 0 && <p role="alert" className="text-sm text-rose-600">{Object.values(reversalForm.errors).join(' · ')}</p>}
+                        <button disabled={reversalForm.processing} className="w-full rounded-lg bg-primary px-4 py-3 font-bold text-primary-foreground disabled:opacity-50">{reversalForm.processing ? 'در حال ثبت…' : 'ثبت برگشت حسابرسی‌پذیر'}</button>
+                    </form>
+                </div>}
+
                 <section className="overflow-hidden rounded-2xl border bg-card">
                     <div className="border-b p-4"><h2 className="font-bold">کمپین‌های ثبت‌شده <span className="text-muted-foreground">({campaigns.total.toLocaleString('fa-IR')})</span></h2></div>
-                    <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-right text-sm"><thead className="bg-muted/40 text-muted-foreground"><tr><th className="p-4">نام کمپین</th><th className="p-4">صنعت</th><th className="p-4">کانال</th><th className="p-4">بازدید رویدادی</th><th className="p-4">سرنخ</th><th className="p-4">تبدیل</th><th className="p-4">هزینه واقعی</th><th className="p-4">وضعیت</th><th className="p-4">عملیات</th></tr></thead><tbody>{campaigns.data.map((campaign) => <tr key={campaign.id} className="border-t"><td className="p-4 font-bold">{campaign.name}<p className="mt-1 text-xs font-normal text-muted-foreground">{campaign.slug}</p></td><td className="p-4">{campaign.industry ?? 'عمومی'}</td><td className="p-4">{campaign.channel}</td><td className="p-4 tabular-nums">{campaign.events_count.toLocaleString('fa-IR')}</td><td className="p-4 tabular-nums">{campaign.leads_count.toLocaleString('fa-IR')}</td><td className="p-4 tabular-nums">{campaign.conversions_count.toLocaleString('fa-IR')}</td><td className="p-4 tabular-nums">{campaign.actual_spend_minor.toLocaleString('fa-IR')} {campaign.currency}</td><td className="p-4"><select aria-label={'وضعیت کمپین ' + campaign.name} value={campaign.status} onChange={(e) => router.patch('/admin/growth/campaigns/' + campaign.id + '/status', { status: e.target.value }, { preserveScroll: true })} className="h-9 rounded-lg border bg-background px-2">{Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></td><td className="p-4"><button type="button" onClick={() => { setSpendCampaign(campaign); spendForm.reset(); spendForm.clearErrors(); }} className="rounded-lg border px-3 py-2 text-xs font-bold">ثبت هزینه</button></td></tr>)}</tbody></table>{campaigns.data.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">هنوز کمپینی ساخته نشده است.</p>}</div>
+                    <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-right text-sm"><thead className="bg-muted/40 text-muted-foreground"><tr><th className="p-4">نام کمپین</th><th className="p-4">صنعت</th><th className="p-4">کانال</th><th className="p-4">بازدید رویدادی</th><th className="p-4">سرنخ</th><th className="p-4">تبدیل</th><th className="p-4">هزینه واقعی</th><th className="p-4">وضعیت</th><th className="p-4">عملیات</th></tr></thead><tbody>{campaigns.data.map((campaign) => <tr key={campaign.id} className="border-t"><td className="p-4 font-bold">{campaign.name}<p className="mt-1 text-xs font-normal text-muted-foreground">{campaign.slug}</p></td><td className="p-4">{campaign.industry ?? 'عمومی'}</td><td className="p-4">{campaign.channel}</td><td className="p-4 tabular-nums">{campaign.events_count.toLocaleString('fa-IR')}</td><td className="p-4 tabular-nums">{campaign.leads_count.toLocaleString('fa-IR')}</td><td className="p-4 tabular-nums">{campaign.conversions_count.toLocaleString('fa-IR')}</td><td className="p-4 tabular-nums">{campaign.actual_spend_minor.toLocaleString('fa-IR')} {campaign.currency}</td><td className="p-4"><select aria-label={'وضعیت کمپین ' + campaign.name} value={campaign.status} onChange={(e) => router.patch('/admin/growth/campaigns/' + campaign.id + '/status', { status: e.target.value }, { preserveScroll: true })} className="h-9 rounded-lg border bg-background px-2">{Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></td><td className="p-4"><div className="flex flex-col items-start gap-2"><button type="button" onClick={() => { setSpendCampaign(campaign); spendForm.reset(); spendForm.clearErrors(); }} className="rounded-lg border px-3 py-2 text-xs font-bold">ثبت هزینه</button><button type="button" onClick={() => { setSpendHistoryCampaign(campaign); setReversalSpend(null); }} className="rounded-lg border px-3 py-2 text-xs">سوابق هزینه ({campaign.spends.length})</button></div></td></tr>)}</tbody></table>{campaigns.data.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">هنوز کمپینی ساخته نشده است.</p>}</div>
                 </section>
             </main>
         </AppLayout>
