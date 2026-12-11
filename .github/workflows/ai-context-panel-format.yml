@@ -1,0 +1,79 @@
+name: ai-context-panel-format
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - resources/js/components/ai/assistant-context-panel.tsx
+      - resources/js/components/ai/assistant-chat.tsx
+      - tests/Browser/Assistant4/assistant4.browser.test.mjs
+      - .github/workflows/ai-context-panel-format.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ai-context-panel-format-development
+  cancel-in-progress: false
+
+jobs:
+  format:
+    if: ${{ github.ref == 'refs/heads/development' && github.actor != 'github-actions[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout development
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Format the assistant context panel
+        shell: bash
+        run: |
+          set -euo pipefail
+          targets=(
+            "resources/js/components/ai/assistant-context-panel.tsx"
+            "resources/js/components/ai/assistant-chat.tsx"
+            "tests/Browser/Assistant4/assistant4.browser.test.mjs"
+          )
+
+          for target in "${targets[@]}"; do
+            ./node_modules/.bin/vp fmt "$target"
+            ./node_modules/.bin/vp fmt --check "$target"
+          done
+
+      - name: Commit formatter changes on development only
+        shell: bash
+        run: |
+          set -euo pipefail
+          targets=(
+            "resources/js/components/ai/assistant-context-panel.tsx"
+            "resources/js/components/ai/assistant-chat.tsx"
+            "tests/Browser/Assistant4/assistant4.browser.test.mjs"
+          )
+
+          changed=false
+          for target in "${targets[@]}"; do
+            if ! git diff --quiet -- "$target"; then
+              changed=true
+            fi
+          done
+
+          if [ "$changed" = false ]; then
+            echo "All AI assistant frontend and browser test files already match the repository formatter."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${targets[@]}"
+          git commit -m "style(ai): format assistant browser regression tests"
+          git push origin HEAD:development

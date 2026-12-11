@@ -68,3 +68,14 @@ The project owner explicitly authorized the coordinator to create and use `coord
 Scope: add a provider-neutral OpenAI-compatible runtime with ordered fallback across explicitly configured zero-priced/free-tier model endpoints; retain the Ollama local runtime unchanged for private deployments; preserve AI chat streaming, tool-call preview/approval lifecycle, workspace isolation, memory, knowledge, and voice integrations. Provider availability and free quotas are volatile, so provider adapters must be configurable and must fail closed rather than silently use paid models or paid endpoints. Provider credentials remain deployment secrets and must never be committed.
 
 All accepted changes go to `development` through a reviewed PR after exact-head CI and security checks pass. Never push to or merge into `main`. Preserve all other branch refs. Freeze this coordinator source branch after the integration decision.
+
+## Owner-directed Ollama AI continuation on development (2026-12-10)
+
+The project owner explicitly instructed the coordinator to continue the original Lenya AI product roadmap directly on the development branch, using Ollama as the local inference runtime. This is a narrow, owner-authorized exception to the frozen-branch and staging-only rules above.
+
+- New Ollama AI implementation commits may be recorded directly on development.
+- Keep all changes within the approved Lenya AI roadmap and its existing ownership boundaries.
+- Preserve all historical, frozen, and assistant workstream branches; do not delete, rename, rewrite, or force-push them.
+- Do not change or merge into main. The owner will perform local acceptance before any release decision.
+- Keep external AI APIs out of the production inference path; local Ollama remains the default runtime.
+- Record meaningful progress in docs/ai-execution/OLLAMA-COMPLETION-CHECKPOINT.md.

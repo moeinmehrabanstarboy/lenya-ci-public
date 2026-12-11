@@ -144,6 +144,21 @@ class AiClient {
         });
     }
 
+    updateMemory<T = unknown>(
+        id: string,
+        payload: {
+            scope: AiScope;
+            title: string;
+            content: string;
+            consent: true;
+        },
+    ): Promise<T> {
+        return this.request<T>(`/memory/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify(payload),
+        });
+    }
+
     deleteMemory<T = unknown>(id: string, scope: AiScope): Promise<T> {
         return this.request<T>(
             `/memory/${encodeURIComponent(id)}?scope=${encodeURIComponent(scope)}`,
@@ -261,6 +276,7 @@ class AiClient {
         let buffer = '';
         let eventName = '';
         let dataLines: string[] = [];
+        let terminalEventReceived = false;
 
         const dispatch = () => {
             if (dataLines.length === 0) {
@@ -277,7 +293,13 @@ class AiClient {
                 data = { text: raw };
             }
 
-            onEvent({ type: eventName || 'message', data });
+            const type = eventName || 'message';
+
+            if (type === 'message.completed' || type === 'error') {
+                terminalEventReceived = true;
+            }
+
+            onEvent({ type, data });
             eventName = '';
             dataLines = [];
         };
@@ -331,6 +353,14 @@ class AiClient {
             }
 
             dispatch();
+
+            if (!terminalEventReceived) {
+                throw new AiApiError(
+                    'جریان پاسخ پیش از دریافت رویداد پایان، قطع شد. برای بازیابی دوباره تلاش کنید.',
+                    response.status,
+                    'stream_incomplete',
+                );
+            }
         } finally {
             reader.releaseLock();
         }
@@ -406,7 +436,7 @@ class AiClient {
 
     updateFormDraft<T = unknown>(
         id: string,
-        fields: Record<string, string | number | boolean>,
+        fields: Record<string, string | number | boolean | null>,
     ): Promise<T> {
         return this.request<T>(`/form-drafts/${encodeURIComponent(id)}`, {
             method: 'PATCH',

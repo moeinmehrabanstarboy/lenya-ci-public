@@ -122,6 +122,7 @@ export type AiChatMessage = {
     timeline?: AiTimelineItem[];
     actionPreview?: AiActionPreview;
     formDraft?: AiFormDraft;
+    navigationTargetId?: string;
     createdAt?: string;
 };
 

@@ -172,6 +172,37 @@ class Orchestrator
                     ? $this->actionLifecycle->createForChat($toolKey, $chunk->arguments, $trustedContext)
                     : $this->extensions->preview($toolKey, $chunk->arguments, $trustedContext);
 
+            if ($toolKey === 'forms.draft.create') {
+                $formDraft = $preview['result']['draft'] ?? null;
+
+                if (! is_array($formDraft) || ! is_string($formDraft['id'] ?? null)) {
+                    throw new RuntimeUnavailableException('form_draft_invalid');
+                }
+
+                yield RuntimeChunk::formDraft($formDraft);
+
+                return;
+            }
+
+            if ($toolKey === 'navigation.open') {
+                $target = $preview['result']['target'] ?? null;
+
+                if (
+                    ! is_array($target)
+                    || ! is_string($target['id'] ?? null)
+                    || ! is_string($target['label'] ?? null)
+                ) {
+                    throw new RuntimeUnavailableException('navigation_target_invalid');
+                }
+
+                yield RuntimeChunk::event('navigation.target_ready', [
+                    'target_id' => $target['id'],
+                    'label' => $target['label'],
+                ]);
+
+                return;
+            }
+
             yield RuntimeChunk::actionPreview(
                 $toolKey,
                 $preview,

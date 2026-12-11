@@ -110,6 +110,8 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     );
     const [values, setValues] =
         useState<Record<string, FormValue>>(initialValues);
+    const [persistedValues, setPersistedValues] =
+        useState<Record<string, FormValue>>(initialValues);
     const [busy, setBusy] = useState<'save' | 'preview' | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -117,6 +119,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
 
     useEffect(() => {
         setValues(initialValues);
+        setPersistedValues(initialValues);
         setPreview(null);
     }, [initialValues]);
 
@@ -147,7 +150,32 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
         setError(null);
 
         try {
-            await aiClient.updateFormDraft(String(draft.id), values);
+            const submittedEntries: Array<[string, FormValue | null]> = [];
+
+            for (const [key, value] of Object.entries(values)) {
+                if (value !== '') {
+                    submittedEntries.push([key, value]);
+                    continue;
+                }
+
+                const previouslyPersisted = persistedValues[key];
+
+                if (
+                    previouslyPersisted !== undefined &&
+                    previouslyPersisted !== ''
+                ) {
+                    submittedEntries.push([key, null]);
+                }
+            }
+
+            const submittedValues = Object.fromEntries(submittedEntries);
+
+            await aiClient.updateFormDraft(
+                String(draft.id),
+                submittedValues,
+            );
+            setPersistedValues(values);
+
             if (showPreview) {
                 const result = await aiClient.previewFormDraft<unknown>(
                     String(draft.id),

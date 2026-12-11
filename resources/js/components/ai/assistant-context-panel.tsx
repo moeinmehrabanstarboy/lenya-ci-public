@@ -10,6 +10,7 @@ import {
     BrainCircuit,
     FileUp,
     LoaderCircle,
+    Pencil,
     RefreshCw,
     Search,
     Trash2,
@@ -109,6 +110,7 @@ export default function AssistantContextPanel({
     const [memoryTitle, setMemoryTitle] = useState('');
     const [memoryContent, setMemoryContent] = useState('');
     const [memoryConsent, setMemoryConsent] = useState(false);
+    const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
     const [knowledgeFile, setKnowledgeFile] = useState<File | null>(null);
     const [knowledgeTitle, setKnowledgeTitle] = useState('');
     const [knowledgeConsent, setKnowledgeConsent] = useState(false);
@@ -183,6 +185,22 @@ export default function AssistantContextPanel({
         }
     }, [canUseKnowledge, refreshSources]);
 
+    function beginEditMemory(memory: AiMemoryItem) {
+        setEditingMemoryId(memory.id);
+        setMemoryTitle(memory.title);
+        setMemoryContent(memory.content);
+        setMemoryConsent(false);
+        setError(null);
+        setNotice(null);
+    }
+
+    function cancelEditMemory() {
+        setEditingMemoryId(null);
+        setMemoryTitle('');
+        setMemoryContent('');
+        setMemoryConsent(false);
+    }
+
     async function saveMemory(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const title = memoryTitle.trim();
@@ -192,25 +210,41 @@ export default function AssistantContextPanel({
         setBusyAction('memory-save');
         setError(null);
         setNotice(null);
+        const isEditing = editingMemoryId !== null;
+
         try {
-            await aiClient.createMemory({
-                scope,
-                title,
-                content,
-                consent: true,
-                source_type: 'manual',
-                sensitivity: 'normal',
-            });
-            setMemoryTitle('');
-            setMemoryContent('');
-            setMemoryConsent(false);
-            setNotice('حافظه با رضایت صریح شما ذخیره شد.');
+            if (editingMemoryId) {
+                await aiClient.updateMemory(editingMemoryId, {
+                    scope,
+                    title,
+                    content,
+                    consent: true,
+                });
+            } else {
+                await aiClient.createMemory({
+                    scope,
+                    title,
+                    content,
+                    consent: true,
+                    source_type: 'manual',
+                    sensitivity: 'normal',
+                });
+            }
+
+            cancelEditMemory();
+            setNotice(
+                isEditing
+                    ? 'حافظه با رضایت صریح شما به‌روزرسانی شد.'
+                    : 'حافظه با رضایت صریح شما ذخیره شد.',
+            );
             await refreshMemory();
         } catch (reason) {
             setError(
                 apiError(
                     reason,
-                    'ذخیره حافظه انجام نشد؛ مجوز و محدوده را بررسی کنید.',
+                    isEditing
+                        ? 'به‌روزرسانی حافظه انجام نشد؛ مجوز و محدوده را بررسی کنید.'
+                        : 'ذخیره حافظه انجام نشد؛ مجوز و محدوده را بررسی کنید.',
                 ),
             );
         } finally {
@@ -228,6 +262,9 @@ export default function AssistantContextPanel({
             setMemories((items) =>
                 items.filter((item) => item.id !== memory.id),
             );
+            if (editingMemoryId === memory.id) {
+                cancelEditMemory();
+            }
             setNotice('مورد حافظه حذف شد.');
         } catch (reason) {
             setError(apiError(reason, 'حذف حافظه انجام نشد؛ مجوز لازم است.'));
@@ -440,6 +477,9 @@ export default function AssistantContextPanel({
                         onSubmit={(event) => void saveMemory(event)}
                         className="grid gap-2 rounded-xl border bg-background p-3"
                     >
+                        <p className="text-xs font-semibold">
+                            {editingMemoryId ? 'ویرایش حافظه' : 'افزودن حافظه'}
+                        </p>
                         <label className="grid gap-1 text-xs">
                             عنوان یادداشت
                             <input
@@ -499,8 +539,20 @@ export default function AssistantContextPanel({
                                     className="size-4"
                                 />
                             )}
-                            ذخیره با رضایت من
+                            {editingMemoryId
+                                ? 'ذخیره تغییرات با رضایت من'
+                                : 'ذخیره با رضایت من'}
                         </button>
+                        {editingMemoryId ? (
+                            <button
+                                type="button"
+                                onClick={cancelEditMemory}
+                                disabled={busyAction !== null}
+                                className="min-h-9 rounded-lg border px-3 text-xs disabled:opacity-50"
+                            >
+                                انصراف از ویرایش
+                            </button>
+                        ) : null}
                     </form>
 
                     <div className="flex items-center justify-between gap-2">
@@ -558,27 +610,47 @@ export default function AssistantContextPanel({
                                                 : ''}
                                         </p>
                                     </div>
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            void deleteMemory(memory)
-                                        }
-                                        disabled={busyAction !== null}
-                                        aria-label={'حذف حافظه ' + memory.title}
-                                        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
-                                    >
-                                        {busyAction === 'memory-delete' ? (
-                                            <LoaderCircle
-                                                aria-hidden="true"
-                                                className="size-4 animate-spin"
-                                            />
-                                        ) : (
-                                            <Trash2
+                                    <div className="flex shrink-0 items-center gap-1">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                beginEditMemory(memory)
+                                            }
+                                            disabled={busyAction !== null}
+                                            aria-label={
+                                                'ویرایش حافظه ' + memory.title
+                                            }
+                                            className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted disabled:opacity-40"
+                                        >
+                                            <Pencil
                                                 aria-hidden="true"
                                                 className="size-4"
                                             />
-                                        )}
-                                    </button>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                void deleteMemory(memory)
+                                            }
+                                            disabled={busyAction !== null}
+                                            aria-label={
+                                                'حذف حافظه ' + memory.title
+                                            }
+                                            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
+                                        >
+                                            {busyAction === 'memory-delete' ? (
+                                                <LoaderCircle
+                                                    aria-hidden="true"
+                                                    className="size-4 animate-spin"
+                                                />
+                                            ) : (
+                                                <Trash2
+                                                    aria-hidden="true"
+                                                    className="size-4"
+                                                />
+                                            )}
+                                        </button>
+                                    </div>
                                 </div>
                             </article>
                         ))}

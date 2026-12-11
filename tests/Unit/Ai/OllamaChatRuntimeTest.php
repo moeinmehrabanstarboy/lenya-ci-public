@@ -22,6 +22,7 @@ class OllamaChatRuntimeTest extends TestCase
             'ai.runtime.connect_timeout' => 1,
             'ai.runtime.timeout' => 5,
             'ai.runtime.health_timeout' => 1,
+            'ai.runtime.think' => null,
         ]);
     }
 
@@ -239,4 +240,24 @@ class OllamaChatRuntimeTest extends TestCase
             app(OllamaChatRuntime::class)->health()['status'],
         );
     }
+
+    public function test_runtime_leaves_thinking_mode_to_the_model_when_not_configured(): void
+    {
+        $body = json_encode([
+            'message' => ['content' => 'پاسخ مدل'],
+            'done' => true,
+        ], JSON_UNESCAPED_UNICODE)."\n";
+
+        Http::fake([
+            'http://127.0.0.1:11434/api/chat' => Http::response($body, 200),
+        ]);
+
+        iterator_to_array(app(OllamaChatRuntime::class)->stream([
+            ['role' => 'user', 'content' => 'سلام'],
+        ]), false);
+
+        Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://127.0.0.1:11434/api/chat'
+            && ! array_key_exists('think', $request->data()));
+    }
+
 }

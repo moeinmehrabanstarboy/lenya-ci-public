@@ -34,6 +34,12 @@ final class RuntimeChunk
         return new self(type: 'event', eventName: $eventName, data: $data);
     }
 
+    /** @param array<string, mixed> $draft */
+    public static function formDraft(array $draft): self
+    {
+        return new self(type: 'form_draft', data: $draft);
+    }
+
     /** @param array<string, mixed> $preview */
     public static function actionPreview(string $toolKey, array $preview, bool $requiresApproval): self
     {

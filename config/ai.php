@@ -37,13 +37,25 @@ return [
             explode(',', (string) env('AI_RUNTIME_ALLOWED_HOSTS', '')),
         ))),
         'model' => env('AI_RUNTIME_MODEL'),
+        'model_discovery' => filter_var(env('AI_RUNTIME_MODEL_DISCOVERY', true), FILTER_VALIDATE_BOOLEAN),
+        'preferred_models' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('AI_RUNTIME_PREFERRED_MODELS', 'qwen3.5:4b,qwen3.5:2b,qwen3:4b')),
+        ))),
+        'discovery_cache_seconds' => (int) env('AI_RUNTIME_DISCOVERY_CACHE_SECONDS', 30),
         'connect_timeout' => (int) env('AI_RUNTIME_CONNECT_TIMEOUT', 3),
         'timeout' => (int) env('AI_RUNTIME_TIMEOUT', 60),
         'health_timeout' => (int) env('AI_RUNTIME_HEALTH_TIMEOUT', 2),
         'max_tokens' => (int) env('AI_RUNTIME_MAX_TOKENS', 1024),
         'context_tokens' => (int) env('AI_RUNTIME_CONTEXT_TOKENS', 8192),
         'temperature' => (float) env('AI_RUNTIME_TEMPERATURE', 0.2),
-        'think' => filter_var(env('AI_RUNTIME_THINK', false), FILTER_VALIDATE_BOOLEAN),
+        'think' => (static function (): ?bool {
+            $value = env('AI_RUNTIME_THINK');
+
+            return $value === null || $value === ''
+                ? null
+                : filter_var($value, FILTER_VALIDATE_BOOLEAN);
+        })(),
     ],
 
     'api' => [
