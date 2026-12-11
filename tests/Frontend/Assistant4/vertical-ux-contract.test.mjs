@@ -2109,13 +2109,14 @@ void test('Citation navigation is restricted to server-registered same-origin ta
 void test('Voice transcription preserves the captured media type and can be cancelled', () => {
     const client = read('resources/js/lib/ai/client.ts');
     const hook = read('resources/js/hooks/ai/use-push-to-talk.ts');
+    const liveVoiceHook = read('resources/js/hooks/ai/use-live-voice.ts');
     const composer = read('resources/js/components/ai/assistant-composer.tsx');
     const provider = read('app/Ai/Voice/LocalVoiceProvider.php');
 
     assert.ok(client.includes('signal?: AbortSignal'));
     assert.ok(client.includes('signal,'));
     assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
-    assert.ok(hook.includes('speechControllerRef.current?.abort()'));
+    assert.ok(liveVoiceHook.includes('speechControllerRef.current?.abort()'));
     assert.ok(hook.includes('aiClient.synthesizeSpeech('));
     assert.ok(client.includes('async synthesizeSpeech('));
     assert.ok(hook.includes('controller.signal'));
@@ -2255,7 +2256,7 @@ void test('live voice uses explicit microphone consent and local turn-based ASR/
     assert.ok(composer.includes('disabled={disabled || liveVoice.active}'));
     assert.ok(chat.includes('onVoiceSubmit={chat.sendVoiceMessage}'));
     assert.ok(client.includes("'/voice/transcriptions'"));
-    assert.ok(client.includes("'/voice/speech'"));
+    assert.ok(client.includes('this.basePath}/voice/speech'));
 });
 
 void test('live voice bounds utterances and safely cancels an active session', () => {
