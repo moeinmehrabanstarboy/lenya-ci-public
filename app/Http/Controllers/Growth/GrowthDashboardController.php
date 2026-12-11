@@ -31,7 +31,7 @@ class GrowthDashboardController extends Controller
             : $to->subDays(29)->startOfDay();
 
         if ($from->diffInDays($to) > 366) {
-            throw \\Illuminate\\Validation\\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'from' => 'بازه گزارش نمی‌تواند بیشتر از ۳۶۶ روز باشد.',
             ]);
         }
