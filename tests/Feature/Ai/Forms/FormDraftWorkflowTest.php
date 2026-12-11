@@ -4,8 +4,12 @@ namespace Tests\Feature\Ai\Forms;
 
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Core\Runtime\LocalModelRuntime;
+use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Forms\FormDraftService;
 use App\Ai\Forms\FormRegistry;
+use App\Ai\Forms\Models\AiFormDraft;
+use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -18,6 +22,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Tests\Support\FakeAiRuntime;
 use Tests\TestCase;
 
 class FormDraftWorkflowTest extends TestCase
@@ -179,6 +184,94 @@ class FormDraftWorkflowTest extends TestCase
             'code' => 'AI-FORM-API-001',
             'name' => 'شعبه فرم API',
         ]);
+    }
+
+    public function test_workspace_chat_creates_a_form_draft_and_keeps_it_private_to_its_creator(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessContext();
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+        $this->actingAs($owner)->withSession([
+            'current_tenant_id' => $tenant->getKey(),
+            'current_workspace_id' => $workspace->getKey(),
+        ]);
+
+        $runtime = new FakeAiRuntime;
+        $runtime->chunks = [
+            RuntimeChunk::toolCall('forms.draft.create', [
+                'form_key' => 'workspace.branch.create',
+                'fields' => ['name' => 'شعبه هوشمند'],
+            ]),
+        ];
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'ساخت شعبه با دستیار',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'یک شعبه به نام شعبه هوشمند بساز.',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+        $stream = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('event: form.draft_ready', $stream);
+        $this->assertStringContainsString('event: message.completed', $stream);
+        $this->assertStringContainsString('form_catalog', implode("\n", array_column($runtime->lastMessages, 'content')));
+
+        $draft = AiFormDraft::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->firstOrFail();
+
+        $this->assertSame('workspace.branch.create', $draft->form_key);
+        $this->assertSame('شعبه هوشمند', $draft->draft_data['name']);
+        $this->assertSame('draft', $draft->status);
+        $this->assertSame(0, $workspace->branches()->count());
+
+        $this->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
+            ->assertOk()
+            ->assertJsonPath('data.messages.items.1.metadata.form_draft.form_key', 'workspace.branch.create')
+            ->assertJsonMissingPath('data.messages.items.1.metadata.form_draft_owner_user_id');
+
+        $otherMember = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $otherMember->getKey(),
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $otherMember->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+        $this->actingAs($otherMember)->withSession([
+            'current_tenant_id' => $tenant->getKey(),
+            'current_workspace_id' => $workspace->getKey(),
+        ]);
+
+        $this->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
+            ->assertOk()
+            ->assertJsonMissingPath('data.messages.items.1.metadata.form_draft');
     }
 
     public function test_form_draft_rejects_unknown_fields_and_invalid_values(): void
