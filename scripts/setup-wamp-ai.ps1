@@ -175,9 +175,10 @@ if (-not $SkipVoice) {
         }
 
         $knownPaths = @(
-            (Join-Path $env:LOCALAPPDATA 'Programs\\Python\\Python311\\python.exe'),
-            (Join-Path $env:LOCALAPPDATA 'Python\\pythoncore-3.11-64\\python.exe'),
-            (Join-Path $env:ProgramFiles 'Python311\\python.exe')
+            (Join-Path $env:LOCALAPPDATA 'Programs\Python\Python311\python.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Python\pythoncore-3.11-64\python.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Lenya\AI\Python311\python.exe'),
+            (Join-Path $env:ProgramFiles 'Python311\python.exe')
         )
         foreach ($knownPath in $knownPaths) {
             if (-not [string]::IsNullOrWhiteSpace($knownPath)) {
@@ -205,8 +206,8 @@ if (-not $SkipVoice) {
             $pathEntries = @(
                 [Environment]::GetEnvironmentVariable('Path', 'Machine'),
                 [Environment]::GetEnvironmentVariable('Path', 'User'),
-                (Join-Path $env:LOCALAPPDATA 'Microsoft\\WindowsApps'),
-                (Join-Path $env:LOCALAPPDATA 'Python\\bin')
+                (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'),
+                (Join-Path $env:LOCALAPPDATA 'Python\bin')
             ) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
             $env:Path = ($pathEntries -join ';')
 
@@ -218,7 +219,7 @@ if (-not $SkipVoice) {
         }
 
         # Extract a private project runtime; do not replace global Python or modify system PATH.
-        $pythonRuntime = Join-Path $env:LOCALAPPDATA 'Lenya\\AI\\Python311'
+        $pythonRuntime = Join-Path $env:LOCALAPPDATA 'Lenya\AI\Python311'
         New-Item -ItemType Directory -Force -Path $pythonRuntime | Out-Null
         $env:PYTHON_MANAGER_CONFIRM = 'false'
         Write-Host 'Installing the official CPython 3.11 runtime into the Lenya user data directory...' -ForegroundColor Cyan
@@ -239,9 +240,9 @@ if (-not $SkipVoice) {
 
     $python311 = Resolve-Python311Executable
 
-    $voiceRoot = Join-Path $env:LOCALAPPDATA 'Lenya\\AI'
+    $voiceRoot = Join-Path $env:LOCALAPPDATA 'Lenya\AI'
     $venvPath = Join-Path $voiceRoot 'voice-venv'
-    $venvPython = Join-Path $venvPath 'Scripts\\python.exe'
+    $venvPython = Join-Path $venvPath 'Scripts\python.exe'
     $modelDirectory = Join-Path $voiceRoot 'SpeechModels'
     New-Item -ItemType Directory -Force -Path $voiceRoot, $modelDirectory | Out-Null
 
