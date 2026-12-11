@@ -251,4 +251,39 @@ class GrowthLeadWorkflowTest extends TestCase
             ])
             ->assertForbidden();
     }
+
+    public function test_growth_kanban_pages_all_matching_leads_without_a_200_record_cap(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        for ($index = 1; $index <= 201; $index++) {
+            GrowthLead::query()->create([
+                'name' => 'سرنخ کانبان '.$index,
+                'source' => 'test',
+                'stage' => 'new',
+                'status' => 'open',
+            ]);
+        }
+
+        $this->actingAs($admin)
+            ->get('/admin/growth/leads')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('admin/growth/leads/index')
+                ->where('kanban_pagination.total', 201)
+                ->where('kanban_pagination.current_page', 1)
+                ->where('kanban_pagination.last_page', 2)
+                ->where('kanban.new', fn ($leads) => count($leads) === 200));
+
+        $this->actingAs($admin)
+            ->get('/admin/growth/leads?kanban_page=2')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('admin/growth/leads/index')
+                ->where('kanban_pagination.total', 201)
+                ->where('kanban_pagination.current_page', 2)
+                ->where('kanban.new', fn ($leads) => count($leads) === 1));
+    }
+
 }
