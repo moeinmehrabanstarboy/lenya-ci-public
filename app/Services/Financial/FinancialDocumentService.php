@@ -1788,6 +1788,442 @@ class FinancialDocumentService
     }
 
     /**
+     * Apply the value of a purchase return as an immutable supplier credit note.
+     * Credits are scoped to payables from the same purchase order, supplier,
+     * branch and currency; the original payable and payment rows are preserved.
+     *
+     * @param  array<int, array{payable_id:int|string, amount:string|int|float}>  $data
+     */
+    public function recordSupplierReturnCredit(
+        int $workspaceId,
+        int $purchaseReturnId,
+        User $actor,
+        array $data,
+    ): int {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $purchaseReturnId,
+            $actor,
+            $data,
+            $branchScope,
+        ): int {
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $purchaseReturn = DB::table('operations_purchase_returns as returns')
+                ->join('operations_purchase_orders as orders', function ($join): void {
+                    $join->on('orders.id', '=', 'returns.purchase_order_id')
+                        ->on('orders.tenant_id', '=', 'returns.tenant_id')
+                        ->on('orders.workspace_id', '=', 'returns.workspace_id');
+                })
+                ->join('operations_warehouses as warehouses', function ($join): void {
+                    $join->on('warehouses.id', '=', 'orders.warehouse_id')
+                        ->on('warehouses.tenant_id', '=', 'orders.tenant_id')
+                        ->on('warehouses.workspace_id', '=', 'orders.workspace_id');
+                })
+                ->where('returns.tenant_id', $tenant->getKey())
+                ->where('returns.workspace_id', $workspace->getKey())
+                ->where('returns.id', $purchaseReturnId)
+                ->lockForUpdate()
+                ->first([
+                    'returns.id',
+                    'returns.purchase_order_id',
+                    'orders.party_id as supplier_party_id',
+                    'orders.currency',
+                    'orders.number as purchase_order_number',
+                    'warehouses.branch_id',
+                ]);
+
+            abort_unless($purchaseReturn, 404);
+
+            $branchId = $purchaseReturn->branch_id === null
+                ? null
+                : (int) $purchaseReturn->branch_id;
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
+            $supplier = DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $purchaseReturn->supplier_party_id)
+                ->whereIn('type', ['supplier', 'both'])
+                ->where('status', 'active')
+                ->first(['id']);
+
+            if (! $supplier) {
+                throw ValidationException::withMessages([
+                    'supplier' => 'تأمین‌کننده فعال و معتبر برای این برگشت خرید پیدا نشد.',
+                ]);
+            }
+
+            if (! is_array($data) || count($data) < 1 || count($data) > 50) {
+                throw ValidationException::withMessages([
+                    'supplier_credit_allocations' => 'اعتبار برگشت باید به یک تا پنجاه سند پرداختنی تخصیص داده شود.',
+                ]);
+            }
+
+            $requestedAmounts = [];
+            foreach ($data as $allocation) {
+                $payableId = (int) ($allocation['payable_id'] ?? 0);
+                $rawAmount = trim((string) ($allocation['amount'] ?? ''));
+
+                if ($payableId < 1 || array_key_exists($payableId, $requestedAmounts)) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_allocations' => 'شناسه اسناد اعتبار باید معتبر و غیرتکراری باشد.',
+                    ]);
+                }
+
+                $requestedAmounts[$payableId] = $rawAmount;
+            }
+
+            $payableIds = array_keys($requestedAmounts);
+            sort($payableIds, SORT_NUMERIC);
+
+            $payables = DB::table('financial_payables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $payableIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($payables->count() !== count($payableIds)) {
+                abort(404);
+            }
+
+            $organization = $this->organization(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+            );
+            $currency = $this->currencyPolicy->assertCurrency((string) $purchaseReturn->currency);
+            $returnItems = DB::table('operations_purchase_return_items as return_items')
+                ->join('operations_purchase_order_items as order_items', function ($join): void {
+                    $join->on('order_items.id', '=', 'return_items.purchase_order_item_id')
+                        ->on('order_items.tenant_id', '=', 'return_items.tenant_id')
+                        ->on('order_items.workspace_id', '=', 'return_items.workspace_id');
+                })
+                ->join('operations_products as products', function ($join): void {
+                    $join->on('products.id', '=', 'order_items.product_id')
+                        ->on('products.tenant_id', '=', 'order_items.tenant_id')
+                        ->on('products.workspace_id', '=', 'order_items.workspace_id');
+                })
+                ->where('return_items.tenant_id', $tenant->getKey())
+                ->where('return_items.workspace_id', $workspace->getKey())
+                ->where('return_items.purchase_return_id', $purchaseReturnId)
+                ->orderBy('return_items.id')
+                ->get([
+                    'return_items.quantity',
+                    'order_items.unit_price',
+                    'products.track_inventory',
+                ]);
+
+            $returnTotal = '0.0000';
+            $inventoryReturnTotal = '0.0000';
+
+            foreach ($returnItems as $item) {
+                $lineTotal = Decimal::multiply(
+                    (string) $item->quantity,
+                    (string) $item->unit_price,
+                );
+                $returnTotal = Decimal::add($returnTotal, $lineTotal);
+
+                if ((bool) $item->track_inventory) {
+                    $inventoryReturnTotal = Decimal::add($inventoryReturnTotal, $lineTotal);
+                }
+            }
+
+            if (Decimal::compare($returnTotal, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'supplier_credit_allocations' => 'برگشت خرید فاقد ارزش مالی معتبر است.',
+                ]);
+            }
+
+            $normalizedAllocations = [];
+            $allocatedTotal = '0.0000';
+
+            foreach ($payableIds as $payableId) {
+                $payable = $payables->get($payableId);
+                $payableBranchId = $payable->branch_id === null
+                    ? null
+                    : (int) $payable->branch_id;
+
+                if ((int) $payable->purchase_order_id !== (int) $purchaseReturn->purchase_order_id
+                    || (int) $payable->supplier_party_id !== (int) $supplier->id
+                    || $payableBranchId !== $branchId
+                    || strtoupper((string) $payable->currency) !== $currency
+                    || $payable->payroll_slip_id !== null
+                    || ! in_array($payable->status, ['open', 'partially_paid'], true)
+                    || $payable->journal_entry_id === null
+                    || $payable->exchange_rate === null) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_allocations' => 'اعتبار فقط به بدهی‌های ثبت‌شده همان سفارش خرید، تأمین‌کننده، شعبه و ارز قابل تخصیص است.',
+                    ]);
+                }
+
+                $amount = $this->normalizeAmount(
+                    $requestedAmounts[$payableId],
+                    $currency,
+                    $organization,
+                );
+                $remaining = Decimal::subtract(
+                    Decimal::subtract(
+                        (string) $payable->total_amount,
+                        (string) $payable->paid_amount,
+                    ),
+                    (string) $payable->credited_amount,
+                );
+
+                if (Decimal::compare($amount, '0') <= 0
+                    || Decimal::compare($amount, $remaining) > 0) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_allocations' => 'مبلغ اعتبار هر فاکتور باید مثبت و از مانده قابل تسویه همان فاکتور بیشتر نباشد.',
+                    ]);
+                }
+
+                $allocatedTotal = Decimal::add($allocatedTotal, $amount);
+                $normalizedAllocations[] = [
+                    'payable' => $payable,
+                    'amount' => $amount,
+                ];
+            }
+
+            if (Decimal::compare($allocatedTotal, $returnTotal) !== 0) {
+                throw ValidationException::withMessages([
+                    'supplier_credit_allocations' => 'جمع اعتبار تخصیص‌یافته باید دقیقاً برابر ارزش اقلام برگشتی باشد.',
+                ]);
+            }
+
+            $idempotencyKey = 'purchase-return-credit:'.$purchaseReturnId;
+            $payloadHash = hash('sha256', json_encode([
+                'tenant_id' => (int) $tenant->getKey(),
+                'workspace_id' => (int) $workspace->getKey(),
+                'purchase_return_id' => $purchaseReturnId,
+                'actor_id' => (int) $actor->getKey(),
+                'total_amount' => $returnTotal,
+                'allocations' => array_map(
+                    static fn (array $allocation): array => [
+                        'payable_id' => (int) $allocation['payable']->id,
+                        'amount' => $allocation['amount'],
+                    ],
+                    $normalizedAllocations,
+                ),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('financial_supplier_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('purchase_return_id', $purchaseReturnId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_allocations' => 'برای این برگشت خرید قبلاً اعتبار متفاوتی ثبت شده است.',
+                    ]);
+                }
+
+                return (int) $existing->id;
+            }
+
+            $this->chart->ensure($workspace, $actor);
+
+            $baseTotal = '0.0000';
+            foreach ($normalizedAllocations as $allocation) {
+                $baseTotal = Decimal::add(
+                    $baseTotal,
+                    $this->baseAmount(
+                        $allocation['amount'],
+                        (string) $allocation['payable']->exchange_rate,
+                        $organization,
+                    ),
+                );
+            }
+
+            if (Decimal::compare($baseTotal, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'supplier_credit_allocations' => 'معادل ارز مبنای اعتبار باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            // The payable is reversed at its source invoice's booked rate.
+            // Inventory and non-inventory portions reverse the same source
+            // cost classes used when the payable was originally posted.
+            $inventoryRatio = Decimal::divide($inventoryReturnTotal, $returnTotal);
+            $inventoryBaseTotal = Decimal::multiply($baseTotal, $inventoryRatio);
+            $expenseBaseTotal = Decimal::subtract($baseTotal, $inventoryBaseTotal);
+
+            $creditNoteId = (int) DB::table('financial_supplier_credit_notes')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'purchase_return_id' => $purchaseReturnId,
+                'purchase_order_id' => $purchaseReturn->purchase_order_id,
+                'supplier_party_id' => $supplier->id,
+                'branch_id' => $branchId,
+                'journal_entry_id' => null,
+                'currency' => $currency,
+                'total_amount' => $returnTotal,
+                'base_total' => $baseTotal,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'credited_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $lines = [[
+                'chart_account_id' => $this->accountId(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    '2000',
+                ),
+                'side' => 'debit',
+                'amount' => $baseTotal,
+            ]];
+
+            if (Decimal::compare($inventoryBaseTotal, '0') > 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '1200',
+                    ),
+                    'side' => 'credit',
+                    'amount' => $inventoryBaseTotal,
+                ];
+            }
+
+            if (Decimal::compare($expenseBaseTotal, '0') > 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '6000',
+                    ),
+                    'side' => 'credit',
+                    'amount' => $expenseBaseTotal,
+                ];
+            }
+
+            $journalEntryId = $this->journals->execute($workspace, $actor, [
+                'currency' => $organization->currency,
+                'occurred_at' => now($organization->timezone)->toDateTimeString(),
+                'description' => 'اعتبار برگشت خرید سفارش '.$purchaseReturn->purchase_order_number,
+                'source_type' => 'supplier_credit_note',
+                'source_id' => $creditNoteId,
+                'idempotency_key' => 'financial.supplier.credit-note:'.hash('sha256', $idempotencyKey),
+                'branch_id' => $branchId,
+                'lines' => $lines,
+            ]);
+
+            DB::table('financial_supplier_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $creditNoteId)
+                ->update([
+                    'journal_entry_id' => $journalEntryId,
+                    'updated_at' => now(),
+                ]);
+
+            foreach ($normalizedAllocations as $allocation) {
+                $payable = $allocation['payable'];
+                $amount = $allocation['amount'];
+                $payableBaseAmount = $this->baseAmount(
+                    $amount,
+                    (string) $payable->exchange_rate,
+                    $organization,
+                );
+
+                DB::table('financial_supplier_credit_note_allocations')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'credit_note_id' => $creditNoteId,
+                    'payable_id' => $payable->id,
+                    'amount' => $amount,
+                    'base_amount' => $payableBaseAmount,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $creditedAmount = Decimal::add(
+                    (string) $payable->credited_amount,
+                    $amount,
+                );
+                $settledAmount = Decimal::add(
+                    (string) $payable->paid_amount,
+                    $creditedAmount,
+                );
+                $remaining = Decimal::subtract(
+                    (string) $payable->total_amount,
+                    $settledAmount,
+                );
+                $status = Decimal::compare($remaining, '0') === 0
+                    ? 'settled'
+                    : 'partially_paid';
+
+                DB::table('financial_payables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $payable->id)
+                    ->update([
+                        'credited_amount' => $creditedAmount,
+                        'status' => $status,
+                        'updated_at' => now(),
+                    ]);
+
+                $this->audit(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $actor->getKey(),
+                    'financial.payable.credit_note_applied',
+                    'financial_payable',
+                    (int) $payable->id,
+                    [
+                        'credit_note_id' => $creditNoteId,
+                        'purchase_return_id' => $purchaseReturnId,
+                        'journal_entry_id' => $journalEntryId,
+                        'amount' => $amount,
+                        'currency' => $currency,
+                        'remaining_amount' => $remaining,
+                    ],
+                );
+            }
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.supplier_credit_note.recorded',
+                'financial_supplier_credit_note',
+                $creditNoteId,
+                [
+                    'purchase_return_id' => $purchaseReturnId,
+                    'purchase_order_id' => (int) $purchaseReturn->purchase_order_id,
+                    'supplier_party_id' => (int) $supplier->id,
+                    'journal_entry_id' => $journalEntryId,
+                    'allocation_count' => count($normalizedAllocations),
+                    'total_amount' => $returnTotal,
+                    'currency' => $currency,
+                ],
+            );
+
+            return $creditNoteId;
+        }, 3);
+    }
+
+    /**
      * Called while posting a sale. The revenue and the paid/unpaid split are
      * journaled once, while the legacy ledger continues to track cash receipts.
      */
