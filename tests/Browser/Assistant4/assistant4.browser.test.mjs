@@ -939,6 +939,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             .getByText('در حال دریافت گفتار…')
             .waitFor({ state: 'visible' });
 
+        await page.waitForTimeout(150);
         await page.evaluate(() => {
             window.__assistant4LiveVoice.emitServerEvent({
                 type: 'transcript.partial',
@@ -960,13 +961,13 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             });
         });
 
-        await page.waitForFunction(() => window.__assistant4ApiState?.messages === 2, null, {
-            timeout: 30000,
-        }).catch(async () => {
+        for (let attempt = 0; attempt < 100 && apiState.messages < 2; attempt += 1) {
             await page.waitForTimeout(100);
-        });
+        }
         assert.equal(apiState.messages, 2);
         assert.equal(apiState.liveSessions, 1);
+        assert.equal(apiState.messageRequestIds.length, 2);
+        assert.equal(new Set(apiState.messageRequestIds).size, 2);
         assert.ok(apiState.messageRequestIds.every((id) => typeof id === 'string'));
 
         await page
