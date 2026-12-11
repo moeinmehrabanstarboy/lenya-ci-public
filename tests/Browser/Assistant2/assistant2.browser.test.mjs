@@ -24,8 +24,14 @@ async function openFixture(query) {
     } catch (error) {
         const diagnostic = {
             url: page.url(),
-            bodyText: await page.locator('body').innerText().catch(() => ''),
-            appHtml: await page.locator('#app').innerHTML().catch(() => ''),
+            bodyText: await page
+                .locator('body')
+                .innerText()
+                .catch(() => ''),
+            appHtml: await page
+                .locator('#app')
+                .innerHTML()
+                .catch(() => ''),
             browserErrors,
             failedRequests: browserFailedRequests,
         };
