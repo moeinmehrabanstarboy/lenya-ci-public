@@ -1,0 +1,126 @@
+name: Lenya Growth validation
+
+on:
+  push:
+    branches:
+      - feature/lenya-growth-platform
+    paths:
+      - 'app/Http/Controllers/Growth/**'
+      - 'app/Http/Middleware/EnsureGrowthPlatformAdmin.php'
+      - 'app/Models/Growth/**'
+      - 'app/Services/Growth/**'
+      - 'config/growth.php'
+      - 'database/migrations/*growth*'
+      - 'database/seeders/Growth*'
+      - 'database/seeders/DatabaseSeeder.php'
+      - 'routes/growth.php'
+      - 'routes/web.php'
+      - 'resources/js/pages/admin/growth/**'
+      - 'resources/views/growth/**'
+      - 'tests/Feature/Growth/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/growth-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: growth-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Growth backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, pdo_sqlite, sqlite3, curl, xml, intl, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare Laravel test environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          mkdir -p database
+          touch database/database.sqlite
+
+      - name: Run Growth feature tests
+        run: php artisan test tests/Feature/Growth
+
+      - name: Check PHP formatting
+        run: vendor/bin/pint --test app/Http/Controllers/Growth app/Http/Middleware/EnsureGrowthPlatformAdmin.php app/Models/Growth app/Services/Growth database/migrations database/seeders/GrowthIndustrySeeder.php database/seeders/GrowthLandingPageSeeder.php tests/Feature/Growth
+
+  frontend:
+    name: Growth frontend build and types
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: TypeScript
+        run: npm run types:check
+
+      - name: Frontend checks
+        run: npm run check -- --no-fmt
+
+      - name: Production build
+        run: npm run build
+
+  security:
+    name: Growth dependency security audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Audit Composer dependencies
+        run: composer audit --locked --no-interaction --abandoned=report
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Audit npm dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=high
