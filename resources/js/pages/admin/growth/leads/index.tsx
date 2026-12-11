@@ -21,6 +21,7 @@ type Lead = {
 type PaginationLink = { url: string | null; label: string; active: boolean };
 type Props = {
     leads: { data: Lead[]; links: PaginationLink[]; current_page: number; last_page: number; total: number };
+    kanban: Record<string, Lead[]>;
     filters: { q?: string; stage?: string; industry_id?: number };
     stages: string[];
 };
@@ -29,9 +30,11 @@ const stageLabels: Record<string, string> = {
     demo: 'دمو', trial: 'آزمایشی', negotiation: 'مذاکره', won: 'موفق', lost: 'از دست‌رفته',
 };
 
-export default function GrowthLeads({ leads, filters, stages }: Props) {
+export default function GrowthLeads({ leads, kanban, filters, stages }: Props) {
     const [query, setQuery] = useState(filters.q ?? '');
     const [stage, setStage] = useState(filters.stage ?? '');
+    const [view, setView] = useState<'board' | 'list'>('board');
+    const [draggedLeadId, setDraggedLeadId] = useState<number | null>(null);
 
     function search() {
         router.get('/admin/growth/leads', { q: query || undefined, stage: stage || undefined }, { preserveState: true, preserveScroll: true });
@@ -62,7 +65,43 @@ export default function GrowthLeads({ leads, filters, stages }: Props) {
                     <select value={stage} onChange={(event) => setStage(event.target.value)} className="h-11 rounded-lg border bg-background px-3 text-sm"><option value="">همه مراحل</option>{stages.map((value) => <option key={value} value={value}>{stageLabels[value] ?? value}</option>)}</select>
                     <button onClick={search} className="rounded-lg bg-primary px-6 py-2 text-sm font-bold text-primary-foreground">جست‌وجو</button>
                 </section>
-                <section className="overflow-hidden rounded-2xl border bg-card">
+                <div className="flex items-center justify-between gap-3">
+                    <h2 className="font-bold">قیف فروش</h2>
+                    <div className="flex gap-2">
+                        <button type="button" onClick={() => setView('board')} aria-pressed={view === 'board'} className={'rounded-lg border px-3 py-2 text-sm ' + (view === 'board' ? 'bg-primary text-primary-foreground' : '')}>نمای کانبان</button>
+                        <button type="button" onClick={() => setView('list')} aria-pressed={view === 'list'} className={'rounded-lg border px-3 py-2 text-sm ' + (view === 'list' ? 'bg-primary text-primary-foreground' : '')}>نمای فهرست</button>
+                    </div>
+                </div>
+                {view === 'board' && <section className="overflow-x-auto pb-3">
+                    <div className="grid min-w-[1100px] grid-cols-4 gap-3 xl:grid-cols-8">
+                        {stages.map((value) => (
+                            <div key={value} onDragOver={(event) => event.preventDefault()} onDrop={() => {
+                                const lead = Object.values(kanban).flat().find((item) => item.id === draggedLeadId);
+                                if (lead && lead.stage !== value) moveLead(lead, value);
+                                setDraggedLeadId(null);
+                            }} className="min-h-64 rounded-xl border bg-muted/20 p-2">
+                                <div className="mb-3 flex items-center justify-between gap-2 px-1">
+                                    <h3 className="text-sm font-bold">{stageLabels[value] ?? value}</h3>
+                                    <span className="rounded-full bg-background px-2 py-1 text-xs tabular-nums">{(kanban[value] ?? []).length.toLocaleString('fa-IR')}</span>
+                                </div>
+                                <div className="space-y-2">
+                                    {(kanban[value] ?? []).map((lead) => (
+                                        <article key={lead.id} draggable onDragStart={() => setDraggedLeadId(lead.id)} className="cursor-grab rounded-lg border bg-card p-3 shadow-sm active:cursor-grabbing">
+                                            <p className="text-sm font-bold">{lead.name}</p>
+                                            {lead.company && <p className="mt-1 text-xs text-muted-foreground">{lead.company}</p>}
+                                            <p className="mt-2 text-xs text-muted-foreground">{lead.industry ?? 'بدون صنعت'} · امتیاز {lead.score.toLocaleString('fa-IR')}</p>
+                                            <select aria-label={'انتقال ' + lead.name} value={lead.stage} onChange={(event) => moveLead(lead, event.target.value)} className="mt-3 h-8 w-full rounded-md border bg-background px-2 text-xs">
+                                                {stages.map((next) => <option key={next} value={next}>{stageLabels[next] ?? next}</option>)}
+                                            </select>
+                                        </article>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">برای جابه‌جایی، کارت را به ستون مقصد بکشید یا از فهرست مرحله داخل کارت استفاده کنید. برد تا ۲۰۰ سرنخ جدیدتر را نمایش می‌دهد.</p>
+                </section>}
+                {view === 'list' && <section className="overflow-hidden rounded-2xl border bg-card">
                     <div className="flex items-center justify-between border-b p-4"><h2 className="font-bold">فهرست سرنخ‌ها</h2><span className="text-sm text-muted-foreground">{leads.total.toLocaleString('fa-IR')} سرنخ</span></div>
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[900px] text-right text-sm">
@@ -72,7 +111,7 @@ export default function GrowthLeads({ leads, filters, stages }: Props) {
                         {leads.data.length === 0 && <p className="py-14 text-center text-sm text-muted-foreground">هنوز سرنخی ثبت نشده است.</p>}
                     </div>
                     <nav aria-label="صفحه‌بندی سرنخ‌ها" className="flex flex-wrap justify-center gap-2 border-t p-4">{leads.links.map((link, index) => link.url ? <button key={index} onClick={() => router.visit(link.url!)} aria-current={link.active ? 'page' : undefined} className={'rounded-lg border px-3 py-2 text-xs ' + (link.active ? 'bg-primary text-primary-foreground' : '')}>{link.label.replace(/<[^>]*>/g, '')}</button> : <span key={index} className="rounded-lg border px-3 py-2 text-xs opacity-40">{link.label.replace(/<[^>]*>/g, '')}</span>)}</nav>
-                </section>
+                </section>}
             </main>
         </AppLayout>
     );
