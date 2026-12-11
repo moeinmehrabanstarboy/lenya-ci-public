@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\TenantOwnershipController;
 /* @chisel-password-confirmation */
 use Illuminate\Auth\Middleware\RequirePassword;
 /* @end-chisel-password-confirmation */
@@ -25,6 +26,16 @@ if (config('auth.email_verification_required', true)) {
 }
 
 Route::middleware($verifiedSettingsMiddleware)->group(function () {
+    Route::get('settings/tenant-ownership', [TenantOwnershipController::class, 'index'])
+        ->name('tenant-ownership.index');
+    Route::post('settings/tenant-ownership', [TenantOwnershipController::class, 'request'])
+        ->middleware('throttle:5,1')->name('tenant-ownership.request');
+    Route::post('settings/tenant-ownership/{transfer}/accept', [TenantOwnershipController::class, 'accept'])
+        ->middleware('throttle:5,1')->name('tenant-ownership.accept');
+    Route::post('settings/tenant-ownership/{transfer}/decline', [TenantOwnershipController::class, 'decline'])
+        ->middleware('throttle:5,1')->name('tenant-ownership.decline');
+    Route::post('settings/tenant-ownership/{transfer}/cancel', [TenantOwnershipController::class, 'cancel'])
+        ->middleware('throttle:5,1')->name('tenant-ownership.cancel');
     Route::get('settings/security', [SecurityController::class, 'edit'])
         /* @chisel-password-confirmation */
         ->middleware(RequirePassword::class)
