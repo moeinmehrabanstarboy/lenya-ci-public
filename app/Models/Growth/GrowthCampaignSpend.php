@@ -5,6 +5,7 @@ namespace App\Models\Growth;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class GrowthCampaignSpend extends Model
 {
