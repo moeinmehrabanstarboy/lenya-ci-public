@@ -16,6 +16,8 @@ const SILENCE_END_MS = 1000;
 const MIN_UTTERANCE_MS = 450;
 const MAX_UTTERANCE_MS = 15000;
 const SPEECH_RMS_THRESHOLD = 0.02;
+const BARGE_IN_RMS_THRESHOLD = 0.035;
+const BARGE_IN_CONFIRMATION_FRAMES = 10;
 const MAX_TTS_CHARACTERS = 6000;
 
 const messages = {
@@ -56,6 +58,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
     const utteranceStartedAtRef = useRef(0);
     const lastSpeechAtRef = useRef(0);
     const detectorRef = useRef<(() => void) | null>(null);
+    const bargeInFramesRef = useRef(0);
 
     useEffect(() => {
         onSubmitRef.current = onSubmit;
@@ -132,6 +135,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         sessionTokenRef.current += 1;
         sessionActiveRef.current = false;
         processingRef.current = true;
+        bargeInFramesRef.current = 0;
         detectorRef.current = null;
         stopFrame();
         transcriptionControllerRef.current?.abort();
@@ -167,6 +171,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
 
         setError(null);
         processingRef.current = true;
+        bargeInFramesRef.current = 0;
         sessionActiveRef.current = true;
         const token = ++sessionTokenRef.current;
         updateStatus('requesting');
@@ -241,6 +246,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                 }
 
                 processingRef.current = false;
+                bargeInFramesRef.current = 0;
                 updateStatus('listening');
 
                 if (frameRef.current === null && detectorRef.current) {
@@ -330,7 +336,15 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                     const audio = new Audio(url);
                     audio.preload = 'auto';
                     audioRef.current = audio;
+                    bargeInFramesRef.current = 0;
                     updateStatus('speaking');
+
+                    if (frameRef.current === null && detectorRef.current) {
+                        frameRef.current = window.requestAnimationFrame(() => {
+                            frameRef.current = null;
+                            detectorRef.current?.();
+                        });
+                    }
 
                     const finishPlayback = () => {
                         if (audioRef.current !== audio) {
@@ -471,10 +485,12 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             };
 
             detectorRef.current = () => {
+                const speaking = statusRef.current === 'speaking';
+
                 if (
                     !sessionActiveRef.current ||
                     token !== sessionTokenRef.current ||
-                    processingRef.current
+                    (processingRef.current && !speaking)
                 ) {
                     return;
                 }
@@ -497,12 +513,35 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                 const rms = Math.sqrt(sum / samples.length);
                 const now = performance.now();
 
-                if (rms >= SPEECH_RMS_THRESHOLD) {
-                    if (!recorderRef.current) {
-                        beginUtterance(now);
+                if (speaking) {
+                    if (rms >= BARGE_IN_RMS_THRESHOLD) {
+                        bargeInFramesRef.current += 1;
+                    } else {
+                        bargeInFramesRef.current = 0;
                     }
 
-                    lastSpeechAtRef.current = now;
+                    if (
+                        bargeInFramesRef.current >=
+                        BARGE_IN_CONFIRMATION_FRAMES
+                    ) {
+                        bargeInFramesRef.current = 0;
+                        releasePlayback();
+                        speechControllerRef.current?.abort();
+                        speechControllerRef.current = null;
+                        processingRef.current = false;
+                        updateStatus('listening');
+                        beginUtterance(now);
+                    }
+                } else {
+                    bargeInFramesRef.current = 0;
+
+                    if (rms >= SPEECH_RMS_THRESHOLD) {
+                        if (!recorderRef.current) {
+                            beginUtterance(now);
+                        }
+
+                        lastSpeechAtRef.current = now;
+                    }
                 }
 
                 const recorder = recorderRef.current;
@@ -523,7 +562,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                 if (
                     sessionActiveRef.current &&
                     token === sessionTokenRef.current &&
-                    !processingRef.current
+                    (!processingRef.current || statusRef.current === 'speaking')
                 ) {
                     frameRef.current = window.requestAnimationFrame(() => {
                         frameRef.current = null;
@@ -567,6 +606,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             sessionTokenRef.current += 1;
             sessionActiveRef.current = false;
             processingRef.current = true;
+            bargeInFramesRef.current = 0;
             stopFrame();
             transcriptionControllerRef.current?.abort();
             transcriptionControllerRef.current = null;

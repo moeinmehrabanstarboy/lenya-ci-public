@@ -45,6 +45,7 @@ async function installApiMocks(targetPage, options = {}) {
         draftUpdates: 0,
         draftPreviews: 0,
         transcriptions: 0,
+        speechRequests: 0,
         conversationSearches: [],
         conversationLoads: [],
     };
@@ -332,6 +333,16 @@ async function installApiMocks(targetPage, options = {}) {
             return;
         }
 
+        if (path === '/api/ai/v1/voice/speech' && method === 'POST') {
+            state.speechRequests += 1;
+            await route.fulfill({
+                status: 200,
+                contentType: 'audio/wav',
+                body: Buffer.alloc(128),
+            });
+            return;
+        }
+
         await route.fulfill({
             status: 404,
             contentType: 'application/json',
@@ -608,6 +619,188 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             apiState.messages,
             1,
             'Stop must not submit a second message.',
+        );
+    });
+
+    void it('interrupts local speech playback when the user speaks again', async () => {
+        await page.addInitScript(() => {
+            const state = (window.__assistant4LiveVoice = {
+                rms: 0,
+                recorderStarts: 0,
+                audioPlays: 0,
+                audioPauses: 0,
+                tracksStopped: 0,
+            });
+            const track = {
+                stop: () => {
+                    state.tracksStopped += 1;
+                },
+            };
+
+            Object.defineProperty(navigator, 'mediaDevices', {
+                configurable: true,
+                value: {
+                    getUserMedia: async () => ({
+                        getTracks: () => [track],
+                    }),
+                },
+            });
+
+            class FakeAudioContext {
+                state = 'running';
+
+                async resume() {}
+
+                async close() {
+                    this.state = 'closed';
+                }
+
+                createMediaStreamSource() {
+                    return { connect() {} };
+                }
+
+                createAnalyser() {
+                    return {
+                        fftSize: 2048,
+                        smoothingTimeConstant: 0.15,
+                        getFloatTimeDomainData(samples) {
+                            samples.fill(state.rms);
+                        },
+                    };
+                }
+            }
+
+            class FakeMediaRecorder {
+                static isTypeSupported() {
+                    return true;
+                }
+
+                constructor(_stream, options = {}) {
+                    this.mimeType = options.mimeType ?? 'audio/webm';
+                    this.state = 'inactive';
+                    this.ondataavailable = null;
+                    this.onstop = null;
+                    this.onerror = null;
+                }
+
+                start() {
+                    this.state = 'recording';
+                    state.recorderStarts += 1;
+                }
+
+                stop() {
+                    if (this.state !== 'recording') {
+                        return;
+                    }
+
+                    this.state = 'inactive';
+                    this.ondataavailable?.({
+                        data: new Blob([new Uint8Array(2048)], {
+                            type: this.mimeType,
+                        }),
+                    });
+                    this.onstop?.();
+                }
+            }
+
+            class FakeAudio {
+                constructor(source) {
+                    this.src = source;
+                    this.preload = 'none';
+                    this.onended = null;
+                    this.onerror = null;
+                }
+
+                play() {
+                    state.audioPlays += 1;
+                    return Promise.resolve();
+                }
+
+                pause() {
+                    state.audioPauses += 1;
+                }
+
+                removeAttribute(name) {
+                    if (name === 'src') {
+                        this.src = '';
+                    }
+                }
+
+                load() {}
+            }
+
+            Object.defineProperty(window, 'AudioContext', {
+                configurable: true,
+                value: FakeAudioContext,
+            });
+            Object.defineProperty(window, 'MediaRecorder', {
+                configurable: true,
+                value: FakeMediaRecorder,
+            });
+            Object.defineProperty(window, 'Audio', {
+                configurable: true,
+                value: FakeAudio,
+            });
+        });
+
+        await openFixture();
+
+        await page
+            .getByRole('button', { name: 'شروع مکالمه صوتی زنده' })
+            .click();
+        await page
+            .getByText('جلسه صوتی فعال است؛ پس از مکث گفتار ارسال می‌شود.')
+            .waitFor({ state: 'visible' });
+
+        await page.evaluate(() => {
+            window.__assistant4LiveVoice.rms = 0.08;
+        });
+        await page
+            .getByText('در حال ضبط بخش گفتاری…')
+            .waitFor({ state: 'visible' });
+        await page.waitForTimeout(650);
+        await page.evaluate(() => {
+            window.__assistant4LiveVoice.rms = 0;
+        });
+
+        await page
+            .getByText(
+                'در حال پخش پاسخ؛ برای قطع صدا و صحبت‌کردن شروع کنید.',
+            )
+            .waitFor({ state: 'visible', timeout: 30000 });
+        await page.waitForFunction(
+            () => window.__assistant4LiveVoice.audioPlays === 1,
+        );
+
+        await page.evaluate(() => {
+            window.__assistant4LiveVoice.rms = 0.08;
+        });
+        await page
+            .getByText('در حال ضبط بخش گفتاری…')
+            .waitFor({ state: 'visible', timeout: 10000 });
+        await page.waitForFunction(
+            () =>
+                window.__assistant4LiveVoice.audioPauses >= 1 &&
+                window.__assistant4LiveVoice.recorderStarts >= 2,
+            null,
+            { timeout: 10000 },
+        );
+
+        assert.equal(apiState.transcriptions, 1);
+        assert.equal(apiState.messages, 1);
+        assert.equal(apiState.speechRequests, 1);
+
+        await page
+            .getByRole('button', { name: 'پایان مکالمه صوتی زنده' })
+            .click();
+        await page.waitForFunction(
+            () => window.__assistant4LiveVoice.tracksStopped === 1,
+        );
+        assert.equal(
+            await page
+                .getByText('ضبط فقط با نگه‌داشتن دکمه میکروفون فعال می‌شود.')
+                .count(),
+            1,
         );
     });
 
