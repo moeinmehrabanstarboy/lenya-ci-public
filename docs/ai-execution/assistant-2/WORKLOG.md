@@ -95,3 +95,76 @@
 - **PRها:** PR اصلی #84 همچنان حفظ است؛ PR #89 برای انتقال A2 به integration candidate باز است و هنوز ادغام نشده.
 - **Progress:** حدود 82% آمادگی ماژول/70% یکپارچگی؛ این مرحله به‌عنوان 100% ثبت نمی‌شود تا A2 UI/API E2E و full-suite QA موفق شوند.
 - **NEXT ACTION:** ادغام PR #89 فقط پس از تطبیق SHAها در Candidate؛ اجرای واقعی RAG→Chat→Citation→History/Replay و Action/Form approval در Candidate؛ سپس رفع خطاهای Full SQLite و تکرار تست.
+
+
+## 2026-12-11 — ابزارهای خواندنی، API E2E و رقابت هم‌زمان Action
+
+- **Final code head:** \`a0a56856e5444a72253a0b78781af59db0e3ccd9\`
+- **Repository:** \`moeinmehrabanstarboy/lenya-ci-public\`
+- **Branch:** \`ai-200-assistant-2-tools-forms\`
+- **Draft PR #119:** head A2 → \`integration/lenya-ai-four-assistants-2026-12-09\`; open, unmerged.
+- **Previous PRs preserved:** #84 remains Draft to development; #89 remains the earlier PR merged into the isolated candidate.
+- **Branch safety:** development was observed at \`e2c9d4825e8662f03d1b7064074656503aa83258\`, main at \`e8a458e96ed9d49595469aaa0a87c5961a044729\`, and the integration candidate at \`b13adc507392a862c30462c43826ded41c9dc9b6\`. No write was performed to development or main.
+
+### Code commits added since the earlier A2 candidate snapshot
+
+- \`ced3f902\` — scoped inventory and tax read tools.
+- \`42b18104\` — integration PR/security workflow coverage.
+- \`133f5078\` and \`5b6ecdc3\` — Pint formatting and test corrections.
+- \`30094751\` — payroll run status reader with PayrollAuthorization branch scope.
+- \`c8cd8ab8\` — verified Composer security patches in composer.json/lock only.
+- \`319a3b8c\` — authenticated HTTP API contract test, formatter target filtering and independent dependency audits.
+- \`854d0053\` — Oxfmt helper formatting correction.
+- \`42ca3fb0\` — independent MySQL concurrent Action execution test and worker.
+- \`a0a56856\` — test database cleanup after concurrent workers.
+
+### Additional read-only integrations
+
+- \`store.inventory.read\` — \`store.view\`, existing SharedOperationsService, bounded inventory.
+- \`operations.inventory.read\` — \`operations.view\`, same real operations service and branch scope.
+- \`workspace.tax.submissions.read\` — \`tax_invoices.view\`, only status/operational metadata.
+- \`workspace.payroll.runs.read\` — \`payroll.view\`, PayrollAuthorization branch scope and no compensation/employee identity output.
+
+### E2E and concurrency
+
+- \`ActionApiContractTest\` exercised authenticated HTTP tool/form discovery and the branch Write lifecycle at \`/api/ai/v1\`. It asserted no branch row exists before Approval and that the approved Execute completes and creates the branch.
+- \`WorkspaceOperationalReadToolsTest\` covers the new inventory/tax read tools and fail-closed membership checks.
+- \`ActionLifecycleConcurrencyTest\` starts two independent PHP processes with a synchronization barrier against one approved Action. Both workers returned the same completed result; one branch was created and only one start/completed event pair was written.
+- The first MySQL concurrency run exposed test data leaking into later tests because the separate worker class did not explicitly truncate its DB state in tearDown. Added the same DatabaseTruncation teardown pattern used by the existing independent-process concurrency tests; the full run then passed. No assertion was weakened.
+
+### Final CI evidence
+
+- **Run 48710056209 — PASS** on code HEAD \`a0a56856...\`:
+  - MySQL 8.4: **713 passed, 1 skipped, 5,344 assertions**; the concurrency test passed; migrations rollback/reapply passed.
+  - A2 SQLite: **40 passed, 1 skipped, 165 assertions**; the MySQL-only concurrency test is the expected skip; SQLite migrations rollback/reapply passed.
+  - Security: Composer audit and npm audit passed.
+  - Quality: PHP/static checks, Pint, ESLint, TypeScript, Oxfmt, frontend contracts and build passed.
+  - Payment: gateway test suite and formatting passed.
+- **Pint run 48710056215 — PASS**; no automatic formatting commit required.
+
+### Open gates and handoff
+
+- Candidate-level full Core Chat/Citations/History/Replay and A4 rendered UI round-trip are not yet certified.
+- Last known general full SQLite suite baseline (run 48404101203, 2026-12-09) had 5 errors and 15 failures outside A2 in Project Accounting and shared Financial/Manufacturing/Operations DECIMAL serialization; it has not been rerun on the current candidate.
+- No local WAMP run, 1,000-active-user load/soak, production model benchmark, voice capacity or backup-restore drill is claimed.
+- PR #119 is Draft only; no merge to integration, development or main was performed.
+- **Next action:** run Candidate-level integration checks and coordinate the known cross-module SQLite failures with their owning assistants; wait for the owner’s local WAMP verification and explicit approval before any promotion.
+
+
+## 2026-12-11 — Provider fail-closed hardening and current integration validation
+
+- **Code-tested HEAD:** `1921a50176ca69026d8937e8591ead90cca305c0`
+- **Draft PR:** #119 → `integration/lenya-ai-four-assistants-2026-12-09`; open, Draft, unmerged.
+- **Branch comparison:** 16 commits ahead / 0 behind the integration candidate; merge base `b13adc507392a862c30462c43826ded41c9dc9b6`; 16 changed files confined to the A2 PR delta.
+- **Fail-closed provider behavior:** `ActionsToolProvider::definitions()` returns no definitions without a valid trusted actor/tenant/workspace context and filters definitions through `ToolPermissionGuard`. Preview and Execute resolve the trusted context and re-check permissions. The private server registry uses the explicit internal catalog-discovery context to retain schema registration while public discovery remains permission-filtered.
+- **Context source review:** HTTP actions/forms use `ActionsContextFactory` to obtain the authenticated actor and active server-side tenant/workspace. Core chat creates trusted context from the authenticated actor and authorized conversation. User-supplied message text is not used to select the permission-bearing actor or workspace.
+- **Branch/data scope review:** inventory delegates to `SharedOperationsService::pageData(..., 'inventory')`; tax summaries are tenant/workspace and branch-scoped and omit taxpayer identifiers, invoice payloads, certificates and credentials; payroll summaries use `PayrollAuthorization::branchScope` and omit employee identities and compensation data.
+- **Current source CI:** run `48714166868` (push) and PR merge-candidate run `48714174247` completed. A2 SQLite tests passed (40 passed, 1 MySQL-only skip, 165 assertions); quality/static/frontend/build passed; Composer/npm audits passed; Payment suite/format passed; MySQL migrations and rollback/reapply passed.
+- **Full MySQL:** 1,042 passed, 1 skipped, 2 failed (7,962 assertions). Both failures are outside the A2 changed-file set:
+  - `tests/Unit/Ai/AiExtensionRegistryTest.php:19` expects no Voice provider, while the combined candidate registers `LocalVoiceProvider`.
+  - `tests/Feature/Ai/CoreChatApiTest.php:68` expects `tool_extensions=0`, while optional providers are registered in the candidate.
+- **Coordination:** documented these two exact owner-side test expectation failures in PR #119 comment `7618212349`. A2 will not edit another assistant's test/provider registration, weaken assertions, or disable valid extensions to manufacture a green run.
+- **Older full-suite run:** `48710056209` was green on older code HEAD `a0a56856...`; it is historical only and does not supersede current CI.
+- **Branch safety:** no merge/rebase/force push to `development` or `main`; no branches deleted. Keep PR #119 Draft until owner-side Core/A4 tests and candidate-wide acceptance gates pass.
+- **Remaining:** owner-side Core/A4 tests, full candidate SQLite baseline rerun (old 2026-12-09 baseline had 5 errors and 15 failures outside A2), Core Chat/citation/history/replay + rendered A4 UI round-trip, and owner local WAMP verification. No 1,000-user load, production model benchmark, live voice capacity or backup/restore drill is claimed.
+- **Progress:** A2 module implementation 95%; current merge readiness 82%, blocked by cross-assistant contract tests and candidate/local acceptance. No 100% completion or merge-ready certification is claimed.

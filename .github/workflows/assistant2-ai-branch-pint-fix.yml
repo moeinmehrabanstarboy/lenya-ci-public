@@ -43,7 +43,15 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin development
           base_sha="$(git merge-base origin/development HEAD)"
-          mapfile -t files < <(git diff --name-only --diff-filter=ACMR "${base_sha}...HEAD" -- '*.php')
+          mapfile -t files < <(git diff --name-only --diff-filter=ACMR "${base_sha}...HEAD" -- '*.php' | awk '\
+            /^app\/Ai\/Actions\// || \
+            /^app\/Ai\/Forms\// || \
+            /^app\/Http\/Controllers\/Ai\/Actions\// || \
+            /^tests\/Unit\/Ai\/Actions\// || \
+            /^tests\/Feature\/Ai\/Actions\// || \
+            /^tests\/Feature\/Ai\/Forms\// || \
+            $0 == "tests/Support/AiActionConcurrencyWorker.php" \
+          ')
           if (("${#files[@]}" > 0)); then
             vendor/bin/pint "${files[@]}"
           fi

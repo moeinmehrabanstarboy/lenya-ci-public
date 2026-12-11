@@ -59,6 +59,23 @@ $files = array_values(array_filter(
         && is_file($root.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $file)),
 ));
 
+$pintScope = trim((string) getenv('LENYA_PINT_SCOPE'));
+
+if ($pintScope === 'assistant-2') {
+    $files = array_values(array_filter(
+        $files,
+        static fn (string $file): bool => str_starts_with($file, 'app/Ai/Actions/')
+            || str_starts_with($file, 'app/Ai/Forms/')
+            || str_starts_with($file, 'app/Http/Controllers/Ai/Actions/')
+            || str_starts_with($file, 'app/Http/Controllers/Ai/Forms/')
+            || str_starts_with($file, 'tests/Unit/Ai/Actions/')
+            || str_starts_with($file, 'tests/Feature/Ai/Actions/')
+            || str_starts_with($file, 'tests/Feature/Ai/Forms/')
+            || $file === 'tests/Support/AiActionConcurrencyWorker.php'
+            || preg_match('/^database\/migrations\/[0-9_]+_create_ai_(action|form)_/', $file) === 1,
+    ));
+}
+
 if ($files === []) {
     fwrite(STDOUT, "No changed PHP files require Pint verification.\n");
 

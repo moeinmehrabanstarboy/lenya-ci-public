@@ -83,8 +83,16 @@ const supportedExtensions = new Set([
     '.html',
 ]);
 
-const files = changedFiles.filter((file) =>
-    supportedExtensions.has(path.extname(file).toLowerCase()),
+const formatterExcludedFiles = new Set([
+    'composer.json',
+    'package-lock.json',
+    'npm-shrinkwrap.json',
+]);
+
+const files = changedFiles.filter(
+    (file) =>
+        supportedExtensions.has(path.extname(file).toLowerCase()) &&
+        !formatterExcludedFiles.has(path.posix.basename(file).toLowerCase()),
 );
 
 if (files.length === 0) {

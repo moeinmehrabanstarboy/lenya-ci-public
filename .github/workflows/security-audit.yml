@@ -1,8 +1,7 @@
 name: security-audit
-# Audit security dependencies on development validation pushes.
-# Revalidate security checks for the final commit.
-# Fresh dependency audit for the final validation branch.
-# Run dependency auditing for security-focused verification branches.
+# Audits dependencies for supported product and assistant branches.
+# Draft PRs are reviewed in integration; push audits remain active on their own branch.
+# Revalidate Composer and npm dependencies independently.
 
 on:
   push:
@@ -13,7 +12,7 @@ on:
       - assistant-1-compliance-operations
       - assistant-1-compliance-integration
       - 'verify/**'
-      - assistant-1-compliance-operations
+      - ai-200-assistant-2-tools-forms
     paths:
       - 'app/**'
       - 'bootstrap/**'
@@ -36,6 +35,7 @@ on:
     branches:
       - main
       - development
+      - integration/lenya-ai-four-assistants-2026-12-09
     paths:
       - 'app/**'
       - 'bootstrap/**'
@@ -89,12 +89,17 @@ jobs:
           node-version: '22'
           cache: npm
 
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Install npm dependencies
+        if: always()
+        run: npm ci --ignore-scripts
+
       - name: Audit Composer dependencies
-        run: |
-          composer install --no-interaction --prefer-dist
-          composer audit --locked --no-interaction --abandoned=report
+        if: always()
+        run: composer audit --locked --no-interaction --abandoned=report
 
       - name: Audit npm dependencies
-        run: |
-          npm ci --ignore-scripts
-          npm audit --audit-level=high
+        if: always()
+        run: npm audit --audit-level=high

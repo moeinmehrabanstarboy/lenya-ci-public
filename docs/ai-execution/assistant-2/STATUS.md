@@ -1,66 +1,84 @@
 # STATUS — Assistant 2 / Tools, Actions and Forms
 
-- **STATE:** EXISTING DELIVERABLES VERIFIED; INTEGRATION-CANDIDATE E2E PENDING
-- **UPDATED:** 2026-12-09
-- **BRANCH:** `ai-200-assistant-2-tools-forms`
-- **CODE HEAD:** `00d17880bc70962644ab32a8e2c12a24a0843329`
-- **DEVELOPMENT HEAD OBSERVED:** `8132e62810546ea866bd04ae9f0a5273017fde23`
-- **PR #84:** original Draft PR to development, preserved
-- **PR #89:** open PR to `integration/lenya-ai-four-assistants-2026-12-09`
-- **BRANCH DIFF VS CANDIDATE:** 52 commits ahead / 564 behind (diverged); merge only via explicit candidate PR
-- **MODULE READINESS:** 82% — existing A2 scope, not a claim that every possible vertical write tool is implemented
-- **INTEGRATION READINESS:** 70% — real UI/Core round-trip and full suite still pending
+- **STATE:** IMPLEMENTATION AND ASSISTANT-2 QUALITY/SECURITY CHECKS GREEN; FULL INTEGRATION CI BLOCKED BY TWO CORE/A4-OWNED TEST EXPECTATIONS
+- **UPDATED:** 2026-12-11
+- **REPOSITORY:** `moeinmehrabanstarboy/lenya-ci-public`
+- **WORK BRANCH:** `ai-200-assistant-2-tools-forms`
+- **LAST CODE-VALIDATED HEAD:** `1921a50176ca69026d8937e8591ead90cca305c0`
+- **DEVELOPMENT HEAD OBSERVED:** `04c6eb081b973ffd65ecaa1b2ab4bc76ec98fc81` (read-only; not modified by this work)
+- **MAIN HEAD OBSERVED:** `e8a458e96ed9d49595469aaa0a87c5961a044729` (read-only; not modified by this work)
+- **INTEGRATION CANDIDATE:** `integration/lenya-ai-four-assistants-2026-12-09` at `b13adc507392a862c30462c43826ded41c9dc9b6`
+- **PR #119:** Draft, open, unmerged; head A2 branch → integration candidate
+- **PR BASE COMPARISON:** 16 commits ahead / 0 behind; exact merge base is the candidate SHA above; the PR diff is limited to 16 Assistant-2-owned files.
+- **A2 MODULE COMPLETION:** 95% — registry, bounded read tools, form drafts, preview/approval/execute lifecycle, idempotency, audit events, authorization checks and independent MySQL concurrency coverage are implemented.
+- **MERGE READINESS:** 82% — A2-specific quality/security/payment and SQLite checks pass, but two Core/A4-owned tests fail in the full MySQL suite; candidate-wide SQLite and rendered UI/Core round-trip acceptance remain open.
+- **NOT CLAIMED:** No WAMP local run, production model benchmark, 1,000-active-user load/soak, live voice capacity test or backup/restore drill has been completed.
 
-## Delivered and preserved
+## Delivered
 
-- Tool Registry with unique key/version registration, provider discovery, bounded schemas, fail-closed unknown tools, input/output validation and per-tool rate limits.
-- Read-only tools connected to existing service layer for financial reports/budgets, audit, vertical operational reports, projects and bounded manufacturing orders.
-- Action lifecycle with persisted preview, snapshot hash, explicit approval, expiry, authorization recheck and idempotent execution.
-- Real workspace branch creation through `CreateBranch`, with audit events and append-only action records.
-- Form Registry, encrypted Draft service, partial-field validation, updates, expiry, idempotency and server-side preview.
-- Existing Actions/Tools/Forms route fragment and service providers retained; no A2 feature was removed during the Core/RAG/UI source work.
-- Manufacturing DTO quantities now normalize to fixed four-decimal strings on SQLite and MySQL so the tool contract is driver-independent.
+### Tool registry and integrations
+- Registry provides 12 versioned, allowlisted tools with strict bounded schemas, fail-closed unknown tools, authorization checks and rate limits.
+- Read integrations reuse existing Lenya service/policy boundaries for financial summaries and budgets, workspace audit, vertical reports, projects, manufacturing orders, store/operations inventory, tax submission summaries and payroll run status.
+- Store and Operations inventory tools reuse `SharedOperationsService::pageData(..., 'inventory')`; they return bounded warehouse/stock data and retain active tenant, workspace and branch visibility rules.
+- Tax submission reader requires `tax_invoices.view`, scopes by tenant/workspace and active branch memberships, and returns operational status summaries only. Taxpayer identifiers, invoice UIDs, payloads, certificates, credentials, snapshots and source document identifiers are excluded.
+- Payroll run reader requires `payroll.view` and delegates branch visibility to `PayrollAuthorization::branchScope`; it excludes employee identities, contract details and compensation amounts.
+- Existing financial, project, manufacturing and vertical business rules remain in their original domain services; no parallel ledger, inventory, payroll or tax engine was created.
 
-## Corrective commits on this branch
+### Actions and Forms
+- Action lifecycle persists encrypted arguments/preview/result, snapshot hash, explicit approval, expiry, actor and scoped append-only audit events.
+- Execution revalidates the preview and permissions, runs transactionally with row locking and idempotency, and does not repeat completed business writes on retry.
+- A changed effective preview invalidates prior approval and returns the Action to `pending_approval`.
+- Write tools remain approval-gated and invoke existing `CreateBranch` / `ProjectAccountingService` services.
+- Form Registry exposes the supported Branch and Project forms; Draft data is encrypted, partial-field validation and missing fields are supported, and Preview does not execute a write.
+- Authenticated HTTP contract test covers tool/form discovery and branch creation: no mutation before approval, explicit snapshot approval, then successful execution.
 
-- `58d14d388e6ae99f7239520125f847d6a18f0a8d` — import missing DB facade in the manufacturing read-tool test.
-- `2a9e23ffa5135d7f55154c462fc0e3e85f0af4bd` — fix four-value context destructuring in FormDraftWorkflowTest.
-- `1b3e16260bb032ce5905a87d8ce2942162b6f4a8` — approve the test BOM before creating a production order; the service correctly rejects draft BOMs.
-- `00d17880bc70962644ab32a8e2c12a24a0843329` — normalize manufacturing quantity DTO decimals; preserve four-place API contract across database drivers.
-- GitHub Pint/format workflow ran; no test assertions or product validations were weakened.
+### Security review
+- HTTP form/tool discovery obtains actor, tenant and workspace from authenticated request and active server-side context.
+- Core chat constructs its tool context from the authenticated actor and the authorized persisted conversation; request text is not used as an authorization source.
+- Provider discovery fails closed without a valid trusted context; active tenant/workspace alignment, tenant membership, workspace membership, role and permission are checked before exposing tools.
+- Preview and Execute re-resolve the context and re-check tool permission.
+- Inventory reads delegate to existing branch-aware Operations service; tax reads apply active branch scope; payroll reads delegate branch access to PayrollAuthorization.
+- The internal tool-catalog discovery marker is used only by the server-side registry; public tool discovery returns the permission-filtered list.
+- These checks are a scoped code review, not a penetration test or a substitute for deployment configuration review.
 
-## CI evidence on code HEAD
+### Concurrency
+- MySQL-only concurrency Feature test starts two independent PHP workers behind a barrier against one approved Action.
+- The MySQL full suite passed this concurrency test: both workers returned the same completed result, one branch was created and exactly one execution-started/completed event pair was persisted.
+- The test performs database cleanup after worker completion. SQLite intentionally skips this MySQL-specific process-concurrency test.
 
-- **Assistant 2 dedicated validation:** [Run 48404101003 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48404101003)
-  - 37 dedicated Unit/Feature tests passed, **130 assertions**.
-  - Security job passed; payment job passed.
-  - MySQL 8.4 job: **947 passed, 1 skipped, 7,249 assertions**; latest migrations rollback/reapply passed.
-- **Operations/MySQL validation:** [Run 48404101128 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48404101128) — 947 passed, 1 skipped, 7,249 assertions; rollback/reapply passed.
-- **Static/Frontend quality:** PHPStan found no warnings/lint errors in 199 files; Pint 34 files; frontend Node suite **193 passed**; frontend build completed.
-- **Payment/Vandar:** [Run 48404101165 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48404101165).
-- **Full repository SQLite:** [Run 48404101203 — FAILURE](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48404101203): **710 tests, 5,360 assertions, 5 errors, 15 failures, 13 skipped**. No A2-owned test failed on the dedicated validation run. Baseline failures outside A2 remain:
-  - 5 Project Accounting errors: reused statement identifier validation, project-stage audit percentage validation, contract-guarantee release amount validation.
-  - 2 Financial decimal representation assertions.
-  - 10 Manufacturing decimal representation assertions.
-  - 3 Operations decimal representation assertions.
-  - SQLite returns numeric DECIMAL values as `2`, `100`, `10.5` etc. where some existing assertions/contracts expect fixed strings such as `2.0000`; A2's own DTO now normalizes this for its endpoint, but shared legacy service/report serialization still needs correction.
-- **Security note:** dedicated A2 security job passed. The general Draft PR security workflow was skipped; the dedicated pass is the evidence used here.
-- No local WAMP run, live production model run or concurrency benchmark was performed.
+## Latest CI evidence for code HEAD `1921a50176ca69026d8937e8591ead90cca305c0`
+
+- **Source push validation:** run [48714166868](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48714166868) — overall failed only because of the two Core/A4-owned assertions below.
+- **PR merge-candidate validation:** run [48714174247](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48714174247) — same two MySQL suite failures on generated merge commit `95a8c58c4a83e338282ee0eb6fba6af32303a1ae`.
+- **MySQL 8.4 full Laravel suite:** **1,042 passed, 1 skipped, 2 failed; 7,962 assertions**.
+- **A2 SQLite Actions/Forms suite:** **40 passed, 1 skipped, 165 assertions**. The skip is the MySQL-only independent-worker concurrency test.
+- **SQLite and MySQL migrations:** migrate and rollback/reapply checks passed.
+- **Quality job:** PASS — PHP/static checks, Pint, ESLint, TypeScript, Oxfmt, frontend contract tests and frontend build.
+- **Security job:** PASS — Composer audit and npm audit.
+- **Payment job:** PASS — payment gateway tests and formatting.
+- Earlier run [48710056209](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48710056209) passed on older code HEAD `a0a56856e5444a72253a0b78781af59db0e3ccd9`; it is historical evidence and is not the latest acceptance run.
+
+## Current blockers outside Assistant 2 ownership
+
+The full MySQL suite has two failures in files that are not in PR #119's changed-file set:
+
+1. `tests/Unit/Ai/AiExtensionRegistryTest.php:19`, `test_missing_optional_extensions_are_handled_without_errors`: the test expects the Voice provider list to be empty, but the integration candidate registers `App\\Ai\\Voice\\LocalVoiceProvider`.
+2. `tests/Feature/Ai/CoreChatApiTest.php:68`, `test_bootstrap_exposes_protocol_and_runs_without_optional_extensions`: the test expects `tool_extensions=0`, while the candidate has optional providers registered (including Actions and Voice).
+
+These are Core/A4 optional-extension fixture/contract expectations. Assistant 2 has not edited those tests or provider registrations and will not weaken assertions or disable valid providers to conceal the failures. The issue has been posted on PR #119 for the owning maintainers to resolve in their files.
 
 ## Remaining acceptance gates
 
-1. Complete PR #89 merge into the isolated candidate after checking the exact latest source and base SHA.
-2. Run the new real-source Knowledge Provider → Core Chat → Citation → History/Replay integration test against the complete candidate.
-3. Verify A2 form/action preview, approval and execution end-to-end through A4 UI with current Core identity/scope.
-4. Resolve the 5 Project Accounting errors and the shared SQLite DECIMAL serialization failures; rerun the complete suite.
-5. Re-run security, migrations and MySQL/SQLite matrix on the final candidate; real concurrent MySQL tests remain required before any capacity claim.
+1. Core/A4 owners update their own optional-extension test setup/expectations; rerun the full MySQL suite on the exact new candidate.
+2. Run the complete repository SQLite suite on the current candidate. The last known baseline (run 48404101203, 2026-12-09) had 5 errors and 15 failures outside A2 in Project Accounting and shared Financial/Manufacturing/Operations SQLite DECIMAL serialization. That old baseline must be rechecked; it is not represented as a current A2 failure or a current pass.
+3. Verify full Core Chat → tool invocation → citations/history/replay and rendered A4 UI form/action round-trip on the combined candidate.
+4. Owner completes local WAMP verification; production runtime/model benchmarks, 1,000-user load/soak, live voice capacity and backup/restore drills remain separate unexecuted operational gates.
 
-## Branch safety
+## Branch safety and handoff
 
-- Original PR #84 and this source branch are preserved.
-- No main/development merge, rebase, force-push or branch deletion was performed.
-- Changes from this branch are proposed only through PR #89 to the independent candidate.
-
-## NEXT ACTION
-
-Finish the candidate E2E tests for A3 RAG/Citations and A2 Action/Form approval, then repair and rerun the full SQLite suite before any development promotion.
+- No merge, rebase or force-push to `development` or `main` was performed.
+- `development` and `main` were read-only during this work; their observed SHAs are recorded above.
+- No branches were deleted.
+- PR #119 remains Draft, open and unmerged, targeting only the integration candidate. Its diff is 16 files ahead / 0 behind that base. Do not merge/rebase the full divergent historical A2 branch into development or main.
+- Do not mark the PR ready or merge it while the external test failures and candidate acceptance gates remain open.
+- After all gates pass, hand the PR back for review. Owner local verification and explicit approval are required before promotion.
