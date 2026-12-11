@@ -100,10 +100,7 @@ async function installApiMocks(targetPage, options = {}) {
             return;
         }
 
-        if (
-            path.startsWith('/api/ai/v1/conversations/') &&
-            method === 'GET'
-        ) {
+        if (path.startsWith('/api/ai/v1/conversations/') && method === 'GET') {
             const conversationId = path.split('/').at(-1);
             const conversation = (options.historyItems ?? []).find(
                 (item) => item.id === conversationId,
@@ -484,9 +481,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         });
         await page.setViewportSize({ width: 375, height: 812 });
 
-        await page
-            .getByRole('button', { name: 'نمایش گفتگوهای قبلی' })
-            .click();
+        await page.getByRole('button', { name: 'نمایش گفتگوهای قبلی' }).click();
 
         const search = page.getByRole('searchbox', {
             name: 'جست‌وجوی عنوان گفتگوها',
