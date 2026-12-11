@@ -82,11 +82,15 @@ class LocalModelRouter implements LocalModelRuntime
                 'model_selection' => $this->modelSelection,
                 'selected_models' => [],
                 'available_models' => $this->availableModels,
+                'running_models' => [],
             ];
         }
 
         $available = 0;
         $firstFailureStatus = 'unavailable';
+        $selectedModelDiagnostics = [];
+        $runningModels = [];
+        $inspectedEndpoints = [];
 
         foreach ($nodes as $node) {
             $health = $this->runtimeFor($node)->health();
@@ -94,6 +98,42 @@ class LocalModelRouter implements LocalModelRuntime
 
             if ($status === 'ready') {
                 $available++;
+
+                try {
+                    $details = $this->modelDiscovery->describeModel($node['base_url'], $node['model']);
+                } catch (Throwable) {
+                    $details = null;
+                }
+
+                $selectedModelDiagnostics[] = [
+                    'node' => $node['name'],
+                    'model' => $node['model'],
+                    'capabilities' => $details['capabilities'] ?? [],
+                    'supports_tools' => $details['supports_tools'] ?? null,
+                    'supports_thinking' => $details['supports_thinking'] ?? null,
+                    'supports_vision' => $details['supports_vision'] ?? null,
+                    'context_length' => $details['context_length'] ?? null,
+                ];
+
+                if (! isset($inspectedEndpoints[$node['base_url']])) {
+                    $inspectedEndpoints[$node['base_url']] = true;
+
+                    try {
+                        $running = $this->modelDiscovery->runningModels($node['base_url']);
+                    } catch (Throwable) {
+                        $running = null;
+                    }
+
+                    if (is_array($running)) {
+                        foreach ($running as $runningModel) {
+                            $runningModels[$node['name'].':'.$runningModel['name']] = [
+                                'node' => $node['name'],
+                                ...$runningModel,
+                            ];
+                        }
+                    }
+                }
+
                 continue;
             }
 
@@ -101,6 +141,8 @@ class LocalModelRouter implements LocalModelRuntime
                 $firstFailureStatus = $status;
             }
         }
+
+        $this->selectedModels = $selectedModelDiagnostics;
 
         return [
             'status' => $available > 0 ? 'ready' : $firstFailureStatus,
@@ -110,6 +152,7 @@ class LocalModelRouter implements LocalModelRuntime
             'model_selection' => $this->modelSelection,
             'selected_models' => $this->selectedModels,
             'available_models' => $this->availableModels,
+            'running_models' => array_values($runningModels),
         ];
     }
 

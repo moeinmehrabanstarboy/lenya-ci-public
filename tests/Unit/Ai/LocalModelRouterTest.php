@@ -190,6 +190,19 @@ class LocalModelRouterTest extends TestCase
                 'models' => [['name' => 'test-model']],
             ], 200),
             'http://ollama-secondary:11434/api/tags' => Http::response('', 503),
+            'http://ollama-primary:11434/api/show' => Http::response([
+                'capabilities' => ['completion', 'tools', 'thinking'],
+                'thinking' => ['values' => [false, true]],
+                'model_info' => ['qwen35.context_length' => 131072],
+            ], 200),
+            'http://ollama-primary:11434/api/ps' => Http::response([
+                'models' => [[
+                    'name' => 'test-model',
+                    'size' => 100,
+                    'size_vram' => 80,
+                    'context_length' => 8192,
+                ]],
+            ], 200),
         ]);
 
         $health = app(LocalModelRouter::class)->health();
@@ -197,7 +210,11 @@ class LocalModelRouterTest extends TestCase
         $this->assertSame('ready', $health['status']);
         $this->assertSame(1, $health['available_nodes']);
         $this->assertSame(2, $health['configured_nodes']);
-        Http::assertSentCount(2);
+        $this->assertTrue($health['selected_models'][0]['supports_tools']);
+        $this->assertTrue($health['selected_models'][0]['supports_thinking']);
+        $this->assertSame(131072, $health['selected_models'][0]['context_length']);
+        $this->assertCount(1, $health['running_models']);
+        Http::assertSentCount(4);
     }
 
     public function test_router_health_rejects_public_runtime_nodes_without_network_requests(): void
