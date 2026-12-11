@@ -156,4 +156,58 @@ class GrowthCampaignSpendTest extends TestCase
         $nonAdmin = User::factory()->create();
         $this->actingAs($nonAdmin)->post($url, [...$payload, 'idempotency_key' => (string) Str::uuid()])->assertForbidden();
     }
+
+    public function test_original_campaign_spend_rows_cannot_be_updated_or_deleted_directly(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'immutable-ledger',
+            'name' => 'Retail',
+            'name_fa' => 'خرده‌فروشی',
+            'status' => 'active',
+        ]);
+        $campaign = GrowthCampaign::query()->create([
+            'industry_id' => $industry->id,
+            'name' => 'دفتر هزینه غیرقابل‌تغییر',
+            'slug' => 'immutable-spend-ledger',
+            'objective' => 'lead_generation',
+            'channel' => 'social',
+            'status' => 'active',
+            'currency' => 'IRR',
+        ]);
+        $spend = GrowthCampaignSpend::query()->create([
+            'campaign_id' => $campaign->id,
+            'amount_minor' => 75000,
+            'currency' => 'IRR',
+            'spent_at' => now(),
+            'description' => 'ثبت اولیه هزینه',
+            'idempotency_key' => (string) Str::uuid(),
+            'recorded_by' => $admin->id,
+        ]);
+
+        try {
+            DB::table('growth_campaign_spends')
+                ->where('id', $spend->id)
+                ->update(['amount_minor' => 1]);
+            $this->fail('A raw update must not alter an original spend ledger entry.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('growth_campaign_spends', [
+                'id' => $spend->id,
+                'amount_minor' => 75000,
+            ]);
+        }
+
+        try {
+            DB::table('growth_campaign_spends')->where('id', $spend->id)->delete();
+            $this->fail('A raw delete must not remove an original spend ledger entry.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('growth_campaign_spends', [
+                'id' => $spend->id,
+                'amount_minor' => 75000,
+            ]);
+        }
+    }
+
 }
