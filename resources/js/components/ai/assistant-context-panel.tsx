@@ -110,9 +110,7 @@ export default function AssistantContextPanel({
     const [memoryTitle, setMemoryTitle] = useState('');
     const [memoryContent, setMemoryContent] = useState('');
     const [memoryConsent, setMemoryConsent] = useState(false);
-    const [editingMemoryId, setEditingMemoryId] = useState<string | null>(
-        null,
-    );
+    const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
     const [knowledgeFile, setKnowledgeFile] = useState<File | null>(null);
     const [knowledgeTitle, setKnowledgeTitle] = useState('');
     const [knowledgeConsent, setKnowledgeConsent] = useState(false);
