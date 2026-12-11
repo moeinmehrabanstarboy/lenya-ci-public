@@ -3061,6 +3061,7 @@ class FinancialDocumentService
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
+            'policy' => ['timezone' => (string) $organization->timezone],
             'accounts' => $accounts,
             'transactions' => $transactions,
             'filters' => [
