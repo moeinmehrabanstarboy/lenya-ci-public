@@ -241,7 +241,6 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
         assert.match(confirmation, /رضایت می‌دهید/);
     });
 
-
     void it('renders bank match suggestions as review-only and fits desktop and mobile', async () => {
         await openFixture('?page=bank');
 
@@ -301,9 +300,7 @@ void describe('Lenya Assistant 2 financial browser and accessibility QA', () => 
             'Payables from different suppliers must not enter one settlement.',
         );
         assert.equal(
-            await page
-                .getByRole('button', { name: 'ثبت تسویه گروهی' })
-                .count(),
+            await page.getByRole('button', { name: 'ثبت تسویه گروهی' }).count(),
             0,
             'An incompatible selection must not expose the settlement action.',
         );
