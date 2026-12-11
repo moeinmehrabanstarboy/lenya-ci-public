@@ -824,7 +824,7 @@ export function useAiChat() {
     );
 
     const transmit = useCallback(
-        async (pending: PendingRequest, isRetry = false): Promise<boolean> => {
+        async (pending: PendingRequest, isRetry = false): Promise<string | null> => {
             if (pendingRef.current) {
                 return false;
             }
@@ -856,6 +856,7 @@ export function useAiChat() {
 
             const controller = new AbortController();
             controllerRef.current = controller;
+            let assistantContent = '';
 
             try {
                 await aiClient.streamMessage(
@@ -865,6 +866,21 @@ export function useAiChat() {
                     controller.signal,
                     (event) => {
                         applyEvent(pending.assistantMessageId, event);
+                        const payload = isRecord(event.data) ? event.data : {};
+
+                        if (event.type === 'message.delta' || event.type === 'delta') {
+                            assistantContent += asString(
+                                payload.delta ?? payload.content_delta ?? payload.text,
+                            );
+                        } else if (
+                            event.type === 'message.completed' &&
+                            assistantContent.trim() === ''
+                        ) {
+                            const message = isRecord(payload.message)
+                                ? payload.message
+                                : {};
+                            assistantContent = asString(message.content);
+                        }
 
                         if (event.type === 'error') {
                             const payload = isRecord(event.data)
@@ -901,7 +917,7 @@ export function useAiChat() {
                     ),
                 );
                 retryRef.current = null;
-                return true;
+                return assistantContent;
             } catch (reason) {
                 if (
                     reason instanceof DOMException &&
@@ -914,7 +930,7 @@ export function useAiChat() {
                                 : message,
                         ),
                     );
-                    return false;
+                    return null;
                 }
 
                 const message =
@@ -931,7 +947,7 @@ export function useAiChat() {
                     ),
                 );
 
-                return false;
+                return null;
             } finally {
                 pendingRef.current = false;
                 controllerRef.current = null;
@@ -941,8 +957,8 @@ export function useAiChat() {
         [applyEvent],
     );
 
-    const sendMessage = useCallback(
-        async (content: string): Promise<boolean> => {
+    const submitMessage = useCallback(
+        async (content: string): Promise<string | null> => {
             const cleanContent = content.trim();
 
             if (
@@ -950,7 +966,7 @@ export function useAiChat() {
                 pendingRef.current ||
                 sendInProgressRef.current
             ) {
-                return false;
+                return null;
             }
 
             // Lock before the asynchronous conversation creation request to prevent
@@ -974,7 +990,7 @@ export function useAiChat() {
                         ? reason.message
                         : 'گفتگوی جدید ایجاد نشد.',
                 );
-                return false;
+                return null;
             } finally {
                 sendInProgressRef.current = false;
             }
@@ -982,13 +998,21 @@ export function useAiChat() {
         [startConversation, transmit],
     );
 
+    const sendMessage = useCallback(
+        async (content: string): Promise<boolean> =>
+            (await submitMessage(content)) !== null,
+        [submitMessage],
+    );
+
+    const sendVoiceMessage = submitMessage;
+
     const retry = useCallback(async () => {
         const pending = retryRef.current;
         if (!pending || pendingRef.current) {
             return false;
         }
 
-        return transmit(pending, true);
+        return (await transmit(pending, true)) !== null;
     }, [transmit]);
 
     const stop = useCallback(() => {
@@ -1044,6 +1068,7 @@ export function useAiChat() {
         loadConversations,
         selectConversation,
         sendMessage,
+        sendVoiceMessage,
         retry,
         stop,
         newConversation,
