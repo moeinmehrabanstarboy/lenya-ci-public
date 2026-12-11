@@ -11,6 +11,7 @@ on:
   pull_request:
     branches:
       - development
+      - integration/lenya-ai-four-assistants-2026-12-09
   # Manual run remains available after the validation PR is opened.
   workflow_dispatch:
 

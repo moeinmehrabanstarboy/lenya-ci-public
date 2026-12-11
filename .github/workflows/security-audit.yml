@@ -11,6 +11,7 @@ on:
       - development
       - assistant-3-customer-data-integrations
       - 'verify/**'
+      - ai-200-assistant-2-tools-forms
     paths:
       - 'app/**'
       - 'bootstrap/**'
@@ -31,6 +32,7 @@ on:
     branches:
       - main
       - development
+      - integration/lenya-ai-four-assistants-2026-12-09
     paths:
       - 'app/**'
       - 'bootstrap/**'
