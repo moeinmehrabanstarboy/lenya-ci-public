@@ -388,14 +388,21 @@ export default function BankReconciliationPage() {
                     </form>
                 )}
                 {props.imports.length > 0 && (
-                    <section className="space-y-3" aria-labelledby="bank-import-history-title">
+                    <section
+                        className="space-y-3"
+                        aria-labelledby="bank-import-history-title"
+                    >
                         <div className="flex flex-wrap items-end justify-between gap-2">
                             <div>
-                                <h2 id="bank-import-history-title" className="text-base font-semibold">
+                                <h2
+                                    id="bank-import-history-title"
+                                    className="text-base font-semibold"
+                                >
                                     تاریخچه ورود صورت‌حساب‌ها
                                 </h2>
                                 <p className="text-sm text-muted-foreground">
-                                    ۵۰ فایل اخیر در حساب‌های بانکی قابل دسترس این فضای کاری
+                                    ۵۰ فایل اخیر در حساب‌های بانکی قابل دسترس این
+                                    فضای کاری
                                 </p>
                             </div>
                             <span className="rounded-full border px-3 py-1 text-xs tabular-nums">
@@ -404,12 +411,18 @@ export default function BankReconciliationPage() {
                         </div>
                         <div className="grid gap-3 xl:grid-cols-2">
                             {props.imports.map((item) => (
-                                <article key={item.id} className="space-y-2 rounded-xl border p-4">
+                                <article
+                                    key={item.id}
+                                    className="space-y-2 rounded-xl border p-4"
+                                >
                                     <div className="flex flex-wrap items-start justify-between gap-2">
                                         <div className="min-w-0">
-                                            <h3 className="break-all font-medium">{item.fileName}</h3>
+                                            <h3 className="font-medium break-all">
+                                                {item.fileName}
+                                            </h3>
                                             <p className="text-xs text-muted-foreground">
-                                                {item.accountName} · {item.importedAt}
+                                                {item.accountName} ·{' '}
+                                                {item.importedAt}
                                             </p>
                                         </div>
                                         <span className="rounded-md bg-muted px-2 py-1 text-xs">
@@ -418,16 +431,28 @@ export default function BankReconciliationPage() {
                                     </div>
                                     <dl className="grid grid-cols-3 gap-2 text-sm">
                                         <div>
-                                            <dt className="text-xs text-muted-foreground">کل ردیف‌ها</dt>
-                                            <dd className="mt-1 font-semibold tabular-nums">{item.rows}</dd>
+                                            <dt className="text-xs text-muted-foreground">
+                                                کل ردیف‌ها
+                                            </dt>
+                                            <dd className="mt-1 font-semibold tabular-nums">
+                                                {item.rows}
+                                            </dd>
                                         </div>
                                         <div>
-                                            <dt className="text-xs text-muted-foreground">واردشده</dt>
-                                            <dd className="mt-1 font-semibold tabular-nums">{item.imported}</dd>
+                                            <dt className="text-xs text-muted-foreground">
+                                                واردشده
+                                            </dt>
+                                            <dd className="mt-1 font-semibold tabular-nums">
+                                                {item.imported}
+                                            </dd>
                                         </div>
                                         <div>
-                                            <dt className="text-xs text-muted-foreground">تکراری</dt>
-                                            <dd className="mt-1 font-semibold tabular-nums">{item.duplicates}</dd>
+                                            <dt className="text-xs text-muted-foreground">
+                                                تکراری
+                                            </dt>
+                                            <dd className="mt-1 font-semibold tabular-nums">
+                                                {item.duplicates}
+                                            </dd>
                                         </div>
                                     </dl>
                                     {item.importedBy && (
