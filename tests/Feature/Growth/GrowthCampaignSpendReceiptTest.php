@@ -97,7 +97,7 @@ class GrowthCampaignSpendReceiptTest extends TestCase
             ->assertOk()
             ->assertDownload('invoice.pdf')
             ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeader('Cache-Control', 'private, no-store');
+            ->assertHeader('Cache-Control', 'no-store, private');
 
         $this->actingAs($admin)
             ->get('/admin/growth/campaigns/'.$otherCampaign->id.'/spends/'.$spend->id.'/receipts/'.$receipt->id.'/download')
