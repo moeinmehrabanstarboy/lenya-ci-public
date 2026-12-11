@@ -7,6 +7,7 @@ on:
     paths:
       - resources/js/components/ai/assistant-context-panel.tsx
       - resources/js/components/ai/assistant-chat.tsx
+      - resources/js/hooks/ai/use-ai-chat.ts
       - tests/Browser/Assistant4/assistant4.browser.test.mjs
       - .github/workflows/ai-context-panel-format.yml
 
@@ -42,6 +43,7 @@ jobs:
           targets=(
             "resources/js/components/ai/assistant-context-panel.tsx"
             "resources/js/components/ai/assistant-chat.tsx"
+            "resources/js/hooks/ai/use-ai-chat.ts"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
           )
 
@@ -57,6 +59,7 @@ jobs:
           targets=(
             "resources/js/components/ai/assistant-context-panel.tsx"
             "resources/js/components/ai/assistant-chat.tsx"
+            "resources/js/hooks/ai/use-ai-chat.ts"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
           )
 
