@@ -16,8 +16,9 @@ class GrowthContentApprovalTest extends TestCase
     public function test_content_revision_requires_a_different_allowlisted_admin_to_publish(): void
     {
         $author = User::factory()->create();
+        $submitter = User::factory()->create();
         $reviewer = User::factory()->create();
-        config(['growth.platform_admin_ids' => [$author->id, $reviewer->id]]);
+        config(['growth.platform_admin_ids' => [$author->id, $submitter->id, $reviewer->id]]);
 
         $industry = GrowthIndustry::query()->create([
             'slug' => 'retail-approval',
@@ -57,17 +58,23 @@ class GrowthContentApprovalTest extends TestCase
         $this->assertSame('draft', $version->review_status);
         $this->assertSame('نسخه جدید در انتظار تأیید', $version->snapshot['title']);
 
-        $this->actingAs($author)
+        $this->actingAs($submitter)
             ->post('/admin/growth/content/'.$page->id.'/versions/'.$version->id.'/submit')
             ->assertRedirect();
 
         $this->assertDatabaseHas('growth_content_versions', [
             'id' => $version->id,
             'review_status' => 'pending',
-            'submitted_by' => $author->id,
+            'submitted_by' => $submitter->id,
         ]);
 
         $this->actingAs($author)
+            ->patch('/admin/growth/content/'.$page->id.'/versions/'.$version->id.'/review', [
+                'decision' => 'approve',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($submitter)
             ->patch('/admin/growth/content/'.$page->id.'/versions/'.$version->id.'/review', [
                 'decision' => 'approve',
             ])
