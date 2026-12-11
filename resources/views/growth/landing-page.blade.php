@@ -96,52 +96,71 @@
         (() => {
             const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
             const keyName = 'lenya_growth_visitor_v1';
+            const consentName = 'lenya_growth_analytics_consent';
+            const banner = document.getElementById('growth-consent');
             const makeKey = () => {
                 const bytes = new Uint8Array(32);
                 crypto.getRandomValues(bytes);
                 return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
             };
-            let visitorKey = localStorage.getItem(keyName);
-            if (!visitorKey || !/^[a-f0-9]{64}$/i.test(visitorKey)) {
-                visitorKey = makeKey();
-                localStorage.setItem(keyName, visitorKey);
-            }
-            const sendEvent = (eventName) => {
-                const eventUuid = crypto.randomUUID();
-                fetch('/growth/events', {
-                    method: 'POST',
-                    keepalive: true,
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
-                    body: JSON.stringify({
-                        event_uuid: eventUuid,
-                        event_name: eventName,
-                        visitor_key: visitorKey,
-                        industry_id: {{ (int) $industry->id }},
-                        campaign_id: {{ $campaignId ? (int) $campaignId : 'null' }},
-                        page_path: window.location.pathname,
-                        referrer: document.referrer || undefined,
-                        utm: Object.fromEntries(new URLSearchParams(window.location.search).entries().filter(([key]) => key.startsWith('utm_')))
-                    })
-                }).catch(() => {});
+            const startTracking = () => {
+                let visitorKey = localStorage.getItem(keyName);
+                if (!visitorKey || !/^[a-f0-9]{64}$/i.test(visitorKey)) {
+                    visitorKey = makeKey();
+                    localStorage.setItem(keyName, visitorKey);
+                }
+                const sendEvent = (eventName) => {
+                    fetch('/growth/events', {
+                        method: 'POST',
+                        keepalive: true,
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                        body: JSON.stringify({
+                            event_uuid: crypto.randomUUID(),
+                            event_name: eventName,
+                            visitor_key: visitorKey,
+                            industry_id: {{ (int) $industry->id }},
+                            campaign_id: {{ $campaignId ? (int) $campaignId : 'null' }},
+                            page_path: window.location.pathname,
+                            referrer: document.referrer || undefined,
+                            utm: Object.fromEntries([...new URLSearchParams(window.location.search).entries()].filter(([key]) => key.startsWith('utm_')))
+                        })
+                    }).catch(() => {});
+                };
+                sendEvent('page_view');
+                document.querySelectorAll('a[href="#request-demo"]').forEach((link) => {
+                    link.addEventListener('click', () => sendEvent('cta_click'));
+                });
+                document.querySelector('form[action="{{ route('growth.leads.store') }}"]')?.addEventListener('submit', () => sendEvent('lead_submit'));
+                const csrfHeaders = { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' };
+                @foreach($experiments as $experiment)
+                    fetch('/growth/experiments/{{ $experiment }}/assign', {
+                        method: 'POST',
+                        headers: csrfHeaders,
+                        body: JSON.stringify({ visitor_key: visitorKey })
+                    }).then((response) => response.json()).then((data) => {
+                        if (data.assigned && data.variant?.content?.headline) {
+                            const heading = document.getElementById('growth-hero-title');
+                            if (heading) heading.textContent = data.variant.content.headline;
+                        }
+                    }).catch(() => {});
+                @endforeach
             };
-            sendEvent('page_view');
-            document.querySelectorAll('a[href="#request-demo"]').forEach((link) => {
-                link.addEventListener('click', () => sendEvent('cta_click'));
+            const consent = localStorage.getItem(consentName);
+            if (consent === 'granted') {
+                startTracking();
+            } else if (consent !== 'denied' && banner) {
+                banner.classList.remove('hidden');
+            }
+            document.getElementById('growth-consent-accept')?.addEventListener('click', () => {
+                localStorage.setItem(consentName, 'granted');
+                banner?.classList.add('hidden');
+                startTracking();
             });
-            document.querySelector('form[action="{{ route('growth.leads.store') }}"]')?.addEventListener('submit', () => sendEvent('lead_submit'));
-            const csrfHeaders = { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' };
-            @foreach($experiments as $experiment)
-                fetch('/growth/experiments/{{ $experiment }}/assign', {
-                    method: 'POST',
-                    headers: csrfHeaders,
-                    body: JSON.stringify({ visitor_key: visitorKey })
-                }).then((response) => response.json()).then((data) => {
-                    if (data.assigned && data.variant?.content?.headline) {
-                        const heading = document.getElementById('growth-hero-title');
-                        if (heading) heading.textContent = data.variant.content.headline;
-                    }
-                }).catch(() => {});
-            @endforeach
+            document.getElementById('growth-consent-reject')?.addEventListener('click', () => {
+                localStorage.setItem(consentName, 'denied');
+                localStorage.removeItem(keyName);
+                banner?.classList.add('hidden');
+            });
         })();
     </script>
 \n    <footer class="border-t border-white/10 px-6 py-8 text-center text-sm text-slate-500">© {{ date('Y') }} Lenya — مدیریت روشن، رشد پایدار</footer>
