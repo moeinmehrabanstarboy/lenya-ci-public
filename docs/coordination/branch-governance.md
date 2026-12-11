@@ -12,12 +12,38 @@ Only the following branches may receive new assistant development work:
 
 | Assistant | Responsibility | Authorized branch | Current PR |
 |---|---|---|---|
-| 1 | Payroll, insurance, tax, cheques, bank reconciliation and liquidity | `assistant-1-compliance-operations` | No open PR at audit time |
-| 2 | Manufacturing, factory, costing, WIP and project accounting | `assistant-2-manufacturing-costing` | No open PR at audit time |
+| 1 | Payroll, insurance, tax, cheque lifecycle and liquidity | `assistant-1-compliance-operations` | No open PR at audit time |
+| 2 | Manufacturing/costing/WIP/project accounting, bank reconciliation, personal recurring finance, Store catalog/pricing/supplier settlements, policy-gated financial work and product-wide QA | `assistant-2-product-completion` | No open PR at audit time |
 | 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | No open PR (PR #68 closed) |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 
 The four workstream branches are distinct and must not be used by another assistant.
+
+### Assistant 2 owner reassignment — 2026-12-10
+
+The project owner assigned the expanded product-completion mission to
+`assistant-2-product-completion`. The branch is based on `development` at
+`93cc8eb7ba0c2d144b05b77fdb09e54cb6b4a419`; its last inspected head before this
+checkpoint is `e0c812e5ee530eee29e927cd001c74fee469816e` (102 commits ahead,
+0 behind). Preserve the branch and its history. Do not merge it without owner approval.
+
+The former `assistant-2-manufacturing-costing` source branch remains historical and
+preserved; PR #69 was merged into `development` on 2026-12-07. The new Assistant 2
+branch supersedes it for active development.
+
+Scope boundaries:
+- Assistant 2 owns bank statement import and non-cheque reconciliation. Assistant 1
+  retains payroll, tax, insurance and cheque lifecycle/accounting.
+- Assistant 2 owns personal recurring transactions, not subscriptions/billing.
+- Assistant 2 owns Store catalog variants, barcode/SKU, price history and supplier
+  settlement backend; Assistant 4 retains shared operations and vertical UX ownership.
+- Hospitality external integration remains adapter/design-only and disabled until
+  provider, API terms, sandbox and data-sharing are approved.
+- Manufacturing FX, abnormal-scrap posting, statutory payroll values and Tenant
+  retention/purge remain fail-closed until authoritative policy and owner/legal approval.
+- Product-wide QA may add tests and fix confirmed regressions; it must not remove or
+  replace another workstream's functionality.
+
 
 The former Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and preserved. PR #67 is closed without merge. Its unique work is not assumed integrated; it requires selective review before any future integration.
 
@@ -111,7 +137,6 @@ Exact-head CI and security checks must pass on the staging PR before merging to 
 The project owner authorized a one-time coordinator branch `coordinator/ai-api-integration` from development HEAD `114676cdbe79107f31391b4c2a82cf210fccff53`. Its sole scope is implementing an AI API runtime that can rotate/fail over through configured free-tier model endpoints while preserving the existing Ollama runtime for private/on-premise deployments and maintaining current AI features (streaming, tool previews/approval, memory/knowledge, workspace isolation and voice boundaries).
 
 Provider free-tier quotas, supported models, pricing and terms change frequently. The implementation must not claim unlimited or permanently free service, must not silently route to paid models, and must allow operators to configure only providers/endpoints they have approved. API keys are deployment secrets and must not enter source control. Exact-head tests, security checks and a reviewed PR are required before integration into development. `main` remains untouched; preserve and freeze this branch after the integration decision.
-
 
 ## 11. Owner-directed Ollama AI continuation on development (2026-12-10)
 

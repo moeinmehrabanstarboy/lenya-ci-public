@@ -188,17 +188,22 @@ class StoreCatalogExtensionController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'unit_price' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'expected_revision' => ['required', 'integer', 'min:0'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
-        $store->setPriceListItem(
+        $revision = $store->setPriceListItem(
             $workspace,
             $priceList,
             $product,
             $request->user(),
             (string) $data['unit_price'],
+            (int) $data['expected_revision'],
+            $data['idempotency_key'],
         );
 
-        return back()->with('status', 'store-price-list-item-saved');
+        return back()->with('status', 'store-price-list-item-saved')
+            ->with('price_list_item_revision', $revision);
     }
 
     public function reserveStock(
@@ -240,5 +245,4 @@ class StoreCatalogExtensionController extends Controller
 
         return response()->json(['released' => true]);
     }
-
 }

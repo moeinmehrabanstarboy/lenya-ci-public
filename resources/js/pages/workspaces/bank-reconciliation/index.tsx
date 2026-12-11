@@ -1,13 +1,41 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { formatPersianDate } from '@/lib/persian-calendar';
+import {
+    formatPersianDate,
+    formatPersianDateTime,
+} from '@/lib/persian-calendar';
 
+type BankImport = {
+    id: number;
+    fileName: string;
+    accountName: string;
+    rows: number;
+    imported: number;
+    duplicates: number;
+    importedAt: string;
+    importedBy: string | null;
+};
 type Account = {
     id: number;
     name: string;
     currency: string;
     is_active: boolean;
+};
+type BankCandidateSuggestion = {
+    ledgerEntryId: number;
+    amount: string;
+    difference: string;
+    description: string | null;
+    occurredAt: string;
+};
+type BankAllocationReversal = {
+    allocationId: number;
+    ledgerEntryId: number;
+    amount: string;
+    reason: string;
+    reversedAt: string;
+    reversedBy: string | null;
 };
 type Transaction = {
     id: number;
@@ -24,11 +52,13 @@ type Transaction = {
     matchedChequeNumber: string | null;
     matchedChequeAllocationCount: number | null;
     matchedAllocationCount: number;
+    reversedAllocations: BankAllocationReversal[];
     lastIgnoredBy: number | null;
     lastIgnoredAt: string | null;
     lastIgnoreReason: string | null;
     chequeMatchable: boolean;
     chequeMatchAmbiguous: boolean;
+    candidateSuggestions: BankCandidateSuggestion[];
 };
 type Paginator = {
     data: Transaction[];
@@ -39,7 +69,9 @@ type Paginator = {
 type Props = {
     workspace: { id: number; name: string };
     canManage: boolean;
+    policy: { timezone: string };
     accounts: Account[];
+    imports: BankImport[];
     transactions: Paginator;
     filters: { account_id: string | number; status: string };
     errors?: Record<string, string>;
@@ -96,6 +128,50 @@ export default function BankReconciliationPage() {
                 onError: () =>
                     setNotice(
                         'تطبیق انجام نشد؛ حساب، مبلغ، جهت و تاریخ باید دقیقاً یکسان باشند.',
+                    ),
+                onFinish: () => setBusy(null),
+            },
+        );
+    }
+
+    function unmatch(item: Transaction) {
+        if (
+            busy !== null ||
+            (item.matchedEntryId === null && item.matchedAllocationCount === 0)
+        ) {
+            return;
+        }
+
+        const reason =
+            window
+                .prompt(
+                    'دلیل بازگشایی تطبیق بانکی را وارد کنید (حداقل ۵ نویسه):',
+                )
+                ?.trim() ?? '';
+        if (reason.length < 5 || reason.length > 500) {
+            setNotice(
+                'بازگشایی تطبیق انجام نشد؛ دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            );
+            return;
+        }
+
+        setBusy(item.id);
+        router.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/bank-reconciliation/' +
+                item.id +
+                '/unmatch',
+            { reason },
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setNotice(
+                        'تطبیق بانکی بازگشایی شد؛ تراکنش به صف بررسی بازگشت.',
+                    ),
+                onError: () =>
+                    setNotice(
+                        'بازگشایی مجاز نیست؛ ممکن است تطبیق به تسویه چک وابسته باشد یا مجوز کافی نداشته باشید.',
                     ),
                 onFinish: () => setBusy(null),
             },
@@ -190,7 +266,10 @@ export default function BankReconciliationPage() {
     return (
         <>
             <Head title={'تطبیق بانکی ـ ' + props.workspace.name} />
-            <main dir="rtl" className="financial-command-page financial-command-page--bank mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main
+                dir="rtl"
+                className="financial-command-page financial-command-page--bank mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="space-y-2">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/ledger'}
@@ -208,15 +287,29 @@ export default function BankReconciliationPage() {
                 </header>
                 {!props.canManage ? (
                     <p className="finance-permission-notice" role="status">
-                        تراکنش‌های بانکی قابل مشاهده‌اند؛ برای ورود فایل، تطبیق یا اصلاح وضعیت، مجوز مدیریت مالی و دسترسی نوشتن لازم است.
+                        تراکنش‌های بانکی قابل مشاهده‌اند؛ برای ورود فایل، تطبیق یا
+                        اصلاح وضعیت، مجوز مدیریت مالی و دسترسی نوشتن لازم است.
                     </p>
-                ) : props.accounts.filter((account) => account.is_active).length === 0 ? (
+                ) : props.accounts.filter((account) => account.is_active)
+                      .length === 0 ? (
                     <div className="finance-prerequisite-notice" role="status">
                         <div>
-                            <p className="font-semibold">حساب بانکی فعالی در این فضای کاری ثبت نشده است.</p>
-                            <p className="mt-1 text-sm">برای ورود صورت‌حساب، ابتدا یک حساب از نوع بانکی بسازید.</p>
+                            <p className="font-semibold">
+                                حساب بانکی فعالی در این فضای کاری ثبت نشده است.
+                            </p>
+                            <p className="mt-1 text-sm">
+                                برای ورود صورت‌حساب، ابتدا یک حساب از نوع بانکی
+                                بسازید.
+                            </p>
                         </div>
-                        <Link className="finance-prerequisite-link" href={'/workspaces/' + props.workspace.id + '/financial-accounts'}>
+                        <Link
+                            className="finance-prerequisite-link"
+                            href={
+                                '/workspaces/' +
+                                props.workspace.id +
+                                '/financial-accounts'
+                            }
+                        >
                             مدیریت حساب‌های مالی
                         </Link>
                     </div>
@@ -293,6 +386,84 @@ export default function BankReconciliationPage() {
                                 : 'ورود تراکنش‌ها'}
                         </button>
                     </form>
+                )}
+                {props.imports.length > 0 && (
+                    <section
+                        className="space-y-3"
+                        aria-labelledby="bank-import-history-title"
+                    >
+                        <div className="flex flex-wrap items-end justify-between gap-2">
+                            <div>
+                                <h2
+                                    id="bank-import-history-title"
+                                    className="text-base font-semibold"
+                                >
+                                    تاریخچه ورود صورت‌حساب‌ها
+                                </h2>
+                                <p className="text-sm text-muted-foreground">
+                                    ۵۰ فایل اخیر در حساب‌های بانکی قابل دسترس این
+                                    فضای کاری
+                                </p>
+                            </div>
+                            <span className="rounded-full border px-3 py-1 text-xs tabular-nums">
+                                {props.imports.length} ورود
+                            </span>
+                        </div>
+                        <div className="grid gap-3 xl:grid-cols-2">
+                            {props.imports.map((item) => (
+                                <article
+                                    key={item.id}
+                                    className="space-y-2 rounded-xl border p-4"
+                                >
+                                    <div className="flex flex-wrap items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <h3 className="font-medium break-all">
+                                                {item.fileName}
+                                            </h3>
+                                            <p className="text-xs text-muted-foreground">
+                                                {item.accountName} ·{' '}
+                                                {item.importedAt}
+                                            </p>
+                                        </div>
+                                        <span className="rounded-md bg-muted px-2 py-1 text-xs">
+                                            ورود #{item.id}
+                                        </span>
+                                    </div>
+                                    <dl className="grid grid-cols-3 gap-2 text-sm">
+                                        <div>
+                                            <dt className="text-xs text-muted-foreground">
+                                                کل ردیف‌ها
+                                            </dt>
+                                            <dd className="mt-1 font-semibold tabular-nums">
+                                                {item.rows}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-xs text-muted-foreground">
+                                                واردشده
+                                            </dt>
+                                            <dd className="mt-1 font-semibold tabular-nums">
+                                                {item.imported}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-xs text-muted-foreground">
+                                                تکراری
+                                            </dt>
+                                            <dd className="mt-1 font-semibold tabular-nums">
+                                                {item.duplicates}
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                    {item.importedBy && (
+                                        <p className="text-xs text-muted-foreground">
+                                            ثبت‌کننده: {item.importedBy}
+                                        </p>
+                                    )}
+                                </article>
+                            ))}
+                        </div>
+                    </section>
                 )}
                 <form
                     onSubmit={(e) => {
@@ -416,6 +587,118 @@ export default function BankReconciliationPage() {
                                         اشتباه، تطبیق خودکار غیرفعال است.
                                     </p>
                                 ) : null}
+                                {item.status === 'unmatched' &&
+                                item.candidateSuggestions.length > 0 ? (
+                                    <div className="mt-2 rounded-lg border border-dashed p-3 text-xs">
+                                        <p className="font-semibold">
+                                            پیشنهادهای احتمالی دفترکل — فقط برای
+                                            بررسی
+                                        </p>
+                                        <ul className="mt-2 space-y-1">
+                                            {item.candidateSuggestions.map(
+                                                (candidate) => (
+                                                    <li
+                                                        key={
+                                                            candidate.ledgerEntryId
+                                                        }
+                                                        className="flex flex-wrap gap-x-2"
+                                                    >
+                                                        <span>
+                                                            سند #
+                                                            {
+                                                                candidate.ledgerEntryId
+                                                            }
+                                                        </span>
+                                                        <span>
+                                                            مبلغ{' '}
+                                                            {candidate.amount}{' '}
+                                                            {item.currency}
+                                                        </span>
+                                                        <span>
+                                                            اختلاف{' '}
+                                                            {
+                                                                candidate.difference
+                                                            }{' '}
+                                                            {item.currency}
+                                                        </span>
+                                                        {candidate.description ? (
+                                                            <span>
+                                                                ·{' '}
+                                                                {
+                                                                    candidate.description
+                                                                }
+                                                            </span>
+                                                        ) : null}
+                                                    </li>
+                                                ),
+                                            )}
+                                        </ul>
+                                        <p className="mt-2 text-muted-foreground">
+                                            پیشنهاد نزدیک خودکار ثبت نمی‌شود.
+                                            برای نهایی‌سازی، سهم این گردش و هر
+                                            سند کارمزد یا اختلاف را در فرم تخصیص
+                                            وارد کنید تا جمع مبالغ دقیقاً با گردش
+                                            بانکی برابر شود.
+                                        </p>
+                                    </div>
+                                ) : null}
+                                {item.reversedAllocations.length > 0 && (
+                                    <details className="mt-2 rounded-lg border border-dashed p-3 text-xs">
+                                        <summary className="cursor-pointer font-semibold">
+                                            تاریخچه بازگشایی تخصیص‌ها (
+                                            {item.reversedAllocations.length})
+                                        </summary>
+                                        <ul className="mt-2 space-y-2">
+                                            {item.reversedAllocations.map(
+                                                (reversal) => (
+                                                    <li
+                                                        key={
+                                                            reversal.allocationId
+                                                        }
+                                                        className="space-y-1 rounded-md bg-muted/40 p-2"
+                                                    >
+                                                        <div className="flex flex-wrap justify-between gap-2">
+                                                            <span className="font-medium tabular-nums">
+                                                                تخصیص #
+                                                                {
+                                                                    reversal.allocationId
+                                                                }{' '}
+                                                                · سند دفترکل #
+                                                                {
+                                                                    reversal.ledgerEntryId
+                                                                }{' '}
+                                                                ·{' '}
+                                                                {
+                                                                    reversal.amount
+                                                                }{' '}
+                                                                {item.currency}
+                                                            </span>
+                                                            <span className="text-muted-foreground">
+                                                                {formatPersianDateTime(
+                                                                    reversal.reversedAt,
+                                                                    props.policy
+                                                                        .timezone,
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                        <p className="text-muted-foreground">
+                                                            دلیل:{' '}
+                                                            {reversal.reason}
+                                                        </p>
+                                                        {reversal.reversedBy && (
+                                                            <p className="text-muted-foreground">
+                                                                ثبت‌کننده:{' '}
+                                                                {
+                                                                    reversal.reversedBy
+                                                                }
+                                                            </p>
+                                                        )}
+                                                    </li>
+                                                ),
+                                            )}
+                                        </ul>
+                                    </details>
+                                )}
                             </div>
                             {props.canManage && item.status === 'unmatched' && (
                                 <div className="flex flex-wrap gap-2">
@@ -521,6 +804,24 @@ export default function BankReconciliationPage() {
                                     </div>
                                 </div>
                             )}
+                            {props.canManage &&
+                            item.status === 'matched' &&
+                            (item.matchedEntryId !== null ||
+                                item.matchedAllocationCount > 0) &&
+                            item.matchedChequeNumber === null &&
+                            (item.matchedChequeAllocationCount ?? 0) === 0 ? (
+                                <button
+                                    type="button"
+                                    aria-label={
+                                        'بازگشایی تطبیق تراکنش بانکی ' + item.id
+                                    }
+                                    disabled={busy !== null}
+                                    onClick={() => unmatch(item)}
+                                    className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+                                >
+                                    {busy === item.id ? '…' : 'بازگشایی تطبیق'}
+                                </button>
+                            ) : null}
                             {props.canManage && item.status === 'ignored' ? (
                                 <button
                                     type="button"
@@ -589,10 +890,7 @@ function BankMultiAllocationForm({
     onNotice: (message: string) => void;
 }) {
     const form = useForm({
-        allocations: [
-            { ledger_entry_id: '', amount: '' },
-            { ledger_entry_id: '', amount: '' },
-        ],
+        allocations: [{ ledger_entry_id: '', amount: '' }],
     });
 
     function updateAllocation(
@@ -674,7 +972,7 @@ function BankMultiAllocationForm({
         allFieldsPresent &&
         uniqueEntries &&
         validAmounts &&
-        form.data.allocations.length >= 2 &&
+        form.data.allocations.length >= 1 &&
         form.data.allocations.length <= 20 &&
         remainingUnits === 0n;
     const amountStep =
@@ -702,7 +1000,7 @@ function BankMultiAllocationForm({
                 preserveScroll: true,
                 onSuccess: () => {
                     form.reset();
-                    onNotice('تراکنش بانکی به چند سند دفترکل تخصیص داده شد.');
+                    onNotice('تخصیص گردش بانکی به سند(های) دفترکل ثبت شد.');
                 },
                 onError: () =>
                     onNotice(
@@ -716,7 +1014,7 @@ function BankMultiAllocationForm({
     return (
         <details className="w-full rounded-lg border p-3">
             <summary className="cursor-pointer text-sm font-medium">
-                تخصیص به چند سند دفترکل
+                تخصیص یک یا چند گردش بانکی / سند دفترکل
             </summary>
             <form onSubmit={submit} className="mt-3 space-y-3">
                 <p className="text-xs leading-6 text-muted-foreground">
@@ -769,7 +1067,7 @@ function BankMultiAllocationForm({
                                 className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                             />
                         </label>
-                        {form.data.allocations.length > 2 ? (
+                        {form.data.allocations.length > 1 ? (
                             <button
                                 type="button"
                                 onClick={() =>

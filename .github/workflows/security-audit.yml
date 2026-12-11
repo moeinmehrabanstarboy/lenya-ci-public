@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - development
+      - assistant-2-product-completion
       - assistant-3-customer-data-integrations
       - assistant-1-compliance-operations
       - assistant-1-compliance-integration
@@ -59,7 +60,7 @@ on:
 
 concurrency:
   group: security-audit-${{ github.head_ref || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/assistant-2-product-completion' && github.head_ref != 'assistant-2-product-completion' }}
 
 permissions:
   contents: read

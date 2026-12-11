@@ -66,6 +66,30 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'پرداخت تأمین‌کننده و سند تسویه ثبت شد.');
     }
 
+    public function settleSupplierPayables(
+        Workspace $workspace,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'allocations' => ['required', 'array', 'min:2', 'max:100'],
+            'allocations.*.payable_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'allocations.*.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'note' => ['nullable', 'string', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $documents->settleSupplierPayables(
+            (int) $workspace->getKey(),
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('success', 'تسویه گروهی تأمین‌کننده و سند دفترکل ثبت شد.');
+    }
+
     public function receivables(
         Workspace $workspace,
         Request $request,
@@ -145,8 +169,16 @@ class AdvancedFinancialController extends Controller
             $data['file'],
             (int) $data['financial_account_id'],
         );
+        $autoMatched = $documents->autoMatchImportedBankTransactions(
+            (int) $workspace->getKey(),
+            (int) $result['importId'],
+            $request->user(),
+        );
 
-        return back()->with('success', "ورود فایل انجام شد: {$result['imported']} تراکنش جدید و {$result['duplicates']} مورد تکراری.");
+        return back()->with(
+            'success',
+            "ورود فایل انجام شد: {$result['imported']} تراکنش جدید، {$result['duplicates']} تکراری و {$autoMatched} تطبیق دقیق و یکتا.",
+        );
     }
 
     public function matchBankTransaction(Workspace $workspace, int $transaction, Request $request, FinancialDocumentService $documents): RedirectResponse
@@ -165,6 +197,26 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'تراکنش بانکی با ثبت دفترکل تطبیق داده شد.');
     }
 
+    public function unmatchBankTransaction(
+        Workspace $workspace,
+        int $transaction,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $documents->unmatchBankTransaction(
+            (int) $workspace->getKey(),
+            $transaction,
+            $request->user(),
+            $data['reason'],
+        );
+
+        return back()->with('success', 'تطبیق بانکی بازگشایی شد؛ تراکنش به صف بررسی بازگشت.');
+    }
+
     public function allocateBankTransaction(
         Workspace $workspace,
         int $transaction,
@@ -172,7 +224,7 @@ class AdvancedFinancialController extends Controller
         FinancialDocumentService $documents,
     ): RedirectResponse {
         $data = $request->validate([
-            'allocations' => ['required', 'array', 'min:2', 'max:20'],
+            'allocations' => ['required', 'array', 'min:1', 'max:20'],
             'allocations.*.ledger_entry_id' => ['required', 'integer', 'min:1', 'distinct'],
             'allocations.*.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
         ]);

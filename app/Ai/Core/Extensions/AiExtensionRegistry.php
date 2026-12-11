@@ -7,7 +7,6 @@ use App\Ai\Contracts\AiToolProvider;
 use App\Ai\Contracts\AiVoiceProvider;
 use App\Ai\Core\Gateway\ConversationAccess;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
-use App\Models\AiConversation;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -20,7 +19,7 @@ class AiExtensionRegistry
         private readonly ConversationAccess $conversationAccess,
     ) {}
 
-    /** @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $trustedContext
      * @return array<string, array<string, mixed>>
      */
     public function context(array $trustedContext): array
@@ -274,7 +273,7 @@ class AiExtensionRegistry
      * conversation context constructed by ChatGateway. Untrusted or incomplete
      * contexts are rejected before any extension is invoked.
      *
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      */
     private function assertTrustedContext(array $trustedContext): void
     {

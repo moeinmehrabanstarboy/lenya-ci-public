@@ -43,6 +43,15 @@ type Balance = {
     reservedQuantity: string;
     availableQuantity: string;
 };
+type PriceItemEvent = {
+    revision: number;
+    eventKey: string;
+    currency: string;
+    actorName: string | null;
+    occurredAt: string;
+    fromUnitPrice?: string | null;
+    toUnitPrice?: string;
+};
 type PriceList = {
     id: number;
     branchId: number | null;
@@ -52,7 +61,12 @@ type PriceList = {
     validFrom: string | null;
     validUntil: string | null;
     status: string;
-    items: { productId: number; unitPrice?: string }[];
+    items: {
+        productId: number;
+        revision: number;
+        unitPrice?: string;
+        events: PriceItemEvent[];
+    }[];
 };
 type ReservationEvent = {
     id: number;
@@ -150,7 +164,9 @@ type CatalogDetail = {
         branchId: number | null;
         validFrom: string | null;
         validUntil: string | null;
+        revision: number;
         unitPrice?: string;
+        events: PriceItemEvent[];
     }[];
 };
 type ProductsPagination = {
@@ -187,6 +203,13 @@ type Props = {
     salesOrders: SalesOrder[];
     barcodeUniqueness: string;
     errors?: Record<string, string>;
+};
+
+const priceEventLabel: Record<string, string> = {
+    baseline: 'ثبت اولیه',
+    price_created: 'ثبت قیمت',
+    price_updated: 'تغییر قیمت',
+    price_confirmed: 'تأیید قیمت بدون تغییر',
 };
 
 const requestKey = () =>
@@ -681,6 +704,9 @@ export default function StoreVariants() {
         );
         if (!canEdit || busy || !selectedList || !selectedProduct || !unitPrice)
             return;
+        const currentItem = list?.items.find(
+            (item) => item.productId === Number(selectedProduct),
+        );
         setBusy(true);
         router.put(
             base +
@@ -690,6 +716,8 @@ export default function StoreVariants() {
                 selectedProduct,
             {
                 unit_price: unitPrice,
+                expected_revision: currentItem?.revision ?? 0,
+                idempotency_key: requestKey(),
             },
             {
                 preserveScroll: true,
@@ -1167,7 +1195,9 @@ export default function StoreVariants() {
                                                                           movement.referenceId
                                                                         : ''}{' '}
                                                                     ·{' '}
-                                                                    {formatPersianDateTime(movement.createdAt)}
+                                                                    {formatPersianDateTime(
+                                                                        movement.createdAt,
+                                                                    )}
                                                                 </p>
                                                             </div>
                                                             <span className="font-semibold tabular-nums">
@@ -1228,14 +1258,69 @@ export default function StoreVariants() {
                                                                         'بدون پایان'}
                                                                 </p>
                                                             </div>
-                                                            <span className="font-semibold tabular-nums">
-                                                                {productDetail.canViewFinancials
-                                                                    ? (price.unitPrice ??
-                                                                          '') +
-                                                                      ' ' +
-                                                                      price.currency
-                                                                    : 'مبلغ قیمت‌نامه نیازمند مجوز مشاهده مالی است.'}
-                                                            </span>
+                                                            <div className="space-y-1 text-left">
+                                                                <span className="font-semibold tabular-nums">
+                                                                    {productDetail.canViewFinancials
+                                                                        ? (price.unitPrice ??
+                                                                              '') +
+                                                                          ' ' +
+                                                                          price.currency
+                                                                        : 'مبلغ قیمت‌نامه نیازمند مجوز مشاهده مالی است.'}
+                                                                </span>
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    نسخه{' '}
+                                                                    {price.revision.toLocaleString(
+                                                                        'fa-IR',
+                                                                    )}
+                                                                </p>
+                                                            </div>
+                                                            <ol className="mt-2 w-full space-y-1 text-xs text-muted-foreground">
+                                                                {price.events
+                                                                    .slice(-5)
+                                                                    .map(
+                                                                        (
+                                                                            event,
+                                                                        ) => (
+                                                                            <li
+                                                                                key={
+                                                                                    event.revision +
+                                                                                    '-' +
+                                                                                    event.eventKey +
+                                                                                    '-' +
+                                                                                    event.occurredAt
+                                                                                }
+                                                                            >
+                                                                                نسخه{' '}
+                                                                                {event.revision.toLocaleString(
+                                                                                    'fa-IR',
+                                                                                )}{' '}
+                                                                                ·{' '}
+                                                                                {priceEventLabel[
+                                                                                    event
+                                                                                        .eventKey
+                                                                                ] ??
+                                                                                    event.eventKey}
+                                                                                {productDetail.canViewFinancials &&
+                                                                                event.toUnitPrice
+                                                                                    ? ' · ' +
+                                                                                      (event.fromUnitPrice ??
+                                                                                          '—') +
+                                                                                      ' ← ' +
+                                                                                      event.toUnitPrice +
+                                                                                      ' ' +
+                                                                                      event.currency
+                                                                                    : ''}
+                                                                                {' · ' +
+                                                                                    (event.actorName ??
+                                                                                        'ثبت تاریخی سیستم')}
+                                                                                {' · ' +
+                                                                                    formatPersianDateTime(
+                                                                                        event.occurredAt,
+                                                                                    )}
+                                                                            </li>
+                                                                        ),
+                                                                    )}
+                                                            </ol>
                                                         </div>
                                                     ),
                                                 )}
@@ -1279,7 +1364,9 @@ export default function StoreVariants() {
                                                                 </Badge>
                                                             </div>
                                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                                {formatPersianDateTime(event.occurredAt)}{' '}
+                                                                {formatPersianDateTime(
+                                                                    event.occurredAt,
+                                                                )}{' '}
                                                                 ·{' '}
                                                                 {event.actorName ??
                                                                     'کاربر'}
@@ -2244,23 +2331,67 @@ export default function StoreVariants() {
                                         </span>
                                     </div>
                                     {list.items.map((item) => (
-                                        <p
+                                        <div
                                             key={item.productId}
-                                            className="text-xs"
+                                            className="space-y-1 text-xs"
                                         >
-                                            {props.products.find(
-                                                (product) =>
-                                                    product.id ===
-                                                    item.productId,
-                                            )?.name ??
-                                                'کالای #' + item.productId}
-                                            :{' '}
-                                            {props.canViewFinancials
-                                                ? (item.unitPrice ?? '') +
-                                                  ' ' +
-                                                  list.currency
-                                                : 'مبلغ قیمت‌نامه نیازمند مجوز مشاهده مالی است.'}
-                                        </p>
+                                            <p>
+                                                {props.products.find(
+                                                    (product) =>
+                                                        product.id ===
+                                                        item.productId,
+                                                )?.name ??
+                                                    'کالای #' + item.productId}
+                                                :{' '}
+                                                {props.canViewFinancials
+                                                    ? (item.unitPrice ?? '') +
+                                                      ' ' +
+                                                      list.currency
+                                                    : 'مبلغ قیمت‌نامه نیازمند مجوز مشاهده مالی است.'}
+                                                {' · نسخه ' +
+                                                    item.revision.toLocaleString(
+                                                        'fa-IR',
+                                                    )}
+                                            </p>
+                                            <ol className="space-y-1 pr-3 text-muted-foreground">
+                                                {item.events
+                                                    .slice(-3)
+                                                    .map((event) => (
+                                                        <li
+                                                            key={
+                                                                event.revision +
+                                                                '-' +
+                                                                event.eventKey +
+                                                                '-' +
+                                                                event.occurredAt
+                                                            }
+                                                        >
+                                                            نسخه{' '}
+                                                            {event.revision.toLocaleString(
+                                                                'fa-IR',
+                                                            )}{' '}
+                                                            ·{' '}
+                                                            {priceEventLabel[
+                                                                event.eventKey
+                                                            ] ?? event.eventKey}
+                                                            {props.canViewFinancials &&
+                                                            event.toUnitPrice
+                                                                ? ' · ' +
+                                                                  (event.fromUnitPrice ??
+                                                                      '—') +
+                                                                  ' ← ' +
+                                                                  event.toUnitPrice +
+                                                                  ' ' +
+                                                                  event.currency
+                                                                : ''}
+                                                            {' · ' +
+                                                                formatPersianDateTime(
+                                                                    event.occurredAt,
+                                                                )}
+                                                        </li>
+                                                    ))}
+                                            </ol>
+                                        </div>
                                     ))}
                                 </article>
                             ))
@@ -2448,7 +2579,9 @@ export default function StoreVariants() {
                                                                                             ? 'مصرف شد'
                                                                                             : event.toStatus}{' '}
                                                                                     ·{' '}
-                                                                                    {formatPersianDateTime(event.occurredAt)}{' '}
+                                                                                    {formatPersianDateTime(
+                                                                                        event.occurredAt,
+                                                                                    )}{' '}
                                                                                     ·{' '}
                                                                                     {event.actorName ??
                                                                                         'کاربر'}

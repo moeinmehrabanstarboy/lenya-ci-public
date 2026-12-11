@@ -83,9 +83,22 @@ const supportedExtensions = new Set([
     '.html',
 ]);
 
-const files = changedFiles.filter((file) =>
-    supportedExtensions.has(path.extname(file).toLowerCase()),
-);
+// Keep these exclusions aligned with fmt.ignorePatterns in vite.config.ts.
+const formatterIgnoredPaths = [
+    '.github/',
+    'composer.json',
+    'resources/js/components/ui/',
+    'resources/views/mail/',
+];
+
+const files = changedFiles.filter((file) => {
+    const supported = supportedExtensions.has(path.extname(file).toLowerCase());
+    const ignored = formatterIgnoredPaths.some((pattern) =>
+        pattern.endsWith('/') ? file.startsWith(pattern) : file === pattern,
+    );
+
+    return supported && !ignored;
+});
 
 if (files.length === 0) {
     console.log('No changed frontend/config files require Oxfmt verification.');
@@ -95,13 +108,45 @@ if (files.length === 0) {
 const command = process.platform === 'win32' ? 'vp.cmd' : 'vp';
 const result = spawnSync(command, ['fmt', '--check', ...files], {
     cwd: root,
-    stdio: 'inherit',
+    encoding: 'utf8',
     shell: process.platform === 'win32',
 });
 
 if (result.error) {
     console.error(result.error.message);
     process.exit(1);
+}
+
+const stdout = result.stdout || '';
+const stderr = result.stderr || '';
+const output = stdout + stderr;
+
+if (stdout) {
+    process.stdout.write(stdout);
+}
+
+if (stderr) {
+    process.stderr.write(stderr);
+}
+
+const outputLines = output
+    .split('\n')
+    .map((line) => line.replace(/\r$/, '').trim())
+    .filter(Boolean);
+const ignoredOnlyMessage =
+    'Expected at least one target file. All matched files may have been excluded by ignore rules.';
+const hasOnlyIgnoredTargets =
+    outputLines.includes(ignoredOnlyMessage) &&
+    outputLines.every(
+        (line) =>
+            line === ignoredOnlyMessage || line === 'Checking formatting...',
+    );
+
+if (hasOnlyIgnoredTargets) {
+    console.log(
+        'No changed frontend files remain after Oxfmt ignore rules; formatting check skipped.',
+    );
+    process.exit(0);
 }
 
 process.exit(result.status ?? 1);

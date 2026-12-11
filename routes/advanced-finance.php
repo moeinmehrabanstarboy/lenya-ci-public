@@ -163,6 +163,9 @@ Route::middleware($dashboardMiddleware)
             ->name('workspaces.cheques.holder');
         Route::get('/financial-payables', [AdvancedFinancialController::class, 'payables'])
             ->name('workspaces.financial-payables.index');
+        Route::post('/financial-payables/settlements', [AdvancedFinancialController::class, 'settleSupplierPayables'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.financial-payables.settlements.store');
         Route::post('/financial-payables/{payable}/post', [AdvancedFinancialController::class, 'postPayable'])
             ->whereNumber('payable')->middleware('throttle:20,1')
             ->name('workspaces.financial-payables.post');
@@ -184,6 +187,9 @@ Route::middleware($dashboardMiddleware)
         Route::post('/bank-reconciliation/{transaction}/match', [AdvancedFinancialController::class, 'matchBankTransaction'])
             ->whereNumber('transaction')->middleware('throttle:30,1')
             ->name('workspaces.bank-reconciliation.match');
+        Route::post('/bank-reconciliation/{transaction}/unmatch', [AdvancedFinancialController::class, 'unmatchBankTransaction'])
+            ->whereNumber('transaction')->middleware('throttle:20,1')
+            ->name('workspaces.bank-reconciliation.unmatch');
         Route::post('/bank-reconciliation/{transaction}/allocate', [AdvancedFinancialController::class, 'allocateBankTransaction'])
             ->whereNumber('transaction')->middleware('throttle:15,1')
             ->name('workspaces.bank-reconciliation.allocate');

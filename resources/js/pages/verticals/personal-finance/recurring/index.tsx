@@ -29,7 +29,7 @@ import {
 type RuleType = 'income' | 'expense' | 'transfer';
 type Cadence = 'weekly' | 'biweekly' | 'monthly' | 'yearly';
 type RuleStatus = 'active' | 'paused' | 'cancelled' | 'completed';
-type OccurrenceStatus = 'reviewed' | 'skipped' | 'pending';
+type OccurrenceStatus = 'reviewed' | 'skipped' | 'pending' | 'posted';
 type Account = { id: number; name: string; currency: string; type: string };
 type Category = { id: number; name: string; type: 'income' | 'expense' };
 type Rule = {
@@ -42,6 +42,7 @@ type Rule = {
     startDate: string;
     nextDueDate: string;
     nextDuePreview: string | null;
+    dueTime: string;
     endDate: string | null;
     timezone: string;
     financialAccountId: number | null;
@@ -49,8 +50,19 @@ type Rule = {
     categoryId: number | null;
     description: string | null;
     status: RuleStatus;
+    automaticPostingEnabled: boolean;
     revision: number;
     createdAt: string;
+};
+type RecurringNotification = {
+    id: number;
+    eventKey: string;
+    title: string;
+    message: string;
+    occurredAt: string;
+    timezone: string;
+    readAt: string | null;
+    occurrenceId: number;
 };
 type Occurrence = {
     id: number;
@@ -60,21 +72,30 @@ type Occurrence = {
     amount: string;
     currency: string;
     dueDate: string;
+    dueTime: string;
     status: OccurrenceStatus;
     revision: number;
     reviewedAt: string | null;
     note: string | null;
+    ledgerEntryId: number | null;
+    postingStatus: string;
+    postingAttempts: number;
+    lastPostingError: string | null;
+    postedAt: string | null;
 };
 type Props = {
     workspace: { id: number; name: string; type: string };
     timezoneDefault: string;
     rules: Rule[];
     occurrences: Occurrence[];
+    notifications: RecurringNotification[];
+    unreadNotificationCount: number;
     financialAccounts: Account[];
     categories: Category[];
     cadences: Cadence[];
     types: RuleType[];
     automaticPostingEnabled: false;
+    automaticPostingFeatureEnabled: boolean;
 };
 type RuleForm = {
     title: string;
@@ -84,6 +105,7 @@ type RuleForm = {
     cadence: Cadence;
     start_date: string;
     end_date: string;
+    due_time: string;
     timezone: string;
     financial_account_id: string;
     destination_account_id: string;
@@ -121,6 +143,7 @@ const occurrenceLabels: Record<OccurrenceStatus, string> = {
     reviewed: 'بازبینی شد',
     skipped: 'رد شد',
     pending: 'در انتظار',
+    posted: 'در دفترکل ثبت شد',
 };
 const statusVariant: Record<
     RuleStatus,
@@ -150,6 +173,38 @@ function today(timezone?: string): string {
     return localDate.toISOString().slice(0, 10);
 }
 
+function isDueAtLocalTime(
+    date: string | null,
+    time: string,
+    timezone: string,
+): boolean {
+    if (!date) return false;
+
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(new Date());
+    const part = (type: string) =>
+        parts.find((item) => item.type === type)?.value ?? '';
+    const localNow =
+        part('year') +
+        '-' +
+        part('month') +
+        '-' +
+        part('day') +
+        ' ' +
+        part('hour') +
+        ':' +
+        part('minute');
+
+    return date + ' ' + time <= localNow;
+}
+
 function displayDate(value: string | null, timezone?: string): string {
     if (!value) return '—';
     const isCalendarDate = /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -167,6 +222,7 @@ function emptyForm(timezone: string): RuleForm {
         cadence: 'monthly',
         start_date: today(timezone),
         end_date: '',
+        due_time: '09:00',
         timezone,
         financial_account_id: '',
         destination_account_id: '',
@@ -188,6 +244,26 @@ export default function PersonalFinanceRecurring(props: Props) {
     const previewAbort = useRef<AbortController | null>(null);
     const actionLock = useRef(false);
     const form = useForm<RuleForm>(emptyForm(props.timezoneDefault));
+
+    const markNotificationRead = (notificationId: number) => {
+        router.patch(
+            '/personal-finance/recurring/notifications/' +
+                notificationId +
+                '/read',
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setNotice('اعلان به‌عنوان خوانده‌شده ثبت شد.');
+                    setNoticeIsError(false);
+                },
+                onError: () => {
+                    setNotice('به‌روزرسانی وضعیت اعلان انجام نشد.');
+                    setNoticeIsError(true);
+                },
+            },
+        );
+    };
 
     const visibleRules = useMemo(() => {
         const normalized = query.trim().toLocaleLowerCase();
@@ -218,8 +294,7 @@ export default function PersonalFinanceRecurring(props: Props) {
     const reviewCount = props.rules.filter(
         (rule) =>
             rule.status === 'active' &&
-            rule.nextDuePreview !== null &&
-            rule.nextDuePreview <= today(rule.timezone),
+            isDueAtLocalTime(rule.nextDuePreview, rule.dueTime, rule.timezone),
     ).length;
     const nextDue =
         props.rules
@@ -262,6 +337,7 @@ export default function PersonalFinanceRecurring(props: Props) {
             cadence: rule.cadence,
             start_date: rule.startDate,
             end_date: rule.endDate ?? '',
+            due_time: rule.dueTime || '00:00',
             timezone: rule.timezone,
             financial_account_id: rule.financialAccountId
                 ? String(rule.financialAccountId)
@@ -435,7 +511,11 @@ export default function PersonalFinanceRecurring(props: Props) {
         rule: Rule,
         action: 'reviewed' | 'skipped',
     ) => {
-        if (actionLock.current || busyRuleId !== null || !rule.nextDuePreview)
+        if (
+            actionLock.current ||
+            busyRuleId !== null ||
+            !isDueAtLocalTime(rule.nextDuePreview, rule.dueTime, rule.timezone)
+        )
             return;
 
         const label = action === 'reviewed' ? 'بازبینی و تأیید' : 'ردکردن';
@@ -488,6 +568,49 @@ export default function PersonalFinanceRecurring(props: Props) {
         );
     };
 
+    const changeAutomaticPosting = (rule: Rule, enabled: boolean) => {
+        if (actionLock.current || busyRuleId !== null) return;
+        if (enabled && rule.status !== 'active') return;
+
+        const message = enabled
+            ? 'با فعال‌سازی این گزینه، در موعدهای بعدی یک سند حسابداری درآمد، هزینه یا انتقال در دفترکل ثبت می‌شود. این عملیات پرداخت بانکی نیست. آیا رضایت می‌دهید؟'
+            : 'ثبت خودکار این قانون متوقف شود؟ موعدهای بعدی فقط یادآوری خواهند بود.';
+
+        if (!window.confirm(message)) return;
+
+        actionLock.current = true;
+        setBusyRuleId(rule.id);
+        router.patch(
+            '/personal-finance/recurring/' + rule.id + '/automatic-posting',
+            {
+                enabled,
+                consent: true,
+                idempotency_key: crypto.randomUUID(),
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setNotice(
+                        enabled
+                            ? 'رضایت ثبت شد؛ ثبت دفترکل برای موعدهای آینده فعال شد. پرداخت بانکی انجام نمی‌شود.'
+                            : 'ثبت خودکار غیرفعال شد؛ قاعده به حالت یادآوری برگشت.',
+                    );
+                    setNoticeIsError(false);
+                },
+                onError: () => {
+                    setNotice(
+                        'تغییر ثبت خودکار انجام نشد؛ وضعیت Feature Flag، مجوز و رضایت را بررسی کنید.',
+                    );
+                    setNoticeIsError(true);
+                },
+                onFinish: () => {
+                    actionLock.current = false;
+                    setBusyRuleId(null);
+                },
+            },
+        );
+    };
+
     return (
         <FinanceShell
             title="تراکنش‌های تکرارشونده"
@@ -509,12 +632,96 @@ export default function PersonalFinanceRecurring(props: Props) {
                 className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm leading-6 text-muted-foreground"
             >
                 <strong className="font-semibold text-foreground">
-                    حالت یادآوری دستی:
+                    {props.automaticPostingFeatureEnabled
+                        ? 'یادآوری با انتخاب اختیاری ثبت خودکار:'
+                        : 'حالت یادآوری دستی:'}
                 </strong>{' '}
-                قواعد و موعدها در پایگاه داده ذخیره می‌شوند، اما هیچ پرداخت،
-                انتقال، ثبت دفترکل یا اجرای خودکاری انجام نمی‌شود. ثبت هر موعد
-                فقط سابقه بازبینی شما را نگه می‌دارد.
+                {props.automaticPostingFeatureEnabled
+                    ? 'هر قانون به‌صورت پیش‌فرض فقط یادآوری است. پس از رضایت صریح شما، سند حسابداری نوبت از سرویس دفترکل ثبت می‌شود؛ هیچ پرداخت واقعی بانکی انجام نمی‌شود.'
+                    : 'قواعد و موعدها ذخیره می‌شوند، اما ثبت خودکار در این محیط خاموش است و هیچ سند یا پرداختی ساخته نمی‌شود.'}
             </div>
+            <SectionCard
+                title="اعلان‌های مالی شخصی"
+                description="وضعیت ثبت دفترکل، تلاش مجدد و موعدهای نیازمند بررسی فقط برای صاحب فضای شخصی نمایش داده می‌شود."
+            >
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm text-muted-foreground">
+                        {props.unreadNotificationCount > 0
+                            ? props.unreadNotificationCount + ' اعلان خوانده‌نشده'
+                            : 'همه اعلان‌ها خوانده شده‌اند'}
+                    </p>
+                    <Badge
+                        variant={
+                            props.unreadNotificationCount > 0
+                                ? 'secondary'
+                                : 'outline'
+                        }
+                    >
+                        {props.notifications.length} اعلان اخیر
+                    </Badge>
+                </div>
+                {props.notifications.length > 0 ? (
+                    <ul
+                        className="space-y-2"
+                        aria-label="فهرست اعلان‌های مالی شخصی"
+                    >
+                        {props.notifications.map((notification) => (
+                            <li
+                                key={notification.id}
+                                className={
+                                    'flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-start sm:justify-between ' +
+                                    (notification.readAt === null
+                                        ? 'bg-muted/30'
+                                        : '')
+                                }
+                            >
+                                <div className="min-w-0 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <p className="font-medium">
+                                            {notification.title}
+                                        </p>
+                                        {notification.readAt === null && (
+                                            <Badge variant="secondary">
+                                                خوانده‌نشده
+                                            </Badge>
+                                        )}
+                                    </div>
+                                    <p className="text-sm text-muted-foreground">
+                                        {notification.message}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        {formatPersianDateTime(
+                                            notification.occurredAt,
+                                            notification.timezone,
+                                        )}
+                                        {' · '}موعد #{notification.occurrenceId}
+                                    </p>
+                                </div>
+                                {notification.readAt === null && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="shrink-0"
+                                        onClick={() =>
+                                            markNotificationRead(
+                                                notification.id,
+                                            )
+                                        }
+                                    >
+                                        خواندم
+                                    </Button>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                        هنوز اعلانی برای تراکنش‌های تکرارشونده ثبت نشده است.
+                    </div>
+                )}
+            </SectionCard>
+
             {notice && (
                 <div
                     role={noticeIsError ? 'alert' : 'status'}
@@ -697,6 +904,25 @@ export default function PersonalFinanceRecurring(props: Props) {
                                     form.setData('end_date', event.target.value)
                                 }
                             />
+                        </label>
+                        <label className="grid gap-1.5 text-sm font-medium">
+                            ساعت اجرا در منطقه زمانی قاعده
+                            <Input
+                                type="time"
+                                step={60}
+                                value={form.data.due_time}
+                                required
+                                aria-describedby="recurring-due-time-help"
+                                onChange={(event) =>
+                                    form.setData('due_time', event.target.value)
+                                }
+                            />
+                            <p
+                                id="recurring-due-time-help"
+                                className="text-xs font-normal text-muted-foreground"
+                            >
+                                ساعت بر اساس منطقه زمانی انتخاب‌شده محاسبه می‌شود.
+                            </p>
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">
                             منطقه زمانی
@@ -883,7 +1109,11 @@ export default function PersonalFinanceRecurring(props: Props) {
                         </div>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-                        <span>حالت یادآوری دستی · بدون ثبت دفترکل</span>
+                        <span>
+                            ساعت موعد: {preview.rule.dueTime} · منطقه زمانی:{' '}
+                            {preview.timezone} · حالت یادآوری دستی بدون ثبت
+                            دفترکل
+                        </span>
                         <Button
                             type="button"
                             size="sm"
@@ -948,6 +1178,19 @@ export default function PersonalFinanceRecurring(props: Props) {
                                             >
                                                 {statusLabels[rule.status]}
                                             </Badge>
+                                            {props.automaticPostingFeatureEnabled && (
+                                                <Badge
+                                                    variant={
+                                                        rule.automaticPostingEnabled
+                                                            ? 'default'
+                                                            : 'outline'
+                                                    }
+                                                >
+                                                    {rule.automaticPostingEnabled
+                                                        ? 'ثبت خودکار فعال'
+                                                        : 'فقط یادآوری'}
+                                                </Badge>
+                                            )}
                                         </div>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             {typeLabels[rule.type]} ·{' '}
@@ -980,11 +1223,15 @@ export default function PersonalFinanceRecurring(props: Props) {
                                                       rule.timezone,
                                                   )
                                                 : '—'}
+                                            {rule.status === 'active'
+                                                ? ' · ساعت ' + rule.dueTime
+                                                : ''}
                                         </p>
                                     </div>
                                 </div>
                                 {rule.status === 'active' &&
-                                    rule.nextDuePreview && (
+                                    rule.nextDuePreview &&
+                                    !rule.automaticPostingEnabled && (
                                         <div className="mt-3 rounded-lg border border-dashed p-3">
                                             <p className="text-sm">
                                                 موعد یادآوری:{' '}
@@ -1006,7 +1253,12 @@ export default function PersonalFinanceRecurring(props: Props) {
                                                         )
                                                     }
                                                     disabled={
-                                                        busyRuleId !== null
+                                                        busyRuleId !== null ||
+                                                        !isDueAtLocalTime(
+                                                            rule.nextDuePreview,
+                                                            rule.dueTime,
+                                                            rule.timezone,
+                                                        )
                                                     }
                                                 >
                                                     <CalendarClock className="size-4" />{' '}
@@ -1023,7 +1275,12 @@ export default function PersonalFinanceRecurring(props: Props) {
                                                         )
                                                     }
                                                     disabled={
-                                                        busyRuleId !== null
+                                                        busyRuleId !== null ||
+                                                        !isDueAtLocalTime(
+                                                            rule.nextDuePreview,
+                                                            rule.dueTime,
+                                                            rule.timezone,
+                                                        )
                                                     }
                                                 >
                                                     <SkipForward className="size-4" />{' '}
@@ -1033,6 +1290,35 @@ export default function PersonalFinanceRecurring(props: Props) {
                                         </div>
                                     )}
                                 <div className="mt-4 flex flex-wrap justify-end gap-2">
+                                    {props.automaticPostingFeatureEnabled &&
+                                        ['active', 'paused'].includes(
+                                            rule.status,
+                                        ) && (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant={
+                                                    rule.automaticPostingEnabled
+                                                        ? 'default'
+                                                        : 'outline'
+                                                }
+                                                onClick={() =>
+                                                    changeAutomaticPosting(
+                                                        rule,
+                                                        !rule.automaticPostingEnabled,
+                                                    )
+                                                }
+                                                disabled={
+                                                    busyRuleId !== null ||
+                                                    (rule.status !== 'active' &&
+                                                        !rule.automaticPostingEnabled)
+                                                }
+                                            >
+                                                {rule.automaticPostingEnabled
+                                                    ? 'توقف ثبت خودکار'
+                                                    : 'فعال‌سازی ثبت خودکار'}
+                                            </Button>
+                                        )}
                                     <Button
                                         type="button"
                                         size="sm"
@@ -1129,12 +1415,17 @@ export default function PersonalFinanceRecurring(props: Props) {
             </SectionCard>
 
             <SectionCard
-                title="سوابق بازبینی موعدها"
-                description="تاریخچه فقط تأیید یا رد یادآوری را ثبت می‌کند؛ هیچ ردیف آن تراکنش مالی نیست."
+                title="سوابق اجرا و بازبینی موعدها"
+                description="تاریخچه بازبینی دستی، ثبت سند دفترکل، تلاش مجدد و موارد نیازمند بررسی را نگه می‌دارد."
             >
                 {props.occurrences.length ? (
-                    <div className="overflow-x-auto rounded-xl border">
-                        <table className="w-full min-w-[680px] text-right text-sm">
+                    <div
+                        className="overflow-x-auto rounded-xl border"
+                        role="region"
+                        aria-label="جدول سوابق اجرا و بازبینی موعدها"
+                        tabIndex={0}
+                    >
+                        <table className="w-full min-w-[820px] text-right text-sm">
                             <thead className="bg-muted/60 text-muted-foreground">
                                 <tr>
                                     <th
@@ -1165,6 +1456,12 @@ export default function PersonalFinanceRecurring(props: Props) {
                                         scope="col"
                                         className="px-4 py-3 font-medium"
                                     >
+                                        وضعیت دفترکل
+                                    </th>
+                                    <th
+                                        scope="col"
+                                        className="px-4 py-3 font-medium"
+                                    >
                                         یادداشت
                                     </th>
                                 </tr>
@@ -1176,7 +1473,8 @@ export default function PersonalFinanceRecurring(props: Props) {
                                             {item.title}
                                         </td>
                                         <td className="px-4 py-3">
-                                            {displayDate(item.dueDate)}
+                                            {displayDate(item.dueDate)} · ساعت{' '}
+                                            {item.dueTime}
                                         </td>
                                         <td className="px-4 py-3 tabular-nums">
                                             {formatCurrencyAmount(
@@ -1194,6 +1492,25 @@ export default function PersonalFinanceRecurring(props: Props) {
                                             >
                                                 {occurrenceLabels[item.status]}
                                             </Badge>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            {item.postingStatus === 'posted'
+                                                ? 'سند ثبت شد · ' +
+                                                  (item.ledgerEntryId ?? '—')
+                                                : item.postingStatus ===
+                                                    'retry_scheduled'
+                                                  ? 'در صف تلاش مجدد (' +
+                                                    item.postingAttempts +
+                                                    ')'
+                                                  : item.postingStatus ===
+                                                      'needs_review'
+                                                    ? 'نیازمند بررسی دستی'
+                                                    : 'فقط یادآوری / بازبینی'}
+                                            {item.lastPostingError && (
+                                                <p className="mt-1 text-xs text-destructive">
+                                                    {item.lastPostingError}
+                                                </p>
+                                            )}
                                         </td>
                                         <td className="px-4 py-3 text-muted-foreground">
                                             {item.note || '—'}

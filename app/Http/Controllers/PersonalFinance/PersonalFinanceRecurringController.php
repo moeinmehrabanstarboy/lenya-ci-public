@@ -30,6 +30,7 @@ class PersonalFinanceRecurringController extends Controller
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'cadence' => ['required', Rule::in(['weekly', 'biweekly', 'monthly', 'yearly'])],
             'start_date' => ['required', 'date_format:Y-m-d'],
+            'due_time' => ['required', 'date_format:H:i'],
             'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'timezone' => ['required', 'timezone'],
             'financial_account_id' => ['nullable', 'integer', 'min:1'],
@@ -58,6 +59,7 @@ class PersonalFinanceRecurringController extends Controller
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'cadence' => ['required', Rule::in(['weekly', 'biweekly', 'monthly', 'yearly'])],
             'start_date' => ['required', 'date_format:Y-m-d'],
+            'due_time' => ['required', 'date_format:H:i'],
             'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'timezone' => ['required', 'timezone'],
             'financial_account_id' => ['nullable', 'integer', 'min:1'],
@@ -113,6 +115,42 @@ class PersonalFinanceRecurringController extends Controller
         );
 
         return back()->with('status', 'personal-finance-recurring-status-updated');
+    }
+
+    public function updateAutomaticPosting(
+        Request $request,
+        int $rule,
+        PersonalFinanceRecurringService $recurring,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'consent' => ['required', 'accepted'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $recurring->setAutomaticPosting(
+            $request->user(),
+            $rule,
+            (bool) $data['enabled'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with(
+            'status',
+            $data['enabled']
+                ? 'personal-finance-recurring-automatic-posting-enabled'
+                : 'personal-finance-recurring-automatic-posting-disabled',
+        );
+    }
+
+    public function markNotificationRead(
+        Request $request,
+        int $notification,
+        PersonalFinanceRecurringService $recurring,
+    ): RedirectResponse {
+        $recurring->markNotificationRead($request->user(), $notification);
+
+        return back()->with('status', 'personal-finance-recurring-notification-read');
     }
 
     public function reviewOccurrence(

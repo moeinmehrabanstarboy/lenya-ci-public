@@ -1,4 +1,4 @@
-import { Form, Head, useForm, usePage } from '@inertiajs/react';
+import { Form, Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
@@ -18,7 +18,8 @@ type PageProps = {
 };
 
 export default function Profile() {
-    const { auth, mustVerifyEmail, status, canDeleteAccount } = usePage<PageProps>().props;
+    const { auth, mustVerifyEmail, status, canDeleteAccount } =
+        usePage<PageProps>().props;
     const verificationForm = useForm({});
 
     function resendVerification(event: FormEvent<HTMLFormElement>) {
@@ -41,10 +42,13 @@ export default function Profile() {
 
                 {mustVerifyEmail && !auth.user.email_verified_at && (
                     <section className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
-                        <h2 className="font-medium">ایمیل حساب هنوز تأیید نشده است</h2>
+                        <h2 className="font-medium">
+                            ایمیل حساب هنوز تأیید نشده است
+                        </h2>
                         <p className="text-sm leading-6 text-muted-foreground">
-                            برای دسترسی به فضای کاری، پیوند تأیید را از ایمیل خود باز کنید.
-                            در صورت نیاز می‌توانید پیوند تازه‌ای ارسال کنید.
+                            برای دسترسی به فضای کاری، پیوند تأیید را از ایمیل
+                            خود باز کنید. در صورت نیاز می‌توانید پیوند تازه‌ای
+                            ارسال کنید.
                         </p>
                         {status === 'verification-link-sent' && (
                             <p role="status" className="text-sm text-primary">
@@ -52,7 +56,11 @@ export default function Profile() {
                             </p>
                         )}
                         <form onSubmit={resendVerification}>
-                            <Button type="submit" variant="outline" disabled={verificationForm.processing}>
+                            <Button
+                                type="submit"
+                                variant="outline"
+                                disabled={verificationForm.processing}
+                            >
                                 ارسال دوباره پیوند تأیید
                             </Button>
                         </form>
@@ -106,7 +114,9 @@ export default function Profile() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="current_password">Current password</Label>
+                                <Label htmlFor="current_password">
+                                    Current password
+                                </Label>
                                 <Input
                                     id="current_password"
                                     type="password"
@@ -135,6 +145,20 @@ export default function Profile() {
                     )}
                 </Form>
             </div>
+
+            <section className="space-y-2 rounded-xl border p-4">
+                <h2 className="font-semibold">مالکیت حساب</h2>
+                <p className="text-sm text-muted-foreground">
+                    اعضای Tenant و انتقال مالکیت حساب را بدون تغییر مالکیت مستقل
+                    Workspaceها مدیریت کنید.
+                </p>
+                <Link
+                    href="/settings/tenant-ownership"
+                    className="inline-flex rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+                >
+                    مدیریت مالکیت Tenant
+                </Link>
+            </section>
 
             <DeleteUser canDeleteAccount={canDeleteAccount} />
         </>
