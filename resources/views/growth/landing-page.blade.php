@@ -165,6 +165,15 @@
         })();
     </script>
 
+    <div id="growth-consent" class="fixed inset-x-4 bottom-4 z-50 mx-auto hidden max-w-3xl rounded-2xl border border-white/15 bg-slate-900 p-5 shadow-2xl" role="dialog" aria-labelledby="growth-consent-title" aria-describedby="growth-consent-description">
+        <h2 id="growth-consent-title" class="font-bold">تنظیمات حریم خصوصی</h2>
+        <p id="growth-consent-description" class="mt-2 text-sm leading-7 text-slate-300">برای سنجش عملکرد این صفحه، رویدادهای ناشناس مانند بازدید و کلیک ثبت می‌شوند. می‌توانید این رهگیری اختیاری را بپذیرید یا رد کنید.</p>
+        <div class="mt-4 flex flex-wrap gap-3">
+            <button id="growth-consent-accept" type="button" class="rounded-xl bg-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950">پذیرش تحلیل ناشناس</button>
+            <button id="growth-consent-reject" type="button" class="rounded-xl border border-white/20 px-5 py-2.5 text-sm font-bold text-white">عدم پذیرش</button>
+        </div>
+    </div>
+
     <footer class="border-t border-white/10 px-6 py-8 text-center text-sm text-slate-500">© {{ date('Y') }} Lenya — مدیریت روشن، رشد پایدار</footer>
 </body>
 </html>
