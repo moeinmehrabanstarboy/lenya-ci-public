@@ -2266,7 +2266,7 @@ void test('live voice bounds utterances and safely cancels an active session', (
     assert.ok(hook.includes('releasePlayback()'));
     assert.ok(hook.includes('releaseMedia()'));
     assert.ok(hook.includes('sessionTokenRef.current += 1'));
-    assert.ok(hook.includes('if (previousStatus === \'thinking\')'));
+    assert.ok(hook.includes("if (previousStatus === 'thinking')"));
     assert.ok(composer.includes('aria-pressed={liveVoice.active}'));
     assert.ok(composer.includes('liveVoice.stopSession()'));
 });
