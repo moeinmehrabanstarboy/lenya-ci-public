@@ -823,3 +823,12 @@ void test('AI knowledge citations display the safe original file name', () => {
     assert.match(types, /sourceFilename\?: string \| null/);
     assert.match(message, /فایل:\s*\{citation\.sourceFilename\}/);
 });
+
+void test('AI validation error maps ignore inherited object properties', () => {
+    const client = compact('resources/js/lib/ai/client.ts');
+    const card = compact('resources/js/components/ai/form-draft-card.tsx');
+
+    assert.match(client, /Object\.create\(null\)/);
+    assert.match(client, /Object\.hasOwn\(fieldErrors, item\.field\)/);
+    assert.match(card, /Object\.keys\(reason\.fieldErrors\)/);
+});
