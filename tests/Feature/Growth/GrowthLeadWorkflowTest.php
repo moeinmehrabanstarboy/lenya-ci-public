@@ -135,4 +135,100 @@ class GrowthLeadWorkflowTest extends TestCase
 
         $this->assertNotSame($admin->id, $other->id);
     }
+    public function test_growth_leads_support_audited_bulk_assignment_and_stage_changes(): void
+    {
+        $manager = User::factory()->create();
+        $assignee = User::factory()->create();
+        $unauthorized = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$manager->id, $assignee->id]]);
+
+        $leads = collect([
+            GrowthLead::query()->create([
+                'name' => 'سرنخ گروهی اول',
+                'email' => 'bulk-one@example.test',
+                'source' => 'landing_page',
+                'stage' => 'new',
+                'status' => 'open',
+                'next_follow_up_at' => CarbonImmutable::now()->addDay(),
+            ]),
+            GrowthLead::query()->create([
+                'name' => 'سرنخ گروهی دوم',
+                'email' => 'bulk-two@example.test',
+                'source' => 'landing_page',
+                'stage' => 'contacted',
+                'status' => 'open',
+            ]),
+        ]);
+
+        $ids = $leads->pluck('id')->all();
+
+        $this->actingAs($manager)
+            ->post('/admin/growth/leads/bulk', [
+                'lead_ids' => $ids,
+                'action' => 'assign',
+                'assigned_to' => $assignee->id,
+            ])
+            ->assertRedirect();
+
+        foreach ($ids as $id) {
+            $this->assertDatabaseHas('growth_leads', ['id' => $id, 'assigned_to' => $assignee->id]);
+            $this->assertDatabaseHas('growth_audit_logs', [
+                'action' => 'lead.assigned',
+                'subject_type' => GrowthLead::class,
+                'subject_id' => $id,
+            ]);
+        }
+
+        $this->actingAs($manager)
+            ->post('/admin/growth/leads/bulk', [
+                'lead_ids' => $ids,
+                'action' => 'stage',
+                'stage' => 'lost',
+                'lost_reason' => 'عدم تناسب در این دوره',
+            ])
+            ->assertRedirect();
+
+        foreach ($ids as $id) {
+            $this->assertDatabaseHas('growth_leads', [
+                'id' => $id,
+                'stage' => 'lost',
+                'status' => 'lost',
+                'next_follow_up_at' => null,
+            ]);
+            $this->assertDatabaseHas('growth_lead_activities', [
+                'lead_id' => $id,
+                'type' => 'stage_changed',
+                'to_stage' => 'lost',
+            ]);
+            $this->assertDatabaseHas('growth_audit_logs', [
+                'action' => 'lead.stage_changed',
+                'subject_id' => $id,
+            ]);
+        }
+
+        $this->actingAs($manager)
+            ->post('/admin/growth/leads/bulk', [
+                'lead_ids' => $ids,
+                'action' => 'assign',
+                'assigned_to' => $unauthorized->id,
+            ])
+            ->assertUnprocessable();
+
+        $this->actingAs($manager)
+            ->post('/admin/growth/leads/bulk', [
+                'lead_ids' => [$ids[0], $ids[0]],
+                'action' => 'stage',
+                'stage' => 'qualified',
+            ])
+            ->assertUnprocessable();
+
+        $this->actingAs($unauthorized)
+            ->post('/admin/growth/leads/bulk', [
+                'lead_ids' => $ids,
+                'action' => 'stage',
+                'stage' => 'qualified',
+            ])
+            ->assertForbidden();
+    }
+
 }
