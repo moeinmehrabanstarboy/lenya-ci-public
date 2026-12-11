@@ -94,6 +94,22 @@ class GrowthLeadController extends Controller
                 ->whereIn('id', $assignableAdminIds)
                 ->orderBy('name')
                 ->get(['id', 'name']),
+            'follow_up_reminders' => $request->user()->notifications()
+                ->where('data->kind', 'growth_lead_follow_up_due')
+                ->latest()
+                ->limit(20)
+                ->get()
+                ->map(fn ($notification): array => [
+                    'id' => $notification->id,
+                    'title' => $notification->data['title'] ?? 'یادآوری پیگیری',
+                    'message' => $notification->data['message'] ?? '',
+                    'lead_id' => (int) ($notification->data['lead_id'] ?? 0),
+                    'lead_name' => $notification->data['lead_name'] ?? '',
+                    'follow_up_at' => $notification->data['follow_up_at'] ?? null,
+                    'read_at' => $notification->read_at?->toIso8601String(),
+                    'created_at' => $notification->created_at?->toIso8601String(),
+                ])
+                ->all(),
         ]);
     }
 
@@ -208,6 +224,20 @@ class GrowthLeadController extends Controller
         });
 
         return back()->with('success', 'پیگیری انجام‌شده ثبت شد.');
+    }
+
+    public function markReminderRead(Request $request, string $notificationId): RedirectResponse
+    {
+        $notification = $request->user()->notifications()
+            ->whereKey($notificationId)
+            ->where('data->kind', 'growth_lead_follow_up_due')
+            ->firstOrFail();
+
+        if ($notification->read_at === null) {
+            $notification->markAsRead();
+        }
+
+        return back()->with('success', 'یادآوری خوانده‌شده علامت خورد.');
     }
 
     public function updateStage(Request $request, GrowthLead $lead): RedirectResponse
