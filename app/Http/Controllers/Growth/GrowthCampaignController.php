@@ -7,10 +7,12 @@ use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthCampaign;
 use App\Models\Growth\GrowthCampaignSpend;
 use App\Models\Growth\GrowthCampaignSpendReversal;
+use App\Models\Growth\GrowthCampaignSpendReceipt;
 use App\Models\Growth\GrowthIndustry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -23,7 +25,11 @@ class GrowthCampaignController extends Controller
         return Inertia::render('admin/growth/campaigns/index', [
             'campaigns' => GrowthCampaign::query()
                 ->with('industry:id,name_fa')
-                ->with(['spends' => fn ($query) => $query->latest()->limit(10)->withSum('reversals as reversed_minor', 'amount_minor')])
+                ->with(['spends' => fn ($query) => $query
+                    ->latest()
+                    ->limit(10)
+                    ->withSum('reversals as reversed_minor', 'amount_minor')
+                    ->with(['receipts:id,campaign_spend_id,original_name,mime_type,size_bytes,description,created_at'])])
                 ->withCount(['leads', 'trackingEvents', 'conversions'])
                 ->withSum('spends as gross_spend_minor', 'amount_minor')
                 ->withSum('spendReversals as reversed_spend_minor', 'amount_minor')
@@ -51,6 +57,15 @@ class GrowthCampaignController extends Controller
                         'reference' => $spend->reference,
                         'reversed_minor' => (int) ($spend->reversed_minor ?? 0),
                         'remaining_minor' => max(0, (int) $spend->amount_minor - (int) ($spend->reversed_minor ?? 0)),
+                        'receipts' => $spend->receipts->map(fn (GrowthCampaignSpendReceipt $receipt): array => [
+                            'id' => $receipt->id,
+                            'original_name' => $receipt->original_name,
+                            'mime_type' => $receipt->mime_type,
+                            'size_bytes' => (int) $receipt->size_bytes,
+                            'description' => $receipt->description,
+                            'created_at' => $receipt->created_at?->toIso8601String(),
+                            'download_url' => '/admin/growth/campaigns/'.$campaign->id.'/spends/'.$spend->id.'/receipts/'.$receipt->id.'/download',
+                        ])->all(),
                     ])->all(),
                     'currency' => $campaign->currency,
                     'leads_count' => $campaign->leads_count,
@@ -170,6 +185,114 @@ class GrowthCampaignController extends Controller
         });
 
         return back()->with('success', 'هزینه کمپین ثبت شد.');
+    }
+
+    public function uploadSpendReceipt(Request $request, GrowthCampaign $campaign, GrowthCampaignSpend $spend): RedirectResponse
+    {
+        $validated = $request->validate([
+            'receipt' => [
+                'required',
+                'file',
+                'max:10240',
+                'mimes:pdf,jpg,jpeg,png',
+                'mimetypes:application/pdf,image/jpeg,image/png',
+            ],
+            'description' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $file = $request->file('receipt');
+        $mimeType = (string) $file->getMimeType();
+        $extension = match ($mimeType) {
+            'application/pdf' => 'pdf',
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            default => abort(422, 'The uploaded receipt type is not supported.'),
+        };
+
+        GrowthCampaignSpend::query()
+            ->where('campaign_id', $campaign->id)
+            ->whereKey($spend->id)
+            ->firstOrFail();
+
+        $storedPath = Storage::disk('local')->putFileAs(
+            'growth/receipts/'.$campaign->id.'/'.$spend->id,
+            $file,
+            Str::uuid().'.'.$extension,
+        );
+
+        abort_unless(is_string($storedPath), 500, 'The receipt could not be stored.');
+
+        $originalName = basename(str_replace('\\', '/', $file->getClientOriginalName()));
+        $originalName = mb_substr($originalName !== '' ? $originalName : 'receipt.'.$extension, 0, 255);
+        $sha256 = hash_file('sha256', $file->getRealPath());
+
+        if (! is_string($sha256)) {
+            Storage::disk('local')->delete($storedPath);
+            abort(500, 'The uploaded receipt could not be verified.');
+        }
+
+        try {
+            DB::transaction(function () use ($request, $campaign, $spend, $file, $validated, $mimeType, $storedPath, $originalName, $sha256): void {
+                $lockedSpend = GrowthCampaignSpend::query()
+                    ->where('campaign_id', $campaign->id)
+                    ->whereKey($spend->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $receipt = $lockedSpend->receipts()->create([
+                    'original_name' => $originalName,
+                    'stored_path' => $storedPath,
+                    'mime_type' => $mimeType,
+                    'size_bytes' => (int) $file->getSize(),
+                    'sha256' => $sha256,
+                    'description' => $validated['description'] ?? null,
+                    'uploaded_by' => $request->user()->id,
+                ]);
+
+                GrowthAuditLog::query()->create([
+                    'actor_id' => $request->user()->id,
+                    'action' => 'campaign.spend_receipt_uploaded',
+                    'subject_type' => GrowthCampaignSpendReceipt::class,
+                    'subject_id' => $receipt->id,
+                    'after' => [
+                        'campaign_id' => $campaign->id,
+                        'spend_id' => $lockedSpend->id,
+                        'mime_type' => $receipt->mime_type,
+                        'size_bytes' => $receipt->size_bytes,
+                        'sha256' => $receipt->sha256,
+                    ],
+                    'ip_address' => $request->ip(),
+                    'request_id' => $request->header('X-Request-Id'),
+                ]);
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete($storedPath);
+
+            throw $exception;
+        }
+
+        return back()->with('success', 'رسید به‌صورت خصوصی ذخیره شد.');
+    }
+
+    public function downloadSpendReceipt(
+        GrowthCampaign $campaign,
+        GrowthCampaignSpend $spend,
+        GrowthCampaignSpendReceipt $receipt,
+    ): \Symfony\Component\HttpFoundation\StreamedResponse {
+        $storedReceipt = GrowthCampaignSpendReceipt::query()
+            ->whereKey($receipt->id)
+            ->where('campaign_spend_id', $spend->id)
+            ->whereHas('spend', fn ($query) => $query->where('campaign_id', $campaign->id))
+            ->firstOrFail();
+
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($storedReceipt->stored_path), 404);
+
+        return $disk->download($storedReceipt->stored_path, $storedReceipt->original_name, [
+            'Content-Type' => $storedReceipt->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function reverseSpend(Request $request, GrowthCampaign $campaign, GrowthCampaignSpend $spend): RedirectResponse
