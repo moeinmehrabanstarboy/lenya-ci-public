@@ -89,9 +89,10 @@ const formatterExcludedFiles = new Set([
     'npm-shrinkwrap.json',
 ]);
 
-const files = changedFiles.filter((file) =>
-    supportedExtensions.has(path.extname(file).toLowerCase()) &&
-    !formatterExcludedFiles.has(path.posix.basename(file).toLowerCase()),
+const files = changedFiles.filter(
+    (file) =>
+        supportedExtensions.has(path.extname(file).toLowerCase()) &&
+        !formatterExcludedFiles.has(path.posix.basename(file).toLowerCase()),
 );
 
 if (files.length === 0) {
