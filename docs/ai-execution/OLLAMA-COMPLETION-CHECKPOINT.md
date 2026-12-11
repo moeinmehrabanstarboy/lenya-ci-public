@@ -92,7 +92,7 @@ Database and supply-chain evidence:
 - Dependency audit exact-head run `48776690361`: Composer audit and npm audit completed successfully; **0 vulnerabilities reported**.
 - Automated checks are not a penetration test or a production security certification.
 
-Previous incremental commits leading to the verified head:
+Incremental commits leading to the verified head:
 - `a14ddcb`: interruptible local TTS playback / barge-in implementation with browser regression.
 - `4f3afcc`: formatter-only normalization of the changed Voice hook and browser test.
 - `b364d15`: checkpoint correction documenting the full-duplex acceptance gap.
