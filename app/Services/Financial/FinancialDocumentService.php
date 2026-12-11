@@ -1909,14 +1909,21 @@ class FinancialDocumentService
                 ]);
             }
 
-            if (! is_array($data) || count($data) < 1 || count($data) > 50) {
+            if (! is_array($data)) {
                 throw ValidationException::withMessages([
-                    'supplier_credit_allocations' => 'اعتبار برگشت باید به یک تا پنجاه سند پرداختنی تخصیص داده شود.',
+                    'supplier_credit_allocations' => 'اطلاعات تخصیص اعتبار معتبر نیست.',
+                ]);
+            }
+
+            $allocationData = $data['supplier_credit_allocations'] ?? [];
+            if (! is_array($allocationData) || count($allocationData) > 50) {
+                throw ValidationException::withMessages([
+                    'supplier_credit_allocations' => 'اعتبار برگشت حداکثر به پنجاه سند پرداختنی تخصیص داده می‌شود.',
                 ]);
             }
 
             $requestedAmounts = [];
-            foreach ($data as $allocation) {
+            foreach ($allocationData as $allocation) {
                 $payableId = (int) ($allocation['payable_id'] ?? 0);
                 $rawAmount = trim((string) ($allocation['amount'] ?? ''));
 
@@ -1950,6 +1957,25 @@ class FinancialDocumentService
                 (int) $workspace->getKey(),
             );
             $currency = $this->currencyPolicy->assertCurrency((string) $purchaseReturn->currency);
+            $cashRefundAmount = filled($data['refund_amount'] ?? null)
+                ? $this->normalizeAmount((string) $data['refund_amount'], $currency, $organization)
+                : '0.0000';
+            $cashAccountId = Decimal::compare($cashRefundAmount, '0') > 0
+                ? (int) ($data['financial_account_id'] ?? 0)
+                : null;
+
+            if (Decimal::compare($cashRefundAmount, '0') > 0 && ($cashAccountId === null || $cashAccountId < 1)) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'برای بازپرداخت نقدی، حساب بانکی یا صندوق فعال لازم است.',
+                ]);
+            }
+
+            if (Decimal::compare($cashRefundAmount, '0') === 0 && filled($data['financial_account_id'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب دریافت فقط همراه با مبلغ بازپرداخت نقدی ارسال شود.',
+                ]);
+            }
+
             $returnItems = DB::table('operations_purchase_return_items as return_items')
                 ->join('operations_purchase_order_items as order_items', function ($join): void {
                     $join->on('order_items.id', '=', 'return_items.purchase_order_item_id')
@@ -2031,9 +2057,16 @@ class FinancialDocumentService
                 ];
             }
 
-            if (Decimal::compare($allocatedTotal, $returnTotal) !== 0) {
+            $refundAndCreditTotal = Decimal::add($allocatedTotal, $cashRefundAmount);
+            if (Decimal::compare($refundAndCreditTotal, $returnTotal) !== 0) {
                 throw ValidationException::withMessages([
-                    'supplier_credit_allocations' => 'جمع اعتبار تخصیص‌یافته باید دقیقاً برابر ارزش اقلام برگشتی باشد.',
+                    'supplier_credit_allocations' => 'جمع اعتبار فاکتورها و بازپرداخت نقدی باید دقیقاً برابر ارزش اقلام برگشتی باشد.',
+                ]);
+            }
+
+            if (Decimal::compare($refundAndCreditTotal, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'supplier_credit_allocations' => 'حداقل یک تخصیص به بدهی یا بازپرداخت نقدی لازم است.',
                 ]);
             }
 
@@ -2044,6 +2077,8 @@ class FinancialDocumentService
                 'purchase_return_id' => $purchaseReturnId,
                 'actor_id' => (int) $actor->getKey(),
                 'total_amount' => $returnTotal,
+                'cash_refund_amount' => $cashRefundAmount,
+                'financial_account_id' => $cashAccountId,
                 'allocations' => array_map(
                     static fn (array $allocation): array => [
                         'payable_id' => (int) $allocation['payable']->id,
