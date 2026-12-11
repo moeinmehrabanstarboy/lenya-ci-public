@@ -102,7 +102,7 @@ export default function GrowthDashboard({ filters, metrics, trend, industries, c
                     <div className="mt-5 overflow-x-auto">
                         <table className="w-full min-w-[640px] text-right text-sm">
                             <thead><tr className="border-b text-muted-foreground"><th className="p-3">کمپین</th><th className="p-3">کانال</th><th className="p-3">بازدید</th><th className="p-3">سرنخ</th><th className="p-3">مشتری پرداخت‌کننده</th></tr></thead>
-                            <tbody>{metrics.campaign_performance.map((campaign) => <tr key={campaign.id} className="border-b last:border-0"><td className="p-3 font-semibold">{campaign.name}</td><td className="p-3">{campaign.channel}</td><td className="p-3 tabular-nums">{number(campaign.page_views_count)}</td><td className="p-3 tabular-nums">{number(campaign.leads_count)}</td><td className="p-3 tabular-nums">{number(campaign.paid_conversions_count)}</td></tr>)}</tbody>
+                            <tbody>{metrics.campaign_performance.map((campaign) => <tr key={campaign.id} className="border-b last:border-0"><td className="p-3 font-semibold">{campaign.name}</td><td className="p-3">{campaign.channel}</td><td className="p-3 tabular-nums">{number(campaign.visitors_count)}</td><td className="p-3 tabular-nums">{number(campaign.leads_count)}</td><td className="p-3 tabular-nums">{number(campaign.paid_conversions_count)}</td></tr>)}</tbody>
                         </table>
                         {metrics.campaign_performance.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">هنوز داده‌ای برای نمایش کمپین‌ها ثبت نشده است.</p>}
                     </div>
