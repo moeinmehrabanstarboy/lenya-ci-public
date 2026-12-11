@@ -6,6 +6,7 @@ on:
       - development
     paths:
       - resources/js/components/ai/assistant-context-panel.tsx
+      - resources/js/components/ai/assistant-chat.tsx
       - .github/workflows/ai-context-panel-format.yml
 
 permissions:
@@ -37,23 +38,39 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          target="resources/js/components/ai/assistant-context-panel.tsx"
-          ./node_modules/.bin/vp fmt "$target"
-          ./node_modules/.bin/vp fmt --check "$target"
+          targets=(
+            "resources/js/components/ai/assistant-context-panel.tsx"
+            "resources/js/components/ai/assistant-chat.tsx"
+          )
+
+          for target in "${targets[@]}"; do
+            ./node_modules/.bin/vp fmt "$target"
+            ./node_modules/.bin/vp fmt --check "$target"
+          done
 
       - name: Commit formatter changes on development only
         shell: bash
         run: |
           set -euo pipefail
-          target="resources/js/components/ai/assistant-context-panel.tsx"
+          targets=(
+            "resources/js/components/ai/assistant-context-panel.tsx"
+            "resources/js/components/ai/assistant-chat.tsx"
+          )
 
-          if git diff --quiet -- "$target"; then
-            echo "Assistant context panel already matches the repository formatter."
+          changed=false
+          for target in "${targets[@]}"; do
+            if ! git diff --quiet -- "$target"; then
+              changed=true
+            fi
+          done
+
+          if [ "$changed" = false ]; then
+            echo "All AI chat context files already match the repository formatter."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "$target"
+          git add -- "${targets[@]}"
           git commit -m "style(ai): format assistant context panel"
           git push origin HEAD:development
