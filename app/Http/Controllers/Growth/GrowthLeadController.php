@@ -41,6 +41,7 @@ class GrowthLeadController extends Controller
             'industry' => $lead->industry?->name_fa,
             'campaign' => $lead->campaign?->name,
             'assignee' => $lead->assignee?->name,
+            'assigned_to' => $lead->assigned_to === null ? null : (int) $lead->assigned_to,
             'created_at' => $lead->created_at?->toIso8601String(),
         ];
 
