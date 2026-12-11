@@ -11,6 +11,7 @@ use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Manufacturing\ManufacturingService;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Projects\ProjectAccountingService;
 use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Services\Workspaces\CreateBranch;
@@ -33,6 +34,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly ListWorkspaceAuditEvents $workspaceAuditEvents,
         private readonly BuildVerticalOperationalReport $verticalReports,
         private readonly ManufacturingService $manufacturing,
+        private readonly SharedOperationsService $sharedOperations,
         private readonly ProjectAccountingService $projects,
         private readonly CreateBranch $createBranch,
         private readonly CurrentTenant $currentTenant,
@@ -569,6 +571,195 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     ],
                 ],
             ],
+            [
+                'key' => 'store.inventory.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded, branch-authorized view of store inventory balances using the existing operations service.',
+                'operation' => 'read',
+                'permissions' => ['store.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'inventory',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 12,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'currency', 'total_products', 'total_warehouses', 'total_stock_lines', 'truncated', 'warehouses', 'balances'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'currency' => ['type' => 'string', 'maxLength' => 3],
+                        'total_products' => ['type' => 'integer', 'minimum' => 0],
+                        'total_warehouses' => ['type' => 'integer', 'minimum' => 0],
+                        'total_stock_lines' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'warehouses' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'name', 'branch_name'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                    'branch_name' => ['type' => 'string', 'maxLength' => 180],
+                                ],
+                            ],
+                        ],
+                        'balances' => [
+                            'type' => 'array',
+                            'maxItems' => 20,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['product_id', 'product_name', 'sku', 'warehouse_id', 'warehouse_name', 'quantity', 'reserved_quantity', 'available_quantity'],
+                                'properties' => [
+                                    'product_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'product_name' => ['type' => 'string', 'maxLength' => 180],
+                                    'sku' => ['type' => 'string', 'maxLength' => 100],
+                                    'warehouse_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'warehouse_name' => ['type' => 'string', 'maxLength' => 180],
+                                    'quantity' => ['type' => 'string', 'maxLength' => 40],
+                                    'reserved_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                    'available_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'operations.inventory.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded, branch-authorized view of operational inventory balances using the existing operations service.',
+                'operation' => 'read',
+                'permissions' => ['operations.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'inventory',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 12,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'currency', 'total_products', 'total_warehouses', 'total_stock_lines', 'truncated', 'warehouses', 'balances'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'currency' => ['type' => 'string', 'maxLength' => 3],
+                        'total_products' => ['type' => 'integer', 'minimum' => 0],
+                        'total_warehouses' => ['type' => 'integer', 'minimum' => 0],
+                        'total_stock_lines' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'warehouses' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'name', 'branch_name'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                    'branch_name' => ['type' => 'string', 'maxLength' => 180],
+                                ],
+                            ],
+                        ],
+                        'balances' => [
+                            'type' => 'array',
+                            'maxItems' => 20,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['product_id', 'product_name', 'sku', 'warehouse_id', 'warehouse_name', 'quantity', 'reserved_quantity', 'available_quantity'],
+                                'properties' => [
+                                    'product_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'product_name' => ['type' => 'string', 'maxLength' => 180],
+                                    'sku' => ['type' => 'string', 'maxLength' => 100],
+                                    'warehouse_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'warehouse_name' => ['type' => 'string', 'maxLength' => 180],
+                                    'quantity' => ['type' => 'string', 'maxLength' => 40],
+                                    'reserved_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                    'available_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'workspace.tax.submissions.read',
+                'version' => '1.0.0',
+                'description' => 'Read bounded tax invoice submission status and non-sensitive operational metadata in the authorized workspace and branch scope.',
+                'operation' => 'read',
+                'permissions' => ['tax_invoices.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'tax_operations',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'total', 'truncated', 'by_status', 'recent_submissions'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'by_status' => [
+                            'type' => 'array',
+                            'maxItems' => 30,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['status', 'count'],
+                                'properties' => [
+                                    'status' => ['type' => 'string', 'maxLength' => 32],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'recent_submissions' => [
+                            'type' => 'array',
+                            'maxItems' => 30,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'status', 'provider_key', 'attempts', 'last_error_code', 'created_at'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'status' => ['type' => 'string', 'maxLength' => 32],
+                                    'provider_key' => ['type' => 'string', 'maxLength' => 80],
+                                    'attempts' => ['type' => 'integer', 'minimum' => 0],
+                                    'last_error_code' => ['type' => 'string', 'maxLength' => 80],
+                                    'created_at' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -583,6 +774,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'projects.project.create' => $this->previewProjectCreation($arguments, $trustedContext),
             'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
+            'store.inventory.read', 'operations.inventory.read' => $this->previewWorkspaceInventory($trustedContext),
+            'workspace.tax.submissions.read' => $this->previewWorkspaceTaxSubmissions($trustedContext),
             default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
         };
     }
@@ -740,6 +933,134 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'endsOn' => (string) $budget['endsOn'],
                 'isActive' => (bool) $budget['isActive'],
             ], $visible),
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewWorkspaceInventory(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $data = $this->sharedOperations->pageData(
+            (int) $workspace->getKey(),
+            $actor,
+            'inventory',
+        );
+        $records = $data['records'];
+        $warehouses = $records['warehouses'];
+        $balances = $records['balances'];
+        $warehouseTotal = $warehouses->count();
+        $visibleWarehouses = $warehouses->take(100)->map(static fn (object $warehouse): array => [
+            'id' => (int) $warehouse->id,
+            'name' => (string) $warehouse->name,
+            'branch_name' => (string) ($warehouse->branch_name ?? 'بدون شعبه'),
+        ])->values()->all();
+        $balanceItems = $balances->items();
+        $visibleBalances = array_map(static fn (object $balance): array => [
+            'product_id' => (int) $balance->product_id,
+            'product_name' => (string) $balance->product_name,
+            'sku' => (string) ($balance->sku ?? ''),
+            'warehouse_id' => (int) $balance->warehouse_id,
+            'warehouse_name' => (string) $balance->warehouse_name,
+            'quantity' => (string) $balance->quantity,
+            'reserved_quantity' => (string) $balance->reserved_quantity,
+            'available_quantity' => (string) $balance->available_quantity,
+        ], $balanceItems);
+
+        return [
+            'workspace_name' => (string) $data['workspace']['name'],
+            'currency' => strtoupper((string) $data['workspace']['currency']),
+            'total_products' => (int) $records['products']->total(),
+            'total_warehouses' => $warehouseTotal,
+            'total_stock_lines' => (int) $balances->total(),
+            'truncated' => $warehouseTotal > count($visibleWarehouses)
+                || $balances->total() > count($visibleBalances),
+            'warehouses' => $visibleWarehouses,
+            'balances' => $visibleBalances,
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewWorkspaceTaxSubmissions(array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $membership = $workspace->users()
+            ->whereKey($actor->getKey())
+            ->wherePivot('tenant_id', $tenant->getKey())
+            ->wherePivot('status', 'active')
+            ->first();
+
+        if (! $membership) {
+            throw new AuthorizationException('An active workspace membership is required.');
+        }
+
+        $branchScope = in_array((string) $membership->pivot->role, ['owner', 'admin'], true)
+            ? null
+            : DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->orderBy('branch_id')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+        $query = DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($submissions) => $submissions->whereIn('branch_id', $branchScope));
+
+        $total = (clone $query)->count();
+        $byStatus = (clone $query)
+            ->select('status')
+            ->selectRaw('COUNT(*) as count')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => (string) $row->status,
+                'count' => (int) $row->count,
+            ])
+            ->all();
+
+        $recent = (clone $query)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(30)
+            ->get([
+                'id',
+                'status',
+                'provider_key',
+                'attempts',
+                'last_error_code',
+                'created_at',
+            ])
+            ->map(static fn (object $submission): array => [
+                'id' => (int) $submission->id,
+                'status' => (string) $submission->status,
+                'provider_key' => (string) $submission->provider_key,
+                'attempts' => (int) $submission->attempts,
+                'last_error_code' => (string) ($submission->last_error_code ?? ''),
+                'created_at' => (string) $submission->created_at,
+            ])
+            ->all();
+
+        return [
+            'workspace_name' => (string) $workspace->name,
+            'total' => $total,
+            'truncated' => $total > count($recent),
+            'by_status' => $byStatus,
+            'recent_submissions' => $recent,
         ];
     }
 
