@@ -1,26 +1,26 @@
 # Assistant 2 — Product Completion Status
 
-**Status snapshot:** 2026-12-11 — supplier refund QA and CI recovery  
+**Status snapshot:** 2026-12-11 — branch synchronized, draft PR opened, exact-head CI pending  
 **Repository:** https://github.com/moeinmehrabanstarboy/lenya-ci-public  
 **Active branch:** `assistant-2-product-completion`  
 **Base branch:** `development`  
-**Latest integrated development SHA:** `04eda6cebb1474c33bb6a57c1d3df343f3be1109`  
-**Latest branch HEAD:** `4ae428d351048210f61ed57bc2f57bec7972523e` (supplier cash-refund test syntax correction)  
-**Branch comparison:** 247 commits ahead / 0 behind `development`, with 64 Assistant 2 changed paths. The two overlapping paths `.github/workflows/tests.yml` and `app/Ai/Core/Gateway/ChatGateway.php` were manually reconciled; other latest development changes are preserved.  
-**Validation:** previous code SHA `813359b6083395800fd35bec168f39b158ca16ca` passed MySQL 8.4 (**1,095 passed, 1 skipped, 8,513 assertions**), security audit and Assistant 2 Browser/Axe; its test workflow failed only on Core import ordering. Development's corrected `AiConversationController.php` is now included. On merge SHA `10cb335b2b3259180f779d465229e2325e3b7c7d`, security audit and frontend formatter passed; SQLite quality/browser and MySQL jobs were still running at last poll. Supplier credit-note tests now verify idempotent replay, database-enforced immutability, cash refund account linkage and preservation of original supplier payment rows. Fresh exact-head CI for `4ae428d351048210f61ed57bc2f57bec7972523e` is pending after correcting a syntax error caught in the new cash-refund test.  
+**Latest integrated development SHA:** `7fd01cbc54e9e258de087224815761f3b480972a`  
+**Latest code-bearing branch HEAD:** `4a4ba29598fa0350915cd18f2a66e2805bc88f25` (latest development sync; subsequent status documentation is documentation-only)  
+**Branch comparison:** 276 commits ahead / 0 behind `development`, with 65 Assistant 2 changed paths. The two overlapping paths `.github/workflows/tests.yml` and `app/Ai/Core/Gateway/ChatGateway.php` were manually reconciled; other latest development changes are preserved.  
+**Validation:** on predecessor SHA `4ae428d351048210f61ed57bc2f57bec7972523e`, MySQL 8.4 and security audit passed, Assistant 2 Browser/Axe passed, and the full test workflow failed only on PHP formatting (one extra blank line in `SharedOperationsServiceTest.php`). The formatter issue and additional PHP import/closure formatting issues found on the first draft-PR run were corrected in commits `5e6d5f8`, `e7c9bd1`, `2e94061`, `3558c53`, `21e22ac`, and `780555a`. Exact code snapshot `4a4ba29598fa0350915cd18f2a66e2805bc88f25` has current push/PR test, MySQL and security workflows queued or in progress; no exact-head pass is claimed yet.  
 **main SHA:** `e8a458e96ed9d49595469aaa0a87c5961a044729` — untouched by this work.  
-**Pull request:** none created. Development was merged into this Assistant 2 branch only; no merge into `development` or `main` was performed.
+**Pull request:** [#120](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/120), open Draft targeting `development`. No merge into `development` or `main` was performed.
 
-## Current coordination checkpoint — 2026-12-11 CI recovery
+## Current coordination checkpoint — 2026-12-11 integration preparation
 
-- Latest refs: `assistant-2-product-completion` = `4ae428d351048210f61ed57bc2f57bec7972523e`; `development` = `04eda6cebb1474c33bb6a57c1d3df343f3be1109`; `main` = `e8a458e96ed9d49595469aaa0a87c5961a044729`.
-- Branch compare: 247 ahead / 0 behind development, with 64 changed paths. All Assistant 2 work remains on its authorized branch.
-- Supplier credit-note regression coverage now includes idempotent replay, update/delete protection for posted credit notes and allocations, and cash refund account linkage with original supplier payment preservation.
-- CI on intermediate SHA `d8c02609b3c1d6d1e4c783220ad3e3a3185b062b`: SQLite full suite, receipt integrity and workflow regression passed; Assistant 2 Browser/Axe passed. Static quality then failed on one remaining PHPDoc spacing occurrence in `AiExtensionRegistry.php`; that final occurrence was corrected in `bbe4d9a0b80b8b86ff06d6deab4accfacea8179c`.
-- On SHA `c4c619c99ae0ad39df0f0a324e282b05b9e05cde`, security audit and Assistant 2 frontend formatter passed. Full SQLite PHPUnit stopped at PHP syntax error in the newly added cash-refund test (method boundary); the method boundary was corrected in `4ae428d351048210f61ed57bc2f57bec7972523e`. MySQL 8.4 run on `c4c619c` was still running when the correction was made.
-- Current exact-head runs on `4ae428d351048210f61ed57bc2f57bec7972523e`: tests `48774680481` pending; MySQL 8.4 `48774680603` pending; security audit `48774680553` in progress. Do not mark the new cash-refund test accepted until these complete.
-- Main remains `e8a458e96ed9d49595469aaa0a87c5961a044729`; no PR or merge into development/main has occurred.
-- NEXT: inspect exact-head test/MySQL/security results, fix only scoped failures and repeat the matrix. Continue bank reconciliation corrections and broader QA after supplier refund tests pass. FX, abnormal scrap, external provider, statutory payroll and irreversible Tenant retention/purge remain fail-closed pending approvals.
+- Code-bearing branch snapshot: `assistant-2-product-completion` = `4a4ba29598fa0350915cd18f2a66e2805bc88f25`; latest `development` = `7fd01cbc54e9e258de087224815761f3b480972a`; `main` = `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+- Branch compare: 276 ahead / 0 behind, 65 changed paths. The two latest development-only syncs preserved seven non-overlapping files across Assistant 4 voice validation and speech-service concurrency tests. Both were recorded as ordinary two-parent merge commits; no rebase, force-push or branch deletion.
+- Fixed the previous exact-head PHP formatting failures in the supplier credit-note test, bank candidate query closures, Tenant ownership service imports, bank reconciliation test imports and Tenant ownership transfer test imports.
+- Opened draft PR #120 targeting development solely to run the integration CI matrix. It remains Draft; mergeable is true at GitHub's mergeability calculation, but merge state remains unstable while checks are pending. No merge is authorized.
+- On predecessor SHA `4ae428d351048210f61ed57bc2f57bec7972523e`, MySQL 8.4 and security audit passed; the tests workflow failed only on PHP formatting, and Assistant 2 Browser/Axe passed. Those results do not validate the current code snapshot.
+- Exact code snapshot `4a4ba29598fa0350915cd18f2a66e2805bc88f25`: push tests run `48836417110` pending, MySQL 8.4 run `48836416934` in progress, security audit run `48836417023` pending; PR tests run `48836428121`, PR MySQL run `48836428210`, and Assistant 2 validation run `48836428108` pending/queued. Assistant 2 security sub-job is queued. Do not mark the branch ready until the exact snapshot's SQLite, MySQL, security, static, frontend and browser checks finish.
+- Main remains `e8a458e96ed9d49595469aaa0a87c5961a044729`; it is untouched. No merge into development/main has occurred.
+- NEXT: poll the exact-snapshot CI runs; correct scoped failures only and repeat. Keep external provider integration, manufacturing FX, abnormal-scrap expense posting, statutory payroll activation and irreversible Tenant retention/purge fail-closed until authoritative owner/legal/accounting decisions are supplied.
 
 
 ## Overall progress
