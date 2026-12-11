@@ -11,7 +11,7 @@
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 92% (implementation progress estimate; Kanban pagination backend tests and formatting pass, the latest TypeScript rerun is in progress, and owner-side MySQL/WAMP/browser acceptance remains outstanding).
+- Overall weighted completion: 93% (implementation progress estimate; CRM bulk actions and Kanban pagination pass full GitHub CI, with owner-side MySQL/WAMP/browser acceptance remaining).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -48,7 +48,7 @@
   - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
   - Bulk CRM feature tests cover audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; all passed in run 146.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest fully completed CI run: `48901598731` (run 146) on checkpoint `f7e61c5570b60c67e8d7d67268b9a2c04b78e1b6` — **all jobs passed**. Run 150 (`48901871095`) passed backend (23 tests / 264 assertions), Pint, dependency audits and production build, but exposed a missing `kanban_pagination` destructuring in the React page. Fixed in `bc83d5ff`. Run 151 (`48902032127`) has passed backend (23 tests / 264 assertions), Pint, dependency audits and production build; TypeScript is still running.
+- Latest completed CI run: `48902032127` (run 151) on checkpoint `bc83d5ffadb8bfe1d61ff5e9821d76ac8982db05` — **all jobs passed**.\n  - Growth backend: 23 tests, 264 assertions.\n  - Pint: passed.\n  - Production frontend build: passed.\n  - TypeScript and frontend checks: passed.\n  - Composer and npm dependency audits: passed.
   - Pint: passed.
   - Production frontend build: passed.
   - TypeScript and frontend checks: passed.
