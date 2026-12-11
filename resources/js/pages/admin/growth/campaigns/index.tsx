@@ -25,8 +25,8 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
     function submitSpend(event: React.FormEvent) {
         event.preventDefault();
         if (!spendCampaign) return;
-        spendForm.transform((data) => ({ ...data, idempotency_key: crypto.randomUUID() }))
-            .post('/admin/growth/campaigns/' + spendCampaign.id + '/spends', {
+        spendForm.transform((data) => ({ ...data, idempotency_key: crypto.randomUUID() }));
+        spendForm.post('/admin/growth/campaigns/' + spendCampaign.id + '/spends', {
                 preserveScroll: true,
                 onSuccess: () => { spendForm.reset(); setSpendCampaign(null); },
             });

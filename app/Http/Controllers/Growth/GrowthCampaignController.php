@@ -98,7 +98,6 @@ class GrowthCampaignController extends Controller
         return back()->with('success', 'کمپین ایجاد شد و در وضعیت پیش‌نویس قرار گرفت.');
     }
 
-
     public function recordSpend(Request $request, GrowthCampaign $campaign): RedirectResponse
     {
         $validated = $request->validate([
@@ -116,7 +115,14 @@ class GrowthCampaignController extends Controller
                 ->first();
 
             if ($existing) {
-                abort_unless((int) $existing->campaign_id === (int) $locked->id, 409);
+                abort_unless(
+                    (int) $existing->campaign_id === (int) $locked->id
+                    && (int) $existing->amount_minor === (int) $validated['amount_minor']
+                    && $existing->spent_at?->toDateString() === substr((string) $validated['spent_at'], 0, 10)
+                    && $existing->description === ($validated['description'] ?? null)
+                    && $existing->reference === ($validated['reference'] ?? null),
+                    409,
+                );
 
                 return;
             }

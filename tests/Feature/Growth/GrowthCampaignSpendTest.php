@@ -46,6 +46,12 @@ class GrowthCampaignSpendTest extends TestCase
         $this->actingAs($admin)->post('/admin/growth/campaigns/'.$campaign->id.'/spends', $payload)->assertRedirect();
         $this->actingAs($admin)->post('/admin/growth/campaigns/'.$campaign->id.'/spends', $payload)->assertRedirect();
 
+        $conflictingPayload = $payload;
+        $conflictingPayload['amount_minor'] = 999;
+        $this->actingAs($admin)
+            ->post('/admin/growth/campaigns/'.$campaign->id.'/spends', $conflictingPayload)
+            ->assertStatus(409);
+
         $this->assertDatabaseCount('growth_campaign_spends', 1);
         $this->assertDatabaseHas('growth_campaign_spends', [
             'campaign_id' => $campaign->id,

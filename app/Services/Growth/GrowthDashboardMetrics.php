@@ -60,7 +60,6 @@ class GrowthDashboardMetrics
             ->mapWithKeys(fn ($row): array => [$row->currency => (int) $row->total])
             ->all();
 
-
         $spendByCurrency = GrowthCampaignSpend::query()
             ->whereBetween('spent_at', [$from, $to])
             ->when($campaignId, fn (Builder $query) => $query->where('campaign_id', $campaignId))
@@ -136,7 +135,6 @@ class GrowthDashboardMetrics
             'trial_activations' => $trials,
             'paid_conversions' => $paid,
             'conversion_rate' => $visitors > 0 ? round(($leadCount / $visitors) * 100, 2) : null,
-            // Actual campaign spend is not stored yet; budget is not spend.
             // CAC uses recorded campaign spend divided by distinct paid lead customers.
             // LTV, retention and churn remain unavailable until customer lifecycle data exists.
             'customer_acquisition_cost' => $customerAcquisitionCost,

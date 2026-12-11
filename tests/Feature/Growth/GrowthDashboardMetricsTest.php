@@ -11,6 +11,7 @@ use App\Models\Growth\GrowthTrackingEvent;
 use App\Services\Growth\GrowthDashboardMetrics;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class GrowthDashboardMetricsTest extends TestCase
@@ -64,7 +65,7 @@ class GrowthDashboardMetricsTest extends TestCase
             'amount_minor' => 250000,
             'currency' => 'IRR',
             'spent_at' => now(),
-            'idempotency_key' => (string) \Illuminate\Support\Str::uuid(),
+            'idempotency_key' => (string) Str::uuid(),
         ]);
         GrowthCampaignSpend::query()->create([
             'campaign_id' => $campaign->id,
