@@ -207,3 +207,16 @@
 - No production service logic was changed for this test correction.
 - Formatter and dependency security checks passed on the parent. MySQL 8.4 had successfully run migrations and was still executing its suite at the last poll.
 - Current branch head before this checkpoint: `de8679205af183c8e401bc91e26ba0e671c00849`, 118 ahead / 0 behind. Main and development remain untouched.
+
+
+## 2026-12-11 — Checkpoint 13: grouped supplier settlement and development sync
+
+- Active branch: `assistant-2-product-completion`; branch HEAD at checkpoint: `bf46c9456bb81b0398da5f86cff3a7b4cb072c32`.
+- Integrated latest `development` SHA `c365af5dcb7880c09807c108b47c50ab43b9bc90` with a two-parent merge commit after confirming no overlapping changed paths from the common base. The branch is 214 commits ahead and 0 behind development; current diff is 60 paths.
+- `main` remains unchanged at `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+- Added grouped supplier payable settlement: compatible posted payables only, same supplier/branch/currency, active authorized account, row locks, exact decimal balance checks, one balanced journal, per-payable payment rows, payload-hash idempotency, audit events and queued notifications/webhooks.
+- Added Feature integration coverage for two purchase documents settled in one journal, replay idempotency, payload mismatch and overpayment. Added frontend contract coverage for server scope/locks/constraints/throttle and browser storage containing only fingerprint + idempotency key.
+- Added supplier credit note coverage for a purchase return; corrected the test's expected amount to match the returned quantity.
+- Predecessor SHA `62a854c012b616886bb88474594c66c5a33fe11e`: full SQLite PHPUnit and receipt integrity passed; Browser/Axe passed; workflow regression and migration rollback/reapply were still running at last poll. MySQL 8.4 migrations passed while full suite continued.
+- Exact SHA `bf46c9456bb81b0398da5f86cff3a7b4cb072c32`: formatter and security audit passed; test and MySQL workflows queued. Exact-head acceptance is pending.
+- Next: poll all exact-head workflows; fix test failures; expand supplier settlement/return edge cases, bank reconciliation corrections and cross-vertical browser/accessibility coverage. Continue honoring approval gates for provider integrations, FX, abnormal scrap, statutory payroll values and Tenant deletion/retention.

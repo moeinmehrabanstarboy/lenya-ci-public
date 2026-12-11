@@ -1,19 +1,19 @@
 # Assistant 2 — Product Completion Status
 
-**Status snapshot:** 2026-12-10  
+**Status snapshot:** 2026-12-11  
 **Repository:** https://github.com/moeinmehrabanstarboy/lenya-ci-public  
 **Active branch:** `assistant-2-product-completion`  
 **Base branch:** `development`  
-**Base SHA:** `93cc8eb7ba0c2d144b05b77fdb09e54cb6b4a419`  
-**Latest inspected branch HEAD before this checkpoint:** `bb618c12e48340172b3d03d3ef9acca6e343b643`  
-**Branch comparison:** 116 commits ahead of `development`, 0 behind.  
-**Exact-head validation:** pending; the current tests/security/formatter workflows were triggered on `8dd573a57dfc87ebb3472097284fbde193fccdfc`; the formatter bot made a formatting-only descendant `bb618c1`. A further test contract now triggers the full matrix on a new exact SHA.  
+**Latest integrated development SHA:** `c365af5dcb7880c09807c108b47c50ab43b9bc90`  
+**Latest inspected branch HEAD:** `bf46c9456bb81b0398da5f86cff3a7b4cb072c32`  
+**Branch comparison:** 214 commits ahead of `development`, 0 behind; 60 changed paths in the current comparison.  
+**Exact-head validation:** pending for `bf46c9456bb81b0398da5f86cff3a7b4cb072c32`. Runs `48702388397` (tests) and `48702388385` (MySQL 8.4) are queued; formatter `48702388375` and security audit `48702388370` succeeded on this SHA. On predecessor `62a854c012b616886bb88474594c66c5a33fe11e`, SQLite full PHPUnit and receipt integrity passed, Browser/Axe passed, workflow regression and migration rollback/reapply were still running, and MySQL migrations passed while the full suite was running.  
 **main SHA:** `e8a458e96ed9d49595469aaa0a87c5961a044729` — untouched by this work.  
 **Pull request:** none created; no merge performed.
 
 ## Overall progress
 
-**Estimated mission completion: 43%.** This is the unweighted average of the nine mission workstreams below. Percentages estimate the portion of each requested workstream implemented and evidenced; they are not line coverage or commit-count metrics. Features behind owner/legal/accounting gates are not counted as complete.
+**Estimated mission completion: 44%.** This is the unweighted average of the nine mission workstreams below. Percentages estimate the portion of each requested workstream implemented and evidenced; they are not line coverage or commit-count metrics. Features behind owner/legal/accounting gates are not counted as complete.
 
 | # | Mission | Estimate | Current state | Remaining critical work |
 |---|---|---:|---|---|
@@ -143,3 +143,36 @@ Added Node contract checks for server-side workspace/tenant scoping, serialized 
 ## Supplier settlement QA update — 2026-12-11
 
 The first full SQLite run after the grouped-settlement integration reported 1077/1078 passing tests. The only failing case was a test vector mistake: the purported overpayment equaled the actual remaining balance. The test now requests `4.1000` against `4.0000` remaining, so it tests a genuine overpayment. The service's exact decimal guard remains unchanged. Re-run the full matrix on the new exact commit.
+
+
+## 2026-12-11 — Checkpoint 13: grouped supplier settlement and branch sync
+
+### Branch integrity and synchronization
+- Active branch: `assistant-2-product-completion`.
+- Branch HEAD: `bf46c9456bb81b0398da5f86cff3a7b4cb072c32`.
+- Latest integrated `development` SHA: `c365af5dcb7880c09807c108b47c50ab43b9bc90`.
+- Comparison: 214 commits ahead / 0 behind; current diff contains 60 changed paths.
+- Preserved two independent development commits in a two-parent merge commit `bf46c945`; changes were in 10 paths with no path overlap against the assistant branch diff from the common base.
+- `main` remains `e8a458e96ed9d49595469aaa0a87c5961a044729`; no main write, PR, or final merge.
+
+### Supplier settlement implementation
+- Added a grouped supplier payable settlement operation with one journal entry and one immutable payment/allocation row per payable.
+- Server enforces Tenant/Workspace scope, row locks, same supplier, same branch, same currency, active financial account, branch authorization, posted payable state, exact decimal balance ceilings, payload-hash idempotency, and a throttled write route.
+- The UI limits selection to compatible posted payables and stores only a payload fingerprint plus idempotency key in session storage.
+- Added a feature integration test for two purchase documents settled through one journal entry, idempotent replay, changed-payload rejection and overpayment rejection.
+- Added frontend contract checks for scope, locks, constraints, route throttling and fingerprint-only browser storage.
+- Added purchase-return supplier credit-note integration coverage; its assertion was corrected to match the one-unit return amount.
+
+### Validation evidence
+- On predecessor SHA `62a854c012b616886bb88474594c66c5a33fe11e`: SQLite full PHPUnit and receipt-integrity steps succeeded; Assistant 2 Browser/Playwright/Axe succeeded; workflow regression and SQLite migration rollback/reapply were still in progress at last poll.
+- On the same predecessor, MySQL 8.4 migrations succeeded and the full Laravel suite was still in progress at last poll.
+- On exact SHA `bf46c9456bb81b0398da5f86cff3a7b4cb072c32`: formatter and dependency security audit succeeded; full tests and MySQL runs are queued.
+- Do not mark the exact-head suite accepted until both queued workflows complete and all remaining steps pass.
+
+### Remaining work and next action
+- Continue validating grouped settlement edge cases and purchase-return credit notes on SQLite/MySQL.
+- Recheck current exact-head workflow runs and fix any regression.
+- Expand store returns, bank correction and variance tests; keep unapproved accounting adjustments fail-closed.
+- Expand Browser/Axe coverage to hospitality, store, tenancy and finance journeys.
+- Continue production costing, abnormal scrap and FX policy work within approval gates.
+- External reservation provider, FX source/rules, abnormal-scrap threshold/accounts, statutory payroll values and irreversible Tenant retention/deletion remain blocked until written owner/legal approval.
