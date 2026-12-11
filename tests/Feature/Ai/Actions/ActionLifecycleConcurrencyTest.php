@@ -44,6 +44,15 @@ final class ActionLifecycleConcurrencyTest extends TestCase
         app()->register(ActionsServiceProvider::class);
     }
 
+    protected function tearDown(): void
+    {
+        if (isset($this->app)) {
+            $this->truncateDatabaseTables();
+        }
+
+        parent::tearDown();
+    }
+
     public function test_concurrent_execution_of_one_approved_action_commits_exactly_once(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
