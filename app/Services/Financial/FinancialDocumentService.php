@@ -1962,12 +1962,9 @@ class FinancialDocumentService
                     || (int) $payable->supplier_party_id !== (int) $supplier->id
                     || $payableBranchId !== $branchId
                     || strtoupper((string) $payable->currency) !== $currency
-                    || $payable->payroll_slip_id !== null
-                    || ! in_array($payable->status, ['open', 'partially_paid'], true)
-                    || $payable->journal_entry_id === null
-                    || $payable->exchange_rate === null) {
+                    || $payable->payroll_slip_id !== null) {
                     throw ValidationException::withMessages([
-                        'supplier_credit_allocations' => 'اعتبار فقط به بدهی‌های ثبت‌شده همان سفارش خرید، تأمین‌کننده، شعبه و ارز قابل تخصیص است.',
+                        'supplier_credit_allocations' => 'اعتبار فقط به اسناد همان سفارش خرید، تأمین‌کننده، شعبه و ارز قابل تخصیص است.',
                     ]);
                 }
 
@@ -1976,18 +1973,10 @@ class FinancialDocumentService
                     $currency,
                     $organization,
                 );
-                $remaining = Decimal::subtract(
-                    Decimal::subtract(
-                        (string) $payable->total_amount,
-                        (string) $payable->paid_amount,
-                    ),
-                    (string) $payable->credited_amount,
-                );
 
-                if (Decimal::compare($amount, '0') <= 0
-                    || Decimal::compare($amount, $remaining) > 0) {
+                if (Decimal::compare($amount, '0') <= 0) {
                     throw ValidationException::withMessages([
-                        'supplier_credit_allocations' => 'مبلغ اعتبار هر فاکتور باید مثبت و از مانده قابل تسویه همان فاکتور بیشتر نباشد.',
+                        'supplier_credit_allocations' => 'مبلغ اعتبار هر فاکتور باید مثبت باشد.',
                     ]);
                 }
 
@@ -2037,6 +2026,105 @@ class FinancialDocumentService
                 return (int) $existing->id;
             }
 
+            // Idempotent replay is checked before current payable balances/status:
+            // a successfully applied credit has already reduced the available balance.
+            $existing = DB::table('financial_supplier_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('purchase_return_id', $purchaseReturnId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_allocations' => 'برای این برگشت خرید قبلاً اعتبار متفاوتی ثبت شده است.',
+                    ]);
+                }
+
+                return (int) $existing->id;
+            }
+
+            // Do not guess inventory valuation or exchange-rate allocation.
+            // One return may credit several receipt payables only when they were
+            // booked at the same functional-currency rate.
+            $sharedExchangeRate = null;
+            foreach ($normalizedAllocations as $allocation) {
+                $payable = $allocation['payable'];
+
+                if (! in_array($payable->status, ['open', 'partially_paid'], true)
+                    || $payable->journal_entry_id === null
+                    || $payable->exchange_rate === null) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_allocations' => 'اعتبار فقط به بدهی ثبت‌شده و دارای نرخ قطعی در دفترکل قابل تخصیص است.',
+                    ]);
+                }
+
+                $payableRate = (string) $payable->exchange_rate;
+                if ($sharedExchangeRate !== null
+                    && Decimal::compare($sharedExchangeRate, $payableRate) !== 0) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_allocations' => 'فاکتورهای انتخاب‌شده نرخ ثبت متفاوت دارند؛ تخصیص این برگشت نیازمند بررسی حسابداری است.',
+                    ]);
+                }
+                $sharedExchangeRate ??= $payableRate;
+
+                $remaining = Decimal::subtract(
+                    Decimal::subtract(
+                        (string) $payable->total_amount,
+                        (string) $payable->paid_amount,
+                    ),
+                    (string) $payable->credited_amount,
+                );
+
+                if (Decimal::compare($allocation['amount'], $remaining) > 0) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_allocations' => 'مبلغ اعتبار از مانده قابل تسویه همان فاکتور بیشتر است.',
+                    ]);
+                }
+            }
+
+            $trackedReturnItemCount = $returnItems->filter(
+                static fn (object $item): bool => (bool) $item->track_inventory,
+            )->count();
+
+            $returnMovements = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('type', 'purchase_return')
+                ->where('reference_type', 'purchase_return')
+                ->where('reference_id', $purchaseReturnId)
+                ->orderBy('id')
+                ->get(['total_cost', 'valuation_currency']);
+
+            if ($returnMovements->count() !== $trackedReturnItemCount) {
+                throw ValidationException::withMessages([
+                    'supplier_credit_allocations' => 'برای تمام اقلام انباری برگشتی، Snapshot ارزش‌گذاری معتبر موجود نیست؛ اعتبار به دفترکل ثبت نشد.',
+                ]);
+            }
+
+            $inventoryMovementTotal = '0.0000';
+            foreach ($returnMovements as $movement) {
+                if ($movement->total_cost === null
+                    || $movement->valuation_currency === null
+                    || strtoupper((string) $movement->valuation_currency) !== $currency) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_allocations' => 'ارز یا بهای تاریخی خروج انبار برای این برگشت معتبر نیست؛ ابتدا مغایرت ارزش‌گذاری بررسی شود.',
+                    ]);
+                }
+
+                $inventoryMovementTotal = Decimal::add(
+                    $inventoryMovementTotal,
+                    (string) $movement->total_cost,
+                );
+            }
+
+            if (Decimal::compare($inventoryMovementTotal, $inventoryReturnTotal) !== 0) {
+                throw ValidationException::withMessages([
+                    'supplier_credit_allocations' => 'بهای میانگین ثبت‌شده برای خروج انبار با بهای فاکتور یکسان نیست؛ اعتبار نیازمند بررسی حسابداری است و به‌صورت حدسی ثبت نشد.',
+                ]);
+            }
+
             $this->chart->ensure($workspace, $actor);
 
             $baseTotal = '0.0000';
@@ -2057,11 +2145,18 @@ class FinancialDocumentService
                 ]);
             }
 
-            // The payable is reversed at its source invoice's booked rate.
-            // Inventory and non-inventory portions reverse the same source
-            // cost classes used when the payable was originally posted.
-            $inventoryRatio = Decimal::divide($inventoryReturnTotal, $returnTotal);
-            $inventoryBaseTotal = Decimal::multiply($baseTotal, $inventoryRatio);
+            // Inventory movements were verified against invoice return cost above.
+            // Apply one identical booked exchange rate to all allocated payables.
+            $inventoryBaseTotal = $this->baseAmount(
+                $inventoryReturnTotal,
+                (string) $sharedExchangeRate,
+                $organization,
+            );
+            if (Decimal::compare($inventoryBaseTotal, $baseTotal) > 0) {
+                throw ValidationException::withMessages([
+                    'supplier_credit_allocations' => 'ارزش پایه موجودی برگشتی از کل اعتبار بیشتر شده است؛ ثبت حسابداری متوقف شد.',
+                ]);
+            }
             $expenseBaseTotal = Decimal::subtract($baseTotal, $inventoryBaseTotal);
 
             $creditNoteId = (int) DB::table('financial_supplier_credit_notes')->insertGetId([
