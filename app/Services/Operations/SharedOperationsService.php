@@ -895,7 +895,7 @@ class SharedOperationsService
                         ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('branch_id', $allowedBranchIds))
                         ->where('is_active', true)
                         ->orderBy('name')
-                        ->get(['id', 'name', 'currency', 'branch_id'])
+                        ->get(['id', 'name', 'currency', 'branch_id', 'type'])
                     : collect(),
                 'incomeCategories' => $canViewFinancials
                     ? $scope(DB::table('financial_categories'))->where('type', 'income')->where('is_active', true)->get(['id', 'name'])
