@@ -150,22 +150,25 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
         setError(null);
 
         try {
-            const submittedValues = Object.fromEntries(
-                Object.entries(values).flatMap(
-                    ([key, value]): Array<[string, FormValue | null]> => {
-                        if (value !== '') {
-                            return [[key, value]];
-                        }
+            const submittedEntries: Array<[string, FormValue | null]> = [];
 
-                        const previouslyPersisted = persistedValues[key];
+            for (const [key, value] of Object.entries(values)) {
+                if (value !== '') {
+                    submittedEntries.push([key, value]);
+                    continue;
+                }
 
-                        return previouslyPersisted !== undefined &&
-                            previouslyPersisted !== ''
-                            ? [[key, null]]
-                            : [];
-                    },
-                ),
-            );
+                const previouslyPersisted = persistedValues[key];
+
+                if (
+                    previouslyPersisted !== undefined &&
+                    previouslyPersisted !== ''
+                ) {
+                    submittedEntries.push([key, null]);
+                }
+            }
+
+            const submittedValues = Object.fromEntries(submittedEntries);
 
             await aiClient.updateFormDraft(
                 String(draft.id),
