@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Growth;
 use App\Http\Controllers\Controller;
 use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthLandingPage;
+use App\Models\Growth\GrowthContentVersion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,9 +57,10 @@ class GrowthContentController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $page, $validated): void {
-            $before = ['title' => $page->title, 'status' => $page->status];
-            $nextVersion = ((int) $page->versions()->max('version_number')) + 1;
-            $page->update([
+            $lockedPage = GrowthLandingPage::query()->lockForUpdate()->findOrFail($page->id);
+            $before = ['title' => $lockedPage->title, 'status' => $lockedPage->status];
+            $nextVersion = ((int) $lockedPage->versions()->max('version_number')) + 1;
+            $lockedPage->update([
                 ...$validated,
                 'published_at' => $validated['status'] === 'published'
                     ? ($page->published_at ?? now())
@@ -66,7 +68,7 @@ class GrowthContentController extends Controller
                 'updated_by' => $request->user()->id,
             ]);
 
-            $page->versions()->create([
+            $lockedPage->versions()->create([
                 'version_number' => $nextVersion,
                 'snapshot' => [
                     'title' => $page->title,
@@ -84,7 +86,7 @@ class GrowthContentController extends Controller
                 'actor_id' => $request->user()->id,
                 'action' => 'content.landing_page_updated',
                 'subject_type' => GrowthLandingPage::class,
-                'subject_id' => $page->id,
+                'subject_id' => $lockedPage->id,
                 'before' => $before,
                 'after' => ['title' => $page->title, 'status' => $page->status, 'version' => $nextVersion],
                 'ip_address' => $request->ip(),
@@ -111,6 +113,76 @@ class GrowthContentController extends Controller
                     'created_at' => $version->created_at?->toIso8601String(),
                 ]),
         ]);
+    }
+
+    public function restoreVersion(Request $request, GrowthLandingPage $page, GrowthContentVersion $version): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $page, $version): void {
+            $lockedPage = GrowthLandingPage::query()->lockForUpdate()->findOrFail($page->id);
+            $source = GrowthContentVersion::query()
+                ->where('landing_page_id', $lockedPage->id)
+                ->whereKey($version->id)
+                ->firstOrFail();
+            $snapshot = $source->snapshot;
+
+            abort_unless(
+                is_array($snapshot)
+                && isset($snapshot['title'], $snapshot['sections'])
+                && is_array($snapshot['sections'])
+                && count($snapshot['sections']) > 0,
+                422,
+                'The selected content version is invalid.',
+            );
+
+            $before = [
+                'title' => $lockedPage->title,
+                'status' => $lockedPage->status,
+            ];
+            $nextVersion = ((int) $lockedPage->versions()->max('version_number')) + 1;
+
+            $lockedPage->update([
+                'title' => $snapshot['title'],
+                'meta_title' => $snapshot['meta_title'] ?? null,
+                'meta_description' => $snapshot['meta_description'] ?? null,
+                'sections' => $snapshot['sections'],
+                'status' => 'draft',
+                'published_at' => null,
+                'updated_by' => $request->user()->id,
+            ]);
+
+            $lockedPage->versions()->create([
+                'version_number' => $nextVersion,
+                'snapshot' => [
+                    'title' => $lockedPage->title,
+                    'meta_title' => $lockedPage->meta_title,
+                    'meta_description' => $lockedPage->meta_description,
+                    'sections' => $lockedPage->sections,
+                    'status' => 'draft',
+                    'published_at' => null,
+                ],
+                'editor_id' => $request->user()->id,
+                'change_note' => 'بازگردانی امن از نسخه '.$source->version_number.'؛ محتوا به پیش‌نویس بازگشت.',
+            ]);
+
+            GrowthAuditLog::query()->create([
+                'actor_id' => $request->user()->id,
+                'action' => 'content.version_restored',
+                'subject_type' => GrowthLandingPage::class,
+                'subject_id' => $lockedPage->id,
+                'before' => $before,
+                'after' => [
+                    'title' => $lockedPage->title,
+                    'status' => 'draft',
+                    'source_version_id' => $source->id,
+                    'source_version_number' => $source->version_number,
+                    'new_version_number' => $nextVersion,
+                ],
+                'ip_address' => $request->ip(),
+                'request_id' => $request->header('X-Request-Id'),
+            ]);
+        });
+
+        return back()->with('success', 'نسخه انتخاب‌شده به‌صورت پیش‌نویس بازیابی شد.');
     }
 
     public function preview(GrowthLandingPage $page): View
