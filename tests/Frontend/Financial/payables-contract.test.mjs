@@ -70,3 +70,44 @@ void test('supplier batch settlement UI restricts invoice groups and persists on
         'Only the fingerprint and idempotency key may be persisted for a batch settlement.',
     );
 });
+
+
+void test('supplier batch settlement service enforces workspace, supplier, branch, currency and idempotency guards', () => {
+    const source = read('app/Services/Financial/FinancialDocumentService.php');
+    const start = source.indexOf('public function settleSupplierPayables(');
+    const end = source.indexOf('\n    public function recordSale(', start);
+
+    assert.notEqual(start, -1);
+    assert.ok(end > start);
+    const service = source.slice(start, end);
+
+    assert.match(
+        service,
+        /where\('tenant_id', \$tenant->getKey\(\)\)/,
+    );
+    assert.match(
+        service,
+        /where\('workspace_id', \$workspace->getKey\(\)\)/,
+    );
+    assert.match(service, /->lockForUpdate\(\)/);
+    assert.match(service, /\$payableSupplierId !== \$supplierId/);
+    assert.match(service, /\$payableBranchId !== \$branchId/);
+    assert.match(service, /\$payableCurrency !== \$currency/);
+    assert.match(service, /hash_equals\(/);
+    assert.match(service, /Decimal::compare\(\$amount, \$remaining\)/);
+    assert.match(service, /financial_supplier_settlements/);
+    assert.match(service, /supplier_settlement/);
+});
+
+void test('supplier batch settlement write route is throttled and controller validates each allocation', () => {
+    const routes = read('routes/advanced-finance.php');
+    const controller = read('app/Http/Controllers/Workspaces/AdvancedFinancialController.php');
+
+    assert.match(
+        routes,
+        /financial-payables\/settlements[\s\S]{0,250}throttle:10,1/,
+    );
+    assert.match(controller, /'allocations\.\*\.payable_id'[\s\S]{0,120}'distinct'/);
+    assert.match(controller, /'allocations\.\*\.amount'[\s\S]{0,120}'decimal:0,4'/);
+    assert.match(controller, /'idempotency_key'[\s\S]{0,150}'regex:/);
+});

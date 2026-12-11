@@ -5,9 +5,9 @@
 **Active branch:** `assistant-2-product-completion`  
 **Base branch:** `development`  
 **Base SHA:** `93cc8eb7ba0c2d144b05b77fdb09e54cb6b4a419`  
-**Latest inspected branch HEAD before this checkpoint:** `e0c812e5ee530eee29e927cd001c74fee469816e`  
-**Branch comparison:** 102 commits ahead of `development`, 0 behind.  
-**Exact-head validation:** pending; the latest completed tests were run on parent `f0754afc590b38f2ec6df6b5479e557dd77ab578`, before the formatting-only commit `e0c812e`.  
+**Latest inspected branch HEAD before this checkpoint:** `bb618c12e48340172b3d03d3ef9acca6e343b643`  
+**Branch comparison:** 116 commits ahead of `development`, 0 behind.  
+**Exact-head validation:** pending; the current tests/security/formatter workflows were triggered on `8dd573a57dfc87ebb3472097284fbde193fccdfc`; the formatter bot made a formatting-only descendant `bb618c1`. A further test contract now triggers the full matrix on a new exact SHA.  
 **main SHA:** `e8a458e96ed9d49595469aaa0a87c5961a044729` — untouched by this work.  
 **Pull request:** none created; no merge performed.
 
@@ -133,3 +133,8 @@ The batch settlement UI's nested conditional was corrected after the formatter i
 ## Exact-head validation handoff — 2026-12-10
 
 After Oxfmt succeeded, the formatter bot created `4df7bd8`; that formatter-only commit did not trigger the full test matrix. Expanded the payable frontend contract to assert supplier/branch/currency constraints and fingerprint-only session persistence so the next run validates the fully formatted exact head.
+
+
+## Supplier settlement service contract coverage
+
+Added Node contract checks for server-side workspace/tenant scoping, serialized payable locking, same-supplier/branch/currency constraints, decimal overpayment checks, payload-hash idempotency and route throttling. These assertions complement the real Feature integration test; they do not replace SQLite/MySQL execution.

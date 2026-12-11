@@ -190,3 +190,11 @@
 - Oxfmt workflow succeeded on `5b57cccbfc44ec6813f2ee5bff0d220dfc65ce4e` and committed the formatter-only update as `4df7bd8d80ed0877c1e7aa30bc4ac506860348e2`. The branch is now 114 commits ahead of development and 0 behind.
 - The formatter-only commit did not trigger a new push test workflow; the earlier SQLite/MySQL runs were still pending on the pre-format SHA. Added explicit frontend contract assertions for same-supplier, same-branch, same-currency and posted-payable selection, plus the rule that browser session storage persists only a payload fingerprint and idempotency key.
 - This test-only checkpoint forces a new CI run against the formatter-normalized source. It changes no product behavior and no accounting policy.
+
+
+## 2026-12-10 — Checkpoint 11: server-side settlement security contracts
+
+- Oxfmt normalized the payable frontend contract in formatter-only commit `bb618c12e48340172b3d03d3ef9acca6e343b643`; only that test file changed.
+- The full test and MySQL workflows launched by `8dd573a57dfc87ebb3472097284fbde193fccdfc` were queued on that SHA and had not yet entered their jobs.
+- Added backend contract assertions for the new batch settlement's tenant/workspace filters, row locking, supplier/branch/currency equality, exact decimal balance guard, idempotency payload check and throttle-protected controller route. This code test change will trigger a fresh test/security/formatter run on the next branch head.
+- Updated the checkpoint header to the actual latest branch SHA and comparison; progress remains 43% until product acceptance and exact-head QA are completed.
