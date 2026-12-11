@@ -57,6 +57,13 @@ class GrowthLeadReminderCommandTest extends TestCase
             ->first();
 
         $this->assertNotNull($notification);
+        $delivery = DB::table('growth_lead_reminder_deliveries')->first();
+        $this->assertSame($notification->id, $delivery->notification_id);
+        $this->assertDatabaseHas('notifications', [
+            'id' => $delivery->notification_id,
+            'notifiable_id' => $admin->id,
+        ]);
+
         $data = json_decode($notification->data, true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame('growth_lead_follow_up_due', $data['kind']);
         $this->assertSame($lead->id, $data['lead_id']);
