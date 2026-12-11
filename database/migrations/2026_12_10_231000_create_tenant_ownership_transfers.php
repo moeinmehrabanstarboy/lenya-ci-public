@@ -41,9 +41,9 @@ return new class extends Migration
     public function down(): void
     {
         if (Schema::hasTable('tenant_ownership_transfers')
-            && DB::table('tenant_ownership_transfers')->where('status', 'accepted')->exists()) {
+            && DB::table('tenant_ownership_transfers')->exists()) {
             throw new RuntimeException(
-                'Accepted tenant ownership transfers are permanent audit history and cannot be rolled back destructively.',
+                'Tenant ownership transfer history is audit evidence and cannot be rolled back destructively.',
             );
         }
 
