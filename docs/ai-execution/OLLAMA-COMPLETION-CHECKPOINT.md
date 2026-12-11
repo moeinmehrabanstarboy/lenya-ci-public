@@ -39,6 +39,9 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 - Hardened form-card updates to omit untouched blank optional fields and explicitly clear only previously persisted values.
 - Added consent-based memory editing in the assistant context panel; the existing server update endpoint still requires fresh explicit consent and enforces private/workspace permissions.
 - Added chat navigation through a registered tool whose target enum is built from the current user's authorized internal routes; the server rechecks permissions and the UI resolves the returned target key only against the same user's server-provided navigation registry.
+- Refresh the navigation target registry whenever the active Workspace changes, preventing old Workspace links from remaining displayed.
+- Show local model readiness and the selected model name in the assistant header, with an explicit manual refresh action.
+- Extend navigation security coverage to prove regular members cannot discover or invoke finance-only destinations.
 - Added replay protection for incomplete streams and restoration of completed form-draft events without silently presenting an unfinished request as a successful empty answer.
 
 ### Validation status

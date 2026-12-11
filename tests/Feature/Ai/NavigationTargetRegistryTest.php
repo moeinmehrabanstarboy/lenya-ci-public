@@ -115,6 +115,44 @@ class NavigationTargetRegistryTest extends TestCase
             'user' => $owner,
         ]));
 
+        $member = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $memberContext = array_merge($trustedContext, [
+            'user_id' => $member->getKey(),
+            'user' => $member,
+        ]);
+        $memberDefinitions = $provider->definitions($memberContext);
+        $memberTargetKeys = $memberDefinitions[0]['parameters']['properties']['target_key']['enum'];
+
+        $this->assertContains('workspace.store', $memberTargetKeys);
+        $this->assertNotContains('workspace.financial_reports', $memberTargetKeys);
+        $this->assertNotContains('workspace.ledger', $memberTargetKeys);
+
+        try {
+            $provider->preview('navigation.open', [
+                'target_key' => 'workspace.financial_reports',
+            ], $memberContext);
+            $this->fail('A regular member must not open a financial page.');
+        } catch (AuthorizationException) {
+            $this->assertTrue(true);
+        }
+
         $this->expectException(AuthorizationException::class);
         $provider->preview('navigation.open', [
             'target_key' => 'arbitrary.route',

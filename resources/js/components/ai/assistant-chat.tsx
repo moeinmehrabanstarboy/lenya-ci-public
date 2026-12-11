@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import {
     BrainCircuit,
@@ -6,6 +6,7 @@ import {
     History,
     MessageCircle,
     Plus,
+    RefreshCw,
     Sparkles,
     Trash2,
 } from 'lucide-react';
@@ -17,6 +18,10 @@ import { useAiChat } from '@/hooks/ai/use-ai-chat';
 import { aiClient } from '@/lib/ai/client';
 import { normalizeNavigationTargets } from '@/lib/ai/navigation';
 import type { AiNavigationTarget, AiScope } from '@/lib/ai/types';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 type SharedProps = {
     tenancy?: {
@@ -42,9 +47,56 @@ export default function AssistantChat({
     const [navigationTargets, setNavigationTargets] = useState<
         AiNavigationTarget[]
     >([]);
+    const [runtimeStatus, setRuntimeStatus] = useState<
+        'loading' | 'ready' | 'unavailable' | 'error'
+    >('loading');
+    const [runtimeModel, setRuntimeModel] = useState('');
+
+    const refreshRuntimeStatus = useCallback(async () => {
+        setRuntimeStatus('loading');
+
+        try {
+            const payload = await aiClient.bootstrap<unknown>();
+            const root = isRecord(payload) ? payload : {};
+            const runtime = isRecord(root.runtime) ? root.runtime : {};
+            const selectedModels = Array.isArray(runtime.selected_models)
+                ? runtime.selected_models
+                : [];
+            const selected = selectedModels.find(
+                (item) => isRecord(item) && typeof item.model === 'string',
+            );
+            const availableModels = Array.isArray(runtime.available_models)
+                ? runtime.available_models
+                : [];
+            const fallbackModel = typeof availableModels[0] === 'string'
+                ? availableModels[0]
+                : '';
+
+            setRuntimeModel(
+                isRecord(selected) && typeof selected.model === 'string'
+                    ? selected.model
+                    : fallbackModel,
+            );
+            setRuntimeStatus(runtime.status === 'ready' ? 'ready' : 'unavailable');
+        } catch {
+            setRuntimeModel('');
+            setRuntimeStatus('error');
+        }
+    }, []);
+
+    useEffect(() => {
+        void refreshRuntimeStatus();
+    }, [refreshRuntimeStatus]);
 
     useEffect(() => {
         let active = true;
+        setNavigationTargets([]);
+
+        if (!currentWorkspace?.id) {
+            return () => {
+                active = false;
+            };
+        }
 
         void aiClient
             .listNavigationTargets<unknown>()
@@ -54,7 +106,6 @@ export default function AssistantChat({
                 }
             })
             .catch(() => {
-                // Assistant 3 may not be integrated yet; citations remain readable without links.
                 if (active) {
                     setNavigationTargets([]);
                 }
@@ -63,7 +114,7 @@ export default function AssistantChat({
         return () => {
             active = false;
         };
-    }, []);
+    }, [currentWorkspace?.id]);
 
     useLayoutEffect(() => {
         const element = scrollRef.current;
@@ -164,9 +215,48 @@ export default function AssistantChat({
                             <p className="text-xs text-muted-foreground">
                                 {currentWorkspace?.name || 'فضای شخصی'}
                             </p>
+                            <p
+                                className="mt-1 flex items-center gap-1.5 text-[10px] text-muted-foreground"
+                                role="status"
+                                aria-live="polite"
+                            >
+                                <span
+                                    className={[
+                                        'size-1.5 rounded-full',
+                                        runtimeStatus === 'ready'
+                                            ? 'bg-emerald-500'
+                                            : runtimeStatus === 'loading'
+                                              ? 'animate-pulse bg-amber-500'
+                                              : 'bg-destructive',
+                                    ].join(' ')}
+                                />
+                                {runtimeStatus === 'ready'
+                                    ? 'مدل محلی آماده' + (runtimeModel ? ' · ' + runtimeModel : '')
+                                    : runtimeStatus === 'loading'
+                                      ? 'در حال بررسی مدل محلی…'
+                                      : runtimeStatus === 'unavailable'
+                                        ? 'مدل محلی در دسترس نیست'
+                                        : 'وضعیت مدل محلی نامشخص است'}
+                            </p>
                         </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => void refreshRuntimeStatus()}
+                            disabled={runtimeStatus === 'loading'}
+                            aria-label="بررسی دوباره وضعیت مدل محلی"
+                            title="بررسی وضعیت اتصال مدل محلی"
+                            className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted disabled:opacity-50"
+                        >
+                            <RefreshCw
+                                aria-hidden="true"
+                                className={[
+                                    'size-4',
+                                    runtimeStatus === 'loading' ? 'animate-spin' : '',
+                                ].join(' ')}
+                            />
+                        </button>
                         <select
                             aria-label="محدوده گفتگو"
                             value={chat.scope}
