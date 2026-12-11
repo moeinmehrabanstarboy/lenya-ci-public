@@ -142,7 +142,7 @@ class GrowthLeadController extends Controller
     public function scheduleFollowUp(Request $request, GrowthLead $lead): RedirectResponse
     {
         $validated = $request->validate([
-            'next_follow_up_at' => ['nullable', 'date', 'after:now'],
+            'next_follow_up_at' => ['nullable', 'date'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
