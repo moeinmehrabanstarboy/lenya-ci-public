@@ -233,7 +233,7 @@ class ChatGateway
         $chunkId = filter_var($data['chunk_id'] ?? null, FILTER_VALIDATE_INT);
         $title = is_string($data['source_title'] ?? null) ? trim($data['source_title']) : '';
         $rawFilename = is_string($data['source_filename'] ?? null) ? trim($data['source_filename']) : '';
-        $filename = basename(str_replace('\\\\', '/', $rawFilename));
+        $filename = basename(str_replace('\\', '/', $rawFilename));
         $filename = preg_replace('/[\\x00-\\x1F\\x7F]/u', '', $filename) ?? '';
         $excerpt = is_string($data['snippet'] ?? null) ? trim($data['snippet']) : '';
         $checksum = is_string($data['source_checksum'] ?? null) ? trim($data['source_checksum']) : '';
