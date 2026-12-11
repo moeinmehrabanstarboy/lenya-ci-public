@@ -5,6 +5,7 @@ namespace App\Models\Growth;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class GrowthLandingPage extends Model
 {
@@ -25,7 +26,7 @@ class GrowthLandingPage extends Model
         return $this->belongsTo(GrowthIndustry::class, 'industry_id');
     }
 
-    public function versions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function versions(): HasMany
     {
         return $this->hasMany(GrowthContentVersion::class, 'landing_page_id')->orderByDesc('version_number');
     }
