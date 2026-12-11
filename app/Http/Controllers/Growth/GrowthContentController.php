@@ -84,6 +84,8 @@ class GrowthContentController extends Controller
         return view('growth.landing-page', [
             'page' => $page,
             'industry' => $page->industry,
+            'experiments' => collect(),
+            'campaignId' => null,
         ]);
     }
 }
