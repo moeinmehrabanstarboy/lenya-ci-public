@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Growth;
 use App\Http\Controllers\Controller;
 use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthCampaign;
-use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLead;
 use App\Models\Growth\GrowthLeadActivity;
 use Illuminate\Http\RedirectResponse;
