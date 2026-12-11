@@ -23,5 +23,5 @@ Route::prefix('admin/growth')
     ->name('admin.growth.')
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:120,1'])
     ->group(function (): void {
-        Route::get('/', GrowthDashboardController::class)->name('dashboard');
+        Route::get('/', GrowthDashboardController::class)->name('dashboard');\n        Route::get('/leads', [GrowthLeadController::class, 'index'])->name('leads.index');\n        Route::patch('/leads/{lead}/stage', [GrowthLeadController::class, 'updateStage'])->middleware('throttle:30,1')->name('leads.stage');\n        Route::post('/leads/{lead}/notes', [GrowthLeadController::class, 'addNote'])->middleware('throttle:20,1')->name('leads.notes.store');
     });
