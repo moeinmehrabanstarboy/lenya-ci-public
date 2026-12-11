@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\GrowthLeadFollowUpReminder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class SendGrowthLeadFollowUpReminders extends Command
 {
@@ -41,7 +42,7 @@ class SendGrowthLeadFollowUpReminders extends Command
         $created = 0;
 
         foreach ($leadIds as $leadId) {
-            DB::transaction(function () use ($leadId, $allowedAdminIds, &$created): void {
+            $wasCreated = DB::transaction(function () use ($leadId, $allowedAdminIds): bool {
                 $lead = GrowthLead::query()
                     ->lockForUpdate()
                     ->find($leadId);
@@ -51,13 +52,13 @@ class SendGrowthLeadFollowUpReminders extends Command
                     || $lead->next_follow_up_at->isFuture()
                     || in_array($lead->stage, ['won', 'lost'], true)
                     || ! in_array((int) $lead->assigned_to, $allowedAdminIds, true)) {
-                    return;
+                    return false;
                 }
 
                 $recipient = User::query()->find($lead->assigned_to);
 
                 if (! $recipient) {
-                    return;
+                    return false;
                 }
 
                 $followUpAt = $lead->next_follow_up_at;
@@ -68,13 +69,14 @@ class SendGrowthLeadFollowUpReminders extends Command
                 ]));
 
                 if (GrowthLeadReminderDelivery::query()->where('event_key', $eventKey)->exists()) {
-                    return;
+                    return false;
                 }
 
                 $notification = new GrowthLeadFollowUpReminder(
                     $lead,
                     $followUpAt->toIso8601String(),
                 );
+                $notification->id = (string) Str::uuid();
 
                 $recipient->notify($notification);
 
@@ -87,8 +89,12 @@ class SendGrowthLeadFollowUpReminders extends Command
                     'notified_at' => now(),
                 ]);
 
-                $created++;
+                return true;
             }, 3);
+
+            if ($wasCreated) {
+                $created++;
+            }
         }
 
         $this->info("Created {$created} Growth CRM reminder(s).");
