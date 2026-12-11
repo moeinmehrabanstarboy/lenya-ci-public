@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import {
     BrainCircuit,
@@ -68,16 +74,19 @@ export default function AssistantChat({
             const availableModels = Array.isArray(runtime.available_models)
                 ? runtime.available_models
                 : [];
-            const fallbackModel = typeof availableModels[0] === 'string'
-                ? availableModels[0]
-                : '';
+            const fallbackModel =
+                typeof availableModels[0] === 'string'
+                    ? availableModels[0]
+                    : '';
 
             setRuntimeModel(
                 isRecord(selected) && typeof selected.model === 'string'
                     ? selected.model
                     : fallbackModel,
             );
-            setRuntimeStatus(runtime.status === 'ready' ? 'ready' : 'unavailable');
+            setRuntimeStatus(
+                runtime.status === 'ready' ? 'ready' : 'unavailable',
+            );
         } catch {
             setRuntimeModel('');
             setRuntimeStatus('error');
@@ -230,7 +239,8 @@ export default function AssistantChat({
                                     ].join(' ')}
                                 />
                                 {runtimeStatus === 'ready'
-                                    ? 'مدل محلی آماده' + (runtimeModel ? ' · ' + runtimeModel : '')
+                                    ? 'مدل محلی آماده' +
+                                      (runtimeModel ? ' · ' + runtimeModel : '')
                                     : runtimeStatus === 'loading'
                                       ? 'در حال بررسی مدل محلی…'
                                       : runtimeStatus === 'unavailable'
@@ -252,7 +262,9 @@ export default function AssistantChat({
                                 aria-hidden="true"
                                 className={[
                                     'size-4',
-                                    runtimeStatus === 'loading' ? 'animate-spin' : '',
+                                    runtimeStatus === 'loading'
+                                        ? 'animate-spin'
+                                        : '',
                                 ].join(' ')}
                             />
                         </button>
