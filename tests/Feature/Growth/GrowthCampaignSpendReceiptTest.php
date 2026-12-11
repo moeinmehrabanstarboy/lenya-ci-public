@@ -4,8 +4,8 @@ namespace Tests\Feature\Growth;
 
 use App\Models\Growth\GrowthCampaign;
 use App\Models\Growth\GrowthCampaignSpend;
-use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthCampaignSpendReceipt;
+use App\Models\Growth\GrowthIndustry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
