@@ -83,12 +83,29 @@ class GrowthLeadWorkflowTest extends TestCase
             ->patch('/admin/growth/leads/'.$lead->id.'/assignment', ['assigned_to' => $nonAdmin->id])
             ->assertUnprocessable();
 
+        $pendingAtClose = CarbonImmutable::now()->addDays(3)->startOfMinute();
+        $this->actingAs($manager)
+            ->patch('/admin/growth/leads/'.$lead->id.'/follow-up', [
+                'next_follow_up_at' => $pendingAtClose->toIso8601String(),
+            ])
+            ->assertRedirect();
+
         $this->actingAs($manager)
             ->patch('/admin/growth/leads/'.$lead->id.'/stage', [
                 'stage' => 'lost',
                 'lost_reason' => 'عدم نیاز در این فصل',
             ])
             ->assertRedirect();
+
+        $this->assertDatabaseHas('growth_leads', [
+            'id' => $lead->id,
+            'stage' => 'lost',
+            'next_follow_up_at' => null,
+        ]);
+        $this->assertDatabaseHas('growth_audit_logs', [
+            'action' => 'lead.stage_changed',
+            'subject_id' => $lead->id,
+        ]);
 
         $this->actingAs($manager)
             ->patch('/admin/growth/leads/'.$lead->id.'/follow-up', [
