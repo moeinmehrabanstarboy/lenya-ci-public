@@ -1,26 +1,26 @@
 # Assistant 2 — Product Completion Status
 
-**Status snapshot:** 2026-12-11 — supplier refund and immutability QA  
+**Status snapshot:** 2026-12-11 — supplier refund QA and CI recovery  
 **Repository:** https://github.com/moeinmehrabanstarboy/lenya-ci-public  
 **Active branch:** `assistant-2-product-completion`  
 **Base branch:** `development`  
 **Latest integrated development SHA:** `04eda6cebb1474c33bb6a57c1d3df343f3be1109`  
-**Latest branch HEAD:** `c4c619c99ae0ad39df0f0a324e282b05b9e05cde` (latest development sync merge commit)  
-**Branch comparison:** 243 commits ahead / 0 behind `development`, with 64 Assistant 2 changed paths. The two overlapping paths `.github/workflows/tests.yml` and `app/Ai/Core/Gateway/ChatGateway.php` were manually reconciled; other latest development changes are preserved.  
-**Validation:** previous code SHA `813359b6083395800fd35bec168f39b158ca16ca` passed MySQL 8.4 (**1,095 passed, 1 skipped, 8,513 assertions**), security audit and Assistant 2 Browser/Axe; its test workflow failed only on Core import ordering. Development's corrected `AiConversationController.php` is now included. On merge SHA `10cb335b2b3259180f779d465229e2325e3b7c7d`, security audit and frontend formatter passed; SQLite quality/browser and MySQL jobs were still running at last poll. Supplier credit-note tests now verify idempotent replay, database-enforced immutability, cash refund account linkage and preservation of original supplier payment rows. Fresh exact-head CI for `c4c619c99ae0ad39df0f0a324e282b05b9e05cde` is pending.  
+**Latest branch HEAD:** `4ae428d351048210f61ed57bc2f57bec7972523e` (supplier cash-refund test syntax correction)  
+**Branch comparison:** 247 commits ahead / 0 behind `development`, with 64 Assistant 2 changed paths. The two overlapping paths `.github/workflows/tests.yml` and `app/Ai/Core/Gateway/ChatGateway.php` were manually reconciled; other latest development changes are preserved.  
+**Validation:** previous code SHA `813359b6083395800fd35bec168f39b158ca16ca` passed MySQL 8.4 (**1,095 passed, 1 skipped, 8,513 assertions**), security audit and Assistant 2 Browser/Axe; its test workflow failed only on Core import ordering. Development's corrected `AiConversationController.php` is now included. On merge SHA `10cb335b2b3259180f779d465229e2325e3b7c7d`, security audit and frontend formatter passed; SQLite quality/browser and MySQL jobs were still running at last poll. Supplier credit-note tests now verify idempotent replay, database-enforced immutability, cash refund account linkage and preservation of original supplier payment rows. Fresh exact-head CI for `4ae428d351048210f61ed57bc2f57bec7972523e` is pending after correcting a syntax error caught in the new cash-refund test.  
 **main SHA:** `e8a458e96ed9d49595469aaa0a87c5961a044729` — untouched by this work.  
 **Pull request:** none created. Development was merged into this Assistant 2 branch only; no merge into `development` or `main` was performed.
 
-## Current coordination checkpoint — 2026-12-11 supplier refund QA
+## Current coordination checkpoint — 2026-12-11 CI recovery
 
-- Latest refs: `assistant-2-product-completion` = `c4c619c99ae0ad39df0f0a324e282b05b9e05cde`; `development` = `04eda6cebb1474c33bb6a57c1d3df343f3be1109`; `main` = `e8a458e96ed9d49595469aaa0a87c5961a044729`.
-- Branch synchronized to latest development through an ordinary two-parent merge. Compare: 243 commits ahead / 0 behind; 64 Assistant 2 changed paths. The newest development Assistant 4 voice-contract test change is preserved.
-- Supplier credit-note QA additions in `tests/Feature/Operations/SharedOperationsServiceTest.php`: same-payload replay returns the original note; posted note update/delete and allocation update/delete are blocked by database triggers; cash refund is linked to the selected financial account; original supplier payment rows and payable paid amount remain unchanged after the refund.
-- A formatter-only Core QA correction was made in `app/Ai/Core/Extensions/AiExtensionRegistry.php`: removed an unused import and normalized PHPDoc spacing. No runtime logic changed. This resolves the style failure reported on intermediate SHA `10cb335b2b3259180f779d465229e2325e3b7c7d`; the Core controller import-order issue was also resolved by the development sync.
-- Exact/intermediate CI evidence: security audit succeeded on `c25c773fcd432268a9c4253b5a29fca33eedc03b` and `d8c02609b3c1d6d1e4c783220ad3e3a3185b062b`; MySQL 8.4 succeeded on `c25c773fcd432268a9c4253b5a29fca33eedc03b`. Earlier SQLite full suite, receipt integrity, workflow regression and Assistant 2 Browser/Axe passed on `10cb335b2b3259180f779d465229e2325e3b7c7d`, but static PHP style failed on Core files; that style issue has been corrected. Later test runs were cancelled while the branch was advanced, so they do not validate the current code.
-- Fresh full validation is required on code SHA `c4c619c99ae0ad39df0f0a324e282b05b9e05cde`: SQLite full suite, static quality, OpenAPI/frontend contracts/build, Assistant 2 Browser/Axe, MySQL 8.4 and security.
-- `main` remains `e8a458e96ed9d49595469aaa0a87c5961a044729`. No PR has been opened and no work has been merged into `development` or `main`.
-- NEXT: inspect exact-head CI and fix Assistant 2-owned failures. Continue supplier grouped settlement edge cases, bank reconciliation corrections and broader product QA. FX, abnormal scrap, external provider, statutory payroll and irreversible Tenant retention/purge remain fail-closed pending approvals.
+- Latest refs: `assistant-2-product-completion` = `4ae428d351048210f61ed57bc2f57bec7972523e`; `development` = `04eda6cebb1474c33bb6a57c1d3df343f3be1109`; `main` = `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+- Branch compare: 247 ahead / 0 behind development, with 64 changed paths. All Assistant 2 work remains on its authorized branch.
+- Supplier credit-note regression coverage now includes idempotent replay, update/delete protection for posted credit notes and allocations, and cash refund account linkage with original supplier payment preservation.
+- CI on intermediate SHA `d8c02609b3c1d6d1e4c783220ad3e3a3185b062b`: SQLite full suite, receipt integrity and workflow regression passed; Assistant 2 Browser/Axe passed. Static quality then failed on one remaining PHPDoc spacing occurrence in `AiExtensionRegistry.php`; that final occurrence was corrected in `bbe4d9a0b80b8b86ff06d6deab4accfacea8179c`.
+- On SHA `c4c619c99ae0ad39df0f0a324e282b05b9e05cde`, security audit and Assistant 2 frontend formatter passed. Full SQLite PHPUnit stopped at PHP syntax error in the newly added cash-refund test (method boundary); the method boundary was corrected in `4ae428d351048210f61ed57bc2f57bec7972523e`. MySQL 8.4 run on `c4c619c` was still running when the correction was made.
+- Current exact-head runs on `4ae428d351048210f61ed57bc2f57bec7972523e`: tests `48774680481` pending; MySQL 8.4 `48774680603` pending; security audit `48774680553` in progress. Do not mark the new cash-refund test accepted until these complete.
+- Main remains `e8a458e96ed9d49595469aaa0a87c5961a044729`; no PR or merge into development/main has occurred.
+- NEXT: inspect exact-head test/MySQL/security results, fix only scoped failures and repeat the matrix. Continue bank reconciliation corrections and broader QA after supplier refund tests pass. FX, abnormal scrap, external provider, statutory payroll and irreversible Tenant retention/purge remain fail-closed pending approvals.
 
 
 ## Overall progress
