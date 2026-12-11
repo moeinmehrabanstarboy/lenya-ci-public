@@ -2350,9 +2350,12 @@ class FinancialDocumentService
                 'supplier_party_id' => $supplier->id,
                 'branch_id' => $branchId,
                 'journal_entry_id' => null,
+                'financial_account_id' => $cashAccountId,
                 'currency' => $currency,
                 'total_amount' => $returnTotal,
+                'cash_refund_amount' => $cashRefundAmount,
                 'base_total' => $baseTotal,
+                'cash_refund_base_amount' => $cashRefundBaseAmount,
                 'idempotency_key' => $idempotencyKey,
                 'payload_hash' => $payloadHash,
                 'created_by' => $actor->getKey(),
@@ -2361,15 +2364,39 @@ class FinancialDocumentService
                 'updated_at' => now(),
             ]);
 
-            $lines = [[
-                'chart_account_id' => $this->accountId(
+            $lines = [];
+
+            if (Decimal::compare($payableBaseTotal, '0') > 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '2000',
+                    ),
+                    'side' => 'debit',
+                    'amount' => $payableBaseTotal,
+                ];
+            }
+
+            if (Decimal::compare($cashRefundBaseAmount, '0') > 0) {
+                $cashChartId = $this->chart->idForFinancialAccount(
                     (int) $tenant->getKey(),
                     (int) $workspace->getKey(),
-                    '2000',
-                ),
-                'side' => 'debit',
-                'amount' => $baseTotal,
-            ]];
+                    (int) $cashAccountId,
+                );
+
+                if ($cashChartId < 1) {
+                    throw ValidationException::withMessages([
+                        'financial_account_id' => 'حساب دریافت نقدی در کدینگ مالی آماده نشده است.',
+                    ]);
+                }
+
+                $lines[] = [
+                    'chart_account_id' => $cashChartId,
+                    'side' => 'debit',
+                    'amount' => $cashRefundBaseAmount,
+                ];
+            }
 
             if (Decimal::compare($inventoryBaseTotal, '0') > 0) {
                 $lines[] = [
@@ -2493,6 +2520,8 @@ class FinancialDocumentService
                     'journal_entry_id' => $journalEntryId,
                     'allocation_count' => count($normalizedAllocations),
                     'total_amount' => $returnTotal,
+                    'cash_refund_amount' => $cashRefundAmount,
+                    'financial_account_id' => $cashAccountId,
                     'currency' => $currency,
                 ],
             );
