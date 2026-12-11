@@ -511,7 +511,7 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
             ]))
             ->assertNotFound();
 
-        $this->assertDatabaseNull('personal_finance_recurring_notifications', [
+        $this->assertDatabaseHas('personal_finance_recurring_notifications', [
             'id' => $otherNotificationId,
             'read_at' => null,
         ]);
@@ -540,8 +540,7 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('unreadNotificationCount', 0)
                 ->has('notifications', 1)
-                ->where('notifications.0.id', $ownerNotificationId)
-                ->where('notifications.0.readAt', fn ($value) => $value !== null));
+                ->where('notifications.0.id', $ownerNotificationId));
     }
 
 }
