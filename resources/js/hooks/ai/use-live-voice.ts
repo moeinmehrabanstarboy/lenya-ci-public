@@ -224,7 +224,9 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             streamRef.current = stream;
             analyserRef.current = analyser;
             samplesRef.current = new Float32Array(
-                new ArrayBuffer(analyser.fftSize * Float32Array.BYTES_PER_ELEMENT),
+                new ArrayBuffer(
+                    analyser.fftSize * Float32Array.BYTES_PER_ELEMENT,
+                ),
             );
 
             const resumeListening = () => {
