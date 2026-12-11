@@ -57,6 +57,9 @@ export default function AssistantChat({
         'loading' | 'ready' | 'unavailable' | 'error'
     >('loading');
     const [runtimeModel, setRuntimeModel] = useState('');
+    const [runtimeDriver, setRuntimeDriver] = useState('');
+    const [externalProcessingApproved, setExternalProcessingApproved] =
+        useState(false);
 
     const refreshRuntimeStatus = useCallback(async () => {
         setRuntimeStatus('loading');
@@ -65,6 +68,15 @@ export default function AssistantChat({
             const payload = await aiClient.bootstrap<unknown>();
             const root = isRecord(payload) ? payload : {};
             const runtime = isRecord(root.runtime) ? root.runtime : {};
+            const driver =
+                typeof runtime.driver === 'string' ? runtime.driver : '';
+            const externalApproved =
+                driver === 'free-api-failover' &&
+                runtime.data_processing_approved === true;
+
+            setRuntimeDriver(driver);
+            setExternalProcessingApproved(externalApproved);
+
             const selectedModels = Array.isArray(runtime.selected_models)
                 ? runtime.selected_models
                 : [];
@@ -89,6 +101,8 @@ export default function AssistantChat({
             );
         } catch {
             setRuntimeModel('');
+            setRuntimeDriver('');
+            setExternalProcessingApproved(false);
             setRuntimeStatus('error');
         }
     }, []);
@@ -238,15 +252,34 @@ export default function AssistantChat({
                                               : 'bg-destructive',
                                     ].join(' ')}
                                 />
-                                {runtimeStatus === 'ready'
-                                    ? 'مدل محلی آماده' +
-                                      (runtimeModel ? ' · ' + runtimeModel : '')
-                                    : runtimeStatus === 'loading'
-                                      ? 'در حال بررسی مدل محلی…'
-                                      : runtimeStatus === 'unavailable'
-                                        ? 'مدل محلی در دسترس نیست'
-                                        : 'وضعیت مدل محلی نامشخص است'}
+                                {runtimeStatus === 'ready' &&
+                                runtimeDriver === 'free-api-failover' &&
+                                externalProcessingApproved
+                                    ? 'سرویس ابری رایگان فعال · پردازش گفتگو بیرون از دستگاه انجام می‌شود'
+                                    : runtimeStatus === 'ready' &&
+                                        ['ollama-router', 'ollama'].includes(
+                                            runtimeDriver,
+                                        )
+                                      ? 'مدل محلی آماده' +
+                                        (runtimeModel
+                                            ? ' · ' + runtimeModel
+                                            : '')
+                                      : runtimeStatus === 'ready'
+                                        ? 'سرویس هوش مصنوعی آماده'
+                                        : runtimeStatus === 'loading'
+                                          ? 'در حال بررسی سرویس هوش مصنوعی…'
+                                          : runtimeStatus === 'unavailable'
+                                            ? 'سرویس هوش مصنوعی در دسترس نیست'
+                                            : 'وضعیت سرویس هوش مصنوعی نامشخص است'}
                             </p>
+                            {runtimeStatus === 'ready' &&
+                            runtimeDriver === 'free-api-failover' &&
+                            externalProcessingApproved ? (
+                                <p className="mt-1 max-w-72 text-[10px] leading-4 text-amber-700 dark:text-amber-300">
+                                    طبق تنظیم مدیر، متن گفتگو برای پاسخ‌گویی به
+                                    ارائه‌دهنده بیرونی ارسال می‌شود.
+                                </p>
+                            ) : null}
                         </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">

@@ -53,6 +53,34 @@ async function installApiMocks(targetPage, options = {}) {
         const path = url.pathname;
         const method = request.method();
 
+        if (path === '/api/ai/v1/bootstrap' && method === 'GET') {
+            const runtime =
+                options.runtimeMode === 'external'
+                    ? {
+                          status: 'ready',
+                          driver: 'free-api-failover',
+                          configured_providers: ['openrouter'],
+                          available_providers: ['openrouter'],
+                          data_processing_approved: true,
+                      }
+                    : {
+                          status: 'ready',
+                          driver: 'ollama-router',
+                          selected_models: [
+                              { node: 'default', model: 'qwen3.5:4b' },
+                          ],
+                          available_models: [
+                              { name: 'qwen3.5:4b', size: 3100000000 },
+                          ],
+                      };
+
+            await route.fulfill({
+                contentType: 'application/json',
+                body: JSON.stringify(envelope({ runtime })),
+            });
+            return;
+        }
+
         if (path === '/api/ai/v1/conversations' && method === 'GET') {
             await route.fulfill({
                 contentType: 'application/json',
@@ -327,6 +355,31 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
     afterEach(async () => {
         await context?.close();
+    });
+
+    void it('clearly discloses externally approved API processing', async () => {
+        await openFixture({ runtimeMode: 'external' });
+
+        assert.equal(
+            await page
+                .getByText(
+                    'سرویس ابری رایگان فعال · پردازش گفتگو بیرون از دستگاه انجام می‌شود',
+                )
+                .count(),
+            1,
+        );
+        assert.equal(
+            await page
+                .getByText(
+                    'طبق تنظیم مدیر، متن گفتگو برای پاسخ‌گویی به ارائه‌دهنده بیرونی ارسال می‌شود.',
+                )
+                .count(),
+            1,
+        );
+        assert.equal(
+            await page.getByText(/مدل محلی آماده/).count(),
+            0,
+        );
     });
 
     void it('renders RTL on desktop and mobile without horizontal overflow', async () => {
