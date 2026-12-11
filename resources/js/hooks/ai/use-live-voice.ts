@@ -151,6 +151,15 @@ export function useLiveVoice(
         updateStatus('idle');
     }, [releaseMedia, releasePlayback, stopFrame, updateStatus]);
 
+    const failSession = useCallback(
+        (message: string) => {
+            stopSession();
+            setError(message);
+            updateStatus('error');
+        },
+        [stopSession, updateStatus],
+    );
+
     const startSession = useCallback(async () => {
         if (sessionActiveRef.current) {
             return;
@@ -193,6 +202,7 @@ export function useLiveVoice(
                 return;
             }
 
+            streamRef.current = stream;
             const context = new window.AudioContext();
             await context.resume();
 
@@ -390,8 +400,7 @@ export function useLiveVoice(
                     };
 
                     recorder.onerror = () => {
-                        setError(messages.recorderFailed);
-                        stopSession();
+                        failSession(messages.recorderFailed);
                     };
 
                     recorder.onstop = () => {
@@ -429,12 +438,11 @@ export function useLiveVoice(
                     recorder.start(250);
                     updateStatus('recording');
                 } catch (reason) {
-                    setError(
+                    failSession(
                         reason instanceof Error
                             ? reason.message
                             : messages.recorderFailed,
                     );
-                    stopSession();
                 }
             };
 
@@ -529,7 +537,7 @@ export function useLiveVoice(
                       : messages.unsupported,
             );
         }
-    }, [releaseMedia, releasePlayback, stopFrame, stopSession, updateStatus]);
+    }, [failSession, releaseMedia, releasePlayback, stopFrame, updateStatus]);
 
     useEffect(
         () => () => {
