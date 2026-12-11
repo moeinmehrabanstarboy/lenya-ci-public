@@ -50,6 +50,7 @@ Route::prefix('admin/growth')
         Route::get('/content', [GrowthContentController::class, 'index'])->name('content.index');
         Route::patch('/content/{page}', [GrowthContentController::class, 'update'])->middleware('throttle:20,1')->name('content.update');
         Route::get('/content/{page}/versions', [GrowthContentController::class, 'versions'])->name('content.versions');
+        Route::post('/content/{page}/versions/{version}/restore', [GrowthContentController::class, 'restoreVersion'])->middleware('throttle:10,1')->name('content.versions.restore');
         Route::get('/content/{page}/preview', [GrowthContentController::class, 'preview'])->name('content.preview');
         Route::get('/industries', [GrowthIndustryController::class, 'index'])->name('industries.index');
         Route::patch('/industries/{industry}', [GrowthIndustryController::class, 'update'])->middleware('throttle:30,1')->name('industries.update');
