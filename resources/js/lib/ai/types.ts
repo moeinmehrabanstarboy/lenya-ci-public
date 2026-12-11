@@ -141,5 +141,5 @@ export type AiStreamEvent = {
 export type AiApiEnvelope<T> = {
     data: T | null;
     meta?: { request_id?: string };
-    errors?: Array<{ code?: string; message?: string }>;
+    errors?: Array<{ code?: string; field?: string; message?: string }>;
 };

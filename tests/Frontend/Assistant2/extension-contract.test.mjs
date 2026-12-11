@@ -795,3 +795,19 @@ void test('private project document uploads expose progress and downloads verify
         /test_private_project_document_download_rejects_modified_file_and_records_integrity_event/,
     );
 });
+
+void test('AI form validation keeps Persian API errors attached to accessible fields', () => {
+    const formService = compact('app/Ai/Forms/FormDraftService.php');
+    const aiClient = compact('resources/js/lib/ai/client.ts');
+    const aiTypes = compact('resources/js/lib/ai/types.ts');
+    const formCard = compact('resources/js/components/ai/form-draft-card.tsx');
+
+    assert.match(formService, /localizedValidationMessage/);
+    assert.match(formService, /باید با قالب مجاز وارد شود/);
+    assert.match(aiClient, /readonly fieldErrors: Record<string, string>/);
+    assert.match(aiClient, /item\.field/);
+    assert.match(aiTypes, /field\?: string/);
+    assert.match(formCard, /setValidationErrors/);
+    assert.match(formCard, /aria-invalid=\{Boolean\(fieldError\)\}/);
+    assert.match(formCard, /aria-describedby=\{/);
+});

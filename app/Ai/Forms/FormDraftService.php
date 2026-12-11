@@ -313,9 +313,41 @@ final class FormDraftService
                     'fields.'.$key,
                 );
             } catch (ToolSchemaValidationException $exception) {
-                throw ValidationException::withMessages($exception->errors());
+                $errors = [];
+
+                foreach ($exception->errors() as $fieldPath => $message) {
+                    $fieldKey = Str::after($fieldPath, 'fields.');
+                    $label = (string) ($definition['fields'][$fieldKey]['label'] ?? 'این فیلد');
+                    $errors[$fieldPath] = $this->localizedValidationMessage($message, $label);
+                }
+
+                throw ValidationException::withMessages($errors);
             }
         }
+    }
+
+    private function localizedValidationMessage(string $message, string $label): string
+    {
+        $normalized = mb_strtolower($message, 'UTF-8');
+        $reason = match (true) {
+            str_contains($normalized, 'expected string.') => 'باید متن باشد.',
+            str_contains($normalized, 'expected integer.') => 'باید عدد صحیح باشد.',
+            str_contains($normalized, 'expected number.') => 'باید عدد باشد.',
+            str_contains($normalized, 'expected boolean.') => 'باید به‌صورت بله یا خیر مشخص شود.',
+            str_contains($normalized, 'valid iso date') => 'تاریخ معتبری با قالب سال-ماه-روز وارد کنید.',
+            str_contains($normalized, 'valid email') => 'نشانی ایمیل معتبری وارد کنید.',
+            str_contains($normalized, 'string length') => 'طول متن خارج از محدوده مجاز است.',
+            str_contains($normalized, 'string format is invalid') => 'باید با قالب مجاز وارد شود.',
+            str_contains($normalized, 'allowed values') => 'یکی از گزینه‌های مجاز را انتخاب کنید.',
+            str_contains($normalized, 'below the allowed minimum') => 'از حداقل مجاز کمتر است.',
+            str_contains($normalized, 'exceeds the allowed maximum') => 'از حداکثر مجاز بیشتر است.',
+            str_contains($normalized, 'too many properties') => 'تعداد مقادیر بیش از حد مجاز است.',
+            str_contains($normalized, 'contains too many items') => 'تعداد گزینه‌ها بیش از حد مجاز است.',
+            str_contains($normalized, 'nested too deeply') => 'ساختار مقدار بیش از حد پیچیده است.',
+            default => 'مقدار واردشده معتبر نیست.',
+        };
+
+        return "مقدار فیلد «{$label}» نامعتبر است؛ {$reason}";
     }
 
     /** @param array<string, mixed> $fields
