@@ -443,8 +443,8 @@ class SharedOperationsController extends Controller
     {
         return [
             ...$this->returnRules(),
-            'refund_amount' => ['prohibited'],
-            'financial_account_id' => ['prohibited'],
+            'refund_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'financial_account_id' => ['nullable', 'integer', 'required_with:refund_amount'],
             'category_id' => ['prohibited'],
             'supplier_credit_allocations' => ['nullable', 'array', 'min:1', 'max:50'],
             'supplier_credit_allocations.*.payable_id' => ['required', 'integer', 'min:1', 'distinct'],
