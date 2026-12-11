@@ -123,3 +123,8 @@ The first full SQLite run after batch settlement passed 1077/1078 tests. The onl
 ## Supplier multi-document settlement UI — implementation in progress
 
 The Financial Payables page now exposes a controlled batch-selection workflow for posted supplier payables. The client permits submission only for two or more payables sharing supplier, currency and branch; the server repeats all constraints. Idempotency state stores only a payload hash and request key in session storage, never amounts or notes.
+
+
+## Latest QA correction — 2026-12-10
+
+The batch settlement UI's nested conditional was corrected after the formatter identified the JSX parse error. The new integration test now checks the source reference where the shared journal service actually persists it (immutable description/audit metadata), not as nonexistent ledger columns. Exact-HEAD tests are still required.

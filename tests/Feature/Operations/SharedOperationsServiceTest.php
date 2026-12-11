@@ -3305,11 +3305,16 @@ class SharedOperationsServiceTest extends TestCase
             'paid_amount' => '3.0000',
             'status' => 'partially_paid',
         ]);
-        $this->assertDatabaseHas('ledger_entries', [
-            'id' => $settlement->journal_entry_id,
-            'source_type' => 'supplier_settlement',
-            'source_id' => $settlementId,
-        ]);
+        $settlementJournal = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $settlement->journal_entry_id)
+            ->firstOrFail();
+
+        $this->assertStringContainsString(
+            'supplier_settlement '.$settlementId,
+            (string) $settlementJournal->description,
+        );
 
         try {
             $documents->settleSupplierPayables(

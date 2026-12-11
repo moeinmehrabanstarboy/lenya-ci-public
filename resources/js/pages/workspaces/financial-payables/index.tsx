@@ -597,8 +597,7 @@ export default function FinancialPayablesPage() {
                 ) : (
                     <>
                         {props.canManage && batchSelection.length > 0 && (
-                            {batchSelection.length > 0 && (
-                                <Card>
+                            <Card>
                                     <CardHeader>
                                         <CardTitle>تسویه گروهی اسناد تأمین‌کننده</CardTitle>
                                         <CardDescription>
@@ -717,8 +716,7 @@ export default function FinancialPayablesPage() {
                                             </>
                                         )}
                                     </CardContent>
-                                </Card>
-                            )}
+                            </Card>
                         )}
                         {props.payables.map((item) => {
                         const selectableAccounts = props.accounts.filter(

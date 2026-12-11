@@ -175,3 +175,11 @@
 - The migration rollback now refuses to drop the settlement relation while settlement data exists, avoiding a silent loss of accounting linkage.
 - Added a frontend contract test for the grouped settlement UI.
 - Exact-head SQLite/MySQL 8.4, formatter, TypeScript, Playwright/Axe, production build and security checks remain required.
+
+
+## 2026-12-10 — Checkpoint 9: fix batch UI JSX and journal source assertion
+
+- Oxfmt on `98929a7c6c1eace5559fd28dbbd50d8be81c7410` found a duplicated conditional wrapper around the batch settlement card. Removed the inner duplicate; the remaining wrapper still requires a user with manage permission and at least one selected item.
+- The full SQLite suite reached 1078 tests and exposed one remaining assertion error in the new batch test. The shared journal service does not store `source_type` or `source_id` as ledger table columns; it embeds the source reference into the immutable ledger description and the journal-posted audit metadata. Updated the assertion to verify the persisted description contains `supplier_settlement {id}`.
+- The batch settlement itself had already passed allocation count, shared journal ID, idempotency replay, changed-payload rejection and overpayment checks before the invalid schema assertion.
+- Current-HEAD formatter, SQLite, MySQL 8.4, Playwright/Axe, frontend contracts, production build and security runs must all pass before this feature is accepted.
