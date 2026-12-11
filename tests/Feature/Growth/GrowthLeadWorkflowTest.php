@@ -235,7 +235,7 @@ class GrowthLeadWorkflowTest extends TestCase
             ->assertUnprocessable();
 
         $this->actingAs($manager)
-            ->post('/admin/growth/leads/bulk', [
+            ->postJson('/admin/growth/leads/bulk', [
                 'lead_ids' => [$ids[0], $ids[0]],
                 'action' => 'stage',
                 'stage' => 'qualified',
