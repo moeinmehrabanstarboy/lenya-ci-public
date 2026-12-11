@@ -6,10 +6,10 @@ use App\Models\Growth\GrowthCampaign;
 use App\Models\Growth\GrowthCampaignSpend;
 use App\Models\Growth\GrowthIndustry;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Database\QueryException;
 use Tests\TestCase;
 
 class GrowthCampaignSpendTest extends TestCase
