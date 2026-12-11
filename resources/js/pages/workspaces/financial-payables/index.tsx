@@ -120,6 +120,7 @@ const statusLabel: Record<string, string> = {
     open: 'بدهی باز',
     partially_paid: 'پرداخت جزئی',
     paid: 'تسویه‌شده',
+    settled: 'تسویه‌شده با اعتبار برگشت',
     cancelled: 'بدون مانده قابل پرداخت',
 };
 
