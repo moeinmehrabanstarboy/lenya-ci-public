@@ -71,7 +71,7 @@ export default function GrowthLeads({ leads, filters, stages }: Props) {
                         </table>
                         {leads.data.length === 0 && <p className="py-14 text-center text-sm text-muted-foreground">هنوز سرنخی ثبت نشده است.</p>}
                     </div>
-                    <nav aria-label="صفحه‌بندی سرنخ‌ها" className="flex flex-wrap justify-center gap-2 border-t p-4">{leads.links.map((link, index) => link.url ? <button key={index} onClick={() => router.visit(link.url!)} aria-current={link.active ? 'page' : undefined} className={'rounded-lg border px-3 py-2 text-xs ' + (link.active ? 'bg-primary text-primary-foreground' : '')} dangerouslySetInnerHTML={{ __html: link.label }} /> : <span key={index} className="rounded-lg border px-3 py-2 text-xs opacity-40" dangerouslySetInnerHTML={{ __html: link.label }} />)}</nav>
+                    <nav aria-label="صفحه‌بندی سرنخ‌ها" className="flex flex-wrap justify-center gap-2 border-t p-4">{leads.links.map((link, index) => link.url ? <button key={index} onClick={() => router.visit(link.url!)} aria-current={link.active ? 'page' : undefined} className={'rounded-lg border px-3 py-2 text-xs ' + (link.active ? 'bg-primary text-primary-foreground' : '')} {link.label.replace(/<[^>]*>/g, '')} /> : <span key={index} className="rounded-lg border px-3 py-2 text-xs opacity-40" dangerouslySetInnerHTML={{ __html: link.label }} />)}</nav>
                 </section>
             </main>
         </AppLayout>
