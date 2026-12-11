@@ -22,40 +22,49 @@ class TransferTenantOwnership
     {
         $tenant = $this->currentTenant->require();
 
-        $members = DB::table('tenant_user as memberships')
-            ->join('users', 'users.id', '=', 'memberships.user_id')
-            ->where('memberships.tenant_id', $tenant->getKey())
-            ->orderByRaw("CASE WHEN memberships.role = 'owner' THEN 0 ELSE 1 END")
-            ->orderBy('users.name')
-            ->get([
-                'memberships.user_id',
-                'memberships.role',
-                'users.name',
-                'users.email',
-            ])
-            ->map(fn (object $member): array => [
-                'id' => (int) $member->user_id,
-                'name' => (string) $member->name,
-                'email' => (string) $member->email,
-                'role' => (string) $member->role,
-            ])->values();
+        $actorMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->first(['role']);
+
+        abort_unless($actorMembership, 403);
 
         $ownerCount = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('role', 'owner')
             ->count();
 
-        $actorMembership = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->first(['role']);
+        $canRequest = $actorMembership->role === 'owner' && $ownerCount === 1;
 
+        // Only the current owner needs the member picker. Avoid disclosing
+        // every Tenant member's contact details to ordinary members.
+        $members = $canRequest
+            ? DB::table('tenant_user as memberships')
+                ->join('users', 'users.id', '=', 'memberships.user_id')
+                ->where('memberships.tenant_id', $tenant->getKey())
+                ->where('memberships.role', '<>', 'owner')
+                ->orderBy('users.name')
+                ->get([
+                    'memberships.user_id',
+                    'users.name',
+                ])
+                ->map(fn (object $member): array => [
+                    'id' => (int) $member->user_id,
+                    'name' => (string) $member->name,
+                ])->values()
+            : collect();
+
+        // A pending transfer is visible only to its sender and intended recipient.
         $transfer = DB::table('tenant_ownership_transfers as transfers')
             ->join('users as from_users', 'from_users.id', '=', 'transfers.from_user_id')
             ->join('users as to_users', 'to_users.id', '=', 'transfers.to_user_id')
             ->where('transfers.tenant_id', $tenant->getKey())
             ->where('transfers.status', 'pending')
             ->where('transfers.expires_at', '>', now())
+            ->where(function ($query) use ($actor): void {
+                $query->where('transfers.from_user_id', $actor->getKey())
+                    ->orWhere('transfers.to_user_id', $actor->getKey());
+            })
             ->orderByDesc('transfers.id')
             ->first([
                 'transfers.id',
@@ -64,8 +73,6 @@ class TransferTenantOwnership
                 'transfers.expires_at',
                 'from_users.name as from_name',
                 'to_users.name as to_name',
-                'from_users.email as from_email',
-                'to_users.email as to_email',
             ]);
 
         return [
@@ -75,15 +82,13 @@ class TransferTenantOwnership
             ],
             'members' => $members,
             'ownerCount' => $ownerCount,
-            'canRequest' => $actorMembership?->role === 'owner' && $ownerCount === 1,
+            'canRequest' => $canRequest,
             'pendingTransfer' => $transfer ? [
                 'id' => (int) $transfer->id,
                 'fromUserId' => (int) $transfer->from_user_id,
                 'toUserId' => (int) $transfer->to_user_id,
                 'fromName' => (string) $transfer->from_name,
                 'toName' => (string) $transfer->to_name,
-                'fromEmail' => (string) $transfer->from_email,
-                'toEmail' => (string) $transfer->to_email,
                 'expiresAt' => (string) $transfer->expires_at,
                 'canAccept' => (int) $transfer->to_user_id === (int) $actor->getKey(),
                 'canCancel' => (int) $transfer->from_user_id === (int) $actor->getKey(),
