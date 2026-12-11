@@ -2105,25 +2105,6 @@ class FinancialDocumentService
                 return (int) $existing->id;
             }
 
-            // Idempotent replay is checked before current payable balances/status:
-            // a successfully applied credit has already reduced the available balance.
-            $existing = DB::table('financial_supplier_credit_notes')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('purchase_return_id', $purchaseReturnId)
-                ->lockForUpdate()
-                ->first();
-
-            if ($existing) {
-                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
-                    throw ValidationException::withMessages([
-                        'supplier_credit_allocations' => 'برای این برگشت خرید قبلاً اعتبار متفاوتی ثبت شده است.',
-                    ]);
-                }
-
-                return (int) $existing->id;
-            }
-
             // Do not guess inventory valuation or exchange-rate allocation.
             // One return may credit several receipt payables only when they were
             // booked at the same functional-currency rate.
@@ -2325,10 +2306,10 @@ class FinancialDocumentService
 
             $this->chart->ensure($workspace, $actor);
 
-            $baseTotal = '0.0000';
+            $payableBaseTotal = '0.0000';
             foreach ($normalizedAllocations as $allocation) {
-                $baseTotal = Decimal::add(
-                    $baseTotal,
+                $payableBaseTotal = Decimal::add(
+                    $payableBaseTotal,
                     $this->baseAmount(
                         $allocation['amount'],
                         (string) $allocation['payable']->exchange_rate,
@@ -2336,6 +2317,8 @@ class FinancialDocumentService
                     ),
                 );
             }
+
+            $baseTotal = Decimal::add($payableBaseTotal, $cashRefundBaseAmount);
 
             if (Decimal::compare($baseTotal, '0') <= 0) {
                 throw ValidationException::withMessages([
@@ -2345,11 +2328,13 @@ class FinancialDocumentService
 
             // Inventory movements were verified against invoice return cost above.
             // Apply one identical booked exchange rate to all allocated payables.
-            $inventoryBaseTotal = $this->baseAmount(
-                $inventoryReturnTotal,
-                (string) $sharedExchangeRate,
-                $organization,
-            );
+            $inventoryBaseTotal = Decimal::compare($cashRefundBaseAmount, '0') > 0
+                ? $inventoryReturnTotal
+                : $this->baseAmount(
+                    $inventoryReturnTotal,
+                    (string) $sharedExchangeRate,
+                    $organization,
+                );
             if (Decimal::compare($inventoryBaseTotal, $baseTotal) > 0) {
                 throw ValidationException::withMessages([
                     'supplier_credit_allocations' => 'ارزش پایه موجودی برگشتی از کل اعتبار بیشتر شده است؛ ثبت حسابداری متوقف شد.',
