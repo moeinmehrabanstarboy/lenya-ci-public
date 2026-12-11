@@ -322,6 +322,7 @@ async def live_voice(websocket: WebSocket) -> None:
         })
 
         audio_buffer = bytearray()
+        candidate_frames: list[bytes] = []
         speech_started = False
         silence_duration_ms = 0.0
         current_utterance_id: str | None = None
@@ -337,6 +338,7 @@ async def live_voice(websocket: WebSocket) -> None:
             nonlocal speech_started, silence_duration_ms, current_utterance_id
             nonlocal last_partial_at, last_partial_text
             audio_buffer.clear()
+            candidate_frames.clear()
             speech_started = False
             silence_duration_ms = 0.0
             current_utterance_id = None
@@ -488,18 +490,31 @@ async def live_voice(websocket: WebSocket) -> None:
                     ):
                         await finish_utterance()
 
-                    if rms >= speech_threshold:
-                        if not speech_started:
-                            speech_started = True
-                            current_utterance_id = str(uuid.uuid4())
-                            last_partial_at = 0.0
-                            last_partial_text = ""
-                        silence_duration_ms = 0.0
-                    elif speech_started:
-                        silence_duration_ms += frame_duration_ms
+                    if not speech_started:
+                        if rms >= speech_threshold:
+                            candidate_frames.append(frame)
+                            if len(candidate_frames) >= 6:
+                                speech_started = True
+                                current_utterance_id = str(uuid.uuid4())
+                                last_partial_at = 0.0
+                                last_partial_text = ""
+                                audio_buffer.extend(b"".join(candidate_frames))
+                                candidate_frames.clear()
+                                await send_json_safely({
+                                    "type": "speech.started",
+                                    "session_id": session_id,
+                                    "utterance_id": current_utterance_id,
+                                })
+                        else:
+                            candidate_frames.clear()
+                    else:
+                        if rms >= speech_threshold:
+                            silence_duration_ms = 0.0
+                        else:
+                            silence_duration_ms += frame_duration_ms
+                        audio_buffer.extend(frame)
 
                     if speech_started:
-                        audio_buffer.extend(frame)
                         elapsed_audio_ms = (len(audio_buffer) / 2 / 16000) * 1000
                         now = time.monotonic()
 
