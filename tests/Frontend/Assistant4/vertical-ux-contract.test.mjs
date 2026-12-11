@@ -2244,6 +2244,12 @@ void test('live voice uses explicit microphone consent and local turn-based ASR/
     assert.ok(hook.includes('onSubmitRef.current(transcript)'));
     assert.ok(hook.includes('aiClient.synthesizeSpeech('));
     assert.ok(hook.includes('speechController.signal'));
+    assert.ok(hook.includes('BARGE_IN_RMS_THRESHOLD = 0.035'));
+    assert.ok(hook.includes('BARGE_IN_CONFIRMATION_FRAMES = 10'));
+    assert.ok(
+        hook.includes("const speaking = statusRef.current === 'speaking'"),
+    );
+    assert.ok(composer.includes('برای قطع صدا و صحبت‌کردن'));
     assert.ok(hook.includes('track.stop()'));
     assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
     assert.ok(hook.includes('URL.revokeObjectURL(url)'));
