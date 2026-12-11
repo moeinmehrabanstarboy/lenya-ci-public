@@ -74,9 +74,9 @@ function resolveAiApiBasePath(): string {
         return '/api/ai/v1';
     }
 
-    const configured = document.querySelector<HTMLMetaElement>(
-        'meta[name="ai-api-base"]',
-    )?.content.trim();
+    const configured = document
+        .querySelector<HTMLMetaElement>('meta[name="ai-api-base"]')
+        ?.content.trim();
 
     if (!configured) {
         return '/api/ai/v1';
@@ -115,34 +115,39 @@ function responseFailure(status: number): { code: string; message: string } {
     if (status === 404) {
         return {
             code: 'api_route_not_found',
-            message: 'مسیر API دستیار پیدا نشد. نشانی پایه برنامه و تنظیم WAMP را بررسی کنید.',
+            message:
+                'مسیر API دستیار پیدا نشد. نشانی پایه برنامه و تنظیم WAMP را بررسی کنید.',
         };
     }
 
     if (status === 419) {
         return {
             code: 'csrf_token_mismatch',
-            message: 'نشست امنیتی منقضی شده است؛ صفحه را تازه‌سازی و دوباره وارد شوید.',
+            message:
+                'نشست امنیتی منقضی شده است؛ صفحه را تازه‌سازی و دوباره وارد شوید.',
         };
     }
 
     if (status === 429) {
         return {
             code: 'rate_limited',
-            message: 'تعداد درخواست‌ها بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید.',
+            message:
+                'تعداد درخواست‌ها بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید.',
         };
     }
 
     if (status >= 500) {
         return {
             code: 'server_error',
-            message: 'سرور Lenya هنگام پردازش درخواست خطا داد؛ گزارش سرور را بررسی کنید.',
+            message:
+                'سرور Lenya هنگام پردازش درخواست خطا داد؛ گزارش سرور را بررسی کنید.',
         };
     }
 
     return {
         code: 'invalid_api_response',
-        message: 'پاسخ معتبر از API دستیار دریافت نشد؛ مسیر API و پاسخ سرور را بررسی کنید.',
+        message:
+            'پاسخ معتبر از API دستیار دریافت نشد؛ مسیر API و پاسخ سرور را بررسی کنید.',
     };
 }
 
@@ -219,7 +224,10 @@ class AiClient {
                 credentials: 'same-origin',
             });
         } catch (reason) {
-            if (reason instanceof DOMException && reason.name === 'AbortError') {
+            if (
+                reason instanceof DOMException &&
+                reason.name === 'AbortError'
+            ) {
                 throw reason;
             }
 
@@ -534,10 +542,7 @@ class AiClient {
         });
     }
 
-    async synthesizeSpeech(
-        text: string,
-        signal?: AbortSignal,
-    ): Promise<Blob> {
+    async synthesizeSpeech(text: string, signal?: AbortSignal): Promise<Blob> {
         const headers = csrfHeaders();
         headers.set('Accept', 'audio/wav');
         headers.set('Content-Type', 'application/json');
