@@ -138,3 +138,8 @@ After Oxfmt succeeded, the formatter bot created `4df7bd8`; that formatter-only 
 ## Supplier settlement service contract coverage
 
 Added Node contract checks for server-side workspace/tenant scoping, serialized payable locking, same-supplier/branch/currency constraints, decimal overpayment checks, payload-hash idempotency and route throttling. These assertions complement the real Feature integration test; they do not replace SQLite/MySQL execution.
+
+
+## Supplier settlement QA update — 2026-12-11
+
+The first full SQLite run after the grouped-settlement integration reported 1077/1078 passing tests. The only failing case was a test vector mistake: the purported overpayment equaled the actual remaining balance. The test now requests `4.1000` against `4.0000` remaining, so it tests a genuine overpayment. The service's exact decimal guard remains unchanged. Re-run the full matrix on the new exact commit.

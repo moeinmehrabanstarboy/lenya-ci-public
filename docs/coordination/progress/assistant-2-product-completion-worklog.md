@@ -198,3 +198,12 @@
 - The full test and MySQL workflows launched by `8dd573a57dfc87ebb3472097284fbde193fccdfc` were queued on that SHA and had not yet entered their jobs.
 - Added backend contract assertions for the new batch settlement's tenant/workspace filters, row locking, supplier/branch/currency equality, exact decimal balance guard, idempotency payload check and throttle-protected controller route. This code test change will trigger a fresh test/security/formatter run on the next branch head.
 - Updated the checkpoint header to the actual latest branch SHA and comparison; progress remains 43% until product acceptance and exact-head QA are completed.
+
+
+## 2026-12-11 — Checkpoint 12: correct the supplier overpayment test vector
+
+- Full SQLite run `48678220112` on `3186c97aa85f711976484e2b038c31c4b3eeae76`: 1078 tests, 8841 assertions, one failure in the new batch-settlement test; 1077 tests passed. Browser/Axe passed.
+- The second allocation test used `4.0000` against a remaining balance of exactly `4.0000`; it was not an overpayment and therefore correctly was accepted by the service. Changed the test amount to `4.1000`, which is strictly greater than the remaining amount.
+- No production service logic was changed for this test correction.
+- Formatter and dependency security checks passed on the parent. MySQL 8.4 had successfully run migrations and was still executing its suite at the last poll.
+- Current branch head before this checkpoint: `de8679205af183c8e401bc91e26ba0e671c00849`, 118 ahead / 0 behind. Main and development remain untouched.

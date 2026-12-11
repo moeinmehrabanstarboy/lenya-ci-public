@@ -3338,7 +3338,7 @@ class SharedOperationsServiceTest extends TestCase
                 $owner,
                 [
                     'allocations' => [
-                        ['payable_id' => $payableIds[0], 'amount' => '4.0000'],
+                        ['payable_id' => $payableIds[0], 'amount' => '4.1000'],
                         ['payable_id' => $payableIds[1], 'amount' => '1.0000'],
                     ],
                     'financial_account_id' => $account->getKey(),
