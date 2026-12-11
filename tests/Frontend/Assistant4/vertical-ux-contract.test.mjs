@@ -2262,7 +2262,11 @@ void test('live voice uses explicit consent, PCM streaming, partial transcripts 
     assert.ok(hook.includes("type: 'tts.synthesize'"));
     assert.ok(hook.includes("type: 'tts.cancel'"));
     assert.ok(hook.includes("type: 'session.stop'"));
-    assert.ok(hook.replace(/\s+/g, '').includes('onSubmitRef.current(cleanTranscript,onDelta)'));
+    assert.ok(
+        hook
+            .replace(/\s+/g, '')
+            .includes('onSubmitRef.current(cleanTranscript,onDelta)'),
+    );
     assert.ok(hook.includes('pendingTtsTextRef.current += delta'));
     assert.ok(hook.includes('TTS_CHUNK_CHARACTERS = 1000'));
     assert.ok(hook.includes('TTS_SESSION_CHARACTERS = 12000'));
