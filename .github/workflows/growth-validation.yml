@@ -64,7 +64,7 @@ jobs:
         run: php artisan test tests/Feature/Growth
 
       - name: Check PHP formatting
-        run: vendor/bin/pint --test app/Http/Controllers/Growth app/Http/Middleware/EnsureGrowthPlatformAdmin.php app/Models/Growth app/Services/Growth database/migrations/2026_12_11_000001_create_growth_core_tables.php database/migrations/2026_12_11_000002_create_growth_demo_tables.php database/migrations/2026_12_11_000003_create_growth_experiment_tables.php database/migrations/2026_12_11_000004_create_growth_content_versions_table.php database/migrations/2026_12_11_000005_create_growth_campaign_spends_table.php database/migrations/2026_12_11_000006_create_growth_campaign_spend_reversals_table.php database/seeders/GrowthIndustrySeeder.php database/seeders/GrowthLandingPageSeeder.php tests/Feature/Growth
+        run: vendor/bin/pint --test app/Http/Controllers/Growth app/Http/Middleware/EnsureGrowthPlatformAdmin.php app/Models/Growth app/Services/Growth database/migrations/2026_12_11_000001_create_growth_core_tables.php database/migrations/2026_12_11_000002_create_growth_demo_tables.php database/migrations/2026_12_11_000003_create_growth_experiment_tables.php database/migrations/2026_12_11_000004_create_growth_content_versions_table.php database/migrations/2026_12_11_000005_create_growth_campaign_spends_table.php database/migrations/2026_12_11_000006_create_growth_campaign_spend_reversals_table.php database/migrations/2026_12_11_000007_add_growth_content_version_approval.php database/seeders/GrowthIndustrySeeder.php database/seeders/GrowthLandingPageSeeder.php tests/Feature/Growth
 
   frontend:
     name: Growth frontend build and types
