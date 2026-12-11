@@ -81,6 +81,8 @@ jobs:
         run: php artisan wayfinder:generate --with-form
 
       - name: Run all static quality checks (PHP, ESLint, TypeScript and Oxfmt)
+        env:
+          LENYA_PINT_SCOPE: assistant-2
         run: composer ci:check:static
 
       - name: Run frontend contract tests
