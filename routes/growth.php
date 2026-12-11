@@ -1,0 +1,27 @@
+<?php
+
+use App\Http\Controllers\Growth\GrowthDashboardController;
+use App\Http\Controllers\Growth\GrowthLandingPageController;
+use App\Http\Controllers\Growth\GrowthLeadSubmissionController;
+use App\Http\Controllers\Growth\GrowthTrackingController;
+use App\Http\Middleware\EnsureGrowthPlatformAdmin;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/solutions/{slug}', GrowthLandingPageController::class)
+    ->where('slug', '[a-z0-9-]+')
+    ->name('growth.landing.show');
+
+Route::post('/growth/leads', [GrowthLeadSubmissionController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('growth.leads.store');
+
+Route::post('/growth/events', GrowthTrackingController::class)
+    ->middleware('throttle:90,1')
+    ->name('growth.events.store');
+
+Route::prefix('admin/growth')
+    ->name('admin.growth.')
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:120,1'])
+    ->group(function (): void {
+        Route::get('/', GrowthDashboardController::class)->name('dashboard');
+    });
