@@ -29,6 +29,15 @@ final class VoiceController
             return $this->error($requestId, 'authentication_required', 'برای استفاده از مکالمه زنده وارد حساب کاربری شوید.', 401);
         }
 
+        if (strlen((string) config('ai_voice.stream_secret', '')) < 32) {
+            return $this->error(
+                $requestId,
+                'voice_secret_not_configured',
+                'کلید امن گفتار تنظیم نشده است؛ مقدار AI_VOICE_STREAM_SECRET را در فایل .env قرار دهید و سپس پیکربندی Laravel را پاک کنید.',
+                503,
+            );
+        }
+
         try {
             $session = $this->ticketIssuer->issue(
                 $user,
@@ -51,7 +60,12 @@ final class VoiceController
                 'exception' => $exception::class,
             ]);
 
-            return $this->error($requestId, 'voice_stream_unavailable', 'اتصال صوتی زنده پیکربندی نشده یا در دسترس نیست.', 503);
+            return $this->error(
+                $requestId,
+                'voice_stream_unavailable',
+                'سرویس WebSocket گفتار محلی آماده نیست؛ اجرای Python روی پورت 8090، AI_VOICE_WS_URL و AI_VOICE_ALLOWED_ORIGINS را بررسی کنید.',
+                503,
+            );
         }
     }
 
@@ -78,6 +92,15 @@ final class VoiceController
 
         $audio = $request->file('audio');
 
+        if (trim((string) config('ai_voice.asr_endpoint', '')) === '') {
+            return $this->error(
+                $requestId,
+                'voice_asr_not_configured',
+                'نشانی سرویس تشخیص گفتار تنظیم نشده است؛ AI_VOICE_ASR_URL را در فایل .env وارد کنید.',
+                503,
+            );
+        }
+
         try {
             $result = $this->voiceProvider->transcribe(
                 (string) $audio->getRealPath(),
@@ -102,8 +125,8 @@ final class VoiceController
 
             return $this->error(
                 $requestId,
-                'voice_unavailable',
-                'سرویس گفتار محلی در دسترس نیست یا هنوز پیکربندی نشده است.',
+                'voice_asr_unavailable',
+                'سرویس تشخیص گفتار محلی پاسخ نمی‌دهد؛ Python روی پورت 8090، مدل Faster-Whisper و مسیر AI_VOICE_ASR_URL را بررسی کنید.',
                 503,
             );
         }
@@ -126,6 +149,15 @@ final class VoiceController
                 'invalid_speech_text',
                 'متن ورودی برای تولید گفتار معتبر نیست.',
                 422,
+            );
+        }
+
+        if (trim((string) config('ai_voice.tts_endpoint', '')) === '') {
+            return $this->error(
+                $requestId,
+                'voice_tts_not_configured',
+                'نشانی سرویس تولید گفتار تنظیم نشده است؛ AI_VOICE_TTS_URL را در فایل .env وارد کنید.',
+                503,
             );
         }
 
@@ -157,8 +189,8 @@ final class VoiceController
 
             return $this->error(
                 $requestId,
-                'voice_unavailable',
-                'تولید گفتار محلی در دسترس نیست یا هنوز پیکربندی نشده است.',
+                'voice_tts_unavailable',
+                'سرویس تولید گفتار محلی پاسخ نمی‌دهد؛ Python روی پورت 8090، مدل Piper و مسیر AI_VOICE_TTS_URL را بررسی کنید.',
                 503,
             );
         }

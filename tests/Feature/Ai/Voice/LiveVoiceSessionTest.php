@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -160,7 +161,7 @@ class LiveVoiceSessionTest extends TestCase
             ->withHeader('Origin', 'http://localhost:8000')
             ->postJson('/api/ai/v1/voice/sessions')
             ->assertStatus(503)
-            ->assertJsonPath('errors.0.code', 'voice_stream_unavailable');
+            ->assertJsonPath('errors.0.code', 'voice_secret_not_configured');
 
         config(['ai_voice.stream_secret' => str_repeat('x', 31)]);
 
@@ -168,6 +169,39 @@ class LiveVoiceSessionTest extends TestCase
             ->withHeader('Origin', 'http://localhost:8000')
             ->postJson('/api/ai/v1/voice/sessions')
             ->assertStatus(503);
+    }
+
+    public function test_wamp_root_origin_can_be_explicitly_allowed_for_a_subdirectory_install(): void
+    {
+        config(['ai_voice.allowed_origins' => ['http://localhost']]);
+
+        $this->actingAs(User::factory()->create())
+            ->withHeader('Origin', 'http://localhost')
+            ->postJson('/api/ai/v1/voice/sessions')
+            ->assertCreated()
+            ->assertJsonPath('data.websocket_url', 'ws://127.0.0.1:8090/live');
+    }
+
+    public function test_transcription_reports_when_the_local_asr_endpoint_is_not_configured(): void
+    {
+        config(['ai_voice.asr_endpoint' => '']);
+
+        $this->actingAs(User::factory()->create())
+            ->post('/api/ai/v1/voice/transcriptions', [
+                'audio' => UploadedFile::fake()->create('voice.wav', 1, 'audio/wav'),
+            ])
+            ->assertStatus(503)
+            ->assertJsonPath('errors.0.code', 'voice_asr_not_configured');
+    }
+
+    public function test_speech_reports_when_the_local_tts_endpoint_is_not_configured(): void
+    {
+        config(['ai_voice.tts_endpoint' => '']);
+
+        $this->actingAs(User::factory()->create())
+            ->postJson('/api/ai/v1/voice/speech', ['text' => 'سلام لنیا'])
+            ->assertStatus(503)
+            ->assertJsonPath('errors.0.code', 'voice_tts_not_configured');
     }
 
     public function test_live_voice_ticket_rejects_a_public_websocket_host(): void

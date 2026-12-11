@@ -5,10 +5,35 @@ return [
         static fn (string $host): string => strtolower(trim($host)),
         explode(',', (string) env('AI_VOICE_ALLOWED_HOSTS', 'localhost,127.0.0.1')),
     ))),
-    'allowed_origins' => array_values(array_filter(array_map(
-        static fn (string $origin): string => rtrim(trim($origin), '/'),
-        explode(',', (string) env('AI_VOICE_ALLOWED_ORIGINS', 'http://localhost:8000,http://127.0.0.1:8000')),
-    ))),
+    'allowed_origins' => (static function (): array {
+        $configured = trim((string) env('AI_VOICE_ALLOWED_ORIGINS', ''));
+
+        if ($configured !== '') {
+            return array_values(array_unique(array_filter(array_map(
+                static fn (string $origin): string => rtrim(trim($origin), '/'),
+                explode(',', $configured),
+            ))));
+        }
+
+        // Match the exact public origin of the installed Laravel app by default.
+        // This supports WAMP VirtualHosts and subdirectory installs without
+        // weakening the Origin allowlist to arbitrary localhost ports/hosts.
+        $parts = parse_url((string) env('APP_URL', 'http://localhost'));
+
+        if (! is_array($parts)
+            || ! is_string($parts['scheme'] ?? null)
+            || ! is_string($parts['host'] ?? null)) {
+            return [];
+        }
+
+        $origin = strtolower($parts['scheme']).'://'.strtolower($parts['host']);
+
+        if (isset($parts['port']) && is_int($parts['port'])) {
+            $origin .= ':'.$parts['port'];
+        }
+
+        return [$origin];
+    })(),
     'asr_endpoint' => env('AI_VOICE_ASR_URL'),
     'tts_endpoint' => env('AI_VOICE_TTS_URL'),
     'websocket_url' => env('AI_VOICE_WS_URL', 'ws://127.0.0.1:8090/live'),

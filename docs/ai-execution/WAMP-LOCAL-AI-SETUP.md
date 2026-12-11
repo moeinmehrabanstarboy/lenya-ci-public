@@ -163,7 +163,11 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 5
 
 ## ۸. راه‌اندازی اختیاری گفتار فارسی محلی (ASR/TTS)
 
-چت متنی به سرویس گفتار وابسته نیست. برای Voice محلی، سرویس مرجع موجود در tests/Support/LiveSpeechService به Python 3.11، وابستگی‌های همان پوشه، ffmpeg، مدل Faster-Whisper و فایل مدل Piper فارسی نیاز دارد. وزن مدل‌ها داخل Git نیستند. ارتباط زنده از WebSocket محلی استفاده می‌کند؛ Ticket آن فقط پس از احراز هویت Laravel صادر می‌شود، به Origin و Tenant/Workspace جاری محدود است، یک‌بارمصرف است و پس از ۴۵ ثانیه منقضی می‌شود. Secret مشترک را هرگز در Git Commit نکنید. سرویس را فقط با یک process روی loopback اجرا کنید؛ cache ضد Replay فعلاً در حافظه همان process است و برای چند worker باید به store مشترک منتقل شود.
+چت متنی به سرویس گفتار وابسته نیست و نصب پیش‌فرض، Voice را عمداً غیرفعال نگه می‌دارد. برای فعال‌سازی هر دو مسیر Push-to-talk و مکالمه زنده، سرویس مرجع در tests/Support/LiveSpeechService را با Python 3.11 و وابستگی‌های همان پوشه اجرا کنید؛ سرویس هنگام شروع مدل Faster-Whisper و فایل مدل Piper فارسی را واقعاً بارگذاری می‌کند. وزن مدل‌ها داخل Git نیستند.
+
+سه تنظیم Laravel برای Voice معمولی الزامی‌اند: `AI_VOICE_ASR_URL` و `AI_VOICE_TTS_URL` باید به مسیرهای سرویس محلی روی پورت 8090 اشاره کنند. مکالمه زنده علاوه بر آن به `AI_VOICE_WS_URL`، یک Secret تصادفی حداقل ۳۲ بایتی در `AI_VOICE_STREAM_SECRET` و Origin دقیق مرورگر در `AI_VOICE_ALLOWED_ORIGINS` نیاز دارد. Origin فقط scheme + hostname + port است؛ مسیر پوشه‌ای WAMP مانند `/lenya/public` در Origin قرار نمی‌گیرد. اگر `AI_VOICE_ALLOWED_ORIGINS` خالی باشد، مقدار پیش‌فرض از Origin تنظیم‌شده در `APP_URL` ساخته می‌شود. اگر برنامه را با hostname یا port دیگری باز می‌کنید، Origin واقعی را صریحاً تنظیم کنید.
+
+Ticket فقط پس از احراز هویت Laravel صادر می‌شود، به Origin و Tenant/Workspace جاری محدود است، یک‌بارمصرف است و پس از ۴۵ ثانیه منقضی می‌شود. Secret را در Git یا چت قرار ندهید. سرویس Python را فقط با یک process روی loopback اجرا کنید؛ cache ضد Replay فعلاً در حافظه همان process است و برای چند worker باید به store مشترک منتقل شود.
 
 در PowerShell از ریشه پروژه:
 
@@ -211,7 +215,9 @@ if ($VoiceSecret.Length -lt 32) {
 }
 
 $env:AI_VOICE_STREAM_SECRET = $VoiceSecret
-$env:AI_VOICE_ALLOWED_ORIGINS = 'http://localhost:8000,http://127.0.0.1:8000'
+# Use only the exact scheme/host/port shown in the browser address bar; omit /lenya/public.
+$BrowserOrigin = 'http://localhost'
+$env:AI_VOICE_ALLOWED_ORIGINS = $BrowserOrigin
 $env:AI_VOICE_MAX_CONNECTIONS = '2'
 $env:AI_VOICE_MAX_SESSION_SECONDS = '900'
 $env:AI_VOICE_MAX_TTS_CHUNK_CHARACTERS = '1200'
@@ -228,7 +234,8 @@ $env:AI_VOICE_PORT = '8090'
 
 ~~~dotenv
 AI_VOICE_ALLOWED_HOSTS=localhost,127.0.0.1
-AI_VOICE_ALLOWED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
+AI_VOICE_ALLOWED_ORIGINS=http://localhost
+# Replace with the exact browser origin (scheme + host + optional port), without any path.
 AI_VOICE_ASR_URL=http://127.0.0.1:8090/asr/transcribe
 AI_VOICE_TTS_URL=http://127.0.0.1:8090/tts/synthesize
 AI_VOICE_WS_URL=ws://127.0.0.1:8090/live
@@ -271,7 +278,10 @@ php artisan config:clear
 - could not find driver: افزونه pdo_mysql در PHP فعال WAMP/CLI را بررسی کنید.
 - runtime_unavailable: Ollama و آدرس 127.0.0.1:11434 را بررسی کنید.
 - runtime_model_unavailable: نام مدل را با ollama list تطبیق دهید.
-- voice_unavailable: سرویس Python، مدل‌های واقعی، پورت 8090 و دو URL در .env را بررسی کنید.
+- voice_secret_not_configured: مقدار تصادفی حداقل ۳۲ بایتی AI_VOICE_STREAM_SECRET را در .env و process سرویس Python یکسان قرار دهید.
+- voice_origin_not_allowed: مقدار AI_VOICE_ALLOWED_ORIGINS باید دقیقاً scheme + host + port مرورگر باشد؛ مسیر /lenya/public را وارد نکنید.
+- voice_asr_not_configured / voice_tts_not_configured: نشانی‌های AI_VOICE_ASR_URL و AI_VOICE_TTS_URL را تنظیم کنید.
+- voice_asr_unavailable / voice_tts_unavailable / voice_stream_unavailable: سرویس Python، مدل‌های واقعی، پورت 8090 و URLهای محلی را بررسی کنید.
 - خطای میکروفون: مجوز مرورگر و استفاده از localhost/HTTPS را بررسی کنید.
 - تغییر .env اثر ندارد: php artisan config:clear را اجرا و PHP server را دوباره راه‌اندازی کنید.
 
