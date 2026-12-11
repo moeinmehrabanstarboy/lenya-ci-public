@@ -449,6 +449,8 @@ jobs:
 
       - name: Check AI load runner syntax
         run: node --check tests/Load/Ai/load.js
+      - name: Test AI load runner against isolated local API
+        run: node --test tests/Load/Ai/load.test.mjs
 
       - name: Run unmocked browser-to-Laravel AI API validation
         env:
