@@ -1,0 +1,82 @@
+name: wamp-ai-setup-validation
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - scripts/setup-wamp-ai.ps1
+      - scripts/start-local-ai-voice.ps1
+      - tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
+      - docs/ai-execution/WAMP-LOCAL-AI-SETUP.md
+      - .env.example
+      - package.json
+      - .github/workflows/wamp-ai-setup-validation.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wamp-ai-setup-validation-development
+  cancel-in-progress: false
+
+jobs:
+  powershell-and-contracts:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout development
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+
+      - name: Parse PowerShell scripts
+        shell: pwsh
+        run: |
+          $files = @(
+            'scripts/setup-wamp-ai.ps1',
+            'scripts/start-local-ai-voice.ps1'
+          )
+          foreach ($file in $files) {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Join-Path $PWD $file),
+              [ref] $tokens,
+              [ref] $parseErrors
+            ) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $parseErrors | Format-List
+              throw "PowerShell parsing failed: $file"
+            }
+          }
+
+      - name: Smoke-test safe text setup without touching the database
+        shell: pwsh
+        run: |
+          $testRoot = Join-Path $env:RUNNER_TEMP 'lenya-wamp-ai-setup-test'
+          New-Item -ItemType Directory -Force -Path $testRoot | Out-Null
+          Copy-Item '.env.example' (Join-Path $testRoot '.env.example')
+          Copy-Item '.env.example' (Join-Path $testRoot '.env')
+
+          & (Join-Path $PWD 'scripts/setup-wamp-ai.ps1') -ProjectRoot $testRoot -SkipVoice
+          if ($LASTEXITCODE -ne 0) {
+            throw 'The safe WAMP setup smoke test failed.'
+          }
+
+          $localEnv = Get-Content -LiteralPath (Join-Path $testRoot '.env') -Raw
+          if ($localEnv -notmatch '(?m)^AI_RUNTIME_DRIVER=ollama$') {
+            throw 'Local Ollama runtime was not preserved/configured.'
+          }
+          if ($localEnv -notmatch '(?m)^DB_CONNECTION=sqlite$') {
+            throw 'The setup script unexpectedly changed the database connection.'
+          }
+          if (-not (Get-ChildItem -LiteralPath $testRoot -Filter '.env.backup-*' -File)) {
+            throw 'The setup script did not create an .env backup.'
+          }
+
+      - name: Run WAMP AI setup contracts
+        run: node --test tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
