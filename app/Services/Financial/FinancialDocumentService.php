@@ -3685,13 +3685,13 @@ class FinancialDocumentService
                     ->whereColumn('allocations.tenant_id', 'entries.tenant_id')
                     ->whereColumn('allocations.workspace_id', 'entries.workspace_id')
                     ->whereColumn('allocations.journal_entry_id', 'entries.id')
-                    ->whereNotExists(function ($reversals): void {
-                        $reversals->selectRaw('1')
-                            ->from('financial_bank_transaction_allocation_reversals as reversals')
-                            ->whereColumn('reversals.tenant_id', 'allocations.tenant_id')
-                            ->whereColumn('reversals.workspace_id', 'allocations.workspace_id')
-                            ->whereColumn('reversals.allocation_id', 'allocations.id');
-                    });
+                        ->whereNotExists(function ($reversals): void {
+                            $reversals->selectRaw('1')
+                                ->from('financial_bank_transaction_allocation_reversals as reversals')
+                                ->whereColumn('reversals.tenant_id', 'allocations.tenant_id')
+                                ->whereColumn('reversals.workspace_id', 'allocations.workspace_id')
+                                ->whereColumn('reversals.allocation_id', 'allocations.id');
+                        });
             })
             ->whereNotExists(function ($query): void {
                 $query->selectRaw('1')
