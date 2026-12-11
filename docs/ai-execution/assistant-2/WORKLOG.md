@@ -149,3 +149,22 @@
 - No local WAMP run, 1,000-active-user load/soak, production model benchmark, voice capacity or backup-restore drill is claimed.
 - PR #119 is Draft only; no merge to integration, development or main was performed.
 - **Next action:** run Candidate-level integration checks and coordinate the known cross-module SQLite failures with their owning assistants; wait for the owner’s local WAMP verification and explicit approval before any promotion.
+
+
+## 2026-12-11 — Provider fail-closed hardening and current integration validation
+
+- **Code-tested HEAD:** `1921a50176ca69026d8937e8591ead90cca305c0`
+- **Draft PR:** #119 → `integration/lenya-ai-four-assistants-2026-12-09`; open, Draft, unmerged.
+- **Branch comparison:** 16 commits ahead / 0 behind the integration candidate; merge base `b13adc507392a862c30462c43826ded41c9dc9b6`; 16 changed files confined to the A2 PR delta.
+- **Fail-closed provider behavior:** `ActionsToolProvider::definitions()` returns no definitions without a valid trusted actor/tenant/workspace context and filters definitions through `ToolPermissionGuard`. Preview and Execute resolve the trusted context and re-check permissions. The private server registry uses the explicit internal catalog-discovery context to retain schema registration while public discovery remains permission-filtered.
+- **Context source review:** HTTP actions/forms use `ActionsContextFactory` to obtain the authenticated actor and active server-side tenant/workspace. Core chat creates trusted context from the authenticated actor and authorized conversation. User-supplied message text is not used to select the permission-bearing actor or workspace.
+- **Branch/data scope review:** inventory delegates to `SharedOperationsService::pageData(..., 'inventory')`; tax summaries are tenant/workspace and branch-scoped and omit taxpayer identifiers, invoice payloads, certificates and credentials; payroll summaries use `PayrollAuthorization::branchScope` and omit employee identities and compensation data.
+- **Current source CI:** run `48714166868` (push) and PR merge-candidate run `48714174247` completed. A2 SQLite tests passed (40 passed, 1 MySQL-only skip, 165 assertions); quality/static/frontend/build passed; Composer/npm audits passed; Payment suite/format passed; MySQL migrations and rollback/reapply passed.
+- **Full MySQL:** 1,042 passed, 1 skipped, 2 failed (7,962 assertions). Both failures are outside the A2 changed-file set:
+  - `tests/Unit/Ai/AiExtensionRegistryTest.php:19` expects no Voice provider, while the combined candidate registers `LocalVoiceProvider`.
+  - `tests/Feature/Ai/CoreChatApiTest.php:68` expects `tool_extensions=0`, while optional providers are registered in the candidate.
+- **Coordination:** documented these two exact owner-side test expectation failures in PR #119 comment `7618212349`. A2 will not edit another assistant's test/provider registration, weaken assertions, or disable valid extensions to manufacture a green run.
+- **Older full-suite run:** `48710056209` was green on older code HEAD `a0a56856...`; it is historical only and does not supersede current CI.
+- **Branch safety:** no merge/rebase/force push to `development` or `main`; no branches deleted. Keep PR #119 Draft until owner-side Core/A4 tests and candidate-wide acceptance gates pass.
+- **Remaining:** owner-side Core/A4 tests, full candidate SQLite baseline rerun (old 2026-12-09 baseline had 5 errors and 15 failures outside A2), Core Chat/citation/history/replay + rendered A4 UI round-trip, and owner local WAMP verification. No 1,000-user load, production model benchmark, live voice capacity or backup/restore drill is claimed.
+- **Progress:** A2 module implementation 95%; current merge readiness 82%, blocked by cross-assistant contract tests and candidate/local acceptance. No 100% completion or merge-ready certification is claimed.
