@@ -46,45 +46,63 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 - Extend navigation security coverage to prove regular members cannot discover or invoke finance-only destinations.
 - Added replay protection for incomplete streams and restoration of completed form-draft events without silently presenting an unfinished request as a successful empty answer.
 
-### Validation status — reconciled 2026-12-11
+### Final validation status — reconciled 2026-12-11
 
-Repository state before this checkpoint update:
-- Development HEAD: `b6747a8a63e9f4353a3bdfd25a0edfbdc91d810d`.
-- Main HEAD: `e8a458e96ed9d49595469aaa0a87c5961a044729`; unchanged.
-- Development is 310 commits ahead and 0 behind main. No merge or release-branch write was performed.
+Repository state at the validated code head:
+- Development code HEAD: `e2c9d4825e8662f03d1b7064074656503aa83258`.
+- Main HEAD: `e8a458e96ed9d49595469aaa0a87c5961a044729`; untouched.
+- Development is 319 commits ahead / 0 behind main at the validated code head. No merge or release-branch write was performed.
+- This checkpoint update is documentation-only; no application behavior or test code is changed by it.
 
-Final integrated validation:
-- **Tests workflow `48708011746`: SUCCESS** on code/CI head `38d6374a184548dcaec3ab28c95441743efbee64`.
-- Full SQLite test suite: **1,076 tests, 8,786 assertions, 13 skipped**; all executed tests passed.
-- SQLite migration rollback/reapply, purchase receipt integrity and workflow regressions passed.
-- Static quality passed: PHP static checks found no warnings/lint errors in 228 files; changed-file formatting passed after the automatic formatter fix.
-- Public OpenAPI lint, frontend contract suite, TypeScript checks and production Vite build passed.
-- Browser/E2E job passed: responsive/mobile searchable history, axe accessibility, unmocked browser-to-Laravel chat/history, and real action/form preview-approval-execute lifecycle.
-- Live Qwen3.5:4b passed: **3 tests / 10 assertions**, including real Persian generation and structured function-call output. The CI runner logged approximately **6.1 seconds** for the measured generation; this is not a WAMP/GPU benchmark.
-- Live Piper/Faster-Whisper passed with ASR model `medium`: **1 test / 23 assertions**, Persian WER **36.8%** across 3 short phrases, average Piper TTS **116 ms**, average ASR **5,049 ms**. This passes the configured 55% WER gate but is a small CI sample, not a guarantee of conversational speech quality on the owner's hardware.
-- **MySQL 8.4 workflow `48707300736`: SUCCESS** on source-code head `91df14145c16e058bbca7b41ee0c4d8d78bf1db3`: **1,075 passed, 1 skipped, 8,298 assertions**; latest migrations rollback/reapply passed. The application/runtime code was unchanged after this MySQL-validated source head; subsequent changes were load-runner formatting, CI workflow selection/model configuration and documentation.
-- **Security audit `48707300835`: SUCCESS** on the same source-code head: Composer reported no vulnerability advisories and npm reported **0 vulnerabilities**.
-- Formatter workflow `48707827630` succeeded and committed the repository-formatted load runner. No application assertions or thresholds were weakened.
+**Exact code-head CI — all four workflows passed**:
+- Tests `48710150477`: **SUCCESS**.
+- MySQL 8.4 `48710150443`: **SUCCESS**.
+- Dependency security audit `48710150511`: **SUCCESS**.
+- AI formatter `48710150442`: **SUCCESS**.
 
-Completed continuation work:
-- Added a browser regression for mobile conversation history: open drawer, submit server-backed search, select a previous conversation, restore its content and close the drawer.
-- Confirmed the real Knowledge/RAG integration test covers ingested document → workspace context → chat Citation SSE → persisted citation history → idempotent replay, while private conversations do not receive Workspace knowledge.
-- Added a sustained authenticated load runner supporting 1–1,000 virtual users, staged ramp-up, 15-minute default steady-state, sequential SSE requests per user, distinct sessions, retry-after-aware backoff, latency percentiles, HTTP/failure counts and conversation cleanup.
-- The load runner defaults to a conservative 30-second think interval relative to the configured 2,400-request/minute global API limiter. Its syntax is checked by CI and formatting is automated.
-- Updated the capacity contract: 200 is the current default concurrency guardrail; 1,000 is the product acceptance target, not a measured capacity claim.
-- Enabled live Persian voice validation on development and aligned its ASR model to the medium model. The first run with `small` measured WER 78.9% and failed correctly; the threshold was preserved and the medium-model rerun passed at 36.8%.
+Quality and regression evidence:
+- Full SQLite PHPUnit suite: **1,076 tests, 8,786 assertions, 13 skipped**; executed tests all passed.
+- SQLite migration rollback/reapply and the dedicated purchase receipt, workflow and loyalty regressions passed.
+- Static quality: no warnings or lint errors across **229 files**.
+- Public OpenAPI contract validation passed.
+- Frontend contract tests: **254 passed, 0 failed**.
+- Production frontend build succeeded in **12.71 seconds**.
+- Browser/accessibility suite: **10 passed, 0 failed**; axe scans passed for the page and floating panel.
+- Real browser-to-Laravel chat/history and real workspace action + form preview/approval/execute flows passed.
+- New isolated AI load-runner suite: **3 passed, 0 failed**. It verifies two distinct authenticated test sessions, SSE start/delta/completion parsing, request/cleanup flow, duplicate-session rejection and refusing a stage above the configured concurrency ceiling. This tests the load tool against a local fixture; it is not a real 1,000-user load test.
 
-### Remaining acceptance gates
-- The 1,000-user target remains **unverified**. It requires staging with independent test accounts/sessions, shared lock-capable Redis/cache, measured PHP/DB/runtime replicas and a sustained 15-minute staged load report.
-- The owner's WAMP/Ollama generation/tool-call latency and local microphone/device ASR/TTS experience have not been measured on the target machine.
-- Production backup/restore rehearsal, centralized monitoring/alerting, production-like data migration rehearsal and an independent external security assessment remain release gates. Automated CI is not a penetration test or production certification.
-- Implementation and CI are approximately **95% complete** by engineering estimate; local acceptance and production readiness remain lower until the staging, hardware and external-assurance gates are closed.
-- No local handoff or main merge is authorized until the remaining applicable gates are resolved or explicitly accepted by the owner.
+Live AI runtime evidence:
+- Qwen3.5:4b: **3 tests / 10 assertions passed**, including Persian generation and structured function-call output. The CI runner logged about **5.86 seconds** for the measured generation; this is not a benchmark of the owner's WAMP/GPU machine.
+- Piper + Faster-Whisper with ASR model `medium`: **1 test / 23 assertions passed**. Across 3 short Persian phrases, measured WER was **26.3%**, average TTS **94 ms**, and average ASR **4,058 ms**. This passes the configured 55% WER gate, but is a small CI sample and does not guarantee conversational accuracy on the owner's hardware.
+- The previous `small` ASR configuration measured WER 78.9% and failed. The threshold was not weakened; the workflow was corrected to use the intended `medium` model.
+
+Database and supply-chain evidence:
+- MySQL 8.4: **1,075 passed, 1 skipped, 8,298 assertions**; migrations, complete application suite and latest migration rollback/reapply all passed.
+- Composer audit: no vulnerability advisories.
+- npm audit: **0 vulnerabilities**.
+- Automated checks are not a penetration test or a production security certification.
+
+Completed in the latest continuation:
+- Added a mobile browser regression for opening conversation history, server-backed search, selecting/restoring a previous conversation and closing the mobile drawer.
+- Confirmed the real Knowledge/RAG integration path covers document ingestion → Workspace-only context → citation SSE → persisted citation/history → idempotent replay, while private conversations do not receive Workspace knowledge.
+- Added a sustained authenticated load runner supporting 1–1,000 virtual users, staged ramp-up, 15-minute default steady-state, sequential SSE requests per user, unique sessions, retry-after-aware backoff, latency percentiles, HTTP/failure reporting and conversation cleanup.
+- Added the isolated load-runner tests and wired them into the full CI workflow; fixed the SSE parser so it returns the `started` state required to validate the event lifecycle.
+- The load runner defaults to a conservative 30-second think interval relative to the configured 2,400-request/minute global API limiter.
+- Updated the capacity contract to distinguish the default concurrency guardrail of 200 from the product acceptance target of 1,000.
+
+### Remaining acceptance gates — not yet verified
+
+- **1,000 concurrent AI users:** unverified. Requires staging with independent test accounts/sessions, shared lock-capable Redis/cache, measured PHP/DB/runtime replicas and a sustained 15-minute staged load report. The local fixture test is only a correctness test of the runner.
+- **Owner's WAMP/Ollama hardware:** Qwen generation/tool-call latency and local microphone/device ASR/TTS quality have not been measured on the target machine.
+- **Production operations:** backup/restore rehearsal, centralized monitoring/alerting and a production-like data migration rehearsal remain outstanding.
+- **Independent assurance:** an external security assessment/penetration test has not been performed. Public production release remains blocked until this and the production-operation gates are resolved or explicitly accepted by the owner.
+- Engineering implementation and CI coverage for the defined AI scope are complete enough for controlled local acceptance, but this is **not** equivalent to production readiness. No 1,000-user capacity or error-free security claim is made.
 
 ## Next actions
 
 1. Prepare staging with unique test accounts, shared Redis/locks and production-like worker/runtime capacity; run the documented 10 → 25 → 50 → 100 → 200 → 300 → 500 → 750 → 1,000 VU stages and record P50/P95/P99, throughput, errors and resource consumption.
 2. Run qwen3.5:4b and Persian push-to-talk/TTS against the owner's WAMP machine and record local timings and sample quality.
 3. Complete production backup/restore, monitoring, data-migration rehearsal and independent security assessment before public release.
-4. Keep main untouched; provide one PowerShell pull command only after the staging and local-acceptance decision is approved.
+4. Keep main untouched; do not claim the 1,000-user goal or production readiness until these remaining gates are evidenced.
+
 Never report the 1,000-user target or Persian speech quality as verified without measured evidence.
