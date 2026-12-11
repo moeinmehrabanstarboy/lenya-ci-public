@@ -85,14 +85,14 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Production build (generates Wayfinder route types)
+        run: npm run build
+
       - name: TypeScript
         run: npm run types:check
 
       - name: Frontend checks
         run: npm run check -- --no-fmt
-
-      - name: Production build
-        run: npm run build
 
   security:
     name: Growth dependency security audit
