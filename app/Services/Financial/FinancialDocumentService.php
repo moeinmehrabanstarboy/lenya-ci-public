@@ -804,6 +804,7 @@ class FinancialDocumentService
                 'payables.total_amount',
                 'payables.base_total',
                 'payables.paid_amount',
+                'payables.credited_amount',
                 'payables.status',
                 'payables.journal_entry_id',
                 'payables.supplier_party_id',
@@ -922,7 +923,11 @@ class FinancialDocumentService
                 'total' => (string) $payable->total_amount,
                 'baseTotal' => (string) $payable->base_total,
                 'paid' => (string) $payable->paid_amount,
-                'remaining' => Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
+                'credited' => (string) $payable->credited_amount,
+                'remaining' => Decimal::subtract(
+                    Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
+                    (string) $payable->credited_amount,
+                ),
                 'status' => $payable->status,
                 'journalEntryId' => $payable->journal_entry_id === null ? null : (int) $payable->journal_entry_id,
                 'supplierPartyId' => $payable->supplier_party_id === null ? null : (int) $payable->supplier_party_id,
@@ -1156,7 +1161,10 @@ class FinancialDocumentService
             if (! in_array($payable->status, ['open', 'partially_paid'], true)) {
                 throw ValidationException::withMessages(['payable' => 'این سند پرداخت‌پذیر نیست.']);
             }
-            $remaining = Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount);
+            $remaining = Decimal::subtract(
+                Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
+                (string) $payable->credited_amount,
+            );
             if (Decimal::compare($amount, '0') <= 0 || Decimal::compare($amount, $remaining) > 0) {
                 throw ValidationException::withMessages(['amount' => 'مبلغ پرداخت باید مثبت و حداکثر برابر مانده بدهی باشد.']);
             }
@@ -1216,8 +1224,9 @@ class FinancialDocumentService
             ]);
 
             $paidAmount = Decimal::add((string) $payable->paid_amount, $amount);
-            $status = Decimal::compare($paidAmount, (string) $payable->total_amount) === 0
-                ? 'paid'
+            $settledAmount = Decimal::add($paidAmount, (string) $payable->credited_amount);
+            $status = Decimal::compare($settledAmount, (string) $payable->total_amount) === 0
+                ? (Decimal::compare((string) $payable->credited_amount, '0') > 0 ? 'settled' : 'paid')
                 : 'partially_paid';
 
             DB::table('financial_payables')->where('tenant_id', $tenant->getKey())
@@ -1237,7 +1246,10 @@ class FinancialDocumentService
                     'payment_id' => $paymentId,
                     'amount' => $amount,
                     'paid_amount' => $paidAmount,
-                    'remaining_amount' => Decimal::subtract((string) $payable->total_amount, $paidAmount),
+                    'remaining_amount' => Decimal::subtract(
+                        Decimal::subtract((string) $payable->total_amount, $paidAmount),
+                        (string) $payable->credited_amount,
+                    ),
                     'currency' => $currency,
                     'due_date' => (string) $payable->due_date,
                     'status' => $status,
@@ -1268,7 +1280,10 @@ class FinancialDocumentService
                         'supplier_id' => (int) $payable->supplier_party_id,
                         'amount' => $amount,
                         'paid_amount' => $paidAmount,
-                        'remaining_amount' => Decimal::subtract((string) $payable->total_amount, $paidAmount),
+                        'remaining_amount' => Decimal::subtract(
+                        Decimal::subtract((string) $payable->total_amount, $paidAmount),
+                        (string) $payable->credited_amount,
+                    ),
                         'currency' => $currency,
                         'status' => $status,
                     ],
@@ -1493,8 +1508,11 @@ class FinancialDocumentService
                 }
 
                 $remaining = Decimal::subtract(
-                    (string) $payable->total_amount,
-                    (string) $payable->paid_amount,
+                    Decimal::subtract(
+                        (string) $payable->total_amount,
+                        (string) $payable->paid_amount,
+                    ),
+                    (string) $payable->credited_amount,
                 );
 
                 if (Decimal::compare($amount, '0') <= 0
@@ -1704,7 +1722,10 @@ class FinancialDocumentService
                     'settlement_id' => $settlementId,
                     'amount' => $amount,
                     'paid_amount' => $paidAmount,
-                    'remaining_amount' => Decimal::subtract((string) $payable->total_amount, $paidAmount),
+                    'remaining_amount' => Decimal::subtract(
+                        Decimal::subtract((string) $payable->total_amount, $paidAmount),
+                        (string) $payable->credited_amount,
+                    ),
                     'currency' => $currency,
                     'due_date' => (string) $payable->due_date,
                     'status' => $status,
@@ -1732,7 +1753,10 @@ class FinancialDocumentService
                         'supplier_id' => $supplierId,
                         'amount' => $amount,
                         'paid_amount' => $paidAmount,
-                        'remaining_amount' => Decimal::subtract((string) $payable->total_amount, $paidAmount),
+                        'remaining_amount' => Decimal::subtract(
+                        Decimal::subtract((string) $payable->total_amount, $paidAmount),
+                        (string) $payable->credited_amount,
+                    ),
                         'currency' => $currency,
                         'status' => $status,
                     ],
