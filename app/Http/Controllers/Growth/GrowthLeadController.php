@@ -26,6 +26,23 @@ class GrowthLeadController extends Controller
             'industry_id' => ['nullable', 'integer', 'exists:growth_industries,id'],
         ]);
 
+        $presentLead = fn (GrowthLead $lead): array => [
+            'id' => $lead->id,
+            'name' => $lead->name,
+            'email' => $lead->email,
+            'phone' => $lead->phone,
+            'company' => $lead->company,
+            'stage' => $lead->stage,
+            'status' => $lead->status,
+            'score' => $lead->score,
+            'source' => $lead->source,
+            'next_follow_up_at' => $lead->next_follow_up_at?->toIso8601String(),
+            'industry' => $lead->industry?->name_fa,
+            'campaign' => $lead->campaign?->name,
+            'assignee' => $lead->assignee?->name,
+            'created_at' => $lead->created_at?->toIso8601String(),
+        ];
+
         $leads = GrowthLead::query()
             ->with(['industry:id,name_fa', 'campaign:id,name', 'assignee:id,name'])
             ->when($filters['q'] ?? null, function ($query, string $term): void {
@@ -41,25 +58,29 @@ class GrowthLeadController extends Controller
             ->latest()
             ->paginate(20)
             ->withQueryString()
-            ->through(fn (GrowthLead $lead): array => [
-                'id' => $lead->id,
-                'name' => $lead->name,
-                'email' => $lead->email,
-                'phone' => $lead->phone,
-                'company' => $lead->company,
-                'stage' => $lead->stage,
-                'status' => $lead->status,
-                'score' => $lead->score,
-                'source' => $lead->source,
-                'next_follow_up_at' => $lead->next_follow_up_at?->toIso8601String(),
-                'industry' => $lead->industry?->name_fa,
-                'campaign' => $lead->campaign?->name,
-                'assignee' => $lead->assignee?->name,
-                'created_at' => $lead->created_at?->toIso8601String(),
-            ]);
+            ->through($presentLead);
+
+        $kanban = GrowthLead::query()
+            ->with(['industry:id,name_fa', 'campaign:id,name', 'assignee:id,name'])
+            ->when($filters['q'] ?? null, function ($query, string $term): void {
+                $query->where(function ($search) use ($term): void {
+                    $search->where('name', 'like', '%'.$term.'%')
+                        ->orWhere('email', 'like', '%'.$term.'%')
+                        ->orWhere('phone', 'like', '%'.$term.'%')
+                        ->orWhere('company', 'like', '%'.$term.'%');
+                });
+            })
+            ->when($filters['stage'] ?? null, fn ($query, string $stage) => $query->where('stage', $stage))
+            ->when($filters['industry_id'] ?? null, fn ($query, int $id) => $query->where('industry_id', $id))
+            ->latest()
+            ->limit(200)
+            ->get()
+            ->map($presentLead)
+            ->groupBy('stage');
 
         return Inertia::render('admin/growth/leads/index', [
             'leads' => $leads,
+            'kanban' => $kanban,
             'filters' => $filters,
             'stages' => self::STAGES,
         ]);
