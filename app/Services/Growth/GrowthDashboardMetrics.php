@@ -64,7 +64,7 @@ class GrowthDashboardMetrics
             ->whereBetween('spent_at', [$from, $to])
             ->when($campaignId, fn (Builder $query) => $query->where('campaign_id', $campaignId))
             ->when($industryId, fn (Builder $query) => $query->whereHas('campaign', fn (Builder $campaignQuery) => $campaignQuery->where('industry_id', $industryId)))
-            ->selectRaw('currency, SUM(amount_minor) as total')
+            ->selectRaw('currency, SUM(amount_minor - COALESCE((SELECT SUM(growth_campaign_spend_reversals.amount_minor) FROM growth_campaign_spend_reversals WHERE growth_campaign_spend_reversals.campaign_spend_id = growth_campaign_spends.id), 0)) as total')
             ->groupBy('currency')
             ->orderBy('currency')
             ->get()
