@@ -579,6 +579,7 @@ export default function FinancialPayablesPage() {
                     <Button
                         type="button"
                         variant="outline"
+                        className="!bg-[#173c30] !text-[#f4fbf5] hover:!bg-[#24513f] hover:!text-[#f4fbf5]"
                         onClick={() => router.reload()}
                     >
                         <RefreshCw className="size-4" /> تازه‌سازی
