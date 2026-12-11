@@ -205,7 +205,7 @@ export default function AssistantComposer({
                     aria-pressed={liveVoice.active}
                     title={
                         liveVoice.active
-                            ? 'جلسه صوتی فعال است؛ برای توقف لمس کنید'
+                            ? 'در حال مکالمه؛ هنگام پخش پاسخ می‌توانید با صحبت‌کردن آن را قطع کنید یا جلسه را متوقف کنید.'
                             : 'با اجازه میکروفون، گفتار به گفتگو ارسال و پاسخ محلی پخش می‌شود'
                     }
                     className={
@@ -263,7 +263,8 @@ export default function AssistantComposer({
                               recording: 'در حال ضبط بخش گفتاری…',
                               transcribing: 'در حال تبدیل گفتار محلی…',
                               thinking: 'در حال دریافت پاسخ دستیار…',
-                              speaking: 'در حال پخش پاسخ صوتی…',
+                              speaking:
+                                  'در حال پخش پاسخ؛ برای قطع صدا و صحبت‌کردن شروع کنید.',
                               idle: 'جلسه صوتی متوقف است.',
                               error: 'جلسه صوتی متوقف شد.',
                           }[liveVoice.status]
