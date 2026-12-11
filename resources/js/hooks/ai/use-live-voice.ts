@@ -471,13 +471,11 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                 pendingTtsTextRef.current += delta;
                 flushPendingTtsText(false);
             };
+            const submit = () => onSubmitRef.current(cleanTranscript, onDelta);
 
             void (async () => {
                 try {
-                    const answer = await onSubmitRef.current(
-                        cleanTranscript,
-                        onDelta,
-                    );
+                    const answer = await submit();
                     if (
                         !activeRef.current ||
                         turnRef.current !== turnId ||
