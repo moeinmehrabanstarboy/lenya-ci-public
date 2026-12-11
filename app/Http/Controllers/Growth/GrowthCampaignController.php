@@ -23,7 +23,8 @@ class GrowthCampaignController extends Controller
             'campaigns' => GrowthCampaign::query()
                 ->with('industry:id,name_fa')
                 ->withCount(['leads', 'trackingEvents', 'conversions'])
-                ->withSum('spends as actual_spend_minor', 'amount_minor')
+                ->withSum('spends as gross_spend_minor', 'amount_minor')
+                ->withSum('spendReversals as reversed_spend_minor', 'amount_minor')
                 ->latest()
                 ->paginate(15)
                 ->withQueryString()
@@ -36,7 +37,9 @@ class GrowthCampaignController extends Controller
                     'objective' => $campaign->objective,
                     'status' => $campaign->status,
                     'budget_minor' => $campaign->budget_minor,
-                    'actual_spend_minor' => (int) ($campaign->actual_spend_minor ?? 0),
+                    'gross_spend_minor' => (int) ($campaign->gross_spend_minor ?? 0),
+                    'reversed_spend_minor' => (int) ($campaign->reversed_spend_minor ?? 0),
+                    'actual_spend_minor' => max(0, (int) ($campaign->gross_spend_minor ?? 0) - (int) ($campaign->reversed_spend_minor ?? 0)),
                     'currency' => $campaign->currency,
                     'leads_count' => $campaign->leads_count,
                     'events_count' => $campaign->tracking_events_count,
@@ -155,6 +158,75 @@ class GrowthCampaignController extends Controller
         });
 
         return back()->with('success', 'هزینه کمپین ثبت شد.');
+    }
+
+    public function reverseSpend(Request $request, GrowthCampaign $campaign, GrowthCampaignSpend $spend): RedirectResponse
+    {
+        $validated = $request->validate([
+            'amount_minor' => ['required', 'integer', 'min:1', 'max:999999999999'],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'reference' => ['nullable', 'string', 'max:160'],
+            'idempotency_key' => ['required', 'uuid'],
+        ]);
+
+        DB::transaction(function () use ($request, $campaign, $spend, $validated): void {
+            $lockedSpend = GrowthCampaignSpend::query()
+                ->where('campaign_id', $campaign->id)
+                ->whereKey($spend->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $existing = GrowthCampaignSpendReversal::query()
+                ->where('idempotency_key', $validated['idempotency_key'])
+                ->first();
+
+            if ($existing) {
+                abort_unless(
+                    (int) $existing->campaign_spend_id === (int) $lockedSpend->id
+                    && (int) $existing->amount_minor === (int) $validated['amount_minor']
+                    && $existing->reason === $validated['reason']
+                    && $existing->reference === ($validated['reference'] ?? null),
+                    409,
+                );
+
+                return;
+            }
+
+            $reversedMinor = (int) $lockedSpend->reversals()->sum('amount_minor');
+            $remainingMinor = (int) $lockedSpend->amount_minor - $reversedMinor;
+            abort_if((int) $validated['amount_minor'] > $remainingMinor, 422, 'The reversal exceeds the remaining spend amount.');
+
+            $reversal = $lockedSpend->reversals()->create([
+                'amount_minor' => $validated['amount_minor'],
+                'currency' => $lockedSpend->currency,
+                'reason' => $validated['reason'],
+                'reference' => $validated['reference'] ?? null,
+                'idempotency_key' => $validated['idempotency_key'],
+                'recorded_by' => $request->user()->id,
+            ]);
+
+            GrowthAuditLog::query()->create([
+                'actor_id' => $request->user()->id,
+                'action' => 'campaign.spend_reversed',
+                'subject_type' => GrowthCampaignSpendReversal::class,
+                'subject_id' => $reversal->id,
+                'before' => [
+                    'spend_id' => $lockedSpend->id,
+                    'remaining_minor' => $remainingMinor,
+                ],
+                'after' => [
+                    'spend_id' => $lockedSpend->id,
+                    'amount_minor' => $reversal->amount_minor,
+                    'currency' => $reversal->currency,
+                    'remaining_minor' => $remainingMinor - $reversal->amount_minor,
+                    'reference' => $reversal->reference,
+                ],
+                'ip_address' => $request->ip(),
+                'request_id' => $request->header('X-Request-Id'),
+            ]);
+        });
+
+        return back()->with('success', 'اصلاح هزینه کمپین ثبت شد.');
     }
 
     public function updateStatus(Request $request, GrowthCampaign $campaign): RedirectResponse
