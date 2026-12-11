@@ -1111,6 +1111,13 @@ export default function OperationsLivePage({
                 isSameBranch(warehouse),
         ),
     );
+    const supplierPayablesByOrder =
+        records.supplierPayablesByOrder &&
+        typeof records.supplierPayablesByOrder === 'object'
+            ? (records.supplierPayablesByOrder as Record<string, unknown>)
+            : {};
+    const supplierPayablesForOrder = (orderId: unknown): Row[] =>
+        rows(supplierPayablesByOrder[String(orderId)]);
     const orderLines = (orderId: unknown) =>
         orderItems.filter(
             (line) =>
@@ -3766,142 +3773,51 @@ export default function OperationsLivePage({
                                                             })}
                                                         </div>
                                                         {canManageFinancials ? (
-                                                            <div className="grid gap-2 rounded-md border p-2 sm:grid-cols-3">
-                                                                <p className="text-xs text-muted-foreground sm:col-span-3">
-                                                                    ثبت دریافت
-                                                                    مالی اختیاری
-                                                                    است؛ مبلغ
-                                                                    باید برابر
-                                                                    ارزش اقلام
-                                                                    مرجوعی باشد.
-                                                                    بدون مبلغ،
-                                                                    فقط مرجوعی
-                                                                    کالا ثبت
-                                                                    می‌شود.
+                                                            <div className="space-y-2 rounded-md border p-3">
+                                                                <p className="text-xs leading-5 text-muted-foreground">
+                                                                    اعتبار برگشت فقط به بدهی‌های ثبت‌شده همین سفارش خرید تخصیص می‌یابد.
+                                                                    مبلغ هر تخصیص نباید از مانده همان فاکتور بیشتر باشد و جمع تخصیص‌ها
+                                                                    باید دقیقاً با ارزش اقلام مرجوعی برابر شود.
                                                                 </p>
-                                                                <label className="grid gap-1 text-xs">
-                                                                    مبلغ دریافتی
-                                                                    از
-                                                                    تأمین‌کننده
-                                                                    <Input
-                                                                        type="number"
-                                                                        min="0"
-                                                                        step="0.0001"
-                                                                        value={val(
-                                                                            `purchase_return_refund_amount_${row.id}`,
-                                                                        )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            set(
-                                                                                `purchase_return_refund_amount_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                            )
-                                                                        }
-                                                                    />
-                                                                </label>
-                                                                <label className="grid gap-1 text-xs">
-                                                                    حساب مالی
-                                                                    <select
-                                                                        aria-label={`حساب دریافت برگشت خرید ${display(row.number)}`}
-                                                                        value={val(
-                                                                            `purchase_return_account_${row.id}`,
-                                                                        )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            set(
-                                                                                `purchase_return_account_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                            )
-                                                                        }
-                                                                        className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                                    >
-                                                                        <option value="">
-                                                                            انتخاب
-                                                                            حساب
-                                                                        </option>
-                                                                        {accounts
-                                                                            .filter(
-                                                                                (
-                                                                                    account,
-                                                                                ) =>
-                                                                                    String(
-                                                                                        account.currency,
-                                                                                    ).toUpperCase() ===
-                                                                                    String(
-                                                                                        props
-                                                                                            .workspace
-                                                                                            .currency,
-                                                                                    ).toUpperCase(),
-                                                                            )
-                                                                            .map(
-                                                                                (
-                                                                                    account,
-                                                                                ) => (
-                                                                                    <option
-                                                                                        key={
-                                                                                            account.id
-                                                                                        }
-                                                                                        value={String(
-                                                                                            account.id,
-                                                                                        )}
-                                                                                    >
-                                                                                        {display(
-                                                                                            account.name,
-                                                                                        )}
-                                                                                    </option>
-                                                                                ),
-                                                                            )}
-                                                                    </select>
-                                                                </label>
-                                                                <label className="grid gap-1 text-xs">
-                                                                    دسته درآمد
-                                                                    <select
-                                                                        aria-label={`دسته درآمد برگشت خرید ${display(row.number)}`}
-                                                                        value={val(
-                                                                            `purchase_return_category_${row.id}`,
-                                                                        )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            set(
-                                                                                `purchase_return_category_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                            )
-                                                                        }
-                                                                        className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                                    >
-                                                                        <option value="">
-                                                                            انتخاب
-                                                                            دسته
-                                                                        </option>
-                                                                        {incomeCategories.map(
-                                                                            (
-                                                                                category,
-                                                                            ) => (
-                                                                                <option
-                                                                                    key={
-                                                                                        category.id
+                                                                {supplierPayablesForOrder(row.id).length > 0 ? (
+                                                                    <div className="space-y-2">
+                                                                        {supplierPayablesForOrder(row.id).map((payable) => (
+                                                                            <label
+                                                                                key={String(payable.id)}
+                                                                                className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-2 text-xs"
+                                                                            >
+                                                                                <span className="min-w-0">
+                                                                                    <span className="block font-medium">
+                                                                                        فاکتور {display(payable.number)}
+                                                                                    </span>
+                                                                                    <span className="text-muted-foreground">
+                                                                                        مانده قابل تخصیص: {display(payable.remaining)} {display(payable.currency)}
+                                                                                    </span>
+                                                                                </span>
+                                                                                <Input
+                                                                                    type="number"
+                                                                                    min="0"
+                                                                                    max={scalarString(payable.remaining, '0')}
+                                                                                    step="0.0001"
+                                                                                    aria-label={`اعتبار برگشت برای فاکتور ${display(payable.number)}`}
+                                                                                    value={val(`purchase_return_credit_${row.id}_${payable.id}`)}
+                                                                                    onChange={(event) =>
+                                                                                        set(
+                                                                                            `purchase_return_credit_${row.id}_${payable.id}`,
+                                                                                            event.target.value,
+                                                                                        )
                                                                                     }
-                                                                                    value={String(
-                                                                                        category.id,
-                                                                                    )}
-                                                                                >
-                                                                                    {display(
-                                                                                        category.name,
-                                                                                    )}
-                                                                                </option>
-                                                                            ),
-                                                                        )}
-                                                                    </select>
-                                                                </label>
+                                                                                />
+                                                                            </label>
+                                                                        ))}
+                                                                    </div>
+                                                                ) : (
+                                                                    <p role="status" className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+                                                                        برای این سفارش بدهی باز و ثبت‌شده‌ای جهت تخصیص اعتبار پیدا نشد.
+                                                                        برگشت فیزیکی ثبت می‌شود؛ بازپرداخت نقدی تا تعیین سیاست حسابداری
+                                                                        جداگانه غیرفعال است.
+                                                                    </p>
+                                                                )}
                                                             </div>
                                                         ) : null}
                                                         <Input
@@ -4028,32 +3944,33 @@ export default function OperationsLivePage({
                                                                                     line.quantity,
                                                                             }),
                                                                         );
-                                                                const refundAmount =
-                                                                    val(
-                                                                        `purchase_return_refund_amount_${row.id}`,
-                                                                    ).trim();
-                                                                const financialAccountId =
-                                                                    val(
-                                                                        `purchase_return_account_${row.id}`,
-                                                                    );
-                                                                const categoryId =
-                                                                    val(
-                                                                        `purchase_return_category_${row.id}`,
-                                                                    );
+                                                                const supplierCreditAllocations = supplierPayablesForOrder(row.id)
+                                                                    .map((payable) => ({
+                                                                        payable_id: Number(payable.id),
+                                                                        amount: val(
+                                                                            `purchase_return_credit_${row.id}_${payable.id}`,
+                                                                        ).trim(),
+                                                                    }))
+                                                                    .filter((allocation) => allocation.amount !== '');
                                                                 if (
-                                                                    refundAmount &&
-                                                                    (compareDecimalAmounts(
-                                                                        refundAmount,
-                                                                        '0',
-                                                                    ) !== 1 ||
-                                                                        !financialAccountId ||
-                                                                        !categoryId)
+                                                                    supplierPayablesForOrder(row.id).length > 0 &&
+                                                                    supplierCreditAllocations.length === 0
                                                                 ) {
-                                                                    setFeedbackType(
-                                                                        'alert',
-                                                                    );
+                                                                    setFeedbackType('alert');
                                                                     setFeedback(
-                                                                        'برای ثبت دریافت مالی، مبلغ مثبت، حساب و دسته درآمد را کامل کنید.',
+                                                                        'برای سفارش دارای بدهی باز، مبلغ برگشت را به فاکتورهای قابل تخصیص مرتبط کنید.',
+                                                                    );
+                                                                    return;
+                                                                }
+                                                                if (
+                                                                    supplierCreditAllocations.some(
+                                                                        (allocation) =>
+                                                                            compareDecimalAmounts(allocation.amount, '0') !== 1,
+                                                                    )
+                                                                ) {
+                                                                    setFeedbackType('alert');
+                                                                    setFeedback(
+                                                                        'مبلغ هر اعتبار باید عددی معتبر و بزرگ‌تر از صفر باشد.',
                                                                     );
                                                                     return;
                                                                 }
@@ -4061,28 +3978,18 @@ export default function OperationsLivePage({
                                                                     lines.length
                                                                 )
                                                                     confirmAndSend(
-                                                                        'مرجوعی اقلام این سفارش ثبت شود؟ در صورت واردکردن مبلغ و داشتن مجوز، دریافت مالی نیز ثبت می‌شود؛ در غیر این صورت فقط مرجوعی کالا ثبت خواهد شد.',
+                                                                        supplierCreditAllocations.length > 0
+                                                                            ? 'مرجوعی اقلام و اعتبار تخصیص‌یافته به فاکتورهای تأمین‌کننده ثبت شود؟ جمع اعتبار باید برابر ارزش اقلام برگشتی باشد.'
+                                                                            : 'فقط برگشت فیزیکی اقلام ثبت شود؟ هیچ تغییری در مانده مالی تأمین‌کننده ایجاد نمی‌شود.',
                                                                         `/purchasing/${row.id}/returns`,
                                                                         {
-                                                                            idempotency_key:
-                                                                                key(),
+                                                                            idempotency_key: key(),
                                                                             reason: val(
                                                                                 `purchase_return_reason_${row.id}`,
                                                                             ).trim(),
                                                                             items: lines,
-                                                                            ...(refundAmount
-                                                                                ? {
-                                                                                      refund_amount:
-                                                                                          refundAmount,
-                                                                                      financial_account_id:
-                                                                                          Number(
-                                                                                              financialAccountId,
-                                                                                          ),
-                                                                                      category_id:
-                                                                                          Number(
-                                                                                              categoryId,
-                                                                                          ),
-                                                                                  }
+                                                                            ...(supplierCreditAllocations.length > 0
+                                                                                ? { supplier_credit_allocations: supplierCreditAllocations }
                                                                                 : {}),
                                                                         },
                                                                         'post',
@@ -4091,17 +3998,12 @@ export default function OperationsLivePage({
                                                                                 `purchase_return_reason_${row.id}`,
                                                                                 '',
                                                                             );
-                                                                            set(
-                                                                                `purchase_return_refund_amount_${row.id}`,
-                                                                                '',
-                                                                            );
-                                                                            set(
-                                                                                `purchase_return_account_${row.id}`,
-                                                                                '',
-                                                                            );
-                                                                            set(
-                                                                                `purchase_return_category_${row.id}`,
-                                                                                '',
+                                                                            supplierPayablesForOrder(row.id).forEach(
+                                                                                (payable) =>
+                                                                                    set(
+                                                                                        `purchase_return_credit_${row.id}_${payable.id}`,
+                                                                                        '',
+                                                                                    ),
                                                                             );
                                                                             orderLines(
                                                                                 row.id,
