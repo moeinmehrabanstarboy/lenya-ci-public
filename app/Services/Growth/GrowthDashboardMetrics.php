@@ -37,8 +37,10 @@ class GrowthDashboardMetrics
             ->whereBetween('converted_at', [$from, $to])
             ->when($campaignId, fn (Builder $query) => $query->where('campaign_id', $campaignId))
             ->when($industryId, function (Builder $query) use ($industryId): void {
-                $query->whereHas('lead', fn (Builder $leadQuery) => $leadQuery->where('industry_id', $industryId))
-                    ->orWhereHas('campaign', fn (Builder $campaignQuery) => $campaignQuery->where('industry_id', $industryId));
+                $query->where(function (Builder $nested) use ($industryId): void {
+                    $nested->whereHas('lead', fn (Builder $leadQuery) => $leadQuery->where('industry_id', $industryId))
+                        ->orWhereHas('campaign', fn (Builder $campaignQuery) => $campaignQuery->where('industry_id', $industryId));
+                });
             });
 
         $visitors = (clone $events)->where('event_name', 'page_view')->distinct('visitor_key')->count('visitor_key');
