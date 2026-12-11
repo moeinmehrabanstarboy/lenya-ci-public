@@ -184,7 +184,7 @@ class AiExtensionRegistryTest extends TestCase
 
             public function buildContext(array $trustedContext): array
             {
-                $this->calls++;
+                $this->calls->count++;
 
                 return ['should_not_run' => true];
             }
@@ -196,14 +196,14 @@ class AiExtensionRegistryTest extends TestCase
 
             public function definitions(array $trustedContext): array
             {
-                $this->calls++;
+                $this->calls->count++;
 
                 return [];
             }
 
             public function preview(string $toolKey, array $arguments, array $trustedContext): array
             {
-                $this->calls++;
+                $this->calls->count++;
 
                 return [];
             }
@@ -227,14 +227,14 @@ class AiExtensionRegistryTest extends TestCase
             }
         }
 
-        $this->assertSame(0, $contextCalls);
-        $this->assertSame(0, $toolCalls);
+        $this->assertSame(0, $contextCalls->count);
+        $this->assertSame(0, $toolCalls->count);
     }
 
     public function test_extension_counts_ignore_tagged_services_that_do_not_implement_provider_contracts(): void
     {
-        $this->app->instance('test.ai.invalid-context-provider', new \\stdClass);
-        $this->app->instance('test.ai.invalid-tool-provider', new \\stdClass);
+        $this->app->instance('test.ai.invalid-context-provider', new \stdClass);
+        $this->app->instance('test.ai.invalid-tool-provider', new \stdClass);
         $this->app->tag('test.ai.invalid-context-provider', 'lenya.ai.context-providers');
         $this->app->tag('test.ai.invalid-tool-provider', 'lenya.ai.tool-providers');
 
@@ -286,7 +286,7 @@ class AiExtensionRegistryTest extends TestCase
             'workspace_id' => $workspaceId,
         ]);
 
-        $access = \\Mockery::mock(ConversationAccess::class);
+        $access = \Mockery::mock(ConversationAccess::class);
         $access->shouldReceive('findFor')
             ->with($user, 11)
             ->andReturn($conversation);
