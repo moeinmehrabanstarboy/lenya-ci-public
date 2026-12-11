@@ -144,6 +144,21 @@ class AiClient {
         });
     }
 
+    updateMemory<T = unknown>(
+        id: string,
+        payload: {
+            scope: AiScope;
+            title: string;
+            content: string;
+            consent: true;
+        },
+    ): Promise<T> {
+        return this.request<T>(`/memory/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify(payload),
+        });
+    }
+
     deleteMemory<T = unknown>(id: string, scope: AiScope): Promise<T> {
         return this.request<T>(
             `/memory/${encodeURIComponent(id)}?scope=${encodeURIComponent(scope)}`,
