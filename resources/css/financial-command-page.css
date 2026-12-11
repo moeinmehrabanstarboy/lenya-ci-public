@@ -22,8 +22,16 @@
     border-radius: 1.65rem;
     padding: clamp(1.2rem, 3vw, 2rem);
     background:
-        radial-gradient(ellipse at 86% 12%, rgb(120 201 151 / 20%), transparent 31%),
-        radial-gradient(ellipse at 4% 100%, rgb(80 148 109 / 20%), transparent 38%),
+        radial-gradient(
+            ellipse at 86% 12%,
+            rgb(120 201 151 / 20%),
+            transparent 31%
+        ),
+        radial-gradient(
+            ellipse at 4% 100%,
+            rgb(80 148 109 / 20%),
+            transparent 38%
+        ),
         linear-gradient(124deg, #10271f 0%, #173c30 55%, #1c4937 100%);
     color: #f4fbf5;
     box-shadow: 0 24px 70px -50px rgb(11 52 31 / 76%);
@@ -78,7 +86,9 @@
     color: #f4fbf5;
 }
 
-.financial-command-page > header [data-slot='button'][data-variant='outline']:hover {
+.financial-command-page
+    > header
+    [data-slot='button'][data-variant='outline']:hover {
     background: #24513f;
     color: #f4fbf5;
 }
@@ -102,7 +112,10 @@
     font-size: 0.78rem;
     font-weight: 700;
     text-decoration: none;
-    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        transform 160ms ease;
 }
 
 .financial-command-page > header nav a:hover {
@@ -121,13 +134,14 @@
     box-shadow: var(--finance-command-shadow);
 }
 
-.financial-command-page :where(
-    [data-slot='card'],
-    article.rounded-xl,
-    section.rounded-xl,
-    form.rounded-xl,
-    div.rounded-xl
-) {
+.financial-command-page
+    :where(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    ) {
     min-width: 0;
     border-color: color-mix(in srgb, var(--border) 86%, var(--primary));
     border-radius: 1.15rem;
@@ -138,14 +152,16 @@
         transform 180ms ease;
 }
 
-.financial-command-page :where(
-    [data-slot='card'],
-    article.rounded-xl,
-    section.rounded-xl,
-    form.rounded-xl
-):has(a:hover, button:hover) {
+.financial-command-page
+    :where(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl
+    ):has(a:hover, button:hover) {
     border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
-    box-shadow: 0 18px 42px -30px color-mix(in srgb, var(--primary) 28%, transparent);
+    box-shadow: 0 18px 42px -30px
+        color-mix(in srgb, var(--primary) 28%, transparent);
 }
 
 .financial-command-page :where(h2) {
@@ -153,11 +169,8 @@
     letter-spacing: -0.02em;
 }
 
-.financial-command-page :where(
-    input:not([type='checkbox']):not([type='radio']),
-    select,
-    textarea
-) {
+.financial-command-page
+    :where(input:not([type='checkbox']):not([type='radio']), select, textarea) {
     min-height: 2.8rem;
     border-color: color-mix(in srgb, var(--border) 86%, var(--foreground));
     border-radius: 0.82rem;
@@ -169,11 +182,12 @@
         background-color 160ms ease;
 }
 
-.financial-command-page :where(
-    input:not([type='checkbox']):not([type='radio']),
-    select,
-    textarea
-):hover:not(:disabled) {
+.financial-command-page
+    :where(
+        input:not([type='checkbox']):not([type='radio']),
+        select,
+        textarea
+    ):hover:not(:disabled) {
     border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
 }
 
@@ -199,7 +213,8 @@
         background-color 160ms ease;
 }
 
-.financial-command-page :where(button, [data-slot='button']):active:not(:disabled) {
+.financial-command-page
+    :where(button, [data-slot='button']):active:not(:disabled) {
     transform: translateY(1px);
 }
 
@@ -231,7 +246,12 @@
 .financial-command-page :where(.overflow-x-auto) {
     max-width: 100%;
     border-radius: 1rem;
-    scrollbar-color: color-mix(in srgb, var(--muted-foreground) 34%, transparent) transparent;
+    scrollbar-color: color-mix(
+            in srgb,
+            var(--muted-foreground) 34%,
+            transparent
+        )
+        transparent;
     scrollbar-width: thin;
     -webkit-overflow-scrolling: touch;
 }
@@ -327,7 +347,6 @@
     }
 }
 
-
 .financial-command-page .finance-permission-notice,
 .financial-command-page .finance-prerequisite-notice {
     display: flex;
@@ -367,7 +386,9 @@
     font-size: 0.8rem;
     font-weight: 800;
     text-decoration: none;
-    transition: border-color 160ms ease, background-color 160ms ease;
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease;
 }
 
 .financial-command-page .finance-prerequisite-link:hover {
