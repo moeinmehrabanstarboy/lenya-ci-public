@@ -3,6 +3,7 @@
 namespace App\Services\Growth;
 
 use App\Models\Growth\GrowthCampaign;
+use App\Models\Growth\GrowthCampaignSpend;
 use App\Models\Growth\GrowthConversion;
 use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLead;
@@ -59,6 +60,38 @@ class GrowthDashboardMetrics
             ->mapWithKeys(fn ($row): array => [$row->currency => (int) $row->total])
             ->all();
 
+
+        $spendByCurrency = GrowthCampaignSpend::query()
+            ->whereBetween('spent_at', [$from, $to])
+            ->when($campaignId, fn (Builder $query) => $query->where('campaign_id', $campaignId))
+            ->when($industryId, fn (Builder $query) => $query->whereHas('campaign', fn (Builder $campaignQuery) => $campaignQuery->where('industry_id', $industryId)))
+            ->selectRaw('currency, SUM(amount_minor) as total')
+            ->groupBy('currency')
+            ->orderBy('currency')
+            ->get()
+            ->mapWithKeys(fn ($row): array => [$row->currency => (int) $row->total])
+            ->all();
+
+        $paidCustomersByCurrency = (clone $conversions)
+            ->where('conversion_type', 'paid')
+            ->whereNotNull('lead_id')
+            ->selectRaw('currency, COUNT(DISTINCT lead_id) as total')
+            ->groupBy('currency')
+            ->get()
+            ->mapWithKeys(fn ($row): array => [$row->currency => (int) $row->total])
+            ->all();
+
+        $customerAcquisitionCostByCurrency = [];
+        foreach ($spendByCurrency as $currency => $amount) {
+            $customers = $paidCustomersByCurrency[$currency] ?? 0;
+            if ($customers > 0) {
+                $customerAcquisitionCostByCurrency[$currency] = (int) round($amount / $customers);
+            }
+        }
+
+        $singleCacCurrency = count($customerAcquisitionCostByCurrency) === 1;
+        $customerAcquisitionCost = $singleCacCurrency ? reset($customerAcquisitionCostByCurrency) : null;
+
         $industryPerformance = GrowthIndustry::query()
             ->withCount(['leads' => fn (Builder $query) => $query
                 ->whereBetween('created_at', [$from, $to])
@@ -104,9 +137,10 @@ class GrowthDashboardMetrics
             'paid_conversions' => $paid,
             'conversion_rate' => $visitors > 0 ? round(($leadCount / $visitors) * 100, 2) : null,
             // Actual campaign spend is not stored yet; budget is not spend.
-            // CAC, LTV, retention and churn remain unavailable until actual spend
-            // and customer cohort/lifecycle records are captured.
-            'customer_acquisition_cost' => null,
+            // CAC uses recorded campaign spend divided by distinct paid lead customers.
+            // LTV, retention and churn remain unavailable until customer lifecycle data exists.
+            'customer_acquisition_cost' => $customerAcquisitionCost,
+            'customer_acquisition_cost_by_currency' => $customerAcquisitionCostByCurrency,
             'lifetime_value' => null,
             'retention_rate' => null,
             'churn_rate' => null,

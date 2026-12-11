@@ -3,6 +3,7 @@
 namespace Tests\Feature\Growth;
 
 use App\Models\Growth\GrowthCampaign;
+use App\Models\Growth\GrowthCampaignSpend;
 use App\Models\Growth\GrowthConversion;
 use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLead;
@@ -58,6 +59,21 @@ class GrowthDashboardMetricsTest extends TestCase
             'currency' => 'USD',
             'converted_at' => now(),
         ]);
+        GrowthCampaignSpend::query()->create([
+            'campaign_id' => $campaign->id,
+            'amount_minor' => 250000,
+            'currency' => 'IRR',
+            'spent_at' => now(),
+            'idempotency_key' => (string) \Illuminate\Support\Str::uuid(),
+        ]);
+        GrowthCampaignSpend::query()->create([
+            'campaign_id' => $campaign->id,
+            'amount_minor' => 50,
+            'currency' => 'USD',
+            'spent_at' => now(),
+            'idempotency_key' => (string) \Illuminate\Support\Str::uuid(),
+        ]);
+
         GrowthTrackingEvent::query()->create([
             'event_name' => 'page_view',
             'visitor_key' => hash('sha256', 'metrics-visitor'),
@@ -78,6 +94,7 @@ class GrowthDashboardMetricsTest extends TestCase
         $this->assertNull($metrics['revenue_attribution_minor']);
         $this->assertSame(1, $metrics['campaign_performance']->first()->page_views_count);
         $this->assertSame(1, $metrics['industry_performance'][0]['leads']);
+        $this->assertSame(['IRR' => 250000, 'USD' => 50], $metrics['customer_acquisition_cost_by_currency']);
         $this->assertNull($metrics['customer_acquisition_cost']);
         $this->assertNull($metrics['lifetime_value']);
         $this->assertNull($metrics['retention_rate']);

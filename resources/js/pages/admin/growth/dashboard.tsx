@@ -13,6 +13,7 @@ type Metrics = {
     paid_conversions: number;
     conversion_rate: number | null;
     customer_acquisition_cost: number | null;
+    customer_acquisition_cost_by_currency: Record<string, number>;
     lifetime_value: number | null;
     retention_rate: number | null;
     churn_rate: number | null;
@@ -90,7 +91,7 @@ export default function GrowthDashboard({ filters, metrics, trend, industries, c
                         </article>
                     ))}
                     <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">نرخ تبدیل بازدید به سرنخ</p><p className="mt-3 text-3xl font-black">{metrics.conversion_rate === null ? 'داده کافی نیست' : metrics.conversion_rate.toLocaleString('fa-IR') + '٪'}</p></article>
-                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">هزینه جذب مشتری (CAC)</p><p className="mt-3 text-xl font-black text-muted-foreground">{number(metrics.customer_acquisition_cost)}</p><p className="mt-2 text-xs text-muted-foreground">تا زمان ثبت هزینه واقعی کمپین، محاسبه معتبر نیست.</p></article>
+                    <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">هزینه جذب مشتری (CAC)</p><p className="mt-3 text-xl font-black text-muted-foreground">{Object.keys(metrics.customer_acquisition_cost_by_currency).length === 0 ? 'داده کافی نیست' : Object.entries(metrics.customer_acquisition_cost_by_currency).map(([currency, amount]) => number(amount) + ' ' + currency).join(' · ')}</p><p className="mt-2 text-xs text-muted-foreground">بر پایه هزینه ثبت‌شده و مشتریان پرداخت‌کننده یکتا، به تفکیک ارز.</p></article>
                     <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">ارزش طول عمر مشتری (LTV)</p><p className="mt-3 text-xl font-black text-muted-foreground">{number(metrics.lifetime_value)}</p><p className="mt-2 text-xs text-muted-foreground">به داده درآمد و حاشیه سود در طول عمر مشتری نیاز دارد.</p></article>
                     <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">ماندگاری مشتری</p><p className="mt-3 text-xl font-black text-muted-foreground">{number(metrics.retention_rate)}</p><p className="mt-2 text-xs text-muted-foreground">تا زمان شکل‌گیری داده‌های cohort قابل محاسبه نیست.</p></article>
                     <article className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">نرخ ریزش</p><p className="mt-3 text-xl font-black text-muted-foreground">{number(metrics.churn_rate)}</p><p className="mt-2 text-xs text-muted-foreground">به وضعیت اشتراک و مشتری در ابتدا و انتهای دوره نیاز دارد.</p></article>

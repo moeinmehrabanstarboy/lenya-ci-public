@@ -42,6 +42,11 @@ class GrowthCampaign extends Model
         return $this->hasMany(GrowthTrackingEvent::class, 'campaign_id');
     }
 
+    public function spends(): HasMany
+    {
+        return $this->hasMany(GrowthCampaignSpend::class, 'campaign_id');
+    }
+
     public function conversions(): HasMany
     {
         return $this->hasMany(GrowthConversion::class, 'campaign_id');

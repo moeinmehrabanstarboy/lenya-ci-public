@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Growth;
 use App\Http\Controllers\Controller;
 use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthCampaign;
+use App\Models\Growth\GrowthCampaignSpend;
 use App\Models\Growth\GrowthIndustry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class GrowthCampaignController extends Controller
             'campaigns' => GrowthCampaign::query()
                 ->with('industry:id,name_fa')
                 ->withCount(['leads', 'trackingEvents', 'conversions'])
+                ->withSum('spends as actual_spend_minor', 'amount_minor')
                 ->latest()
                 ->paginate(15)
                 ->withQueryString()
@@ -34,6 +36,7 @@ class GrowthCampaignController extends Controller
                     'objective' => $campaign->objective,
                     'status' => $campaign->status,
                     'budget_minor' => $campaign->budget_minor,
+                    'actual_spend_minor' => (int) ($campaign->actual_spend_minor ?? 0),
                     'currency' => $campaign->currency,
                     'leads_count' => $campaign->leads_count,
                     'events_count' => $campaign->tracking_events_count,
@@ -93,6 +96,59 @@ class GrowthCampaignController extends Controller
         });
 
         return back()->with('success', 'کمپین ایجاد شد و در وضعیت پیش‌نویس قرار گرفت.');
+    }
+
+
+    public function recordSpend(Request $request, GrowthCampaign $campaign): RedirectResponse
+    {
+        $validated = $request->validate([
+            'amount_minor' => ['required', 'integer', 'min:1', 'max:999999999999'],
+            'spent_at' => ['required', 'date'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'reference' => ['nullable', 'string', 'max:160'],
+            'idempotency_key' => ['required', 'uuid'],
+        ]);
+
+        DB::transaction(function () use ($request, $campaign, $validated): void {
+            $locked = GrowthCampaign::query()->lockForUpdate()->findOrFail($campaign->id);
+            $existing = GrowthCampaignSpend::query()
+                ->where('idempotency_key', $validated['idempotency_key'])
+                ->first();
+
+            if ($existing) {
+                abort_unless((int) $existing->campaign_id === (int) $locked->id, 409);
+
+                return;
+            }
+
+            $spend = $locked->spends()->create([
+                'amount_minor' => $validated['amount_minor'],
+                'currency' => $locked->currency,
+                'spent_at' => $validated['spent_at'],
+                'description' => $validated['description'] ?? null,
+                'reference' => $validated['reference'] ?? null,
+                'idempotency_key' => $validated['idempotency_key'],
+                'recorded_by' => $request->user()->id,
+            ]);
+
+            GrowthAuditLog::query()->create([
+                'actor_id' => $request->user()->id,
+                'action' => 'campaign.spend_recorded',
+                'subject_type' => GrowthCampaignSpend::class,
+                'subject_id' => $spend->id,
+                'after' => [
+                    'campaign_id' => $locked->id,
+                    'amount_minor' => $spend->amount_minor,
+                    'currency' => $spend->currency,
+                    'spent_at' => $spend->spent_at?->toIso8601String(),
+                    'reference' => $spend->reference,
+                ],
+                'ip_address' => $request->ip(),
+                'request_id' => $request->header('X-Request-Id'),
+            ]);
+        });
+
+        return back()->with('success', 'هزینه کمپین ثبت شد.');
     }
 
     public function updateStatus(Request $request, GrowthCampaign $campaign): RedirectResponse

@@ -55,6 +55,7 @@ Route::prefix('admin/growth')
         Route::patch('/industries/{industry}', [GrowthIndustryController::class, 'update'])->middleware('throttle:30,1')->name('industries.update');
         Route::get('/campaigns', [GrowthCampaignController::class, 'index'])->name('campaigns.index');
         Route::post('/campaigns', [GrowthCampaignController::class, 'store'])->middleware('throttle:10,1')->name('campaigns.store');
+        Route::post('/campaigns/{campaign}/spends', [GrowthCampaignController::class, 'recordSpend'])->middleware('throttle:20,1')->name('campaigns.spends.store');
         Route::patch('/campaigns/{campaign}/status', [GrowthCampaignController::class, 'updateStatus'])->middleware('throttle:20,1')->name('campaigns.status');
         Route::patch('/leads/{lead}/stage', [GrowthLeadController::class, 'updateStage'])->middleware('throttle:30,1')->name('leads.stage');
         Route::post('/leads/{lead}/notes', [GrowthLeadController::class, 'addNote'])->middleware('throttle:20,1')->name('leads.notes.store');
