@@ -294,7 +294,7 @@ class GrowthLeadController extends Controller
             'lead_ids' => ['required', 'array', 'min:1', 'max:100'],
             'lead_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
             'action' => ['required', Rule::in(['assign', 'stage'])],
-            'assigned_to' => ['nullable', 'integer', 'exists:users,id', 'required_if:action,assign'],
+            'assigned_to' => ['present_if:action,assign', 'nullable', 'integer', 'exists:users,id'],
             'stage' => ['nullable', Rule::in(self::STAGES), 'required_if:action,stage'],
             'lost_reason' => ['nullable', 'string', 'max:500', 'required_if:stage,lost'],
         ]);
