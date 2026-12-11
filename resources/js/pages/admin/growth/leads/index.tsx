@@ -16,25 +16,36 @@ type Lead = {
     industry: string | null;
     campaign: string | null;
     assignee: string | null;
+    assigned_to: number | null;
     created_at: string | null;
 };
 type PaginationLink = { url: string | null; label: string; active: boolean };
+type AssignableUser = { id: number; name: string };
 type Props = {
+    assignable_users: AssignableUser[];
     leads: { data: Lead[]; links: PaginationLink[]; current_page: number; last_page: number; total: number };
     kanban: Record<string, Lead[]>;
     filters: { q?: string; stage?: string; industry_id?: number };
     stages: string[];
 };
+function toLocalDateTime(value: string | null): string {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
 const stageLabels: Record<string, string> = {
     new: 'جدید', contacted: 'تماس‌گرفته‌شده', qualified: 'واجد شرایط',
     demo: 'دمو', trial: 'آزمایشی', negotiation: 'مذاکره', won: 'موفق', lost: 'از دست‌رفته',
 };
 
-export default function GrowthLeads({ leads, kanban, filters, stages }: Props) {
+export default function GrowthLeads({ leads, kanban, filters, stages, assignable_users }: Props) {
     const [query, setQuery] = useState(filters.q ?? '');
     const [stage, setStage] = useState(filters.stage ?? '');
     const [view, setView] = useState<'board' | 'list'>('board');
     const [draggedLeadId, setDraggedLeadId] = useState<number | null>(null);
+    const [followUpValues, setFollowUpValues] = useState<Record<number, string>>({});
 
     function search() {
         router.get('/admin/growth/leads', { q: query || undefined, stage: stage || undefined }, { preserveState: true, preserveScroll: true });
@@ -47,6 +58,32 @@ export default function GrowthLeads({ leads, kanban, filters, stages }: Props) {
             stage: nextStage,
             lost_reason: lostReason || undefined,
         }, { preserveScroll: true });
+    }
+
+    function updateAssignee(lead: Lead, value: string) {
+        router.patch('/admin/growth/leads/' + lead.id + '/assignment', {
+            assigned_to: value === '' ? null : Number(value),
+        }, { preserveScroll: true });
+    }
+
+    function saveFollowUp(lead: Lead) {
+        const value = followUpValues[lead.id];
+        if (value === undefined || value === toLocalDateTime(lead.next_follow_up_at)) return;
+
+        router.patch('/admin/growth/leads/' + lead.id + '/follow-up', {
+            next_follow_up_at: value ? new Date(value).toISOString() : null,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setFollowUpValues((previous) => {
+                const next = { ...previous };
+                delete next[lead.id];
+                return next;
+            }),
+        });
+    }
+
+    function completeFollowUp(lead: Lead) {
+        router.post('/admin/growth/leads/' + lead.id + '/follow-up/complete', {}, { preserveScroll: true });
     }
 
     return (
@@ -93,6 +130,26 @@ export default function GrowthLeads({ leads, kanban, filters, stages }: Props) {
                                             <select aria-label={'انتقال ' + lead.name} value={lead.stage} onChange={(event) => moveLead(lead, event.target.value)} className="mt-3 h-8 w-full rounded-md border bg-background px-2 text-xs">
                                                 {stages.map((next) => <option key={next} value={next}>{stageLabels[next] ?? next}</option>)}
                                             </select>
+                                            <label className="mt-3 grid gap-1 text-xs text-muted-foreground">مسئول پیگیری
+                                                <select aria-label={'مسئول پیگیری ' + lead.name} value={lead.assigned_to ?? ''} onChange={(event) => updateAssignee(lead, event.target.value)} className="h-8 rounded-md border bg-background px-2 text-foreground">
+                                                    <option value="">بدون مسئول</option>
+                                                    {assignable_users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
+                                                </select>
+                                            </label>
+                                            <label className="mt-2 grid gap-1 text-xs text-muted-foreground">زمان پیگیری
+                                                <input
+                                                    type="datetime-local"
+                                                    aria-label={'زمان پیگیری ' + lead.name}
+                                                    disabled={lead.stage === 'won' || lead.stage === 'lost'}
+                                                    value={followUpValues[lead.id] ?? toLocalDateTime(lead.next_follow_up_at)}
+                                                    onChange={(event) => setFollowUpValues((previous) => ({ ...previous, [lead.id]: event.target.value }))}
+                                                    className="h-8 min-w-0 rounded-md border bg-background px-2 text-foreground disabled:opacity-50"
+                                                />
+                                            </label>
+                                            <div className="mt-2 flex gap-2">
+                                                <button type="button" disabled={followUpValues[lead.id] === undefined || followUpValues[lead.id] === toLocalDateTime(lead.next_follow_up_at)} onClick={() => saveFollowUp(lead)} className="flex-1 rounded-md border px-2 py-1 text-xs disabled:opacity-40">ثبت زمان</button>
+                                                {lead.next_follow_up_at && <button type="button" onClick={() => completeFollowUp(lead)} className="rounded-md border px-2 py-1 text-xs">انجام شد</button>}
+                                            </div>
                                         </article>
                                     ))}
                                 </div>
@@ -105,8 +162,8 @@ export default function GrowthLeads({ leads, kanban, filters, stages }: Props) {
                     <div className="flex items-center justify-between border-b p-4"><h2 className="font-bold">فهرست سرنخ‌ها</h2><span className="text-sm text-muted-foreground">{leads.total.toLocaleString('fa-IR')} سرنخ</span></div>
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[900px] text-right text-sm">
-                            <thead className="bg-muted/40 text-muted-foreground"><tr><th className="p-4">مخاطب</th><th className="p-4">صنعت / کمپین</th><th className="p-4">منبع</th><th className="p-4">امتیاز</th><th className="p-4">مرحله فروش</th><th className="p-4">پیگیری</th></tr></thead>
-                            <tbody>{leads.data.map((lead) => <tr key={lead.id} className="border-t align-top hover:bg-muted/20"><td className="p-4"><p className="font-bold">{lead.name}</p>{lead.company && <p className="mt-1 text-xs text-muted-foreground">{lead.company}</p>}{lead.email && <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{lead.email}</p>}{lead.phone && <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{lead.phone}</p>}</td><td className="p-4"><p>{lead.industry ?? '—'}</p><p className="mt-1 text-xs text-muted-foreground">{lead.campaign ?? 'بدون کمپین'}</p></td><td className="p-4">{lead.source}</td><td className="p-4 tabular-nums">{lead.score.toLocaleString('fa-IR')}</td><td className="p-4"><select aria-label={'مرحله فروش ' + lead.name} value={lead.stage} onChange={(event) => moveLead(lead, event.target.value)} className="h-9 rounded-lg border bg-background px-2">{stages.map((value) => <option key={value} value={value}>{stageLabels[value] ?? value}</option>)}</select></td><td className="p-4 text-xs text-muted-foreground">{lead.next_follow_up_at ? new Date(lead.next_follow_up_at).toLocaleDateString('fa-IR') : 'تنظیم نشده'}</td></tr>)}</tbody>
+                            <thead className="bg-muted/40 text-muted-foreground"><tr><th className="p-4">مخاطب</th><th className="p-4">صنعت / کمپین</th><th className="p-4">منبع</th><th className="p-4">امتیاز</th><th className="p-4">مرحله فروش</th><th className="p-4">مسئول</th><th className="p-4">پیگیری</th></tr></thead>
+                            <tbody>{leads.data.map((lead) => <tr key={lead.id} className="border-t align-top hover:bg-muted/20"><td className="p-4"><p className="font-bold">{lead.name}</p>{lead.company && <p className="mt-1 text-xs text-muted-foreground">{lead.company}</p>}{lead.email && <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{lead.email}</p>}{lead.phone && <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{lead.phone}</p>}</td><td className="p-4"><p>{lead.industry ?? '—'}</p><p className="mt-1 text-xs text-muted-foreground">{lead.campaign ?? 'بدون کمپین'}</p></td><td className="p-4">{lead.source}</td><td className="p-4 tabular-nums">{lead.score.toLocaleString('fa-IR')}</td><td className="p-4"><select aria-label={'مرحله فروش ' + lead.name} value={lead.stage} onChange={(event) => moveLead(lead, event.target.value)} className="h-9 rounded-lg border bg-background px-2">{stages.map((value) => <option key={value} value={value}>{stageLabels[value] ?? value}</option>)}</select></td><td className="p-4 text-xs">{lead.assignee ?? 'بدون مسئول'}</td><td className="p-4 text-xs text-muted-foreground">{lead.next_follow_up_at ? new Date(lead.next_follow_up_at).toLocaleString('fa-IR') : 'تنظیم نشده'}</td></tr>)}</tbody>
                         </table>
                         {leads.data.length === 0 && <p className="py-14 text-center text-sm text-muted-foreground">هنوز سرنخی ثبت نشده است.</p>}
                     </div>
