@@ -271,6 +271,7 @@ async function readSse(response, startedAt) {
 
     return {
         firstTokenMs,
+        started,
         completed,
         streamError,
         invalidOrder,
