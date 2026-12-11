@@ -111,13 +111,18 @@ export default function BankReconciliationPage() {
     }
 
     function unmatch(item: Transaction) {
-        if (busy !== null || (item.matchedEntryId === null && item.matchedAllocationCount === 0)) {
+        if (
+            busy !== null ||
+            (item.matchedEntryId === null && item.matchedAllocationCount === 0)
+        ) {
             return;
         }
 
         const reason =
             window
-                .prompt('دلیل بازگشایی تطبیق بانکی را وارد کنید (حداقل ۵ نویسه):')
+                .prompt(
+                    'دلیل بازگشایی تطبیق بانکی را وارد کنید (حداقل ۵ نویسه):',
+                )
                 ?.trim() ?? '';
         if (reason.length < 5 || reason.length > 500) {
             setNotice(
@@ -642,22 +647,20 @@ export default function BankReconciliationPage() {
                             )}
                             {props.canManage &&
                             item.status === 'matched' &&
-                            (item.matchedEntryId !== null || item.matchedAllocationCount > 0) &&
+                            (item.matchedEntryId !== null ||
+                                item.matchedAllocationCount > 0) &&
                             item.matchedChequeNumber === null &&
                             (item.matchedChequeAllocationCount ?? 0) === 0 ? (
                                 <button
                                     type="button"
                                     aria-label={
-                                        'بازگشایی تطبیق تراکنش بانکی ' +
-                                        item.id
+                                        'بازگشایی تطبیق تراکنش بانکی ' + item.id
                                     }
                                     disabled={busy !== null}
                                     onClick={() => unmatch(item)}
                                     className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
                                 >
-                                    {busy === item.id
-                                        ? '…'
-                                         : 'بازگشایی تطبیق'}
+                                    {busy === item.id ? '…' : 'بازگشایی تطبیق'}
                                 </button>
                             ) : null}
                             {props.canManage && item.status === 'ignored' ? (
