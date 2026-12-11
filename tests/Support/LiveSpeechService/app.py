@@ -359,7 +359,12 @@ async def live_voice(websocket: WebSocket) -> None:
             except Exception:
                 return
 
-            if transcript and task_id and transcript != last_partial_text:
+            if (
+                transcript
+                and task_id
+                and task_id == current_utterance_id
+                and transcript != last_partial_text
+            ):
                 last_partial_text = transcript
                 await send_json_safely({
                     "type": "transcript.partial",
