@@ -58,14 +58,8 @@ void test('supplier batch settlement UI restricts invoice groups and persists on
         source,
         /item\.supplierPartyId === firstBatchPayable\?\.supplierPartyId/,
     );
-    assert.match(
-        source,
-        /item\.branchId === firstBatchPayable\?\.branchId/,
-    );
-    assert.match(
-        source,
-        /item\.currency === firstBatchPayable\?\.currency/,
-    );
+    assert.match(source, /item\.branchId === firstBatchPayable\?\.branchId/);
+    assert.match(source, /item\.currency === firstBatchPayable\?\.currency/);
     assert.match(source, /item\.journalEntryId !== null/);
 
     const settlementStorageWrite = source.match(
