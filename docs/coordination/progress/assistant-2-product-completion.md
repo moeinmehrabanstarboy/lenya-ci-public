@@ -4,27 +4,27 @@
 **Repository:** https://github.com/moeinmehrabanstarboy/lenya-ci-public  
 **Active branch:** `assistant-2-product-completion`  
 **Base branch:** `development`  
-**Latest integrated development SHA:** `c365af5dcb7880c09807c108b47c50ab43b9bc90`  
-**Latest inspected branch HEAD:** `bf46c9456bb81b0398da5f86cff3a7b4cb072c32`  
-**Branch comparison:** 214 commits ahead of `development`, 0 behind; 60 changed paths in the current comparison.  
-**Exact-head validation:** pending for `bf46c9456bb81b0398da5f86cff3a7b4cb072c32`. Runs `48702388397` (tests) and `48702388385` (MySQL 8.4) are queued; formatter `48702388375` and security audit `48702388370` succeeded on this SHA. On predecessor `62a854c012b616886bb88474594c66c5a33fe11e`, SQLite full PHPUnit and receipt integrity passed, Browser/Axe passed, workflow regression and migration rollback/reapply were still running, and MySQL migrations passed while the full suite was running.  
+**Latest integrated development SHA:** `1810775daa9d01f622922552956e6510791824d1`  
+**Latest inspected branch HEAD:** `813359b6083395800fd35bec168f39b158ca16ca`  
+**Branch comparison:** 228 commits ahead of `development`, 0 behind; 63 changed paths in the current comparison.  
+**Exact-head validation:** pending for `813359b6083395800fd35bec168f39b158ca16ca`. Run `48704090228` (tests) is in progress; MySQL run `48704090355` is queued; formatter `48704090321` and security audit `48704090247` succeeded. On predecessor `62a854c012b616886bb88474594c66c5a33fe11e`, full SQLite tests, Browser/Axe, quality/build/OpenAPI/frontend contracts and MySQL 8.4 suite including migration rollback/reapply all passed. Later tenant-transfer tests exposed missing audit-event registration and then a missing `expires_at` metadata allowlist entry; both were fixed, with exact-head rerun pending.  
 **main SHA:** `e8a458e96ed9d49595469aaa0a87c5961a044729` — untouched by this work.  
 **Pull request:** none created; no merge performed.
 
 ## Overall progress
 
-**Estimated mission completion: 44%.** This is the unweighted average of the nine mission workstreams below. Percentages estimate the portion of each requested workstream implemented and evidenced; they are not line coverage or commit-count metrics. Features behind owner/legal/accounting gates are not counted as complete.
+**Estimated mission completion: 45%.** This is the unweighted average of the nine mission workstreams below. Percentages estimate the portion of each requested workstream implemented and evidenced; they are not line coverage or commit-count metrics. Features behind owner/legal/accounting gates are not counted as complete.
 
 | # | Mission | Estimate | Current state | Remaining critical work |
 |---|---|---:|---|---|
 | 1 | Bank import and ledger reconciliation | 76% | Exact unique matching, review-only suggestions, CSV validation/deduplication, one-to-many and many-to-one allocation, ignore/restore audit, direct-match unmatching with reason and audit are implemented. Feature coverage exists. | Variance/fees, short-payment write-off and class-specific adjustment posting need approved tolerances, tax treatment, chart accounts and maker/checker rules. Dedicated corrections for split/cheque workflows remain separate from direct unmatching. |
 | 2 | Personal recurring transactions | 84% | Weekly/biweekly/monthly/yearly schedules, start/end dates, timezone, explicit per-rule auto-post consent, global kill switch, manual-only default, idempotent posting/retry, exact local due time, immutable occurrence/event time snapshots and minute-level scheduler are implemented. DST gap and repeated-hour times fail closed to review. | Current full CI rerun is pending. Finish notification/retry UX verification and confirm the final MySQL/SQLite results on the latest SHA. |
-| 3 | Store catalog, pricing and supplier settlements | 75% | Variant/attribute/SKU/barcode controls, effective/branch-scoped price lists, append-only price history, order-time price/cost snapshots, purchase receiving and partial supplier settlement safeguards have existing services/tests. | Complete product-wide workflow review for credit notes, returns, settlement edge cases, barcode UX and final reconciliation/report coverage. |
+| 3 | Store catalog, pricing and supplier settlements | 82% | Variant/attribute/SKU/barcode controls, effective/branch-scoped price lists, append-only price history, order-time price/cost snapshots, purchase receiving, supplier credit notes and grouped multi-document settlements are implemented with integration/contract coverage. | Complete return/credit-note edge cases, grouped settlement reconciliation and final store UX/browser coverage. |
 | 4 | External hospitality reservation adapters | 15% | Internal branch-scoped reservation lifecycle exists. A provider-neutral adapter contract, inbox/outbox, replay, inventory and privacy design has been documented. | No external provider has been selected or connected. Owner approval, contract/API terms, sandbox, data-sharing scope and rollout authority are prerequisites. No guest data is sent externally. |
 | 5 | Manufacturing FX conversion | 20% | Existing costing uses decimal-safe moving weighted average and currently fails closed when WIP currency differs from Workspace functional currency. FX policy and implementation decision gates are documented. | Owner/accounting must approve functional currency, authoritative rate source/type/date, immutable rate evidence, rounding, realized/unrealized treatment and active GL account mappings before conversion can post. |
 | 6 | Abnormal scrap accounting | 25% | Normal scrap remains in production cost; WIP source snapshots/reversal support exist. An abnormal-scrap classification, threshold, cost-basis and posting decision document is recorded. | Do not activate abnormal expense posting until threshold denominator/scope, actual-cost treatment, evidence, approval roles and active GL account mapping are approved. |
 | 7 | Iranian statutory payroll rules | 30% | Payroll/statutory source research and rule documentation exist. A mismatch between a third-party PDF circular identifier and secondary reporting has been explicitly recorded; unverified tax values remain inactive. | Obtain the signed authority-hosted circular and amendments, verify effective dates and statutory calculations, then add authoritative-source tests before activating legal values. |
-| 8 | Tenant ownership, closure and retention | 20% | Workspace ownership transfer has password re-confirmation, recipient acceptance, membership/owner checks and audit history. Tenant closure and retention decision gates are documented. | Tenant closure, export, legal hold, retention periods, anonymization and irreversible purge remain unimplemented pending owner/legal approval. |
+| 8 | Tenant ownership, closure and retention | 35% | Separate Tenant and Workspace ownership-transfer services exist. Tenant transfer requires current-owner password re-confirmation, a verified Tenant-member recipient, unique-owner invariant, recipient acceptance, expiry, cancellation/decline, idempotency and audit history. Feature tests now cover successful transfer, Workspace ownership separation, unverified recipient, multiple-owner invariant and non-owner denial; audit registry gaps and duplicate notification retries were corrected. | Exact-head tests pending. Tenant closure, export, legal hold, retention periods, anonymization and irreversible purge remain unimplemented pending owner/legal approval. |
 | 9 | Product-wide RTL/responsive/accessibility QA | 42% | Assistant 2 Playwright/Axe scenarios cover recurring default/manual mode, explicit consent and bank suggestions; RTL/mobile overflow checks exist. Shared financial sample-table scrolling was made keyboard accessible; due-time control has a label and timezone help. | Browser coverage is still targeted, not product-wide. Add complete store, hospitality, financial and tenancy journeys; run current-SHA Playwright/Axe and record all failures. |
 
 ## Implemented code and test additions
@@ -176,3 +176,40 @@ The first full SQLite run after the grouped-settlement integration reported 1077
 - Expand Browser/Axe coverage to hospitality, store, tenancy and finance journeys.
 - Continue production costing, abnormal scrap and FX policy work within approval gates.
 - External reservation provider, FX source/rules, abnormal-scrap threshold/accounts, statutory payroll values and irreversible Tenant retention/deletion remain blocked until written owner/legal approval.
+
+
+## 2026-12-11 — Checkpoint 14: Tenant ownership audit and AI history search
+
+### Branch synchronization
+- Active branch: `assistant-2-product-completion`.
+- Current HEAD: `813359b6083395800fd35bec168f39b158ca16ca`.
+- Latest integrated `development`: `1810775daa9d01f622922552956e6510791824d1`.
+- Comparison: 228 ahead / 0 behind; 63 changed paths.
+- Preserved latest development AI conversation-history search and form-validation changes in a two-parent merge commit. The Assistant 2 source-filename normalization remains basename-only and strips control characters.
+- `main` remains `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+
+### Tenant ownership transfer hardening
+- Added feature coverage for successful Tenant owner handoff, recipient acceptance, exact-one-owner invariant, Workspace ownership remaining unchanged, verified-recipient requirement, multiple-owner fail-closed behavior and non-owner request denial.
+- Corrected Audit event registry to recognize Tenant ownership transfer request/accept/decline/cancel/notification-failure events and scope the audit subject to `tenant_ownership_transfers` under the same Tenant.
+- Added strict ISO timestamp validation for the `expires_at` metadata recorded on transfer requests.
+- Made idempotent request replay return the original pending transfer without sending duplicate email notifications.
+- Earlier CI failures were useful regression findings: first, Tenant transfer audit event was not registered; next, the request's `expires_at` field was missing from the metadata allowlist. Both were fixed; the new exact-head suite is still running.
+
+### AI conversation and knowledge work
+- Included the latest development changes for scoped conversation history search and pagination.
+- Kept private/workspace conversation filtering delegated to `ConversationAccess`; query length is bounded and messages remain paginated.
+- Knowledge citations now include a sanitized source filename (basename only; control characters removed) in the streamed public citation payload. No source path is exposed.
+- Merged AI form validation accessibility hardening and browser contract updates from development without overwriting the Assistant 2 citation sanitizer.
+
+### CI evidence
+- SHA `62a854c012b616886bb88474594c66c5a33fe11e`: SQLite full suite, Browser/Axe, static quality, OpenAPI lint, frontend contracts, build, SQLite migration rollback/reapply and full MySQL 8.4 suite all succeeded.
+- SHA `813359b6083395800fd35bec168f39b158ca16ca`: security audit and frontend formatter succeeded; tests are in progress and MySQL is queued.
+- Do not claim exact-head acceptance until the current SQLite/Browser and MySQL workflows complete.
+
+### Remaining
+- Verify Tenant transfer tests on SQLite and MySQL, including audit metadata and owner invariants.
+- Continue bank reconciliation variance/correction work without activating unapproved posting rules.
+- Complete Store return/credit-note edge cases and supplier settlement reconciliation.
+- Expand Browser/Axe journeys beyond the currently targeted finance/AI paths.
+- Continue manufacturing FX and abnormal-scrap policy implementation only behind approval gates; complete official payroll source verification where authoritative signed sources are available.
+- Provider integration and irreversible Tenant closure/purge remain blocked until explicit owner/legal approval.

@@ -220,3 +220,18 @@
 - Predecessor SHA `62a854c012b616886bb88474594c66c5a33fe11e`: full SQLite PHPUnit and receipt integrity passed; Browser/Axe passed; workflow regression and migration rollback/reapply were still running at last poll. MySQL 8.4 migrations passed while full suite continued.
 - Exact SHA `bf46c9456bb81b0398da5f86cff3a7b4cb072c32`: formatter and security audit passed; test and MySQL workflows queued. Exact-head acceptance is pending.
 - Next: poll all exact-head workflows; fix test failures; expand supplier settlement/return edge cases, bank reconciliation corrections and cross-vertical browser/accessibility coverage. Continue honoring approval gates for provider integrations, FX, abnormal scrap, statutory payroll values and Tenant deletion/retention.
+
+
+## 2026-12-11 — Checkpoint 14: Tenant ownership audit and AI history search
+
+- Branch: `assistant-2-product-completion`; HEAD `813359b6083395800fd35bec168f39b158ca16ca`.
+- Integrated `development` through `1810775daa9d01f622922552956e6510791824d1`; branch is 228 ahead / 0 behind with 63 changed paths. `main` remains `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+- Tenant transfer feature tests cover accepted ownership transition, one-owner invariant, recipient verification, non-owner denial and Workspace ownership separation.
+- Audit event registry now recognizes Tenant ownership transfer lifecycle events, validates Tenant-scoped transfer subjects and strictly validates the recorded expiry timestamp.
+- Replayed idempotent Tenant transfer requests no longer resend the email notification.
+- Knowledge citation responses include a safe source filename basename only; no directory path or control characters are emitted.
+- Included development's scoped conversation-history search, pagination and AI form accessibility improvements without overwriting Assistant 2 citation sanitation.
+- CI on predecessor `62a854c012b616886bb88474594c66c5a33fe11e`: SQLite full suite, Browser/Axe, static quality, OpenAPI lint, frontend contract tests, build, migration rollback/reapply and MySQL 8.4 suite succeeded.
+- On exact checkpoint SHA `813359b6083395800fd35bec168f39b158ca16ca`: security audit and frontend formatting passed; full tests in progress, MySQL queued.
+- Earlier runs failed on the missing Tenant audit event and missing `expires_at` metadata allowlist entry; both fixes are included in this checkpoint and require exact-head rerun.
+- Next: complete exact-head CI, then continue Store return/settlement, bank correction, manufacturing and product-wide accessibility coverage. External provider, FX, abnormal scrap, legal payroll and irreversible Tenant lifecycle decisions remain gated.
