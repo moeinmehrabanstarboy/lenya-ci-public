@@ -18,6 +18,13 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes("'http://127.0.0.1:8090/tts/synthesize'"));
     assert.ok(setup.includes("'ws://127.0.0.1:8090/live'"));
     assert.ok(setup.includes('[switch] $SkipVoice'));
+    assert.ok(setup.includes("Get-Command 'pymanager'"));
+    assert.ok(setup.includes("Get-Command 'winget'"));
+    assert.ok(setup.includes('install 9NQ7512CXL7T -e --accept-package-agreements'));
+    assert.ok(setup.includes('$manager.Source install "--target=$pythonRuntime" 3.11'));
+    assert.ok(setup.includes("$launcher.Source -m venv $venvPath") === false);
+    assert.ok(setup.includes('$python311 -m venv $venvPath'));
+    assert.ok(!setup.includes("throw 'Python Launcher (py.exe) was not found."));
     assert.ok(!/migrate:fresh|DROP\s+DATABASE|db:wipe/i.test(setup));
     assert.ok(!/Write-Host\s+\$secret/i.test(setup));
 });
