@@ -41,6 +41,7 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 - Added chat navigation through a registered tool whose target enum is built from the current user's authorized internal routes; the server rechecks permissions and the UI resolves the returned target key only against the same user's server-provided navigation registry.
 - Refresh the navigation target registry whenever the active Workspace changes, preventing old Workspace links from remaining displayed.
 - Show local model readiness and the selected model name in the assistant header, with an explicit manual refresh action.
+- Added a local Persian Voice setup note and aligned `.env.example` with the bundled FastAPI reference service's actual ASR/TTS routes; the voice model weights remain external to Git and require a real host benchmark.
 - Extend navigation security coverage to prove regular members cannot discover or invoke finance-only destinations.
 - Added replay protection for incomplete streams and restoration of completed form-draft events without silently presenting an unfinished request as a successful empty answer.
 
@@ -49,6 +50,7 @@ On 2026-12-10 the project owner explicitly directed continuation of the original
 - The exact-head CI run for navigation commit d47196a is still being evaluated: security audit completed successfully; MySQL workflow is in progress; the main tests workflow is queued/pending at the latest check.
 - Added a feature-level chat navigation integration test covering the emitted event, persisted target ID and history restoration; execution is pending CI.
 - A live local Persian generation and tool-calling benchmark on the owner's WAMP/Ollama machine remains required.
+- A real local Piper/Faster-Whisper round-trip, including WER and latency, remains required; the reference FastAPI service is optional and the normal chat path does not depend on it.
 - Full application, MySQL, frontend, security and load-test gates must be green before local handoff.
 
 ## Next actions
