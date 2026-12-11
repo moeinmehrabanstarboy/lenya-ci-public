@@ -135,6 +135,7 @@ class GrowthLeadWorkflowTest extends TestCase
 
         $this->assertNotSame($admin->id, $other->id);
     }
+
     public function test_growth_leads_support_audited_bulk_assignment_and_stage_changes(): void
     {
         $manager = User::factory()->create();
