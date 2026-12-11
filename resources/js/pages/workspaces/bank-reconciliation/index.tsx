@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { formatPersianDate } from '@/lib/persian-calendar';
+import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
 
 type Account = {
     id: number;
@@ -15,6 +15,14 @@ type BankCandidateSuggestion = {
     difference: string;
     description: string | null;
     occurredAt: string;
+};
+type BankAllocationReversal = {
+    allocationId: number;
+    ledgerEntryId: number;
+    amount: string;
+    reason: string;
+    reversedAt: string;
+    reversedBy: string | null;
 };
 type Transaction = {
     id: number;
@@ -31,6 +39,7 @@ type Transaction = {
     matchedChequeNumber: string | null;
     matchedChequeAllocationCount: number | null;
     matchedAllocationCount: number;
+    reversedAllocations: BankAllocationReversal[];
     lastIgnoredBy: number | null;
     lastIgnoredAt: string | null;
     lastIgnoreReason: string | null;
@@ -47,6 +56,7 @@ type Paginator = {
 type Props = {
     workspace: { id: number; name: string };
     canManage: boolean;
+    policy: { timezone: string };
     accounts: Account[];
     transactions: Paginator;
     filters: { account_id: string | number; status: string };
@@ -540,6 +550,41 @@ export default function BankReconciliationPage() {
                                         </p>
                                     </div>
                                 ) : null}
+                                {item.reversedAllocations.length > 0 && (
+                                    <details className="mt-2 rounded-lg border border-dashed p-3 text-xs">
+                                        <summary className="cursor-pointer font-semibold">
+                                            تاریخچه بازگشایی تخصیص‌ها ({item.reversedAllocations.length})
+                                        </summary>
+                                        <ul className="mt-2 space-y-2">
+                                            {item.reversedAllocations.map((reversal) => (
+                                                <li
+                                                    key={reversal.allocationId}
+                                                    className="space-y-1 rounded-md bg-muted/40 p-2"
+                                                >
+                                                    <div className="flex flex-wrap justify-between gap-2">
+                                                        <span className="font-medium tabular-nums">
+                                                            تخصیص #{reversal.allocationId} · سند دفترکل #{reversal.ledgerEntryId} · {reversal.amount} {item.currency}
+                                                        </span>
+                                                        <span className="text-muted-foreground">
+                                                            {formatPersianDateTime(
+                                                                reversal.reversedAt,
+                                                                props.policy.timezone,
+                                                            )}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-muted-foreground">
+                                                        دلیل: {reversal.reason}
+                                                    </p>
+                                                    {reversal.reversedBy && (
+                                                        <p className="text-muted-foreground">
+                                                            ثبت‌کننده: {reversal.reversedBy}
+                                                        </p>
+                                                    )}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </details>
+                                )}
                             </div>
                             {props.canManage && item.status === 'unmatched' && (
                                 <div className="flex flex-wrap gap-2">
