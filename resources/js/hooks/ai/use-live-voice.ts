@@ -51,6 +51,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const audioUrlRef = useRef<string | null>(null);
     const transcriptionControllerRef = useRef<AbortController | null>(null);
+    const speechControllerRef = useRef<AbortController | null>(null);
     const samplesRef = useRef<Float32Array<ArrayBuffer> | null>(null);
     const utteranceStartedAtRef = useRef(0);
     const lastSpeechAtRef = useRef(0);
@@ -135,6 +136,8 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         stopFrame();
         transcriptionControllerRef.current?.abort();
         transcriptionControllerRef.current = null;
+        speechControllerRef.current?.abort();
+        speechControllerRef.current = null;
         releasePlayback();
         releaseMedia();
 
@@ -257,6 +260,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                 }
 
                 const controller = new AbortController();
+                let speechController: AbortController | null = null;
                 transcriptionControllerRef.current = controller;
 
                 try {
@@ -303,7 +307,12 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                         return;
                     }
 
-                    const speech = await aiClient.synthesizeSpeech(answer);
+                    speechController = new AbortController();
+                    speechControllerRef.current = speechController;
+                    const speech = await aiClient.synthesizeSpeech(
+                        answer,
+                        speechController.signal,
+                    );
 
                     if (
                         !sessionActiveRef.current ||
@@ -334,6 +343,13 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
 
                     audio.onended = finishPlayback;
                     audio.onerror = () => {
+                        if (
+                            !sessionActiveRef.current ||
+                            token !== sessionTokenRef.current
+                        ) {
+                            return;
+                        }
+
                         setError(messages.playbackFailed);
                         finishPlayback();
                     };
@@ -341,12 +357,18 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                     try {
                         await audio.play();
                     } catch {
-                        setError(messages.playbackFailed);
-                        finishPlayback();
+                        if (
+                            sessionActiveRef.current &&
+                            token === sessionTokenRef.current
+                        ) {
+                            setError(messages.playbackFailed);
+                            finishPlayback();
+                        }
                     }
                 } catch (reason) {
                     if (
                         controller.signal.aborted ||
+                        (speechController?.signal.aborted ?? false) ||
                         (reason instanceof DOMException &&
                             reason.name === 'AbortError') ||
                         !sessionActiveRef.current ||
@@ -364,6 +386,10 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                 } finally {
                     if (transcriptionControllerRef.current === controller) {
                         transcriptionControllerRef.current = null;
+                    }
+
+                    if (speechControllerRef.current === speechController) {
+                        speechControllerRef.current = null;
                     }
                 }
             };
@@ -544,6 +570,8 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             stopFrame();
             transcriptionControllerRef.current?.abort();
             transcriptionControllerRef.current = null;
+            speechControllerRef.current?.abort();
+            speechControllerRef.current = null;
             releasePlayback();
             releaseMedia();
         },
