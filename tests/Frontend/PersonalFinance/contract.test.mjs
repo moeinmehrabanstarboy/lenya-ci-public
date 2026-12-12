@@ -300,10 +300,27 @@ void test('Personal Finance live form errors are announced accessibly', () => {
     }
 });
 
+void test('Personal Finance transaction forms use enriched Radix selection menus', () => {
+    const source = read(
+        'resources/js/pages/verticals/personal-finance/transactions/index.tsx',
+    );
+    const sharedSelect = read('resources/js/components/ui/select.tsx');
+
+    assert.match(source, /SelectContent/);
+    assert.match(source, /selectTriggerClass = .*focus-visible:ring-2/);
+    assert.match(source, /نوع دسته‌بندی را انتخاب کنید/);
+    assert.match(source, /مخارج، خریدها و پرداخت‌ها/);
+    assert.match(source, /حقوق، فروش و سایر دریافتی‌ها/);
+    assert.match(source, /برای این نوع هنوز دسته‌ای ساخته نشده است/);
+    assert.doesNotMatch(source, /<select\b/);
+    assert.match(sharedSelect, /avoidCollisions=\{avoidCollisions\}/);
+    assert.match(sharedSelect, /motion-reduce:animate-none/);
+    assert.match(sharedSelect, /data-\[state=checked\]:bg-primary\/10/);
+});
+
 void test('Personal Finance native controls expose visible keyboard focus', () => {
     const paths = [
         'resources/js/pages/verticals/personal-finance/accounts/index.tsx',
-        'resources/js/pages/verticals/personal-finance/transactions/index.tsx',
         'resources/js/pages/verticals/personal-finance/budgets/index.tsx',
         'resources/js/pages/verticals/personal-finance/goals/index.tsx',
         'resources/js/pages/verticals/personal-finance/recurring/index.tsx',

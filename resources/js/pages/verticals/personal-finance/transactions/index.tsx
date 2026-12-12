@@ -1,7 +1,24 @@
 import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { router, useForm } from '@inertiajs/react';
-import { ArrowLeftRight, Plus, Search, Undo2 } from 'lucide-react';
+import {
+    ArrowLeftRight,
+    Plus,
+    Search,
+    Tag,
+    TrendingDown,
+    TrendingUp,
+    Undo2,
+    Wallet,
+} from 'lucide-react';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { formatCurrencyAmount } from '@/lib/finance';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Button } from '@/components/ui/button';
@@ -59,6 +76,13 @@ const typeFilterOptions = [
     { value: 'transfer', label: 'انتقال' },
     { value: 'reversal', label: 'برگشت' },
 ];
+
+const selectTriggerClass =
+    'h-11 w-full rounded-xl border-border/70 bg-background/80 shadow-sm transition-all duration-200 hover:border-primary/40 hover:shadow-md focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20';
+const selectMenuClass =
+    'rounded-2xl border-border/70 bg-popover/95 p-1.5 shadow-xl ring-1 ring-border/50 backdrop-blur-xl';
+const selectItemClass =
+    'min-h-10 rounded-xl px-3 py-2.5 pr-9 text-right transition-colors duration-150 focus:bg-accent/70 focus:text-accent-foreground data-[state=checked]:bg-primary/10 data-[state=checked]:text-foreground';
 
 function localDateTimeValue(): string {
     const date = new Date();
@@ -241,21 +265,98 @@ export default function PersonalFinanceTransactions({
                     >
                         <label className="space-y-1 text-sm">
                             نوع دسته‌بندی
-                            <select
-                                className="h-10 w-full rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            <Select
+                                dir="rtl"
                                 value={categoryForm.data.type}
-                                onChange={(event) =>
+                                onValueChange={(value) =>
                                     categoryForm.setData(
                                         'type',
-                                        event.target.value as
-                                            | 'income'
-                                            | 'expense',
+                                        value as 'income' | 'expense',
                                     )
                                 }
                             >
-                                <option value="expense">هزینه</option>
-                                <option value="income">درآمد</option>
-                            </select>
+                                <SelectTrigger
+                                    aria-label="نوع دسته‌بندی"
+                                    className="h-[68px] w-full rounded-2xl border-border/70 bg-gradient-to-l from-background to-muted/40 px-3 py-2 text-right shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary/20"
+                                >
+                                    <span className="flex min-w-0 flex-1 items-center gap-3 text-right">
+                                        <span
+                                            className={
+                                                categoryForm.data.type ===
+                                                'expense'
+                                                    ? 'grid size-10 shrink-0 place-items-center rounded-xl bg-rose-500/10 text-rose-600'
+                                                    : 'grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600'
+                                            }
+                                        >
+                                            {categoryForm.data.type ===
+                                            'expense' ? (
+                                                <TrendingDown className="size-5" />
+                                            ) : (
+                                                <TrendingUp className="size-5" />
+                                            )}
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block font-semibold">
+                                                {categoryForm.data.type ===
+                                                'expense'
+                                                    ? 'هزینه'
+                                                    : 'درآمد'}
+                                            </span>
+                                            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                                                {categoryForm.data.type ===
+                                                'expense'
+                                                    ? 'برای مخارج و پرداخت‌های شما'
+                                                    : 'برای دریافتی‌ها و منابع درآمد'}
+                                            </span>
+                                        </span>
+                                    </span>
+                                </SelectTrigger>
+                                <SelectContent
+                                    align="start"
+                                    sideOffset={8}
+                                    className={selectMenuClass}
+                                >
+                                    <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                                        نوع دسته‌بندی را انتخاب کنید
+                                    </SelectLabel>
+                                    <SelectItem
+                                        value="expense"
+                                        className={selectItemClass}
+                                    >
+                                        <span className="flex w-full items-center gap-3">
+                                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-rose-500/10 text-rose-600">
+                                                <TrendingDown className="size-4" />
+                                            </span>
+                                            <span className="grid gap-0.5 text-right">
+                                                <span className="font-semibold">
+                                                    هزینه
+                                                </span>
+                                                <span className="text-[11px] text-muted-foreground">
+                                                    مخارج، خریدها و پرداخت‌ها
+                                                </span>
+                                            </span>
+                                        </span>
+                                    </SelectItem>
+                                    <SelectItem
+                                        value="income"
+                                        className={selectItemClass}
+                                    >
+                                        <span className="flex w-full items-center gap-3">
+                                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                                                <TrendingUp className="size-4" />
+                                            </span>
+                                            <span className="grid gap-0.5 text-right">
+                                                <span className="font-semibold">
+                                                    درآمد
+                                                </span>
+                                                <span className="text-[11px] text-muted-foreground">
+                                                    حقوق، فروش و سایر دریافتی‌ها
+                                                </span>
+                                            </span>
+                                        </span>
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
                         </label>
                         <label className="space-y-1 text-sm">
                             نام دسته‌بندی
@@ -312,24 +413,123 @@ export default function PersonalFinanceTransactions({
                     >
                         <label className="space-y-1 text-sm">
                             نوع تراکنش
-                            <select
-                                className="h-10 w-full rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            <Select
+                                dir="rtl"
                                 value={form.data.type}
-                                onChange={(event) =>
+                                onValueChange={(value) =>
                                     changeType(
-                                        event.target.value as
+                                        value as
                                             | 'income'
                                             | 'expense'
                                             | 'transfer',
                                     )
                                 }
                             >
-                                <option value="expense">هزینه</option>
-                                <option value="income">درآمد</option>
-                                <option value="transfer">
-                                    انتقال بین حساب‌ها
-                                </option>
-                            </select>
+                                <SelectTrigger className="h-[68px] w-full rounded-2xl border-border/70 bg-gradient-to-l from-background to-muted/40 px-3 py-2 text-right shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary/20">
+                                    <span className="flex min-w-0 flex-1 items-center gap-3 text-right">
+                                        <span
+                                            className={
+                                                form.data.type === 'expense'
+                                                    ? 'grid size-10 shrink-0 place-items-center rounded-xl bg-rose-500/10 text-rose-600'
+                                                    : form.data.type ===
+                                                        'income'
+                                                      ? 'grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600'
+                                                      : 'grid size-10 shrink-0 place-items-center rounded-xl bg-sky-500/10 text-sky-600'
+                                            }
+                                        >
+                                            {form.data.type === 'expense' ? (
+                                                <TrendingDown className="size-5" />
+                                            ) : form.data.type === 'income' ? (
+                                                <TrendingUp className="size-5" />
+                                            ) : (
+                                                <ArrowLeftRight className="size-5" />
+                                            )}
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block font-semibold">
+                                                {form.data.type === 'expense'
+                                                    ? 'هزینه'
+                                                    : form.data.type ===
+                                                        'income'
+                                                      ? 'درآمد'
+                                                      : 'انتقال بین حساب‌ها'}
+                                            </span>
+                                            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                                                {form.data.type === 'expense'
+                                                    ? 'ثبت پرداخت‌ها و مخارج'
+                                                    : form.data.type ===
+                                                        'income'
+                                                      ? 'ثبت دریافتی‌ها و درآمدها'
+                                                      : 'جابجایی وجه بین حساب‌های شما'}
+                                            </span>
+                                        </span>
+                                    </span>
+                                </SelectTrigger>
+                                <SelectContent
+                                    align="start"
+                                    sideOffset={8}
+                                    className={selectMenuClass}
+                                >
+                                    <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                                        نوع حرکت مالی
+                                    </SelectLabel>
+                                    <SelectItem
+                                        value="expense"
+                                        className={selectItemClass}
+                                    >
+                                        <span className="flex w-full items-center gap-3">
+                                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-rose-500/10 text-rose-600">
+                                                <TrendingDown className="size-4" />
+                                            </span>
+                                            <span className="grid gap-0.5 text-right">
+                                                <span className="font-semibold">
+                                                    هزینه
+                                                </span>
+                                                <span className="text-[11px] text-muted-foreground">
+                                                    پرداخت‌ها و مخارج
+                                                </span>
+                                            </span>
+                                        </span>
+                                    </SelectItem>
+                                    <SelectItem
+                                        value="income"
+                                        className={selectItemClass}
+                                    >
+                                        <span className="flex w-full items-center gap-3">
+                                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                                                <TrendingUp className="size-4" />
+                                            </span>
+                                            <span className="grid gap-0.5 text-right">
+                                                <span className="font-semibold">
+                                                    درآمد
+                                                </span>
+                                                <span className="text-[11px] text-muted-foreground">
+                                                    دریافتی‌ها و ورودی‌ها
+                                                </span>
+                                            </span>
+                                        </span>
+                                    </SelectItem>
+                                    <SelectItem
+                                        value="transfer"
+                                        className={selectItemClass}
+                                    >
+                                        <span className="flex w-full items-center gap-3">
+                                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sky-500/10 text-sky-600">
+                                                <ArrowLeftRight className="size-4" />
+                                            </span>
+                                            <span className="grid gap-0.5 text-right">
+                                                <span className="font-semibold">
+                                                    انتقال بین حساب‌ها
+                                                </span>
+                                                <span className="text-[11px] text-muted-foreground">
+                                                    جابجایی وجه بدون ثبت درآمد
+                                                    یا هزینه
+                                                </span>
+                                            </span>
+                                        </span>
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
                         </label>
                         <label className="space-y-1 text-sm">
                             مبلغ
@@ -345,82 +545,193 @@ export default function PersonalFinanceTransactions({
                         </label>
                         <label className="space-y-1 text-sm">
                             حساب مبدا
-                            <select
-                                className="h-10 w-full rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            <Select
+                                dir="rtl"
+                                required
                                 value={form.data.financial_account_id}
-                                onChange={(event) => {
+                                onValueChange={(value) => {
                                     const account = accounts.find(
-                                        (item) =>
-                                            String(item.id) ===
-                                            event.target.value,
+                                        (item) => String(item.id) === value,
                                     );
                                     form.setData((current) => ({
                                         ...current,
-                                        financial_account_id:
-                                            event.target.value,
+                                        financial_account_id: value,
                                         currency: account?.currency ?? '',
                                         destination_account_id: '',
                                     }));
                                 }}
-                                required
                             >
-                                <option value="">انتخاب حساب</option>
-                                {accounts.map((account) => (
-                                    <option key={account.id} value={account.id}>
-                                        {account.name} · {account.currency}
-                                    </option>
-                                ))}
-                            </select>
+                                <SelectTrigger
+                                    aria-label="حساب مبدا"
+                                    className={selectTriggerClass}
+                                >
+                                    <SelectValue placeholder="انتخاب حساب مبدا" />
+                                </SelectTrigger>
+                                <SelectContent
+                                    align="start"
+                                    sideOffset={6}
+                                    className={selectMenuClass}
+                                >
+                                    <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                                        حساب‌های شما
+                                    </SelectLabel>
+                                    {accounts.length > 0 ? (
+                                        accounts.map((account) => (
+                                            <SelectItem
+                                                key={account.id}
+                                                value={String(account.id)}
+                                                className={selectItemClass}
+                                            >
+                                                <span className="flex w-full min-w-0 items-center gap-2.5">
+                                                    <Wallet className="size-4 shrink-0 text-muted-foreground" />
+                                                    <span className="min-w-0 flex-1 truncate">
+                                                        {account.name}
+                                                    </span>
+                                                    <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                                                        {account.currency}
+                                                    </span>
+                                                </span>
+                                            </SelectItem>
+                                        ))
+                                    ) : (
+                                        <SelectItem
+                                            value="__no-accounts__"
+                                            disabled
+                                            className={selectItemClass}
+                                        >
+                                            ابتدا یک حساب فعال ایجاد کنید.
+                                        </SelectItem>
+                                    )}
+                                </SelectContent>
+                            </Select>
                         </label>
                         {form.data.type === 'transfer' ? (
                             <label className="space-y-1 text-sm">
                                 حساب مقصد
-                                <select
-                                    className="h-10 w-full rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                <Select
+                                    dir="rtl"
+                                    required
                                     value={form.data.destination_account_id}
-                                    onChange={(event) =>
+                                    onValueChange={(value) =>
                                         form.setData(
                                             'destination_account_id',
-                                            event.target.value,
+                                            value,
                                         )
                                     }
-                                    required
                                 >
-                                    <option value="">انتخاب حساب مقصد</option>
-                                    {destinationOptions.map((account) => (
-                                        <option
-                                            key={account.id}
-                                            value={account.id}
-                                        >
-                                            {account.name} · {account.currency}
-                                        </option>
-                                    ))}
-                                </select>
+                                    <SelectTrigger
+                                        aria-label="حساب مقصد"
+                                        className={selectTriggerClass}
+                                    >
+                                        <SelectValue placeholder="انتخاب حساب مقصد" />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        align="start"
+                                        sideOffset={6}
+                                        className={selectMenuClass}
+                                    >
+                                        <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                                            حساب‌های هم‌واحد
+                                        </SelectLabel>
+                                        {destinationOptions.length > 0 ? (
+                                            destinationOptions.map(
+                                                (account) => (
+                                                    <SelectItem
+                                                        key={account.id}
+                                                        value={String(
+                                                            account.id,
+                                                        )}
+                                                        className={
+                                                            selectItemClass
+                                                        }
+                                                    >
+                                                        <span className="flex w-full min-w-0 items-center gap-2.5">
+                                                            <Wallet className="size-4 shrink-0 text-muted-foreground" />
+                                                            <span className="min-w-0 flex-1 truncate">
+                                                                {account.name}
+                                                            </span>
+                                                            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                                                                {
+                                                                    account.currency
+                                                                }
+                                                            </span>
+                                                        </span>
+                                                    </SelectItem>
+                                                ),
+                                            )
+                                        ) : (
+                                            <SelectItem
+                                                value="__no-destination__"
+                                                disabled
+                                                className={selectItemClass}
+                                            >
+                                                حسابی با واحد پول مشابه موجود
+                                                نیست.
+                                            </SelectItem>
+                                        )}
+                                    </SelectContent>
+                                </Select>
                             </label>
                         ) : (
                             <label className="space-y-1 text-sm">
                                 دسته‌بندی
-                                <select
-                                    className="h-10 w-full rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                    value={form.data.category_id}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'category_id',
-                                            event.target.value,
-                                        )
-                                    }
+                                <Select
+                                    dir="rtl"
                                     required
+                                    value={form.data.category_id}
+                                    onValueChange={(value) =>
+                                        form.setData('category_id', value)
+                                    }
                                 >
-                                    <option value="">انتخاب دسته‌بندی</option>
-                                    {categoriesForType.map((category) => (
-                                        <option
-                                            key={category.id}
-                                            value={category.id}
-                                        >
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                    <SelectTrigger
+                                        aria-label="دسته‌بندی تراکنش"
+                                        className={selectTriggerClass}
+                                    >
+                                        <SelectValue placeholder="انتخاب دسته‌بندی" />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        align="start"
+                                        sideOffset={6}
+                                        className={selectMenuClass}
+                                    >
+                                        <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                                            {form.data.type === 'income'
+                                                ? 'دسته‌های درآمد'
+                                                : 'دسته‌های هزینه'}
+                                        </SelectLabel>
+                                        {categoriesForType.length > 0 ? (
+                                            categoriesForType.map(
+                                                (category) => (
+                                                    <SelectItem
+                                                        key={category.id}
+                                                        value={String(
+                                                            category.id,
+                                                        )}
+                                                        className={
+                                                            selectItemClass
+                                                        }
+                                                    >
+                                                        <span className="flex w-full items-center gap-2.5">
+                                                            <Tag className="size-4 shrink-0 text-muted-foreground" />
+                                                            <span className="truncate">
+                                                                {category.name}
+                                                            </span>
+                                                        </span>
+                                                    </SelectItem>
+                                                ),
+                                            )
+                                        ) : (
+                                            <SelectItem
+                                                value="__no-categories__"
+                                                disabled
+                                                className={selectItemClass}
+                                            >
+                                                برای این نوع هنوز دسته‌ای ساخته
+                                                نشده است.
+                                            </SelectItem>
+                                        )}
+                                    </SelectContent>
+                                </Select>
                             </label>
                         )}
                         <label className="space-y-1 text-sm">
@@ -514,18 +825,38 @@ export default function PersonalFinanceTransactions({
                             aria-label="جست‌وجوی تراکنش"
                         />
                     </div>
-                    <select
-                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                        value={kind}
-                        onChange={(event) => setKind(event.target.value)}
-                        aria-label="فیلتر نوع تراکنش"
+                    <Select
+                        dir="rtl"
+                        value={kind || 'all'}
+                        onValueChange={(value) =>
+                            setKind(value === 'all' ? '' : value)
+                        }
                     >
-                        {typeFilterOptions.map((option) => (
-                            <option key={option.value} value={option.value}>
-                                {option.label}
-                            </option>
-                        ))}
-                    </select>
+                        <SelectTrigger
+                            aria-label="فیلتر نوع تراکنش"
+                            className={selectTriggerClass}
+                        >
+                            <SelectValue placeholder="همه انواع" />
+                        </SelectTrigger>
+                        <SelectContent
+                            align="start"
+                            sideOffset={6}
+                            className={selectMenuClass}
+                        >
+                            <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                                نمایش تراکنش‌ها
+                            </SelectLabel>
+                            {typeFilterOptions.map((option) => (
+                                <SelectItem
+                                    key={option.value || 'all'}
+                                    value={option.value || 'all'}
+                                    className={selectItemClass}
+                                >
+                                    {option.label}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                     <PersianDateInput
                         type="date"
                         value={from}
