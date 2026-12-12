@@ -195,17 +195,11 @@ async function runLoadRunner(fixture, sessionData, overrides = {}) {
     }
 }
 
-function createSessions() {
-    return [
-        {
-            cookie: 'laravel_session=virtual-user-one',
-            csrfToken: 'csrf-token-for-virtual-user-one',
-        },
-        {
-            cookie: 'laravel_session=virtual-user-two',
-            csrfToken: 'csrf-token-for-virtual-user-two',
-        },
-    ];
+function createSessions(count = 2) {
+    return Array.from({ length: count }, (_, index) => ({
+        cookie: 'laravel_session=virtual-user-' + (index + 1),
+        csrfToken: 'csrf-token-for-virtual-user-' + (index + 1),
+    }));
 }
 
 void test('AI load runner streams for independent sessions and cleans up conversations', async () => {
@@ -325,6 +319,49 @@ void test('AI load runner fails the stage when conversation cleanup cannot be co
         assert.equal(report.failed_streams, 0);
         assert.equal(report.conversation_cleanup_failures, 2);
         assert.equal(fixture.state.conversationsDeleted, 2);
+    } finally {
+        await fixture.close();
+    }
+});
+
+
+void test('AI load runner can drive 1000 isolated virtual sessions against a local mock API', async () => {
+    const targetVus = 1000;
+    const fixture = await createFixture(targetVus);
+
+    try {
+        const result = await runLoadRunner(
+            fixture,
+            createSessions(targetVus),
+            {
+                AI_LOAD_TEST_TARGET_VUS: String(targetVus),
+                AI_LOAD_TEST_DURATION_SECONDS: '1',
+                AI_LOAD_TEST_RAMP_UP_SECONDS: '0',
+                AI_LOAD_TEST_THINK_TIME_MS: '100',
+                AI_LOAD_TEST_MAX_ERRORS: '0',
+            },
+        );
+
+        assert.equal(
+            result.exitCode,
+            0,
+            '1000-VU harness validation failed.\\nSTDERR:\\n' +
+                result.stderr +
+                '\\nSTDOUT:\\n' +
+                result.stdout,
+        );
+
+        const report = JSON.parse(result.stdout);
+        assert.equal(report.target_vus, targetVus);
+        assert.equal(report.started_vus, targetVus);
+        assert.equal(report.configured_concurrency, targetVus);
+        assert.equal(report.failed_streams, 0);
+        assert.equal(report.conversation_create_failures, 0);
+        assert.equal(report.conversation_cleanup_failures, 0);
+        assert.ok(report.successful_streams >= targetVus);
+        assert.equal(fixture.state.conversationsCreated, targetVus);
+        assert.equal(fixture.state.conversationsDeleted, targetVus);
+        assert.equal(fixture.state.messageCookies.size, targetVus);
     } finally {
         await fixture.close();
     }
