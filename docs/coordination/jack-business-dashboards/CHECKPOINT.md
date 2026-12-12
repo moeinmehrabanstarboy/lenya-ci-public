@@ -6,11 +6,11 @@
 - Active work branch: `feature/lenya-business-dashboards-jack`
 - Integration target: `development`
 - Original merge base: `ad7fb51ea3d10cae8d208f21e28a356953de8ec8`
-- Latest reviewed implementation snapshot before this documentation refresh: `8cb9c492fce5aba257abce283ca74356dc9ec67d`
-- Development HEAD at review: `6650f6da7fb79a3063944a74baaa52f33388b015`
+- Latest reviewed implementation snapshot: `22a70c7a4b5ec5c0f3a601cc06fafc3bffb3dc70` (documentation-only commits after implementation snapshot `8cb9c492fce5aba257abce283ca74356dc9ec67d`)
+- Development HEAD at review: `b8ad290b66eef08286c673a53c11cf7b687aa774`
 - Main HEAD at review: `e8a458e96ed9d49595469aaa0a87c5961a044729`
-- Feature vs development: 103 commits ahead / 26 behind; diverged. Do not blindly rebase or merge.
-- Estimated overall progress: 60%; implementation approximately 75%; final automated validation 0%.
+- Feature vs development: 105 commits ahead / 29 behind; diverged. Do not blindly rebase or merge.
+- Estimated overall progress: 65%; implementation approximately 75%; final automated validation 0%.
 - The prior checkpoint referenced implementation HEAD `2bd75eede7c29540ab6f82ababa6e7698d5667ec`; 38 commits have since accumulated on the Jack branch.
 
 ## Resume point
@@ -47,6 +47,10 @@ The existing Lenya Home and business dashboard entry foundation is implemented. 
 ## Current review findings
 
 - Workspace-card capability props are resolved server-side from the active Tenant/Workspace context and branch membership data.
+- Store's `SharedOperationsService::pageData` applies Tenant/Workspace scoping and derives allowed active branch IDs. Branch-scoped users are constrained to their active assignments; shared customer/supplier directories are further filtered to parties referenced by documents in those branches.
+- Store intentionally remains on shared Operations and has no separate branch switcher. Avoid creating a parallel selector or data path without a defined aggregate-vs-branch product decision.
+- Hospitality and Restaurant `accessibleBranches` methods return only active branches in the current Tenant/Workspace/Organization. Workspace-wide roles see all applicable branches; organization managers see their organization; ordinary members see only assigned branches.
+- Existing tests include Store route and tenant isolation coverage, branch-scoped party-directory denial, Restaurant branch-manager scope, Hospitality cross-branch denial, and branch-membership isolation. This is test inventory only; none has been executed in this session.
 - Gaming service checks Tenant, Workspace, Organization, Branch, membership, and branch scope before exposing or mutating data.
 - Gaming operator payment runs through the narrow `executeForGamingPayment` entry point; the shared ledger re-checks active membership, required Gaming permissions, subscription write entitlement, and branch access.
 - Operator invoice response omits bill items and general financial references. Test coverage asserts these omissions and denies configuration/report access.
@@ -57,7 +61,7 @@ The existing Lenya Home and business dashboard entry foundation is implemented. 
 
 - 17 Gaming feature test methods and 9 Workspace permission unit test methods are present, along with expanded frontend contract assertions.
 - No current-HEAD test execution or green CI result is confirmed. Do not claim PHPUnit, Node, TypeScript, build, SQLite, MySQL, browser, or accessibility passes.
-- No push workflow runs were returned for implementation HEAD `8cb9c492fce5aba257abce283ca74356dc9ec67d`.
+- No push workflow runs were returned for the latest reviewed HEAD `22a70c7a4b5ec5c0f3a601cc06fafc3bffb3dc70`.
 - Gaming source-level security review is partial; dynamic and cross-vertical security testing remains.
 
 ## Next exact work
