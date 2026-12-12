@@ -602,7 +602,19 @@ jobs:
           php artisan config:clear
 
       - name: Install speech runtime dependencies
+        shell: bash
         run: |
+          set -euo pipefail
+
+          # The live Piper/Whisper job needs Ubuntu packages only. Some hosted
+          # Ubuntu images ship an optional Microsoft feed that can return 403
+          # and make apt-get update fail although Ubuntu mirrors are healthy.
+          while IFS= read -r -d '' source_file; do
+            if grep -qi 'packages.microsoft.com' "$source_file"; then
+              sudo mv "$source_file" "${source_file}.lenya-disabled"
+            fi
+          done < <(find /etc/apt/sources.list.d -maxdepth 1 -type f \\( -name '*.list' -o -name '*.sources' \\) -print0)
+
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg libespeak-ng1
           python3 -m venv .venv

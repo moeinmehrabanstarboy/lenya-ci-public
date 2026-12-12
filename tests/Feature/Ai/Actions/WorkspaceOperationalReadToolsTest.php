@@ -16,8 +16,8 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Operations\SharedOperationsService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
-use App\Ai\Actions\Exceptions\ToolSchemaValidationException;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -154,7 +154,7 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
     {
         [, , , $context] = $this->createBusinessContext();
 
-        $this->expectException(ToolSchemaValidationException::class);
+        $this->expectException(ValidationException::class);
 
         app(ToolRegistry::class)->preview('store.catalog.products.read', [
             'per_page' => 26,
