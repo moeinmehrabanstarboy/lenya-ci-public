@@ -6,6 +6,7 @@ type Section = {
     eyebrow?: string;
     title?: string;
     body?: string;
+    media_asset_id?: number | null;
     items?: { title: string; body: string }[];
 };
 
@@ -52,9 +53,10 @@ type ContentVersion = {
     review_note: string | null;
 };
 
-type Props = { pages: { data: LandingPage[]; total: number } };
+type MediaAssetOption = { id: number; original_name: string; mime_type: string; alt_text: string | null; preview_url: string };
+type Props = { pages: { data: LandingPage[]; total: number }; mediaAssets: MediaAssetOption[] };
 
-export default function GrowthContent({ pages }: Props) {
+export default function GrowthContent({ pages, mediaAssets }: Props) {
     const [selected, setSelected] = useState<LandingPage | null>(null);
     const [sectionsJson, setSectionsJson] = useState('');
     const [jsonError, setJsonError] = useState('');
@@ -63,6 +65,33 @@ export default function GrowthContent({ pages }: Props) {
     const [versionError, setVersionError] = useState('');
     const [historyLoading, setHistoryLoading] = useState(false);
     const form = useForm({ title: '', meta_title: '', meta_description: '', sections: [] as Section[], status: 'draft' });
+
+    const parsedSections = (() => {
+        try {
+            const value = JSON.parse(sectionsJson) as Section[];
+            return Array.isArray(value) ? value : [];
+        } catch {
+            return [];
+        }
+    })();
+
+    function setSectionMedia(sectionIndex: number, mediaId: string) {
+        try {
+            const sections = JSON.parse(sectionsJson) as Section[];
+            if (!Array.isArray(sections) || !sections[sectionIndex]) {
+                throw new Error('Invalid sections');
+            }
+
+            sections[sectionIndex] = {
+                ...sections[sectionIndex],
+                media_asset_id: mediaId ? Number(mediaId) : null,
+            };
+            setSectionsJson(JSON.stringify(sections, null, 2));
+            setJsonError('');
+        } catch {
+            setJsonError('ابتدا ساختار JSON بخش‌ها را اصلاح کنید؛ سپس رسانه را انتخاب کنید.');
+        }
+    }
 
     async function showVersions(page: LandingPage) {
         setVersionHistoryPage(page.id);
@@ -450,6 +479,37 @@ export default function GrowthContent({ pages }: Props) {
                                 هر بخش می‌تواند eyebrow، title، body و items شامل title و body داشته باشد.
                             </span>
                         </label>
+
+                        <section className="space-y-3 rounded-xl border p-4">
+                            <div>
+                                <h3 className="font-bold">اتصال تصویر به بخش‌های صفحه</h3>
+                                <p className="mt-1 text-xs text-muted-foreground">تصویر انتخاب‌شده فقط پس از تأیید مدیر دوم و انتشار صفحه از مسیر عمومی قابل مشاهده می‌شود.</p>
+                            </div>
+                            {parsedSections.map((section, index) => {
+                                const selectedMedia = mediaAssets.find((asset) => asset.id === section.media_asset_id);
+                                return (
+                                    <div key={index} className="grid gap-3 rounded-lg bg-muted/40 p-3 sm:grid-cols-[1fr_2fr] sm:items-center">
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-semibold">بخش {index + 1}: {section.title || section.eyebrow || 'بدون عنوان'}</p>
+                                            {selectedMedia && <p className="mt-1 truncate text-xs text-muted-foreground">{selectedMedia.original_name}</p>}
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            {selectedMedia && <img src={selectedMedia.preview_url} alt={selectedMedia.alt_text || selectedMedia.original_name} className="size-14 rounded-lg border object-cover" />}
+                                            <select
+                                                aria-label={'رسانه بخش ' + (index + 1)}
+                                                value={section.media_asset_id ?? ''}
+                                                onChange={(event) => setSectionMedia(index, event.target.value)}
+                                                className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm"
+                                            >
+                                                <option value="">بدون تصویر</option>
+                                                {mediaAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.original_name}</option>)}
+                                            </select>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                            {mediaAssets.length === 0 && <p className="text-xs text-muted-foreground">ابتدا از کتابخانه رسانه یک تصویر بارگذاری کنید.</p>}
+                        </section>
 
                         {jsonError && <p role="alert" className="text-sm text-rose-600">{jsonError}</p>}
                         {Object.values(form.errors).length > 0 && (
