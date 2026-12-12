@@ -111,20 +111,25 @@ void test('interactive workflow demo is keyboard-accessible and explicitly prese
     assert.ok(script.includes('dataset.flowIndex'));
 });
 
+void test(
+    'published industry solution pages are discoverable from desktop and mobile header menus',
+    () => {
+        const header = read('resources/views/landing/partials/header.blade.php');
+        const controller = read('app/Http/Controllers/LandingController.php');
+        const publicRoute = read('routes/growth.php');
 
-void test('published industry solution pages are discoverable from desktop and mobile header menus', () => {
-    const header = read('resources/views/landing/partials/header.blade.php');
-    const controller = read('app/Http/Controllers/LandingController.php');
-    const publicRoute = read('routes/growth.php');
-
-    assert.equal((header.match(/data-solution-menu-item/g) ?? []).length, 2);
-    assert.equal((header.match(/@foreach \(\$solutions as \$solution\)/g) ?? []).length, 2);
-    assert.ok(header.includes('کاربردهای لنیا'));
-    assert.ok(header.includes('xl:hidden'));
-    assert.ok(header.includes('route(\'growth.landing.show\''));
-    assert.ok(header.includes('href="#solutions"'));
-    assert.ok(controller.includes("->where('status', 'published')"));
-    assert.ok(controller.includes("->whereNotNull('published_at')"));
-    assert.ok(controller.includes("->where('status', 'active')"));
-    assert.ok(publicRoute.includes("->name('growth.landing.show')"));
-});
+        assert.equal((header.match(/data-solution-menu-item/g) ?? []).length, 2);
+        assert.equal(
+            (header.match(/@foreach \(\$solutions as \$solution\)/g) ?? []).length,
+            2,
+        );
+        assert.ok(header.includes('کاربردهای لنیا'));
+        assert.ok(header.includes('xl:hidden'));
+        assert.ok(header.includes("route('growth.landing.show'"));
+        assert.ok(header.includes('href="#solutions"'));
+        assert.ok(controller.includes("->where('status', 'published')"));
+        assert.ok(controller.includes("->whereNotNull('published_at')"));
+        assert.ok(controller.includes("->where('status', 'active')"));
+        assert.ok(publicRoute.includes("->name('growth.landing.show')"));
+    },
+);
