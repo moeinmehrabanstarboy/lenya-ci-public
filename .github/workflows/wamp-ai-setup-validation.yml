@@ -65,99 +65,62 @@ jobs:
             }
           }
 
-      - name: Verify official Python install manager bootstrap and isolated 3.11 runtime
+      - name: Verify official CPython 3.11.9 standalone installer and private runtime
         shell: pwsh
         run: |
-          function Invoke-ResilientDownload {
-            param(
-              [Parameter(Mandatory)][string] $Uri,
-              [Parameter(Mandatory)][string] $Destination,
-              [ValidateRange(1, 3600)][int] $TimeoutSec = 600
-            )
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $env:RUNNER_TEMP 'python-3.11.9-amd64.exe'
+          $url = 'https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe'
+          $expectedHash = '5EE42C4EEE1E6B4464BB23722F90B45303F79442DF63083F05322F1785F5FDDE'
 
-            Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+          function Invoke-ResilientDownload {
+            param([string] $Uri, [string] $Destination)
             try {
               if ($PSVersionTable.PSVersion.Major -lt 6) {
                 [Net.ServicePointManager]::SecurityProtocol =
                   [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
               }
-              $null = Invoke-WebRequest -Uri $Uri -OutFile $Destination -UseBasicParsing -TimeoutSec $TimeoutSec
+              $null = Invoke-WebRequest -Uri $Uri -OutFile $Destination -UseBasicParsing -TimeoutSec 600
             }
             catch {
               Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
               $curl = Get-Command 'curl.exe' -ErrorAction SilentlyContinue
-              if ($null -eq $curl -or $curl.CommandType -ne 'Application') {
-                throw "Python manager download failed and curl.exe is unavailable: $($_.Exception.Message)"
-              }
-              $curlArguments = @(
-                '--fail', '--location', '--silent', '--show-error',
-                '--retry', '3', '--retry-delay', '2', '--retry-connrefused',
-                '--connect-timeout', '20', '--max-time', [string]$TimeoutSec,
-                '--output', $Destination, $Uri
-              )
-              & $curl.Source @curlArguments
-              if ($LASTEXITCODE -ne 0) {
-                Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
-                throw "curl.exe failed to download the Python manager (exit code: $LASTEXITCODE)."
-              }
-            }
-
-            if (-not (Test-Path -LiteralPath $Destination -PathType Leaf) -or
-                (Get-Item -LiteralPath $Destination).Length -le 0) {
-              throw 'The Python manager download is missing or empty.'
+              if ($null -eq $curl) { throw }
+              & $curl.Source --fail --location --silent --show-error --retry 3 --connect-timeout 20 --max-time 600 --output $Destination $Uri
+              if ($LASTEXITCODE -ne 0) { throw "curl.exe failed: $LASTEXITCODE" }
             }
           }
 
-          $manager = Get-Command 'pymanager' -ErrorAction SilentlyContinue
-          if ($null -eq $manager) {
-            $existingManager = Get-AppxPackage -Name 'PythonSoftwareFoundation.PythonManager' -ErrorAction SilentlyContinue |
-              Sort-Object Version -Descending |
-              Select-Object -First 1
-            if ($null -eq $existingManager) {
-              $managerPackage = Join-Path $env:RUNNER_TEMP 'python-manager-26.5.msix'
-              try {
-                Invoke-ResilientDownload -Uri 'https://www.python.org/ftp/python/pymanager/python-manager-26.5.msix' -Destination $managerPackage -TimeoutSec 600
-                $actualHash = (Get-FileHash -LiteralPath $managerPackage -Algorithm SHA256).Hash.ToUpperInvariant()
-                $expectedHash = 'D2C237955A362FE6176680F577D0E8BC11FCA75D55CF7905DA6BEA2393139418'
-                if ($actualHash -ne $expectedHash) {
-                  throw 'The official Python install manager failed its SHA-256 integrity check.'
-                }
-                if (-not (Get-Command Add-AppxPackage -ErrorAction SilentlyContinue)) {
-                  Import-Module Appx -ErrorAction Stop
-                }
-                Add-AppxPackage -Path $managerPackage -ErrorAction Stop
-              }
-              finally {
-                Remove-Item -LiteralPath $managerPackage -Force -ErrorAction SilentlyContinue
-              }
-            }
-            $env:Path = @(
-              $env:Path,
-              [Environment]::GetEnvironmentVariable('Path', 'Machine'),
-              [Environment]::GetEnvironmentVariable('Path', 'User'),
-              (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'),
-              (Join-Path $env:LOCALAPPDATA 'Python\bin')
-            ) -join ';'
-            $manager = Get-Command 'pymanager' -ErrorAction SilentlyContinue
+          Invoke-ResilientDownload -Uri $url -Destination $installer
+          $actualHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToUpperInvariant()
+          if ($actualHash -ne $expectedHash) {
+            throw 'The official CPython 3.11.9 installer failed its SHA-256 integrity check.'
           }
-          if ($null -eq $manager -or $manager.CommandType -ne 'Application') {
-            throw 'pymanager command was not discovered after installation.'
+          $signature = Get-AuthenticodeSignature -FilePath $installer
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Python Software Foundation') {
+            throw 'The CPython installer Authenticode signature is not valid.'
           }
 
-          $env:PYTHON_MANAGER_CONFIRM = 'false'
           $runtime = Join-Path $env:RUNNER_TEMP 'lenya-python-3.11'
-          & $manager.Source install "--target=$runtime" 3.11
-          if ($LASTEXITCODE -ne 0) {
-            throw "Python 3.11 runtime installation failed: $LASTEXITCODE"
+          New-Item -ItemType Directory -Force -Path $runtime | Out-Null
+          $arguments = @(
+            '/quiet', 'InstallAllUsers=0', 'PrependPath=0',
+            'Include_launcher=0', 'Include_test=0', 'Include_pip=1',
+            'Include_doc=0', 'Include_tcltk=0',
+            ('TargetDir="{0}"' -f $runtime)
+          )
+          $process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "Python 3.11.9 installation failed: $($process.ExitCode)"
           }
 
           $python = Join-Path $runtime 'python.exe'
           if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
-            throw 'Python install manager did not extract python.exe to the target directory.'
+            throw 'The standalone installer did not create python.exe in the private target directory.'
           }
-          $version = & $python -c 'import sys, struct; print("%d.%d;%d" % (sys.version_info.major, sys.version_info.minor, struct.calcsize("P") * 8))'
-          if ($LASTEXITCODE -ne 0 -or $version.Trim() -ne '3.11;64') {
-            throw "Expected Python 3.11 x64, got: $version"
+          $version = & $python -c 'import sys, struct; print("%d.%d.%d;%d" % (sys.version_info.major, sys.version_info.minor, sys.version_info.micro, struct.calcsize("P") * 8))'
+          if ($LASTEXITCODE -ne 0 -or $version.Trim() -ne '3.11.9;64') {
+            throw "Expected Python 3.11.9 x64, got: $version"
           }
 
           & $python -m venv (Join-Path $env:RUNNER_TEMP 'lenya-voice-venv')
