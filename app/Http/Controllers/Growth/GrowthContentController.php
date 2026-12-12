@@ -80,6 +80,7 @@ class GrowthContentController extends Controller
             'meta_title' => ['nullable', 'string', 'max:180'],
             'meta_description' => ['nullable', 'string', 'max:320'],
             'sections' => ['required', 'array', 'min:1', 'max:20'],
+            'sections.*' => ['required', 'array'],
             'sections.*.eyebrow' => ['nullable', 'string', 'max:120'],
             'sections.*.title' => ['nullable', 'string', 'max:240'],
             'sections.*.body' => ['nullable', 'string', 'max:5000'],
