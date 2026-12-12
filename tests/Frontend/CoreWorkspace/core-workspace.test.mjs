@@ -311,6 +311,10 @@ await test('workspace cards reflect write access from each supported vertical', 
         assert.ok(tenancy.includes(permission), 'Missing typed capability: ' + permission);
         assert.ok(card.includes('workspace.' + permission), 'Card ignores ' + permission);
     }
+
+    const operations = compact('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    assert.ok(operations.includes('branches.length > 1'));
+    assert.ok(operations.includes('نمای کلی'));
 });
 
 await test('multi-branch vertical dashboards expose only authorized branch choices', () => {
