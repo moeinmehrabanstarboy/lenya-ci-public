@@ -593,7 +593,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     'additionalProperties' => false,
                     'required' => ['summary', 'workspace_name', 'project'],
                     'properties' => [
-                        'summary' => ['type' => 'string', 'maxLength' => 250],
+                        'summary' => ['type' => 'string', 'maxLength' => 400],
                         'workspace_name' => ['type' => 'string', 'maxLength' => 180],
                         'project' => [
                             'type' => 'object',
@@ -1408,7 +1408,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         }
 
         return [
-            'summary' => 'پس از تأیید شما، فقط نام و موقعیت شعبه ویرایش می‌شود؛ کد، وضعیت و شعبه اصلی تغییر نمی‌کنند.',
+            'summary' => 'هدف این پیش‌نمایش شعبه «'.mb_substr((string) $branch->name, 0, 150, 'UTF-8').'» با کد «'.mb_substr((string) $branch->code, 0, 50, 'UTF-8').'» است. پس از تأیید فقط نام، استان و شهر تغییر می‌کند؛ کد، وضعیت و شعبه اصلی ثابت می‌مانند.',
             'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
             'branch_name' => mb_substr((string) $branch->name, 0, 150, 'UTF-8'),
             'branch_code' => mb_substr((string) $branch->code, 0, 50, 'UTF-8'),
