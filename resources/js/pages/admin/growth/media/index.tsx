@@ -1,0 +1,141 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
+
+type MediaAsset = {
+    id: number;
+    original_name: string;
+    mime_type: string;
+    size_bytes: number;
+    sha256: string;
+    alt_text: string | null;
+    caption: string | null;
+    retention_until: string | null;
+    created_at: string | null;
+    creator: string | null;
+};
+type PaginationLink = { url: string | null; label: string; active: boolean };
+type Props = { assets: { data: MediaAsset[]; links: PaginationLink[]; current_page: number; last_page: number; total: number } };
+
+export default function GrowthMedia({ assets }: Props) {
+    const form = useForm({
+        file: null as File | null,
+        alt_text: '',
+        caption: '',
+        retention_days: '365',
+    });
+
+    function submit(event: React.FormEvent) {
+        event.preventDefault();
+        form.post('/admin/growth/media', {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => form.reset(),
+        });
+    }
+
+    function editMetadata(asset: MediaAsset) {
+        const altText = window.prompt('متن جایگزین (Alt):', asset.alt_text ?? '');
+        if (altText === null) return;
+        const caption = window.prompt('توضیح رسانه:', asset.caption ?? '');
+        if (caption === null) return;
+        const retentionDays = window.prompt('مهلت نگهداری از امروز (۳۰ تا ۷۳۰ روز):', '365');
+        if (retentionDays === null) return;
+        const days = Number(retentionDays);
+        if (!Number.isInteger(days) || days < 30 || days > 730) {
+            window.alert('مهلت نگهداری باید بین ۳۰ تا ۷۳۰ روز باشد.');
+            return;
+        }
+
+        router.patch('/admin/growth/media/' + asset.id, {
+            alt_text: altText,
+            caption,
+            retention_days: days,
+        }, { preserveScroll: true });
+    }
+
+    function removeAsset(asset: MediaAsset) {
+        if (!window.confirm('رسانه «' + asset.original_name + '» و فایل خصوصی آن حذف شود؟')) return;
+        router.delete('/admin/growth/media/' + asset.id, { preserveScroll: true });
+    }
+
+    return (
+        <AppLayout breadcrumbs={[
+            { title: 'رشد لنیا', href: '/admin/growth' },
+            { title: 'کتابخانه رسانه', href: '/admin/growth/media' },
+        ]}>
+            <Head title="کتابخانه رسانه | Lenya Growth" />
+            <main dir="rtl" className="space-y-6 p-4 sm:p-6 lg:p-8">
+                <header className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p className="text-sm font-bold text-emerald-600">LENYA GROWTH / MEDIA</p>
+                        <h1 className="mt-2 text-3xl font-black">کتابخانه رسانه</h1>
+                        <p className="mt-2 text-sm text-muted-foreground">فایل‌های خصوصی، متادیتا، هش یکپارچگی و مهلت نگهداری.</p>
+                    </div>
+                    <Link href="/admin/growth/content" className="rounded-lg border px-4 py-2 text-sm font-semibold">بازگشت به استودیوی محتوا</Link>
+                </header>
+
+                <form onSubmit={submit} className="grid gap-4 rounded-2xl border bg-card p-5 md:grid-cols-2">
+                    <div className="md:col-span-2">
+                        <h2 className="font-black">افزودن رسانه</h2>
+                        <p className="mt-1 text-xs text-muted-foreground">JPG، PNG، WebP یا PDF تا ۱۰ مگابایت؛ فایل‌ها در فضای خصوصی ذخیره می‌شوند و URL عمومی ندارند.</p>
+                    </div>
+                    <label className="grid gap-2 text-sm md:col-span-2">
+                        فایل
+                        <input required type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => form.setData('file', event.target.files?.[0] ?? null)} className="rounded-lg border bg-background p-3" />
+                        {form.errors.file && <span className="text-xs text-rose-600">{form.errors.file}</span>}
+                    </label>
+                    <label className="grid gap-1 text-sm">متن جایگزین (Alt)
+                        <input value={form.data.alt_text} onChange={(event) => form.setData('alt_text', event.target.value)} maxLength={180} className="h-10 rounded-lg border bg-background px-3" />
+                    </label>
+                    <label className="grid gap-1 text-sm">مهلت نگهداری (روز)
+                        <input required type="number" min="30" max="730" value={form.data.retention_days} onChange={(event) => form.setData('retention_days', event.target.value)} className="h-10 rounded-lg border bg-background px-3" />
+                    </label>
+                    <label className="grid gap-1 text-sm md:col-span-2">توضیح
+                        <textarea value={form.data.caption} onChange={(event) => form.setData('caption', event.target.value)} maxLength={1000} rows={2} className="rounded-lg border bg-background p-3" />
+                    </label>
+                    <div className="md:col-span-2">
+                        <button disabled={form.processing || !form.data.file} className="rounded-lg bg-primary px-6 py-3 font-bold text-primary-foreground disabled:opacity-40">ذخیره خصوصی رسانه</button>
+                    </div>
+                </form>
+
+                <section className="space-y-4">
+                    <div className="flex items-center justify-between">
+                        <h2 className="font-black">رسانه‌های ثبت‌شده</h2>
+                        <span className="text-sm text-muted-foreground">{assets.total.toLocaleString('fa-IR')} فایل</span>
+                    </div>
+                    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                        {assets.data.map((asset) => (
+                            <article key={asset.id} className="space-y-3 rounded-2xl border bg-card p-4">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="break-all font-bold">{asset.original_name}</p>
+                                        <p className="mt-1 text-xs text-muted-foreground">{asset.mime_type} · {(asset.size_bytes / 1024 / 1024).toLocaleString('fa-IR', { maximumFractionDigits: 2 })} مگابایت</p>
+                                    </div>
+                                    <span className="shrink-0 rounded-lg bg-muted px-2 py-1 text-xs">{asset.mime_type === 'application/pdf' ? 'PDF' : 'IMAGE'}</span>
+                                </div>
+                                <div className="space-y-1 text-xs text-muted-foreground">
+                                    <p className="break-all">SHA-256: {asset.sha256}</p>
+                                    <p>Alt: {asset.alt_text || 'ثبت نشده'}</p>
+                                    <p>نگهداری تا: {asset.retention_until ? new Date(asset.retention_until).toLocaleDateString('fa-IR') : 'بدون مهلت'}</p>
+                                    <p>ثبت‌کننده: {asset.creator || '—'}</p>
+                                </div>
+                                {asset.caption && <p className="text-sm">{asset.caption}</p>}
+                                <div className="flex flex-wrap gap-2 border-t pt-3">
+                                    <a href={'/admin/growth/media/' + asset.id + '/download'} className="rounded-lg border px-3 py-2 text-xs font-semibold">دریافت امن</a>
+                                    <button type="button" onClick={() => editMetadata(asset)} className="rounded-lg border px-3 py-2 text-xs font-semibold">ویرایش اطلاعات</button>
+                                    <button type="button" onClick={() => removeAsset(asset)} className="rounded-lg border border-rose-500/30 px-3 py-2 text-xs font-semibold text-rose-600">حذف</button>
+                                </div>
+                            </article>
+                        ))}
+                        {assets.data.length === 0 && <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground md:col-span-2 xl:col-span-3">هنوز رسانه‌ای ثبت نشده است.</p>}
+                    </div>
+                    {assets.last_page > 1 && <nav aria-label="صفحه‌بندی رسانه" className="flex flex-wrap items-center justify-center gap-2">
+                        {assets.links.map((link, index) => link.url
+                            ? <a key={index} href={link.url} className={'rounded-lg border px-3 py-2 text-sm ' + (link.active ? 'bg-primary text-primary-foreground' : '')} dangerouslySetInnerHTML={{ __html: link.label }} />
+                            : <span key={index} className="rounded-lg border px-3 py-2 text-sm opacity-40" dangerouslySetInnerHTML={{ __html: link.label }} />)}
+                    </nav>}
+                </section>
+            </main>
+        </AppLayout>
+    );
+}
