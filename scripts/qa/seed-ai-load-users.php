@@ -57,8 +57,5 @@ DB::transaction(function () use ($count, $password, $emailPrefix, $domain, &$cre
     }
 });
 
-fwrite(STDOUT, sprintf(
-    "AI load-test identities created: %d\\n",
-    $created,
-));
+fwrite(STDOUT, "AI load-test identities created: ".$created.PHP_EOL);
 fwrite(STDOUT, "No Tenant, Workspace, or business data was created.\n");
