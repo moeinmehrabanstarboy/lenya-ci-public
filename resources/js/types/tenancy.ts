@@ -14,6 +14,7 @@ export type WorkspaceSummary = {
     name: string;
     slug: string;
     branches_count: number;
+    active_branches_count: number;
     isReadOnly: boolean;
     isArchived: boolean;
     canRestore: boolean;
