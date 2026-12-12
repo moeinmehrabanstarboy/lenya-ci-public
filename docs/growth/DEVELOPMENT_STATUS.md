@@ -5,9 +5,9 @@
 - Working branch: `feature/lenya-growth-platform`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
-- Latest implementation checkpoint: `4d342029d0ad7ba24263824fc0ff225358600ab3`.
-- Latest CI validation: run `201` (`48904935186`) on this checkpoint — **all four jobs passed**.
-- Latest refreshed comparison: 4 commits ahead of `development`, 3 behind; status is diverged with merge base `ffcb18d17c3ed1cbe72d7bf2b6b3494827f75ebb`. `development` now contains the Growth platform via merge commit `c19268352824b0e1b2e6583c4b02829d27f28186`; this assistant did not perform that merge. The four feature-only commits are the MySQL-safe shortened index names in Growth migrations 003, 006, 009 and 011. They have not been merged into `development` by this assistant; no merge or PR is to be created without explicit owner approval.
+- Latest implementation checkpoint: `4d342029d0ad7ba24263824fc0ff225358600ab3` (green CI); latest status-document commit: `d19b4e47349bf56427d45b4e75a27a89dba0227b`.
+- Latest CI validation: run `201` (`48904935186`) on the implementation checkpoint — **all four jobs passed**.
+- Latest refreshed comparison: 5 commits ahead of `development` (four MySQL index-name fixes plus this status-document update), 3 behind; status is diverged with merge base `ffcb18d17c3ed1cbe72d7bf2b6b3494827f75ebb`. `development` now contains the Growth platform via merge commit `c19268352824b0e1b2e6583c4b02829d27f28186`; this assistant did not perform that merge. The four feature-only commits are the MySQL-safe shortened index names in Growth migrations 003, 006, 009 and 011. They have not been merged into `development` by this assistant; no merge or PR is to be created without explicit owner approval.
 - The two commits on `development` touch only `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; no overlapping Growth files were found. They have not been merged into this branch to avoid pulling in another assistant's unrelated work.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
