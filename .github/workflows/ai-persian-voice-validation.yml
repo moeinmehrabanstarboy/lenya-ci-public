@@ -11,6 +11,10 @@ name: ai-persian-voice-validation
       - 'config/ai_voice.php'
       - 'tests/Integration/Ai/LiveVoiceProviderTest.php'
       - 'tests/Support/LiveSpeechService/**'
+      - 'resources/js/components/ai/**'
+      - 'resources/js/hooks/ai/**'
+      - 'tests/Browser/Assistant4/**'
+      - 'tests/Frontend/Assistant4/**'
       - '.github/workflows/ai-persian-voice-validation.yml'
   pull_request:
     branches:
@@ -21,6 +25,10 @@ name: ai-persian-voice-validation
       - 'config/ai_voice.php'
       - 'tests/Integration/Ai/LiveVoiceProviderTest.php'
       - 'tests/Support/LiveSpeechService/**'
+      - 'resources/js/components/ai/**'
+      - 'resources/js/hooks/ai/**'
+      - 'tests/Browser/Assistant4/**'
+      - 'tests/Frontend/Assistant4/**'
       - '.github/workflows/ai-persian-voice-validation.yml'
   workflow_dispatch:
 

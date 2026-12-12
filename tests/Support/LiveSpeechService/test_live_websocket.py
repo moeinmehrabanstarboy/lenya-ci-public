@@ -292,6 +292,10 @@ async def run_live_websocket_round_trip() -> None:
                     transcript = payload
                     event_order.append("transcript.final")
             elif message_type == "utterance.finished":
+                if transcript is None:
+                    raise AssertionError(
+                        "The server acknowledged the user turn before final ASR completed."
+                    )
                 finish_ack_received = True
             elif message_type == "tts.audio":
                 if payload.get("request_id") != request_id or payload.get("mime_type") != "audio/wav":

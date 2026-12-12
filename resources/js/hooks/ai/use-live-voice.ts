@@ -104,6 +104,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
     const handledUtteranceIdsRef = useRef<Set<string>>(new Set());
     const seenUtteranceIdsRef = useRef<Set<string>>(new Set());
     const pendingTranscriptRef = useRef('');
+    // Track-level mute is the privacy boundary; this ref gates PCM transport.
     const captureEnabledRef = useRef(false);
     const finishRequestedRef = useRef(false);
 
