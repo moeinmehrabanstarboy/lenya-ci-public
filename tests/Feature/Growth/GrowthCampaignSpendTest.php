@@ -208,5 +208,16 @@ class GrowthCampaignSpendTest extends TestCase
                 'amount_minor' => 75000,
             ]);
         }
+
+        try {
+            $campaign->delete();
+            $this->fail('A campaign with immutable spend history must not be deleted.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('growth_campaign_spends', [
+                'id' => $spend->id,
+                'campaign_id' => $campaign->id,
+                'amount_minor' => 75000,
+            ]);
+        }
     }
 }
