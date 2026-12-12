@@ -309,6 +309,33 @@ await test('workspace cards reflect write access from each supported vertical', 
     }
 });
 
+await test('Gaming operators receive only scoped invoice payment capability', () => {
+    const permissions = read('app/Support/Workspaces/WorkspacePermissionCatalog.php');
+    const gaming = read('app/Services/Gaming/GamingCenterService.php');
+    const finance = read('app/Services/Financial/RecordFinancialTransaction.php');
+    const authorization = read('app/Support/Financial/FinancialAccountAuthorization.php');
+    const reportBuilder = read('app/Services/Workspaces/BuildVerticalOperationalReport.php');
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
+
+    assert.ok(permissions.includes('gaming.payments.receive'));
+    assert.ok(permissions.includes('gaming.configuration.manage'));
+    assert.ok(gaming.includes('$canReadSessionInvoices = $canViewFinance || $canReceivePayments'));
+    assert.ok(gaming.includes("'canReceivePayments' => $canReceivePayments"));
+    assert.ok(gaming.includes("'canManageConfiguration' => $canManageConfiguration"));
+    assert.ok(gaming.includes("'canViewReports' => $canViewReports"));
+    assert.ok(gaming.includes('resolveOperatorPaymentDestination'));
+    assert.ok(gaming.includes('$accounts->count() !== 1 || $categories->count() !== 1'));
+    assert.ok(finance.includes('executeForGamingPayment'));
+    assert.ok(authorization.includes('assertCanReceiveGamingPayment'));
+    assert.ok(reportBuilder.includes("$vertical === 'gaming'"));
+    assert.ok(reportBuilder.includes("'reports.view'"));
+    assert.ok(controller.includes("'financial_account_id' => ['sometimes', 'nullable'"));
+    assert.ok(page.includes('props.canViewFinance && (!accountId || !categoryId)'));
+    assert.ok(page.includes('props.canManageConfiguration'));
+    assert.ok(page.includes('props.canViewReports &&'));
+});
+
 await test('personal workspace cards enter the dedicated Personal Finance experience', () => {
     const source = compact(
         'resources/js/components/workspaces/core/WorkspaceCard.tsx',
