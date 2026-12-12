@@ -2452,3 +2452,15 @@ void test('Live partial ASR uses short analysis-only VAD padding without alterin
     assert.ok(service.includes('transcribe_pcm, pcm, partial=True'));
     assert.ok(service.includes('await transcribe_and_send(utterance_id, pcm)'));
 });
+
+
+void test('Live WebSocket keeps partial ASR fast and uses the standard beam size for final transcripts', () => {
+    const service = read('tests/Support/LiveSpeechService/app.py');
+    const websocketTest = read('tests/Support/LiveSpeechService/test_live_websocket.py');
+
+    assert.ok(service.includes('beam_size=2 if partial else 5'));
+    assert.ok(websocketTest.includes('final_wer = word_error_rate('));
+    assert.ok(websocketTest.includes('if final_wer > 0.55:'));
+    assert.ok(websocketTest.includes('final_asr_ms='));
+    assert.ok(websocketTest.includes('REFERENCE_TEXT'));
+});

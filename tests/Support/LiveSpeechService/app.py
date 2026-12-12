@@ -153,7 +153,9 @@ def transcribe_pcm(pcm: bytes, *, partial: bool = False) -> str:
         segments, _info = asr_model.transcribe(
             samples,
             language="fa",
-            beam_size=2,
+            # Keep partials responsive; use the standard higher-accuracy
+            # decoding profile for the final user-confirmed transcript.
+            beam_size=2 if partial else 5,
             vad_filter=True,
             **transcribe_options,
         )

@@ -21,12 +21,49 @@ SECRET = os.getenv("AI_VOICE_STREAM_SECRET", "")
 ORIGIN = "http://localhost:8000"
 
 
+REFERENCE_TEXT = (
+    "سلام لنیا. لطفاً گزارش فروش امروز را آماده کن و موجودی انبار "
+    "شعبه مرکزی را بررسی کن. این یک آزمون مکالمه زنده فارسی است."
+)
+
+
+def normalize_persian(value: str) -> str:
+    value = value.translate(str.maketrans({
+        "ي": "ی", "ى": "ی", "ك": "ک", "ۀ": "ه", "ة": "ه",
+        "ؤ": "و", "إ": "ا", "أ": "ا", "ـ": "",
+        "\u200c": " ", "\u200f": "", "\u200e": "",
+    }))
+    value = value.lower()
+    return " ".join(
+        "".join(
+            character if character.isalnum() or character.isspace() else " "
+            for character in value
+        ).split()
+    )
+
+
+def word_error_rate(reference: str, hypothesis: str) -> float:
+    expected = normalize_persian(reference).split()
+    actual = normalize_persian(hypothesis).split()
+    if not expected:
+        return 1.0
+
+    previous = list(range(len(actual) + 1))
+    for row, word in enumerate(expected):
+        current = [row + 1]
+        for column, candidate in enumerate(actual):
+            substitution = previous[column] + (word != candidate)
+            insertion = current[column] + 1
+            deletion = previous[column + 1] + 1
+            current.append(min(substitution, insertion, deletion))
+        previous = current
+
+    return previous[-1] / len(expected)
+
+
 def synthesize_reference_pcm() -> bytes:
     payload = json.dumps({
-        "input": (
-            "سلام لنیا. لطفاً گزارش فروش امروز را آماده کن و موجودی انبار "
-            "شعبه مرکزی را بررسی کن. این یک آزمون مکالمه زنده فارسی است."
-        ),
+        "input": REFERENCE_TEXT,
         "language": "fa",
         "format": "wav",
     }).encode("utf-8")
@@ -240,6 +277,7 @@ async def run_live_websocket_round_trip() -> None:
 
         # Explicitly close the user's turn. ASR is scheduled without blocking
         # the WebSocket receive loop, so Piper can still run concurrently.
+        turn_finished_at = asyncio.get_running_loop().time()
         await websocket.send(json.dumps({"type": "utterance.finish"}))
 
         request_id = str(uuid.uuid4())
@@ -250,6 +288,7 @@ async def run_live_websocket_round_trip() -> None:
         }))
 
         transcript = None
+        final_asr_ms = None
         metadata_received = False
         audio_frame = None
         tts_completed = False
@@ -296,6 +335,9 @@ async def run_live_websocket_round_trip() -> None:
                     raise AssertionError("The live ASR returned an empty transcript.")
                 if transcript is None:
                     transcript = payload
+                    final_asr_ms = (
+                        asyncio.get_running_loop().time() - turn_finished_at
+                    ) * 1000
                     event_order.append("transcript.final")
             elif message_type == "utterance.finished":
                 if transcript is None:
@@ -323,6 +365,15 @@ async def run_live_websocket_round_trip() -> None:
         if partial_count < 1:
             raise AssertionError(
                 "Real-time PCM did not produce a partial transcript before final ASR."
+            )
+
+        final_wer = word_error_rate(
+            REFERENCE_TEXT,
+            str(transcript.get("text", "")),
+        )
+        if final_wer > 0.55:
+            raise AssertionError(
+                f"Live WebSocket Persian ASR WER {final_wer:.3f} exceeded 0.55."
             )
 
         if event_order != ["tts.done", "transcript.final"]:
@@ -354,6 +405,8 @@ async def run_live_websocket_round_trip() -> None:
         f"session={ready.get('session_id')} "
         f"asr_chars={len(transcript.get('text', ''))} "
         f"partial_events={partial_count} "
+        f"wer={final_wer:.3f} "
+        f"final_asr_ms={final_asr_ms:.0f} "
         f"tts_bytes={len(audio_frame)} "
         "asr_tts_overlap=true replay_rejected=true"
     )
