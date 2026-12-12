@@ -13,6 +13,7 @@ import { compareDecimalAmounts } from '@/lib/finance';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import WorkspaceBranchSwitcher from '@/components/workspaces/core/WorkspaceBranchSwitcher';
 import { MoneyInput } from '@/components/ui/money-input';
 import {
     Card,
@@ -137,6 +138,7 @@ type FinancialAccount = {
 type PageProps = {
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
+    availableBranches: { id: number; name: string; code: string; isMain: boolean; isActive: boolean }[];
     stations: GamingStation[];
     sessions: GamingSession[];
     stationEvents: GamingEvent[];
@@ -748,6 +750,12 @@ export default function GamingLiveOperations() {
                             asChild
                         >
                             <Link href="/dashboard">خانه Lenya</Link>
+                        <WorkspaceBranchSwitcher
+                            workspaceId={workspace.id}
+                            currentBranchId={branch.id}
+                            vertical="gaming"
+                            branches={props.availableBranches}
+                        />
                         </Button>
                         <Button
                             size="sm"
