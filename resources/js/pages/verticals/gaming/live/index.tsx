@@ -148,6 +148,7 @@ type PageProps = {
     canManageConfiguration?: boolean;
     canViewReports?: boolean;
     canViewFinance?: boolean;
+    canManageFinance?: boolean;
     canReceivePayments?: boolean;
     canSettle: boolean;
     matchResultsEnabled?: boolean;
@@ -636,7 +637,7 @@ export default function GamingLiveOperations() {
 
         if (
             !bill ||
-            (props.canViewFinance && (!accountId || !categoryId)) ||
+            (props.canManageFinance && (!accountId || !categoryId)) ||
             amountComparedToZero === null ||
             amountComparedToZero <= 0 ||
             amountComparedToRemaining === null ||
@@ -657,7 +658,7 @@ export default function GamingLiveOperations() {
                 bill.id +
                 '/payments',
             {
-                ...(props.canViewFinance
+                ...(props.canManageFinance
                     ? {
                           financial_account_id: Number(accountId),
                           category_id: Number(categoryId),
@@ -2696,10 +2697,10 @@ export default function GamingLiveOperations() {
                                                         .remainingAmount,
                                                 ) > 0 &&
                                                 props.canSettle && (
-                                                    <div className={props.canViewFinance
+                                                    <div className={props.canManageFinance
                                                         ? 'grid gap-2 sm:grid-cols-2 xl:grid-cols-4'
                                                         : 'grid gap-2 sm:grid-cols-2'}>
-                                                        {props.canViewFinance && (
+                                                        {props.canManageFinance && (
                                                             <>
                                                         <select
                                                             aria-label={
@@ -2847,7 +2848,7 @@ export default function GamingLiveOperations() {
                                                             size="sm"
                                                             disabled={
                                                                 submitting ||
-                                                                (props.canViewFinance &&
+                                                                (props.canManageFinance &&
                                                                     (!paymentAccounts[session.id] ||
                                                                         !paymentCategories[session.id]))
                                                             }
