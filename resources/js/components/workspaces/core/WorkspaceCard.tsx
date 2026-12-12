@@ -57,11 +57,23 @@ export default function WorkspaceCard({ workspace }: Props) {
         workspace.canViewWorkspaceSettings ||
         workspace.canViewBranches ||
         workspace.canViewMembers;
-    const isViewOnly =
-        workspace.isReadOnly ||
-        (workspace.canReadOperations && !workspace.canWriteOperations);
     const businessType =
         workspace.organization?.business_type?.trim().toLowerCase() ?? '';
+    const canReadAnyBusinessModule =
+        workspace.canReadOperations ||
+        workspace.canReadRestaurant ||
+        workspace.canReadGaming ||
+        workspace.canReadHospitality ||
+        workspace.canReadStore;
+    const canWriteAnyBusinessModule =
+        workspace.canWriteOperations ||
+        workspace.canWriteRestaurant ||
+        workspace.canWriteGaming ||
+        workspace.canWriteHospitality ||
+        workspace.canWriteStore;
+    const isViewOnly =
+        workspace.isReadOnly ||
+        (canReadAnyBusinessModule && !canWriteAnyBusinessModule);
     const businessDashboard = (() => {
         if (isPersonal || workspace.isArchived) return null;
 
@@ -69,7 +81,7 @@ export default function WorkspaceCard({ workspace }: Props) {
             return workspace.canReadStore
                 ? {
                       href: '/workspaces/' + workspace.id + '/store',
-                      label: 'ورود به پنل مدیریت فروشگاه',
+                      label: 'ورود به داشبورد فروشگاه',
                       icon: (
                           <ShoppingBag
                               aria-hidden="true"
@@ -86,8 +98,8 @@ export default function WorkspaceCard({ workspace }: Props) {
                       href: '/workspaces/' + workspace.id + '/restaurant',
                       label:
                           businessType === 'cafe'
-                              ? 'ورود به پنل مدیریت کافه'
-                              : 'ورود به پنل مدیریت رستوران',
+                              ? 'ورود به داشبورد کافه'
+                              : 'ورود به داشبورد رستوران',
                       icon: (
                           <Utensils
                               aria-hidden="true"
@@ -111,7 +123,7 @@ export default function WorkspaceCard({ workspace }: Props) {
             return workspace.canReadGaming
                 ? {
                       href: '/workspaces/' + workspace.id + '/gaming',
-                      label: 'ورود به پنل مدیریت گیم‌نت',
+                      label: 'ورود به داشبورد گیم‌نت',
                       icon: (
                           <Gamepad2
                               aria-hidden="true"
@@ -147,8 +159,8 @@ export default function WorkspaceCard({ workspace }: Props) {
                 ? {
                       href: '/workspaces/' + workspace.id + '/hospitality',
                       label: isGuestHouse
-                          ? 'ورود به پنل مدیریت اقامتگاه'
-                          : 'ورود به پنل مدیریت هتل',
+                          ? 'ورود به داشبورد اقامتگاه'
+                          : 'ورود به داشبورد هتل',
                       icon: (
                           <Hotel
                               aria-hidden="true"
