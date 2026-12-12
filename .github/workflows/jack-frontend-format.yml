@@ -75,7 +75,9 @@ jobs:
             resources/js/pages/verticals/gaming/live/index.tsx \
             resources/js/pages/verticals/hospitality/live/index.tsx \
             resources/js/pages/verticals/restaurant/live/index.tsx \
-            tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+            resources/js/components/verticals/personal-finance/financial-category-picker.tsx \
+            tests/Frontend/CoreWorkspace/core-workspace.test.mjs \
+            tests/Frontend/PersonalFinance/contract.test.mjs
           git commit -m "style(jack): format workspace dashboard frontend"
           git push origin "HEAD:refs/heads/$JACK_BRANCH"
 
