@@ -1350,7 +1350,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         }
 
         $organization = $workspace->organization()->first();
-        if (! $organization || ! $organization->isActive()) {
+        if ($organization === null || $organization->isActive() === false) {
             throw ValidationException::withMessages([
                 'workspace' => 'برای ویرایش شعبه، سازمان فعال لازم است.',
             ]);
@@ -1458,7 +1458,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         }
 
         $organization = $workspace->organization()->first();
-        if (! $organization || ! $organization->isActive()) {
+        if ($organization === null || $organization->isActive() === false) {
             throw ValidationException::withMessages([
                 'workspace' => 'برای ویرایش شعبه، سازمان فعال لازم است.',
             ]);
