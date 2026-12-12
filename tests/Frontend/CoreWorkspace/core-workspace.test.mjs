@@ -282,7 +282,7 @@ await test('business workspace cards expose the dedicated dashboard for every su
 });
 
 await test('Lenya Home is named consistently and all specialized dashboards can return to it', () => {
-    const dashboard = compact(pages.dashboard);
+    const dashboard = read(pages.dashboard);
     assert.ok(dashboard.includes('<Head title="خانه Lenya" />'));
     assert.ok(dashboard.includes("breadcrumbs: [{ title: 'خانه Lenya' }]"));
 
@@ -313,7 +313,7 @@ await test('workspace cards reflect write access from each supported vertical', 
     }
 
     const operations = compact('resources/js/components/workspaces/operations/operations-live-page.tsx');
-    assert.ok(operations.includes('branches.length > 1'));
+    assert.ok(operations.includes('branches.length>1'));
     assert.ok(operations.includes('نمای کلی'));
     const inertia = compact('app/Http/Middleware/HandleInertiaRequests.php');
     assert.ok(inertia.includes('$hasAnyBranchMembership'));
@@ -324,7 +324,7 @@ await test('workspace cards reflect write access from each supported vertical', 
 await test('multi-branch vertical dashboards expose only authorized branch choices', () => {
     const switcher = compact('resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx');
 
-    assert.ok(switcher.includes('if (branches.length <= 1) return null'));
+    assert.ok(switcher.includes('if(branches.length<=1)returnnull'));
     assert.ok(switcher.includes('router.get('));
     assert.ok(switcher.includes("'/workspaces/'"));
     assert.ok(switcher.includes("'/branches/'"));
