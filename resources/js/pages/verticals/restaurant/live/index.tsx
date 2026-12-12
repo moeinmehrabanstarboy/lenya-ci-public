@@ -4073,10 +4073,6 @@ export default function RestaurantLiveOperations() {
                                                                                         workspace.currency
                                                                                     }
                                                                                     min="0"
-                                                                                    disabled={
-                                                                                        draft.discountType ===
-                                                                                        'none'
-                                                                                    }
                                                                                     density="compact"
                                                                                 />
                                                                             ) : (
