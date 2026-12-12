@@ -1,0 +1,45 @@
+name: Temporary Growth merge formatter
+
+on:
+  push:
+    branches:
+      - integration/growth-merge-2026-12-12
+    paths:
+      - '.github/workflows/growth-merge-formatter.yml'
+      - 'resources/js/pages/admin/growth/content/index.tsx'
+      - 'resources/js/pages/admin/growth/leads/index.tsx'
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Format the two Growth TSX pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format changed Growth TSX pages
+        run: ./node_modules/.bin/vp fmt resources/js/pages/admin/growth/content/index.tsx resources/js/pages/admin/growth/leads/index.tsx
+
+      - name: Upload formatted pages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: growth-merge-formatted-pages
+          path: |
+            resources/js/pages/admin/growth/content/index.tsx
+            resources/js/pages/admin/growth/leads/index.tsx
+          if-no-files-found: error
+          retention-days: 1
