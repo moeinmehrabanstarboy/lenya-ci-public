@@ -1,58 +1,70 @@
 # Jack — Business Dashboards Recovery Checkpoint
 
-## Repository state
+## Verified repository state
+
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
-- Working branch: `feature/lenya-business-dashboards-jack`
-- Base branch: `development`
-- Base commit: `ad7fb51ea3d10cae8d208f21e28a356953de8ec8`
-- Last HEAD before this checkpoint update: `2bd75eede7c29540ab6f82ababa6e7698d5667ec`
-- Current `development`: `7b3e803a0cf8b4d5db90ef1ae89ac1dc02a3352a` (2 unrelated commits ahead of base)
-- Current `main`: `e8a458e96ed9d49595469aaa0a87c5961a044729`
-- Latest STATUS commit: `9685648eeb23ceaf93071d424a3c964955d496a8`
+- Active work branch: `feature/lenya-business-dashboards-jack`
+- Integration target: `development`
+- Original merge base: `ad7fb51ea3d10cae8d208f21e28a356953de8ec8`
+- Latest reviewed implementation snapshot before this documentation refresh: `8cb9c492fce5aba257abce283ca74356dc9ec67d`
+- Development HEAD at review: `6650f6da7fb79a3063944a74baaa52f33388b015`
+- Main HEAD at review: `e8a458e96ed9d49595469aaa0a87c5961a044729`
+- Feature vs development: 103 commits ahead / 26 behind; diverged. Do not blindly rebase or merge.
+- Estimated overall progress: 60%; implementation approximately 75%; final automated validation 0%.
+- The prior checkpoint referenced implementation HEAD `2bd75eede7c29540ab6f82ababa6e7698d5667ec`; 38 commits have since accumulated on the Jack branch.
 
-## Last completed phase
-Initial branch/governance setup, Lenya Home navigation foundation, Gaming owner/operator permission split, limited invoice payload, operator ledger receipt path, Gaming report/configuration denial, and first batch of automated test contracts.
+## Resume point
 
-## Locked product decisions
-1. Lenya Home remains the central workspace center; it is not replaced by an industry dashboard.
-2. A business workspace with zero branches sends its owner to the existing branch creation page. Once a branch exists, the workspace card links to its specialized vertical dashboard.
-3. Gaming, Hospitality, Restaurant/Cafe, and Store keep their existing backend services and routes; no parallel vertical or finance system is to be created.
-4. Owner retains all operational and configuration abilities, including operator tasks.
-5. Ordinary Gaming operator role requires `gaming.manage` plus `gaming.payments.receive`; neither permission grants `finance.view` or `finance.manage`.
-6. `gaming.configuration.manage` is separate. Ordinary operators cannot create/update tariffs, time packages, catalog services, or station configuration. Existing branch-manager and organization-manager branch-scoped configuration permissions are preserved.
-7. Gaming reports require `reports.view`; invoice-only operators cannot access report page or JSON.
-8. Operators see only the relevant invoice amount, paid amount, remaining amount, currency, and status; not line items, payment history, aggregate finance, accounts, categories, or ledger details.
-9. Operator payment destination is resolved only when exactly one active branch-local account in invoice currency and one active income category exist. Ambiguous/missing configuration fails closed; no destination is invented.
-10. Ending a Gaming session creates a bill only. Payment is a separate event linked to the shared ledger with idempotency and audit.
+The existing Lenya Home and business dashboard entry foundation is implemented. Gaming owner/operator separation and limited invoice-payment flow have been added. The current work is the cross-vertical authorization, branch-selection, and regression audit; implementation is not yet validated for release.
 
-## Important implementation notes
-- `RecordFinancialTransaction::executeForGamingPayment` is the narrow ledger entry point; it checks both Gaming operation and receipt permission and enforces branch access.
-- Operator payment payload hashes exclude server-resolved account/category IDs, so retries return the original ledger entry even if an owner later changes payment configuration.
-- `BuildVerticalOperationalReport` and `GamingCenterService::reportData` both enforce `reports.view` for Gaming.
-- Workspace card `canWriteGaming` now reflects branch-manager/organization-manager assignment as well as workspace-level Gaming management, preventing false read-only badges.
-- Existing shared Store/Operations live component now carries the Lenya Home return link; do not fork or duplicate its data model.
+## Confirmed product and security decisions
 
-## Files changed so far
-- Governance: `AGENTS.md`, `docs/coordination/branch-governance.md`.
-- Backend: `GamingCenterController.php`, `HandleInertiaRequests.php`, `RecordFinancialTransaction.php`, `GamingCenterService.php`, `BuildVerticalOperationalReport.php`, `FinancialAccountAuthorization.php`, `WorkspacePermission.php`, `WorkspacePermissionCatalog.php`.
-- Frontend: `WorkspaceCard.tsx`, `operations-live-page.tsx`, `dashboard.tsx`, four vertical live pages, `tenancy.ts`.
-- Tests: `GamingSessionWorkflowTest.php`, `WorkspacePermissionTest.php`, `core-workspace.test.mjs`.
-- Mission docs: `STATUS.md`, `CHECKPOINT.md`, `DECISIONS.md`.
+1. Lenya Home remains the authenticated `/dashboard` workspace center.
+2. A business workspace with no active branch must route to the existing branch-management flow; it must not enter a dashboard that requires a missing branch.
+3. Gaming, Hospitality, Restaurant/Cafe, and Store must use their existing backend services, routes, and shared finance system. Do not fork data or create parallel ledgers.
+4. Owners retain their operational and configuration capabilities.
+5. Gaming invoice receipt is separate from general finance visibility and management.
+6. Gaming operators require both daily Gaming operation access and the narrow invoice-receipt permission; those permissions do not grant general finance access.
+7. Gaming configuration is separate from daily operations. Existing authorized branch-manager and organization-manager scopes must remain intact.
+8. Gaming management reports require the dedicated report permission.
+9. An operator receives only the relevant invoice total, paid/remaining amount, currency, and status—not invoice line items, payment history, workspace-wide finance data, finance references, or ledger identifiers.
+10. Operator payment destination selection fails closed unless one unambiguous active account and one active income category are configured for the current branch/currency and workspace.
+11. Session end creates the invoice; payment is a separate auditable, idempotent shared-ledger transaction.
+12. Gaming, Hospitality, and Restaurant use the authorized branch switcher. Store continues through shared Operations; do not invent a separate global selector until the intended aggregate-vs-branch semantics are settled.
 
-## Tests / errors
-- Tests added but not executed.
-- Local clone failed due DNS resolution failure for `github.com`; therefore no PHP lint, PHPUnit, TypeScript, frontend contract, build, browser, or MySQL result is claimed.
-- No GitHub Actions runs exist for the current branch HEAD under push or pull_request events.
-- No PR created; governance requires owner approval for PR creation.
+## Implemented areas to preserve
 
-## Current branch comparison
-- 65 commits ahead of original base; 2 commits behind current `development`.
-- The two `development` commits are unrelated mobile Solutions-menu CSS and a frontend regression test. They were not merged into Jack's feature branch to avoid importing unrelated scope during development.
-- `main` and `development` have received no Jack commits. PR #104 remains untouched.
+- Lenya Home naming/navigation and business-specific dashboard entries.
+- First-branch recovery from workspace cards.
+- Return-to-Home links across the vertical dashboards, shared Operations, and operational reports.
+- Branch switcher for Gaming, Hospitality, and Restaurant.
+- Vertical-aware workspace-card read/write capabilities and read-only display.
+- Gaming role permissions for operations, configuration, payment receipt, and reports.
+- Limited operator invoice payload and destination resolution.
+- Shared-ledger payment write path with branch authorization, bill locking, idempotency, and audit.
+- Added Gaming workflow, Workspace permission, and Core Workspace frontend tests.
 
-## Next exact actions
-1. Continue auditing Hospitality, Restaurant, Store, and shared finance route authorization; inspect onboarding and branch switching for each vertical.
-2. Add/adjust any missing isolation and owner/operator tests without changing unrelated functionality.
-3. Review all current diff patches for PHP/TypeScript syntax and contract consistency.
-4. If owner approves PR creation, open a non-draft PR to `development` to trigger full repository CI, then inspect every workflow/job/log and fix failures on this branch.
-5. Only after successful tests and security audit, report readiness; do not merge without explicit owner approval.
+## Current review findings
+
+- Workspace-card capability props are resolved server-side from the active Tenant/Workspace context and branch membership data.
+- Gaming service checks Tenant, Workspace, Organization, Branch, membership, and branch scope before exposing or mutating data.
+- Gaming operator payment runs through the narrow `executeForGamingPayment` entry point; the shared ledger re-checks active membership, required Gaming permissions, subscription write entitlement, and branch access.
+- Operator invoice response omits bill items and general financial references. Test coverage asserts these omissions and denies configuration/report access.
+- Store relies on shared Operations branch scoping and inventory-management semantics; audit this carefully before changing UI behavior.
+- Full four-vertical authorization and owner/operator parity have not yet been established.
+
+## Validation status
+
+- 17 Gaming feature test methods and 9 Workspace permission unit test methods are present, along with expanded frontend contract assertions.
+- No current-HEAD test execution or green CI result is confirmed. Do not claim PHPUnit, Node, TypeScript, build, SQLite, MySQL, browser, or accessibility passes.
+- No push workflow runs were returned for implementation HEAD `8cb9c492fce5aba257abce283ca74356dc9ec67d`.
+- Gaming source-level security review is partial; dynamic and cross-vertical security testing remains.
+
+## Next exact work
+
+1. Continue with Store and Hospitality/Restaurant entry and branch-scope review, then verify owner and role capabilities across all verticals.
+2. Review shared finance/report endpoints for branch scoping and unauthorized access; preserve the single shared ledger.
+3. Add missing backend isolation and frontend interaction tests.
+4. Run focused PHP and frontend tests first, then full SQLite/MySQL 8.4, static quality, build, browser/accessibility, and security workflows.
+5. Record exact commit SHAs and results. Open a PR only after explicit owner approval; merge only after explicit approval.
+6. Do not touch `main`, do not push directly to `development`, and do not delete, rename, rewrite, or force-push any existing branch.
