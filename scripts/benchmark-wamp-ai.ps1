@@ -23,9 +23,10 @@ function Assert-LoopbackUrl {
         throw 'A valid absolute local service URL is required.'
     }
     $hostName = $parsed.DnsSafeHost.ToLowerInvariant()
-    if ($parsed.Scheme -ne 'http' -or $parsed.AbsolutePath -ne '/'
-        -or $hostName -notin @('127.0.0.1', 'localhost', '::1')
-        -or $parsed.UserInfo -ne '' -or $parsed.Query -ne '' -or $parsed.Fragment -ne '') {
+    if ($parsed.Scheme -ne 'http' -or
+        $parsed.AbsolutePath -ne '/' -or
+        $hostName -notin @('127.0.0.1', 'localhost', '::1') -or
+        $parsed.UserInfo -ne '' -or $parsed.Query -ne '' -or $parsed.Fragment -ne '') {
         throw 'The benchmark only permits plain HTTP loopback endpoints; remote hosts are blocked.'
     }
     return $parsed
