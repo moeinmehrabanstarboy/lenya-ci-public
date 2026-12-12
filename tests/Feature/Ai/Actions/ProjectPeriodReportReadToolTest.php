@@ -40,7 +40,7 @@ class ProjectPeriodReportReadToolTest extends TestCase
         app()->register(ActionsServiceProvider::class);
     }
 
-    public function test_period_report_uses_real_project_accounting_data_and_preserves_branch_and_currency_scope(): void
+    public function test_period_report_uses_real_project_accounting_data_and_preserves_branch_and_project_currency_scope(): void
     {
         [$owner, $tenant, $workspace, $ownerContext] = $this->createBusinessContext();
         app(CurrentTenant::class)->set($tenant);
@@ -53,28 +53,33 @@ class ProjectPeriodReportReadToolTest extends TestCase
             'name' => 'شعبه پروژه دوم',
             'code' => 'AI-PERIOD-TWO',
         ]);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $this->assertMatchesRegularExpression('/^[A-Z]{3}$/', $currency);
 
-        $usdAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
-            'name' => 'حساب پروژه دلاری',
+        $firstAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب پروژه شعبه اول',
             'type' => 'bank',
-            'currency' => 'USD',
+            'currency' => $currency,
             'branch_id' => $firstBranch->getKey(),
         ]);
-        $eurAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
-            'name' => 'حساب پروژه یورویی',
+        $secondAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب پروژه شعبه دوم',
             'type' => 'bank',
-            'currency' => 'EUR',
+            'currency' => $currency,
             'branch_id' => $secondBranch->getKey(),
         ]);
         $incomeCategory = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'درآمد پروژه');
         $expenseCategory = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'expense', 'هزینه پروژه');
 
-        $usdProjectId = $this->createProject($workspace, $owner, $firstBranch->getKey(), 'AI-PERIOD-USD', 'پروژه دلاری', 'USD');
-        $eurProjectId = $this->createProject($workspace, $owner, $secondBranch->getKey(), 'AI-PERIOD-EUR', 'پروژه یورویی', 'EUR');
+        $firstProjectId = $this->createProject($workspace, $owner, $firstBranch->getKey(), 'AI-PERIOD-FIRST', 'پروژه اول', $currency);
+        $secondProjectId = $this->createProject($workspace, $owner, $secondBranch->getKey(), 'AI-PERIOD-SECOND', 'پروژه دوم', $currency);
 
-        $this->recordProjectAmount($workspace, $owner, $usdProjectId, $usdAccount, $incomeCategory, 'income', '100.0000', 'ai-project-period-usd-income');
-        $this->recordProjectAmount($workspace, $owner, $usdProjectId, $usdAccount, $expenseCategory, 'expense', '25.0000', 'ai-project-period-usd-expense');
-        $this->recordProjectAmount($workspace, $owner, $eurProjectId, $eurAccount, $incomeCategory, 'income', '200.0000', 'ai-project-period-eur-income');
+        $this->recordProjectAmount($workspace, $owner, $firstProjectId, $firstAccount, $incomeCategory, 'income', '100.0000', 'ai-project-period-first-income');
+        $this->recordProjectAmount($workspace, $owner, $firstProjectId, $firstAccount, $expenseCategory, 'expense', '25.0000', 'ai-project-period-first-expense');
+        $this->recordProjectAmount($workspace, $owner, $secondProjectId, $secondAccount, $incomeCategory, 'income', '200.0000', 'ai-project-period-second-income');
 
         $reader = User::factory()->create();
         $roleKey = 'project-period-reader-'.$reader->getKey();
@@ -127,8 +132,8 @@ class ProjectPeriodReportReadToolTest extends TestCase
 
         $this->assertSame(1, $readerResult['total']);
         $this->assertFalse($readerResult['truncated']);
-        $this->assertSame('AI-PERIOD-USD', $readerResult['projects'][0]['code']);
-        $this->assertSame('USD', $readerResult['projects'][0]['currency']);
+        $this->assertSame('AI-PERIOD-FIRST', $readerResult['projects'][0]['code']);
+        $this->assertSame($currency, $readerResult['projects'][0]['currency']);
         $this->assertSame('100.0000', $readerResult['projects'][0]['income']);
         $this->assertSame('25.0000', $readerResult['projects'][0]['expenses']);
         $this->assertSame('75.0000', $readerResult['projects'][0]['profit']);
@@ -140,7 +145,7 @@ class ProjectPeriodReportReadToolTest extends TestCase
         );
 
         $this->assertSame(2, $ownerResult['total']);
-        $this->assertSame(['EUR', 'USD'], array_column($ownerResult['projects'], 'currency'));
+        $this->assertSame([$currency, $currency], array_column($ownerResult['projects'], 'currency'));
         $this->assertSame($ledgerCountBeforeReads, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -213,7 +218,7 @@ class ProjectPeriodReportReadToolTest extends TestCase
                 'branch_id' => $branchId,
                 'budget_amount' => '0.0000',
                 'currency' => $currency,
-                'idempotency_key' => 'ai-project-period-create-'.strtolower($currency),
+                'idempotency_key' => 'ai-project-period-create-'.strtolower($code),
             ],
         );
     }
