@@ -175,8 +175,10 @@ class CoreChatApiTest extends TestCase
         $this->assertSame(1, $runtime->calls);
     }
 
-    public function test_read_only_tool_results_are_returned_to_the_model_for_a_grounded_answer(): void
+    public function test_read_only_tools_are_chained_across_business_domains_before_the_final_answer(): void
     {
+        config(['ai.orchestration.max_read_tool_calls' => 2]);
+
         $runtime = new class implements LocalModelRuntime
         {
             public int $calls = 0;
@@ -190,12 +192,18 @@ class CoreChatApiTest extends TestCase
                 $this->messagesByCall[] = $messages;
 
                 if ($this->calls === 1) {
-                    yield RuntimeChunk::toolCall('workspace.finance.read', ['period' => 'month']);
+                    yield RuntimeChunk::toolCall('workspace.finance.read', []);
 
                     return;
                 }
 
-                yield RuntimeChunk::text('درآمد ثبت‌شده این ماه ۱۲۵۰ یورو است.');
+                if ($this->calls === 2) {
+                    yield RuntimeChunk::toolCall('workspace.inventory.read', []);
+
+                    return;
+                }
+
+                yield RuntimeChunk::text('درآمد ثبت‌شده ۱۲۵۰ یورو است و ۳ قلم کالا نیازمند بررسی موجودی هستند.');
             }
 
             public function health(): array
@@ -210,31 +218,47 @@ class CoreChatApiTest extends TestCase
 
             public function definitions(array $trustedContext): array
             {
-                return [[
-                    'key' => 'workspace.finance.read',
-                    'operation' => 'read',
-                    'description' => 'Read the authorized current Workspace income summary.',
-                    'requires_approval' => false,
-                    'parameters' => [
-                        'type' => 'object',
-                        'additionalProperties' => false,
-                        'required' => ['period'],
-                        'properties' => [
-                            'period' => ['type' => 'string', 'enum' => ['month']],
-                        ],
+                $schema = [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ];
+
+                return [
+                    [
+                        'key' => 'workspace.finance.read',
+                        'operation' => 'read',
+                        'description' => 'Read the authorized current Workspace income summary.',
+                        'requires_approval' => false,
+                        'parameters' => $schema,
                     ],
-                ]];
+                    [
+                        'key' => 'workspace.inventory.read',
+                        'operation' => 'read',
+                        'description' => 'Read the authorized current Workspace inventory summary.',
+                        'requires_approval' => false,
+                        'parameters' => $schema,
+                    ],
+                ];
             }
 
             public function preview(string $toolKey, array $arguments, array $trustedContext): array
             {
                 $this->previewCalls++;
 
-                return [
-                    'currency' => 'EUR',
-                    'income_total' => '1250.00',
-                    'source_count' => 4,
-                ];
+                return match ($toolKey) {
+                    'workspace.finance.read' => [
+                        'currency' => 'EUR',
+                        'income_total' => '1250.00',
+                        'source_count' => 4,
+                    ],
+                    'workspace.inventory.read' => [
+                        'low_stock_items' => 3,
+                        'workspace_name' => 'Demo Workspace',
+                    ],
+                    default => throw new \InvalidArgumentException('Unexpected read tool.'),
+                };
             }
         };
 
@@ -253,7 +277,7 @@ class CoreChatApiTest extends TestCase
         $response = $this->post(
             '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
             [
-                'content' => 'درآمد این ماه چقدر بوده؟',
+                'content' => 'وضعیت درآمد و موجودی این ماه را بررسی کن.',
                 'client_request_id' => (string) Str::uuid(),
             ],
             ['Accept' => 'text/event-stream'],
@@ -261,18 +285,27 @@ class CoreChatApiTest extends TestCase
         $stream = $response->streamedContent();
 
         $response->assertOk();
-        $this->assertStringContainsString('درآمد ثبت‌شده این ماه ۱۲۵۰ یورو است.', $stream);
+        $this->assertStringContainsString('درآمد ثبت‌شده ۱۲۵۰ یورو است', $stream);
+        $this->assertStringContainsString('۳ قلم کالا', $stream);
         $this->assertStringNotContainsString('event: action.preview_ready', $stream);
-        $this->assertSame(1, $provider->previewCalls);
-        $this->assertSame(2, $runtime->calls);
+        $this->assertSame(2, $provider->previewCalls);
+        $this->assertSame(3, $runtime->calls);
 
         $secondCallPrompt = json_encode(
             $runtime->messagesByCall[1],
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
         );
+        $thirdCallPrompt = json_encode(
+            $runtime->messagesByCall[2],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        );
+
         $this->assertIsString($secondCallPrompt);
+        $this->assertIsString($thirdCallPrompt);
         $this->assertStringContainsString('workspace.finance.read', $secondCallPrompt);
         $this->assertStringContainsString('1250.00', $secondCallPrompt);
+        $this->assertStringContainsString('1250.00', $thirdCallPrompt);
+        $this->assertStringContainsString('low_stock_items', $thirdCallPrompt);
         $this->assertDatabaseHas('ai_requests', [
             'conversation_id' => $conversation->getKey(),
             'status' => 'completed',
