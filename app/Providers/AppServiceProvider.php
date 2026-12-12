@@ -20,6 +20,7 @@ use App\Services\Integrations\SmsProvider;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\Credentials\UnconfiguredTaxCredentialKeyProvider;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -27,10 +28,12 @@ use Illuminate\Auth\Events\OtherDeviceLogout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -107,7 +110,30 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureGrowthRateLimiting();
         $this->configureSecurityEventLogging();
+    }
+
+    /**
+     * Keep Growth admin traffic and content review mutations in isolated rate-limit buckets.
+     *
+     * Numeric throttle middleware shares a cache key for the same authenticated user.
+     * Named limiters prevent the admin group limit from consuming the per-action allowance.
+     */
+    protected function configureGrowthRateLimiting(): void
+    {
+        $userKey = static fn (Request $request): string => $request->user()
+            ? 'user:'.$request->user()->getAuthIdentifier()
+            : 'ip:'.$request->ip();
+
+        RateLimiter::for('growth-admin', fn (Request $request) => Limit::perMinute(120)
+            ->by('growth-admin:'.$userKey($request)));
+
+        RateLimiter::for('growth-content-submit', fn (Request $request) => Limit::perMinute(20)
+            ->by('growth-content-submit:'.$userKey($request)));
+
+        RateLimiter::for('growth-content-review', fn (Request $request) => Limit::perMinute(30)
+            ->by('growth-content-review:'.$userKey($request)));
     }
 
     /**
