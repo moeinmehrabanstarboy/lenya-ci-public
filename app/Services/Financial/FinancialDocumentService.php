@@ -3594,7 +3594,7 @@ class FinancialDocumentService
         });
     }
 
-    public function analytics(int $workspaceId, User $actor, array $filters = []): array
+    public function analytics(int $workspaceId, User $actor, array $filters = [], bool $initializeChart = true): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, false, 'reports.view');
         $branchScope = $this->financialBranchScope(
@@ -3608,7 +3608,12 @@ class FinancialDocumentService
             $actor,
         );
         $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
-        $this->chart->ensure($workspace, $actor);
+
+        if ($initializeChart) {
+            $this->chart->ensure($workspace, $actor);
+        } else {
+            $this->assertChartMappingsReady((int) $tenant->getKey(), (int) $workspace->getKey());
+        }
 
         $fromUtc = ! empty($filters['from'])
             ? CarbonImmutable::parse($filters['from'], $organization->timezone)->startOfDay()->utc()->toDateTimeString()
@@ -4034,6 +4039,41 @@ class FinancialDocumentService
      * @param  list<int>|null  $branchScope
      * @return array<string, mixed>
      */
+    private function assertChartMappingsReady(int $tenantId, int $workspaceId): void
+    {
+        $hasUnmappedLines = DB::table('ledger_lines as lines')
+            ->where('lines.tenant_id', $tenantId)
+            ->where('lines.workspace_id', $workspaceId)
+            ->whereRaw(
+                'COALESCE(
+                    lines.chart_account_id,
+                    (
+                        SELECT mapped_account.id
+                        FROM financial_chart_accounts AS mapped_account
+                        WHERE mapped_account.tenant_id = lines.tenant_id
+                            AND mapped_account.workspace_id = lines.workspace_id
+                            AND mapped_account.financial_account_id = lines.financial_account_id
+                        LIMIT 1
+                    ),
+                    (
+                        SELECT mapped_category.id
+                        FROM financial_chart_accounts AS mapped_category
+                        WHERE mapped_category.tenant_id = lines.tenant_id
+                            AND mapped_category.workspace_id = lines.workspace_id
+                            AND mapped_category.financial_category_id = lines.category_id
+                        LIMIT 1
+                    )
+                ) IS NULL',
+            )
+            ->exists();
+
+        if ($hasUnmappedLines) {
+            throw ValidationException::withMessages([
+                'financial_chart' => 'گزارش تحلیلی به‌دلیل ناقص بودن نگاشت حساب‌های دفترکل قابل محاسبه نیست.',
+            ]);
+        }
+    }
+
     private function cashFlowForecast(
         object $tenant,
         Workspace $workspace,

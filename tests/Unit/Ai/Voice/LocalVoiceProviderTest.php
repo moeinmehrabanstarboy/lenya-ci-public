@@ -89,9 +89,13 @@ class LocalVoiceProviderTest extends TestCase
                 'ai_voice.asr_endpoint' => 'http://127.0.0.1:8001/asr/transcribe',
             ]);
 
-            Http::fake([
-                'http://127.0.0.1:8001/*' => Http::response(['text' => 'سلام لنیا'], 200),
-            ]);
+            $videoWebmPartDetected = false;
+
+            Http::fake(function (ClientRequest $request) use (&$videoWebmPartDetected) {
+                $videoWebmPartDetected = str_contains($request->body(), 'Content-Type: video/webm');
+
+                return Http::response(['text' => 'سلام لنیا'], 200);
+            });
 
             $result = (new LocalVoiceProvider)->transcribe(
                 $audioPath,
@@ -101,9 +105,9 @@ class LocalVoiceProviderTest extends TestCase
             self::assertSame('سلام لنیا', $result['text']);
             Http::assertSent(
                 fn (ClientRequest $request): bool => $request->url() === 'http://127.0.0.1:8001/asr/transcribe'
-                    && $request->method() === 'POST'
-                    && str_contains($request->body(), 'Content-Type: video/webm'),
+                    && $request->method() === 'POST',
             );
+            self::assertTrue($videoWebmPartDetected);
         } finally {
             @unlink($audioPath);
         }

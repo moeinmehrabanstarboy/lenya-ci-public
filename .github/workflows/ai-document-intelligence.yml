@@ -7,6 +7,9 @@ on:
     paths:
       - 'workers/document-intelligence/**'
       - 'app/Ai/Knowledge/**'
+      - 'app/Ai/Actions/Providers/ActionsToolProvider.php'
+      - 'app/Services/Financial/FinancialDocumentService.php'
+      - 'tests/Feature/Ai/Actions/FinancialAnalyticsReadToolTest.php'
       - 'app/Jobs/ProcessAiKnowledgeSourceJob.php'
       - 'app/Console/Commands/RecoverStaleAiKnowledge.php'
       - 'app/Http/Controllers/Ai/Knowledge/**'
@@ -21,6 +24,9 @@ on:
     paths:
       - 'workers/document-intelligence/**'
       - 'app/Ai/Knowledge/**'
+      - 'app/Ai/Actions/Providers/ActionsToolProvider.php'
+      - 'app/Services/Financial/FinancialDocumentService.php'
+      - 'tests/Feature/Ai/Actions/FinancialAnalyticsReadToolTest.php'
       - 'app/Jobs/ProcessAiKnowledgeSourceJob.php'
       - 'app/Console/Commands/RecoverStaleAiKnowledge.php'
       - 'app/Http/Controllers/Ai/Knowledge/**'
@@ -165,6 +171,7 @@ jobs:
       - name: Test private Workspace knowledge lifecycle and queued documents
         run: |
           php artisan test tests/Feature/Ai/KnowledgeLifecycleTest.php --no-coverage
+          php artisan test tests/Feature/Ai/Actions/FinancialAnalyticsReadToolTest.php --no-coverage
           php artisan test tests/Feature/Ai/PruneExpiredAiKnowledgeTest.php --no-coverage
 
       - name: Check changed AI PHP formatting
@@ -172,9 +179,12 @@ jobs:
           vendor/bin/pint --test \
             app/Ai/Knowledge/KnowledgeSourceManager.php \
             app/Ai/Knowledge/KnowledgeDocumentProcessor.php \
+            app/Ai/Actions/Providers/ActionsToolProvider.php \
+            app/Services/Financial/FinancialDocumentService.php \
             app/Ai/Knowledge/Models/AiKnowledgeSource.php \
             app/Jobs/ProcessAiKnowledgeSourceJob.php \
             app/Console/Commands/RecoverStaleAiKnowledge.php \
             app/Http/Controllers/Ai/Knowledge/KnowledgeController.php \
             database/migrations/2026_12_11_000013_add_ai_knowledge_processing_lifecycle.php \
-            tests/Feature/Ai/KnowledgeLifecycleTest.php
+            tests/Feature/Ai/KnowledgeLifecycleTest.php \
+            tests/Feature/Ai/Actions/FinancialAnalyticsReadToolTest.php

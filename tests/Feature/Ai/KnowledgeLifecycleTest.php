@@ -4,11 +4,11 @@ namespace Tests\Feature\Ai;
 
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Knowledge\DocumentParser;
-use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Ai\Knowledge\KnowledgeContextProvider;
+use App\Ai\Knowledge\KnowledgeDocumentProcessor;
 use App\Ai\Knowledge\KnowledgeRetrievalService;
 use App\Ai\Knowledge\KnowledgeSourceManager;
-use App\Ai\Knowledge\KnowledgeDocumentProcessor;
+use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Jobs\ProcessAiKnowledgeSourceJob;
 use App\Models\AiConversation;
 use App\Models\Tenant;
