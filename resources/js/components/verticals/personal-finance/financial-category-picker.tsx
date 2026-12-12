@@ -166,7 +166,8 @@ export function FinancialCategoryPicker({
                     onSubmit={(event) => {
                         event.preventDefault();
                         const name = newCategoryName.trim();
-                        if (!createUrl || !canCreate || !name || creating) return;
+                        if (!createUrl || !canCreate || !name || creating)
+                            return;
 
                         router.post(
                             createUrl,
@@ -189,7 +190,9 @@ export function FinancialCategoryPicker({
                                 },
                                 onError: (errors) => {
                                     setCreateError(
-                                        errors.name || errors.type || 'ثبت دسته‌بندی انجام نشد.',
+                                        errors.name ||
+                                            errors.type ||
+                                            'ثبت دسته‌بندی انجام نشد.',
                                     );
                                 },
                                 onFinish: () => setCreating(false),
@@ -201,7 +204,9 @@ export function FinancialCategoryPicker({
                         <Input
                             autoFocus
                             value={newCategoryName}
-                            onChange={(event) => setNewCategoryName(event.target.value)}
+                            onChange={(event) =>
+                                setNewCategoryName(event.target.value)
+                            }
                             maxLength={120}
                             required
                             disabled={disabled || creating}
@@ -211,36 +216,48 @@ export function FinancialCategoryPicker({
                         <Button
                             type="submit"
                             size="sm"
-                            disabled={disabled || creating || !newCategoryName.trim()}
+                            disabled={
+                                disabled || creating || !newCategoryName.trim()
+                            }
                         >
                             {creating ? 'در حال ثبت…' : 'ثبت دسته'}
                         </Button>
                     </div>
                     <div className="space-y-2">
-                        <span className="text-xs font-medium text-muted-foreground">انتخاب آیکون</span>
+                        <span className="text-xs font-medium text-muted-foreground">
+                            انتخاب آیکون
+                        </span>
                         <div className="flex flex-wrap gap-1.5">
-                            {financialCategoryIconChoices.map(([iconName, Icon]) => (
-                                <button
-                                    key={iconName}
-                                    type="button"
-                                    disabled={disabled || creating}
-                                    aria-label={'آیکون ' + iconName}
-                                    aria-pressed={newCategoryIcon === iconName}
-                                    onClick={() => setNewCategoryIcon(iconName)}
-                                    className={
-                                        'flex size-9 items-center justify-center rounded-lg border transition-colors focus-visible:ring-2 focus-visible:ring-ring ' +
-                                        (newCategoryIcon === iconName
-                                            ? 'border-primary bg-primary/10 text-primary'
-                                            : 'bg-background hover:border-primary/40')
-                                    }
-                                >
-                                    <Icon className="size-4" />
-                                </button>
-                            ))}
+                            {financialCategoryIconChoices.map(
+                                ([iconName, Icon]) => (
+                                    <button
+                                        key={iconName}
+                                        type="button"
+                                        disabled={disabled || creating}
+                                        aria-label={'آیکون ' + iconName}
+                                        aria-pressed={
+                                            newCategoryIcon === iconName
+                                        }
+                                        onClick={() =>
+                                            setNewCategoryIcon(iconName)
+                                        }
+                                        className={
+                                            'flex size-9 items-center justify-center rounded-lg border transition-colors focus-visible:ring-2 focus-visible:ring-ring ' +
+                                            (newCategoryIcon === iconName
+                                                ? 'border-primary bg-primary/10 text-primary'
+                                                : 'bg-background hover:border-primary/40')
+                                        }
+                                    >
+                                        <Icon className="size-4" />
+                                    </button>
+                                ),
+                            )}
                         </div>
                     </div>
                     <div className="space-y-2">
-                        <span className="text-xs font-medium text-muted-foreground">انتخاب رنگ</span>
+                        <span className="text-xs font-medium text-muted-foreground">
+                            انتخاب رنگ
+                        </span>
                         <div className="flex flex-wrap gap-2">
                             {financialCategoryColors.map((color) => (
                                 <button

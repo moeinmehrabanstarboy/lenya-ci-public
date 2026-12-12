@@ -342,8 +342,14 @@ void test('Personal Finance dropdowns share one accessible and consistently styl
     assert.match(categoryPicker, /categories\.filter/);
     assert.match(transactionSource, /financialCategoryIconChoices/);
     assert.match(transactionSource, /financialCategoryColors/);
-    assert.match(transactionSource, /categoryForm\.post\('\/personal-finance\/categories'/);
-    assert.match(transactionSource, /form\.setData\('category_id', String\(created\.id\)\)/);
+    assert.match(
+        transactionSource,
+        /categoryForm\.post\('\/personal-finance\/categories'/,
+    );
+    assert.match(
+        transactionSource,
+        /form\.setData\('category_id', String\(created\.id\)\)/,
+    );
     assert.match(transactionSource, /انتخاب آیکون/);
     assert.match(transactionSource, /انتخاب رنگ/);
     assert.match(transactionSource, /toast\.success/);
