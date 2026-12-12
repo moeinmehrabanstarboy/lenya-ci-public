@@ -197,3 +197,17 @@ Never report the 1,000-user target or Persian speech quality as verified without
   4. Prepare an isolated staging load test with independent accounts and shared Redis/locks; run the documented ramp through 1,000 active VUs and report P50/P95/P99, throughput, errors and resource saturation. Do not claim capacity until this succeeds.
   5. Complete backup/restore rehearsal, centralized monitoring/alerts, migration rehearsal and independent security assessment before production release.
 - Never alter `main`, never route production AI prompts to external providers, and never report hardware-dependent gates as complete without actual measurements.
+
+
+### Real local Voice and 1,000-VU harness checkpoint — 2026-12-12
+
+- **Live Voice CI:** run [48906340247](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48906340247) passed on code `65e5a537163639a2c469463e3c993bb564429333`.
+  - Persian Piper/Faster-Whisper: WER 0.421 across 3 synthetic reference phrases; average TTS 109 ms and average ASR 5,971 ms on the GitHub runner. These are CI-host measurements, not WAMP hardware measurements.
+  - WebSocket test passed real PCM partial/final ASR, TTS overlap, replay rejection, disconnect during overlap, and successful reconnect. Output included `LIVE_WEBSOCKET_DISCONNECT overlap=true reconnect=true`.
+  - The earlier `idle_timeout` was fixed by 15-second WebSocket ping keepalives in the browser hook and the Python integration harness; timer cleanup is covered.
+- **1,000-VU generator test:** added a local mock-API stress test using 1,000 unique cookie/CSRF sessions, one conversation per VU, SSE lifecycle checks and complete cleanup. This validates the load generator only; it does not prove application capacity.
+- **RAG integration:** the development tree already contains `KnowledgeLifecycleTest::test_real_workspace_knowledge_provider_flows_through_chat_citation_history_and_replay`. It uses the real `KnowledgeSourceManager`, registered `KnowledgeContextProvider`, Workspace context restoration, Citation SSE, private provenance persistence, History and idempotent replay. The model runtime is intentionally fake in this integration test; live Qwen inference is validated separately.
+- Code commits in this continuation: `c7f8160` local-only runtime enforcement; `a6a9c84` Voice disconnect-overlap regression; `65e5a53` 15-second WebSocket heartbeat; `9b12654` formatter correction; `e2cdac5` 1,000-VU mock harness; `afd8658` formatter commit.
+- **Remaining external acceptance gates:** target WAMP hardware benchmark, real 1,000-VU isolated staging run, backup/restore rehearsal, production monitoring/alerts, and independent security assessment.
+- **Known non-AI integration blockers:** MySQL 8.4 currently fails in a Growth migration because an index name exceeds the engine's identifier limit; the frontend contract suite flags three Growth pages still using raw date/time inputs instead of the shared control. These are outside this AI continuation's ownership and remain unmodified.
+- NEXT_ACTION: inspect the latest `development` Actions for the formatted 1,000-VU test head; fix AI-owned failures only; keep production capacity unverified until the staging run is measured.
