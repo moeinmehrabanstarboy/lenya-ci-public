@@ -112,7 +112,7 @@ void test('interactive workflow demo is keyboard-accessible and explicitly prese
 });
 
 void test(
-    'published industry solution pages are discoverable from desktop and mobile header menus',
+    'published solution links appear in desktop and mobile header menus',
     () => {
         const headerPath = 'resources/views/landing/partials/header.blade.php';
         const header = read(headerPath);
