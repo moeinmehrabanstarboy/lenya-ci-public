@@ -30,7 +30,14 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes('python-3.11.9-amd64.exe in your Downloads folder'));
     assert.ok(!setup.includes('pymanager'));
     assert.ok(!setup.includes('Add-AppxPackage'));
-    assert.ok(!setup.includes('winget install'));
+    assert.ok(!setup.includes('9NQ7512CXL7T'));
+    assert.ok(setup.includes("'Python.Python.3.11'"));
+    assert.ok(setup.includes("'--version', '3.11.9'"));
+    assert.ok(setup.includes("'--architecture', 'x64'"));
+    assert.ok(setup.includes("'--scope', 'user'"));
+    assert.ok(setup.includes("'--source', 'winget'"));
+    assert.ok(setup.includes("'--override', $wingetCustomArguments"));
+    assert.ok(setup.includes('& $winget.Source @wingetArguments'));
     assert.ok(setup.includes('function Invoke-ResilientDownload'));
     assert.ok(setup.includes('[Net.SecurityProtocolType]::Tls12'));
     assert.ok(setup.includes("Get-Command 'curl.exe'"));
@@ -39,7 +46,6 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes('Invoke-ResilientDownload -Uri $installerUrl -Destination $installerPath'));
     assert.ok(setup.includes('Invoke-ResilientDownload -Uri "$modelBaseUrl/$modelFile" -Destination $temporary'));
     assert.ok(!setup.includes('$manager.Source install'));
-    assert.ok(!setup.includes('winget install'));
     assert.ok(setup.includes('$python311 -m venv $venvPath'));
     assert.ok(setup.includes("Join-Path $env:LOCALAPPDATA 'Lenya\\AI\\Python311\\python\\python.exe'"));
     assert.ok(setup.includes("Join-Path $env:LOCALAPPDATA 'Lenya\\AI\\Python311\\python.exe'"));
@@ -79,6 +85,8 @@ void test('WAMP AI setup documentation points to the one-command installer and s
     assert.ok(guide.includes('.\\scripts\\setup-wamp-ai.ps1'));
     assert.ok(guide.includes('.\\scripts\\start-local-ai-voice.ps1'));
     assert.ok(guide.includes('SkipVoice'));
+    assert.ok(guide.includes('Python.Python.3.11'));
+    assert.ok(guide.includes('WinGet'));
 });
 
 void test('live voice sends periodic keepalives so long local inference does not hit the idle timeout', () => {
