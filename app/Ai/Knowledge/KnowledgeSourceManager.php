@@ -310,6 +310,13 @@ final class KnowledgeSourceManager
             ]);
         }
 
+        $raw = file_get_contents($realPath);
+        if (! is_string($raw) || $raw === '' || strlen($raw) > self::MAX_FILE_BYTES) {
+            throw ValidationException::withMessages([
+                'file' => 'The uploaded document is empty or exceeds the size limit.',
+            ]);
+        }
+
         $allowedMimeTypes = match ($extension) {
             'txt', 'md' => ['text/plain', 'text/markdown'],
             'csv' => ['text/plain', 'text/csv', 'application/csv', 'application/vnd.ms-excel'],
@@ -321,17 +328,21 @@ final class KnowledgeSourceManager
             default => [],
         };
 
-        if (! in_array($mimeType, $allowedMimeTypes, true)) {
+        $mimeMatches = in_array($mimeType, $allowedMimeTypes, true);
+        $verifiedPlainTextFallback = in_array($extension, self::TEXT_EXTENSIONS, true)
+            && in_array($mimeType, ['application/octet-stream', 'binary/octet-stream'], true)
+            && ! str_contains($raw, "\0")
+            && mb_check_encoding($raw, 'UTF-8')
+            && preg_match('/[\x01-\x08\x0B\x0C\x0E-\x1F\x7F]/', $raw) !== 1;
+
+        if (! $mimeMatches && ! $verifiedPlainTextFallback) {
             throw ValidationException::withMessages([
                 'file' => 'The uploaded file content does not match a supported document type.',
             ]);
         }
 
-        $raw = file_get_contents($realPath);
-        if (! is_string($raw) || $raw === '' || strlen($raw) > self::MAX_FILE_BYTES) {
-            throw ValidationException::withMessages([
-                'file' => 'The uploaded document is empty or exceeds the size limit.',
-            ]);
+        if ($verifiedPlainTextFallback && ! $mimeMatches) {
+            $mimeType = 'text/plain';
         }
 
         if ($extension === 'pdf' && ! str_starts_with($raw, '%PDF-')) {
