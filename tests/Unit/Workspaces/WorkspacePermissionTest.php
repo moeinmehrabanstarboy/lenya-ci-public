@@ -4,6 +4,7 @@ namespace Tests\Unit\Workspaces;
 
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
+use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\TestCase;
 
 class WorkspacePermissionTest extends TestCase
@@ -118,6 +119,24 @@ class WorkspacePermissionTest extends TestCase
         ] as $readPermission) {
             $this->assertContains($readPermission, $normalized);
         }
+    }
+
+    public function test_gaming_invoice_receipt_permission_requires_day_to_day_gaming_access(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        (new WorkspacePermissionCatalog)->normalize([
+            'gaming.payments.receive',
+        ]);
+    }
+
+    public function test_gaming_configuration_permission_requires_day_to_day_gaming_access(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        (new WorkspacePermissionCatalog)->normalize([
+            'gaming.configuration.manage',
+        ]);
     }
 
     public function test_unknown_roles_fail_closed(): void
