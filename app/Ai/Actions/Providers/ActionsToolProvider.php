@@ -2379,7 +2379,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             $periodEnd = false;
         }
 
-        if (! $periodStart || ! $periodEnd
+        if ($periodStart === false || $periodEnd === false
             || $periodStart->format('Y-m-d') !== $startsOn
             || $periodEnd->format('Y-m-d') !== $endsOn
             || $periodEnd->lt($periodStart)
