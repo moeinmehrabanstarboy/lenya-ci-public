@@ -117,6 +117,8 @@ class LiveOllamaRuntimeTest extends TestCase
 
     public function test_live_qwen_uses_real_workspace_rag_and_persists_citations_through_history_and_replay(): void
     {
+        config(['ai.runtime.timeout' => 180]);
+
         [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
         Storage::fake('local');
 
@@ -302,5 +304,4 @@ class LiveOllamaRuntimeTest extends TestCase
 
         return [$owner, $tenant, $workspace];
     }
-
 }
