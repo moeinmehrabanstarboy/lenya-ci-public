@@ -315,6 +315,10 @@ await test('workspace cards reflect write access from each supported vertical', 
     const operations = compact('resources/js/components/workspaces/operations/operations-live-page.tsx');
     assert.ok(operations.includes('branches.length > 1'));
     assert.ok(operations.includes('نمای کلی'));
+    const inertia = compact('app/Http/Middleware/HandleInertiaRequests.php');
+    assert.ok(inertia.includes('$hasAnyBranchMembership'));
+    assert.ok(inertia.includes('$hasScopedBranchManagement'));
+    assert.ok(inertia.includes("'canWriteGaming'"));
 });
 
 await test('multi-branch vertical dashboards expose only authorized branch choices', () => {
