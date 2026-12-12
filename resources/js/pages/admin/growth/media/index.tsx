@@ -131,8 +131,8 @@ export default function GrowthMedia({ assets }: Props) {
                     </div>
                     {assets.last_page > 1 && <nav aria-label="صفحه‌بندی رسانه" className="flex flex-wrap items-center justify-center gap-2">
                         {assets.links.map((link, index) => link.url
-                            ? <a key={index} href={link.url} className={'rounded-lg border px-3 py-2 text-sm ' + (link.active ? 'bg-primary text-primary-foreground' : '')} dangerouslySetInnerHTML={{ __html: link.label }} />
-                            : <span key={index} className="rounded-lg border px-3 py-2 text-sm opacity-40" dangerouslySetInnerHTML={{ __html: link.label }} />)}
+                            ? <Link key={index} href={link.url} className={'rounded-lg border px-3 py-2 text-sm ' + (link.active ? 'bg-primary text-primary-foreground' : '')}>{link.label.replace('&laquo;', '‹').replace('&raquo;', '›')}</Link>
+                            : <span key={index} className="rounded-lg border px-3 py-2 text-sm opacity-40">{link.label.replace('&laquo;', '‹').replace('&raquo;', '›')}</span>)}
                     </nav>}
                 </section>
             </main>
