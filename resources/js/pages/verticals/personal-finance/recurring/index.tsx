@@ -624,6 +624,7 @@ export default function PersonalFinanceRecurring(props: Props) {
                                 }
                                 currency={form.data.currency}
                                 maximumFractionDigits={4}
+                                maxLength={26}
                                 required
                                 placeholder="مثلاً ۲٬۵۰۰٬۰۰۰"
                             />
