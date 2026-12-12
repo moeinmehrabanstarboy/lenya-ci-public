@@ -68,6 +68,9 @@ class GrowthContentController extends Controller
                         'working_version_id' => $workingVersion?->id,
                         'working_review_status' => $workingVersion?->review_status,
                         'working_submitted_by' => $workingVersion?->submitted_by,
+                        'working_can_review' => $workingVersion?->review_status === 'pending'
+                            && (int) $workingVersion->submitted_by !== (int) auth()->id()
+                            && (int) $workingVersion->editor_id !== (int) auth()->id(),
                     ];
                 }),
         ]);
@@ -168,6 +171,9 @@ class GrowthContentController extends Controller
                     'change_note' => $version->change_note,
                     'review_status' => $version->review_status,
                     'submitted_by' => $version->submitted_by,
+                    'can_review' => $version->review_status === 'pending'
+                        && (int) $version->submitted_by !== (int) auth()->id()
+                        && (int) $version->editor_id !== (int) auth()->id(),
                     'submitted_at' => $version->submitted_at?->toIso8601String(),
                     'reviewed_by' => $version->reviewed_by,
                     'reviewed_at' => $version->reviewed_at?->toIso8601String(),
