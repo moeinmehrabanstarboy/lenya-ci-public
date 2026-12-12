@@ -436,8 +436,45 @@ async function openFixture(options = {}) {
         );
         throw error;
     }
+    const accessibleComposer = page.getByLabel('پیام خود را بنویسید');
+
+    try {
+        await accessibleComposer.waitFor({
+            state: 'visible',
+            timeout: 10000,
+        });
+    } catch (error) {
+        const labelDiagnostic = await page.evaluate(() => {
+            const composer = document.querySelector('#ai-message-composer');
+            const labels = Array.from(
+                document.querySelectorAll('label[for="ai-message-composer"]'),
+            );
+
+            return {
+                composerCount: document.querySelectorAll(
+                    '#ai-message-composer',
+                ).length,
+                composerLabels: composer
+                    ? Array.from(composer.labels ?? []).map((label) =>
+                          label.textContent?.trim().replace(/\\s+/g, ' '),
+                      )
+                    : null,
+                matchingLabels: labels.map((label) => ({
+                    text: label.textContent?.trim().replace(/\\s+/g, ' '),
+                    htmlFor: label.htmlFor,
+                })),
+            };
+        });
+
+        console.error(
+            '[Assistant 4 accessible composer diagnostic]',
+            JSON.stringify(labelDiagnostic),
+        );
+        throw error;
+    }
+
     assert.equal(
-        await page.getByLabel('پیام خود را بنویسید').count(),
+        await accessibleComposer.count(),
         1,
         'The composer must expose its accessible Persian label.',
     );
