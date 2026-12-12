@@ -755,13 +755,13 @@ export default function GamingLiveOperations() {
                             asChild
                         >
                             <Link href="/dashboard">خانه Lenya</Link>
+                        </Button>
                         <WorkspaceBranchSwitcher
                             workspaceId={workspace.id}
                             currentBranchId={branch.id}
                             vertical="gaming"
                             branches={props.availableBranches}
                         />
-                        </Button>
                         <Button
                             size="sm"
                             type="button"
