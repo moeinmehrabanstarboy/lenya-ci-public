@@ -1674,8 +1674,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
      * @return array<string, mixed>
      */
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewStoreCatalogProducts(array $arguments, array $trustedContext): array
