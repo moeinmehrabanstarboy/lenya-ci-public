@@ -201,9 +201,12 @@ export default function GrowthContent({ pages }: Props) {
                             ویرایش عنوان، SEO، بخش‌های صفحه و پیش‌نمایش پیش از انتشار.
                         </p>
                     </div>
-                    <Link href="/admin/growth" className="rounded-lg border px-4 py-2 text-sm">
-                        بازگشت به داشبورد
-                    </Link>
+                    <div className="flex flex-wrap gap-2">
+                        <Link href="/admin/growth/media" className="rounded-lg border px-4 py-2 text-sm">کتابخانه رسانه</Link>
+                        <Link href="/admin/growth" className="rounded-lg border px-4 py-2 text-sm">
+                            بازگشت به داشبورد
+                        </Link>
+                    </div>
                 </header>
 
                 <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
