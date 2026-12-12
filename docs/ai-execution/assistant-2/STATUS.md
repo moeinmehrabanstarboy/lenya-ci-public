@@ -1,3 +1,17 @@
+## Development integration update — 2026-12-11 — Branch profile update action
+
+- Added `workspace.branch.update@1.0.0` as a medium-risk, approval-required Write tool.
+- The allowlist exposes only `name`, `province`, and `city`; branch code, status, main-branch state, phone, email, address and postal code are not accepted.
+- Preview checks the active business Workspace, active Organization and `branches.manage` authorization; it records before/after changes and bounded impact values without writing.
+- Execute delegates to the existing `UpdateBranch::execute` service, which repeats authorization, entitlement, locking, business consistency, operational-state validation and audit recording.
+- Added the official `workspace.branch.update` Form Registry entry; Form Draft remains non-mutating and feeds the same Preview → Approval → Execute lifecycle.
+- Added end-to-end FormDraftWorkflowTest coverage for no write before approval, exact change preview, approval, execution, retry idempotency, unchanged branch code/status/main flag, audit and role-based form/tool hiding.
+- Code/test/docs commits: `1954de71`, `ca617841`, `fb801837`, `f02efe5d`, `eb8100de`, `972ad2b5`.
+- Latest CI for code SHA `fb8018378b67cbe56ca5c26dd0928bae93127b95`: Security Audit is successful; Tests and MySQL are pending/in progress. Do not mark the new Write tool CI-verified until they complete.
+- NEXT_ACTION: inspect Tests and MySQL results for the branch-update form workflow; fix any failure without relaxing assertions, then update this checkpoint with final run IDs.
+
+---
+
 ## Development integration update — 2026-12-11 — Branch staff read tool
 
 - Added `workspace.branch.staff.read@1.0.0` to the integrated `development` Tool Registry.
