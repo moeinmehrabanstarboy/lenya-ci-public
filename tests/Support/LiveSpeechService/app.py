@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from piper_tts import PiperVoice
 
 from live_protocol import TicketValidationError, verify_ticket
+from audio_media import is_supported_audio_media_type
 from model_concurrency import ASR_MODEL_LOCK, TTS_MODEL_LOCK
 
 ASR_MODEL_NAME = os.getenv("AI_ASR_MODEL", "small")
@@ -62,15 +63,7 @@ def health() -> dict[str, object]:
 
 @app.post("/asr/transcribe")
 async def transcribe(file: Annotated[UploadFile, File()]) -> dict[str, object]:
-    if file.content_type not in {
-        "audio/wav",
-        "audio/x-wav",
-        "audio/webm",
-        "audio/ogg",
-        "audio/mpeg",
-        "audio/mp4",
-        "application/octet-stream",
-    }:
+    if not is_supported_audio_media_type(file.content_type):
         raise HTTPException(status_code=415, detail="Unsupported audio media type.")
 
     data = await file.read(MAX_AUDIO_BYTES + 1)
