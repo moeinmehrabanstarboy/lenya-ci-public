@@ -5,13 +5,13 @@
 - Working branch: `feature/lenya-growth-platform`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
-- Latest completed checkpoint: `31e48038666a4c98964522008329fefe6ea6badd` (Growth validation run 218 / `49013935804` — all four jobs passed).
-- Latest CI validation: run `218` (`49013935804`) on the current checkpoint — **all four jobs passed**, including SQLite and MySQL 8.4 Growth suites (37 tests / 412 assertions each), Pint (72 PHP files), production build, TypeScript, frontend checks, Composer audit and npm audit.
-- Latest refreshed comparison against `development` (`8addeab8b6ae660d4c33c33af941645f8af70b86`): diverged; feature branch is 14 commits ahead and 274 behind, with 12 differing files. Differences include Growth-specific MySQL-safe migration identifiers, isolated rate-limit buckets, SEO analysis, version comparison and their tests. Integration requires deliberate conflict review and explicit owner approval.
+- Latest completed checkpoint: `b6257bcad3c6c17079bec1573540f6a48e028b67` (Growth validation run `49015112154`; all four jobs passed).
+- Latest CI validation: run `49015112154` on `b6257bcad3c6c17079bec1573540f6a48e028b67` — **all four jobs passed**, including SQLite and MySQL 8.4 Growth suites (40 tests / 433 assertions each), Pint (73 PHP files), production build, TypeScript, frontend checks, Composer audit and npm audit.
+- Latest refreshed comparison against `development` (`91963d6f32674781a32d346b301c6117971468b1`): diverged; feature branch is 20 commits ahead and 278 behind, with 14 differing files. Differences include Growth-specific MySQL-safe migrations, independent rate-limit buckets, SEO quality analysis, side-by-side version review, printable content artifacts and related tests. Integration requires deliberate conflict review and explicit owner approval.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 99% (implementation progress estimate; ten landing-page content sets and media binding are implemented, two-person publication is in use, named content rate limits are locally owner-verified, and new SEO/version review is CI-validated. Remaining work includes catalog/poster tooling, owner-side visual acceptance and additional analytics quality checks).
+- Overall weighted completion: 99% (implementation progress estimate; initial ten industry pages have been published per owner confirmation, media binding, two-person approval, named rate limits, SEO/version comparison and admin-only poster/catalog outputs are implemented and CI-validated. Remaining work is owner-side responsive/browser acceptance and analytics revenue-quality validation).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -39,7 +39,7 @@
   - Marketing content editor and SEO fields with persisted, admin-only version history; restore creates a draft rather than changing the public page. Image assets are selectable per section, with image-only validation and public rendering gated by approved publication.
   - Two-person publishing approval: edits/restores create drafts, explicit submission creates a pending review, neither the editor nor submitter can approve/reject their own version, reviewer approval is audited and publishes atomically, and rejection leaves live content unchanged.
   - Dedicated Growth GitHub Actions validation workflow with Wayfinder generation, backend tests, PHP formatting, TypeScript, frontend checks/build and dependency audits.
-- Feature tests currently passing: 37 Growth tests, 412 assertions in both SQLite and MySQL 8.4 on run 218.
+- Feature tests currently passing: 40 Growth tests, 433 assertions in both SQLite and MySQL 8.4 on run `49015112154`.
   - Platform-admin allowlist access.
   - Campaign spend/reversal authorization, immutable ledger, private receipt uploads/downloads, audit logging and idempotency.
   - Content version history, scoped restore and two-person approval/rejection.
@@ -49,24 +49,24 @@
   - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
   - Bulk CRM feature tests cover audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; all passed in run 146. Wilson interval boundary coverage adds zero-conversion, all-conversion and zero-assignment cases.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest completed CI run: `49013935804` (run 218) on checkpoint `31e48038666a4c98964522008329fefe6ea6badd` — **all four jobs passed**.
-  - SQLite Growth feature suite: 37 tests, 412 assertions — passed.
+- Latest completed CI run: `49015112154` on checkpoint `b6257bcad3c6c17079bec1573540f6a48e028b67` — **all four jobs passed**.
+  - SQLite Growth feature suite: 40 tests, 433 assertions — passed.
   - MySQL 8.4: complete application + Growth migrations — passed.
-  - MySQL 8.4 Growth feature suite, including immutable-ledger trigger, campaign-delete protections and new content SEO/version review tests — 37 tests, 412 assertions — passed.
-  - Pint: 72 PHP files — passed.
+  - MySQL 8.4 Growth feature suite: 40 tests, 433 assertions — passed, including content approval, rate limiting, SEO/version review, private media and poster/catalog artifact access tests.
+  - Pint: 73 PHP files — passed.
   - Production frontend build, TypeScript and frontend checks — passed.
   - Composer and npm dependency audits — passed.
   - All generated Growth index names are within MySQL's 64-character identifier limit; four long composite index names were replaced with explicit short names.
-- This is CI verification on GitHub Actions, not local execution on the owner's WAMP machine.
+- This is CI verification on GitHub Actions
 
 ## Incomplete modules and known gaps
 - Analytics: strengthen revenue-quality validation and attribution cross-checks. LTV, retention and churn remain unavailable until reliable lifecycle/cohort data and gross-margin inputs exist.
 - CRM: bulk assignment/stage workflows and Kanban pagination are implemented and covered by passing backend tests. Internal due reminders and per-user notification UX are implemented.
-- Content: private media library, image-to-section binding, private previews, publication-gated public image delivery and retention protections are implemented. Advisory SEO checks and side-by-side comparison of the current page with historical/proposed versions are implemented on the feature branch; exact-head CI run 218 passed. Catalog/poster generation and responsive browser acceptance remain. Public publishing uses two-person approval.
+- Content: private media library, image-to-section binding, private previews, publication-gated public image delivery and retention protections are implemented. Advisory SEO checks and side-by-side comparison of the current page with historical/proposed versions are implemented. Admin-only printable poster and full catalog views now use published page content only, log generation, and use private no-store image previews; the browser print dialog is used to save as PDF. Owner-side responsive/browser acceptance remains. Public publishing uses two-person approval.
 - Campaigns: receipt attachments and database-level spend/reversal immutability are implemented; richer cost attribution and attachment retention/cleanup policy remain.
 - A/B testing: add confidence interval edge-case tests, power/sample-size planning, richer breakdowns and safeguards against repeated-peeking interpretations.
 - Marketing Agent: runtime connection is implemented but requires a configured and healthy local AI provider; external/sensitive actions intentionally remain unavailable pending human approval design.
-- Industry pages: ten initial content sets exist; further editorial review, industry-specific catalogs/posters, SEO validation and responsive browser review remain.
+- Industry pages: ten initial content sets exist and have been published per owner confirmation; admin-only poster/catalog print views now generate from published content. Further editorial review and responsive browser acceptance remain.
 - Security and quality: Growth admin allowlist, upload validation, private storage, public-reference gating, retention protection, immutable financial ledger constraints, rate limits, payload limits, idempotency, privacy controls and dependency audits are implemented. Full MySQL 8.4 migration and Growth feature CI passed; final owner WAMP/browser acceptance remains.
 - Browser-based visual testing and real database migration testing on the owner's MySQL/WAMP environment remain outstanding.
 
@@ -84,31 +84,24 @@
 
 ## Environment limitations
 - GitHub connector can read and write repository files but does not provide the owner's local PHP/Node runtime.
-- GitHub Actions run 218 (`49013935804`) is fully green on code checkpoint `31e48038666a4c98964522008329fefe6ea6badd`, including full Growth migrations and tests on MySQL 8.4. Owner-side visual acceptance of the new SEO and version-comparison UI remains outstanding.
+- GitHub Actions run `49015112154` is fully green on code checkpoint `b6257bcad3c6c17079bec1573540f6a48e028b67`, including the full application and Growth migrations and Growth tests on MySQL 8.4. The owner still needs to visually accept the new SEO, version comparison and print-output screens.
 - AI provider secrets and external marketing integrations are not assumed to exist.
 
 ## Owner-side acceptance
 - The owner reported that all seven remaining landing pages were published, completing the initial ten-page launch set.
-- The owner tested the named 429 rate-limit correction on the local WAMP environment and confirmed the approval workflow no longer returns the reported error.
+- The owner reported all seven remaining landing pages published, completing the initial ten-page set. The owner tested the named 429 rate-limit correction locally and confirmed the approval workflow no longer returns the reported error. Local visual acceptance of the SEO/version comparison and poster/catalog print outputs remains outstanding.
 
 ## Exact last stopping point
-- Restored independent named rate-limit buckets for Growth admin browsing, version submission and review; the seven-submission regression test and full run 217 CI passed.
-- Added advisory SEO quality reporting and side-by-side comparison payload/UI for current and historical content versions; exact-head CI run 218 passed.
-- Connected image assets to landing-page sections; images are only publicly served while referenced by a published page, after two-person approval. Private media deletion and retention pruning protect live published references.
-- Hardened campaign spend history with `restrictOnDelete`; parent campaign deletion can no longer cascade away immutable financial ledger entries.
-- Fixed all MySQL identifier-length issues by assigning short explicit names to four composite indexes. Verified all migrations and the Growth suite against MySQL 8.4; latest run 218 has 37 Growth tests / 412 assertions passing.
-- Latest green CI run 218 (`49013935804`): all four jobs passed; SQLite and MySQL 8.4 each ran 37 Growth tests / 412 assertions; Pint 72 files; production build, TypeScript, frontend checks and dependency audits passed.
-- Added immutable campaign spend and reversal ledger, private receipt upload/download and period-aware CAC calculations.
-- Added CRM assignment, follow-up lifecycle, scheduled database reminders, idempotent delivery ledger and recipient-scoped read state.
-- Added Wilson confidence reporting for A/B experiments and unique-conversion tests.
-- Reworked content editing/restoration into draft-only changes and two-person approval; neither editor nor submitter can approve their version.
-- Added channel-level acquisition attribution and equal-calendar-period dashboard comparisons.
-- Verified final code checkpoint `1a1caa35b3ab195783358c7dcf1d366c519acbb1` with CI run `48891197540` (run 136): 21 tests / 215 assertions, Pint, production build, TypeScript, frontend checks, Composer audit and npm audit all passed.
-- Branch is 226 commits ahead and 2 behind `development`; the two development-only files are unrelated WAMP/Assistant 4 changes.
-- No PR or merge has been performed. Owner-side WAMP/MySQL migration and visual browser acceptance remain outstanding.
+- Owner confirmed that all ten industry landing pages have been published and locally verified that the Growth approval flow no longer returns the previous 429 error.
+- Restored independent named rate-limit buckets for Growth admin browsing, version submission and review; the seven-submission regression test passes.
+- Added advisory SEO quality reporting and side-by-side comparison of current published content with historical/proposed versions. Self-review remains blocked by server-side checks.
+- Added admin-only poster and full catalog print views based only on published page content; linked approved images use private admin previews, generation is audit-logged, and drafts return 404. The browser print dialog supports Save as PDF; the server does not generate a binary PDF file.
+- Exact code checkpoint `b6257bcad3c6c17079bec1573540f6a48e028b67` passed CI run `49015112154`: four jobs green, 40 Growth tests / 433 assertions on both SQLite and MySQL 8.4, Pint 73 files, production build, TypeScript, frontend checks and dependency security audits.
+- Feature branch currently diverges from `development`: 20 commits ahead, 278 behind, with 14 differing files. No merge or PR was made.
+- `main` remains unchanged at `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+- Owner-side responsive/browser acceptance of SEO/version comparison and poster/catalog outputs remains outstanding. Analytics revenue-quality checks also remain.
 
 ## Next actions
-1. Complete owner-side responsive browser acceptance of the new SEO report and side-by-side version comparison.
-2. Complete catalog/poster generation.
-3. Strengthen revenue attribution quality checks; LTV/retention/churn need reliable lifecycle and margin data.
-4. Keep the four MySQL index-name fixes on this feature branch until the owner explicitly authorizes integration; do not modify `development` or `main`.
+1. Complete owner-side responsive browser acceptance of the SEO report, side-by-side version comparison and poster/catalog print views.
+2. Strengthen revenue attribution quality checks; LTV/retention/churn need reliable lifecycle and margin data.
+3. Review divergence/conflicts with `development` and wait for explicit owner approval before any PR or merge; do not modify `development` or `main`.
