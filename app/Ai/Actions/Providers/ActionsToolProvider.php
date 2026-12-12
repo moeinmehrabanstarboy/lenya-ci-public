@@ -1044,6 +1044,54 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'workspace.branches.read',
+                'version' => '1.0.0',
+                'description' => 'List branches in the authorized active Tenant and Workspace organization. Uses the existing branches.view authorization and returns a bounded directory without contact information.',
+                'operation' => 'read',
+                'permissions' => ['branches.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'workspace_directory',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 15,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'organization_name', 'total', 'truncated', 'branches'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'organization_name' => ['type' => 'string', 'maxLength' => 180],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'branches' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'name', 'code', 'province', 'city', 'status', 'is_main'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 150],
+                                    'code' => ['type' => 'string', 'maxLength' => 64],
+                                    'province' => ['type' => 'string', 'maxLength' => 100],
+                                    'city' => ['type' => 'string', 'maxLength' => 100],
+                                    'status' => ['type' => 'string', 'maxLength' => 20],
+                                    'is_main' => ['type' => 'boolean'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'workspace.branch.staff.read',
                 'version' => '1.0.0',
                 'description' => 'Read the active staff roster for one authorized branch. The existing branch-members service enforces membership scope; account identifiers and email addresses are excluded.',
@@ -1112,6 +1160,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'store.inventory.read', 'operations.inventory.read' => $this->previewWorkspaceInventory($trustedContext),
             'workspace.tax.submissions.read' => $this->previewWorkspaceTaxSubmissions($trustedContext),
             'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
+            'workspace.branches.read' => $this->previewWorkspaceBranches($trustedContext),
             'workspace.branch.staff.read' => $this->previewWorkspaceBranchStaff($arguments, $trustedContext),
             'workspace.branch.update' => $this->previewWorkspaceBranchUpdate($arguments, $trustedContext),
             default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
@@ -1574,6 +1623,65 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
      * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewWorkspaceBranches(array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        if (! $workspace->isBusiness() || $workspace->isArchived()) {
+            throw (new ModelNotFoundException)->setModel(Workspace::class, [$workspace->getKey()]);
+        }
+
+        $this->workspaceAuthorization->assertCanManage(
+            $workspace,
+            $tenant,
+            $actor,
+            false,
+            'branches.view',
+        );
+
+        $organization = $workspace->organization()->first();
+        if (! $organization) {
+            throw ValidationException::withMessages([
+                'workspace' => 'برای فضای کاری سازمانی ثبت نشده است.',
+            ]);
+        }
+
+        $query = Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('organization_id', $organization->getKey());
+
+        $total = (clone $query)->count();
+        $branches = $query
+            ->orderByDesc('is_main')
+            ->orderBy('name')
+            ->limit(100)
+            ->get(['id', 'name', 'code', 'province', 'city', 'status', 'is_main'])
+            ->map(static fn (Branch $branch): array => [
+                'id' => (int) $branch->getKey(),
+                'name' => mb_substr((string) $branch->name, 0, 150, 'UTF-8'),
+                'code' => mb_substr((string) $branch->code, 0, 64, 'UTF-8'),
+                'province' => mb_substr((string) ($branch->province ?? ''), 0, 100, 'UTF-8'),
+                'city' => mb_substr((string) ($branch->city ?? ''), 0, 100, 'UTF-8'),
+                'status' => mb_substr((string) $branch->status, 0, 20, 'UTF-8'),
+                'is_main' => (bool) $branch->is_main,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'organization_name' => mb_substr((string) $organization->name, 0, 180, 'UTF-8'),
+            'total' => $total,
+            'truncated' => $total > count($branches),
+            'branches' => $branches,
+        ];
+    }
+
     private function previewWorkspaceBranchStaff(array $arguments, array $trustedContext): array
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
