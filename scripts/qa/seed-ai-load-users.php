@@ -33,35 +33,32 @@ if (mb_strlen($password, 'UTF-8') < 24) {
 $emailPrefix = 'lenya-ai-load-';
 $domain = 'example.test';
 $created = 0;
-$updated = 0;
 
-DB::transaction(function () use ($count, $password, $emailPrefix, $domain, &$created, &$updated): void {
+DB::transaction(function () use ($count, $password, $emailPrefix, $domain, &$created): void {
     for ($index = 1; $index <= $count; $index++) {
         $suffix = str_pad((string) $index, 4, '0', STR_PAD_LEFT);
         $email = $emailPrefix.$suffix.'@'.$domain;
-        $name = 'Lenya AI Load Test '.$suffix;
-        $existing = User::query()->where('email', $email)->first();
 
-        if ($existing && $existing->name !== $name) {
-            throw new RuntimeException('Refusing to overwrite a non-load-test account: '.$email);
+        if (User::query()->where('email', $email)->exists()) {
+            throw new RuntimeException(
+                'Refusing to overwrite an existing account. Remove only previously verified load-test identities before reseeding: '.$email,
+            );
         }
 
-        $user = $existing ?? new User;
+        $user = new User;
         $user->forceFill([
-            'name' => $name,
+            'name' => 'Lenya AI Load Test '.$suffix,
             'email' => $email,
             'password' => Hash::make($password.':'.$suffix),
-            'email_verified_at' => $user->email_verified_at ?? now(),
+            'email_verified_at' => now(),
         ])->save();
 
-        $existing ? $updated++ : $created++;
+        $created++;
     }
 });
 
 fwrite(STDOUT, sprintf(
-    "AI load-test identities ready: %d total (%d created, %d refreshed).\n",
-    $count,
+    "AI load-test identities created: %d\\n",
     $created,
-    $updated,
 ));
 fwrite(STDOUT, "No Tenant, Workspace, or business data was created.\n");
