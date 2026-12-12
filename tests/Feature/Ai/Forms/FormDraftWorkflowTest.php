@@ -18,6 +18,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -83,6 +84,99 @@ class FormDraftWorkflowTest extends TestCase
             $context,
         );
         $this->assertSame('approved', $approved->status);
+    }
+
+    public function test_branch_update_form_only_changes_allowed_fields_after_explicit_approval(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه قدیمی',
+            'code' => 'AI-BRANCH-UPDATE-001',
+            'province' => 'استان قبلی',
+            'city' => 'شهر قبلی',
+        ]);
+
+        $drafts = app(FormDraftService::class);
+        $draft = $drafts->create(
+            'workspace.branch.update',
+            [
+                'branch_id' => (int) $branch->getKey(),
+                'name' => 'شعبه جدید',
+                'province' => 'استان جدید',
+                'city' => 'شهر جدید',
+            ],
+            'branch-update-form-idempotency-0001',
+            $context,
+        );
+
+        $preview = $drafts->preview($draft->public_id, $context);
+        $this->assertSame('previewed', $preview['draft']->status);
+        $this->assertSame('pending_approval', $preview['action']->status);
+        $this->assertSame('workspace.branch.update', $preview['action']->tool_key);
+        $this->assertSame('ویرایش مشخصات شعبه', $preview['action']->preview['title']);
+        $this->assertSame('medium', $preview['action']->preview['risk']);
+        $this->assertCount(3, $preview['action']->preview['changes']);
+
+        $this->assertDatabaseHas('branches', [
+            'id' => $branch->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'شعبه قدیمی',
+            'province' => 'استان قبلی',
+            'city' => 'شهر قبلی',
+            'code' => 'AI-BRANCH-UPDATE-001',
+        ]);
+
+        $replayedPreview = $drafts->preview($draft->public_id, $context);
+        $this->assertSame($preview['action']->public_id, $replayedPreview['action']->public_id);
+
+        $actions = app(ActionLifecycleService::class);
+        $approved = $actions->approve(
+            $preview['action']->public_id,
+            $preview['action']->snapshot_hash,
+            $context,
+        );
+        $this->assertSame('approved', $approved->status);
+
+        $completed = $actions->execute(
+            $preview['action']->public_id,
+            $preview['action']->snapshot_hash,
+            $context,
+        );
+        $replayed = $actions->execute(
+            $preview['action']->public_id,
+            $preview['action']->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame($completed->result, $replayed->result);
+        $this->assertSame('شعبه جدید', $completed->result['name']);
+        $this->assertSame('استان جدید', $completed->result['province']);
+        $this->assertSame('شهر جدید', $completed->result['city']);
+
+        $this->assertDatabaseHas('branches', [
+            'id' => $branch->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'شعبه جدید',
+            'province' => 'استان جدید',
+            'city' => 'شهر جدید',
+            'code' => 'AI-BRANCH-UPDATE-001',
+            'status' => 'active',
+            'is_main' => false,
+        ]);
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.branch.updated',
+            'subject_id' => $branch->getKey(),
+        ]);
+        $this->assertDatabaseCount('ai_action_runs', 1);
     }
 
     public function test_project_form_draft_requires_all_fields_and_executes_only_after_approval(): void
@@ -346,6 +440,7 @@ class FormDraftWorkflowTest extends TestCase
         );
 
         $this->assertNotContains('workspace.branch.create', $toolKeys);
+        $this->assertNotContains('workspace.branch.update', $toolKeys);
         $this->assertNotContains('finance.report.read', $toolKeys);
         $this->assertContains('vertical.report.read', $toolKeys);
     }
@@ -382,6 +477,7 @@ class FormDraftWorkflowTest extends TestCase
         $forms = app(FormRegistry::class)->availableTo($context);
 
         $this->assertContains('workspace.branch.create', array_column($forms, 'key'));
+        $this->assertContains('workspace.branch.update', array_column($forms, 'key'));
         $this->assertContains('projects.project.create', array_column($forms, 'key'));
     }
 
