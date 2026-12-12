@@ -174,6 +174,21 @@ class GrowthMediaController extends Controller
         return $response;
     }
 
+    private function isPublishedReference(GrowthMediaAsset $asset): bool
+    {
+        return GrowthLandingPage::query()
+            ->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->get(['sections'])
+            ->contains(function (GrowthLandingPage $page) use ($asset): bool {
+                return collect($page->sections ?? [])->contains(function ($section) use ($asset): bool {
+                    return is_array($section)
+                        && isset($section['media_asset_id'])
+                        && (int) $section['media_asset_id'] === (int) $asset->id;
+                });
+            });
+    }
+
     public function publicPreview(GrowthMediaAsset $asset)
     {
         abort_unless(
@@ -183,16 +198,7 @@ class GrowthMediaController extends Controller
             404,
         );
 
-        $isPublishedReference = GrowthLandingPage::query()
-            ->where('status', 'published')
-            ->whereNotNull('published_at')
-            ->get(['sections'])
-            ->contains(fn (GrowthLandingPage $page): bool => collect($page->sections ?? [])
-                ->contains(fn ($section): bool =>
-                    is_array($section)
-                    && isset($section['media_asset_id'])
-                    && (int) $section['media_asset_id'] === (int) $asset->id
-                ));
+        $isPublishedReference = $this->isPublishedReference($asset);
 
         abort_unless($isPublishedReference, 404);
         abort_unless(Storage::disk('local')->exists($asset->path), 404);
@@ -239,16 +245,7 @@ class GrowthMediaController extends Controller
 
     public function destroy(Request $request, GrowthMediaAsset $asset): RedirectResponse
     {
-        $isPublishedReference = GrowthLandingPage::query()
-            ->where('status', 'published')
-            ->whereNotNull('published_at')
-            ->get(['sections'])
-            ->contains(fn (GrowthLandingPage $page): bool => collect($page->sections ?? [])
-                ->contains(fn ($section): bool =>
-                    is_array($section)
-                    && isset($section['media_asset_id'])
-                    && (int) $section['media_asset_id'] === (int) $asset->id
-                ));
+        $isPublishedReference = $this->isPublishedReference($asset);
 
         abort_if($isPublishedReference, 409, 'ابتدا رسانه را از صفحات منتشرشده جدا کنید.');
         abort_unless($asset->disk === 'local' && str_starts_with($asset->path, 'growth/media/'), 404);
