@@ -40,7 +40,7 @@ class GamingSessionWorkflowTest extends TestCase
             'name' => 'ایستگاه اول',
             'device_type' => 'pc',
             'capacity' => 1,
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $station = DB::table('gaming_stations')
             ->where('tenant_id', $tenant->getKey())
@@ -95,7 +95,7 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'expected_revision' => 1,
             'idempotency_key' => 'gaming-end-request-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $completed = DB::table('gaming_sessions')->where('id', $session->id)->firstOrFail();
         $this->assertSame('completed', $completed->status);
@@ -118,7 +118,7 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'expected_revision' => 1,
             'idempotency_key' => 'gaming-end-request-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->assertDatabaseCount('gaming_sessions', 1);
         $this->assertDatabaseCount('gaming_session_events', 2);
@@ -192,7 +192,7 @@ class GamingSessionWorkflowTest extends TestCase
             'expected_revision' => 1,
             'next_status' => 'ready',
             'idempotency_key' => 'gaming-waitlist-end-ready-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->patch(route('workspaces.gaming.waitlist.status', [
             $workspace->getKey(),
@@ -203,7 +203,7 @@ class GamingSessionWorkflowTest extends TestCase
             'next_status' => 'assigned',
             'station_id' => $station->id,
             'idempotency_key' => 'gaming-waitlist-end-assign-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->assertDatabaseHas('gaming_waitlist_entries', [
             'id' => $entry->id,
@@ -220,7 +220,7 @@ class GamingSessionWorkflowTest extends TestCase
             'tariff_id' => $tariffId,
             'waitlist_entry_id' => $entry->id,
             'idempotency_key' => 'gaming-waitlist-session-start-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $sessionRow = DB::table('gaming_sessions')
             ->where('tenant_id', $tenant->getKey())
@@ -242,7 +242,7 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'expected_revision' => 1,
             'idempotency_key' => 'gaming-waitlist-session-end-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->assertDatabaseHas('gaming_waitlist_entries', [
             'id' => $entry->id,
@@ -426,7 +426,7 @@ class GamingSessionWorkflowTest extends TestCase
             'next_status' => 'out_of_service',
             'reason' => 'نیازمند تعمیر',
             'idempotency_key' => 'gaming-station-repair-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->assertDatabaseHas('gaming_stations', [
             'id' => $station->id,
@@ -443,7 +443,7 @@ class GamingSessionWorkflowTest extends TestCase
             'next_status' => 'available',
             'reason' => 'تعمیر انجام شد',
             'idempotency_key' => 'gaming-station-ready-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->assertDatabaseHas('gaming_stations', [
             'id' => $station->id,
@@ -511,7 +511,7 @@ class GamingSessionWorkflowTest extends TestCase
             'name' => 'ایستگاه بسته زمانی',
             'device_type' => 'pc',
             'capacity' => 1,
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $station = DB::table('gaming_stations')
             ->where('tenant_id', $tenant->getKey())
@@ -548,7 +548,7 @@ class GamingSessionWorkflowTest extends TestCase
             'unit_name' => 'عدد',
             'unit_price' => '5.2500',
             'idempotency_key' => 'gaming-service-create-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $service = DB::table('gaming_catalog_services')
             ->where('tenant_id', $tenant->getKey())
@@ -564,7 +564,7 @@ class GamingSessionWorkflowTest extends TestCase
             'tariff_id' => $tariffId,
             'time_package_id' => $package->id,
             'idempotency_key' => 'gaming-package-session-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $session = DB::table('gaming_sessions')
             ->where('tenant_id', $tenant->getKey())
@@ -581,7 +581,7 @@ class GamingSessionWorkflowTest extends TestCase
             'service_id' => $service->id,
             'quantity' => '2.0000',
             'idempotency_key' => 'gaming-session-service-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         DB::table('gaming_sessions')
             ->where('tenant_id', $tenant->getKey())
@@ -597,7 +597,7 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'expected_revision' => 1,
             'idempotency_key' => 'gaming-package-end-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $bill = DB::table('gaming_session_bills')
             ->where('tenant_id', $tenant->getKey())
@@ -665,7 +665,7 @@ class GamingSessionWorkflowTest extends TestCase
             ...$paymentBase,
             'amount' => '20.0000',
             'idempotency_key' => 'gaming-bill-payment-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->assertDatabaseHas('gaming_session_bills', [
             'id' => $bill->id,
@@ -734,7 +734,7 @@ class GamingSessionWorkflowTest extends TestCase
             'next_status' => 'needs_review',
             'reason' => 'نیاز به بازبینی',
             'idempotency_key' => 'gaming-status-needs-review-01',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
 
@@ -754,7 +754,7 @@ class GamingSessionWorkflowTest extends TestCase
             'next_status' => 'available',
             'reason' => 'بررسی انجام شد',
             'idempotency_key' => 'gaming-status-restored-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         // A valid tariff is required even after the station becomes available.
         $this->post(route('workspaces.gaming.sessions.start', [
@@ -764,7 +764,7 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'tariff_id' => $tariffId,
             'idempotency_key' => 'gaming-start-after-review-01',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $busyStation = DB::table('gaming_stations')->where('id', $station->id)->firstOrFail();
 
@@ -843,7 +843,7 @@ class GamingSessionWorkflowTest extends TestCase
             ]), [
                 'expected_revision' => 1,
                 'idempotency_key' => 'gaming-finance-privacy-end-0001',
-            ])->assertRedirect()->assertSessionHasNoErrors();
+            ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->assertDatabaseHas('gaming_session_bills', [
             'tenant_id' => $tenant->getKey(),
@@ -906,7 +906,7 @@ class GamingSessionWorkflowTest extends TestCase
             ]), [
                 'expected_revision' => 1,
                 'idempotency_key' => 'gaming-operator-invoice-end-0001',
-            ])->assertRedirect()->assertSessionHasNoErrors();
+            ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $bill = DB::table('gaming_session_bills')
             ->where('tenant_id', $tenant->getKey())
@@ -1063,7 +1063,7 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'amount' => (string) $bill->total_amount,
             'idempotency_key' => 'gaming-operator-payment-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
             $workspace->getKey(),
@@ -1073,7 +1073,7 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'amount' => (string) $bill->total_amount,
             'idempotency_key' => 'gaming-operator-payment-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->assertDatabaseHas('gaming_session_bills', [
             'id' => $bill->id,
@@ -1123,7 +1123,7 @@ class GamingSessionWorkflowTest extends TestCase
                 'name' => $case['type'] === 'billiard' ? 'میز بیلیارد شماره یک' : 'پلی‌استیشن شماره یک',
                 'device_type' => $case['type'],
                 'capacity' => 2,
-            ])->assertRedirect()->assertSessionHasNoErrors();
+            ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
             $station = DB::table('gaming_stations')
                 ->where('tenant_id', $tenant->getKey())
@@ -1141,7 +1141,7 @@ class GamingSessionWorkflowTest extends TestCase
                 'billing_unit_minutes' => 60,
                 'minimum_units' => 1,
                 'idempotency_key' => 'gaming-result-tariff-'.$case['type'].'-01',
-            ])->assertRedirect()->assertSessionHasNoErrors();
+            ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
             $tariffId = (int) DB::table('gaming_tariffs')
                 ->where('tenant_id', $tenant->getKey())
@@ -1157,7 +1157,7 @@ class GamingSessionWorkflowTest extends TestCase
             ]), [
                 'tariff_id' => $tariffId,
                 'idempotency_key' => 'gaming-result-start-'.$case['type'].'-01',
-            ])->assertRedirect()->assertSessionHasNoErrors();
+            ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
             $session = DB::table('gaming_sessions')
                 ->where('tenant_id', $tenant->getKey())
@@ -1197,7 +1197,7 @@ class GamingSessionWorkflowTest extends TestCase
                 'winner_name' => $case['winner'],
                 'loser_name' => $case['loser'],
                 'idempotency_key' => 'gaming-result-end-'.$case['type'].'-01',
-            ])->assertRedirect()->assertSessionHasNoErrors();
+            ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
             $this->assertDatabaseHas('gaming_session_results', [
                 'tenant_id' => $tenant->getKey(),
@@ -1296,7 +1296,7 @@ class GamingSessionWorkflowTest extends TestCase
             'name' => 'پلی‌استیشن اصلاح نتیجه',
             'device_type' => 'playstation',
             'capacity' => 2,
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $station = DB::table('gaming_stations')
             ->where('tenant_id', $tenant->getKey())
@@ -1314,7 +1314,7 @@ class GamingSessionWorkflowTest extends TestCase
             'billing_unit_minutes' => 60,
             'minimum_units' => 1,
             'idempotency_key' => 'gaming-correction-tariff-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $tariffId = (int) DB::table('gaming_tariffs')
             ->where('tenant_id', $tenant->getKey())
@@ -1330,7 +1330,7 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'tariff_id' => $tariffId,
             'idempotency_key' => 'gaming-correction-start-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $session = DB::table('gaming_sessions')
             ->where('tenant_id', $tenant->getKey())
@@ -1348,7 +1348,7 @@ class GamingSessionWorkflowTest extends TestCase
             'winner_name' => 'مینا',
             'loser_name' => 'سارا',
             'idempotency_key' => 'gaming-correction-end-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $correctionRoute = route('workspaces.gaming.sessions.results.correct', [
             $workspace->getKey(),
@@ -1505,7 +1505,7 @@ class GamingSessionWorkflowTest extends TestCase
                 'name' => 'ایستگاه ممیزی',
                 'device_type' => 'pc',
                 'capacity' => 1,
-            ])->assertRedirect()->assertSessionHasNoErrors();
+            ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $station = DB::table('gaming_stations')
             ->where('tenant_id', $tenant->getKey())
@@ -1552,7 +1552,7 @@ class GamingSessionWorkflowTest extends TestCase
                 'expected_revision' => 1,
                 'station_id' => $station->id,
                 'idempotency_key' => 'gaming-audit-reservation-confirm-001',
-            ])->assertRedirect()->assertSessionHasNoErrors();
+            ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.reservation.confirmed', $reservation->id);
 
@@ -1564,7 +1564,7 @@ class GamingSessionWorkflowTest extends TestCase
                 'next_status' => 'cancelled',
                 'reason' => 'درخواست لغو مهمان',
                 'idempotency_key' => 'gaming-audit-reservation-cancel-001',
-            ])->assertRedirect()->assertSessionHasNoErrors();
+            ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.reservation.status_changed', $reservation->id);
 
@@ -1596,7 +1596,7 @@ class GamingSessionWorkflowTest extends TestCase
                 'expected_revision' => 1,
                 'next_status' => 'ready',
                 'idempotency_key' => 'gaming-audit-waitlist-ready-001',
-            ])->assertRedirect()->assertSessionHasNoErrors();
+            ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.waitlist.status_changed', $entry->id);
     }
