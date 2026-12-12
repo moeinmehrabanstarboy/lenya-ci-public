@@ -484,6 +484,8 @@ jobs:
       contents: read
     env:
       APP_ENV: testing
+      DB_CONNECTION: sqlite
+      DB_DATABASE: database/database.sqlite
       AI_RUNTIME_DRIVER: ollama
       AI_RUNTIME_BASE_URL: http://127.0.0.1:11434
       AI_RUNTIME_MODEL: qwen3.5:4b
@@ -511,6 +513,8 @@ jobs:
         run: |
           composer install --no-interaction --prefer-dist
           cp .env.example .env
+          mkdir -p database
+          touch database/database.sqlite
           php artisan key:generate --force
           php artisan config:clear
 
