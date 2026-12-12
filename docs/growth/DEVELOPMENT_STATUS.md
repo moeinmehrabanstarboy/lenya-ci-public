@@ -5,7 +5,7 @@
 - Working branch: `feature/lenya-growth-platform`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
-- Latest implementation checkpoint: `4d342029d0ad7ba24263824fc0ff225358600ab3` (green CI).
+- Latest completed checkpoint: `b3aaf978e6c64194e9777b018d330ad5db7a5ba2` (run 217 green; named Growth content rate-limit fix).
 - Latest CI validation: run `201` (`48904935186`) on the implementation checkpoint — **all four jobs passed**.
 - Latest refreshed comparison: branch is diverged from `development` by three development-side commits, with merge base `ffcb18d17c3ed1cbe72d7bf2b6b3494827f75ebb`. `development` now contains the Growth platform via merge commit `c19268352824b0e1b2e6583c4b02829d27f28186`; this assistant did not perform that merge. The four feature-only commits are the MySQL-safe shortened index names in Growth migrations 003, 006, 009 and 011. They have not been merged into `development` by this assistant; no merge or PR is to be created without explicit owner approval.
 - The two commits on `development` touch only `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; no overlapping Growth files were found. They have not been merged into this branch to avoid pulling in another assistant's unrelated work.
@@ -63,7 +63,7 @@
 ## Incomplete modules and known gaps
 - Analytics: strengthen revenue-quality validation and attribution cross-checks. LTV, retention and churn remain unavailable until reliable lifecycle/cohort data and gross-margin inputs exist.
 - CRM: bulk assignment/stage workflows and Kanban pagination are implemented and covered by passing backend tests. Internal due reminders and per-user notification UX are implemented.
-- Content: media library, image-to-section binding, private previews, publication-gated public image delivery and retention protections are implemented. Catalog/poster generation, richer side-by-side draft review and expanded SEO validation remain. Public publishing uses two-person approval.
+- Content: private media library, image-to-section binding, private previews, publication-gated public image delivery and retention protections are implemented. Advisory SEO checks and side-by-side comparison of the current page with historical/proposed versions are implemented on the feature branch; exact-head CI is pending. Catalog/poster generation and responsive browser acceptance remain. Public publishing uses two-person approval.
 - Campaigns: receipt attachments and database-level spend/reversal immutability are implemented; richer cost attribution and attachment retention/cleanup policy remain.
 - A/B testing: add confidence interval edge-case tests, power/sample-size planning, richer breakdowns and safeguards against repeated-peeking interpretations.
 - Marketing Agent: runtime connection is implemented but requires a configured and healthy local AI provider; external/sensitive actions intentionally remain unavailable pending human approval design.
@@ -88,7 +88,13 @@
 - GitHub Actions run 201 is fully green, including all migrations and Growth tests on MySQL 8.4. The owner-side WAMP/MySQL version and browser acceptance have not been run from this environment.
 - AI provider secrets and external marketing integrations are not assumed to exist.
 
+## Owner-side acceptance
+- The owner reported that all seven remaining landing pages were published, completing the initial ten-page launch set.
+- The owner tested the named 429 rate-limit correction on the local WAMP environment and confirmed the approval workflow no longer returns the reported error.
+
 ## Exact last stopping point
+- Restored independent named rate-limit buckets for Growth admin browsing, version submission and review; the seven-submission regression test and full run 217 CI passed.
+- Added advisory SEO quality reporting and side-by-side comparison payload/UI for current and historical content versions; exact-head validation is pending.
 - Connected image assets to landing-page sections; images are only publicly served while referenced by a published page, after two-person approval. Private media deletion and retention pruning protect live published references.
 - Hardened campaign spend history with `restrictOnDelete`; parent campaign deletion can no longer cascade away immutable financial ledger entries.
 - Fixed all MySQL identifier-length issues by assigning short explicit names to four composite indexes. Verified all migrations and all 32 Growth tests against MySQL 8.4.

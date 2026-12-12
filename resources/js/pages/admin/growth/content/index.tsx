@@ -31,6 +31,9 @@ type LandingPage = {
     working_version_id: number | null;
     working_review_status: 'draft' | 'pending' | 'rejected' | null;
     working_submitted_by: number | null;
+    working_can_review: boolean;
+    seo_report: SeoReport;
+    editing_seo_report: SeoReport;
 };
 
 type ContentVersion = {
@@ -39,14 +42,16 @@ type ContentVersion = {
     snapshot: {
         title: string;
         status: string;
-        sections?: Section[];
+        sections: Section[];
         meta_title?: string | null;
+        meta_description?: string | null;
     };
     editor: string | null;
     change_note: string | null;
     created_at: string | null;
     review_status: 'draft' | 'pending' | 'approved' | 'rejected';
     submitted_by: number | null;
+    can_review: boolean;
     submitted_at: string | null;
     reviewed_by: number | null;
     reviewed_at: string | null;
@@ -54,7 +59,127 @@ type ContentVersion = {
 };
 
 type MediaAssetOption = { id: number; original_name: string; mime_type: string; alt_text: string | null; preview_url: string };
+type SeoCheck = {
+    key: string;
+    label: string;
+    status: 'good' | 'warning' | 'attention' | 'not_applicable';
+    message: string;
+    value: string | number | null;
+};
+
+type SeoReport = { score: number; checks: SeoCheck[]; notice: string };
+
+type ContentSnapshot = {
+    title: string;
+    meta_title: string | null;
+    meta_description: string | null;
+    sections: Section[];
+    status: string;
+    published_at?: string | null;
+};
 type Props = { pages: { data: LandingPage[]; total: number }; mediaAssets: MediaAssetOption[] };
+
+
+function SeoReportPanel({ report }: { report: SeoReport }) {
+    const statusLabels: Record<SeoCheck['status'], string> = {
+        good: 'مناسب',
+        warning: 'نیازمند بازبینی',
+        attention: 'نیاز به اصلاح',
+        not_applicable: 'قابل اعمال نیست',
+    };
+    const statusClasses: Record<SeoCheck['status'], string> = {
+        good: 'text-emerald-700',
+        warning: 'text-amber-700',
+        attention: 'text-rose-700',
+        not_applicable: 'text-muted-foreground',
+    };
+
+    return (
+        <section className="mt-4 rounded-xl border bg-muted/30 p-3">
+            <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-bold">ارزیابی محتوایی SEO</span>
+                <strong className="text-sm tabular-nums">{report.score.toLocaleString('fa-IR')} از ۱۰۰</strong>
+            </div>
+            <details className="mt-2">
+                <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">مشاهده جزئیات بررسی</summary>
+                <ul className="mt-3 space-y-2">
+                    {report.checks.map((check) => (
+                        <li key={check.key} className="flex flex-wrap justify-between gap-2 text-xs">
+                            <span>{check.label}: {check.message}</span>
+                            <strong className={statusClasses[check.status]}>{statusLabels[check.status]}</strong>
+                        </li>
+                    ))}
+                </ul>
+                <p className="mt-3 text-xs leading-6 text-muted-foreground">{report.notice}</p>
+            </details>
+        </section>
+    );
+}
+
+function ContentSnapshotPanel({
+    label,
+    snapshot,
+    mediaAssets,
+}: {
+    label: string;
+    snapshot: ContentSnapshot;
+    mediaAssets: MediaAssetOption[];
+}) {
+    return (
+        <article className="min-w-0 rounded-xl border p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-black">{label}</h3>
+                <span className="rounded-full bg-muted px-3 py-1 text-xs">
+                    {snapshot.status === 'published' ? 'منتشرشده' : 'پیش‌نویس'}
+                </span>
+            </div>
+            <dl className="mt-4 space-y-3 text-sm">
+                <div>
+                    <dt className="text-xs text-muted-foreground">عنوان صفحه</dt>
+                    <dd className="mt-1 break-words font-bold">{snapshot.title || 'ثبت نشده'}</dd>
+                </div>
+                <div>
+                    <dt className="text-xs text-muted-foreground">Meta Title</dt>
+                    <dd className="mt-1 break-words">{snapshot.meta_title || 'عنوان صفحه به‌عنوان جایگزین استفاده می‌شود.'}</dd>
+                </div>
+                <div>
+                    <dt className="text-xs text-muted-foreground">Meta Description</dt>
+                    <dd className="mt-1 whitespace-pre-line break-words leading-7">{snapshot.meta_description || 'ثبت نشده'}</dd>
+                </div>
+            </dl>
+            <div className="mt-4 space-y-3">
+                <h4 className="text-xs font-bold text-muted-foreground">ساختار بخش‌ها</h4>
+                {(snapshot.sections ?? []).map((section, index) => {
+                    const asset = mediaAssets.find((item) => item.id === section.media_asset_id);
+                    return (
+                        <section key={index} className="rounded-lg bg-muted/40 p-3">
+                            <p className="text-sm font-bold">{section.title || section.eyebrow || 'بخش بدون عنوان'}</p>
+                            {section.body && <p className="mt-2 whitespace-pre-line text-xs leading-6 text-muted-foreground">{section.body}</p>}
+                            {asset && (
+                                <div className="mt-3 flex items-center gap-3">
+                                    <img src={asset.preview_url} alt={asset.alt_text || asset.original_name} className="size-12 rounded-lg border object-cover" />
+                                    <div className="min-w-0">
+                                        <p className="truncate text-xs font-semibold">{asset.original_name}</p>
+                                        <p className="text-xs text-muted-foreground">{asset.alt_text || 'متن جایگزین ثبت نشده'}</p>
+                                    </div>
+                                </div>
+                            )}
+                            {section.items?.length ? (
+                                <ul className="mt-2 space-y-1">
+                                    {section.items.map((item, itemIndex) => (
+                                        <li key={itemIndex} className="text-xs leading-6">
+                                            <strong>{item.title}</strong>: {item.body}
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : null}
+                        </section>
+                    );
+                })}
+            </div>
+        </article>
+    );
+}
 
 export default function GrowthContent({ pages, mediaAssets }: Props) {
     const [selected, setSelected] = useState<LandingPage | null>(null);
@@ -64,6 +189,9 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
     const [versionHistoryPage, setVersionHistoryPage] = useState<number | null>(null);
     const [versionError, setVersionError] = useState('');
     const [historyLoading, setHistoryLoading] = useState(false);
+    const [currentSnapshot, setCurrentSnapshot] = useState<ContentSnapshot | null>(null);
+    const [comparisonVersionId, setComparisonVersionId] = useState<number | null>(null);
+    const [historyMediaAssets, setHistoryMediaAssets] = useState<MediaAssetOption[]>([]);
     const form = useForm({ title: '', meta_title: '', meta_description: '', sections: [] as Section[], status: 'draft' });
 
     const parsedSections = (() => {
@@ -96,6 +224,9 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
     async function showVersions(page: LandingPage) {
         setVersionHistoryPage(page.id);
         setVersionHistory([]);
+        setCurrentSnapshot(null);
+        setComparisonVersionId(null);
+        setHistoryMediaAssets([]);
         setVersionError('');
         setHistoryLoading(true);
 
@@ -108,8 +239,10 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                 throw new Error('history_unavailable');
             }
 
-            const data = await response.json() as { versions: ContentVersion[] };
+            const data = await response.json() as { versions: ContentVersion[]; current_snapshot: ContentSnapshot; media_assets: MediaAssetOption[] };
             setVersionHistory(data.versions);
+            setCurrentSnapshot(data.current_snapshot);
+            setHistoryMediaAssets(data.media_assets ?? []);
         } catch {
             setVersionHistory([]);
             setVersionError('دریافت تاریخچه نسخه‌ها ناموفق بود.');
@@ -122,6 +255,9 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
         setVersionHistory(null);
         setVersionHistoryPage(null);
         setVersionError('');
+        setCurrentSnapshot(null);
+        setComparisonVersionId(null);
+        setHistoryMediaAssets([]);
     }
 
     function edit(page: LandingPage) {
@@ -214,6 +350,8 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
         });
     }
 
+    const comparisonVersion = versionHistory?.find((version) => version.id === comparisonVersionId) ?? null;
+
     return (
         <AppLayout breadcrumbs={[
             { title: 'رشد لنیا', href: '/admin/growth' },
@@ -253,6 +391,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                             <p className="mt-3 text-xs text-muted-foreground">
                                 {page.versions_count.toLocaleString('fa-IR')} نسخه ذخیره‌شده
                             </p>
+                            <SeoReportPanel report={page.editing_seo_report} />
 
                             {page.working_review_status && (
                                 <p className="mt-2 text-xs font-semibold text-amber-700">
@@ -283,7 +422,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                     </button>
                                 )}
 
-                                {page.working_version_id && page.working_review_status === 'pending' && (
+                                {page.working_version_id && page.working_review_status === 'pending' && page.working_can_review && (
                                     <>
                                         <button
                                             type="button"
@@ -302,6 +441,9 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                     </>
                                 )}
 
+                                {page.working_version_id && page.working_review_status === 'pending' && !page.working_can_review && (
+                                    <span className="basis-full text-xs text-muted-foreground">این نسخه باید توسط مدیر مستقلی غیر از ویرایشگر و ارسال‌کننده بررسی شود.</span>
+                                )}
                                 <button
                                     type="button"
                                     onClick={() => showVersions(page)}
@@ -334,6 +476,30 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                         {versionError && <p role="alert" className="mt-3 text-sm text-rose-600">{versionError}</p>}
                         {historyLoading && <p className="mt-3 text-sm text-muted-foreground">در حال دریافت تاریخچه…</p>}
 
+                        {comparisonVersion && currentSnapshot && (
+                            <section className="mt-4 space-y-3 rounded-xl border p-4">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h3 className="font-black">مقایسه نسخه {comparisonVersion.version_number.toLocaleString('fa-IR')} با محتوای فعلی</h3>
+                                        <p className="mt-1 text-xs text-muted-foreground">محتوای فعلی در سمت راست و نسخه انتخاب‌شده در سمت چپ نمایش داده می‌شود.</p>
+                                    </div>
+                                    <button type="button" onClick={() => setComparisonVersionId(null)} className="rounded-lg border px-3 py-2 text-xs">بستن مقایسه</button>
+                                </div>
+                                <div className="grid gap-4 xl:grid-cols-2">
+                                    <ContentSnapshotPanel
+                                        label={currentSnapshot.status === 'published' ? 'محتوای فعلی منتشرشده' : 'محتوای فعلی ذخیره‌شده'}
+                                        snapshot={currentSnapshot}
+                                        mediaAssets={historyMediaAssets}
+                                    />
+                                    <ContentSnapshotPanel
+                                        label={'نسخه پیشنهادی ' + comparisonVersion.version_number.toLocaleString('fa-IR')}
+                                        snapshot={comparisonVersion.snapshot}
+                                        mediaAssets={historyMediaAssets}
+                                    />
+                                </div>
+                            </section>
+                        )}
+
                         <div className="mt-4 space-y-2">
                             {versionHistory.map((version) => (
                                 <article
@@ -365,6 +531,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                     </div>
 
                                     <div className="flex flex-wrap gap-2">
+                                        <button type="button" onClick={() => setComparisonVersionId(version.id)} className="rounded-lg border px-3 py-2 text-xs font-bold">مقایسه با نسخه فعلی</button>
                                         {(version.review_status === 'draft' || version.review_status === 'rejected') && (
                                             <button
                                                 type="button"
@@ -375,7 +542,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                             </button>
                                         )}
 
-                                        {version.review_status === 'pending' && versionHistoryPage !== null && (
+                                        {version.review_status === 'pending' && version.can_review && versionHistoryPage !== null && (
                                             <>
                                                 <button
                                                     type="button"
@@ -394,6 +561,9 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                             </>
                                         )}
 
+                                        {version.review_status === 'pending' && !version.can_review && (
+                                            <span className="basis-full text-xs text-muted-foreground">این نسخه باید توسط مدیر مستقلی غیر از ویرایشگر و ارسال‌کننده بررسی شود.</span>
+                                        )}
                                         <button
                                             type="button"
                                             onClick={() => versionHistoryPage !== null && restoreVersion(versionHistoryPage, version.id)}
