@@ -81,13 +81,15 @@ export default function WorkspaceCard({ workspace }: Props) {
     const businessDashboard = (() => {
         if (isPersonal || workspace.isArchived) return null;
 
-        if (workspace.branches_count === 0) {
+        if (workspace.active_branches_count === 0) {
             if (!workspace.canViewBranches) return null;
 
             return {
                 href: '/workspaces/' + workspace.id + '/branches',
                 label: workspace.canManageBranches
-                    ? 'ایجاد شعبه اول'
+                    ? workspace.branches_count === 0
+                        ? 'ایجاد شعبه اول'
+                        : 'فعال‌سازی شعب'
                     : 'مشاهده شعب',
                 icon: (
                     <Building2
