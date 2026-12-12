@@ -524,8 +524,9 @@ class GamingCenterService
             ->where('status', 'active')
             ->value('role');
 
-        if (! $this->permissions->allows($role, 'gaming.payments.receive', $workspaceId)) {
-            throw new AuthorizationException('برای دریافت وجه صورتحساب گیم‌نت، مجوز مستقل دریافت وجه لازم است.');
+        if (! $this->permissions->allows($role, 'gaming.manage', $workspaceId)
+            || ! $this->permissions->allows($role, 'gaming.payments.receive', $workspaceId)) {
+            throw new AuthorizationException('برای دریافت وجه صورتحساب گیم‌نت، مجوز عملیات و دریافت وجه لازم است.');
         }
 
         return $role;
