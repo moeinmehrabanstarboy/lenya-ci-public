@@ -325,6 +325,7 @@ await test('Gaming operators receive only scoped invoice payment capability', ()
     assert.ok(permissions.includes('gaming.configuration.manage'));
     assert.ok(gaming.includes('$canReadSessionInvoices = $canViewFinance || $canReceivePayments'));
     assert.ok(gaming.includes("'canReceivePayments' => $canReceivePayments"));
+    assert.ok(gaming.includes("'canManageFinance' => $canManageFinance"));
     assert.ok(gaming.includes("'canManageConfiguration' => $canManageConfiguration"));
     assert.ok(gaming.includes("'canViewReports' => $canViewReports"));
     assert.ok(gaming.includes('resolveOperatorPaymentDestination'));
@@ -334,7 +335,7 @@ await test('Gaming operators receive only scoped invoice payment capability', ()
     assert.ok(reportBuilder.includes("$vertical === 'gaming'"));
     assert.ok(reportBuilder.includes("'reports.view'"));
     assert.ok(controller.includes("'financial_account_id' => ['sometimes', 'nullable'"));
-    assert.ok(page.includes('props.canViewFinance && (!accountId || !categoryId)'));
+    assert.ok(page.includes('props.canManageFinance && (!accountId || !categoryId)'));
     assert.ok(page.includes('props.canManageConfiguration'));
     assert.ok(page.includes('props.canViewReports &&'));
 });
