@@ -13,6 +13,7 @@ import {
 import {
     Select,
     SelectContent,
+    SelectGroup,
     SelectItem,
     SelectLabel,
     SelectTrigger,
@@ -323,45 +324,48 @@ export default function PersonalFinanceTransactions({
                                     sideOffset={8}
                                     className={selectMenuClass}
                                 >
-                                    <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
-                                        نوع دسته‌بندی را انتخاب کنید
-                                    </SelectLabel>
-                                    <SelectItem
-                                        value="expense"
-                                        className={selectItemClass}
-                                    >
-                                        <span className="flex w-full items-center gap-3">
-                                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-rose-500/10 text-rose-600">
-                                                <TrendingDown className="size-4" />
-                                            </span>
-                                            <span className="grid gap-0.5 text-right">
-                                                <span className="font-semibold">
-                                                    هزینه
+                                    <SelectGroup>
+    <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                                            نوع دسته‌بندی را انتخاب کنید
+                                        </SelectLabel>
+                                        <SelectItem
+                                            value="expense"
+                                            className={selectItemClass}
+                                        >
+                                            <span className="flex w-full items-center gap-3">
+                                                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-rose-500/10 text-rose-600">
+                                                    <TrendingDown className="size-4" />
                                                 </span>
-                                                <span className="text-[11px] text-muted-foreground">
-                                                    مخارج، خریدها و پرداخت‌ها
-                                                </span>
-                                            </span>
-                                        </span>
-                                    </SelectItem>
-                                    <SelectItem
-                                        value="income"
-                                        className={selectItemClass}
-                                    >
-                                        <span className="flex w-full items-center gap-3">
-                                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600">
-                                                <TrendingUp className="size-4" />
-                                            </span>
-                                            <span className="grid gap-0.5 text-right">
-                                                <span className="font-semibold">
-                                                    درآمد
-                                                </span>
-                                                <span className="text-[11px] text-muted-foreground">
-                                                    حقوق، فروش و سایر دریافتی‌ها
+                                                <span className="grid gap-0.5 text-right">
+                                                    <span className="font-semibold">
+                                                        هزینه
+                                                    </span>
+                                                    <span className="text-[11px] text-muted-foreground">
+                                                        مخارج، خریدها و پرداخت‌ها
+                                                    </span>
                                                 </span>
                                             </span>
-                                        </span>
-                                    </SelectItem>
+                                        </SelectItem>
+                                        <SelectItem
+                                            value="income"
+                                            className={selectItemClass}
+                                        >
+                                            <span className="flex w-full items-center gap-3">
+                                                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                                                    <TrendingUp className="size-4" />
+                                                </span>
+                                                <span className="grid gap-0.5 text-right">
+                                                    <span className="font-semibold">
+                                                        درآمد
+                                                    </span>
+                                                    <span className="text-[11px] text-muted-foreground">
+                                                        حقوق، فروش و سایر دریافتی‌ها
+                                                    </span>
+                                                </span>
+                                            </span>
+                                        </SelectItem>
+
+                                    </SelectGroup>
                                 </SelectContent>
                             </Select>
                         </label>
@@ -477,64 +481,67 @@ export default function PersonalFinanceTransactions({
                                     sideOffset={8}
                                     className={selectMenuClass}
                                 >
-                                    <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
-                                        نوع حرکت مالی
-                                    </SelectLabel>
-                                    <SelectItem
-                                        value="expense"
-                                        className={selectItemClass}
-                                    >
-                                        <span className="flex w-full items-center gap-3">
-                                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-rose-500/10 text-rose-600">
-                                                <TrendingDown className="size-4" />
-                                            </span>
-                                            <span className="grid gap-0.5 text-right">
-                                                <span className="font-semibold">
-                                                    هزینه
+                                    <SelectGroup>
+    <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                                            نوع حرکت مالی
+                                        </SelectLabel>
+                                        <SelectItem
+                                            value="expense"
+                                            className={selectItemClass}
+                                        >
+                                            <span className="flex w-full items-center gap-3">
+                                                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-rose-500/10 text-rose-600">
+                                                    <TrendingDown className="size-4" />
                                                 </span>
-                                                <span className="text-[11px] text-muted-foreground">
-                                                    پرداخت‌ها و مخارج
-                                                </span>
-                                            </span>
-                                        </span>
-                                    </SelectItem>
-                                    <SelectItem
-                                        value="income"
-                                        className={selectItemClass}
-                                    >
-                                        <span className="flex w-full items-center gap-3">
-                                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600">
-                                                <TrendingUp className="size-4" />
-                                            </span>
-                                            <span className="grid gap-0.5 text-right">
-                                                <span className="font-semibold">
-                                                    درآمد
-                                                </span>
-                                                <span className="text-[11px] text-muted-foreground">
-                                                    دریافتی‌ها و ورودی‌ها
+                                                <span className="grid gap-0.5 text-right">
+                                                    <span className="font-semibold">
+                                                        هزینه
+                                                    </span>
+                                                    <span className="text-[11px] text-muted-foreground">
+                                                        پرداخت‌ها و مخارج
+                                                    </span>
                                                 </span>
                                             </span>
-                                        </span>
-                                    </SelectItem>
-                                    <SelectItem
-                                        value="transfer"
-                                        className={selectItemClass}
-                                    >
-                                        <span className="flex w-full items-center gap-3">
-                                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sky-500/10 text-sky-600">
-                                                <ArrowLeftRight className="size-4" />
-                                            </span>
-                                            <span className="grid gap-0.5 text-right">
-                                                <span className="font-semibold">
-                                                    انتقال بین حساب‌ها
+                                        </SelectItem>
+                                        <SelectItem
+                                            value="income"
+                                            className={selectItemClass}
+                                        >
+                                            <span className="flex w-full items-center gap-3">
+                                                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                                                    <TrendingUp className="size-4" />
                                                 </span>
-                                                <span className="text-[11px] text-muted-foreground">
-                                                    جابجایی وجه بدون ثبت درآمد
-                                                    یا هزینه
+                                                <span className="grid gap-0.5 text-right">
+                                                    <span className="font-semibold">
+                                                        درآمد
+                                                    </span>
+                                                    <span className="text-[11px] text-muted-foreground">
+                                                        دریافتی‌ها و ورودی‌ها
+                                                    </span>
                                                 </span>
                                             </span>
-                                        </span>
-                                    </SelectItem>
+                                        </SelectItem>
+                                        <SelectItem
+                                            value="transfer"
+                                            className={selectItemClass}
+                                        >
+                                            <span className="flex w-full items-center gap-3">
+                                                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sky-500/10 text-sky-600">
+                                                    <ArrowLeftRight className="size-4" />
+                                                </span>
+                                                <span className="grid gap-0.5 text-right">
+                                                    <span className="font-semibold">
+                                                        انتقال بین حساب‌ها
+                                                    </span>
+                                                    <span className="text-[11px] text-muted-foreground">
+                                                        جابجایی وجه بدون ثبت درآمد
+                                                        یا هزینه
+                                                    </span>
+                                                </span>
+                                            </span>
+                                        </SelectItem>
+
+                                    </SelectGroup>
                                 </SelectContent>
                             </Select>
                         </label>
@@ -579,36 +586,39 @@ export default function PersonalFinanceTransactions({
                                     sideOffset={6}
                                     className={selectMenuClass}
                                 >
-                                    <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
-                                        حساب‌های شما
-                                    </SelectLabel>
-                                    {accounts.length > 0 ? (
-                                        accounts.map((account) => (
+                                    <SelectGroup>
+    <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                                            حساب‌های شما
+                                        </SelectLabel>
+                                        {accounts.length > 0 ? (
+                                            accounts.map((account) => (
+                                                <SelectItem
+                                                    key={account.id}
+                                                    value={String(account.id)}
+                                                    className={selectItemClass}
+                                                >
+                                                    <span className="flex w-full min-w-0 items-center gap-2.5">
+                                                        <Wallet className="size-4 shrink-0 text-muted-foreground" />
+                                                        <span className="min-w-0 flex-1 truncate">
+                                                            {account.name}
+                                                        </span>
+                                                        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                                                            {account.currency}
+                                                        </span>
+                                                    </span>
+                                                </SelectItem>
+                                            ))
+                                        ) : (
                                             <SelectItem
-                                                key={account.id}
-                                                value={String(account.id)}
+                                                value="__no-accounts__"
+                                                disabled
                                                 className={selectItemClass}
                                             >
-                                                <span className="flex w-full min-w-0 items-center gap-2.5">
-                                                    <Wallet className="size-4 shrink-0 text-muted-foreground" />
-                                                    <span className="min-w-0 flex-1 truncate">
-                                                        {account.name}
-                                                    </span>
-                                                    <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
-                                                        {account.currency}
-                                                    </span>
-                                                </span>
+                                                ابتدا یک حساب فعال ایجاد کنید.
                                             </SelectItem>
-                                        ))
-                                    ) : (
-                                        <SelectItem
-                                            value="__no-accounts__"
-                                            disabled
-                                            className={selectItemClass}
-                                        >
-                                            ابتدا یک حساب فعال ایجاد کنید.
-                                        </SelectItem>
-                                    )}
+                                        )}
+
+                                    </SelectGroup>
                                 </SelectContent>
                             </Select>
                         </label>
@@ -637,45 +647,48 @@ export default function PersonalFinanceTransactions({
                                         sideOffset={6}
                                         className={selectMenuClass}
                                     >
-                                        <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
-                                            حساب‌های هم‌واحد
-                                        </SelectLabel>
-                                        {destinationOptions.length > 0 ? (
-                                            destinationOptions.map(
-                                                (account) => (
-                                                    <SelectItem
-                                                        key={account.id}
-                                                        value={String(
-                                                            account.id,
-                                                        )}
-                                                        className={
-                                                            selectItemClass
-                                                        }
-                                                    >
-                                                        <span className="flex w-full min-w-0 items-center gap-2.5">
-                                                            <Wallet className="size-4 shrink-0 text-muted-foreground" />
-                                                            <span className="min-w-0 flex-1 truncate">
-                                                                {account.name}
+                                        <SelectGroup>
+    <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                                                حساب‌های هم‌واحد
+                                            </SelectLabel>
+                                            {destinationOptions.length > 0 ? (
+                                                destinationOptions.map(
+                                                    (account) => (
+                                                        <SelectItem
+                                                            key={account.id}
+                                                            value={String(
+                                                                account.id,
+                                                            )}
+                                                            className={
+                                                                selectItemClass
+                                                            }
+                                                        >
+                                                            <span className="flex w-full min-w-0 items-center gap-2.5">
+                                                                <Wallet className="size-4 shrink-0 text-muted-foreground" />
+                                                                <span className="min-w-0 flex-1 truncate">
+                                                                    {account.name}
+                                                                </span>
+                                                                <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                                                                    {
+                                                                        account.currency
+                                                                    }
+                                                                </span>
                                                             </span>
-                                                            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
-                                                                {
-                                                                    account.currency
-                                                                }
-                                                            </span>
-                                                        </span>
-                                                    </SelectItem>
-                                                ),
-                                            )
-                                        ) : (
-                                            <SelectItem
-                                                value="__no-destination__"
-                                                disabled
-                                                className={selectItemClass}
-                                            >
-                                                حسابی با واحد پول مشابه موجود
-                                                نیست.
-                                            </SelectItem>
-                                        )}
+                                                        </SelectItem>
+                                                    ),
+                                                )
+                                            ) : (
+                                                <SelectItem
+                                                    value="__no-destination__"
+                                                    disabled
+                                                    className={selectItemClass}
+                                                >
+                                                    حسابی با واحد پول مشابه موجود
+                                                    نیست.
+                                                </SelectItem>
+                                            )}
+
+                                        </SelectGroup>
                                     </SelectContent>
                                 </Select>
                             </label>
@@ -807,18 +820,21 @@ export default function PersonalFinanceTransactions({
                             sideOffset={6}
                             className={selectMenuClass}
                         >
-                            <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
-                                نمایش تراکنش‌ها
-                            </SelectLabel>
-                            {typeFilterOptions.map((option) => (
-                                <SelectItem
-                                    key={option.value || 'all'}
-                                    value={option.value || 'all'}
-                                    className={selectItemClass}
-                                >
-                                    {option.label}
-                                </SelectItem>
-                            ))}
+                            <SelectGroup>
+    <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                                    نمایش تراکنش‌ها
+                                </SelectLabel>
+                                {typeFilterOptions.map((option) => (
+                                    <SelectItem
+                                        key={option.value || 'all'}
+                                        value={option.value || 'all'}
+                                        className={selectItemClass}
+                                    >
+                                        {option.label}
+                                    </SelectItem>
+                                ))}
+
+                            </SelectGroup>
                         </SelectContent>
                     </Select>
                     <PersianDateInput
