@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import {
     Award,
     BriefcaseBusiness,
@@ -118,6 +118,7 @@ export function FinancialCategoryPicker({
     const [newCategoryColor, setNewCategoryColor] = useState('#64748b');
     const [createError, setCreateError] = useState('');
     const [creating, setCreating] = useState(false);
+    const createFormId = useId();
     const filtered = useMemo(
         () =>
             categories.filter(
@@ -147,7 +148,7 @@ export function FinancialCategoryPicker({
                         variant="outline"
                         disabled={disabled || creating}
                         aria-expanded={showCreate}
-                        aria-controls="financial-category-create"
+                        aria-controls={createFormId}
                         onClick={() => {
                             setShowCreate((current) => !current);
                             setCreateError('');
@@ -160,7 +161,7 @@ export function FinancialCategoryPicker({
             </div>
             {showCreate && canCreate && createUrl && (
                 <form
-                    id="financial-category-create"
+                    id={createFormId}
                     className="space-y-3 rounded-xl border border-dashed bg-muted/20 p-3"
                     onSubmit={(event) => {
                         event.preventDefault();
