@@ -1153,13 +1153,13 @@ export default function RestaurantLiveOperations() {
                             asChild
                         >
                             <Link href="/dashboard">خانه Lenya</Link>
+                        </Button>
                         <WorkspaceBranchSwitcher
                             workspaceId={workspace.id}
                             currentBranchId={branch.id}
                             vertical="restaurant"
                             branches={props.availableBranches}
                         />
-                        </Button>
                         <Button
                             type="button"
                             size="sm"
