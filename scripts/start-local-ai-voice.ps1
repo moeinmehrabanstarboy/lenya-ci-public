@@ -120,6 +120,13 @@ $env:AI_TTS_MODEL_PATH = $modelPath
 $env:AI_VOICE_HOST = '127.0.0.1'
 $env:AI_VOICE_PORT = '8090'
 
+# Prefer standard HTTPS downloads on Windows when the Xet transport stalls.
+# These values are read by huggingface_hub when Python imports it.
+$env:HF_HUB_DISABLE_XET = '1'
+$env:HF_HUB_DOWNLOAD_TIMEOUT = '120'
+$env:HF_HUB_ETAG_TIMEOUT = '30'
+$env:HF_HUB_VERBOSITY = 'info'
+
 Set-Location -LiteralPath $ProjectRoot
 Write-Host "Starting local Persian speech service on 127.0.0.1:8090 for $BrowserOrigin" -ForegroundColor Green
 Write-Host 'Keep this PowerShell window open while using Voice. The stream secret is not displayed.' -ForegroundColor DarkGray
