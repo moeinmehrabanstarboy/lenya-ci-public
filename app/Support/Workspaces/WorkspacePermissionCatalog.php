@@ -176,6 +176,20 @@ final class WorkspacePermissionCatalog
             }
         }
 
+        if (in_array('gaming.payments.receive', $normalized, true)
+            && ! in_array('gaming.manage', $normalized, true)) {
+            throw ValidationException::withMessages([
+                'permissions' => 'برای دریافت وجه صورتحساب گیم‌نت، مجوز عملیات روزانه گیم‌نت نیز لازم است.',
+            ]);
+        }
+
+        if (in_array('gaming.configuration.manage', $normalized, true)
+            && ! in_array('gaming.manage', $normalized, true)) {
+            throw ValidationException::withMessages([
+                'permissions' => 'برای مدیریت پیکربندی گیم‌نت، مجوز عملیات روزانه گیم‌نت نیز لازم است.',
+            ]);
+        }
+
         if (in_array('cheques.manage', $normalized, true)
             && ! in_array('finance.manage', $normalized, true)) {
             throw ValidationException::withMessages([
