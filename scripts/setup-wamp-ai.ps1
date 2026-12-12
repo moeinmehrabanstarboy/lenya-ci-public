@@ -277,8 +277,53 @@ if (-not $SkipVoice) {
 
             $downloadedByScript = $false
             if ([string]::IsNullOrWhiteSpace($installerPath)) {
+                $winget = Get-Command 'winget.exe' -ErrorAction SilentlyContinue
+                if ($null -ne $winget -and $winget.CommandType -eq 'Application') {
+                    Write-Host 'Trying the official CPython 3.11.9 x64 WinGet package in the private Lenya AI directory...' -ForegroundColor Cyan
+                    $wingetCustomArguments = @(
+                        '/quiet',
+                        'InstallAllUsers=0',
+                        'PrependPath=0',
+                        'Include_launcher=0',
+                        'Include_test=0',
+                        'Include_pip=1',
+                        'Include_doc=0',
+                        'Include_tcltk=0',
+                        ('TargetDir="{0}"' -f $pythonRuntime)
+                    ) -join ' '
+                    $wingetArguments = @(
+                        'install',
+                        '--id', 'Python.Python.3.11',
+                        '--exact',
+                        '--version', '3.11.9',
+                        '--architecture', 'x64',
+                        '--scope', 'user',
+                        '--source', 'winget',
+                        '--silent',
+                        '--accept-package-agreements',
+                        '--accept-source-agreements',
+                        '--override', $wingetCustomArguments
+                    )
+                    & $winget.Source @wingetArguments
+                    $wingetExitCode = $LASTEXITCODE
+
+                    if ($wingetExitCode -eq 0) {
+                        $candidate = Test-Python311Executable -Executable $runtimeExecutable
+                        if ($candidate) {
+                            Write-Host "Installed isolated Python runtime through WinGet: $candidate" -ForegroundColor Green
+                            return $candidate
+                        }
+                        Write-Warning 'WinGet completed but the expected private Python runtime was not found. Falling back to the verified standalone installer.'
+                    }
+                    else {
+                        Write-Warning "WinGet could not install CPython 3.11.9 (exit code: $wingetExitCode). Falling back to the verified standalone installer."
+                    }
+                }
+            }
+
+            if ([string]::IsNullOrWhiteSpace($installerPath)) {
                 $installerPath = Join-Path $env:TEMP 'python-3.11.9-amd64.exe'
-                Write-Host 'Python 3.11 x64 was not found. Downloading the official standalone CPython installer...' -ForegroundColor Cyan
+                Write-Host 'WinGet was unavailable or unsuccessful. Trying the official standalone CPython installer download...' -ForegroundColor Cyan
                 try {
                     Invoke-ResilientDownload -Uri $installerUrl -Destination $installerPath -TimeoutSec 600
                     $downloadedByScript = $true
