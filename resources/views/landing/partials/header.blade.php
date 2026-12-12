@@ -21,7 +21,7 @@
                             <path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </summary>
-                    <div class="absolute right-0 top-full z-[70] mt-4 w-80 max-w-[calc(100vw-2rem)] rounded-[1.4rem] border border-[#e1e9df] bg-white/95 p-3 shadow-[0_24px_70px_-28px_rgba(24,66,39,.32)] backdrop-blur-2xl dark:border-white/10 dark:bg-[#17251d]/[.98]">
+                    <div class="absolute right-0 top-full z-[70] mt-4 w-80 max-w-[90vw] rounded-[1.4rem] border border-[#e1e9df] bg-white/95 p-3 shadow-[0_24px_70px_-28px_rgba(24,66,39,.32)] backdrop-blur-2xl dark:border-white/10 dark:bg-[#17251d]/[.98]">
                         <div class="flex items-center justify-between gap-3 border-b border-[#edf1eb] px-2 pb-3 dark:border-white/10">
                             <div>
                                 <p class="text-xs font-black text-[#263a2d] dark:text-white">راهکارهای تخصصی</p>
