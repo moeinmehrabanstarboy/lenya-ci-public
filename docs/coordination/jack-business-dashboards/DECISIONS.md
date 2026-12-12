@@ -2,7 +2,7 @@
 
 ## Confirmed architecture
 - Lenya Home remains the existing authenticated `/dashboard` page, now titled `خانه Lenya`; it remains the workspace center and is not replaced by an industry dashboard.
-- `WorkspaceCard` is the canonical workspace entry surface. It already resolves industry-specific destinations and remains in place.
+- `WorkspaceCard` is the canonical workspace entry surface. It already resolves industry-specific destinations and remains in place. If a business workspace has no branches yet, the card sends its owner to branch creation instead of a dashboard route that would fail without an active branch.
 - Gaming, Hospitality, and Restaurant have workspace-entry controllers that resolve an authorized branch before redirecting to the specialized live operations page.
 - Store uses the shared operations engine through `routes/operations.php` and `SharedOperationsController::storePage`; do not create a second Store backend or ledger.
 - The specialized live pages already use persisted backend data. Preserve their existing route and component contracts rather than rebuilding the vertical modules.
@@ -13,7 +13,8 @@
 - A custom Gaming operator requires `gaming.manage` for day-to-day operations and `gaming.payments.receive` for invoice receipts. Neither permission grants `finance.view` or `finance.manage`.
 - `gaming.configuration.manage` is separate from operational `gaming.manage`. Tariff creation/update/status, time-package creation, and service-catalog configuration require the configuration permission in the backend.
 - A payment-authorized operator receives only the bill amount, paid amount, remaining amount, currency, and bill status for the relevant session. Bill line items, payment history, aggregate finance, account names/IDs, income category names/IDs, and ledger details are not included in their page data.
-- The owner retains both configuration and operational capabilities, including all operator tasks.
+- Gaming management reports require the separate `reports.view` permission. Operators with only day-to-day Gaming and invoice-receipt permissions cannot open either the report page or report JSON endpoint.
+- The owner retains both configuration and operational capabilities, including all operator tasks. Existing branch-manager and organization-manager branch-scoped configuration rights are preserved; they are not treated as ordinary operators.
 
 ## Operator payment destination rule
 - No new financial account, income category, or default account is created automatically.
@@ -26,6 +27,7 @@
 
 ## Navigation
 - Each primary specialized dashboard now has a visible `خانه Lenya` return link.
+- A workspace card with zero branches offers `ایجاد شعبه اول` and routes to the existing branch-management page; once a branch exists, the card offers the business-specific dashboard.
 - The shared Store/Operations live pages now expose the same return link, so Store subpages do not strand the user away from Lenya Home.
 - Existing branch-aware routes and selectors are preserved; direct branch access remains backend-authorized.
 
