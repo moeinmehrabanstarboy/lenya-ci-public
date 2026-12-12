@@ -124,6 +124,7 @@ final class ToolRegistry
             throw new AuthorizationException('This tool is not enabled for approved execution.');
         }
 
+        ToolRiskPolicy::assertApprovalAllowed($definition);
         $this->assertInputValid($definition['input_schema'], $arguments, 'arguments');
         $this->assertWithinRateLimit($definition, $trustedContext, 'execute');
 
