@@ -39,11 +39,12 @@ class WorkspaceLedgerController extends Controller
         $tenant = $currentTenant->require();
         $authorization->assertCanView($workspace, $tenant, $request->user());
         $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+        $ensureCategories->execute($workspace);
+
         try {
             $authorization->assertCanManageWorkspaceWide($workspace, $tenant, $request->user());
-            $ensureCategories->execute($workspace);
         } catch (AuthorizationException) {
-            // Read-only and branch-scoped users do not provision workspace-wide categories.
+            // Read-only and branch-scoped users can use, but cannot create or manage, categories.
         }
 
         $canViewReports = false;

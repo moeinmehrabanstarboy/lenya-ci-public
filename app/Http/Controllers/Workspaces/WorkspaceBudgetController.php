@@ -32,11 +32,12 @@ class WorkspaceBudgetController extends Controller
     ): Response {
         $tenant = $currentTenant->require();
         $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+        $ensureCategories->execute($workspace);
+
         try {
             $authorization->assertCanManageWorkspaceWide($workspace, $tenant, $request->user());
-            $ensureCategories->execute($workspace);
         } catch (AuthorizationException) {
-            // Read-only and branch-scoped users do not provision workspace-wide categories.
+            // Read-only and branch-scoped users can use, but cannot create or manage, categories.
         }
         $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
         $today = now($timezone)->toDateString();
