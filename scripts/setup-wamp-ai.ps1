@@ -193,8 +193,32 @@ if (-not $SkipVoice) {
         }
 
         try {
-            $probe = & $Executable @LauncherArguments -c 'import sys,struct;print(sys.version_info.major,sys.version_info.minor,struct.calcsize(chr(80))*8,sys.executable,sep=chr(59))' 2>$null
-            if ($LASTEXITCODE -ne 0) { return $null }
+            # Run a temporary Python file instead of passing source through -c.
+            # Windows PowerShell 5.1 can strip nested quotes from native -c arguments.
+            $probeScript = Join-Path ([System.IO.Path]::GetTempPath()) (
+                'lenya-python-probe-{0}.py' -f [guid]::NewGuid().ToString('N')
+            )
+            $probeSource = @'
+import sys
+import struct
+print("%d.%d;%d;%s" % (
+    sys.version_info.major,
+    sys.version_info.minor,
+    struct.calcsize("P") * 8,
+    sys.executable
+))
+'@
+            $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+            [System.IO.File]::WriteAllText($probeScript, $probeSource, $utf8NoBom)
+
+            try {
+                $probe = & $Executable @LauncherArguments $probeScript 2>$null
+                $probeExitCode = $LASTEXITCODE
+            }
+            finally {
+                Remove-Item -LiteralPath $probeScript -Force -ErrorAction SilentlyContinue
+            }
+            if ($probeExitCode -ne 0) { return $null }
 
             $line = @($probe) | Select-Object -Last 1
             if ($null -eq $line) { return $null }
