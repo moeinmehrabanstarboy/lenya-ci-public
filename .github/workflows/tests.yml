@@ -613,7 +613,12 @@ jobs:
             if grep -qi 'packages.microsoft.com' "$source_file"; then
               sudo mv "$source_file" "${source_file}.lenya-disabled"
             fi
-          done < <(find /etc/apt/sources.list.d -maxdepth 1 -type f \\( -name '*.list' -o -name '*.sources' \\) -print0)
+          for source_file in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+            [ -f "$source_file" ] || continue
+            if grep -qi 'packages.microsoft.com' "$source_file"; then
+              sudo mv "$source_file" "${source_file}.lenya-disabled"
+            fi
+          done
 
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg libespeak-ng1
