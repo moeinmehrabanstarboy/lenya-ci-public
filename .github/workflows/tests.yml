@@ -447,6 +447,13 @@ jobs:
       - name: Run Assistant 4 browser and axe validation
         run: npm run test:browser:assistant4
 
+      - name: Check AI load-test provisioning scripts
+        run: |
+          php -l scripts/qa/seed-ai-load-users.php
+          node --check tests/Load/Ai/create-sessions.mjs
+          node --check tests/Load/Ai/load.js
+      - name: Test AI authenticated load-session provisioning
+        run: node --test tests/Load/Ai/create-sessions.test.mjs
       - name: Check AI load runner syntax
         run: node --check tests/Load/Ai/load.js
       - name: Test AI load runner against isolated local API
