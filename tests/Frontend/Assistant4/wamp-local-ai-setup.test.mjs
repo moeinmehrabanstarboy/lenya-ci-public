@@ -24,11 +24,19 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes('The Python install manager failed its official SHA-256 integrity check.'));
     assert.ok(setup.includes('-PythonManagerPackagePath'));
     assert.ok(setup.includes('https://www.python.org/downloads/release/pymanager-265/'));
-    assert.ok(setup.includes("Get-Command 'pymanager'"));
-    assert.ok(setup.includes("Get-AppxPackage -Name 'PythonSoftwareFoundation.PythonManager'"));
-    assert.ok(setup.includes("Add-AppxPackage -Path $managerPackage"));
-    assert.ok(setup.includes('https://www.python.org/ftp/python/pymanager/python-manager-26.5.msix'));
-    assert.ok(setup.includes('D2C237955A362FE6176680F577D0E8BC11FCA75D55CF7905DA6BEA2393139418'));
+    assert.ok(setup.includes("[string] $Python311InstallerPath = ''"));
+    assert.ok(setup.includes("https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe"));
+    assert.ok(setup.includes('5EE42C4EEE1E6B4464BB23722F90B45303F79442DF63083F05322F1785F5FDDE'));
+    assert.ok(setup.includes('Get-AuthenticodeSignature -FilePath $installerPath'));
+    assert.ok(setup.includes('Python Software Foundation'));
+    assert.ok(setup.includes("InstallAllUsers=0"));
+    assert.ok(setup.includes("PrependPath=0"));
+    assert.ok(setup.includes('TargetDir="{0}"'));
+    assert.ok(setup.includes('Start-Process -FilePath $installerPath -ArgumentList $installerArguments -Wait -PassThru'));
+    assert.ok(setup.includes('python-3.11.9-amd64.exe in your Downloads folder'));
+    assert.ok(!setup.includes('pymanager'));
+    assert.ok(!setup.includes('Add-AppxPackage'));
+    assert.ok(!setup.includes('winget install'));
     assert.ok(setup.includes('function Invoke-ResilientDownload'));
     assert.ok(setup.includes('[Net.SecurityProtocolType]::Tls12'));
     assert.ok(setup.includes("Get-Command 'curl.exe'"));
@@ -49,13 +57,13 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
 void test('Windows WAMP validation uses the same resilient Python manager download contract', () => {
     const workflow = read('.github/workflows/wamp-ai-setup-validation.yml');
 
-    assert.ok(workflow.includes('function Invoke-ResilientDownload'));
-    assert.ok(workflow.includes('[Net.SecurityProtocolType]::Tls12'));
-    assert.ok(workflow.includes("Get-Command 'curl.exe'"));
-    assert.ok(workflow.includes("'--retry-connrefused'"));
-    assert.ok(workflow.includes('& $curl.Source @curlArguments'));
-    assert.ok(workflow.includes('Invoke-ResilientDownload -Uri'));
-    assert.ok(!workflow.includes("Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/pymanager/python-manager-26.5.msix'"));
+    assert.ok(workflow.includes('https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe'));
+    assert.ok(workflow.includes('5EE42C4EEE1E6B4464BB23722F90B45303F79442DF63083F05322F1785F5FDDE'));
+    assert.ok(workflow.includes('Get-AuthenticodeSignature -FilePath $installer'));
+    assert.ok(workflow.includes('InstallAllUsers=0'));
+    assert.ok(workflow.includes('TargetDir="{0}"'));
+    assert.ok(!workflow.includes('python-manager-26.5.msix'));
+    assert.ok(!workflow.includes('Add-AppxPackage'));
 });
 
 void test('WAMP Voice launcher uses loopback, validates configuration and avoids duplicate service processes', () => {
