@@ -101,7 +101,7 @@ jobs:
         run: node tests/Load/Ai/load.js
 
       - name: Upload sanitized latency report
-        if: ${{ always() && hashFiles(runner.temp + '/lenya-ai-load-report.json') != '' }}
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: lenya-ai-staging-load-report-${{ github.run_id }}
