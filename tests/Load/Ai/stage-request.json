@@ -1,0 +1,6 @@
+{
+  "target_vus": 10,
+  "duration_seconds": 900,
+  "ramp_up_seconds": 120,
+  "reason": "Start with the approved smoke stage; raise only after reviewing the preceding report."
+}
