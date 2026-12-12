@@ -80,7 +80,11 @@ class GrowthLandingPageReviewPreparationSeederTest extends TestCase
         $this->assertDatabaseCount('growth_content_versions', 9);
         $this->assertDatabaseCount('growth_audit_logs', 8);
 
-        $this->assertSame($customSnapshot, $customVersion->fresh()->snapshot);
+        $this->assertEquals($customSnapshot, $customVersion->fresh()->snapshot);
+        $this->assertSame('پیش‌نویس ویرایش‌شده توسط مدیر', $customVersion->fresh()->snapshot['title']);
+        $this->assertSame('عنوان ویرایش‌شده', $customVersion->fresh()->snapshot['meta_title']);
+        $this->assertSame('توضیح ویرایش‌شده', $customVersion->fresh()->snapshot['meta_description']);
+        $this->assertSame('محتوای اختصاصی مدیر', $customVersion->fresh()->snapshot['sections'][0]['body']);
         $this->assertSame(1, $customPage->versions()->count());
         $this->assertSame(0, $publishedPage->versions()->count());
 
