@@ -11,7 +11,7 @@
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 96% (implementation progress estimate; CRM bulk actions, Kanban pagination, A/B sample-size planning and Wilson boundary cases pass full GitHub CI; content media library and owner-side acceptance remain).
+- Overall weighted completion: 97% (implementation progress estimate; private media library, retention cleanup, CRM workflows, Kanban pagination and A/B planning are implemented; latest media CI is pending, with owner-side acceptance remaining).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -30,6 +30,7 @@
   - CRM follow-up workflow: platform-admin-only assignee selection, follow-up scheduling/clearing/completion, closure automatically clears pending reminders, activity and audit trails; UI controls in board cards and list views.
   - CRM due reminders: scheduled every five minutes, assigned only to configured Growth admins, persisted as private database notifications, deduplicated by event key and linked to an immutable delivery ledger; notification read access is scoped to the recipient.
   - CRM bulk actions: select up to 100 leads from the paginated list, bulk-assign or clear an assignee, or bulk-change stage; operations lock records in stable ID order, enforce platform-admin assignee allowlists, and write per-lead activity and audit records. Closing stages clear pending follow-ups.
+  - Private media library: JPG/PNG/WebP/PDF uploads capped at 10 MB, random private storage paths, SHA-256 integrity metadata, alt/caption fields, 30–730 day retention, audited private downloads and image previews, audited deletion, and daily expiry pruning. Public URLs are not exposed.
   - Kanban pagination test creates 201 leads and verifies that page one returns 200 records and page two returns the remaining record; this test passed in run 150.
   - Campaign creation/status management, UTM fields, actual spend entry and campaign performance.
   - Ten synthetic demo scenarios; sandbox uses synthetic data rather than customer records and does not execute customer operations.
