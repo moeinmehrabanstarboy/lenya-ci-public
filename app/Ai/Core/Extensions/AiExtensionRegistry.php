@@ -424,14 +424,17 @@ class AiExtensionRegistry
         $parameters['required'] = array_values(array_unique($required));
         $parameters['additionalProperties'] = false;
 
+        $operation = $definition['operation'] ?? null;
+        if (! is_string($operation) || ! in_array($operation, ['read', 'write'], true)) {
+            $operation = null;
+        }
+
         return [
             'key' => $key,
             'description' => mb_substr(trim($description), 0, 500, 'UTF-8'),
             'parameters' => $parameters,
             'requires_approval' => (bool) ($definition['requires_approval'] ?? true),
-            'operation' => in_array($definition['operation'] ?? null, ['read', 'write'], true)
-                ? $definition['operation']
-                : null,
+            'operation' => $operation,
         ];
     }
 
