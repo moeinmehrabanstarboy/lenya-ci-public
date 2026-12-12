@@ -77,6 +77,38 @@ class LocalVoiceProviderTest extends TestCase
         }
     }
 
+    public function test_browser_video_webm_uploads_are_forwarded_to_the_local_asr_service(): void
+    {
+        $audioPath = tempnam(sys_get_temp_dir(), 'lenya-ai-voice-');
+
+        self::assertNotFalse($audioPath);
+        file_put_contents($audioPath, 'temporary-test-audio');
+
+        try {
+            config([
+                'ai_voice.asr_endpoint' => 'http://127.0.0.1:8001/asr/transcribe',
+            ]);
+
+            Http::fake([
+                'http://127.0.0.1:8001/*' => Http::response(['text' => 'سلام لنیا'], 200),
+            ]);
+
+            $result = (new LocalVoiceProvider)->transcribe(
+                $audioPath,
+                ['mime_type' => 'video/webm'],
+            );
+
+            self::assertSame('سلام لنیا', $result['text']);
+            Http::assertSent(
+                fn (ClientRequest $request): bool => $request->url() === 'http://127.0.0.1:8001/asr/transcribe'
+                    && $request->method() === 'POST'
+                    && str_contains($request->body(), 'Content-Type: video/webm'),
+            );
+        } finally {
+            @unlink($audioPath);
+        }
+    }
+
     public function test_local_asr_endpoint_returns_persian_transcript_without_persisting_audio(): void
     {
         $audioPath = tempnam(sys_get_temp_dir(), 'lenya-ai-voice-');
