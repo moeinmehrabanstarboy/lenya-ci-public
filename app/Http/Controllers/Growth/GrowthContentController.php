@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthContentVersion;
 use App\Models\Growth\GrowthLandingPage;
+use App\Models\Growth\GrowthMediaAsset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -20,6 +22,18 @@ class GrowthContentController extends Controller
     public function index(): InertiaResponse
     {
         return Inertia::render('admin/growth/content/index', [
+            'mediaAssets' => GrowthMediaAsset::query()
+                ->whereIn('mime_type', ['image/jpeg', 'image/png', 'image/webp'])
+                ->latest()
+                ->limit(100)
+                ->get(['id', 'original_name', 'mime_type', 'alt_text'])
+                ->map(fn (GrowthMediaAsset $asset): array => [
+                    'id' => $asset->id,
+                    'original_name' => $asset->original_name,
+                    'mime_type' => $asset->mime_type,
+                    'alt_text' => $asset->alt_text,
+                    'preview_url' => '/admin/growth/media/'.$asset->id.'/preview',
+                ]),
             'pages' => GrowthLandingPage::query()
                 ->with('industry:id,name_fa')
                 ->with(['versions' => fn ($query) => $query
@@ -69,11 +83,31 @@ class GrowthContentController extends Controller
             'sections.*.eyebrow' => ['nullable', 'string', 'max:120'],
             'sections.*.title' => ['nullable', 'string', 'max:240'],
             'sections.*.body' => ['nullable', 'string', 'max:5000'],
+            'sections.*.media_asset_id' => ['nullable', 'integer', Rule::exists('growth_media_assets', 'id')],
             'sections.*.items' => ['nullable', 'array', 'max:12'],
             'sections.*.items.*.title' => ['required_with:sections.*.items', 'string', 'max:180'],
             'sections.*.items.*.body' => ['required_with:sections.*.items', 'string', 'max:1000'],
             'status' => ['required', Rule::in(['draft', 'published'])],
         ]);
+
+        $mediaIds = collect($validated['sections'])
+            ->pluck('media_asset_id')
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($mediaIds->isNotEmpty()) {
+            $validMediaCount = GrowthMediaAsset::query()
+                ->whereIn('id', $mediaIds)
+                ->whereIn('mime_type', ['image/jpeg', 'image/png', 'image/webp'])
+                ->count();
+
+            if ($validMediaCount !== $mediaIds->count()) {
+                throw ValidationException::withMessages([
+                    'sections' => 'فقط رسانه تصویری معتبر از کتابخانه قابل اتصال به صفحه است.',
+                ]);
+            }
+        }
 
         DB::transaction(function () use ($request, $page, $validated): void {
             $lockedPage = GrowthLandingPage::query()->lockForUpdate()->findOrFail($page->id);
