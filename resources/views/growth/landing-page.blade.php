@@ -39,6 +39,17 @@
 
         @foreach(($page->sections ?? []) as $section)
             <section class="mx-auto max-w-7xl px-6 py-16">
+                @if(!empty($section['media_asset_id']) && isset($publicMediaUrls[$section['media_asset_id']]))
+                    <figure class="mb-8 overflow-hidden rounded-3xl border border-white/10 bg-white/5">
+                        <img
+                            src="{{ $publicMediaUrls[$section['media_asset_id']] }}"
+                            alt="{{ $publicMediaAltTexts[$section['media_asset_id']] ?? '' }}"
+                            loading="lazy"
+                            decoding="async"
+                            class="max-h-[34rem] w-full object-cover"
+                        >
+                    </figure>
+                @endif
                 <div class="max-w-3xl">
                     @if(!empty($section['eyebrow']))
                         <p class="mb-3 text-sm font-bold text-emerald-300">{{ $section['eyebrow'] }}</p>
