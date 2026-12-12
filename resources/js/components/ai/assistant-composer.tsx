@@ -562,6 +562,7 @@ export default function AssistantComposer({
                             <span
                                 role="status"
                                 aria-live="polite"
+                                aria-atomic="true"
                                 aria-label={
                                     liveMicActive
                                         ? 'میکروفون فعال'
