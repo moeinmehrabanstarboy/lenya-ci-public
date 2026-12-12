@@ -1,6 +1,7 @@
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
+import path from 'node:path';
 
 const baseUrl = process.env.AI_LOAD_TEST_BASE_URL;
 const sessionsFile = process.env.AI_LOAD_TEST_SESSIONS_FILE;
@@ -43,6 +44,10 @@ function assertConfiguration() {
         throw new Error(
             'Remote load tests require an explicitly confirmed non-production staging target.',
         );
+    }
+
+    if (!local && !process.env.AI_LOAD_TEST_REPORT_FILE) {
+        throw new Error('Remote load tests must set AI_LOAD_TEST_REPORT_FILE to persist the P95/P99 report.');
     }
 
     if (!Number.isInteger(targetVus) || targetVus < 1 || targetVus > 1000) {
@@ -618,8 +623,21 @@ async function main() {
     );
     const wallTimeMs = performance.now() - stageStartedAt;
     const report = summarize(results, configuredConcurrency, wallTimeMs);
+    report.generated_at = new Date().toISOString();
+    report.target_origin = new URL(baseUrl).origin;
 
-    process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+    const serializedReport = JSON.stringify(report, null, 2);
+    process.stdout.write(serializedReport + '\n');
+
+    const reportFile = process.env.AI_LOAD_TEST_REPORT_FILE;
+    if (reportFile) {
+        await mkdir(path.dirname(reportFile), { recursive: true });
+        await writeFile(reportFile, serializedReport + '\n', {
+            encoding: 'utf8',
+            mode: 0o600,
+        });
+        process.stdout.write('Load-test metrics saved to ' + reportFile + '\n');
+    }
 
     const failures =
         report.failed_streams + report.conversation_create_failures;
