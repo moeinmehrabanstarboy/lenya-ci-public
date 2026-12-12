@@ -212,7 +212,8 @@ class HandleInertiaRequests extends Middleware
                 $workspace['canAccessStore'] = $workspace['canReadStore'];
                 $workspace['canWriteStore'] = ! $isArchived
                     && $isStore
-                    && $permissions->allows($workspace['role'], 'store.manage', (int) $workspace['id'])
+                    && ($permissions->allows($workspace['role'], 'store.manage', (int) $workspace['id'])
+                        || $hasScopedBranchManagement)
                     && ! $isReadOnly;
                 $workspace['canReadGaming'] = ! $isArchived
                     && $isGaming
