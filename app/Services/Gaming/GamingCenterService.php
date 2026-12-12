@@ -645,8 +645,10 @@ class GamingCenterService
             ->value('role');
         $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey())
             || $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
-        $canSettle = $isWorkspaceWritable
-            && $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
+        $canReceivePayments = $isWorkspaceWritable
+            && $this->permissions->allows($workspaceRole, 'gaming.payments.receive', (int) $workspace->getKey());
+        $canSettle = $canReceivePayments;
+        $canReadSessionInvoices = $canViewFinance || $canReceivePayments;
 
         $stations = DB::table('gaming_stations')
             ->where('tenant_id', $tenant->getKey())
@@ -871,7 +873,7 @@ class GamingCenterService
                 ->groupBy('session_id')
             : collect();
 
-        $sessionBills = $canViewFinance
+        $sessionBills = $canReadSessionInvoices
             ? DB::table('gaming_session_bills')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -932,6 +934,7 @@ class GamingCenterService
             'timePackages' => $timePackages,
             'catalogServices' => $catalogServices,
             'canViewFinance' => $canViewFinance,
+            'canReceivePayments' => $canReceivePayments,
             'canSettle' => $canSettle,
             'financialAccounts' => $accounts,
             'incomeCategories' => $incomeCategories,
@@ -949,7 +952,7 @@ class GamingCenterService
                     ? $this->sessionPayload($activeByStation[$station->id], $now, $canViewFinance)
                     : null,
             ])->values(),
-            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems, $sessionResults, $sessionResultCorrections, $canViewFinance): array {
+            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems, $sessionResults, $sessionResultCorrections, $canViewFinance, $canReadSessionInvoices): array {
                 $payload = $this->sessionPayload($session, $now, $canViewFinance);
 
                 if ($canViewFinance) {
@@ -962,7 +965,12 @@ class GamingCenterService
                     ])->values();
                     $payload['payments'] = $payments;
                     $payload['payment'] = $payments->first();
+                } else {
+                    $payload['payments'] = collect();
+                    $payload['payment'] = null;
+                }
 
+                if ($canReadSessionInvoices) {
                     $bill = $sessionBills->get($session->id);
                     $payload['bill'] = $bill ? [
                         'id' => (int) $bill->id,
@@ -971,18 +979,18 @@ class GamingCenterService
                         'remainingAmount' => Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount),
                         'currency' => $bill->currency,
                         'status' => $bill->status,
-                        'items' => $billItems->get($bill->id, collect())->map(fn (object $item): array => [
-                            'id' => (int) $item->id,
-                            'type' => $item->line_type,
-                            'description' => $item->description,
-                            'quantity' => (string) $item->quantity,
-                            'unitPrice' => (string) $item->unit_price,
-                            'totalAmount' => (string) $item->total_amount,
-                        ])->values(),
+                        ...($canViewFinance ? [
+                            'items' => $billItems->get($bill->id, collect())->map(fn (object $item): array => [
+                                'id' => (int) $item->id,
+                                'type' => $item->line_type,
+                                'description' => $item->description,
+                                'quantity' => (string) $item->quantity,
+                                'unitPrice' => (string) $item->unit_price,
+                                'totalAmount' => (string) $item->total_amount,
+                            ])->values(),
+                        ] : []),
                     ] : null;
                 } else {
-                    $payload['payments'] = collect();
-                    $payload['payment'] = null;
                     $payload['bill'] = null;
                 }
 
