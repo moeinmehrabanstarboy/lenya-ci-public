@@ -36,6 +36,7 @@ Rate limit در Backend و بر اساس User/Workspace/Tool اعمال می‌�
 | `workspace.audit.read@1.0.0` | Read | `members.view` | `ListWorkspaceAuditEvents` |
 | `vertical.report.read@1.0.0` | Read | `workspace.view` | `BuildVerticalOperationalReport`; سرویس مجوز عمودی/شعبه را اعمال می‌کند |
 | `projects.list.read@1.0.0` | Read | `projects.view` | `ProjectAccountingService::pageData` |
+| `projects.period.report.read@1.0.0` | Read | `projects.view` + `finance.view` | `ProjectAccountingService::periodReport`; branch-scoped, maximum 366 days and 50 returned projects |
 | `projects.project.create@1.0.0` | Write + Approval | `projects.manage` | `ProjectAccountingService::createProject` |
 | `manufacturing.orders.read@1.0.0` | Read | `manufacturing.view` | `ManufacturingService::pageData` |
 | `workspace.branch.create@1.0.0` | Write + Approval | `branches.manage` | `CreateBranch` |
@@ -54,6 +55,7 @@ Rate limit در Backend و بر اساس User/Workspace/Tool اعمال می‌�
 - موجودی از سرویس Operations می‌گذرد و فقط انبارها/موجودی‌های مجاز شعبه را برمی‌گرداند؛ خروجی به ۱۰۰ انبار و ۲۰ ردیف موجودی محدود است.
 - ابزار Tax فقط شمارش وضعیت و حداکثر ۳۰ خلاصه عملیاتی را برمی‌گرداند؛ شناسه‌های مالیاتی، UID فاکتور، payload، گواهی، credential و snapshot افشا نمی‌شوند.
 - ابزار Payroll فقط وضعیت دوره، نام شعبه و تعداد کارکنان را نشان می‌دهد؛ نام، قرارداد، حقوق ناخالص/خالص، مالیات، بیمه و snapshot محاسبات افشا نمی‌شوند.
+- ابزار گزارش دوره‌ای پروژه فقط برای عضوی در دسترس است که هم‌زمان `projects.view` و `finance.view` داشته باشد؛ سرویس اصلی محدوده شعبه را اعمال می‌کند، بازه به ۳۶۶ روز و خروجی به ۵۰ پروژه محدود است و مبالغ هر ارز جدا باقی می‌مانند. سرویس فعلی همه ردیف‌های تجمیعی دوره را پیش از محدودسازی DTO برمی‌گرداند؛ ظرفیت این query در Workspaceهای بسیار بزرگ هنوز نیازمند Load Test واقعی است.
 
 ## عملیات Write و چرخه تأیید
 Writeهای ثبت‌شده در این نسخه:
