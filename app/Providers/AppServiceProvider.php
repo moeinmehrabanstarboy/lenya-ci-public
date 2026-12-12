@@ -114,6 +114,8 @@ class AppServiceProvider extends ServiceProvider
         $this->configureSecurityEventLogging();
     }
 
+
+
     /**
      * Keep Growth admin traffic and content review mutations in isolated rate-limit buckets.
      *
@@ -134,6 +136,12 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('growth-content-review', fn (Request $request) => Limit::perMinute(30)
             ->by('growth-content-review:'.$userKey($request)));
+
+        RateLimiter::for('growth-conversion-record', fn (Request $request) => Limit::perMinute(20)
+            ->by('growth-conversion-record:'.$userKey($request)));
+
+        RateLimiter::for('growth-conversion-reversal', fn (Request $request) => Limit::perMinute(20)
+            ->by('growth-conversion-reversal:'.$userKey($request)));
     }
 
     /**
