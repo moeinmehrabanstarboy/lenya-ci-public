@@ -1426,7 +1426,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         $limits = ['name' => 150, 'province' => 100, 'city' => 100];
 
         foreach ($limits as $field => $maxLength) {
-            if (! array_key_exists($field, $arguments)) {
+            if (array_key_exists($field, $arguments) === false) {
                 continue;
             }
 
