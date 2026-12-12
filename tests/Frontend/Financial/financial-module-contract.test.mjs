@@ -69,7 +69,7 @@ await test(
 
         assert.match(ledger, /account\.branch_id === null/);
         assert.match(ledger, /String\(account\.branch_id\)/);
-        assert.match(ledger, /selected\?\.branch_id === null/);
+        assert.match(ledger, /selected\?\.branch_id\s*===\s*null/);
         assert.match(
             ledger,
             /String\(sourceAccount\.branch_id\) !== nextBranchId/,
@@ -85,7 +85,7 @@ await test(
         const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
 
         assert.match(ledger, /selectedCostCenter\?\.branch_id/);
-        assert.match(ledger, /center\.branch_id === null/);
+        assert.match(ledger, /center\.branch_id\s*===\s*null/);
         assert.match(ledger, /String\(center\.branch_id\) ===/);
         assert.match(ledger, /cost_center_id:\s*''/);
     },
