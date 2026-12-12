@@ -82,18 +82,20 @@ export default function WorkspaceCard({ workspace }: Props) {
         if (isPersonal || workspace.isArchived) return null;
 
         if (workspace.branches_count === 0) {
-            return workspace.canViewBranches
-                ? {
-                      href: '/workspaces/' + workspace.id + '/branches',
-                      label: 'ایجاد شعبه اول',
-                      icon: (
-                          <Building2
-                              aria-hidden="true"
-                              className="ml-2 size-4"
-                          />
-                      ),
-                  }
-                : null;
+            if (!workspace.canViewBranches) return null;
+
+            return {
+                href: '/workspaces/' + workspace.id + '/branches',
+                label: workspace.canManageBranches
+                    ? 'ایجاد شعبه اول'
+                    : 'مشاهده شعب',
+                icon: (
+                    <Building2
+                        aria-hidden="true"
+                        className="ml-2 size-4"
+                    />
+                ),
+            };
         }
 
         if (['retail', 'store', 'shop', 'market'].includes(businessType)) {
