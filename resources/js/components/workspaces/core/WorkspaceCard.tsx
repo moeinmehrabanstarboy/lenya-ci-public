@@ -61,12 +61,16 @@ export default function WorkspaceCard({ workspace }: Props) {
         workspace.organization?.business_type?.trim().toLowerCase() ?? '';
     const canReadAnyBusinessModule =
         workspace.canReadOperations ||
+        workspace.canReadManufacturing ||
+        workspace.canReadProjects ||
         workspace.canReadRestaurant ||
         workspace.canReadGaming ||
         workspace.canReadHospitality ||
         workspace.canReadStore;
     const canWriteAnyBusinessModule =
         workspace.canWriteOperations ||
+        workspace.canWriteManufacturing ||
+        workspace.canWriteProjects ||
         workspace.canWriteRestaurant ||
         workspace.canWriteGaming ||
         workspace.canWriteHospitality ||
