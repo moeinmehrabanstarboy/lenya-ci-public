@@ -28,6 +28,8 @@
 
 ## Navigation
 - Each primary specialized dashboard now has a visible `خانه Lenya` return link.
+- Gaming, Hospitality, and Restaurant now share a branch switcher driven only by each backend service's authorized `availableBranches` list. It is hidden for a single-branch workspace; direct URL changes remain protected by backend branch checks.
+- Store remains on the shared workspace-level Operations model: its existing branch list is used for branch-bound inventory/document selection and restricted memberships are enforced by the shared service. A global Store branch filter is not added until its aggregate-vs-single-branch semantics are explicitly confirmed.
 - A workspace card with zero branches offers `ایجاد شعبه اول` and routes to the existing branch-management page; once a branch exists, the card offers the business-specific dashboard.
 - The shared Store/Operations live pages now expose the same return link, so Store subpages do not strand the user away from Lenya Home.
 - Existing branch-aware routes and selectors are preserved; direct branch access remains backend-authorized.
