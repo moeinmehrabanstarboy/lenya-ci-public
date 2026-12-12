@@ -1117,7 +1117,8 @@ export default function GamingLiveOperations() {
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
-                                <form
+                                {props.canManageConfiguration && (
+<form
                                     onSubmit={createStation}
                                     className="space-y-3"
                                 >
@@ -1192,12 +1193,13 @@ export default function GamingLiveOperations() {
                                         type="submit"
                                         className="w-full"
                                         disabled={
-                                            submitting || !props.canManage
+                                            submitting || !props.canManageConfiguration
                                         }
                                     >
                                         <Plus className="size-4" /> ثبت ایستگاه
                                     </Button>
                                 </form>
+)}
                             </CardContent>
                         </Card>
                     </section>
