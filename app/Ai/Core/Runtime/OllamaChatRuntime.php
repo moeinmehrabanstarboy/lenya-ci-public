@@ -3,6 +3,7 @@
 namespace App\Ai\Core\Runtime;
 
 use Illuminate\Http\Client\ConnectionException;
+use GuzzleHttp\Psr7\Exception\TimeoutException;
 use Illuminate\Support\Facades\Http;
 
 class OllamaChatRuntime implements LocalModelRuntime
@@ -51,7 +52,13 @@ class OllamaChatRuntime implements LocalModelRuntime
             $response = Http::acceptJson()
                 ->connectTimeout((int) config('ai.runtime.connect_timeout', 3))
                 ->timeout($requestTimeout)
-                ->withOptions(['stream' => true, 'allow_redirects' => false])
+                ->withOptions([
+                    'stream' => true,
+                    'allow_redirects' => false,
+                    // Guzzle's streamed-body idle timeout defaults to 60 seconds.
+                    // Align it with the request deadline so slow local model prompt evaluation can finish.
+                    'read_timeout' => $requestTimeout,
+                ])
                 ->post($this->baseUrl().'/api/chat', $payload);
         } catch (ConnectionException) {
             throw new RuntimeUnavailableException('runtime_unavailable');
@@ -99,7 +106,7 @@ class OllamaChatRuntime implements LocalModelRuntime
                     }
                 }
             }
-        } catch (ConnectionException) {
+        } catch (ConnectionException|TimeoutException) {
             throw new RuntimeUnavailableException('runtime_stream_interrupted');
         }
 

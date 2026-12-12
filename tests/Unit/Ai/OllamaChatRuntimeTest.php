@@ -61,6 +61,39 @@ class OllamaChatRuntimeTest extends TestCase
             && data_get($request->data(), 'options.num_ctx') === 8192);
     }
 
+    public function test_streamed_body_read_timeout_tracks_the_effective_request_timeout(): void
+    {
+        $requestOptions = [];
+
+        Http::fake(function ($request, array $options) use (&$requestOptions) {
+            $requestOptions = $options;
+
+            return Http::response(json_encode([
+                'message' => ['content' => 'پاسخ کامل'],
+                'done' => true,
+            ], JSON_UNESCAPED_UNICODE)."\n", 200);
+        });
+
+        $chunks = iterator_to_array(
+            app(OllamaChatRuntime::class)->stream([
+                ['role' => 'user', 'content' => 'سلام'],
+            ], [
+                'request_timeout_seconds' => 135,
+            ]),
+            false,
+        );
+
+        $this->assertCount(1, $chunks);
+        $this->assertSame('پاسخ کامل', $chunks[0]->text);
+        $this->assertTrue($requestOptions['stream'] ?? false);
+        $this->assertSame(135, $requestOptions['timeout'] ?? null);
+        $this->assertSame(
+            135,
+            $requestOptions['read_timeout'] ?? null,
+            'A streamed response must not silently fall back to PHP's 60-second socket read timeout.',
+        );
+    }
+
     public function test_ollama_tool_call_is_parsed_as_data_and_not_executed(): void
     {
         $body = json_encode([
