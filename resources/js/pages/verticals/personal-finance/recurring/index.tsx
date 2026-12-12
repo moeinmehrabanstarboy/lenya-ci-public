@@ -32,7 +32,7 @@ type Cadence = 'weekly' | 'biweekly' | 'monthly' | 'yearly';
 type RuleStatus = 'active' | 'paused' | 'cancelled' | 'completed';
 type OccurrenceStatus = 'reviewed' | 'skipped' | 'pending';
 type Account = { id: number; name: string; currency: string; type: string };
-type Category = { id: number; name: string; type: 'income' | 'expense' };
+type Category = { id: number; name: string; type: 'income' | 'expense'; icon?: string | null; color?: string | null; is_system?: boolean };
 type Rule = {
     id: number;
     title: string;
@@ -780,30 +780,16 @@ export default function PersonalFinanceRecurring(props: Props) {
                                 </select>
                             </label>
                         ) : (
-                            <label className="grid gap-1.5 text-sm font-medium">
-                                دسته‌بندی
-                                <select
-                                    className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            <div className="sm:col-span-2 xl:col-span-3">
+                                <FinancialCategoryPicker
+                                    categories={categories}
+                                    type={form.data.type === 'transfer' ? 'expense' : form.data.type}
                                     value={form.data.category_id}
-                                    required
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'category_id',
-                                            event.target.value,
-                                        )
-                                    }
-                                >
-                                    <option value="">انتخاب دسته‌بندی</option>
-                                    {categories.map((category) => (
-                                        <option
-                                            key={category.id}
-                                            value={category.id}
-                                        >
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
+                                    onChange={(value) => form.setData('category_id', value)}
+                                    disabled={form.processing}
+                                />
+                                <InputError message={form.errors.category_id} />
+                            </div>
                         )}
                         <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-3">
                             توضیحات

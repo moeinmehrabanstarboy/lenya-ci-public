@@ -10,6 +10,7 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
 
 type EntryType = 'income' | 'expense' | 'transfer' | 'journal' | 'reversal';
 type PostableEntryType = Exclude<EntryType, 'reversal'>;
@@ -34,6 +35,9 @@ type Category = {
     name: string;
     type: 'income' | 'expense';
     is_active: boolean;
+    icon?: string | null;
+    color?: string | null;
+    is_system?: boolean;
 };
 type CostCenter = {
     id: number;
@@ -690,48 +694,15 @@ export default function WorkspaceLedger({
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
-                                        <Label htmlFor="category_id">
-                                            دسته‌بندی
-                                        </Label>
-                                        <select
-                                            id="category_id"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        <FinancialCategoryPicker
+                                            categories={visibleCategories}
+                                            type={transaction.data.type}
                                             value={transaction.data.category_id}
-                                            onChange={(event) =>
-                                                transaction.setData(
-                                                    'category_id',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            required
-                                        >
-                                            <option value="">
-                                                انتخاب دسته‌بندی
-                                            </option>
-                                            {visibleCategories.map((item) => (
-                                                <option
-                                                    key={item.id}
-                                                    value={item.id}
-                                                >
-                                                    {item.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <InputError
-                                            message={
-                                                transaction.errors.category_id
-                                            }
+                                            onChange={(value) => transaction.setData('category_id', value)}
+                                            createUrl={'/workspaces/' + workspace.id + '/financial-categories'}
+                                            disabled={transaction.processing || !canManageWorkspaceWide}
                                         />
-                                        {visibleCategories.length === 0 && (
-                                            <p className="text-xs text-muted-foreground">
-                                                ابتدا دسته‌بندی{' '}
-                                                {transaction.data.type ===
-                                                'income'
-                                                    ? 'درآمد'
-                                                    : 'هزینه'}{' '}
-                                                را در بخش پایین بسازید.
-                                            </p>
-                                        )}
+                                        <InputError message={transaction.errors.category_id} />
                                     </div>
                                 )}
 

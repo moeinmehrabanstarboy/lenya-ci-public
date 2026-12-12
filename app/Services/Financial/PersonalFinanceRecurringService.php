@@ -26,6 +26,7 @@ class PersonalFinanceRecurringService
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
+        private readonly EnsureDefaultFinancialCategories $defaultCategories,
     ) {}
 
     private function context(User $actor, bool $write = false): array
@@ -129,6 +130,9 @@ class PersonalFinanceRecurringService
     public function pageData(User $actor): array
     {
         [$tenant, $workspace] = $this->context($actor);
+        if ($this->authorization->canManage($workspace, $tenant, $actor)) {
+            $this->defaultCategories->execute($workspace);
+        }
 
         $rules = DB::table('personal_finance_recurring_rules')
             ->where('tenant_id', $tenant->getKey())
@@ -181,7 +185,7 @@ class PersonalFinanceRecurringService
                 ->where('is_active', true)
                 ->orderBy('type')
                 ->orderBy('name')
-                ->get(['id', 'name', 'type']),
+                ->get(['id', 'name', 'type', 'icon', 'color', 'is_system']),
             'cadences' => self::CADENCES,
             'types' => self::TYPES,
             'automaticPostingEnabled' => false,

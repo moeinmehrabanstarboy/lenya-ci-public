@@ -8,6 +8,7 @@ use App\Models\FinancialCategory;
 use App\Models\LedgerEntry;
 use App\Models\LedgerLine;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Support\Financial\FinancialAccountAuthorization;
@@ -34,9 +35,11 @@ class PersonalFinanceTransactionController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
+        EnsureDefaultFinancialCategories $ensureCategories,
     ): Response {
         [$tenant, $workspace] = $this->personalWorkspace($currentTenant);
         $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $ensureCategories->execute($workspace);
 
         $filters = $request->validate([
             'from' => ['nullable', 'date'],
@@ -126,7 +129,7 @@ class PersonalFinanceTransactionController extends Controller
                 ->where('is_active', true)
                 ->orderBy('type')
                 ->orderBy('name')
-                ->get(['id', 'name', 'type']),
+                ->get(['id', 'name', 'type', 'icon', 'color', 'is_system']),
             'entries' => $entries,
             'filters' => [
                 'from' => $filters['from'] ?? '',
@@ -171,6 +174,8 @@ class PersonalFinanceTransactionController extends Controller
         $validated = $request->validate([
             'type' => ['required', Rule::in(FinancialCategory::TYPES)],
             'name' => ['required', 'string', 'max:120'],
+            'icon' => ['nullable', 'string', Rule::in(['house', 'utensils', 'car-front', 'heart-pulse', 'graduation-cap', 'gamepad-2', 'lightbulb', 'shirt', 'paw-print', 'smartphone', 'plane', 'receipt', 'sparkles', 'shapes', 'briefcase-business', 'laptop', 'chart-no-axes-combined', 'gift', 'building-2', 'shopping-bag', 'award', 'wallet'])],
+            'color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
 
         $createCategory->execute(
@@ -178,6 +183,8 @@ class PersonalFinanceTransactionController extends Controller
             $request->user(),
             $validated['type'],
             $validated['name'],
+            $validated['icon'] ?? 'shapes',
+            $validated['color'] ?? '#64748b',
         );
 
         return back()->with('status', 'personal-finance-category-created');

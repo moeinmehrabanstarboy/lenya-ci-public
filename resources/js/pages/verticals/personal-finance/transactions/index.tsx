@@ -5,7 +5,6 @@ import {
     ArrowLeftRight,
     Plus,
     Search,
-    Tag,
     TrendingDown,
     TrendingUp,
     Undo2,
@@ -21,6 +20,7 @@ import {
 } from '@/components/ui/select';
 import { formatCurrencyAmount } from '@/lib/finance';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
+import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
@@ -33,7 +33,7 @@ import {
 
 type TransactionType = 'income' | 'expense' | 'transfer' | 'reversal';
 type Account = { id: number; name: string; currency: string };
-type Category = { id: number; name: string; type: 'income' | 'expense' };
+type Category = { id: number; name: string; type: 'income' | 'expense'; icon?: string | null; color?: string | null; is_system?: boolean };
 type Entry = {
     id: number;
     type: TransactionType;
@@ -673,66 +673,20 @@ export default function PersonalFinanceTransactions({
                                 </Select>
                             </label>
                         ) : (
-                            <label className="space-y-1 text-sm">
-                                دسته‌بندی
-                                <Select
-                                    dir="rtl"
-                                    required
+                            <div className="sm:col-span-2 lg:col-span-3">
+                                <FinancialCategoryPicker
+                                    categories={categoriesForType}
+                                    type={form.data.type}
                                     value={form.data.category_id}
-                                    onValueChange={(value) =>
-                                        form.setData('category_id', value)
-                                    }
-                                >
-                                    <SelectTrigger
-                                        aria-label="دسته‌بندی تراکنش"
-                                        className={selectTriggerClass}
-                                    >
-                                        <SelectValue placeholder="انتخاب دسته‌بندی" />
-                                    </SelectTrigger>
-                                    <SelectContent
-                                        align="start"
-                                        sideOffset={6}
-                                        className={selectMenuClass}
-                                    >
-                                        <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">
-                                            {form.data.type === 'income'
-                                                ? 'دسته‌های درآمد'
-                                                : 'دسته‌های هزینه'}
-                                        </SelectLabel>
-                                        {categoriesForType.length > 0 ? (
-                                            categoriesForType.map(
-                                                (category) => (
-                                                    <SelectItem
-                                                        key={category.id}
-                                                        value={String(
-                                                            category.id,
-                                                        )}
-                                                        className={
-                                                            selectItemClass
-                                                        }
-                                                    >
-                                                        <span className="flex w-full items-center gap-2.5">
-                                                            <Tag className="size-4 shrink-0 text-muted-foreground" />
-                                                            <span className="truncate">
-                                                                {category.name}
-                                                            </span>
-                                                        </span>
-                                                    </SelectItem>
-                                                ),
-                                            )
-                                        ) : (
-                                            <SelectItem
-                                                value="__no-categories__"
-                                                disabled
-                                                className={selectItemClass}
-                                            >
-                                                برای این نوع هنوز دسته‌ای ساخته
-                                                نشده است.
-                                            </SelectItem>
-                                        )}
-                                    </SelectContent>
-                                </Select>
-                            </label>
+                                    onChange={(value) => form.setData('category_id', value)}
+                                    disabled={form.processing}
+                                />
+                                {!form.data.category_id && (
+                                    <span className="mt-1 block text-xs text-muted-foreground">
+                                        برای ثبت درآمد یا هزینه، یک دسته انتخاب کنید.
+                                    </span>
+                                )}
+                            </div>
                         )}
                         <label className="space-y-1 text-sm">
                             واحد پول

@@ -6,6 +6,7 @@ import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
 import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
@@ -189,31 +190,16 @@ export default function WorkspaceBudgets({
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="category_id">
-                                    دسته‌بندی هزینه
-                                </Label>
-                                <select
-                                    id="category_id"
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                    value={form.data.category_id}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'category_id',
-                                            event.target.value,
-                                        )
-                                    }
-                                    required
-                                >
-                                    <option value="">انتخاب دسته‌بندی</option>
-                                    {categories.map((category) => (
-                                        <option
-                                            key={category.id}
-                                            value={category.id}
-                                        >
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                <div className="space-y-2 sm:col-span-2">
+                                    <FinancialCategoryPicker
+                                        categories={categories.map((category) => ({ ...category, type: 'expense' as const }))}
+                                        type="expense"
+                                        value={form.data.category_id}
+                                        onChange={(value) => form.setData('category_id', value)}
+                                        createUrl={'/workspaces/' + workspace.id + '/financial-categories'}
+                                        disabled={form.processing}
+                                    />
+                                </div>
                                 <InputError message={form.errors.category_id} />
                             </div>
 
