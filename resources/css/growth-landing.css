@@ -327,9 +327,13 @@
 }
 
 .growth-success-dialog {
+    position: fixed;
+    inset: 0;
     width: min(33rem, calc(100vw - 2rem));
+    height: fit-content;
     max-width: none;
     max-height: min(90dvh, 42rem);
+    margin: auto;
     overflow: auto;
     border: 0;
     border-radius: 2rem;
