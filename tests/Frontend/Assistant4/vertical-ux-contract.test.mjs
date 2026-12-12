@@ -63,12 +63,13 @@ void test('Finance managers can view operational financial data while settlement
     );
     assert.ok(
         gaming.includes(
-            "|| $this->permissions->allows($workspaceRole, 'finance.manage'",
+            "$canManageFinance = $this->permissions->allows($workspaceRole, 'finance.manage'",
         ),
     );
+    assert.ok(gaming.includes('$canViewFinance = $canManageFinance'));
     assert.ok(
         gaming.includes(
-            "|| $this->permissions->allows((string) $workspaceRole, 'finance.manage'",
+            "if (! $this->permissions->allows($role, 'finance.manage'",
         ),
     );
     assert.ok(hospitality.includes("'canViewFinance' => $canViewFinance"));
