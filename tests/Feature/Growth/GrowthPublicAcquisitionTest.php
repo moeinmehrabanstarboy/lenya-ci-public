@@ -40,6 +40,62 @@ class GrowthPublicAcquisitionTest extends TestCase
         $this->assertDatabaseHas('growth_audit_logs', ['action' => 'lead.created.public']);
     }
 
+    public function test_public_lead_submission_returns_a_structured_json_success_response(): void
+    {
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'gaming-json',
+            'name' => 'Gaming',
+            'name_fa' => 'گیم‌نت',
+            'status' => 'active',
+        ]);
+
+        $this->postJson('/growth/leads', [
+            'name' => 'مریم رضایی',
+            'email' => 'gaming-json@example.test',
+            'company' => 'مجموعه بازی نمونه',
+            'industry_id' => $industry->id,
+        ])
+            ->assertCreated()
+            ->assertJson([
+                'success' => true,
+                'title' => 'سپاس از اعتمادتان',
+                'message' => 'درخواست شما با موفقیت ثبت شد.',
+            ])
+            ->assertJsonStructure(['success', 'title', 'message', 'detail']);
+
+        $this->assertDatabaseHas('growth_leads', [
+            'email' => 'gaming-json@example.test',
+            'industry_id' => $industry->id,
+            'source' => 'landing_page',
+        ]);
+    }
+
+    public function test_public_lead_honeypot_returns_a_generic_success_without_creating_a_lead(): void
+    {
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'gaming-honeypot',
+            'name' => 'Gaming',
+            'name_fa' => 'گیم‌نت',
+            'status' => 'active',
+        ]);
+
+        $this->postJson('/growth/leads', [
+            'website' => 'https://spam.example.test',
+            'name' => 'Bot',
+            'email' => 'bot@example.test',
+            'industry_id' => $industry->id,
+        ])
+            ->assertCreated()
+            ->assertJson([
+                'success' => true,
+                'title' => 'سپاس از اعتمادتان',
+            ]);
+
+        $this->assertDatabaseMissing('growth_leads', [
+            'email' => 'bot@example.test',
+        ]);
+    }
+
     public function test_public_lead_submission_resolves_utm_campaign_attribution(): void
     {
         $industry = GrowthIndustry::query()->create([

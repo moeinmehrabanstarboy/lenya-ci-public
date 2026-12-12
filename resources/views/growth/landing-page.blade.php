@@ -7,7 +7,7 @@
     <title>{{ $page->meta_title ?: $page->title }} | لنیا</title>
     <meta name="description" content="{{ $page->meta_description }}">
     <meta name="robots" content="index,follow">
-    @vite(['resources/css/app.css'])
+    @vite(['resources/css/app.css', 'resources/css/growth-landing.css', 'resources/js/growth-landing-form.ts'])
 </head>
 <body class="min-h-screen bg-slate-950 text-white antialiased">
     <header class="border-b border-white/10">
@@ -81,31 +81,103 @@
                     <h2 class="mt-4 text-3xl font-black sm:text-4xl">برای شناخت نیاز کسب‌وکارتان آماده‌ایم.</h2>
                     <p class="mt-5 leading-8 text-slate-300">اطلاعات تماس را ثبت کنید تا برای بررسی نیازها و هماهنگی دمو با شما ارتباط بگیریم.</p>
                 </div>
-                <form method="POST" action="{{ route('growth.leads.store') }}" class="grid gap-4 rounded-3xl border border-white/10 bg-slate-950 p-7">
+                <form method="POST" action="{{ route('growth.leads.store') }}" data-growth-lead-form class="growth-lead-form">
                     @csrf
                     <input type="hidden" name="industry_id" value="{{ $industry->id }}">
                     @if($campaignSlug)
                         <input type="hidden" name="campaign" value="{{ $campaignSlug }}">
                     @endif
+
                     <label class="sr-only" for="growth-website">وب‌سایت</label>
                     <input id="growth-website" name="website" tabindex="-1" autocomplete="off" class="absolute -left-[10000px] h-px w-px" aria-hidden="true">
-                    <label class="grid gap-2 text-sm">نام و نام خانوادگی<input required name="name" maxlength="160" autocomplete="name" class="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white"></label>
-                    <label class="grid gap-2 text-sm">ایمیل<input type="email" name="email" maxlength="190" autocomplete="email" class="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white"></label>
-                    <label class="grid gap-2 text-sm">شماره تماس<input name="phone" maxlength="40" autocomplete="tel" class="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white"></label>
-                    <label class="grid gap-2 text-sm">نام کسب‌وکار<input name="company" maxlength="180" autocomplete="organization" class="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white"></label>
-                    <label class="grid gap-2 text-sm">توضیحات کوتاه<textarea name="message" rows="3" maxlength="3000" class="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white"></textarea></label>
+
+                    <div class="growth-lead-form__header">
+                        <div>
+                            <span class="growth-lead-form__eyebrow">ارتباط با تیم لنیا</span>
+                            <h3 class="growth-lead-form__title">بیایید درباره مسیر رشدتان گفت‌وگو کنیم.</h3>
+                            <p class="growth-lead-form__intro">چند مشخصات کوتاه را ثبت کنید تا گفت‌وگو را از نیاز واقعی کسب‌وکارتان شروع کنیم.</p>
+                        </div>
+                        <div class="growth-lead-form__step" aria-label="مرحله اول از یک">
+                            <strong>۰۱</strong>
+                            <span>شروع</span>
+                        </div>
+                    </div>
+
                     @if($errors->any())
-                        <p class="text-sm text-rose-300">{{ $errors->first() }}</p>
+                        <div class="growth-lead-form__feedback" role="alert">{{ $errors->first() }}</div>
                     @endif
-                    @if(session('success'))
-                        <p role="status" class="text-sm text-emerald-300">{{ session('success') }}</p>
-                    @endif
-                    <button class="rounded-xl bg-emerald-400 px-5 py-4 font-black text-slate-950 transition hover:bg-emerald-300">ثبت درخواست دمو</button>
-                    <p class="text-xs leading-6 text-slate-500">اطلاعات شما فقط برای پیگیری همین درخواست استفاده می‌شود.</p>
+                    <div class="growth-lead-form__feedback" data-growth-form-feedback role="status" aria-live="polite" hidden></div>
+
+                    <div class="growth-lead-form__fields">
+                        <label class="growth-lead-field" for="growth-name">
+                            <span class="growth-lead-field__label">نام و نام خانوادگی</span>
+                            <input id="growth-name" required name="name" maxlength="160" autocomplete="name" value="{{ old('name') }}" placeholder="مثلاً مریم رضایی" data-growth-field aria-invalid="{{ $errors->has('name') ? 'true' : 'false' }}" aria-describedby="growth-error-name" class="growth-lead-field__control">
+                            <span id="growth-error-name" class="growth-lead-field__error" data-error-for="name">{{ $errors->first('name') }}</span>
+                        </label>
+
+                        <label class="growth-lead-field" for="growth-email">
+                            <span class="growth-lead-field__label">ایمیل <span class="growth-lead-field__optional">اختیاری</span></span>
+                            <input id="growth-email" type="email" name="email" maxlength="190" autocomplete="email" value="{{ old('email') }}" placeholder="name@example.com" data-growth-field aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}" aria-describedby="growth-error-email growth-contact-hint" class="growth-lead-field__control">
+                            <span id="growth-error-email" class="growth-lead-field__error" data-error-for="email">{{ $errors->first('email') }}</span>
+                        </label>
+
+                        <label class="growth-lead-field" for="growth-phone">
+                            <span class="growth-lead-field__label">شماره تماس <span class="growth-lead-field__optional">اختیاری</span></span>
+                            <input id="growth-phone" type="tel" name="phone" maxlength="40" autocomplete="tel" inputmode="tel" value="{{ old('phone') }}" placeholder="۰۹۱۲ ۱۲۳ ۴۵۶۷" data-growth-field aria-invalid="{{ $errors->has('phone') ? 'true' : 'false' }}" aria-describedby="growth-error-phone growth-contact-hint" class="growth-lead-field__control">
+                            <span id="growth-error-phone" class="growth-lead-field__error" data-error-for="phone">{{ $errors->first('phone') }}</span>
+                        </label>
+
+                        <label class="growth-lead-field" for="growth-company">
+                            <span class="growth-lead-field__label">نام کسب‌وکار <span class="growth-lead-field__optional">اختیاری</span></span>
+                            <input id="growth-company" name="company" maxlength="180" autocomplete="organization" value="{{ old('company') }}" placeholder="نام مجموعه یا کسب‌وکار" data-growth-field aria-invalid="{{ $errors->has('company') ? 'true' : 'false' }}" aria-describedby="growth-error-company" class="growth-lead-field__control">
+                            <span id="growth-error-company" class="growth-lead-field__error" data-error-for="company">{{ $errors->first('company') }}</span>
+                        </label>
+
+                        <label class="growth-lead-field growth-lead-field--wide" for="growth-message">
+                            <span class="growth-lead-field__label">چه نیازی را می‌خواهید با لنیا حل کنید؟ <span class="growth-lead-field__optional">اختیاری</span></span>
+                            <textarea id="growth-message" name="message" rows="3" maxlength="3000" placeholder="هر توضیحی که به شناخت بهتر نیازتان کمک می‌کند…" data-growth-field aria-invalid="{{ $errors->has('message') ? 'true' : 'false' }}" aria-describedby="growth-error-message" class="growth-lead-field__control">{{ old('message') }}</textarea>
+                            <span id="growth-error-message" class="growth-lead-field__error" data-error-for="message">{{ $errors->first('message') }}</span>
+                        </label>
+                    </div>
+
+                    <p id="growth-contact-hint" class="growth-lead-form__hint">برای هماهنگی، واردکردن ایمیل یا شماره تماس کافی است.</p>
+
+                    <div class="growth-lead-form__footer">
+                        <p class="growth-lead-form__privacy">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"></path>
+                                <path d="m9 12 2 2 4-4"></path>
+                            </svg>
+                            اطلاعات تماس شما فقط برای پیگیری همین درخواست استفاده می‌شود.
+                        </p>
+                        <button type="submit" data-growth-submit class="growth-lead-form__submit">
+                            <span data-submit-label>ثبت درخواست دمو</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M5 12h14"></path>
+                                <path d="m13 6 6 6-6 6"></path>
+                            </svg>
+                        </button>
+                    </div>
                 </form>
             </div>
         </section>
     </main>
+
+    <dialog class="growth-success-dialog" data-growth-success-dialog data-autoshow="{{ session()->has('success') ? 'true' : 'false' }}" aria-labelledby="growth-success-title" aria-describedby="growth-success-message growth-success-detail">
+        <div class="growth-success-dialog__card">
+            <div class="growth-success-dialog__symbol" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m5 12 4 4L19 6"></path>
+                </svg>
+            </div>
+            <span class="growth-success-dialog__eyebrow">پیام شما به لنیا رسید</span>
+            <h2 id="growth-success-title" class="growth-success-dialog__title" data-growth-success-title>سپاس از اعتمادتان</h2>
+            <p id="growth-success-message" class="growth-success-dialog__message" data-growth-success-message>{{ session('success', 'درخواست شما با موفقیت ثبت شد.') }}</p>
+            <p id="growth-success-detail" class="growth-success-dialog__detail" data-growth-success-detail>از اینکه برای آشنایی با راهکارهای لنیا وقت گذاشتید، سپاسگزاریم. اطلاعات شما دریافت شد و برای ادامه گفت‌وگو از راه ارتباطی ثبت‌شده با شما در تماس خواهیم بود.</p>
+            <p class="growth-success-dialog__note">درخواست شما با موفقیت در مسیر پیگیری قرار گرفت.</p>
+            <button type="button" class="growth-success-dialog__close" data-growth-dialog-close>متوجه شدم</button>
+        </div>
+    </dialog>
 
     <div id="growth-consent" class="fixed inset-x-4 bottom-4 z-50 mx-auto hidden max-w-3xl rounded-2xl border border-white/15 bg-slate-900 p-5 shadow-2xl" role="dialog" aria-labelledby="growth-consent-title" aria-describedby="growth-consent-description">
         <h2 id="growth-consent-title" class="font-bold">تنظیمات حریم خصوصی</h2>
@@ -154,7 +226,7 @@
                 document.querySelectorAll('a[href="#request-demo"]').forEach((link) => {
                     link.addEventListener('click', () => sendEvent('cta_click'));
                 });
-                document.querySelector('form[action="{{ route('growth.leads.store') }}"]')?.addEventListener('submit', () => sendEvent('lead_submit'));
+                document.querySelector('[data-growth-lead-form]')?.addEventListener('growth:submitted', () => sendEvent('lead_submit'));
                 const csrfHeaders = { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' };
                 @foreach($experiments as $experiment)
                     fetch('/growth/experiments/{{ $experiment }}/assign', {
