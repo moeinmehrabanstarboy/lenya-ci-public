@@ -1212,7 +1212,7 @@ export default function GrowthLeads({
                                         </label>
                                         <label className="grid gap-1.5 text-sm font-semibold">
                                             تاریخ و ساعت پرداخت
-                                            <input
+                                            <Input
                                                 type="datetime-local"
                                                 required
                                                 value={ledgerDate}
