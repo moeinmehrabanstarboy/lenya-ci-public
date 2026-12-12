@@ -350,9 +350,9 @@ async def live_voice(websocket: WebSocket) -> None:
         candidate_speech_frames = 0
         speech_started = False
         current_utterance_id: str | None = None
-        last_partial_at = 0.0
         last_partial_text_by_utterance: dict[str, str] = {}
         partial_task: asyncio.Task[None] | None = None
+        partial_scheduled = False
         transcript_tasks: set[asyncio.Task[None]] = set()
         utterance_ack_tasks: set[asyncio.Task[None]] = set()
         tts_tasks: set[asyncio.Task[None]] = set()
@@ -360,13 +360,13 @@ async def live_voice(websocket: WebSocket) -> None:
 
         def reset_utterance() -> None:
             nonlocal speech_started, current_utterance_id
-            nonlocal last_partial_at, candidate_speech_frames
+            nonlocal partial_scheduled, candidate_speech_frames
             audio_buffer.clear()
             candidate_frames.clear()
             candidate_speech_frames = 0
+            partial_scheduled = False
             speech_started = False
             current_utterance_id = None
-            last_partial_at = 0.0
 
         async def transcribe_partial_and_send(
             utterance_id: str,
@@ -544,7 +544,6 @@ async def live_voice(websocket: WebSocket) -> None:
                         if candidate_speech_frames >= consecutive_speech_frames_required:
                             speech_started = True
                             current_utterance_id = str(uuid.uuid4())
-                            last_partial_at = 0.0
                             audio_buffer.extend(b"".join(candidate_frames))
                             candidate_frames.clear()
                             candidate_speech_frames = 0
@@ -561,8 +560,8 @@ async def live_voice(websocket: WebSocket) -> None:
                         now = time.monotonic()
 
                         if (
-                            elapsed_audio_ms >= 3500
-                            and now - last_partial_at >= 4.0
+                            not partial_scheduled
+                            and elapsed_audio_ms >= 3500
                             and (partial_task is None or partial_task.done())
                         ):
                             partial_utterance_id = current_utterance_id
@@ -573,7 +572,7 @@ async def live_voice(websocket: WebSocket) -> None:
                                         bytes(audio_buffer),
                                     )
                                 )
-                                last_partial_at = now
+                                partial_scheduled = True
 
                         if len(audio_buffer) >= max_utterance_bytes:
                             await finish_utterance()

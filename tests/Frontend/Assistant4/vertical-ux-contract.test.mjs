@@ -2520,5 +2520,7 @@ void test('Persian ASR uses deterministic decoding and a shared product-domain p
     assert.ok(service.includes('initial_prompt=ASR_INITIAL_PROMPT'));
     assert.ok(service.includes('beam_size=1 if partial else 5'));
     assert.ok(service.includes('elapsed_audio_ms >= 3500'));
-    assert.ok(service.includes('now - last_partial_at >= 4.0'));
+    assert.ok(service.includes('partial_scheduled = False'));
+    assert.ok(service.includes('not partial_scheduled'));
+    assert.ok(service.includes('partial_scheduled = True'));
 });
