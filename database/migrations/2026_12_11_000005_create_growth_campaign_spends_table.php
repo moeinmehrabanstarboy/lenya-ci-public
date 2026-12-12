@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('growth_campaign_spends', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('campaign_id')->constrained('growth_campaigns')->cascadeOnDelete();
+            $table->foreignId('campaign_id')->constrained('growth_campaigns')->restrictOnDelete();
             $table->unsignedBigInteger('amount_minor');
             $table->char('currency', 3);
             $table->timestamp('spent_at')->index();
