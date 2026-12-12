@@ -41,9 +41,9 @@ void test('limits fractional digits and ignores unsupported characters', () => {
 
 void test('money input component exposes accessible live toman preview and reduced-motion styling', async () => {
     const { readFile } = await import('node:fs/promises');
-    const { resolve } = await import('node:path');
-    const component = await readFile(resolve(process.cwd(), 'resources/js/components/ui/money-input.tsx'), 'utf8');
-    const styles = await readFile(resolve(process.cwd(), 'resources/css/money-input.css'), 'utf8');
+    const path = await import('node:path');
+    const component = await readFile(path.resolve(process.cwd(), 'resources/js/components/ui/money-input.tsx'), 'utf8');
+    const styles = await readFile(path.resolve(process.cwd(), 'resources/css/money-input.css'), 'utf8');
     assert.match(component, /نمایش به تومان/);
     assert.match(component, /aria-live="polite"/);
     assert.match(component, /setCustomValidity/);
@@ -52,8 +52,8 @@ void test('money input component exposes accessible live toman preview and reduc
 
 void test('integrates the shared money field into real business and finance payment forms', async () => {
     const { readFile } = await import('node:fs/promises');
-    const { resolve } = await import('node:path');
-    const readSource = (path) => readFile(resolve(process.cwd(), path), 'utf8');
+    const pathModule = await import('node:path');
+    const readSource = (path) => readFile(pathModule.resolve(process.cwd(), path), 'utf8');
     const paths = [
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
         'resources/js/pages/verticals/gaming/live/index.tsx',
