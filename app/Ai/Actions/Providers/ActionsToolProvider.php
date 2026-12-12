@@ -1340,17 +1340,17 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         $paginator = $this->branchMembers->listing($branch, $actor, ['status' => 'active']);
         $members = $paginator->getCollection()
             ->map(static fn (object $member): array => [
-                'name' => (string) $member->name,
-                'role' => (string) $member->role,
-                'status' => (string) $member->status,
+                'name' => mb_substr((string) $member->name, 0, 150, 'UTF-8'),
+                'role' => mb_substr((string) $member->role, 0, 80, 'UTF-8'),
+                'status' => mb_substr((string) $member->status, 0, 20, 'UTF-8'),
                 'is_default' => (bool) $member->is_default,
             ])
             ->values()
             ->all();
 
         return [
-            'workspace_name' => (string) $workspace->name,
-            'branch_name' => (string) $branch->name,
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'branch_name' => mb_substr((string) $branch->name, 0, 180, 'UTF-8'),
             'total' => (int) $paginator->total(),
             'truncated' => (int) $paginator->total() > count($members),
             'members' => $members,
