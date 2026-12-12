@@ -149,3 +149,23 @@ void test('live voice sends periodic keepalives so long local inference does not
     assert.ok(hook.includes('}, 15000);'));
     assert.ok(service.includes('command == "ping"'));
 });
+
+
+void test('WAMP AI benchmark is local-only, bounded and reports latency without saving prompts or transcripts', () => {
+    const benchmark = read('scripts/benchmark-wamp-ai.ps1');
+
+    assert.ok(benchmark.includes("Assert-LoopbackUrl"));
+    assert.ok(benchmark.includes("remote hosts are blocked"));
+    assert.ok(benchmark.includes("http://127.0.0.1:11434"));
+    assert.ok(benchmark.includes("http://127.0.0.1:8090"));
+    assert.ok(benchmark.includes("num_ctx = $Context"));
+    assert.ok(benchmark.includes("first_token_ms"));
+    assert.ok(benchmark.includes("ttft_p95"));
+    assert.ok(benchmark.includes("completion_p99"));
+    assert.ok(benchmark.includes("tokens_per_second"));
+    assert.ok(benchmark.includes("reference_word_error_rate"));
+    assert.ok(benchmark.includes("microphone_loopback = 'not_measured'"));
+    assert.ok(benchmark.includes("prompt_content_saved = $false"));
+    assert.ok(!/Set-ExecutionPolicy|migrate:fresh|db:wipe|DROP\s+DATABASE/i.test(benchmark));
+    assert.ok(!/https:\/\/|https:/.test(benchmark));
+});

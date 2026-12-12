@@ -8,6 +8,7 @@ on:
       - scripts/setup-wamp-ai.ps1
       - scripts/start-local-ai-voice.ps1
       - scripts/fix-wamp-ai-voice-config.ps1
+      - scripts/benchmark-wamp-ai.ps1
       - scripts/download-whisper-model.py
       - tests/Support/LiveSpeechService/test_whisper_download.py
       - tests/Support/LiveSpeechService/audio_media.py
@@ -24,6 +25,7 @@ on:
       - scripts/setup-wamp-ai.ps1
       - scripts/start-local-ai-voice.ps1
       - scripts/fix-wamp-ai-voice-config.ps1
+      - scripts/benchmark-wamp-ai.ps1
       - scripts/download-whisper-model.py
       - tests/Support/LiveSpeechService/test_whisper_download.py
       - tests/Support/LiveSpeechService/audio_media.py
@@ -60,7 +62,8 @@ jobs:
           $files = @(
             'scripts/setup-wamp-ai.ps1',
             'scripts/start-local-ai-voice.ps1',
-            'scripts/fix-wamp-ai-voice-config.ps1'
+            'scripts/fix-wamp-ai-voice-config.ps1',
+            'scripts/benchmark-wamp-ai.ps1'
           )
           foreach ($file in $files) {
             $tokens = $null
