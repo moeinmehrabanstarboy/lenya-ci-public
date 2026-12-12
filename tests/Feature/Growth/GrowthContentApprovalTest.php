@@ -5,8 +5,10 @@ namespace Tests\Feature\Growth;
 use App\Models\Growth\GrowthContentVersion;
 use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLandingPage;
+use App\Models\Growth\GrowthMediaAsset;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class GrowthContentApprovalTest extends TestCase
@@ -108,6 +110,77 @@ class GrowthContentApprovalTest extends TestCase
             'action' => 'content.version_approved',
             'subject_id' => $version->id,
         ]);
+    }
+
+    public function test_content_editor_media_is_exposed_only_after_two_person_publication(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('growth/media/approved.png', 'approved-image');
+
+        $author = User::factory()->create();
+        $submitter = User::factory()->create();
+        $reviewer = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$author->id, $submitter->id, $reviewer->id]]);
+
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'media-approval',
+            'name' => 'Media approval',
+            'name_fa' => 'تأیید رسانه',
+            'status' => 'active',
+        ]);
+        $asset = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/approved.png',
+            'original_name' => 'approved.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 15,
+            'sha256' => hash('sha256', 'approved-image'),
+            'alt_text' => 'تصویر تأییدشده',
+            'retention_until' => now()->addYear(),
+            'created_by' => $author->id,
+        ]);
+        $page = GrowthLandingPage::query()->create([
+            'industry_id' => $industry->id,
+            'slug' => 'media-approval-page',
+            'title' => 'صفحه بدون رسانه',
+            'sections' => [['title' => 'بخش قبلی']],
+            'status' => 'draft',
+        ]);
+
+        $this->get('/growth/media/'.$asset->id.'/published-preview')->assertNotFound();
+
+        $this->actingAs($author)->patch('/admin/growth/content/'.$page->id, [
+            'title' => 'صفحه دارای رسانه',
+            'meta_title' => 'صفحه دارای رسانه',
+            'meta_description' => 'توضیح',
+            'sections' => [['title' => 'بخش تصویر', 'media_asset_id' => $asset->id]],
+            'status' => 'published',
+        ])->assertRedirect();
+
+        $version = GrowthContentVersion::query()
+            ->where('landing_page_id', $page->id)
+            ->firstOrFail();
+
+        $this->actingAs($submitter)
+            ->post('/admin/growth/content/'.$page->id.'/versions/'.$version->id.'/submit')
+            ->assertRedirect();
+
+        $this->actingAs($reviewer)
+            ->patch('/admin/growth/content/'.$page->id.'/versions/'.$version->id.'/review', [
+                'decision' => 'approve',
+            ])
+            ->assertRedirect();
+
+        $this->get('/solutions/media-approval-page')
+            ->assertOk()
+            ->assertSee('/growth/media/'.$asset->id.'/published-preview');
+
+        $this->get('/growth/media/'.$asset->id.'/published-preview')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+
+        $page->refresh();
+        $this->assertSame($asset->id, $page->sections[0]['media_asset_id']);
     }
 
     public function test_rejected_content_revision_never_changes_the_live_page(): void
