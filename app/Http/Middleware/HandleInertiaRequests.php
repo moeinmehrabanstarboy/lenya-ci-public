@@ -44,7 +44,10 @@ class HandleInertiaRequests extends Middleware
                 ->wherePivot('status', 'active')
                 ->orderBy('workspaces.id')
                 ->with(['organization:id,workspace_id,name,business_type'])
-                ->withCount('branches')
+                ->withCount([
+                    'branches',
+                    'branches as active_branches_count' => fn ($query) => $query->where('status', 'active'),
+                ])
                 ->get(['workspaces.id', 'workspaces.tenant_id', 'workspaces.type', 'workspaces.name', 'workspaces.slug', 'workspaces.archived_at'])
                 ->map(fn ($workspace) => [
                     'id' => $workspace->id,
@@ -54,6 +57,7 @@ class HandleInertiaRequests extends Middleware
                     'slug' => $workspace->slug,
                     'archivedAt' => $workspace->archived_at?->toIso8601String(),
                     'branches_count' => $workspace->branches_count,
+                    'active_branches_count' => $workspace->active_branches_count,
                     'organization' => $workspace->organization
                         ? [
                             'name' => $workspace->organization->name,
