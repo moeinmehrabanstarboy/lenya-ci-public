@@ -95,3 +95,16 @@
 - **PRها:** PR اصلی #84 همچنان حفظ است؛ PR #89 برای انتقال A2 به integration candidate باز است و هنوز ادغام نشده.
 - **Progress:** حدود 82% آمادگی ماژول/70% یکپارچگی؛ این مرحله به‌عنوان 100% ثبت نمی‌شود تا A2 UI/API E2E و full-suite QA موفق شوند.
 - **NEXT ACTION:** ادغام PR #89 فقط پس از تطبیق SHAها در Candidate؛ اجرای واقعی RAG→Chat→Citation→History/Replay و Action/Form approval در Candidate؛ سپس رفع خطاهای Full SQLite و تکرار تست.
+
+## 2026-12-11 — افزودن ابزار خواندن کارکنان شعبه در development
+
+- Branch: `development`
+- Feature commit: `6a9822341204d8e6461939d581c266fce664a653` — ثبت ابزار `workspace.branch.staff.read` و اتصال به سرویس رسمی `ManageBranchMembers::listing`.
+- Test commit: `9d6f23a55b055293555d375959244803aa9d7317` — تست مالک Workspace، عضو شعبه، منع مشاهده شعبه دیگر و عدم افشای email/user_id.
+- Documentation commit: `24d02bae8cb9416ddaad82784c45a8b8a0228079`.
+- Follow-up commits: `ed93a4403ee80df263b92a06bb288d2d5eaab661` برای مرتب‌سازی PHPDoc و `ba05fe456f49234325aeeadec08957403ea8fa78` برای محدودسازی طول رشته‌های خروجی مطابق Schema.
+- رفتار امنیتی: شناسه شعبه فقط در Tenant و Workspace معتبر resolve می‌شود؛ سرویس اصلی محدوده دسترسی مدیران و اعضای شعبه را دوباره کنترل می‌کند. خروجی حداکثر ۲۰ عضو فعال دارد و فقط name/role/status/is_default را برمی‌گرداند.
+- سطح داده: ایمیل، شناسه کاربر و سایر فیلدهای تماس در DTO ابزار وجود ندارند.
+- GitHub Actions برای SHA کد `ba05fe45` آغاز شده؛ CI نهایی تا اتمام runهای آخر تأییدشده محسوب نمی‌شود.
+- NEXT_ACTION: تکمیل بررسی CI روی HEAD جدید توسعه‌یافته، رفع خطاهای احتمالی و سپس گسترش ابزارهای واقعی با سرویس‌های مجاز باقیمانده.
+
