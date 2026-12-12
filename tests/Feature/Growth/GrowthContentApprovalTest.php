@@ -355,6 +355,4 @@ class GrowthContentApprovalTest extends TestCase
             'id' => $page->id,
             'status' => 'draft',
         ]);
-    }
-
-}
+    }}
