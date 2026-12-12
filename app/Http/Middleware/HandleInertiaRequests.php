@@ -100,14 +100,21 @@ class HandleInertiaRequests extends Middleware
         $permissions = app(WorkspacePermission::class);
         $activeTenantId = $tenant?->getKey();
         $activeUserId = $user?->getKey();
+        $branchMembershipRolesByWorkspace = $activeTenantId !== null && $activeUserId !== null
+            ? DB::table('branch_memberships')
+                ->where('tenant_id', $activeTenantId)
+                ->where('user_id', $activeUserId)
+                ->where('status', 'active')
+                ->get(['workspace_id', 'role'])
+                ->groupBy('workspace_id')
+            : collect();
 
         $workspaces = collect($workspaces)
             ->map(function (array $workspace) use (
                 $writableBusinessWorkspaceIds,
                 $personalFinanceEnabled,
                 $permissions,
-                $activeTenantId,
-                $activeUserId,
+                $branchMembershipRolesByWorkspace,
             ): array {
                 $isBusiness = $workspace['type'] === 'business';
                 $isArchived = $workspace['archivedAt'] !== null;
@@ -141,14 +148,9 @@ class HandleInertiaRequests extends Middleware
                 $canWriteManufacturing = $permissions->allows($workspace['role'], 'manufacturing.manage', (int) $workspace['id']);
                 $canReadProjects = $permissions->allows($workspace['role'], 'projects.view', (int) $workspace['id']);
                 $canWriteProjects = $permissions->allows($workspace['role'], 'projects.manage', (int) $workspace['id']);
-                $branchMembershipRoles = $activeTenantId !== null && $activeUserId !== null
-                    ? DB::table('branch_memberships')
-                        ->where('tenant_id', $activeTenantId)
-                        ->where('workspace_id', $workspace['id'])
-                        ->where('user_id', $activeUserId)
-                        ->where('status', 'active')
-                        ->pluck('role')
-                    : collect();
+                $branchMembershipRoles = $branchMembershipRolesByWorkspace
+                    ->get($workspace['id'], collect())
+                    ->pluck('role');
                 $hasAnyBranchMembership = $branchMembershipRoles->isNotEmpty();
                 $hasScopedBranchManagement = $branchMembershipRoles->contains(
                     fn ($role): bool => in_array($role, ['branch_manager', 'organization_manager'], true),
