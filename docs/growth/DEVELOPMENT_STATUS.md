@@ -11,7 +11,7 @@
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 94% (implementation progress estimate; CRM bulk actions and Kanban pagination pass full GitHub CI, and the A/B sample-size planner is implemented with its CI run in progress).
+- Overall weighted completion: 95% (implementation progress estimate; CRM bulk actions, Kanban pagination and A/B sample-size planning pass full GitHub CI; content media library and owner-side acceptance remain).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
