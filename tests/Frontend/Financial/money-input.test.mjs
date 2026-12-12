@@ -12,6 +12,7 @@ void test('normalizes Persian, Arabic and Latin digits into a clean numeric payl
     assert.equal(normalizeMoneyInput('۱٬۰۰۰٬۰۰۰'), '1000000');
     assert.equal(normalizeMoneyInput('١٬٢٣٤٬٥٦٧٫٥٠'), '1234567.50');
     assert.equal(normalizeMoneyInput('1,234,567.25'), '1234567.25');
+    assert.equal(normalizeMoneyInput('1,234.56', 0), '1234');
 });
 
 void test('formats large values with Persian three-digit grouping while typing', () => {
