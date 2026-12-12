@@ -19,6 +19,7 @@ use App\Services\Projects\ProjectAccountingService;
 use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Services\Workspaces\UpdateBranch;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -45,6 +46,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly ProjectAccountingService $projects,
         private readonly CreateBranch $createBranch,
         private readonly ManageBranchMembers $branchMembers,
+        private readonly UpdateBranch $updateBranch,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
         private readonly WorkspaceAuthorization $workspaceAuthorization,
@@ -964,6 +966,84 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ],
 
             [
+                'key' => 'workspace.branch.update',
+                'version' => '1.0.0',
+                'title' => 'ویرایش مشخصات شعبه',
+                'risk' => 'medium',
+                'description' => 'Update only the branch display name, city or province in the active workspace. A user must review and approve the exact preview. Branch code, status, main-branch state and contact details are not editable through this tool.',
+                'operation' => 'write',
+                'permissions' => ['branches.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_write',
+                'requires_approval' => true,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 5,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['branch_id'],
+                    'properties' => [
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                        'province' => ['type' => 'string', 'maxLength' => 100],
+                        'city' => ['type' => 'string', 'maxLength' => 100],
+                    ],
+                ],
+                'preview_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['summary', 'workspace_name', 'branch_id', 'branch_name', 'changes', 'impact'],
+                    'properties' => [
+                        'summary' => ['type' => 'string', 'maxLength' => 250],
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                        'changes' => [
+                            'type' => 'array',
+                            'minItems' => 1,
+                            'maxItems' => 3,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['field', 'label', 'before', 'after'],
+                                'properties' => [
+                                    'field' => ['type' => 'string', 'enum' => ['name', 'province', 'city']],
+                                    'label' => ['type' => 'string', 'maxLength' => 40],
+                                    'before' => ['type' => 'string', 'maxLength' => 150],
+                                    'after' => ['type' => 'string', 'maxLength' => 150],
+                                ],
+                            ],
+                        ],
+                        'impact' => [
+                            'type' => 'array',
+                            'minItems' => 1,
+                            'maxItems' => 3,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['label', 'value'],
+                                'properties' => [
+                                    'label' => ['type' => 'string', 'maxLength' => 40],
+                                    'value' => ['type' => 'string', 'maxLength' => 150],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['branch_id', 'name', 'province', 'city'],
+                    'properties' => [
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'name' => ['type' => 'string', 'maxLength' => 150],
+                        'province' => ['type' => 'string', 'maxLength' => 100],
+                        'city' => ['type' => 'string', 'maxLength' => 100],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'workspace.branch.staff.read',
                 'version' => '1.0.0',
                 'description' => 'Read the active staff roster for one authorized branch. The existing branch-members service enforces membership scope; account identifiers and email addresses are excluded.',
@@ -1033,6 +1113,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'workspace.tax.submissions.read' => $this->previewWorkspaceTaxSubmissions($trustedContext),
             'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
             'workspace.branch.staff.read' => $this->previewWorkspaceBranchStaff($arguments, $trustedContext),
+            'workspace.branch.update' => $this->previewWorkspaceBranchUpdate($arguments, $trustedContext),
             default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
         };
     }
@@ -1041,6 +1122,10 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     {
         if ($toolKey === 'projects.project.create') {
             return $this->executeProjectCreation($arguments, $trustedContext);
+        }
+
+        if ($toolKey === 'workspace.branch.update') {
+            return $this->executeBranchUpdate($arguments, $trustedContext);
         }
 
         if ($toolKey !== 'workspace.branch.create') {
@@ -1084,6 +1169,170 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'code' => (string) $branch->code,
             'status' => (string) $branch->status,
             'is_main' => (bool) $branch->is_main,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewWorkspaceBranchUpdate(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        if (! $workspace->isBusiness() || $workspace->isArchived()) {
+            throw (new ModelNotFoundException)->setModel(Workspace::class, [$workspace->getKey()]);
+        }
+
+        try {
+            $this->workspaceAuthorization->assertCanManage(
+                $workspace,
+                $tenant,
+                $actor,
+                true,
+                'branches.manage',
+            );
+        } catch (HttpExceptionInterface $exception) {
+            $this->translateHttpException($exception);
+        }
+
+        $organization = $workspace->organization()->first();
+        if (! $organization || ! $organization->isActive()) {
+            throw ValidationException::withMessages([
+                'workspace' => 'برای ویرایش شعبه، سازمان فعال لازم است.',
+            ]);
+        }
+
+        $branch = Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $arguments['branch_id'])
+            ->firstOrFail();
+
+        $updates = $this->normalizeBranchTextUpdates($arguments);
+        if ($updates === []) {
+            throw ValidationException::withMessages([
+                'updates' => 'حداقل یکی از نام، استان یا شهر باید برای ویرایش مشخص شود.',
+            ]);
+        }
+
+        $labels = [
+            'name' => 'نام شعبه',
+            'province' => 'استان',
+            'city' => 'شهر',
+        ];
+        $changes = [];
+        $impact = [];
+
+        foreach ($updates as $field => $value) {
+            $before = (string) ($branch->{$field} ?? '');
+            if ($before === $value) {
+                continue;
+            }
+
+            $changes[] = [
+                'field' => $field,
+                'label' => $labels[$field],
+                'before' => mb_substr($before, 0, 150, 'UTF-8'),
+                'after' => mb_substr($value, 0, 150, 'UTF-8'),
+            ];
+            $impact[] = [
+                'label' => $labels[$field],
+                'value' => $value === '' ? 'پاک شود' : mb_substr($value, 0, 150, 'UTF-8'),
+            ];
+        }
+
+        if ($changes === []) {
+            throw ValidationException::withMessages([
+                'updates' => 'مشخصات واردشده با اطلاعات فعلی شعبه یکسان است.',
+            ]);
+        }
+
+        return [
+            'summary' => 'پس از تأیید شما، فقط نام و موقعیت شعبه ویرایش می‌شود؛ کد، وضعیت و شعبه اصلی تغییر نمی‌کنند.',
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'branch_id' => (int) $branch->getKey(),
+            'branch_name' => mb_substr((string) $branch->name, 0, 150, 'UTF-8'),
+            'changes' => $changes,
+            'impact' => $impact,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, string>
+     */
+    private function normalizeBranchTextUpdates(array $arguments): array
+    {
+        $updates = [];
+        $limits = ['name' => 150, 'province' => 100, 'city' => 100];
+
+        foreach ($limits as $field => $maxLength) {
+            if (! array_key_exists($field, $arguments)) {
+                continue;
+            }
+
+            $value = trim((string) $arguments[$field]);
+            if (mb_strlen($value, 'UTF-8') > $maxLength) {
+                throw ValidationException::withMessages([
+                    $field => 'طول مقدار واردشده بیش از حد مجاز است.',
+                ]);
+            }
+
+            if ($field === 'name' && $value === '') {
+                throw ValidationException::withMessages([
+                    'name' => 'نام شعبه نمی‌تواند خالی باشد.',
+                ]);
+            }
+
+            $updates[$field] = $value;
+        }
+
+        return $updates;
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    private function executeBranchUpdate(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        if (! $workspace->isBusiness() || $workspace->isArchived()) {
+            throw (new ModelNotFoundException)->setModel(Workspace::class, [$workspace->getKey()]);
+        }
+
+        $branch = Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $arguments['branch_id'])
+            ->firstOrFail();
+
+        $updates = $this->normalizeBranchTextUpdates($arguments);
+        if ($updates === []) {
+            throw ValidationException::withMessages([
+                'updates' => 'حداقل یکی از نام، استان یا شهر باید برای ویرایش مشخص شود.',
+            ]);
+        }
+
+        try {
+            $updated = $this->updateBranch->execute($branch, $actor, $updates);
+        } catch (HttpExceptionInterface $exception) {
+            $this->translateHttpException($exception);
+        }
+
+        if ((int) $updated->tenant_id !== (int) $tenant->getKey()
+            || (int) $updated->workspace_id !== (int) $workspace->getKey()) {
+            throw new AuthorizationException('The updated branch is outside the authorized workspace.');
+        }
+
+        return [
+            'branch_id' => (int) $updated->getKey(),
+            'name' => mb_substr((string) $updated->name, 0, 150, 'UTF-8'),
+            'province' => mb_substr((string) ($updated->province ?? ''), 0, 100, 'UTF-8'),
+            'city' => mb_substr((string) ($updated->city ?? ''), 0, 100, 'UTF-8'),
         ];
     }
 
