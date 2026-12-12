@@ -21,7 +21,7 @@ return new class extends Migration
             $table->uuid('idempotency_key')->unique();
             $table->foreignId('recorded_by')->constrained('users')->restrictOnDelete();
             $table->timestamps();
-            $table->index(['campaign_spend_id', 'created_at']);
+            $table->index(['campaign_spend_id', 'created_at'], 'growth_spend_reversals_spend_created_idx');
         });
 
         if (DB::getDriverName() === 'mysql') {
