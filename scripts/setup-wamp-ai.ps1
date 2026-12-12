@@ -193,7 +193,7 @@ if (-not $SkipVoice) {
         }
 
         try {
-            $probe = & $Executable @LauncherArguments -c 'import sys, struct; print("%d.%d;%d;%s" % (sys.version_info.major, sys.version_info.minor, struct.calcsize("P") * 8, sys.executable))' 2>$null
+            $probe = & $Executable @LauncherArguments -c 'import sys,struct;print(sys.version_info.major,sys.version_info.minor,struct.calcsize(chr(80))*8,sys.executable,sep=chr(59))' 2>$null
             if ($LASTEXITCODE -ne 0) { return $null }
 
             $line = @($probe) | Select-Object -Last 1
