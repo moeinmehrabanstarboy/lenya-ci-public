@@ -87,6 +87,31 @@ class LiveVoiceSessionTest extends TestCase
         $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/', $claims['jti']);
     }
 
+    public function test_live_voice_ticket_accepts_the_explicit_127_loopback_origin_alias(): void
+    {
+        config([
+            'ai_voice.allowed_origins' => [
+                'http://localhost:8000',
+                'http://127.0.0.1:8000',
+            ],
+        ]);
+
+        $response = $this->actingAs(User::factory()->create())
+            ->withHeader('Origin', 'http://127.0.0.1:8000')
+            ->postJson('/api/ai/v1/voice/sessions')
+            ->assertCreated();
+
+        $payload = explode('.', (string) $response->json('data.ticket'), 2)[0];
+        $claims = json_decode(
+            $this->base64UrlDecode($payload),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        $this->assertSame('http://127.0.0.1:8000', $claims['origin']);
+    }
+
     public function test_live_voice_ticket_carries_only_the_current_verified_tenant_and_workspace_scope(): void
     {
         $user = User::factory()->create();
