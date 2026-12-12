@@ -36,3 +36,13 @@ The response is bounded to 100 warehouses and the first 20 stock-balance rows. I
 - Exposes run status, period metadata, branch label and employee count only.
 - Does not expose employee names, contract information, salary, gross/net compensation, tax or insurance amounts, or payroll calculation snapshots.
 - The API returns up to 20 runs plus aggregate run-status counts.
+
+
+## Branch staff roster
+
+- \`workspace.branch.staff.read\` — requires \`branches.view\` and delegates exact branch visibility to \`ManageBranchMembers::listing\`.
+- Branch identifiers are resolved only within the trusted active Tenant and Workspace, and only active branches are accepted.
+- Workspace users with \`members.view\` or \`branches.manage\` retain the existing service's workspace-level visibility. Other users must have an active membership in the requested branch or be an authorized organization manager.
+- The response is limited to 20 active staff entries and includes only display name, branch role, membership status and default-branch flag.
+- User IDs, email addresses and other account/contact fields are deliberately excluded from the model-visible DTO.
+- This is a read-only tool; it does not add, remove, transfer or modify staff.
