@@ -103,7 +103,7 @@ function Get-LocalOriginAliases {
     }
 
     if ($aliasHost -ne '') {
-        $alias = New-Object System.UriBuilder($parsed)
+        $alias = [System.UriBuilder]::new($parsed)
         $alias.Host = $aliasHost
         $aliasOrigin = $alias.Uri.GetLeftPart([UriPartial]::Authority).TrimEnd('/')
         if (-not $origins.Contains($aliasOrigin)) {
