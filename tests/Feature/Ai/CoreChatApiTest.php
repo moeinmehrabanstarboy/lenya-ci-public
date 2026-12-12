@@ -785,6 +785,92 @@ class CoreChatApiTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_workspace_conversation_is_not_visible_from_another_active_workspace_for_same_member(): void
+    {
+        $member = User::factory()->create();
+        $tenant = Tenant::query()->create([
+            'name' => 'AI Cross Workspace Isolation',
+            'created_by' => $member->getKey(),
+        ]);
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'owner',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $sourceWorkspace = Workspace::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'AI Source Workspace',
+            'slug' => 'ai-source-workspace-isolation',
+            'personal_tenant_id' => null,
+        ]);
+        $activeWorkspace = Workspace::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'AI Active Workspace',
+            'slug' => 'ai-active-workspace-isolation',
+            'personal_tenant_id' => null,
+        ]);
+
+        app(CurrentTenant::class)->set(null);
+
+        DB::table('workspace_user')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $sourceWorkspace->getKey(),
+                'user_id' => $member->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $activeWorkspace->getKey(),
+                'user_id' => $member->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $member->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $sourceWorkspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Must stay inside source Workspace',
+        ]);
+
+        $session = [
+            'current_tenant_id' => $tenant->getKey(),
+            'current_workspace_id' => $activeWorkspace->getKey(),
+        ];
+
+        $this->actingAs($member)
+            ->withSession($session)
+            ->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
+            ->assertNotFound();
+
+        $this->actingAs($member)
+            ->withSession($session)
+            ->post('/api/ai/v1/conversations/'.$conversation->getKey().'/messages', [
+                'content' => 'Read the other Workspace conversation.',
+                'client_request_id' => (string) Str::uuid(),
+            ], ['Accept' => 'text/event-stream'])
+            ->assertNotFound();
+
+        $this->assertSame(0, AiRequest::query()->count());
+        $this->assertSame(0, AiMessage::query()->count());
+    }
+
     public function test_workspace_ai_access_requires_tenant_membership_and_workspace_view_permission(): void
     {
         $owner = User::factory()->create();
