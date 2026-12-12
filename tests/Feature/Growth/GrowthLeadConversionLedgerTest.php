@@ -78,7 +78,7 @@ class GrowthLeadConversionLedgerTest extends TestCase
         $url = '/admin/growth/leads/'.$lead->id.'/conversions';
 
         $this->actingAs($admin)
-            ->post($url, [
+            ->postJson($url, [
                 'amount_minor' => 0,
                 'currency' => 'IRR',
                 'converted_at' => now()->toIso8601String(),
@@ -87,7 +87,7 @@ class GrowthLeadConversionLedgerTest extends TestCase
             ->assertUnprocessable();
 
         $this->actingAs($admin)
-            ->post($url, [
+            ->postJson($url, [
                 'amount_minor' => 100,
                 'currency' => 'IR',
                 'converted_at' => now()->toIso8601String(),

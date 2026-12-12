@@ -124,13 +124,14 @@ class GrowthDashboardMetricsTest extends TestCase
         );
 
         $this->assertSame(['IRR' => 125000], $metrics['revenue_attribution_by_currency']);
-        $this->assertNull($metrics['revenue_attribution_minor']);
+        $this->assertSame(125000, $metrics['revenue_attribution_minor']);
+        $this->assertSame('IRR', $metrics['revenue_currency']);
         $this->assertSame(1, $metrics['paid_conversions']);
         $this->assertSame(1, $metrics['campaign_performance']->first()->page_views_count);
         $this->assertSame(1, $metrics['industry_performance'][0]['leads']);
         $this->assertSame([['channel' => 'social', 'leads' => 1]], $metrics['channel_performance']);
         $this->assertSame(['IRR' => 200000], $metrics['customer_acquisition_cost_by_currency']);
-        $this->assertNull($metrics['customer_acquisition_cost']);
+        $this->assertSame(200000, $metrics['customer_acquisition_cost']);
         $this->assertNull($metrics['lifetime_value']);
         $this->assertNull($metrics['retention_rate']);
         $this->assertNull($metrics['churn_rate']);
