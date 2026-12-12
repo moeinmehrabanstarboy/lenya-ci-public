@@ -5,8 +5,11 @@
 | Form key | Tool key | نسخه | رفتار |
 |---|---|---|---|
 | workspace.branch.create | workspace.branch.create | 1.0.0 | تکمیل فرم ایجاد شعبه |
+| workspace.branch.update | workspace.branch.update | 1.0.0 | ویرایش فقط نام، استان و شهر شعبه پس از تأیید |
 
 فرم فقط از Registry ثابت Backend ارائه می‌شود؛ کلاینت یا مدل نمی‌تواند Route، Service، Validation Rule یا Permission دلخواه ثبت کند.
+
+فرم ویرایش شعبه فقط `branch_id` را اجباری می‌کند؛ حداقل یکی از `name`، `province` یا `city` باید پیش از Preview وارد شود. کد، وضعیت، شعبه اصلی و اطلاعات تماس در فرم و Tool allowlist نشده‌اند.
 
 ## Draft
 
