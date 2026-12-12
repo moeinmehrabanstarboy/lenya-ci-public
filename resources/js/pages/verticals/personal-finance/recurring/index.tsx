@@ -33,7 +33,14 @@ type Cadence = 'weekly' | 'biweekly' | 'monthly' | 'yearly';
 type RuleStatus = 'active' | 'paused' | 'cancelled' | 'completed';
 type OccurrenceStatus = 'reviewed' | 'skipped' | 'pending';
 type Account = { id: number; name: string; currency: string; type: string };
-type Category = { id: number; name: string; type: 'income' | 'expense'; icon?: string | null; color?: string | null; is_system?: boolean };
+type Category = {
+    id: number;
+    name: string;
+    type: 'income' | 'expense';
+    icon?: string | null;
+    color?: string | null;
+    is_system?: boolean;
+};
 type Rule = {
     id: number;
     title: string;
@@ -784,9 +791,15 @@ export default function PersonalFinanceRecurring(props: Props) {
                             <div className="sm:col-span-2 xl:col-span-3">
                                 <FinancialCategoryPicker
                                     categories={categories}
-                                    type={form.data.type === 'transfer' ? 'expense' : form.data.type}
+                                    type={
+                                        form.data.type === 'transfer'
+                                            ? 'expense'
+                                            : form.data.type
+                                    }
                                     value={form.data.category_id}
-                                    onChange={(value) => form.setData('category_id', value)}
+                                    onChange={(value) =>
+                                        form.setData('category_id', value)
+                                    }
                                     disabled={form.processing}
                                 />
                                 <InputError message={form.errors.category_id} />

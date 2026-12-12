@@ -192,11 +192,22 @@ export default function WorkspaceBudgets({
                             <div className="space-y-2">
                                 <div className="space-y-2 sm:col-span-2">
                                     <FinancialCategoryPicker
-                                        categories={categories.map((category) => ({ ...category, type: 'expense' as const }))}
+                                        categories={categories.map(
+                                            (category) => ({
+                                                ...category,
+                                                type: 'expense' as const,
+                                            }),
+                                        )}
                                         type="expense"
                                         value={form.data.category_id}
-                                        onChange={(value) => form.setData('category_id', value)}
-                                        createUrl={'/workspaces/' + workspace.id + '/financial-categories'}
+                                        onChange={(value) =>
+                                            form.setData('category_id', value)
+                                        }
+                                        createUrl={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/financial-categories'
+                                        }
                                         canCreate={canManageWorkspaceWide}
                                         disabled={form.processing}
                                     />

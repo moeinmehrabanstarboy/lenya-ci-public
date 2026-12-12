@@ -33,7 +33,14 @@ import {
 
 type TransactionType = 'income' | 'expense' | 'transfer' | 'reversal';
 type Account = { id: number; name: string; currency: string };
-type Category = { id: number; name: string; type: 'income' | 'expense'; icon?: string | null; color?: string | null; is_system?: boolean };
+type Category = {
+    id: number;
+    name: string;
+    type: 'income' | 'expense';
+    icon?: string | null;
+    color?: string | null;
+    is_system?: boolean;
+};
 type Entry = {
     id: number;
     type: TransactionType;
@@ -678,12 +685,15 @@ export default function PersonalFinanceTransactions({
                                     categories={categoriesForType}
                                     type={form.data.type}
                                     value={form.data.category_id}
-                                    onChange={(value) => form.setData('category_id', value)}
+                                    onChange={(value) =>
+                                        form.setData('category_id', value)
+                                    }
                                     disabled={form.processing}
                                 />
                                 {!form.data.category_id && (
                                     <span className="mt-1 block text-xs text-muted-foreground">
-                                        برای ثبت درآمد یا هزینه، یک دسته انتخاب کنید.
+                                        برای ثبت درآمد یا هزینه، یک دسته انتخاب
+                                        کنید.
                                     </span>
                                 )}
                             </div>

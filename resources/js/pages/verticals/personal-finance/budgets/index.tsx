@@ -32,7 +32,14 @@ import {
     persianToGregorianDate,
 } from '@/lib/persian-calendar';
 
-type Category = { id: number; name: string; type: 'expense'; icon?: string | null; color?: string | null; is_system?: boolean };
+type Category = {
+    id: number;
+    name: string;
+    type: 'expense';
+    icon?: string | null;
+    color?: string | null;
+    is_system?: boolean;
+};
 type Budget = {
     id: number;
     name: string;
@@ -274,7 +281,9 @@ export default function PersonalFinanceBudgets({
                                     categories={categories}
                                     type="expense"
                                     value={form.data.category_id}
-                                    onChange={(value) => form.setData('category_id', value)}
+                                    onChange={(value) =>
+                                        form.setData('category_id', value)
+                                    }
                                     disabled={form.processing}
                                 />
                             </div>
