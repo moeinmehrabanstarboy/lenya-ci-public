@@ -96,7 +96,12 @@ void test('WAMP Voice launcher uses loopback, validates configuration and avoids
     assert.ok(downloader.includes('repo_id=REPOSITORY'));
     assert.ok(downloader.includes('"Systran/faster-whisper-small"'));
     assert.ok(downloader.includes('"model.bin"'));
-    assert.ok(downloader.includes('max_workers=2'));
+    assert.ok(downloader.includes('max_workers=1'));
+    assert.ok(downloader.includes('MAX_DOWNLOAD_ATTEMPTS = 6'));
+    assert.ok(downloader.includes('BASE_RETRY_DELAY_SECONDS = 5'));
+    assert.ok(downloader.includes('_is_transient_network_error'));
+    assert.ok(downloader.includes('the existing download cache is retained'));
+    assert.ok(downloader.includes('sleep_fn(delay)'));
     assert.ok(downloader.includes('MINIMUM_MODEL_BYTES'));
     assert.ok(downloader.includes('progress is shown below'));
     assert.ok(launcher.includes('Keep this PowerShell window open'));

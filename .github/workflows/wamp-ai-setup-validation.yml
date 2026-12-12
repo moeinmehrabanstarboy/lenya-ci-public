@@ -8,6 +8,7 @@ on:
       - scripts/setup-wamp-ai.ps1
       - scripts/start-local-ai-voice.ps1
       - scripts/download-whisper-model.py
+      - tests/Support/LiveSpeechService/test_whisper_download.py
       - tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
       - docs/ai-execution/WAMP-LOCAL-AI-SETUP.md
       - .env.example
@@ -20,6 +21,7 @@ on:
       - scripts/setup-wamp-ai.ps1
       - scripts/start-local-ai-voice.ps1
       - scripts/download-whisper-model.py
+      - tests/Support/LiveSpeechService/test_whisper_download.py
       - tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
       - docs/ai-execution/WAMP-LOCAL-AI-SETUP.md
       - .env.example
@@ -133,6 +135,11 @@ jobs:
           & $python -m py_compile scripts\download-whisper-model.py
           if ($LASTEXITCODE -ne 0) {
             throw 'The Whisper model downloader Python script failed syntax validation.'
+          }
+
+          & $python tests\Support\LiveSpeechService\test_whisper_download.py
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Whisper model download retry tests failed.'
           }
 
       - name: Smoke-test safe text setup without touching the database
