@@ -24,11 +24,41 @@ async function createFixture(maxConcurrency = 2, options = {}) {
         conversationsDeleted: 0,
         messageRequests: 0,
         messageCookies: new Set(),
+        csrfValidatedRequests: 0,
+        csrfFailures: 0,
     };
 
     const server = createServer((request, response) => {
         const url = new URL(request.url ?? '/', 'http://127.0.0.1');
         request.resume();
+
+        if (request.method === 'POST' || request.method === 'DELETE') {
+            const xsrfCookie = String(request.headers.cookie ?? '')
+                .split(';')
+                .map((value) => value.trim())
+                .find((value) => value.startsWith('XSRF-TOKEN='));
+            let xsrfValue = null;
+
+            try {
+                xsrfValue = xsrfCookie
+                    ? decodeURIComponent(xsrfCookie.slice('XSRF-TOKEN='.length))
+                    : null;
+            } catch {
+                xsrfValue = null;
+            }
+
+            if (
+                !xsrfValue ||
+                request.headers['x-xsrf-token'] !== xsrfValue ||
+                request.headers['x-csrf-token'] !== undefined
+            ) {
+                state.csrfFailures += 1;
+                writeJson(response, 419, { errors: [{ code: 'csrf_mismatch' }] });
+                return;
+            }
+
+            state.csrfValidatedRequests += 1;
+        }
 
         if (
             request.method === 'GET' &&
@@ -197,7 +227,11 @@ async function runLoadRunner(fixture, sessionData, overrides = {}) {
 
 function createSessions(count = 2) {
     return Array.from({ length: count }, (_, index) => ({
-        cookie: 'laravel_session=virtual-user-' + (index + 1),
+        cookie:
+            'laravel_session=virtual-user-' +
+            (index + 1) +
+            '; XSRF-TOKEN=csrf-token-for-virtual-user-' +
+            (index + 1),
         csrfToken: 'csrf-token-for-virtual-user-' + (index + 1),
     }));
 }
@@ -232,6 +266,13 @@ void test('AI load runner streams for independent sessions and cleans up convers
         assert.equal(fixture.state.conversationsDeleted, 2);
         assert.ok(fixture.state.messageRequests >= 2);
         assert.equal(fixture.state.messageCookies.size, 2);
+        assert.equal(
+            fixture.state.csrfValidatedRequests,
+            fixture.state.conversationsCreated +
+                fixture.state.messageRequests +
+                fixture.state.conversationsDeleted,
+        );
+        assert.equal(fixture.state.csrfFailures, 0);
     } finally {
         await fixture.close();
     }
