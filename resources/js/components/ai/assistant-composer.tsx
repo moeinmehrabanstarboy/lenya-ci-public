@@ -150,7 +150,7 @@ export default function AssistantComposer({
                             type="button"
                             onClick={liveVoice.stopSession}
                             className="shrink-0 rounded-lg border px-3 py-2 text-xs hover:bg-background"
-                            aria-label="پایان جلسه صوتی"
+                            aria-label="پایان جلسه"
                         >
                             پایان جلسه
                         </button>
@@ -441,56 +441,36 @@ export default function AssistantComposer({
                     )}
                 </button>
 
-                <button
-                    type="button"
-                    onClick={() => {
-                        if (liveVoice.active) {
-                            liveVoice.stopSession();
-                        } else {
-                            void liveVoice.startSession();
+                {!liveVoice.active ? (
+                    <button
+                        type="button"
+                        onClick={() => void liveVoice.startSession()}
+                        disabled={
+                            disabled ||
+                            sending ||
+                            !['idle', 'error'].includes(voice.status)
                         }
-                    }}
-                    disabled={
-                        disabled ||
-                        (!liveVoice.active &&
-                            (sending ||
-                                !['idle', 'error'].includes(voice.status)))
-                    }
-                    aria-label={
-                        liveVoice.active
-                            ? 'پایان مکالمه صوتی زنده'
-                            : 'شروع مکالمه صوتی زنده'
-                    }
-                    aria-pressed={liveVoice.active}
-                    title={
-                        liveVoice.active
-                            ? 'پایان جلسه صوتی'
-                            : 'گفت‌وگوی نوبتی: شروع جلسه، شروع صحبت، پایان صحبت، بازبینی متن و ارسال'
-                    }
-                    className={
-                        liveVoice.active
-                            ? 'flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-primary bg-primary/10 px-3 text-primary'
-                            : 'flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40'
-                    }
-                >
-                    {liveVoice.status === 'requesting' ||
-                    liveVoice.status === 'connecting' ? (
-                        <LoaderCircle
-                            aria-hidden="true"
-                            className="size-4 animate-spin"
-                        />
-                    ) : liveVoice.active ? (
-                        <Square
-                            aria-hidden="true"
-                            className="size-4 fill-current"
-                        />
-                    ) : (
-                        <AudioLines aria-hidden="true" className="size-4" />
-                    )}
-                    <span className="hidden text-xs font-medium sm:inline">
-                        {liveVoice.active ? 'گفت‌وگو فعال' : 'گفت‌وگوی زنده'}
-                    </span>
-                </button>
+                        aria-label="شروع گفت‌وگوی زنده"
+                        title="شروع جلسهٔ صوتی نوبت‌محور"
+                        className="flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                        {liveVoice.status === 'requesting' ||
+                        liveVoice.status === 'connecting' ? (
+                            <LoaderCircle
+                                aria-hidden="true"
+                                className="size-4 animate-spin"
+                            />
+                        ) : (
+                            <AudioLines
+                                aria-hidden="true"
+                                className="size-4"
+                            />
+                        )}
+                        <span className="hidden text-xs font-medium sm:inline">
+                            شروع گفت‌وگوی زنده
+                        </span>
+                    </button>
+                ) : null}
 
                 <button
                     type="button"
@@ -517,8 +497,13 @@ export default function AssistantComposer({
                 <span>Enter برای ارسال · Shift + Enter برای خط جدید</span>
                 {!liveVoice.active ? (
                     <span>
-                        گفتار متنی: میکروفون را نگه دارید. مکالمه زنده: گفت‌وگوی
-                        زنده ← شروع صحبت ← پایان صحبت ← بازبینی و ارسال.
+                        {voice.status === 'requesting'
+                            ? 'در انتظار اجازه میکروفون…'
+                            : voice.status === 'recording'
+                              ? 'در حال ضبط؛ برای پایان، دکمه میکروفون را رها کنید.'
+                              : voice.status === 'transcribing'
+                                ? 'در حال تبدیل گفتار؛ برای لغو، دکمه میکروفون را لمس کنید.'
+                                : 'گفتار متنی: میکروفون را نگه دارید. مکالمه زنده: شروع جلسه ← شروع صحبت ← پایان صحبت ← بازبینی و ارسال.'}
                     </span>
                 ) : (
                     <span>{liveModeLabel}</span>

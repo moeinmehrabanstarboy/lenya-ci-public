@@ -318,9 +318,8 @@ async def live_voice(websocket: WebSocket) -> None:
         speech_started = False
         current_utterance_id: str | None = None
         last_partial_at = 0.0
-        last_partial_text = ""
-        partial_task: asyncio.Task[str] | None = None
-        partial_task_id: str | None = None
+        last_partial_text_by_utterance: dict[str, str] = {}
+        partial_task: asyncio.Task[None] | None = None
         transcript_tasks: set[asyncio.Task[None]] = set()
         utterance_ack_tasks: set[asyncio.Task[None]] = set()
         tts_tasks: set[asyncio.Task[None]] = set()
@@ -328,49 +327,42 @@ async def live_voice(websocket: WebSocket) -> None:
 
         def reset_utterance() -> None:
             nonlocal speech_started, current_utterance_id
-            nonlocal last_partial_at, last_partial_text
+            nonlocal last_partial_at
             audio_buffer.clear()
             candidate_frames.clear()
             speech_started = False
             current_utterance_id = None
             last_partial_at = 0.0
-            last_partial_text = ""
 
-        async def publish_finished_partial() -> None:
-            nonlocal partial_task, partial_task_id, last_partial_text
-
-            if partial_task is None or not partial_task.done():
-                return
-
-            task = partial_task
-            task_id = partial_task_id
-            partial_task = None
-            partial_task_id = None
-
+        async def transcribe_partial_and_send(
+            utterance_id: str,
+            pcm: bytes,
+        ) -> None:
             try:
-                transcript = (await task).strip()
+                transcript = (await asyncio.to_thread(transcribe_pcm, pcm)).strip()
             except Exception:
                 return
 
             if (
-                transcript
-                and task_id
-                and task_id == current_utterance_id
-                and transcript != last_partial_text
+                not transcript
+                or transcript == last_partial_text_by_utterance.get(utterance_id)
             ):
-                last_partial_text = transcript
-                await send_json_safely({
-                    "type": "transcript.partial",
-                    "session_id": session_id,
-                    "utterance_id": task_id,
-                    "text": transcript,
-                })
+                return
+
+            last_partial_text_by_utterance[utterance_id] = transcript
+            await send_json_safely({
+                "type": "transcript.partial",
+                "session_id": session_id,
+                "utterance_id": utterance_id,
+                "text": transcript,
+            })
 
         async def finish_utterance() -> None:
             nonlocal current_utterance_id
 
             utterance_id = current_utterance_id
             pcm = bytes(audio_buffer)
+            pending_partial_task = partial_task
             reset_utterance()
 
             if not utterance_id or len(pcm) < 16000:
@@ -389,7 +381,15 @@ async def live_voice(websocket: WebSocket) -> None:
                 })
                 return
 
-            task = asyncio.create_task(transcribe_and_send(utterance_id, pcm))
+            async def finalize_after_partial() -> None:
+                if pending_partial_task is not None:
+                    await asyncio.gather(
+                        pending_partial_task,
+                        return_exceptions=True,
+                    )
+                await transcribe_and_send(utterance_id, pcm)
+
+            task = asyncio.create_task(finalize_after_partial())
             transcript_tasks.add(task)
             task.add_done_callback(transcript_tasks.discard)
 
@@ -476,8 +476,6 @@ async def live_voice(websocket: WebSocket) -> None:
                 if message.get("type") == "websocket.disconnect":
                     break
 
-                await publish_finished_partial()
-
                 frame = message.get("bytes")
                 text_message = message.get("text")
 
@@ -502,7 +500,6 @@ async def live_voice(websocket: WebSocket) -> None:
                                 speech_started = True
                                 current_utterance_id = str(uuid.uuid4())
                                 last_partial_at = 0.0
-                                last_partial_text = ""
                                 audio_buffer.extend(b"".join(candidate_frames))
                                 candidate_frames.clear()
                                 await send_json_safely({
@@ -524,11 +521,15 @@ async def live_voice(websocket: WebSocket) -> None:
                             and now - last_partial_at >= 2.0
                             and (partial_task is None or partial_task.done())
                         ):
-                            partial_task = asyncio.create_task(
-                                asyncio.to_thread(transcribe_pcm, bytes(audio_buffer))
-                            )
-                            partial_task_id = current_utterance_id
-                            last_partial_at = now
+                            partial_utterance_id = current_utterance_id
+                            if partial_utterance_id is not None:
+                                partial_task = asyncio.create_task(
+                                    transcribe_partial_and_send(
+                                        partial_utterance_id,
+                                        bytes(audio_buffer),
+                                    )
+                                )
+                                last_partial_at = now
 
                         if len(audio_buffer) >= max_utterance_bytes:
                             await finish_utterance()

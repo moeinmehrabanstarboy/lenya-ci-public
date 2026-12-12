@@ -945,10 +945,9 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         await openFixture();
 
+        await page.getByRole('button', { name: 'شروع گفت‌وگوی زنده' }).click();
         await page
-            .getByRole('button', { name: 'شروع مکالمه صوتی زنده' })
-            .click();
-        await page
+            .getByRole('region', { name: 'گفت‌وگوی صوتی نوبت‌محور' })
             .getByText('نوبت شماست؛ برای شروع صحبت دکمه را بزنید.')
             .waitFor({ state: 'visible', timeout: 15000 });
 
@@ -1109,7 +1108,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             apiState.messageRequestIds.every((id) => typeof id === 'string'),
         );
 
-        await page.getByRole('button', { name: 'پایان جلسه صوتی' }).click();
+        await page.getByRole('button', { name: 'پایان جلسه' }).click();
         await page.waitForFunction(
             () =>
                 window.__assistant4LiveVoice.tracksStopped === 1 &&
