@@ -46,3 +46,11 @@ The response is bounded to 100 warehouses and the first 20 stock-balance rows. I
 - The response is limited to 20 active staff entries and includes only display name, branch role, membership status and default-branch flag.
 - User IDs, email addresses and other account/contact fields are deliberately excluded from the model-visible DTO.
 - This is a read-only tool; it does not add, remove, transfer or modify staff.
+
+## Workspace branch directory
+
+- \`workspace.branches.read\` — requires \`branches.view\` and repeats the official \`WorkspaceAuthorization::assertCanManage(..., 'branches.view')\` gate.
+- The query is limited to the organization belonging to the active Tenant and Workspace; another Workspace's branches are never included.
+- The response is capped at 100 branches and includes only branch ID, name, code, province, city, status and main-branch flag.
+- Phone, email, street address, postal code and other contact details are excluded from the model-visible DTO.
+- This read-only directory helps the assistant resolve a user's branch name to a valid branch ID for approved forms/actions. It cannot change branch data.
