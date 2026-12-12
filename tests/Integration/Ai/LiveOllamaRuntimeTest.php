@@ -162,6 +162,7 @@ class LiveOllamaRuntimeTest extends TestCase
             {
                 $this->capturedMessages = $messages;
                 unset($options['tools']);
+                $options['request_timeout_seconds'] = 180;
 
                 yield from $this->runtime->stream($messages, $options);
             }
