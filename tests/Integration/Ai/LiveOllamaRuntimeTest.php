@@ -122,7 +122,7 @@ class LiveOllamaRuntimeTest extends TestCase
 
         $file = UploadedFile::fake()->createWithContent(
             'receiving.txt',
-            'Warehouse receiving requires a signed delivery note and a verified quantity count.',
+            'Warehouse receiving policy: the exact verification code is KAVIR7319. Every shipment requires a signed delivery note and a verified quantity count.',
         );
         $source = app(KnowledgeSourceManager::class)->ingest(
             $owner,
@@ -181,7 +181,7 @@ class LiveOllamaRuntimeTest extends TestCase
         ]);
 
         $requestId = (string) Str::uuid();
-        $question = 'How does warehouse receiving work?';
+        $question = 'According to the warehouse receiving policy, what is the exact verification code? Reply with only the code.';
         $response = $this->post(
             '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
             [
@@ -206,11 +206,17 @@ class LiveOllamaRuntimeTest extends TestCase
         );
         $this->assertIsString($capturedPrompt);
         $this->assertStringContainsString('signed delivery note', $capturedPrompt);
+        $this->assertStringContainsString('KAVIR7319', $capturedPrompt);
         $this->assertStringNotContainsString('"source_id":', $stream);
         $this->assertStringNotContainsString('"chunk_id":', $stream);
 
         $assistantMessage = $conversation->messages()->where('role', 'assistant')->firstOrFail();
         $this->assertNotSame('', trim((string) $assistantMessage->content));
+        $this->assertStringContainsString(
+            'KAVIR7319',
+            strtoupper((string) $assistantMessage->content),
+            'The live model should answer with the exact unique fact from the retrieved Workspace source.',
+        );
         $this->assertSame(
             (int) $source->getKey(),
             data_get($assistantMessage->metadata, 'citation_provenance.0.source_id'),
