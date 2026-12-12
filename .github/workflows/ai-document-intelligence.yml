@@ -176,7 +176,7 @@ jobs:
 
       - name: Check changed AI PHP formatting
         run: |
-          vendor/bin/pint --test \
+          vendor/bin/pint --test -v \
             app/Ai/Knowledge/KnowledgeSourceManager.php \
             app/Ai/Knowledge/KnowledgeDocumentProcessor.php \
             app/Ai/Actions/Providers/ActionsToolProvider.php \
