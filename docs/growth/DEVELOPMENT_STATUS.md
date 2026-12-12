@@ -2,13 +2,14 @@
 
 ## Repository and branch
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
-- Working branch: `feature/lenya-growth-platform`
+- Source branch: `feature/lenya-growth-platform` (preserved)
+- Resolved integration branch: `integration/growth-merge-2026-12-12`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
 - Latest completed checkpoint: `6f6182b3c80bb6bf8ea14576af183487bc586520` (Growth validation run `49018471377`; all four jobs passed).
 - Latest CI validation: run `49018471377` on `6f6182b3c80bb6bf8ea14576af183487bc586520` — **all four jobs passed**, including SQLite and MySQL 8.4 Growth suites (44 tests / 460 assertions each), Pint (77 PHP files), production build, TypeScript, frontend checks, Composer audit and npm audit.
-- Latest refreshed comparison against `development` (`3de376ee0e8c3c6ff3f07e605f0cedb64245dc17`): diverged; feature branch is 28 commits ahead and 289 behind, with 24 differing files. Differences include Growth-specific MySQL-safe migrations, independent rate-limit buckets, SEO quality analysis, side-by-side version review, printable content artifacts, paid-conversion/refund ledger and related tests. Integration requires deliberate conflict review and explicit owner approval.
-- Merge policy: do not merge into `development` or `main` without explicit owner approval.
+- Resolved integration candidate compares to `development` (`3de376ee0e8c3c6ff3f07e605f0cedb64245dc17`) as **19 commits ahead / 0 behind, with 19 changed files**. The previously merged Growth foundation remains in the target branch. Four historical migrations and the already-present rate-limit regression test were retained from `development` to preserve current migration/index contracts.
+- Owner explicitly authorized integration into `development`; `main` remains protected and is not part of this operation. Pull request validation must pass before merge.
 
 ## Progress
 - Overall weighted completion: 99% (implementation progress estimate; ten landing pages are published per owner confirmation, content approval/429/media/SEO/version/artifact workflows are implemented, and the manual paid-conversion/refund ledger is CI-validated on SQLite and MySQL 8.4. Remaining work is owner-side responsive/browser acceptance, payment-source reconciliation and customer lifecycle analytics).
@@ -80,11 +81,11 @@
 - The Agent can analyze and draft only; it cannot send messages, publish content, modify campaigns or call external services.
 - CAC is computed only from recorded spend and distinct paid leads; currencies are never mixed.
 - Spend records are append-only and idempotent; corrections require an auditable reversal workflow.
-- Never edit `main` or `development`; never delete branches; do not merge or open a merge PR without approval.
+- `main` is protected and must not be changed before local acceptance. Changes to `development` are permitted only with explicit owner authorization. Never delete or rewrite historical branches.
 
 ## Environment limitations
 - GitHub connector can read and write repository files but does not provide the owner's local PHP/Node runtime.
-- GitHub Actions run `49015112154` is fully green on code checkpoint `b6257bcad3c6c17079bec1573540f6a48e028b67`, including the full application and Growth migrations and Growth tests on MySQL 8.4. The owner still needs to visually accept the new SEO, version comparison and print-output screens.
+- Prior exact Growth code checkpoint `6f6182b3c80bb6bf8ea14576af183487bc586520` passed GitHub Actions run `49018471377` (SQLite/MySQL 8.4 Growth suites, Pint, production build, TypeScript, frontend checks and dependency audits). The resolved integration candidate requires its own CI run before merge.
 - AI provider secrets and external marketing integrations are not assumed to exist.
 
 ## Owner-side acceptance
@@ -99,11 +100,11 @@
 - Refunds/reversals are separate append-only ledger rows, require a reason, are scoped to the parent payment/lead and cannot exceed its remaining balance. Both payment and reversal rows reject direct update/delete in SQLite and MySQL 8.4; mutations are audit-logged.
 - CRM shows the latest five payment entries and remaining balances. Dashboard revenue and CAC are calculated net of recorded refunds, by currency; currencies are not combined and fully refunded sales are excluded from paid-customer counts. The ledger is manual admin entry, not automated payment-gateway or bank reconciliation.
 - Exact code checkpoint `6f6182b3c80bb6bf8ea14576af183487bc586520` passed CI run `49018471377`: four jobs green, 44 Growth tests / 460 assertions on both SQLite and MySQL 8.4, Pint 77 files, production build, TypeScript, frontend checks and dependency security audits.
-- Feature branch currently diverges from `development` (`3de376ee0e8c3c6ff3f07e605f0cedb64245dc17`): 28 commits ahead, 289 behind, with 24 differing files. No PR or merge was made.
+- Integration branch `integration/growth-merge-2026-12-12` contains the resolved Growth delta while retaining the current `development` CRM reminders, bulk actions, pagination and independent review guards. PR #124 is the validation/merge handoff; merge remains gated on its CI.
 - `main` remains unchanged at `e8a458e96ed9d49595469aaa0a87c5961a044729`.
 - Owner-side responsive/browser acceptance of the SEO/version comparison and poster/catalog views remains outstanding. Payment-source reconciliation and lifecycle/cohort data for LTV, retention and churn also remain.
 ## Next actions
 1. Complete owner-side responsive browser acceptance of the SEO report, side-by-side version comparison, payment/refund CRM controls and poster/catalog print views.
 2. Decide whether to connect an authoritative payment provider/bank reconciliation source; until then the ledger records admin-entered payments and does not independently verify them.
 3. Add subscription/customer lifecycle and gross-margin data before implementing LTV, retention and churn calculations.
-4. Review the 28-ahead / 289-behind divergence with `development`; perform deliberate conflict review and wait for explicit owner approval before any PR or merge. Do not modify `development` or `main.
+4. Complete exact-head CI for PR #124 and merge only after all required checks pass. Keep `main` unchanged until owner-side local acceptance.
