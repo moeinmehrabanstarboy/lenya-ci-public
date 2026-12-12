@@ -130,7 +130,7 @@ class GrowthLandingPageReviewPreparationSeeder extends Seeder
                 || mb_strlen((string) $section['body']) > 5000
             ) {
                 throw new \RuntimeException(
-                    "بخش ".($sectionIndex + 1)." صفحه {$page->slug} عنوان یا متن معتبر ندارد.",
+                    'بخش '.($sectionIndex + 1)." صفحه {$page->slug} عنوان یا متن معتبر ندارد.",
                 );
             }
 
