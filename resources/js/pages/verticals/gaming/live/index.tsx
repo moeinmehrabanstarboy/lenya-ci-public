@@ -145,6 +145,7 @@ type PageProps = {
     timePackages: GamingTimePackage[];
     catalogServices: GamingCatalogService[];
     canManage: boolean;
+    canManageConfiguration?: boolean;
     canViewFinance?: boolean;
     canReceivePayments?: boolean;
     canSettle: boolean;
@@ -300,7 +301,7 @@ export default function GamingLiveOperations() {
 
     function createTariff(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!props.canManage) return;
+        if (!props.canManageConfiguration) return;
         setSubmitting(true);
         router.post(
             base + '/tariffs',
@@ -333,7 +334,7 @@ export default function GamingLiveOperations() {
 
     function createTimePackage(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!props.canManage || !packageTariff) return;
+        if (!props.canManageConfiguration || !packageTariff) return;
         setSubmitting(true);
         router.post(
             base + '/time-packages',
@@ -364,7 +365,7 @@ export default function GamingLiveOperations() {
 
     function createCatalogService(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!props.canManage) return;
+        if (!props.canManageConfiguration) return;
         setSubmitting(true);
         router.post(
             base + '/services',
@@ -1452,7 +1453,7 @@ export default function GamingLiveOperations() {
                                         className="w-full"
                                         disabled={
                                             submitting ||
-                                            !props.canManage ||
+                                            !props.canManageConfiguration ||
                                             !packageTariff
                                         }
                                     >
@@ -1595,7 +1596,7 @@ export default function GamingLiveOperations() {
                                         type="submit"
                                         className="w-full"
                                         disabled={
-                                            submitting || !props.canManage
+                                            submitting || !props.canManageConfiguration
                                         }
                                     >
                                         ثبت خدمت
