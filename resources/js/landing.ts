@@ -344,6 +344,20 @@ faqItems.forEach((item) => {
 const solutionMenus = Array.from(
     document.querySelectorAll<HTMLDetailsElement>('[data-solution-menu]'),
 );
+const solutionMenuPanels = new Map<HTMLDetailsElement, HTMLElement>();
+
+solutionMenus.forEach((menu) => {
+    const panel = menu.querySelector<HTMLElement>(
+        '[data-solution-menu-panel]',
+    );
+
+    if (!panel) return;
+
+    // The header uses backdrop-filter, which can redefine fixed-position containing blocks.
+    // Portal the panel to body so its coordinates always belong to the viewport.
+    document.body.append(panel);
+    solutionMenuPanels.set(menu, panel);
+});
 
 const syncSolutionMenuState = () => {
     const activeMenu = solutionMenus.find((menu) => menu.open);
@@ -356,11 +370,10 @@ const syncSolutionMenuState = () => {
         const trigger = menu.querySelector<HTMLElement>(
             '[data-solution-menu-trigger]',
         );
-        const panel = menu.querySelector<HTMLElement>(
-            '[data-solution-menu-panel]',
-        );
+        const panel = solutionMenuPanels.get(menu);
 
         trigger?.setAttribute('aria-expanded', String(menu.open));
+        panel?.classList.toggle('is-open', menu.open);
 
         if (!menu.open) return;
 
@@ -382,18 +395,25 @@ solutionMenus.forEach((menu) => {
         syncSolutionMenuState();
     });
 
-    menu.querySelectorAll<HTMLAnchorElement>('a').forEach((link) => {
-        link.addEventListener('click', () => {
-            menu.open = false;
-            syncSolutionMenuState();
+    solutionMenuPanels
+        .get(menu)
+        ?.querySelectorAll<HTMLAnchorElement>('a')
+        .forEach((link) => {
+            link.addEventListener('click', () => {
+                menu.open = false;
+                syncSolutionMenuState();
+            });
         });
-    });
 });
 
 document.addEventListener('click', (event) => {
     const target = event.target;
 
-    if (target instanceof Element && target.closest('[data-solution-menu]')) {
+    if (
+        target instanceof Element &&
+        (target.closest('[data-solution-menu]') ||
+            target.closest('[data-solution-menu-panel]'))
+    ) {
         return;
     }
 

@@ -366,7 +366,7 @@
         transform 320ms cubic-bezier(.2, .8, .2, 1);
 }
 
-.solution-menu--desktop[open] > .solution-menu__panel--desktop {
+.solution-menu__panel--desktop.is-open {
     opacity: 1;
     pointer-events: auto;
     visibility: visible;
@@ -713,7 +713,7 @@ body.solution-menu-open::before {
             transform 300ms cubic-bezier(.2, .8, .2, 1);
     }
 
-    .solution-menu--mobile[open] > .solution-menu__panel--mobile {
+    .solution-menu__panel--mobile.is-open {
         opacity: 1;
         pointer-events: auto;
         visibility: visible;

@@ -164,5 +164,7 @@ void test(
         assert.ok(script.includes("event.key !== 'Escape'"));
         assert.ok(script.includes("target.closest('[data-solution-menu]')"));
         assert.ok(script.includes("setAttribute('aria-expanded', String(menu.open))"));
+        assert.ok(script.includes('document.body.append(panel)'));
+        assert.ok(script.includes("panel?.classList.toggle('is-open', menu.open)"));
     },
 );
