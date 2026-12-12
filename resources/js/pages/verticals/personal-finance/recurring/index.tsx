@@ -24,6 +24,7 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatCurrencyAmount } from '@/lib/finance';
 import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
+import { FinanceSelect } from '@/components/verticals/personal-finance/finance-select';
 import {
     FinanceShell,
     SectionCard,
@@ -605,24 +606,37 @@ export default function PersonalFinanceRecurring(props: Props) {
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">
                             نوع
-                            <select
-                                className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            <FinanceSelect
                                 value={form.data.type}
-                                onChange={(event) =>
+                                onValueChange={(value) =>
                                     form.setData((current) => ({
                                         ...current,
-                                        type: event.target.value as RuleType,
+                                        type: value as RuleType,
                                         category_id: '',
                                         destination_account_id: '',
                                     }))
                                 }
-                            >
-                                {props.types.map((type) => (
-                                    <option key={type} value={type}>
-                                        {typeLabels[type]}
-                                    </option>
-                                ))}
-                            </select>
+                                ariaLabel="نوع قانون دوره‌ای"
+                                placeholder="انتخاب نوع"
+                                menuLabel="نوع جریان مالی"
+                                density="compact"
+                                options={props.types.map((type) => ({
+                                    value: type,
+                                    label: typeLabels[type],
+                                    description:
+                                        type === 'income'
+                                            ? 'دریافتی‌ها و درآمدهای تکرارشونده'
+                                            : type === 'expense'
+                                              ? 'پرداخت‌ها و مخارج تکرارشونده'
+                                              : 'جابجایی وجه بین حساب‌ها',
+                                    tone:
+                                        type === 'income'
+                                            ? 'emerald'
+                                            : type === 'expense'
+                                              ? 'rose'
+                                              : 'sky',
+                                }))}
+                            />
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">
                             مبلغ
@@ -640,16 +654,17 @@ export default function PersonalFinanceRecurring(props: Props) {
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">
                             ارز
-                            <select
-                                className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            <FinanceSelect
                                 value={form.data.currency}
-                                required
-                                onChange={(event) =>
-                                    form.setData('currency', event.target.value)
+                                onValueChange={(value) =>
+                                    form.setData('currency', value)
                                 }
-                            >
-                                <option value="">انتخاب ارز</option>
-                                {[
+                                ariaLabel="واحد پول"
+                                placeholder="انتخاب ارز"
+                                menuLabel="واحد پول را انتخاب کنید"
+                                density="compact"
+                                required
+                                options={[
                                     ...new Set(
                                         props.financialAccounts.map(
                                             (account) => account.currency,
@@ -657,31 +672,40 @@ export default function PersonalFinanceRecurring(props: Props) {
                                     ),
                                 ]
                                     .sort()
-                                    .map((currency) => (
-                                        <option key={currency} value={currency}>
-                                            {currency}
-                                        </option>
-                                    ))}
-                            </select>
+                                    .map((currency) => ({
+                                        value: currency,
+                                        label: currency,
+                                        description: 'واحد پول حساب‌های فعال',
+                                        metadata: currency,
+                                        tone: 'sky',
+                                    }))}
+                            />
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">
                             تناوب
-                            <select
-                                className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            <FinanceSelect
                                 value={form.data.cadence}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'cadence',
-                                        event.target.value as Cadence,
-                                    )
+                                onValueChange={(value) =>
+                                    form.setData('cadence', value as Cadence)
                                 }
-                            >
-                                {props.cadences.map((cadence) => (
-                                    <option key={cadence} value={cadence}>
-                                        {cadenceLabels[cadence]}
-                                    </option>
-                                ))}
-                            </select>
+                                ariaLabel="تناوب"
+                                placeholder="انتخاب تناوب"
+                                menuLabel="زمان‌بندی تکرار را انتخاب کنید"
+                                density="compact"
+                                options={props.cadences.map((cadence) => ({
+                                    value: cadence,
+                                    label: cadenceLabels[cadence],
+                                    description:
+                                        cadence === 'weekly'
+                                            ? 'تکرار در هر هفته'
+                                            : cadence === 'biweekly'
+                                              ? 'تکرار هر دو هفته'
+                                              : cadence === 'monthly'
+                                                ? 'تکرار در هر ماه'
+                                                : 'تکرار سالانه',
+                                    tone: 'violet',
+                                }))}
+                            />
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">
                             تاریخ شروع
@@ -723,70 +747,73 @@ export default function PersonalFinanceRecurring(props: Props) {
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">
                             حساب مبدا
-                            <select
-                                className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            <FinanceSelect
                                 value={form.data.financial_account_id}
-                                required
-                                onChange={(event) => {
+                                onValueChange={(value) => {
                                     const account =
                                         props.financialAccounts.find(
-                                            (item) =>
-                                                String(item.id) ===
-                                                event.target.value,
+                                            (item) => String(item.id) === value,
                                         );
                                     form.setData((current) => ({
                                         ...current,
-                                        financial_account_id:
-                                            event.target.value,
+                                        financial_account_id: value,
                                         currency:
                                             account?.currency ??
                                             current.currency,
                                         destination_account_id: '',
                                     }));
                                 }}
-                            >
-                                <option value="">انتخاب حساب</option>
-                                {props.financialAccounts
+                                ariaLabel="حساب مبدا"
+                                placeholder="انتخاب حساب مبدا"
+                                menuLabel="حساب مبدا را انتخاب کنید"
+                                density="compact"
+                                required
+                                options={props.financialAccounts
                                     .filter(
                                         (account) =>
                                             account.currency ===
                                                 form.data.currency ||
                                             !form.data.currency,
                                     )
-                                    .map((account) => (
-                                        <option
-                                            key={account.id}
-                                            value={account.id}
-                                        >
-                                            {account.name} · {account.currency}
-                                        </option>
-                                    ))}
-                            </select>
+                                    .map((account) => ({
+                                        value: String(account.id),
+                                        label: account.name,
+                                        description:
+                                            'حساب مبدا · واحد پول ' +
+                                            account.currency,
+                                        metadata: account.currency,
+                                        tone: 'sky',
+                                    }))}
+                            />
                         </label>
                         {form.data.type === 'transfer' ? (
                             <label className="grid gap-1.5 text-sm font-medium">
                                 حساب مقصد
-                                <select
-                                    className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                <FinanceSelect
                                     value={form.data.destination_account_id}
-                                    required
-                                    onChange={(event) =>
+                                    onValueChange={(value) =>
                                         form.setData(
                                             'destination_account_id',
-                                            event.target.value,
+                                            value,
                                         )
                                     }
-                                >
-                                    <option value="">انتخاب حساب مقصد</option>
-                                    {destinationAccounts.map((account) => (
-                                        <option
-                                            key={account.id}
-                                            value={account.id}
-                                        >
-                                            {account.name} · {account.currency}
-                                        </option>
-                                    ))}
-                                </select>
+                                    ariaLabel="حساب مقصد"
+                                    placeholder="انتخاب حساب مقصد"
+                                    menuLabel="حساب مقصد را انتخاب کنید"
+                                    density="compact"
+                                    required
+                                    options={destinationAccounts.map(
+                                        (account) => ({
+                                            value: String(account.id),
+                                            label: account.name,
+                                            description:
+                                                'حساب مقصد · واحد پول ' +
+                                                account.currency,
+                                            metadata: account.currency,
+                                            tone: 'violet',
+                                        }),
+                                    )}
+                                />
                             </label>
                         ) : (
                             <div className="sm:col-span-2 xl:col-span-3">
@@ -910,22 +937,48 @@ export default function PersonalFinanceRecurring(props: Props) {
                             className="pr-9 focus-visible:ring-2"
                         />
                     </div>
-                    <select
-                        aria-label="فیلتر وضعیت قانون"
-                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    <FinanceSelect
                         value={statusFilter}
-                        onChange={(event) =>
-                            setStatusFilter(
-                                event.target.value as 'all' | RuleStatus,
-                            )
+                        onValueChange={(value) =>
+                            setStatusFilter(value as 'all' | RuleStatus)
                         }
-                    >
-                        <option value="all">همه وضعیت‌ها</option>
-                        <option value="active">فعال</option>
-                        <option value="paused">متوقف</option>
-                        <option value="cancelled">لغوشده</option>
-                        <option value="completed">تکمیل‌شده</option>
-                    </select>
+                        ariaLabel="فیلتر وضعیت قانون"
+                        placeholder="همه وضعیت‌ها"
+                        menuLabel="وضعیت قواعد دوره‌ای"
+                        density="compact"
+                        options={[
+                            {
+                                value: 'all',
+                                label: 'همه وضعیت‌ها',
+                                description: 'نمایش همه قواعد',
+                                tone: 'slate',
+                            },
+                            {
+                                value: 'active',
+                                label: 'فعال',
+                                description: 'قواعد فعال و در جریان',
+                                tone: 'emerald',
+                            },
+                            {
+                                value: 'paused',
+                                label: 'متوقف',
+                                description: 'قواعد موقتاً متوقف‌شده',
+                                tone: 'amber',
+                            },
+                            {
+                                value: 'cancelled',
+                                label: 'لغوشده',
+                                description: 'قواعد لغوشده',
+                                tone: 'rose',
+                            },
+                            {
+                                value: 'completed',
+                                label: 'تکمیل‌شده',
+                                description: 'قواعد به پایان رسیده',
+                                tone: 'sky',
+                            },
+                        ]}
+                    />
                 </div>
                 {visibleRules.length ? (
                     <div className="grid gap-3 lg:grid-cols-2">

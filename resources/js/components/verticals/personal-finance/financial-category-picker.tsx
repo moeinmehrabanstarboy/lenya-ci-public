@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { router, useForm } from '@inertiajs/react';
 import {
     Award,
     BriefcaseBusiness,
@@ -16,7 +15,6 @@ import {
     Lightbulb,
     PawPrint,
     Plane,
-    Plus,
     Receipt,
     Search,
     Shapes,
@@ -26,10 +24,8 @@ import {
     Sparkles,
     Utensils,
     Wallet,
-    X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 export type FinancialCategoryOption = {
@@ -66,7 +62,7 @@ const icons: Record<string, LucideIcon> = {
     wallet: Wallet,
 };
 
-const iconChoices = [
+export const financialCategoryIconChoices = [
     ['house', House],
     ['utensils', Utensils],
     ['car-front', CarFront],
@@ -83,7 +79,7 @@ const iconChoices = [
     ['shapes', Shapes],
 ] as const;
 
-const colors = [
+export const financialCategoryColors = [
     '#0F766E',
     '#D97706',
     '#2563EB',
@@ -101,20 +97,14 @@ export function FinancialCategoryPicker({
     value,
     onChange,
     disabled = false,
-    canCreate = true,
-    createUrl = '/personal-finance/categories',
 }: {
     categories: FinancialCategoryOption[];
     type: 'income' | 'expense';
     value: string;
     onChange: (value: string) => void;
     disabled?: boolean;
-    canCreate?: boolean;
-    createUrl?: string;
 }) {
     const [search, setSearch] = useState('');
-    const [adding, setAdding] = useState(false);
-    const form = useForm({ type, name: '', icon: 'shapes', color: colors[0] });
     const filtered = useMemo(
         () =>
             categories.filter(
@@ -131,51 +121,13 @@ export function FinancialCategoryPicker({
         ? icons[selected.icon || 'shapes'] || Shapes
         : Shapes;
 
-    const create = (event: React.FormEvent) => {
-        event.preventDefault();
-        form.transform((data) => ({ ...data, type }));
-        form.post(createUrl, {
-            preserveScroll: true,
-            onSuccess: (page) => {
-                const refreshed =
-                    (
-                        page.props as unknown as {
-                            categories?: FinancialCategoryOption[];
-                        }
-                    ).categories ?? [];
-                const created = refreshed.find(
-                    (item) =>
-                        item.type === type &&
-                        item.name === form.data.name.trim(),
-                );
-                if (created) onChange(String(created.id));
-                form.reset('name');
-                setAdding(false);
-                setSearch('');
-                router.reload({ only: ['categories'] });
-            },
-        });
-    };
-
     return (
         <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">
                     {type === 'expense' ? 'دسته هزینه' : 'دسته درآمد'}
                 </span>
-                <button
-                    type="button"
-                    disabled={!canCreate || disabled}
-                    onClick={() => setAdding((current) => !current)}
-                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                >
-                    {adding ? (
-                        <X className="size-3.5" />
-                    ) : (
-                        <Plus className="size-3.5" />
-                    )}
-                    {adding ? 'بستن' : 'دسته جدید'}
-                </button>
+
             </div>
             <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -249,97 +201,6 @@ export function FinancialCategoryPicker({
                     </p>
                 )}
             </div>
-            {adding && (
-                <form
-                    onSubmit={create}
-                    className="space-y-3 rounded-xl border border-dashed bg-muted/20 p-3"
-                >
-                    <div className="flex items-center justify-between">
-                        <p className="text-sm font-semibold">
-                            ساخت دسته {type === 'expense' ? 'هزینه' : 'درآمد'}
-                        </p>
-                        <span className="text-xs text-muted-foreground">
-                            بدون خروج از فرم
-                        </span>
-                    </div>
-                    <Input
-                        value={form.data.name}
-                        onChange={(event) =>
-                            form.setData('name', event.target.value)
-                        }
-                        maxLength={120}
-                        required
-                        placeholder="نام دسته‌بندی جدید"
-                    />
-                    <div
-                        className="flex flex-wrap gap-2"
-                        aria-label="انتخاب آیکون"
-                    >
-                        {iconChoices.map(([name, Icon]) => (
-                            <button
-                                key={name}
-                                type="button"
-                                onClick={() => form.setData('icon', name)}
-                                aria-label={'انتخاب آیکون ' + name}
-                                aria-pressed={form.data.icon === name}
-                                className={
-                                    'flex size-9 items-center justify-center rounded-lg border transition-colors ' +
-                                    (form.data.icon === name
-                                        ? 'border-primary bg-primary/10 text-primary'
-                                        : 'hover:bg-muted')
-                                }
-                            >
-                                <Icon className="size-4" />
-                            </button>
-                        ))}
-                    </div>
-                    <div
-                        className="flex flex-wrap items-center gap-2"
-                        aria-label="انتخاب رنگ"
-                    >
-                        {colors.map((color) => (
-                            <button
-                                key={color}
-                                type="button"
-                                onClick={() => form.setData('color', color)}
-                                aria-label={'انتخاب رنگ ' + color}
-                                aria-pressed={form.data.color === color}
-                                className={
-                                    'size-7 rounded-full border-2 transition-transform ' +
-                                    (form.data.color === color
-                                        ? 'scale-110 border-foreground'
-                                        : 'border-transparent')
-                                }
-                                style={{ backgroundColor: color }}
-                            />
-                        ))}
-                    </div>
-                    {Object.values(form.errors).length > 0 && (
-                        <p role="alert" className="text-xs text-destructive">
-                            {Object.values(form.errors).join(' · ')}
-                        </p>
-                    )}
-                    <div className="flex gap-2">
-                        <Button
-                            type="submit"
-                            size="sm"
-                            disabled={form.processing || !form.data.name.trim()}
-                        >
-                            {form.processing
-                                ? 'در حال ذخیره…'
-                                : 'ساخت و انتخاب دسته'}
-                        </Button>
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setAdding(false)}
-                        >
-                            انصراف
-                        </Button>
-                    </div>
-                </form>
-            )}
         </div>
     );
 }

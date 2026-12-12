@@ -6,9 +6,12 @@ use App\Models\LedgerEntry;
 use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -85,6 +88,8 @@ class PersonalFinanceTransactionTest extends TestCase
             ->post(route('personal-finance.categories.store'), [
                 'type' => 'expense',
                 'name' => 'خوراک',
+                'icon' => 'utensils',
+                'color' => '#D97706',
             ])
             ->assertRedirect();
 
@@ -95,6 +100,8 @@ class PersonalFinanceTransactionTest extends TestCase
             'workspace_id' => $tenant->personalWorkspace()->value('id'),
             'type' => 'expense',
             'name' => 'خوراک',
+            'icon' => 'utensils',
+            'color' => '#D97706',
             'is_active' => true,
         ]);
 
@@ -191,6 +198,35 @@ class PersonalFinanceTransactionTest extends TestCase
             'icon' => 'house',
             'color' => '#0F766E',
             'is_system' => true,
+        ]);
+    }
+
+
+    public function test_financial_category_metadata_repair_restores_a_missing_template_key(): void
+    {
+        Schema::table('financial_categories', function (Blueprint $table): void {
+            $table->dropUnique('financial_categories_template_unique');
+            $table->dropColumn('template_key');
+        });
+
+        $migration = require database_path('migrations/2026_12_12_140000_repair_financial_category_template_key.php');
+        $migration->up();
+
+        $this->assertTrue(Schema::hasColumn('financial_categories', 'template_key'));
+        $this->assertTrue(Schema::hasIndex('financial_categories', 'financial_categories_template_unique'));
+
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $workspace = $tenant->personalWorkspace()->firstOrFail();
+
+        app(EnsureDefaultFinancialCategories::class)->execute($workspace);
+
+        $this->assertDatabaseHas('financial_categories', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'template_key' => 'expense-home',
+            'type' => 'expense',
+            'name' => 'خانه و مسکن',
         ]);
     }
 

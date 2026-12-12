@@ -17,6 +17,8 @@ export default defineConfig({
                 'resources/js/landing.ts',
                 'resources/css/landing-experience.css',
                 'resources/js/landing-experience.ts',
+                'resources/css/growth-landing.css',
+                'resources/js/growth-landing-form.ts',
             ],
             refresh: true,
         }),
