@@ -4,8 +4,8 @@ namespace Tests\Integration\Ai;
 
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\OllamaChatRuntime;
-use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Ai\Core\Runtime\RuntimeChunk;
+use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Models\AiConversation;
 use App\Models\Tenant;
 use App\Models\User;
