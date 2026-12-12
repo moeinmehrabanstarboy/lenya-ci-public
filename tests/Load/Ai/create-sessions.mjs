@@ -137,7 +137,6 @@ async function createSession(baseUrl, index) {
     }
     await login.body?.cancel();
 
-    const csrfToken = xsrfHeaderFrom(jar);
     const sessionCookieName = process.env.AI_LOAD_TEST_SESSION_COOKIE_NAME ?? 'laravel_session';
 
     if (!jar.has(sessionCookieName)) {
@@ -163,6 +162,12 @@ async function createSession(baseUrl, index) {
                 ').',
         );
     }
+
+    if (!jar.has(sessionCookieName)) {
+        throw new Error('Laravel did not retain the configured session cookie for identity ' + suffix + '.');
+    }
+
+    const csrfToken = xsrfHeaderFrom(jar);
 
     return {
         cookie: cookieHeader(jar),
