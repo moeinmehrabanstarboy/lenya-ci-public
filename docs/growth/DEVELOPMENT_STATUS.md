@@ -5,8 +5,8 @@
 - Working branch: `feature/lenya-growth-platform`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
-- Latest completed checkpoint: `b3aaf978e6c64194e9777b018d330ad5db7a5ba2` (run 217 green; named Growth content rate-limit fix).
-- Latest CI validation: run `201` (`48904935186`) on the implementation checkpoint — **all four jobs passed**.
+- Latest completed checkpoint: `31e48038666a4c98964522008329fefe6ea6badd` (Growth validation run 218 / `49013935804` — all four jobs passed).
+- Latest CI validation: run `218` (`49013935804`) on the current checkpoint — **all four jobs passed**, including SQLite and MySQL 8.4 Growth suites (37 tests / 412 assertions each), Pint (72 PHP files), production build, TypeScript, frontend checks, Composer audit and npm audit.
 - Latest refreshed comparison: branch is diverged from `development` by three development-side commits, with merge base `ffcb18d17c3ed1cbe72d7bf2b6b3494827f75ebb`. `development` now contains the Growth platform via merge commit `c19268352824b0e1b2e6583c4b02829d27f28186`; this assistant did not perform that merge. The four feature-only commits are the MySQL-safe shortened index names in Growth migrations 003, 006, 009 and 011. They have not been merged into `development` by this assistant; no merge or PR is to be created without explicit owner approval.
 - The two commits on `development` touch only `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; no overlapping Growth files were found. They have not been merged into this branch to avoid pulling in another assistant's unrelated work.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
@@ -40,7 +40,7 @@
   - Marketing content editor and SEO fields with persisted, admin-only version history; restore creates a draft rather than changing the public page. Image assets are selectable per section, with image-only validation and public rendering gated by approved publication.
   - Two-person publishing approval: edits/restores create drafts, explicit submission creates a pending review, neither the editor nor submitter can approve/reject their own version, reviewer approval is audited and publishes atomically, and rejection leaves live content unchanged.
   - Dedicated Growth GitHub Actions validation workflow with Wayfinder generation, backend tests, PHP formatting, TypeScript, frontend checks/build and dependency audits.
-- Feature tests currently passing: 32 Growth tests, 353 assertions in both SQLite and MySQL 8.4 on run 201.
+- Feature tests currently passing: 37 Growth tests, 412 assertions in both SQLite and MySQL 8.4 on run 218.
   - Platform-admin allowlist access.
   - Campaign spend/reversal authorization, immutable ledger, private receipt uploads/downloads, audit logging and idempotency.
   - Content version history, scoped restore and two-person approval/rejection.
@@ -50,11 +50,11 @@
   - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
   - Bulk CRM feature tests cover audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; all passed in run 146. Wilson interval boundary coverage adds zero-conversion, all-conversion and zero-assignment cases.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest completed CI run: `48904935186` (run 201) on checkpoint `4d342029d0ad7ba24263824fc0ff225358600ab3` — **all jobs passed**.
-  - SQLite Growth feature suite: 32 tests, 353 assertions — passed.
+- Latest completed CI run: `49013935804` (run 218) on checkpoint `31e48038666a4c98964522008329fefe6ea6badd` — **all four jobs passed**.
+  - SQLite Growth feature suite: 37 tests, 412 assertions — passed.
   - MySQL 8.4: complete application + Growth migrations — passed.
-  - MySQL 8.4 Growth feature suite, including immutable-ledger trigger and campaign-delete protections — 32 tests, 353 assertions — passed.
-  - Pint: 69 PHP files — passed.
+  - MySQL 8.4 Growth feature suite, including immutable-ledger trigger, campaign-delete protections and new content SEO/version review tests — 37 tests, 412 assertions — passed.
+  - Pint: 72 PHP files — passed.
   - Production frontend build, TypeScript and frontend checks — passed.
   - Composer and npm dependency audits — passed.
   - All generated Growth index names are within MySQL's 64-character identifier limit; four long composite index names were replaced with explicit short names.
@@ -63,7 +63,7 @@
 ## Incomplete modules and known gaps
 - Analytics: strengthen revenue-quality validation and attribution cross-checks. LTV, retention and churn remain unavailable until reliable lifecycle/cohort data and gross-margin inputs exist.
 - CRM: bulk assignment/stage workflows and Kanban pagination are implemented and covered by passing backend tests. Internal due reminders and per-user notification UX are implemented.
-- Content: private media library, image-to-section binding, private previews, publication-gated public image delivery and retention protections are implemented. Advisory SEO checks and side-by-side comparison of the current page with historical/proposed versions are implemented on the feature branch; exact-head CI is pending. Catalog/poster generation and responsive browser acceptance remain. Public publishing uses two-person approval.
+- Content: private media library, image-to-section binding, private previews, publication-gated public image delivery and retention protections are implemented. Advisory SEO checks and side-by-side comparison of the current page with historical/proposed versions are implemented on the feature branch; exact-head CI run 218 passed. Catalog/poster generation and responsive browser acceptance remain. Public publishing uses two-person approval.
 - Campaigns: receipt attachments and database-level spend/reversal immutability are implemented; richer cost attribution and attachment retention/cleanup policy remain.
 - A/B testing: add confidence interval edge-case tests, power/sample-size planning, richer breakdowns and safeguards against repeated-peeking interpretations.
 - Marketing Agent: runtime connection is implemented but requires a configured and healthy local AI provider; external/sensitive actions intentionally remain unavailable pending human approval design.
