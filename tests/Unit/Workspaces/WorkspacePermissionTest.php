@@ -5,7 +5,7 @@ namespace Tests\Unit\Workspaces;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
 use Illuminate\Validation\ValidationException;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class WorkspacePermissionTest extends TestCase
 {
