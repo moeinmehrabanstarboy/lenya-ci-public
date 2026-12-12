@@ -12,6 +12,7 @@ use App\Models\LedgerLine;
 use App\Models\Workspace;
 use App\Services\Financial\CreateCostCenter;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Financial\SetFinancialReferenceStatus;
@@ -33,10 +34,18 @@ class WorkspaceLedgerController extends Controller
         Workspace $workspace,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
+        EnsureDefaultFinancialCategories $ensureCategories,
     ): Response {
         $tenant = $currentTenant->require();
         $authorization->assertCanView($workspace, $tenant, $request->user());
         $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+        $ensureCategories->execute($workspace);
+
+        try {
+            $authorization->assertCanManageWorkspaceWide($workspace, $tenant, $request->user());
+        } catch (AuthorizationException) {
+            // Read-only and branch-scoped users can use, but cannot create or manage, categories.
+        }
 
         $canViewReports = false;
         $canViewTaxInvoices = false;
@@ -204,7 +213,7 @@ class WorkspaceLedgerController extends Controller
                 ->where('workspace_id', $workspace->getKey())
                 ->orderBy('type')
                 ->orderBy('name')
-                ->get(['id', 'name', 'type', 'is_active']),
+                ->get(['id', 'name', 'type', 'is_active', 'icon', 'color', 'is_system']),
             'costCenters' => CostCenter::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -342,6 +351,8 @@ class WorkspaceLedgerController extends Controller
         $validated = $request->validate([
             'type' => ['required', Rule::in(FinancialCategory::TYPES)],
             'name' => ['required', 'string', 'max:120'],
+            'icon' => ['nullable', 'string', Rule::in(['house', 'utensils', 'car-front', 'heart-pulse', 'graduation-cap', 'gamepad-2', 'lightbulb', 'shirt', 'paw-print', 'smartphone', 'plane', 'receipt', 'sparkles', 'shapes', 'briefcase-business', 'laptop', 'chart-no-axes-combined', 'gift', 'building-2', 'shopping-bag', 'award', 'wallet'])],
+            'color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
 
         $createCategory->execute(
@@ -349,6 +360,8 @@ class WorkspaceLedgerController extends Controller
             $request->user(),
             $validated['type'],
             $validated['name'],
+            $validated['icon'] ?? 'shapes',
+            $validated['color'] ?? '#64748b',
         );
 
         return back()->with('status', 'financial-category-created');

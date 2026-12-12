@@ -311,32 +311,49 @@ void test('Personal Finance transaction forms use enriched Radix selection menus
     assert.match(source, /نوع دسته‌بندی را انتخاب کنید/);
     assert.match(source, /مخارج، خریدها و پرداخت‌ها/);
     assert.match(source, /حقوق، فروش و سایر دریافتی‌ها/);
-    assert.match(source, /برای این نوع هنوز دسته‌ای ساخته نشده است/);
+    assert.match(source, /FinancialCategoryPicker/);
+    const categoryPicker = read(
+        'resources/js/components/verticals/personal-finance/financial-category-picker.tsx',
+    );
+    assert.match(categoryPicker, /دسته جدید/);
+    assert.match(categoryPicker, /form\.post\(createUrl/);
+    assert.match(categoryPicker, /انتخاب آیکون/);
+    assert.match(categoryPicker, /انتخاب رنگ/);
+    assert.match(categoryPicker, /canCreate = true/);
+    assert.match(categoryPicker, /disabled=\{!canCreate \|\| disabled\}/);
     assert.doesNotMatch(source, /<select\b/);
     assert.match(sharedSelect, /avoidCollisions=\{avoidCollisions\}/);
     assert.match(sharedSelect, /motion-reduce:animate-none/);
     assert.match(sharedSelect, /data-\[state=checked\]:bg-primary\/10/);
 });
 
-void test('Personal Finance native controls expose visible keyboard focus', () => {
+void test('Personal Finance form abstractions expose visible keyboard focus', () => {
     const paths = [
         'resources/js/pages/verticals/personal-finance/accounts/index.tsx',
         'resources/js/pages/verticals/personal-finance/budgets/index.tsx',
         'resources/js/pages/verticals/personal-finance/goals/index.tsx',
         'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
     ];
+    const input = read('resources/js/components/ui/input.tsx');
+    const moneyInput = read('resources/css/money-input.css');
+    const datePicker = read(
+        'resources/js/components/ui/persian-date-picker.tsx',
+    );
+    const categoryPicker = read(
+        'resources/js/components/verticals/personal-finance/financial-category-picker.tsx',
+    );
+
+    assert.match(input, /focus-visible:ring-ring/);
+    assert.match(moneyInput, /\.money-input-shell\[data-focused='true'\]/);
+    assert.match(datePicker, /focus-visible:ring/);
+    assert.match(categoryPicker, /focus-visible:ring-2/);
 
     for (const path of paths) {
         const source = read(path);
-        const controls = [...source.matchAll(/<(?:input|select|textarea)\b/g)]
-            .length;
-        const focusIndicators = [...source.matchAll(/focus-visible:ring-2/g)]
-            .length;
-        assert.ok(controls > 0, 'Expected native form controls in ' + path);
-        assert.ok(
-            focusIndicators >= controls,
-            'Every native form control must expose visible keyboard focus: ' +
-                path,
+        assert.match(
+            source,
+            /<(?:Input|MoneyInput|PersianDateInput|FinancialCategoryPicker)\b/,
+            'Expected accessible shared form controls in ' + path,
         );
     }
 });

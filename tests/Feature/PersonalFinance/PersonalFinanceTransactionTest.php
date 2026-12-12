@@ -27,7 +27,7 @@ class PersonalFinanceTransactionTest extends TestCase
                 ->component('verticals/personal-finance/transactions/index')
                 ->where('workspace.id', $workspace->getKey())
                 ->has('accounts', 2)
-                ->has('categories', 2)
+                ->has('categories', 24)
                 ->where('entries.total', 0));
 
         $this->post(route('personal-finance.transactions.store'), [
@@ -105,8 +105,9 @@ class PersonalFinanceTransactionTest extends TestCase
 
         $this->get(route('personal-finance.transactions.index'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('categories.0.name', 'خوراک')
-                ->where('categories.0.type', 'expense'));
+                ->where('categories', fn ($categories) => collect($categories)->contains(
+                    fn ($item) => $item['name'] === 'خوراک' && $item['type'] === 'expense',
+                )));
     }
 
     public function test_personal_transaction_can_be_reversed_once_without_mutating_the_original(): void
@@ -168,6 +169,29 @@ class PersonalFinanceTransactionTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('personal-finance.transactions.index'))
             ->assertForbidden();
+    }
+
+    public function test_transaction_page_provisions_shared_default_categories_with_visual_metadata(): void
+    {
+        [$owner, $workspace] = $this->createPersonalFinance();
+
+        $this->actingAs($owner)
+            ->get(route('personal-finance.transactions.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/personal-finance/transactions/index')
+                ->has('categories', 24));
+
+        $this->assertDatabaseHas('financial_categories', [
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->getKey(),
+            'template_key' => 'expense-home',
+            'type' => 'expense',
+            'name' => 'خانه و مسکن',
+            'icon' => 'house',
+            'color' => '#0F766E',
+            'is_system' => true,
+        ]);
     }
 
     private function createPersonalFinance(): array

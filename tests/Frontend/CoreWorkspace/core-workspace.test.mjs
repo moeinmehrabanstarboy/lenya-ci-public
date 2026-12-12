@@ -510,7 +510,7 @@ await test('workspace ledger renders event timestamps in the organization timezo
     assert.match(source, /timezone: string/);
     assert.match(
         source,
-        /formatPersianDateTime\(entry\.occurredAt,\s*workspace\.timezone\)/,
+        /formatPersianDateTime\(\s*entry\.occurredAt,\s*workspace\.timezone\s*,?\s*\)/,
     );
 });
 
