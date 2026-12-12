@@ -147,21 +147,21 @@ class GrowthExperimentReportTest extends TestCase
             ->getJson('/admin/growth/experiments/'.$experiment->id.'/report')
             ->assertOk();
 
-        $variants = $response->json('variants');
+        $variants = collect($response->json('variants'))->keyBy('variant');
 
-        $this->assertSame(0, $variants[0]['conversions']);
-        $this->assertSame(0.0, $variants[0]['conversion_rate']);
-        $this->assertSame(0.0, $variants[0]['confidence_interval_95']['lower']);
-        $this->assertGreaterThan(0, $variants[0]['confidence_interval_95']['upper']);
+        $this->assertSame(0, $variants['بدون تبدیل']['conversions']);
+        $this->assertSame(0.0, $variants['بدون تبدیل']['conversion_rate']);
+        $this->assertSame(0.0, $variants['بدون تبدیل']['confidence_interval_95']['lower']);
+        $this->assertGreaterThan(0, $variants['بدون تبدیل']['confidence_interval_95']['upper']);
 
-        $this->assertSame(1, $variants[1]['conversions']);
-        $this->assertSame(100.0, $variants[1]['conversion_rate']);
-        $this->assertLessThan(100, $variants[1]['confidence_interval_95']['lower']);
-        $this->assertSame(100.0, $variants[1]['confidence_interval_95']['upper']);
+        $this->assertSame(1, $variants['همه تبدیل']['conversions']);
+        $this->assertSame(100.0, $variants['همه تبدیل']['conversion_rate']);
+        $this->assertLessThan(100, $variants['همه تبدیل']['confidence_interval_95']['lower']);
+        $this->assertSame(100.0, $variants['همه تبدیل']['confidence_interval_95']['upper']);
 
-        $this->assertSame(0, $variants[2]['assigned']);
-        $this->assertNull($variants[2]['conversion_rate']);
-        $this->assertNull($variants[2]['confidence_interval_95']);
-        $this->assertSame('insufficient', $variants[2]['sample_size_status']);
+        $this->assertSame(0, $variants['بدون نمونه']['assigned']);
+        $this->assertNull($variants['بدون نمونه']['conversion_rate']);
+        $this->assertNull($variants['بدون نمونه']['confidence_interval_95']);
+        $this->assertSame('insufficient', $variants['بدون نمونه']['sample_size_status']);
     }
 }
