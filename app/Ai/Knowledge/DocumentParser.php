@@ -41,7 +41,6 @@ final class DocumentParser
                 '--memory=1g', '--cpus=1', '--pids-limit=64',
                 '--security-opt=no-new-privileges', '--cap-drop=ALL',
                 '--user=65534:65534', $image,
-                'python', '/opt/lenya/worker.py',
             ];
         } else {
             $python = trim((string) ($options['python_binary'] ?? 'python'));

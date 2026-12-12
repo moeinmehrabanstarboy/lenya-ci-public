@@ -55,3 +55,50 @@ jobs:
         run: |
           python -m py_compile worker.py tests/test_worker.py
           python -m unittest discover -s tests -v
+
+      - name: Build isolated document worker image
+        run: docker build --pull --target runtime -t lenya-ai-document-worker:ci workers/document-intelligence
+
+      - name: Smoke-test the network-disabled container entrypoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY' > /tmp/lenya-document-request.json
+          import hashlib
+          import json
+
+          payload = b"not a pdf"
+          print(json.dumps({
+              "file_base64": __import__("base64").b64encode(payload).decode("ascii"),
+              "extension": "pdf",
+              "sha256": hashlib.sha256(payload).hexdigest(),
+              "limits": {"max_file_bytes": 5242880, "max_pages": 100, "max_image_pixels": 40000000},
+          }))
+          PY
+
+          set +e
+          docker run --pull=never --rm --interactive \
+            --network=none --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+            --memory=1g --cpus=1 --pids-limit=64 \
+            --security-opt=no-new-privileges --cap-drop=ALL \
+            --user=65534:65534 \
+            lenya-ai-document-worker:ci \
+            < /tmp/lenya-document-request.json > /tmp/lenya-document-response.json
+          status=$?
+          set -e
+
+          if [ "$status" -ne 2 ]; then
+            echo "Expected the isolated worker to reject the malformed PDF with exit 2; received $status."
+            cat /tmp/lenya-document-response.json
+            exit 1
+          fi
+
+          python - <<'PY'
+          import json
+          with open("/tmp/lenya-document-response.json", encoding="utf-8") as response:
+              result = json.load(response)
+          if result.get("ok") is not False or result.get("error", {}).get("code") != "invalid_pdf":
+              raise SystemExit("The isolated worker returned an unexpected response.")
+          print("Isolated worker stdin/stdout, non-root, read-only and no-network smoke test passed.")
+          PY

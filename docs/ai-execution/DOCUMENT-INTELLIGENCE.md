@@ -46,10 +46,10 @@ AI_DOCUMENT_SANDBOX_REQUIRED defaults to true when APP_ENV is production or stag
 Build the image on a trusted machine, scan it and preload it on every production/staging node:
 
 ~~~bash
-docker build --pull -t lenya-ai-document-worker:2026-12-11 workers/document-intelligence
+docker build --pull --target runtime -t lenya-ai-document-worker:2026-12-11 workers/document-intelligence
 ~~~
 
-Set AI_DOCUMENT_SANDBOX_IMAGE to an immutable digest in hardened deployments after building and scanning the image. Keep the image preloaded and the Docker/Podman daemon access restricted to the Laravel service account. Never expose the container socket to application users or the AI model.
+Set AI_DOCUMENT_SANDBOX_IMAGE to an immutable digest in hardened deployments after building and scanning the image. Keep the image preloaded and use a rootless Docker/Podman runtime where supported; restrict runtime access to the Laravel service account. Never expose the container socket to application users or the AI model.
 
 The local WAMP development environment can run the worker directly for functional testing; this is not equivalent to OS-level sandbox isolation.
 
