@@ -92,6 +92,7 @@ class GrowthExperimentReportTest extends TestCase
                 'note',
             ]);
     }
+
     public function test_report_handles_zero_all_and_empty_conversion_samples_without_invalid_intervals(): void
     {
         $admin = User::factory()->create();
