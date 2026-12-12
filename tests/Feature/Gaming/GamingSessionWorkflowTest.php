@@ -906,7 +906,7 @@ class GamingSessionWorkflowTest extends TestCase
             ]), [
                 'expected_revision' => 1,
                 'idempotency_key' => 'gaming-operator-invoice-end-0001',
-            ])->assertRedirect()->assertSessionHasNoErrors();->assertSessionMissing('ledger_entry_id')
+            ])->assertRedirect()->assertSessionHasNoErrors();
 
         $bill = DB::table('gaming_session_bills')
             ->where('tenant_id', $tenant->getKey())
@@ -1063,7 +1063,7 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'amount' => (string) $bill->total_amount,
             'idempotency_key' => 'gaming-operator-payment-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();->assertSessionMissing('ledger_entry_id')
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
             $workspace->getKey(),
@@ -1073,7 +1073,7 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'amount' => (string) $bill->total_amount,
             'idempotency_key' => 'gaming-operator-payment-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();->assertSessionMissing('ledger_entry_id')
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
 
         $this->assertDatabaseHas('gaming_session_bills', [
             'id' => $bill->id,
