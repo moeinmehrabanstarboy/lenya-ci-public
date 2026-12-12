@@ -26,11 +26,12 @@ Rate limit در Backend و بر اساس User/Workspace/Tool اعمال می‌�
 
 شناسه Tenant/Workspace ارسالی مدل یا JSON مرورگر هرگز منبع حقیقت نیست. Permissionها با عضویت فعال Tenant، عضویت فعال Workspace، نقش و `WorkspacePermission` اصلی Lenya بررسی می‌شوند. مجوزها هنگام Preview، Approval، خواندن Action و Execute دوباره بررسی می‌شوند.
 
-## Catalog فعال — ۱۲ ابزار
+## Catalog فعال — ۱۵ ابزار
 
 | Tool | نوع | Permission | سرویس/مرز مسئول |
 |---|---|---|---|
 | `finance.report.read@1.0.0` | Read | `finance.view`, `reports.view`; فقط owner/admin | `BuildFinancialReport` |
+| `finance.analytics.read@1.0.0` | Read | `finance.view`, `reports.view` | `FinancialDocumentService::analytics` |
 | `finance.budgets.read@1.0.0` | Read | `finance.view`; فقط owner/admin | `ListWorkspaceBudgets` |
 | `workspace.audit.read@1.0.0` | Read | `members.view` | `ListWorkspaceAuditEvents` |
 | `vertical.report.read@1.0.0` | Read | `workspace.view` | `BuildVerticalOperationalReport`; سرویس مجوز عمودی/شعبه را اعمال می‌کند |
@@ -38,10 +39,12 @@ Rate limit در Backend و بر اساس User/Workspace/Tool اعمال می‌�
 | `projects.project.create@1.0.0` | Write + Approval | `projects.manage` | `ProjectAccountingService::createProject` |
 | `manufacturing.orders.read@1.0.0` | Read | `manufacturing.view` | `ManufacturingService::pageData` |
 | `workspace.branch.create@1.0.0` | Write + Approval | `branches.manage` | `CreateBranch` |
+| `workspace.branch.update@1.0.0` | Write + Approval | `branches.manage` | `UpdateBranch`؛ فقط نام/استان/شهر |
 | `store.inventory.read@1.0.0` | Read | `store.view` | `SharedOperationsService::pageData(..., 'inventory')` |
 | `operations.inventory.read@1.0.0` | Read | `operations.view` | `SharedOperationsService::pageData(..., 'inventory')` |
 | `workspace.tax.submissions.read@1.0.0` | Read | `tax_invoices.view` | محدود به Tenant/Workspace و شعبه فعال؛ فقط وضعیت و metadata عملیاتی |
 | `workspace.payroll.runs.read@1.0.0` | Read | `payroll.view` | `PayrollAuthorization::branchScope`; بدون هویت کارکنان یا اطلاعات حقوق |
+| `workspace.branch.staff.read@1.0.0` | Read | `branches.view` + سرویس branch scope | `ManageBranchMembers::listing`; بدون شناسه و ایمیل کارکنان |
 
 ### مرزهای مهم داده
 - ابزار گزارش مالی فقط برای owner/admin قابل مشاهده است؛ تا زمانی که Service گزارش، محدودسازی شعبه را خودش تضمین نکند، این محدودیت حذف نمی‌شود.
