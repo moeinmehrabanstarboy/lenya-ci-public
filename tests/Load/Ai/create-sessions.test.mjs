@@ -32,7 +32,7 @@ async function fixture() {
 
         if (request.method === 'POST' && url.pathname === '/login') {
             const payload = JSON.parse(body);
-            const suffix = String(payload.email.match(/(\\d{4})@example\\.test$/)?.[1] ?? '');
+            const suffix = String(payload.email.match(/(\d{4})@example\.test$/)?.[1] ?? '');
             const cookies = String(request.headers.cookie ?? '');
             const csrf = request.headers['x-xsrf-token'];
 
@@ -50,7 +50,7 @@ async function fixture() {
         }
 
         if (request.method === 'GET' && url.pathname === '/api/ai/v1/bootstrap') {
-            const session = String(request.headers.cookie ?? '').match(/laravel_session=(auth-\\d{4})/);
+            const session = String(request.headers.cookie ?? '').match(/laravel_session=(auth-\d{4})/);
             if (!session || !authenticated.has(session[1])) {
                 response.writeHead(401);
                 response.end('{}');
@@ -109,7 +109,7 @@ void test('session generator creates unique authenticated sessions without expos
             child.once('close', resolve);
         });
 
-        assert.equal(exitCode, 0, 'Session generator failed.\\n' + stderr + '\\n' + stdout);
+        assert.equal(exitCode, 0, 'Session generator failed.\n' + stderr + '\n' + stdout);
         const sessions = JSON.parse(await readFile(output, 'utf8'));
         assert.equal(sessions.length, 12);
         assert.equal(new Set(sessions.map((item) => item.cookie)).size, 12);
