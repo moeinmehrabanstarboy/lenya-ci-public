@@ -1,23 +1,24 @@
 <?php
 
-namespace App\Http\Controllers\Growth;
+namespace App\\Http\\Controllers\\Growth;
 
-use App\Http\Controllers\Controller;
-use App\Models\Growth\GrowthAuditLog;
-use App\Models\Growth\GrowthCampaign;
-use App\Models\Growth\GrowthLead;
-use App\Models\Growth\GrowthLeadActivity;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\Growth\\GrowthAuditLog;
+use App\\Models\\Growth\\GrowthCampaign;
+use App\\Models\\Growth\\GrowthLead;
+use App\\Models\\Growth\\GrowthLeadActivity;
+use Illuminate\\Http\\JsonResponse;
+use Illuminate\\Http\\RedirectResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
 
 class GrowthLeadSubmissionController extends Controller
 {
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
         // Honeypot field: bots are silently rejected without creating a lead.
         if (filled($request->input('website'))) {
-            return back()->with('success', 'درخواست شما ثبت شد.');
+            return $this->successResponse($request);
         }
 
         $validated = $request->validate([
@@ -38,7 +39,7 @@ class GrowthLeadSubmissionController extends Controller
                 ->first()
             : null;
 
-        $lead = DB::transaction(function () use ($validated, $campaign, $request): GrowthLead {
+        DB::transaction(function () use ($validated, $campaign, $request): GrowthLead {
             $lead = GrowthLead::query()->create([
                 'industry_id' => $validated['industry_id'],
                 'campaign_id' => $campaign?->id,
@@ -78,6 +79,25 @@ class GrowthLeadSubmissionController extends Controller
             return $lead;
         });
 
-        return back()->with('success', 'درخواست شما با موفقیت ثبت شد.');
+        return $this->successResponse($request);
+    }
+
+    private function successResponse(Request $request): JsonResponse|RedirectResponse
+    {
+        $payload = [
+            'success' => true,
+            'title' => 'سپاس از اعتمادتان',
+            'message' => 'درخواست شما با موفقیت ثبت شد.',
+            'detail' => 'از اینکه برای آشنایی با راهکارهای لنیا وقت گذاشتید، سپاسگزاریم. اطلاعات شما دریافت شد و برای ادامه گفت‌وگو از راه ارتباطی ثبت‌شده با شما در تماس خواهیم بود.',
+        ];
+
+        if ($request->expectsJson()) {
+            return response()->json($payload, 201);
+        }
+
+        $response = back()->with('success', $payload['message']);
+        $response->setTargetUrl($response->getTargetUrl().'#request-demo');
+
+        return $response;
     }
 }
