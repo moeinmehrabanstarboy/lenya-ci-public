@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import {
     FinanceShell,
@@ -297,20 +298,20 @@ export default function PersonalFinanceGoals({
                             </label>
                             <label className="space-y-1 text-sm">
                                 مبلغ هدف
-                                <Input
-                                    type="number"
-                                    inputMode="decimal"
-                                    min="0.0001"
-                                    step="0.0001"
+                                <MoneyInput
                                     value={form.data.target_amount}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'target_amount',
-                                            event.target.value,
-                                        )
+                                    onValueChange={(value) =>
+                                        form.setData('target_amount', value)
                                     }
+                                    currency={
+                                        accounts.find(
+                                            (account) =>
+                                                String(account.id) ===
+                                                form.data.financial_account_id,
+                                        )?.currency ?? ''
+                                    }
+                                    min="0.0001"
                                     required
-                                    placeholder="0.00"
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
