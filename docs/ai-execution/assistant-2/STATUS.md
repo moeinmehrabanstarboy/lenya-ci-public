@@ -1,3 +1,21 @@
+## Development integration update — 2026-12-12 — Workspace branch directory
+
+- Added `workspace.branches.read@1.0.0` to the integrated Tool Registry.
+- The tool repeats `WorkspaceAuthorization::assertCanManage(..., 'branches.view')`, then resolves only branches belonging to the active Tenant, Workspace and that Workspace's Organization.
+- Output is capped at 100 branches and exposes only ID, name, code, province, city, status and main-branch flag. Phone, email, street address and postal code are excluded.
+- Feature test creates a second Workspace under the same Tenant and verifies its branch is never returned; it also checks contact-field exclusion and fail-closed behavior for an outsider.
+- Code commit: `ed51af623f5df29cd511ec6eecf47952844a6b74`.
+- Test commit: `b96917a4ee9ebffaf943ec5aa1ef083647de0451`.
+- Documentation commits: `f80146be56dde7b2c247270f50c089d552581871` and `a13d7ebb33f0b2be5402c9771ec365d050e1d992`.
+- CI for test/code SHA `b96917a4` passed:
+  - Tests run [48933431125](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48933431125): 21 quality steps and all live/browser jobs passed (Qwen3.5, Workspace RAG/Citations, Browser/Axe, Piper/Whisper).
+  - MySQL 8.4 run [48933431091](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48933431091): migrations, full Laravel suite and rollback/reapply passed.
+  - Security Audit run [48933431107](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48933431107): passed.
+- Gated authenticated staging load remains skipped; no production concurrency/capacity claim is made.
+- NEXT_ACTION: complete the branch update Form UX by resolving branch names through the new directory tool rather than requiring users to enter a numeric branch ID; keep server authorization and Snapshot approval authoritative.
+
+---
+
 ## Development integration update — 2026-12-11 — Branch profile update action
 
 - Added `workspace.branch.update@1.0.0` as a medium-risk, approval-required Write tool.
