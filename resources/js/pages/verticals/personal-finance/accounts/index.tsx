@@ -3,6 +3,7 @@ import { router, useForm } from '@inertiajs/react';
 import { Landmark, Plus, Search, Wallet, WalletCards } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FinanceSelect } from '@/components/verticals/personal-finance/finance-select';
 import { FinanceShell, MetricCard, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
 
 type Account = {
@@ -136,7 +137,22 @@ export default function PersonalFinanceAccounts({ accounts, workspace }: Props) 
                 <SectionCard title={editing ? 'ویرایش حساب' : 'افزودن حساب'} description="واحد پول باید کد سه‌حرفی ISO 4217 باشد؛ برای نمونه EUR یا USD.">
                     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         <label className="space-y-1 text-sm">نام حساب<Input value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} maxLength={120} required /></label>
-                        <label className="space-y-1 text-sm">نوع حساب<select disabled={Boolean(editing?.hasTransactions)} aria-describedby={editing?.hasTransactions ? 'account-locked-fields-help' : undefined} className="h-10 w-full rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70" value={form.data.type} onChange={(event) => form.setData('type', event.target.value as Account['type'])}><option value="bank">بانکی</option><option value="cash">نقدی</option><option value="wallet">کیف پول</option><option value="other">سایر</option></select></label>
+                        <label className="space-y-1 text-sm">نوع حساب<FinanceSelect
+                            value={form.data.type}
+                            onValueChange={(value) => form.setData('type', value as Account['type'])}
+                            ariaLabel="نوع حساب"
+                            ariaDescribedBy={editing?.hasTransactions ? 'account-locked-fields-help' : undefined}
+                            placeholder="انتخاب نوع حساب"
+                            menuLabel="نوع حساب را انتخاب کنید"
+                            density="compact"
+                            disabled={Boolean(editing?.hasTransactions)}
+                            options={[
+                                { value: 'bank', label: 'بانکی', description: 'حساب متصل به بانک', tone: 'sky', icon: <Landmark className="size-4" /> },
+                                { value: 'cash', label: 'نقدی', description: 'وجه نقد در دسترس', tone: 'emerald', icon: <Wallet className="size-4" /> },
+                                { value: 'wallet', label: 'کیف پول', description: 'کیف پول دیجیتال یا داخلی', tone: 'violet', icon: <WalletCards className="size-4" /> },
+                                { value: 'other', label: 'سایر', description: 'سایر حساب‌های مالی', tone: 'slate' },
+                            ]}
+                        /></label>
                         <label className="space-y-1 text-sm">واحد پول<Input disabled={Boolean(editing?.hasTransactions)} aria-describedby={editing?.hasTransactions ? 'account-locked-fields-help' : undefined} value={form.data.currency} onChange={(event) => form.setData('currency', event.target.value.toUpperCase().slice(0, 3))} placeholder="EUR" maxLength={3} required className="disabled:cursor-not-allowed disabled:opacity-70" /></label>
                         <label className="space-y-1 text-sm">نام مؤسسه (اختیاری)<Input value={form.data.institution_name} onChange={(event) => form.setData('institution_name', event.target.value)} maxLength={120} /></label>
                         <label className="space-y-1 text-sm">شناسه نمایشی (اختیاری)<Input value={form.data.reference_hint} onChange={(event) => form.setData('reference_hint', event.target.value)} maxLength={32} /></label>
