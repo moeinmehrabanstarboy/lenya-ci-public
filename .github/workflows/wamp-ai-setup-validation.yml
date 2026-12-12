@@ -167,12 +167,59 @@ jobs:
             throw 'The safe WAMP setup smoke test failed.'
           }
 
+          & (Join-Path $PWD 'scripts/fix-wamp-ai-voice-config.ps1') -ProjectRoot $testRoot -SkipConfigClear
+          if (-not $?) {
+            throw 'The safe WAMP Voice configuration repair smoke test failed.'
+          }
+
           $localEnv = Get-Content -LiteralPath (Join-Path $testRoot '.env') -Raw
           if ($localEnv -notmatch '(?m)^AI_RUNTIME_DRIVER=ollama$') {
             throw 'Local Ollama runtime was not preserved/configured.'
           }
-          if ($localEnv -notmatch '(?m)^DB_CONNECTION=sqlite$') {
+          if ($localEnv -notmatch '(?m)^DB_CONNECTION=sqlite          if (-not (Get-ChildItem -LiteralPath $testRoot -Filter '.env.backup-*' -File)) {
+            throw 'The setup script did not create an .env backup.'
+          }
+
+      - name: Run WAMP AI setup contracts
+        run: node --test tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
+) {
             throw 'The setup script unexpectedly changed the database connection.'
+          }
+          if ($localEnv -notmatch '(?m)^AI_VOICE_ALLOWED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000          if (-not (Get-ChildItem -LiteralPath $testRoot -Filter '.env.backup-*' -File)) {
+            throw 'The setup script did not create an .env backup.'
+          }
+
+      - name: Run WAMP AI setup contracts
+        run: node --test tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
+) {
+            throw 'The WAMP repair script did not configure both exact loopback browser origins.'
+          }
+          if ($localEnv -notmatch '(?m)^AI_VOICE_ASR_URL=http://127.0.0.1:8090/asr/transcribe          if (-not (Get-ChildItem -LiteralPath $testRoot -Filter '.env.backup-*' -File)) {
+            throw 'The setup script did not create an .env backup.'
+          }
+
+      - name: Run WAMP AI setup contracts
+        run: node --test tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
+) {
+            throw 'The WAMP repair script did not configure the local ASR endpoint.'
+          }
+          if ($localEnv -notmatch '(?m)^AI_VOICE_TTS_URL=http://127.0.0.1:8090/tts/synthesize          if (-not (Get-ChildItem -LiteralPath $testRoot -Filter '.env.backup-*' -File)) {
+            throw 'The setup script did not create an .env backup.'
+          }
+
+      - name: Run WAMP AI setup contracts
+        run: node --test tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
+) {
+            throw 'The WAMP repair script did not configure the local TTS endpoint.'
+          }
+          if ($localEnv -notmatch '(?m)^AI_VOICE_WS_URL=ws://127.0.0.1:8090/live          if (-not (Get-ChildItem -LiteralPath $testRoot -Filter '.env.backup-*' -File)) {
+            throw 'The setup script did not create an .env backup.'
+          }
+
+      - name: Run WAMP AI setup contracts
+        run: node --test tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
+) {
+            throw 'The WAMP repair script did not configure the local WebSocket endpoint.'
           }
           if (-not (Get-ChildItem -LiteralPath $testRoot -Filter '.env.backup-*' -File)) {
             throw 'The setup script did not create an .env backup.'
