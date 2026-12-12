@@ -979,6 +979,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertJsonPath('canViewFinance', false)
             ->assertJsonPath('canReceivePayments', true)
             ->assertJsonPath('canManageConfiguration', false)
+            ->assertJsonPath('canViewReports', false)
             ->assertJsonPath('canSettle', true)
             ->assertJsonPath('sessions.0.chargeAmount', null)
             ->assertJsonPath('sessions.0.currency', null)
@@ -1035,10 +1036,12 @@ class GamingSessionWorkflowTest extends TestCase
             $branch->id,
             'from' => now()->subDay()->toDateString(),
             'to' => now()->addDay()->toDateString(),
-        ]))
-            ->assertOk()
-            ->assertJsonPath('canViewFinance', false)
-            ->assertJsonPath('financial', null);
+        ]))->assertForbidden();
+
+        $this->get(route('workspaces.gaming.reports', [
+            $workspace->getKey(),
+            $branch->id,
+        ]))->assertForbidden();
     }
 
     public function test_billiard_and_playstation_sessions_require_and_persist_winner_and_loser(): void
