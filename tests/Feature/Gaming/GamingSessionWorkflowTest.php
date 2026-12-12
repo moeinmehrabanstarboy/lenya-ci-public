@@ -977,6 +977,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
             ->assertOk()
             ->assertJsonPath('canViewFinance', false)
+            ->assertJsonPath('canManageFinance', false)
             ->assertJsonPath('canReceivePayments', true)
             ->assertJsonPath('canManageConfiguration', false)
             ->assertJsonPath('canViewReports', false)
