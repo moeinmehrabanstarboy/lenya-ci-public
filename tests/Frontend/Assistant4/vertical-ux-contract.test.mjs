@@ -2508,7 +2508,6 @@ void test('Live WebSocket onset VAD preserves a bounded pre-roll before declarin
     assert.ok(service.includes('speech_threshold = 0.02'));
 });
 
-
 void test('Persian ASR uses deterministic decoding and a shared product-domain prompt for HTTP and live speech', () => {
     const service = read('tests/Support/LiveSpeechService/app.py');
 
