@@ -155,3 +155,30 @@ void test('session generator rejects remote targets without staging confirmation
     assert.equal(exitCode, 1);
     assert.match(stderr, /staging target/i);
 });
+
+void test('session generator refuses remote hosts outside the exact staging allowlist', async () => {
+    const child = spawn(process.execPath, [generator], {
+        env: {
+            ...process.env,
+            AI_LOAD_TEST_BASE_URL: 'https://unexpected.example.test',
+            AI_LOAD_TEST_ALLOWED_HOST: 'staging.example.test',
+            AI_LOAD_TEST_SESSIONS_FILE: path.join(tmpdir(), 'never-created-sessions-allowlist.json'),
+            AI_LOAD_TEST_PASSWORD: 'test-load-secret-that-is-long-enough',
+            AI_LOAD_TEST_TARGET_VUS: '1',
+            AI_LOAD_TEST_TARGET_ENV: 'staging',
+            AI_LOAD_TEST_ALLOW_REMOTE: 'true',
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
+    });
+
+    let stderr = '';
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', (value) => (stderr += value));
+    const exitCode = await new Promise((resolve, reject) => {
+        child.once('error', reject);
+        child.once('close', resolve);
+    });
+
+    assert.equal(exitCode, 1);
+    assert.match(stderr, /AI_LOAD_TEST_ALLOWED_HOST/i);
+});
