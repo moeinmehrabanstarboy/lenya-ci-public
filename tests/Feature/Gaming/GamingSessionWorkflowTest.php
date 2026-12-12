@@ -1006,6 +1006,17 @@ class GamingSessionWorkflowTest extends TestCase
             'idempotency_key' => 'gaming-operator-tariff-denied-01',
         ])->assertForbidden();
 
+
+        $this->post(route('workspaces.gaming.stations.store', [
+            $workspace->getKey(),
+            $branch->id,
+        ]), [
+            'idempotency_key' => 'gaming-operator-station-denied-01',
+            'code' => 'OPERATOR-PC',
+            'name' => 'ایستگاه غیرمجاز اپراتور',
+            'device_type' => 'pc',
+            'capacity' => 1,
+        ])->assertForbidden();
         $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
             $workspace->getKey(),
             $branch->id,
