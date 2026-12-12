@@ -531,6 +531,11 @@ class GrowthContentController extends Controller
                 ->values();
         }
 
+        $featuredImage = $preparedSections->first(
+            fn (array $section): bool => filled($section['media_url']),
+        );
+
+
         GrowthAuditLog::query()->create([
             'actor_id' => $request->user()->id,
             'action' => 'content.artifact_generated',
@@ -554,6 +559,7 @@ class GrowthContentController extends Controller
                 'format' => $format,
                 'sections' => $preparedSections,
                 'highlights' => $highlights,
+                'featuredImage' => $featuredImage,
                 'publicUrl' => route('growth.landing.show', $page->slug),
             ])
             ->header('Cache-Control', 'private, no-store, max-age=0')

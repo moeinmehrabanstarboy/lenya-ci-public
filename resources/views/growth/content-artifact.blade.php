@@ -23,7 +23,7 @@
         .poster-hero { padding: 52px 0 32px; }
         .poster-hero h1 { max-width: 760px; margin: 0; font-size: clamp(32px,5vw,58px); line-height: 1.35; letter-spacing: -.045em; }
         .poster-hero p { max-width: 700px; margin: 22px 0 0; color: #d3e2e4; font-size: 17px; line-height: 2.1; }
-        .poster-highlight-label { margin: 12px 0 16px; color: #9deacb; font-size: 12px; font-weight: 900; letter-spacing: .08em; }
+        .poster-feature-image { margin: 0 0 26px; overflow: hidden; border: 1px solid rgba(255,255,255,.2); border-radius: 18px; background: rgba(255,255,255,.07); }\n        .poster-feature-image img { display: block; width: 100%; max-height: 66mm; object-fit: cover; }\n        .poster-feature-image figcaption { padding: 8px 14px; color: #c3d6d9; font-size: 11px; }\n        .poster-highlight-label { margin: 12px 0 16px; color: #9deacb; font-size: 12px; font-weight: 900; letter-spacing: .08em; }
         .poster-highlights { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; }
         .poster-highlight { min-height: 104px; border: 1px solid rgba(255,255,255,.18); border-radius: 17px; padding: 18px; background: rgba(255,255,255,.07); break-inside: avoid; }
         .poster-highlight h2 { margin: 0; color: #fff; font-size: 15px; line-height: 1.8; }
@@ -94,6 +94,14 @@
                         <p>{{ $page->meta_description }}</p>
                     @endif
                 </section>
+                @if($featuredImage && $featuredImage['media_url'])
+                    <figure class="poster-feature-image">
+                        <img src="{{ $featuredImage['media_url'] }}" alt="{{ $featuredImage['media_alt_text'] }}" loading="eager">
+                        @if($featuredImage['media_caption'])
+                            <figcaption>{{ $featuredImage['media_caption'] }}</figcaption>
+                        @endif
+                    </figure>
+                @endif
                 @if($highlights->isNotEmpty())
                     <p class="poster-highlight-label">گزیده‌ای از قابلیت‌ها و بخش‌های منتشرشده</p>
                     <section class="poster-highlights">
