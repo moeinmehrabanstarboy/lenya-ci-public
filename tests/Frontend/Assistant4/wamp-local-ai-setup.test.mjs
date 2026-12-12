@@ -23,6 +23,13 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes("Add-AppxPackage -Path $managerPackage"));
     assert.ok(setup.includes('https://www.python.org/ftp/python/pymanager/python-manager-26.5.msix'));
     assert.ok(setup.includes('D2C237955A362FE6176680F577D0E8BC11FCA75D55CF7905DA6BEA2393139418'));
+    assert.ok(setup.includes('function Invoke-ResilientDownload'));
+    assert.ok(setup.includes('[Net.SecurityProtocolType]::Tls12'));
+    assert.ok(setup.includes("Get-Command 'curl.exe'"));
+    assert.ok(setup.includes("'--retry-connrefused'"));
+    assert.ok(setup.includes('& $curl.Source @curlArguments'));
+    assert.ok(setup.includes('Invoke-ResilientDownload -Uri $managerUrl -Destination $managerPackage'));
+    assert.ok(setup.includes('Invoke-ResilientDownload -Uri "$modelBaseUrl/$modelFile" -Destination $temporary'));
     assert.ok(setup.includes('$manager.Source install "--target=$pythonRuntime" 3.11'));
     assert.ok(!setup.includes('winget install'));
     assert.ok(setup.includes('$python311 -m venv $venvPath'));
