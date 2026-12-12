@@ -21,7 +21,7 @@ return new class extends Migration
                 ['lead_id', 'recipient_user_id', 'scheduled_for'],
                 'growth_lead_reminder_recipient_schedule_unique',
             );
-            $table->index(['recipient_user_id', 'notified_at']);
+            $table->index(['recipient_user_id', 'notified_at'], 'growth_lead_reminder_user_notified_idx');
         });
     }
 
