@@ -242,7 +242,6 @@ async def live_voice(websocket: WebSocket) -> None:
         )
         max_frame_bytes = 4096
         max_utterance_bytes = 16000 * 2 * 15
-        silence_end_ms = 850
         speech_threshold = 0.02
 
         async def send_json_safely(payload: dict[str, object]) -> None:
@@ -317,23 +316,22 @@ async def live_voice(websocket: WebSocket) -> None:
         audio_buffer = bytearray()
         candidate_frames: list[bytes] = []
         speech_started = False
-        silence_duration_ms = 0.0
         current_utterance_id: str | None = None
         last_partial_at = 0.0
         last_partial_text = ""
         partial_task: asyncio.Task[str] | None = None
         partial_task_id: str | None = None
         transcript_tasks: set[asyncio.Task[None]] = set()
+        utterance_ack_tasks: set[asyncio.Task[None]] = set()
         tts_tasks: set[asyncio.Task[None]] = set()
         closing = False
 
         def reset_utterance() -> None:
-            nonlocal speech_started, silence_duration_ms, current_utterance_id
+            nonlocal speech_started, current_utterance_id
             nonlocal last_partial_at, last_partial_text
             audio_buffer.clear()
             candidate_frames.clear()
             speech_started = False
-            silence_duration_ms = 0.0
             current_utterance_id = None
             last_partial_at = 0.0
             last_partial_text = ""
@@ -376,6 +374,11 @@ async def live_voice(websocket: WebSocket) -> None:
             reset_utterance()
 
             if not utterance_id or len(pcm) < 16000:
+                await send_json_safely({
+                    "type": "transcript.empty",
+                    "session_id": session_id,
+                    "utterance_id": utterance_id,
+                })
                 return
 
             if len(transcript_tasks) >= 2:
@@ -389,6 +392,16 @@ async def live_voice(websocket: WebSocket) -> None:
             task = asyncio.create_task(transcribe_and_send(utterance_id, pcm))
             transcript_tasks.add(task)
             task.add_done_callback(transcript_tasks.discard)
+
+        async def acknowledge_utterance_finish(
+            pending_tasks: tuple[asyncio.Task[None], ...],
+        ) -> None:
+            if pending_tasks:
+                await asyncio.gather(*pending_tasks, return_exceptions=True)
+            await send_json_safely({
+                "type": "utterance.finished",
+                "session_id": session_id,
+            })
 
         async def handle_tts_command(payload: dict[str, object]) -> None:
             nonlocal session_tts_characters
@@ -475,7 +488,6 @@ async def live_voice(websocket: WebSocket) -> None:
 
                     samples = np.frombuffer(frame, dtype="<i2").astype(np.float32)
                     rms = float(np.sqrt(np.mean(np.square(samples / 32768.0))))
-                    frame_duration_ms = (len(frame) / 2 / 16000) * 1000
 
                     if (
                         speech_started
@@ -501,10 +513,6 @@ async def live_voice(websocket: WebSocket) -> None:
                         else:
                             candidate_frames.clear()
                     else:
-                        if rms >= speech_threshold:
-                            silence_duration_ms = 0.0
-                        else:
-                            silence_duration_ms += frame_duration_ms
                         audio_buffer.extend(frame)
 
                     if speech_started:
@@ -522,10 +530,7 @@ async def live_voice(websocket: WebSocket) -> None:
                             partial_task_id = current_utterance_id
                             last_partial_at = now
 
-                        if (
-                            silence_duration_ms >= silence_end_ms
-                            or len(audio_buffer) >= max_utterance_bytes
-                        ):
+                        if len(audio_buffer) >= max_utterance_bytes:
                             await finish_utterance()
 
                 elif isinstance(text_message, str):
@@ -547,6 +552,14 @@ async def live_voice(websocket: WebSocket) -> None:
 
                     if command == "tts.synthesize":
                         await handle_tts_command(payload)
+                    elif command == "utterance.finish":
+                        await finish_utterance()
+                        pending_tasks = tuple(transcript_tasks)
+                        ack_task = asyncio.create_task(
+                            acknowledge_utterance_finish(pending_tasks)
+                        )
+                        utterance_ack_tasks.add(ack_task)
+                        ack_task.add_done_callback(utterance_ack_tasks.discard)
                     elif command == "tts.cancel":
                         request_id = payload.get("request_id")
                         if isinstance(request_id, str) and request_id in seen_tts_requests:
@@ -570,11 +583,14 @@ async def live_voice(websocket: WebSocket) -> None:
 
             for task in list(transcript_tasks):
                 task.cancel()
+            for task in list(utterance_ack_tasks):
+                task.cancel()
             for task in list(tts_tasks):
                 task.cancel()
 
             await asyncio.gather(
                 *transcript_tasks,
+                *utterance_ack_tasks,
                 *tts_tasks,
                 *([partial_task] if partial_task is not None else []),
                 return_exceptions=True,

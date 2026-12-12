@@ -126,6 +126,8 @@ async def run_disconnect_during_overlap(pcm: bytes) -> None:
             await websocket.send(bytes(frame_bytes))
             await asyncio.sleep(0.02)
 
+        await websocket.send(json.dumps({"type": "utterance.finish"}))
+
         request_id = str(uuid.uuid4())
         await websocket.send(json.dumps({
             "type": "tts.synthesize",
@@ -210,9 +212,30 @@ async def run_live_websocket_round_trip() -> None:
             await websocket.send(bytes(frame_bytes))
             await asyncio.sleep(0.02)
 
-        # VAD has now finalized the utterance and scheduled real ASR inference.
-        # Send TTS before waiting for that transcript: with independent model
-        # locks, the short Piper request must complete while ASR is still busy.
+        # A long silence must not finish the utterance or submit a turn.
+        silence_deadline = asyncio.get_running_loop().time() + 0.35
+        while asyncio.get_running_loop().time() < silence_deadline:
+            remaining = silence_deadline - asyncio.get_running_loop().time()
+            try:
+                message = await asyncio.wait_for(
+                    websocket.recv(),
+                    timeout=min(0.1, remaining),
+                )
+            except asyncio.TimeoutError:
+                continue
+
+            if isinstance(message, bytes):
+                raise AssertionError("Unexpected audio before an explicit user turn finish.")
+            event = json.loads(message)
+            if event.get("type") == "transcript.final":
+                raise AssertionError("Silence automatically finalized a live voice turn.")
+            if event.get("type") == "voice.error":
+                raise AssertionError(f"Live voice service error before explicit finish: {event!r}")
+
+        # Explicitly close the user's turn. ASR is scheduled without blocking
+        # the WebSocket receive loop, so Piper can still run concurrently.
+        await websocket.send(json.dumps({"type": "utterance.finish"}))
+
         request_id = str(uuid.uuid4())
         await websocket.send(json.dumps({
             "type": "tts.synthesize",
@@ -224,11 +247,12 @@ async def run_live_websocket_round_trip() -> None:
         metadata_received = False
         audio_frame = None
         tts_completed = False
+        finish_ack_received = False
         partial_count = 0
         event_order: list[str] = []
         deadline = asyncio.get_running_loop().time() + 60
 
-        while transcript is None or not tts_completed:
+        while transcript is None or not tts_completed or not finish_ack_received:
             remaining = deadline - asyncio.get_running_loop().time()
             if remaining <= 0:
                 raise TimeoutError("Concurrent ASR/TTS session did not finish in time.")
@@ -267,6 +291,8 @@ async def run_live_websocket_round_trip() -> None:
                 if transcript is None:
                     transcript = payload
                     event_order.append("transcript.final")
+            elif message_type == "utterance.finished":
+                finish_ack_received = True
             elif message_type == "tts.audio":
                 if payload.get("request_id") != request_id or payload.get("mime_type") != "audio/wav":
                     raise AssertionError(f"Unexpected TTS metadata: {payload!r}")
@@ -293,6 +319,8 @@ async def run_live_websocket_round_trip() -> None:
             raise AssertionError(
                 f"ASR and TTS did not overlap as required: {event_order!r}"
             )
+        if not finish_ack_received:
+            raise AssertionError("The explicit user turn was not acknowledged after ASR completed.")
 
         await websocket.send(json.dumps({"type": "session.stop"}))
 

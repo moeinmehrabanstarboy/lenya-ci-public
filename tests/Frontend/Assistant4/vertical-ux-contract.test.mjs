@@ -2380,3 +2380,27 @@ void test('Live Voice microphone capture is user-initiated and releases media on
     assert.ok(hook.includes('void context.close().catch(() => undefined)'));
     assert.ok(!hook.includes('fetch('));
 });
+
+
+void test('Live Voice requires explicit turn boundaries and keeps audio drafts unsubmitted', () => {
+    const hook = read('resources/js/hooks/ai/use-live-voice.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+    const service = read('tests/Support/LiveSpeechService/app.py');
+    const browser = read('tests/Browser/Assistant4/assistant4.browser.test.mjs');
+
+    assert.ok(hook.includes("type: 'utterance.finish'"));
+    assert.ok(hook.includes("type === 'utterance.finished'"));
+    assert.ok(hook.includes('track.enabled = false'));
+    assert.ok(hook.includes('track.enabled = true'));
+    assert.ok(!hook.includes('startTurn(payload.text)'));
+    assert.ok(service.includes('command == "utterance.finish"'));
+    assert.ok(service.includes('"type": "utterance.finished"'));
+    assert.ok(!service.includes('silence_duration_ms'));
+    assert.ok(!service.includes('silence_end_ms'));
+    assert.ok(composer.includes('شروع صحبت'));
+    assert.ok(composer.includes('پایان صحبت'));
+    assert.ok(composer.includes('ارسال به دستیار'));
+    assert.ok(composer.includes('قطع پاسخ و صحبت جدید'));
+    assert.ok(browser.includes('The microphone must stay muted'));
+    assert.ok(browser.includes('A finalized transcript must remain a draft'));
+});

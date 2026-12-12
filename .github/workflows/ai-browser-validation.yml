@@ -3,6 +3,7 @@ name: ai-browser-validation
 'on':
   push:
     branches:
+      - development
       - feat/ai-live-inference-e2e-final-2026-12-10
     paths:
       - 'app/Ai/**'

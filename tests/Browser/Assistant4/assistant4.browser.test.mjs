@@ -736,16 +736,19 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             });
 
             const track = {
+                enabled: true,
                 stop: () => {
                     state.tracksStopped += 1;
                 },
             };
+            state.track = track;
 
             Object.defineProperty(navigator, 'mediaDevices', {
                 configurable: true,
                 value: {
                     getUserMedia: async () => ({
                         getTracks: () => [track],
+                    getAudioTracks: () => [track],
                     }),
                 },
             });
@@ -946,9 +949,29 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             .getByRole('button', { name: 'شروع مکالمه صوتی زنده' })
             .click();
         await page
-            .getByText('در حال شنود زنده؛ برای صحبت‌کردن مکث کوتاه کنید.')
+            .getByText('نوبت شماست؛ برای شروع صحبت دکمه را بزنید.')
             .waitFor({ state: 'visible', timeout: 15000 });
 
+        assert.equal(
+            await page.evaluate(() => window.__assistant4LiveVoice.track.enabled),
+            false,
+            'The acquired microphone track must be physically muted between turns.',
+        );
+        await page.evaluate(() => {
+            window.__assistant4LiveVoice.emitPcmFrame();
+        });
+        assert.equal(
+            await page.evaluate(() => window.__assistant4LiveVoice.sentFrames),
+            0,
+            'The microphone must stay muted until the user explicitly starts a turn.',
+        );
+
+        await page.getByRole('button', { name: 'شروع صحبت' }).click();
+        assert.equal(
+            await page.evaluate(() => window.__assistant4LiveVoice.track.enabled),
+            true,
+            'The microphone track must be enabled only for an active turn.',
+        );
         await page.evaluate(() => {
             window.__assistant4LiveVoice.emitPcmFrame();
             window.__assistant4LiveVoice.emitPcmFrame();
@@ -972,9 +995,15 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             });
         });
         await page
-            .getByText('در حال تشخیص گفتار: سلام')
+            .getByText('سلام', { exact: true })
             .waitFor({ state: 'visible' });
 
+        await page.getByRole('button', { name: 'پایان صحبت' }).click();
+        assert.equal(
+            await page.evaluate(() => window.__assistant4LiveVoice.track.enabled),
+            false,
+            'Finishing a turn must mute the microphone before ASR completes.',
+        );
         await page.evaluate(() => {
             window.__assistant4LiveVoice.emitServerEvent({
                 type: 'transcript.final',
@@ -982,7 +1011,21 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                 utterance_id: 'utterance-first',
                 text: 'سلام',
             });
+            window.__assistant4LiveVoice.emitServerEvent({
+                type: 'utterance.finished',
+                session_id: 'session-assistant4-live',
+            });
         });
+
+        await page
+            .getByRole('button', { name: 'ارسال به دستیار' })
+            .waitFor({ state: 'visible' });
+        assert.equal(
+            apiState.messages,
+            0,
+            'A finalized transcript must remain a draft until the user confirms it.',
+        );
+        await page.getByRole('button', { name: 'ارسال به دستیار' }).click();
 
         await page.waitForFunction(
             () =>
@@ -993,13 +1036,14 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             { timeout: 30000 },
         );
 
-        await page.evaluate(() => {
-            window.__assistant4LiveVoice.emitServerEvent({
-                type: 'speech.started',
-                session_id: 'session-assistant4-live',
-                utterance_id: 'utterance-second',
-            });
-        });
+        await page
+            .getByRole('button', { name: 'قطع پاسخ و صحبت جدید' })
+            .click();
+        assert.equal(
+            await page.evaluate(() => window.__assistant4LiveVoice.track.enabled),
+            true,
+            'Barge-in must open a new explicit microphone turn.',
+        );
 
         await page.waitForFunction(
             () =>
@@ -1008,9 +1052,6 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             null,
             { timeout: 10000 },
         );
-        await page
-            .getByText('در حال دریافت گفتار…')
-            .waitFor({ state: 'visible' });
 
         await page.waitForTimeout(150);
         await page.evaluate(() => {
@@ -1022,9 +1063,10 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             });
         });
         await page
-            .getByText('در حال تشخیص گفتار: گزارش فروش')
+            .getByText('گزارش فروش', { exact: true })
             .waitFor({ state: 'visible' });
 
+        await page.getByRole('button', { name: 'پایان صحبت' }).click();
         await page.evaluate(() => {
             window.__assistant4LiveVoice.emitServerEvent({
                 type: 'transcript.final',
@@ -1032,7 +1074,17 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                 utterance_id: 'utterance-second',
                 text: 'گزارش فروش',
             });
+            window.__assistant4LiveVoice.emitServerEvent({
+                type: 'utterance.finished',
+                session_id: 'session-assistant4-live',
+            });
         });
+
+        await page
+            .getByRole('button', { name: 'ارسال به دستیار' })
+            .waitFor({ state: 'visible' });
+        assert.equal(apiState.messages, 1);
+        await page.getByRole('button', { name: 'ارسال به دستیار' }).click();
 
         for (
             let attempt = 0;
@@ -1050,7 +1102,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         );
 
         await page
-            .getByRole('button', { name: 'پایان مکالمه صوتی زنده' })
+            .getByRole('button', { name: 'پایان جلسه صوتی' })
             .click();
         await page.waitForFunction(
             () =>
@@ -1060,8 +1112,16 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         assert.equal(apiState.transcriptions, 0);
         assert.equal(
+            await page.evaluate(() =>
+                window.__assistant4LiveVoice.commands.filter(
+                    (command) => command.type === 'utterance.finish',
+                ).length,
+            ),
+            2,
+        );
+        assert.equal(
             await page
-                .getByText('ضبط فقط با نگه‌داشتن دکمه میکروفون فعال می‌شود.')
+                .getByText(/گفتار متنی: میکروفون را نگه دارید/)
                 .count(),
             1,
         );
@@ -1086,7 +1146,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await openFixture();
 
         const microphone = page.getByRole('button', {
-            name: 'برای ضبط صوت، دکمه را نگه دارید',
+            name: 'برای تبدیل گفتار به متن، دکمه را نگه دارید',
         });
         await microphone.hover();
         await page.mouse.down();
@@ -1129,7 +1189,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await openFixture();
 
         const microphone = page.getByRole('button', {
-            name: 'برای ضبط صوت، دکمه را نگه دارید',
+            name: 'برای تبدیل گفتار به متن، دکمه را نگه دارید',
         });
         await microphone.hover();
         await page.mouse.down();
@@ -1177,7 +1237,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await openFixture();
 
         const microphone = page.getByRole('button', {
-            name: 'برای ضبط صوت، دکمه را نگه دارید',
+            name: 'برای تبدیل گفتار به متن، دکمه را نگه دارید',
         });
         await microphone.hover();
         await page.mouse.down();

@@ -8,6 +8,8 @@ export type LiveVoiceStatus =
     | 'connecting'
     | 'listening'
     | 'recording'
+    | 'transcribing'
+    | 'reviewing'
     | 'thinking'
     | 'speaking'
     | 'error';
@@ -86,6 +88,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
     const [error, setError] = useState<string | null>(null);
     const [active, setActive] = useState(false);
     const [partialTranscript, setPartialTranscript] = useState('');
+    const [pendingTranscript, setPendingTranscript] = useState('');
 
     const statusRef = useRef<LiveVoiceStatus>('idle');
     const onSubmitRef = useRef(onSubmit);
@@ -99,6 +102,10 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
     const sessionTtsCharactersRef = useRef(0);
     const latestUtteranceIdRef = useRef<string | null>(null);
     const handledUtteranceIdsRef = useRef<Set<string>>(new Set());
+    const seenUtteranceIdsRef = useRef<Set<string>>(new Set());
+    const pendingTranscriptRef = useRef('');
+    const captureEnabledRef = useRef(false);
+    const finishRequestedRef = useRef(false);
 
     const socketRef = useRef<WebSocket | null>(null);
     const heartbeatRef = useRef<number | null>(null);
@@ -127,6 +134,24 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         statusRef.current = next;
         setStatus(next);
     }, []);
+
+    const updatePendingTranscript = useCallback((next: string) => {
+        pendingTranscriptRef.current = next;
+        setPendingTranscript(next);
+    }, []);
+
+    const appendPendingTranscript = useCallback(
+        (addition: string) => {
+            const clean = addition.trim();
+            if (!clean) {
+                return;
+            }
+
+            const current = pendingTranscriptRef.current.trim();
+            updatePendingTranscript(current ? current + ' ' + clean : clean);
+        },
+        [updatePendingTranscript],
+    );
 
     const clearHeartbeat = useCallback(() => {
         if (heartbeatRef.current !== null) {
@@ -347,6 +372,8 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             setActive(false);
             generationRef.current += 1;
             turnRef.current += 1;
+            captureEnabledRef.current = false;
+            finishRequestedRef.current = false;
 
             if (turnActiveRef.current) {
                 onStopRef.current();
@@ -370,12 +397,14 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
 
             releaseMedia();
             setPartialTranscript('');
+            updatePendingTranscript('');
             latestUtteranceIdRef.current = null;
             handledUtteranceIdsRef.current.clear();
+            seenUtteranceIdsRef.current.clear();
             setError(message);
             updateStatus('error');
         },
-        [clearHeartbeat, clearTts, releaseMedia, updateStatus],
+        [clearHeartbeat, clearTts, releaseMedia, updatePendingTranscript, updateStatus],
     );
 
     const finishTtsRequest = useCallback(
@@ -526,6 +555,84 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         [clearTts, finalizeTurn, flushPendingTtsText, updateStatus],
     );
 
+    const stopResponse = useCallback(() => {
+        if (!turnActiveRef.current) {
+            return;
+        }
+
+        turnRef.current += 1;
+        turnActiveRef.current = false;
+        chatFinishedRef.current = false;
+        onStopRef.current();
+        clearTts();
+        updateStatus('listening');
+    }, [clearTts, updateStatus]);
+
+    const startSpeaking = useCallback(() => {
+        if (!activeRef.current || captureEnabledRef.current) {
+            return;
+        }
+
+        if (turnActiveRef.current) {
+            interruptTurn();
+        }
+
+        finishRequestedRef.current = false;
+        streamRef.current?.getAudioTracks().forEach((track) => {
+            track.enabled = true;
+        });
+        captureEnabledRef.current = true;
+        latestUtteranceIdRef.current = null;
+        setPartialTranscript('');
+        setError(null);
+        updateStatus('recording');
+    }, [interruptTurn, updateStatus]);
+
+    const finishSpeaking = useCallback(() => {
+        if (!activeRef.current || !captureEnabledRef.current) {
+            return;
+        }
+
+        captureEnabledRef.current = false;
+        streamRef.current?.getAudioTracks().forEach((track) => {
+            track.enabled = false;
+        });
+        finishRequestedRef.current = true;
+        updateStatus('transcribing');
+
+        const socket = socketRef.current;
+        if (!socket || socket.readyState !== WebSocket.OPEN) {
+            failSession(messages.streamFailed);
+            return;
+        }
+
+        try {
+            socket.send(JSON.stringify({ type: 'utterance.finish' }));
+        } catch {
+            failSession(messages.streamFailed);
+        }
+    }, [failSession, updateStatus]);
+
+    const submitPendingTranscript = useCallback(() => {
+        const transcript = pendingTranscriptRef.current.trim();
+        if (!activeRef.current || !transcript || turnActiveRef.current) {
+            return;
+        }
+
+        updatePendingTranscript('');
+        setPartialTranscript('');
+        startTurn(transcript);
+    }, [startTurn, updatePendingTranscript]);
+
+    const discardPendingTranscript = useCallback(() => {
+        updatePendingTranscript('');
+        setPartialTranscript('');
+        setError(null);
+        if (activeRef.current && !turnActiveRef.current) {
+            updateStatus('listening');
+        }
+    }, [updatePendingTranscript, updateStatus]);
+
     const handleSocketMessage = useCallback(
         (event: MessageEvent) => {
             if (event.data instanceof ArrayBuffer) {
@@ -578,6 +685,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             if (type === 'speech.started') {
                 if (utteranceId) {
                     latestUtteranceIdRef.current = utteranceId;
+                    seenUtteranceIdsRef.current.add(utteranceId);
                 }
                 setPartialTranscript('');
                 if (turnActiveRef.current) {
@@ -605,7 +713,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             if (type === 'transcript.final') {
                 if (
                     !utteranceId ||
-                    utteranceId !== latestUtteranceIdRef.current ||
+                    !seenUtteranceIdsRef.current.has(utteranceId) ||
                     handledUtteranceIdsRef.current.has(utteranceId)
                 ) {
                     return;
@@ -621,10 +729,34 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                     }
                 }
 
+                if (latestUtteranceIdRef.current === utteranceId) {
+                    latestUtteranceIdRef.current = null;
+                    setPartialTranscript('');
+                }
+
+                if (typeof payload.text === 'string') {
+                    appendPendingTranscript(payload.text);
+                }
+
+                if (captureEnabledRef.current) {
+                    updateStatus('recording');
+                } else if (finishRequestedRef.current) {
+                    updateStatus('transcribing');
+                }
+                return;
+            }
+
+            if (type === 'utterance.finished') {
+                finishRequestedRef.current = false;
                 latestUtteranceIdRef.current = null;
                 setPartialTranscript('');
-                if (typeof payload.text === 'string') {
-                    startTurn(payload.text);
+
+                if (pendingTranscriptRef.current.trim()) {
+                    setError(null);
+                    updateStatus('reviewing');
+                } else {
+                    setError(messages.empty);
+                    updateStatus('listening');
                 }
                 return;
             }
@@ -636,8 +768,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                 ) {
                     latestUtteranceIdRef.current = null;
                     setPartialTranscript('');
-                    if (!turnActiveRef.current) {
-                        setError(messages.empty);
+                    if (!finishRequestedRef.current && !captureEnabledRef.current && !turnActiveRef.current) {
                         updateStatus('listening');
                     }
                 }
@@ -697,12 +828,12 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             }
         },
         [
+            appendPendingTranscript,
             failSession,
             finalizeTurn,
             finishTtsRequest,
             handleBinaryAudio,
             interruptTurn,
-            startTurn,
             updateStatus,
         ],
     );
@@ -716,6 +847,8 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         setActive(false);
         generationRef.current += 1;
         turnRef.current += 1;
+        captureEnabledRef.current = false;
+        finishRequestedRef.current = false;
 
         if (turnActiveRef.current) {
             onStopRef.current();
@@ -743,10 +876,12 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         releaseMedia();
         latestUtteranceIdRef.current = null;
         handledUtteranceIdsRef.current.clear();
+        seenUtteranceIdsRef.current.clear();
         setPartialTranscript('');
+        updatePendingTranscript('');
         setError(null);
         updateStatus('idle');
-    }, [clearHeartbeat, clearTts, releaseMedia, updateStatus]);
+    }, [clearHeartbeat, clearTts, releaseMedia, updatePendingTranscript, updateStatus]);
 
     const startSession = useCallback(async () => {
         if (activeRef.current) {
@@ -770,8 +905,14 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         generationRef.current = generation;
         activeRef.current = true;
         setActive(true);
+        captureEnabledRef.current = false;
+        finishRequestedRef.current = false;
         setError(null);
         setPartialTranscript('');
+        updatePendingTranscript('');
+        latestUtteranceIdRef.current = null;
+        handledUtteranceIdsRef.current.clear();
+        seenUtteranceIdsRef.current.clear();
         intentionalCloseRef.current = false;
         clearHeartbeat();
         sessionTtsCharactersRef.current = 0;
@@ -793,6 +934,9 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             }
 
             streamRef.current = stream;
+            stream.getAudioTracks().forEach((track) => {
+                track.enabled = false;
+            });
             const context = new window.AudioContext();
             audioContextRef.current = context;
 
@@ -827,6 +971,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                 const socket = socketRef.current;
                 if (
                     !activeRef.current ||
+                    !captureEnabledRef.current ||
                     !(event.data instanceof ArrayBuffer) ||
                     socket?.readyState !== WebSocket.OPEN ||
                     socket.bufferedAmount > SOCKET_BUFFER_LIMIT
@@ -971,12 +1116,15 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         handleSocketMessage,
         releaseMedia,
         stopSession,
+        updatePendingTranscript,
         updateStatus,
     ]);
 
     useEffect(
         () => () => {
             activeRef.current = false;
+            captureEnabledRef.current = false;
+            finishRequestedRef.current = false;
             generationRef.current += 1;
             turnRef.current += 1;
             if (turnActiveRef.current) {
@@ -1008,7 +1156,14 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         error,
         active,
         partialTranscript,
+        pendingTranscript,
+        setPendingTranscript: updatePendingTranscript,
         startSession,
         stopSession,
+        startSpeaking,
+        finishSpeaking,
+        submitPendingTranscript,
+        discardPendingTranscript,
+        stopResponse,
     };
 }

@@ -287,3 +287,13 @@ Never report the 1,000-user target or Persian speech quality as verified without
 4. Then deepen financial reconciliation and predictive analysis using the authorized read tools; all writes must remain Preview → Approval → Execute.
 5. Keep main untouched and do not claim production capacity or production readiness until the external acceptance gates above have evidence.
 
+
+
+## بازطراحی گفت‌وگوی صوتی — 2026-12-12
+
+- مشکل UX: میکروفون در طول جلسه بدون کنترل نوبت فعال بود و سکوت ۸۵۰ میلی‌ثانیه‌ای به‌طور خودکار پیام را نهایی و ارسال می‌کرد.
+- طراحی جدید: مکالمهٔ نوبت‌محور با میکروفون خاموش در حالت آماده، فعال‌سازی صریح «شروع صحبت»، فرمان «پایان صحبت»، بازبینی/ویرایش متن و ارسال مستقل به دستیار.
+- پاسخ دستیار وضعیت‌های مجزا دارد؛ کاربر می‌تواند پاسخ را متوقف کند یا در هنگام پخش، با شروع نوبت جدید آن را قطع کند.
+- سرویس WebSocket اکنون فرمان utterance.finish و تأیید utterance.finished دارد. تشخیص سکوت دیگر مرز پایان نوبت نیست؛ قطعه‌بندی سقف‌دار ۱۵ ثانیه‌ای فقط برای محدودیت پردازش باقی می‌ماند.
+- تست‌های مرورگر و round-trip واقعی برای قرارداد پایان نوبت صریح به‌روزرسانی شدند.
+- اعتبارسنجی CI و محلی/WAMP هنوز لازم است؛ به‌ویژه زمان پاسخ ASR، رفتار پاسخ صوتی و restart سرویس پس از دریافت تغییرات.
