@@ -667,16 +667,6 @@ class GamingSessionWorkflowTest extends TestCase
             'idempotency_key' => 'gaming-bill-payment-0001',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
-            $workspace->getKey(),
-            $branch->id,
-            $session->id,
-            $bill->id,
-        ]), [
-            'amount' => (string) $bill->total_amount,
-            'idempotency_key' => 'gaming-operator-payment-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
-
         $this->assertDatabaseHas('gaming_session_bills', [
             'id' => $bill->id,
             'paid_amount' => '20.0000',
@@ -1028,6 +1018,16 @@ class GamingSessionWorkflowTest extends TestCase
             'device_type' => 'pc',
             'capacity' => 1,
         ])->assertForbidden();
+        $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+            $bill->id,
+        ]), [
+            'amount' => (string) $bill->total_amount,
+            'idempotency_key' => 'gaming-operator-payment-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
         $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
             $workspace->getKey(),
             $branch->id,
