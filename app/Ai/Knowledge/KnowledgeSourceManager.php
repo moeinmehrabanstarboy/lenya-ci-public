@@ -26,6 +26,9 @@ final class KnowledgeSourceManager
     private const CHUNK_OVERLAP = 256;
 
     private const MAX_CHUNKS = 1400;
+    private const TEXT_EXTENSIONS = ['txt', 'md', 'csv'];
+
+    private const DOCUMENT_EXTENSIONS = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'tif', 'tiff'];
 
     public function __construct(
         private readonly AiWorkspaceAccess $access,

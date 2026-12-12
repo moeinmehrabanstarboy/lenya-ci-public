@@ -22,6 +22,9 @@ final class DocumentParser
             throw new RuntimeException('The local document worker is missing or outside its approved directory.');
         }
 
+        $containerRuntime = null;
+        $containerName = null;
+
         if ((bool) ($options['sandbox_required'] ?? false)) {
             $runtime = (string) ($options['sandbox_runtime'] ?? 'docker');
             $image = trim((string) ($options['sandbox_image'] ?? ''));
@@ -34,8 +37,11 @@ final class DocumentParser
                 ]);
             }
 
+            $containerRuntime = $runtime;
+            $containerName = 'lenya-document-'.bin2hex(random_bytes(12));
             $command = [
                 $runtime, 'run', '--pull=never', '--rm', '--interactive',
+                '--name='.$containerName,
                 '--network=none', '--read-only',
                 '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m',
                 '--memory=1g', '--cpus=1', '--pids-limit=64',
@@ -64,7 +70,9 @@ final class DocumentParser
                     'max_pages' => $maxPages,
                     'max_image_pixels' => $maxPixels,
                     'ocr_page_timeout_seconds' => 15,
-                    'tesseract_binary' => (string) ($options['tesseract_binary'] ?? 'tesseract'),
+                    'tesseract_binary' => $containerRuntime !== null
+                        ? 'tesseract'
+                        : (string) ($options['tesseract_binary'] ?? 'tesseract'),
                 ],
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         } catch (JsonException $exception) {
@@ -75,6 +83,21 @@ final class DocumentParser
         try {
             $process->run();
         } catch (ProcessTimedOutException $exception) {
+            if ($containerRuntime !== null && $containerName !== null) {
+                try {
+                    $stop = new Process(
+                        [$containerRuntime, 'stop', '--time=1', $containerName],
+                        base_path(),
+                        null,
+                        null,
+                        5,
+                    );
+                    $stop->run();
+                } catch (\Throwable) {
+                    // A timed-out container may already have exited and removed itself.
+                }
+            }
+
             throw ValidationException::withMessages([
                 'file' => 'Document processing exceeded its time limit. Try a smaller document.',
             ]);

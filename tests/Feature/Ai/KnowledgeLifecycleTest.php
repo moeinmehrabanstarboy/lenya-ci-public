@@ -179,7 +179,7 @@ class KnowledgeLifecycleTest extends TestCase
         [$owner] = $this->createWorkspaceContext();
         Storage::fake('local');
         $fileContent = "%PDF-1.7\nfake parser fixture\n%%EOF";
-        $parser = Mockery::mock(DocumentParser::class);
+        $parser = \Mockery::mock(DocumentParser::class);
         $parser->shouldReceive('parse')->once()->with($fileContent, 'pdf')->andReturn([
             'pages' => [
                 [
@@ -246,8 +246,8 @@ class KnowledgeLifecycleTest extends TestCase
         [$owner] = $this->createWorkspaceContext();
         Storage::fake('local');
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r9sAAAAASUVORK5CYII=', true);
-        $parser = Mockery::mock(DocumentParser::class);
-        $parser->shouldReceive('parse')->once()->with(Mockery::type('string'), 'png')->andReturn([
+        $parser = \Mockery::mock(DocumentParser::class);
+        $parser->shouldReceive('parse')->once()->with(\Mockery::type('string'), 'png')->andReturn([
             'pages' => [[
                 'page_number' => 1,
                 'text' => 'Invoice amount EUR 1.250,00',
