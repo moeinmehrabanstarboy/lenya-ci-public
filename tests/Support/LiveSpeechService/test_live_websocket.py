@@ -251,6 +251,7 @@ async def run_live_websocket_round_trip() -> None:
 
         # A long silence must not finish the utterance or submit a turn.
         silence_partial_count = 0
+        latest_partial_text = ""
         silence_deadline = asyncio.get_running_loop().time() + 0.35
         while asyncio.get_running_loop().time() < silence_deadline:
             remaining = silence_deadline - asyncio.get_running_loop().time()
@@ -268,8 +269,10 @@ async def run_live_websocket_round_trip() -> None:
             if event.get("type") == "transcript.partial":
                 if event.get("utterance_id") != utterance_id:
                     raise AssertionError("Partial ASR transcript has the wrong utterance ID.")
-                if str(event.get("text", "")).strip():
+                partial_text = str(event.get("text", "")).strip()
+                if partial_text:
                     silence_partial_count += 1
+                    latest_partial_text = partial_text
             if event.get("type") == "transcript.final":
                 raise AssertionError("Silence automatically finalized a live voice turn.")
             if event.get("type") == "voice.error":
@@ -326,8 +329,10 @@ async def run_live_websocket_round_trip() -> None:
             if message_type == "transcript.partial":
                 if payload.get("utterance_id") != utterance_id:
                     raise AssertionError("Partial ASR transcript has the wrong utterance ID.")
-                if str(payload.get("text", "")).strip():
+                partial_text = str(payload.get("text", "")).strip()
+                if partial_text:
                     partial_count += 1
+                    latest_partial_text = partial_text
             elif message_type == "transcript.final":
                 if payload.get("utterance_id") != utterance_id:
                     raise AssertionError("Final ASR transcript has the wrong utterance ID.")
@@ -371,6 +376,11 @@ async def run_live_websocket_round_trip() -> None:
             REFERENCE_TEXT,
             str(transcript.get("text", "")),
         )
+        partial_wer = (
+            word_error_rate(REFERENCE_TEXT, latest_partial_text)
+            if latest_partial_text
+            else 1.0
+        )
         if final_wer > 0.55:
             raise AssertionError(
                 f"Live WebSocket Persian ASR WER {final_wer:.3f} exceeded 0.55."
@@ -405,6 +415,7 @@ async def run_live_websocket_round_trip() -> None:
         f"session={ready.get('session_id')} "
         f"asr_chars={len(transcript.get('text', ''))} "
         f"partial_events={partial_count} "
+        f"partial_wer={partial_wer:.3f} "
         f"wer={final_wer:.3f} "
         f"final_asr_ms={final_asr_ms:.0f} "
         f"tts_bytes={len(audio_frame)} "
