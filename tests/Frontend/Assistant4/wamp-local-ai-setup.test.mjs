@@ -82,6 +82,10 @@ void test('WAMP Voice launcher uses loopback, validates configuration and avoids
     assert.ok(launcher.includes("'http://127.0.0.1:8090/health'"));
     assert.ok(launcher.includes("$env:AI_VOICE_HOST = '127.0.0.1'"));
     assert.ok(launcher.includes('$env:AI_VOICE_ALLOWED_ORIGINS = $BrowserOrigin'));
+    assert.ok(launcher.includes("$env:HF_HUB_DISABLE_XET = '1'"));
+    assert.ok(launcher.includes("$env:HF_HUB_DOWNLOAD_TIMEOUT = '120'"));
+    assert.ok(launcher.includes("$env:HF_HUB_ETAG_TIMEOUT = '30'"));
+    assert.ok(launcher.includes("$env:HF_HUB_VERBOSITY = 'info'"));
     assert.ok(launcher.includes('Keep this PowerShell window open'));
     assert.ok(!/Write-Host\s+\$secret/i.test(launcher));
     assert.ok(!launcher.includes("$env:AI_VOICE_HOST = '0.0.0.0'"));
