@@ -319,6 +319,8 @@ void test('Personal Finance transaction forms use enriched Radix selection menus
     assert.match(categoryPicker, /form\.post\(createUrl/);
     assert.match(categoryPicker, /انتخاب آیکون/);
     assert.match(categoryPicker, /انتخاب رنگ/);
+    assert.match(categoryPicker, /canCreate = true/);
+    assert.match(categoryPicker, /disabled=\{!canCreate \|\| disabled\}/);
     assert.doesNotMatch(source, /<select\b/);
     assert.match(sharedSelect, /avoidCollisions=\{avoidCollisions\}/);
     assert.match(sharedSelect, /motion-reduce:animate-none/);
