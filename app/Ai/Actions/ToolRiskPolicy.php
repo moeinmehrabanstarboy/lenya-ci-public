@@ -11,7 +11,7 @@ final class ToolRiskPolicy
      *
      * Missing, malformed and unknown risk values fail closed as high risk.
      *
-     * @param array<string, mixed> $definition
+     * @param  array<string, mixed>  $definition
      */
     public static function assertApprovalAllowed(array $definition): void
     {
