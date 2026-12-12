@@ -228,7 +228,7 @@ void test('quantity and unit-price inputs expose positive and non-negative numer
     );
     assert.match(
         source,
-        /min\?: number; max\?: number \| string; step\?: number \| 'any';/,
+        /min\?: number;\s*max\?: number \| string;\s*step\?: number \| 'any';/,
     );
     assert.match(
         source,
