@@ -292,5 +292,4 @@ class OllamaChatRuntimeTest extends TestCase
         Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://127.0.0.1:11434/api/chat'
             && ! array_key_exists('think', $request->data()));
     }
-
 }
