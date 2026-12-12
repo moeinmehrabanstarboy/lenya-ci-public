@@ -3,6 +3,8 @@
 namespace Tests\Feature\Growth;
 
 use App\Models\Growth\GrowthMediaAsset;
+use App\Models\Growth\GrowthIndustry;
+use App\Models\Growth\GrowthLandingPage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -100,13 +102,13 @@ class GrowthMediaLibraryTest extends TestCase
         $asset = GrowthMediaAsset::query()->firstOrFail();
         $this->get('/growth/media/'.$asset->id.'/published-preview')->assertNotFound();
 
-        $industry = \App\Models\Growth\GrowthIndustry::query()->create([
+        $industry = GrowthIndustry::query()->create([
             'slug' => 'media-publication-test',
             'name' => 'Media test',
             'name_fa' => 'آزمایش رسانه',
             'status' => 'active',
         ]);
-        $page = \App\Models\Growth\GrowthLandingPage::query()->create([
+        $page = GrowthLandingPage::query()->create([
             'industry_id' => $industry->id,
             'slug' => 'media-publication-test',
             'title' => 'صفحه رسانه',
@@ -147,13 +149,13 @@ class GrowthMediaLibraryTest extends TestCase
             'retention_until' => now()->subDay(),
             'created_by' => $admin->id,
         ]);
-        $industry = \App\Models\Growth\GrowthIndustry::query()->create([
+        $industry = GrowthIndustry::query()->create([
             'slug' => 'media-retention-test',
             'name' => 'Retention test',
             'name_fa' => 'آزمایش نگهداری',
             'status' => 'active',
         ]);
-        \App\Models\Growth\GrowthLandingPage::query()->create([
+        GrowthLandingPage::query()->create([
             'industry_id' => $industry->id,
             'slug' => 'media-retention-test',
             'title' => 'صفحه فعال',
