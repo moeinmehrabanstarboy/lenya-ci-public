@@ -49,8 +49,14 @@ await test('the shared Input routes every date and time field through the Persia
 await test('Data Exchange date range uses the Persian date input for both bounds', () => {
     const page = read('resources/js/pages/workspaces/data-exchange/index.tsx');
 
-    assert.match(page, /import \{ PersianDateInput \} from '@\/components\/ui\/persian-date-picker'/);
-    assert.equal((page.match(/<PersianDateInput\s+type="date"/g) ?? []).length, 2);
+    assert.match(
+        page,
+        /import \{ PersianDateInput \} from '@\/components\/ui\/persian-date-picker'/,
+    );
+    assert.equal(
+        (page.match(/<PersianDateInput\s+type="date"/g) ?? []).length,
+        2,
+    );
     assert.match(page, /placeholder="۱۴۰۵\/۰۱\/۰۱"/);
     assert.doesNotMatch(page, /<input[^>]*type="date"/);
 });
@@ -66,18 +72,29 @@ await test('application locale and document language default to Persian Iran', (
 });
 
 await test('Growth date and time fields use the shared Persian Input control', () => {
-    const campaigns = read('resources/js/pages/admin/growth/campaigns/index.tsx');
+    const campaigns = read(
+        'resources/js/pages/admin/growth/campaigns/index.tsx',
+    );
     const dashboard = read('resources/js/pages/admin/growth/dashboard.tsx');
     const leads = read('resources/js/pages/admin/growth/leads/index.tsx');
 
     for (const page of [campaigns, dashboard, leads]) {
-        assert.match(page, /import \{ Input \} from '@\/components\/ui\/input'/);
+        assert.match(
+            page,
+            /import \{ Input \} from '@\/components\/ui\/input'/,
+        );
     }
 
     assert.equal((campaigns.match(/<Input\s+type="date"/g) ?? []).length, 2);
-    assert.equal((campaigns.match(/<Input\s+required\s+type="date"/g) ?? []).length, 1);
+    assert.equal(
+        (campaigns.match(/<Input\s+required\s+type="date"/g) ?? []).length,
+        1,
+    );
     assert.equal((dashboard.match(/<Input\s+type="date"/g) ?? []).length, 2);
-    assert.equal((leads.match(/<Input\s+type="datetime-local"/g) ?? []).length, 1);
+    assert.equal(
+        (leads.match(/<Input\s+type="datetime-local"/g) ?? []).length,
+        1,
+    );
 });
 
 await test('all frontend page and component date/time inputs use the shared control', () => {
