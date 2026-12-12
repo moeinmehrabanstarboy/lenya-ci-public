@@ -81,7 +81,7 @@ class AiExtensionRegistry
      * The returned shape is the stable cross-assistant tool definition contract.
      *
      * @param  array<string, mixed>  $trustedContext
-     * @return array<int, array{key: string, description: string, parameters: array<string, mixed>, requires_approval: bool}>
+     * @return array<int, array{key: string, description: string, parameters: array<string, mixed>, requires_approval: bool, operation: string|null}>
      */
     public function toolDefinitions(array $trustedContext): array
     {
