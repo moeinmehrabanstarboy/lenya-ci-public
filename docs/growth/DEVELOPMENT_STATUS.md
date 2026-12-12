@@ -5,13 +5,13 @@
 - Working branch: `feature/lenya-growth-platform`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
-- Latest completed checkpoint: `b6257bcad3c6c17079bec1573540f6a48e028b67` (Growth validation run `49015112154`; all four jobs passed).
-- Latest CI validation: run `49015112154` on `b6257bcad3c6c17079bec1573540f6a48e028b67` — **all four jobs passed**, including SQLite and MySQL 8.4 Growth suites (40 tests / 433 assertions each), Pint (73 PHP files), production build, TypeScript, frontend checks, Composer audit and npm audit.
-- Latest refreshed comparison against `development` (`91963d6f32674781a32d346b301c6117971468b1`): diverged; feature branch is 20 commits ahead and 278 behind, with 14 differing files. Differences include Growth-specific MySQL-safe migrations, independent rate-limit buckets, SEO quality analysis, side-by-side version review, printable content artifacts and related tests. Integration requires deliberate conflict review and explicit owner approval.
+- Latest completed checkpoint: `6f6182b3c80bb6bf8ea14576af183487bc586520` (Growth validation run `49018471377`; all four jobs passed).
+- Latest CI validation: run `49018471377` on `6f6182b3c80bb6bf8ea14576af183487bc586520` — **all four jobs passed**, including SQLite and MySQL 8.4 Growth suites (44 tests / 460 assertions each), Pint (77 PHP files), production build, TypeScript, frontend checks, Composer audit and npm audit.
+- Latest refreshed comparison against `development` (`3de376ee0e8c3c6ff3f07e605f0cedb64245dc17`): diverged; feature branch is 28 commits ahead and 289 behind, with 24 differing files. Differences include Growth-specific MySQL-safe migrations, independent rate-limit buckets, SEO quality analysis, side-by-side version review, printable content artifacts, paid-conversion/refund ledger and related tests. Integration requires deliberate conflict review and explicit owner approval.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 99% (implementation progress estimate; initial ten industry pages have been published per owner confirmation, media binding, two-person approval, named rate limits, SEO/version comparison and admin-only poster/catalog outputs are implemented and CI-validated. Remaining work is owner-side responsive/browser acceptance and analytics revenue-quality validation).
+- Overall weighted completion: 99% (implementation progress estimate; ten landing pages are published per owner confirmation, content approval/429/media/SEO/version/artifact workflows are implemented, and the manual paid-conversion/refund ledger is CI-validated on SQLite and MySQL 8.4. Remaining work is owner-side responsive/browser acceptance, payment-source reconciliation and customer lifecycle analytics).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -39,7 +39,7 @@
   - Marketing content editor and SEO fields with persisted, admin-only version history; restore creates a draft rather than changing the public page. Image assets are selectable per section, with image-only validation and public rendering gated by approved publication.
   - Two-person publishing approval: edits/restores create drafts, explicit submission creates a pending review, neither the editor nor submitter can approve/reject their own version, reviewer approval is audited and publishes atomically, and rejection leaves live content unchanged.
   - Dedicated Growth GitHub Actions validation workflow with Wayfinder generation, backend tests, PHP formatting, TypeScript, frontend checks/build and dependency audits.
-- Feature tests currently passing: 40 Growth tests, 433 assertions in both SQLite and MySQL 8.4 on run `49015112154`.
+- Feature tests currently passing: 44 Growth tests, 460 assertions in both SQLite and MySQL 8.4 on run `49018471377`.
   - Platform-admin allowlist access.
   - Campaign spend/reversal authorization, immutable ledger, private receipt uploads/downloads, audit logging and idempotency.
   - Content version history, scoped restore and two-person approval/rejection.
@@ -49,18 +49,18 @@
   - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
   - Bulk CRM feature tests cover audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; all passed in run 146. Wilson interval boundary coverage adds zero-conversion, all-conversion and zero-assignment cases.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest completed CI run: `49015112154` on checkpoint `b6257bcad3c6c17079bec1573540f6a48e028b67` — **all four jobs passed**.
-  - SQLite Growth feature suite: 40 tests, 433 assertions — passed.
+- Latest completed CI run: `49018471377` on checkpoint `6f6182b3c80bb6bf8ea14576af183487bc586520` — **all four jobs passed**.
+  - SQLite Growth feature suite: 44 tests, 460 assertions — passed.
   - MySQL 8.4: complete application + Growth migrations — passed.
-  - MySQL 8.4 Growth feature suite: 40 tests, 433 assertions — passed, including content approval, rate limiting, SEO/version review, private media and poster/catalog artifact access tests.
-  - Pint: 73 PHP files — passed.
+  - MySQL 8.4 Growth feature suite: 44 tests, 460 assertions — passed, including conversion ledger idempotency, scoped partial/full refunds, immutable ledger triggers and net revenue/CAC metrics.
+  - Pint: 77 PHP files — passed.
   - Production frontend build, TypeScript and frontend checks — passed.
   - Composer and npm dependency audits — passed.
   - All generated Growth index names are within MySQL's 64-character identifier limit; four long composite index names were replaced with explicit short names.
 - This is CI verification on GitHub Actions
 
 ## Incomplete modules and known gaps
-- Analytics: strengthen revenue-quality validation and attribution cross-checks. LTV, retention and churn remain unavailable until reliable lifecycle/cohort data and gross-margin inputs exist.
+- Analytics: manual paid conversions can now be recorded against a CRM lead with idempotency and audit history; refunds are separate append-only entries and are capped at the remaining amount. Revenue and CAC are net of recorded refunds and remain currency-separated. This is an admin-entered ledger, not a payment-gateway/bank reconciliation integration. LTV, retention and churn remain unavailable until reliable customer lifecycle/cohort and gross-margin inputs exist.
 - CRM: bulk assignment/stage workflows and Kanban pagination are implemented and covered by passing backend tests. Internal due reminders and per-user notification UX are implemented.
 - Content: private media library, image-to-section binding, private previews, publication-gated public image delivery and retention protections are implemented. Advisory SEO checks and side-by-side comparison of the current page with historical/proposed versions are implemented. Admin-only printable poster and full catalog views now use published page content only, log generation, and use private no-store image previews; the browser print dialog is used to save as PDF. Owner-side responsive/browser acceptance remains. Public publishing uses two-person approval.
 - Campaigns: receipt attachments and database-level spend/reversal immutability are implemented; richer cost attribution and attachment retention/cleanup policy remain.
@@ -93,15 +93,17 @@
 
 ## Exact last stopping point
 - Owner confirmed that all ten industry landing pages have been published and locally verified that the Growth approval flow no longer returns the previous 429 error.
-- Restored independent named rate-limit buckets for Growth admin browsing, version submission and review; the seven-submission regression test passes.
-- Added advisory SEO quality reporting and side-by-side comparison of current published content with historical/proposed versions. Self-review remains blocked by server-side checks.
-- Added admin-only poster and full catalog print views based only on published page content; linked approved images use private admin previews, generation is audit-logged, and drafts return 404. The browser print dialog supports Save as PDF; the server does not generate a binary PDF file.
-- Exact code checkpoint `b6257bcad3c6c17079bec1573540f6a48e028b67` passed CI run `49015112154`: four jobs green, 40 Growth tests / 433 assertions on both SQLite and MySQL 8.4, Pint 73 files, production build, TypeScript, frontend checks and dependency security audits.
-- Feature branch currently diverges from `development`: 20 commits ahead, 278 behind, with 14 differing files. No merge or PR was made.
+- Growth content studio: private media library and image-to-section binding, two-person publication, audit history, advisory SEO checks and side-by-side version comparison are implemented.
+- Admin-only poster and full catalog print views use published page content only; generation is audit-logged, drafts return 404, and private image previews are used. Save as PDF is via the browser print dialog; no binary PDF is generated server-side.
+- CRM paid-conversion ledger: an authorized Growth admin can manually record an actual payment with amount in base currency units, currency, date and optional reference. An idempotency UUID prevents duplicate submissions.
+- Refunds/reversals are separate append-only ledger rows, require a reason, are scoped to the parent payment/lead and cannot exceed its remaining balance. Both payment and reversal rows reject direct update/delete in SQLite and MySQL 8.4; mutations are audit-logged.
+- CRM shows the latest five payment entries and remaining balances. Dashboard revenue and CAC are calculated net of recorded refunds, by currency; currencies are not combined and fully refunded sales are excluded from paid-customer counts. The ledger is manual admin entry, not automated payment-gateway or bank reconciliation.
+- Exact code checkpoint `6f6182b3c80bb6bf8ea14576af183487bc586520` passed CI run `49018471377`: four jobs green, 44 Growth tests / 460 assertions on both SQLite and MySQL 8.4, Pint 77 files, production build, TypeScript, frontend checks and dependency security audits.
+- Feature branch currently diverges from `development` (`3de376ee0e8c3c6ff3f07e605f0cedb64245dc17`): 28 commits ahead, 289 behind, with 24 differing files. No PR or merge was made.
 - `main` remains unchanged at `e8a458e96ed9d49595469aaa0a87c5961a044729`.
-- Owner-side responsive/browser acceptance of SEO/version comparison and poster/catalog outputs remains outstanding. Analytics revenue-quality checks also remain.
-
+- Owner-side responsive/browser acceptance of the SEO/version comparison and poster/catalog views remains outstanding. Payment-source reconciliation and lifecycle/cohort data for LTV, retention and churn also remain.
 ## Next actions
-1. Complete owner-side responsive browser acceptance of the SEO report, side-by-side version comparison and poster/catalog print views.
-2. Strengthen revenue attribution quality checks; LTV/retention/churn need reliable lifecycle and margin data.
-3. Review divergence/conflicts with `development` and wait for explicit owner approval before any PR or merge; do not modify `development` or `main`.
+1. Complete owner-side responsive browser acceptance of the SEO report, side-by-side version comparison, payment/refund CRM controls and poster/catalog print views.
+2. Decide whether to connect an authoritative payment provider/bank reconciliation source; until then the ledger records admin-entered payments and does not independently verify them.
+3. Add subscription/customer lifecycle and gross-margin data before implementing LTV, retention and churn calculations.
+4. Review the 28-ahead / 289-behind divergence with `development`; perform deliberate conflict review and wait for explicit owner approval before any PR or merge. Do not modify `development` or `main.
