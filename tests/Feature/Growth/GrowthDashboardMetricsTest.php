@@ -6,6 +6,7 @@ use App\Models\Growth\GrowthCampaign;
 use App\Models\Growth\GrowthCampaignSpend;
 use App\Models\Growth\GrowthCampaignSpendReversal;
 use App\Models\Growth\GrowthConversion;
+use App\Models\Growth\GrowthConversionReversal;
 use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLead;
 use App\Models\Growth\GrowthTrackingEvent;
@@ -62,6 +63,20 @@ class GrowthDashboardMetricsTest extends TestCase
             'currency' => 'USD',
             'converted_at' => now(),
         ]);
+
+        $usdConversion = GrowthConversion::query()
+            ->where('lead_id', $lead->id)
+            ->where('currency', 'USD')
+            ->firstOrFail();
+
+        GrowthConversionReversal::query()->create([
+            'growth_conversion_id' => $usdConversion->id,
+            'amount_minor' => 25,
+            'currency' => 'USD',
+            'reason' => 'برگشت کامل پرداخت آزمایشی',
+            'idempotency_key' => (string) Str::uuid(),
+            'recorded_by' => User::factory()->create()->id,
+        ]);
         GrowthCampaignSpend::query()->create([
             'campaign_id' => $campaign->id,
             'amount_minor' => 250000,
@@ -108,12 +123,13 @@ class GrowthDashboardMetricsTest extends TestCase
             $campaign->id,
         );
 
-        $this->assertSame(['IRR' => 125000, 'USD' => 25], $metrics['revenue_attribution_by_currency']);
+        $this->assertSame(['IRR' => 125000], $metrics['revenue_attribution_by_currency']);
         $this->assertNull($metrics['revenue_attribution_minor']);
+        $this->assertSame(1, $metrics['paid_conversions']);
         $this->assertSame(1, $metrics['campaign_performance']->first()->page_views_count);
         $this->assertSame(1, $metrics['industry_performance'][0]['leads']);
         $this->assertSame([['channel' => 'social', 'leads' => 1]], $metrics['channel_performance']);
-        $this->assertSame(['IRR' => 200000, 'USD' => 50], $metrics['customer_acquisition_cost_by_currency']);
+        $this->assertSame(['IRR' => 200000], $metrics['customer_acquisition_cost_by_currency']);
         $this->assertNull($metrics['customer_acquisition_cost']);
         $this->assertNull($metrics['lifetime_value']);
         $this->assertNull($metrics['retention_rate']);

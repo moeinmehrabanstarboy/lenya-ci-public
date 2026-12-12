@@ -6,6 +6,7 @@ use App\Models\Growth\GrowthCampaign;
 use App\Models\Growth\GrowthCampaignSpend;
 use App\Models\Growth\GrowthCampaignSpendReversal;
 use App\Models\Growth\GrowthConversion;
+use App\Models\Growth\GrowthConversionReversal;
 use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLead;
 use App\Models\Growth\GrowthTrackingEvent;
@@ -51,15 +52,52 @@ class GrowthDashboardMetrics
         $qualified = (clone $leads)->whereNotNull('qualified_at')->count();
         $demoRequests = (clone $conversions)->where('conversion_type', 'demo_request')->count();
         $trials = (clone $conversions)->where('conversion_type', 'trial_activation')->count();
-        $paid = (clone $conversions)->where('conversion_type', 'paid')->count();
-        $revenueByCurrency = (clone $conversions)
+        $reversedByConversion = GrowthConversionReversal::query()
+            ->where('created_at', '<=', $to)
+            ->selectRaw('growth_conversion_id, SUM(amount_minor) as reversed_total')
+            ->groupBy('growth_conversion_id');
+
+        $netPaidConversions = (clone $conversions)
             ->where('conversion_type', 'paid')
-            ->selectRaw('currency, SUM(value_minor) as total')
-            ->groupBy('currency')
-            ->orderBy('currency')
+            ->leftJoinSub(
+                $reversedByConversion,
+                'paid_conversion_reversals',
+                fn ($join) => $join->on('paid_conversion_reversals.growth_conversion_id', '=', 'growth_conversions.id'),
+            )
+            ->whereRaw('growth_conversions.value_minor > COALESCE(paid_conversion_reversals.reversed_total, 0)');
+
+        $paid = (clone $netPaidConversions)->count('growth_conversions.id');
+
+        $grossRevenueByCurrency = (clone $conversions)
+            ->where('conversion_type', 'paid')
+            ->selectRaw('growth_conversions.currency, SUM(growth_conversions.value_minor) as total')
+            ->groupBy('growth_conversions.currency')
+            ->orderBy('growth_conversions.currency')
             ->get()
             ->mapWithKeys(fn ($row): array => [$row->currency => (int) $row->total])
             ->all();
+
+        $periodPaidConversionIds = (clone $conversions)
+            ->where('conversion_type', 'paid')
+            ->select('growth_conversions.id');
+
+        $reversedRevenueByCurrency = GrowthConversionReversal::query()
+            ->where('created_at', '<=', $to)
+            ->whereIn('growth_conversion_id', $periodPaidConversionIds)
+            ->selectRaw('currency, SUM(amount_minor) as total')
+            ->groupBy('currency')
+            ->get()
+            ->mapWithKeys(fn ($row): array => [$row->currency => (int) $row->total])
+            ->all();
+
+        $revenueByCurrency = [];
+        foreach (array_unique([...array_keys($grossRevenueByCurrency), ...array_keys($reversedRevenueByCurrency)]) as $currency) {
+            $netRevenue = ($grossRevenueByCurrency[$currency] ?? 0) - ($reversedRevenueByCurrency[$currency] ?? 0);
+
+            if ($netRevenue > 0) {
+                $revenueByCurrency[$currency] = $netRevenue;
+            }
+        }
 
         $grossSpendByCurrency = GrowthCampaignSpend::query()
             ->whereBetween('spent_at', [$from, $to])
@@ -89,11 +127,10 @@ class GrowthDashboardMetrics
             );
         }
 
-        $paidCustomersByCurrency = (clone $conversions)
-            ->where('conversion_type', 'paid')
-            ->whereNotNull('lead_id')
-            ->selectRaw('currency, COUNT(DISTINCT lead_id) as total')
-            ->groupBy('currency')
+        $paidCustomersByCurrency = (clone $netPaidConversions)
+            ->whereNotNull('growth_conversions.lead_id')
+            ->selectRaw('growth_conversions.currency, COUNT(DISTINCT growth_conversions.lead_id) as total')
+            ->groupBy('growth_conversions.currency')
             ->get()
             ->mapWithKeys(fn ($row): array => [$row->currency => (int) $row->total])
             ->all();
@@ -153,7 +190,8 @@ class GrowthDashboardMetrics
                     ->whereBetween('created_at', [$from, $to]),
                 'conversions as paid_conversions_count' => fn (Builder $query) => $query
                     ->where('conversion_type', 'paid')
-                    ->whereBetween('converted_at', [$from, $to]),
+                    ->whereBetween('converted_at', [$from, $to])
+                    ->whereRaw('growth_conversions.value_minor > (SELECT COALESCE(SUM(growth_conversion_reversals.amount_minor), 0) FROM growth_conversion_reversals WHERE growth_conversion_reversals.growth_conversion_id = growth_conversions.id AND growth_conversion_reversals.created_at <= ?)', [$to]),
             ])
             ->when($industryId, fn (Builder $query) => $query->where('industry_id', $industryId))
             ->when($campaignId, fn (Builder $query) => $query->whereKey($campaignId))

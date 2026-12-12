@@ -8,6 +8,7 @@ use App\Http\Controllers\Growth\GrowthExperimentAssignmentController;
 use App\Http\Controllers\Growth\GrowthExperimentController;
 use App\Http\Controllers\Growth\GrowthIndustryController;
 use App\Http\Controllers\Growth\GrowthLeadController;
+use App\Http\Controllers\Growth\GrowthLeadConversionController;
 use App\Http\Controllers\Growth\GrowthMarketingAgentController;
 use App\Http\Controllers\Growth\GrowthMediaController;
 use App\Http\Controllers\Growth\GrowthLandingPageController;
@@ -78,6 +79,8 @@ Route::prefix('admin/growth')
         Route::get('/campaigns/{campaign}/spends/{spend}/receipts/{receipt}/download', [GrowthCampaignController::class, 'downloadSpendReceipt'])->middleware('throttle:30,1')->name('campaigns.spends.receipts.download');
         Route::post('/campaigns/{campaign}/spends/{spend}/reversals', [GrowthCampaignController::class, 'reverseSpend'])->middleware('throttle:20,1')->name('campaigns.spends.reversals.store');
         Route::patch('/campaigns/{campaign}/status', [GrowthCampaignController::class, 'updateStatus'])->middleware('throttle:20,1')->name('campaigns.status');
+        Route::post('/leads/{lead}/conversions', [GrowthLeadConversionController::class, 'store'])->middleware('throttle:growth-conversion-record')->name('leads.conversions.store');
+        Route::post('/leads/{lead}/conversions/{conversion}/reversals', [GrowthLeadConversionController::class, 'reverse'])->middleware('throttle:growth-conversion-reversal')->name('leads.conversions.reversals.store');
         Route::post('/leads/bulk', [GrowthLeadController::class, 'bulkUpdate'])->middleware('throttle:30,1')->name('leads.bulk');
         Route::patch('/leads/{lead}/assignment', [GrowthLeadController::class, 'assign'])->middleware('throttle:30,1')->name('leads.assignment');
         Route::patch('/leads/{lead}/follow-up', [GrowthLeadController::class, 'scheduleFollowUp'])->middleware('throttle:30,1')->name('leads.follow-up');
