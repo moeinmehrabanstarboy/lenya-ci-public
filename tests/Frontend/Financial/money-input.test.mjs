@@ -79,6 +79,7 @@ void test('integrates the shared money field into real business and finance paym
         'resources/js/pages/workspaces/financial-payables/index.tsx',
         'resources/js/pages/workspaces/financial-receivables/index.tsx',
         'resources/js/pages/verticals/store/live/purchase-payments/index.tsx',
+        'resources/js/pages/workspaces/financial-balances/index.tsx',
     ];
     const sources = await Promise.all(paths.map(readSource));
     for (const [index, source] of sources.entries()) {
