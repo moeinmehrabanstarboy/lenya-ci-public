@@ -98,12 +98,16 @@ class HandleInertiaRequests extends Middleware
 
         $personalFinanceEnabled = ($entitlementSnapshot['features'][EntitlementService::FEATURE_PERSONAL_FINANCE]['enabled'] ?? false) === true;
         $permissions = app(WorkspacePermission::class);
+        $activeTenantId = $tenant?->getKey();
+        $activeUserId = $user?->getKey();
 
         $workspaces = collect($workspaces)
             ->map(function (array $workspace) use (
                 $writableBusinessWorkspaceIds,
                 $personalFinanceEnabled,
                 $permissions,
+                $activeTenantId,
+                $activeUserId,
             ): array {
                 $isBusiness = $workspace['type'] === 'business';
                 $isArchived = $workspace['archivedAt'] !== null;
@@ -137,6 +141,16 @@ class HandleInertiaRequests extends Middleware
                 $canWriteManufacturing = $permissions->allows($workspace['role'], 'manufacturing.manage', (int) $workspace['id']);
                 $canReadProjects = $permissions->allows($workspace['role'], 'projects.view', (int) $workspace['id']);
                 $canWriteProjects = $permissions->allows($workspace['role'], 'projects.manage', (int) $workspace['id']);
+                $hasGamingBranchManagement = $isGaming
+                    && $activeTenantId !== null
+                    && $activeUserId !== null
+                    && DB::table('branch_memberships')
+                        ->where('tenant_id', $activeTenantId)
+                        ->where('workspace_id', $workspace['id'])
+                        ->where('user_id', $activeUserId)
+                        ->whereIn('role', ['branch_manager', 'organization_manager'])
+                        ->where('status', 'active')
+                        ->exists();
 
                 $workspace['isArchived'] = $isArchived;
                 $workspace['canRestore'] = $isArchived
@@ -193,7 +207,8 @@ class HandleInertiaRequests extends Middleware
                     && $permissions->allows($workspace['role'], 'gaming.view', (int) $workspace['id']);
                 $workspace['canWriteGaming'] = ! $isArchived
                     && $isGaming
-                    && $permissions->allows($workspace['role'], 'gaming.manage', (int) $workspace['id'])
+                    && ($permissions->allows($workspace['role'], 'gaming.manage', (int) $workspace['id'])
+                        || $hasGamingBranchManagement)
                     && ! $isReadOnly;
                 $workspace['canReadHospitality'] = ! $isArchived
                     && $isHospitality
