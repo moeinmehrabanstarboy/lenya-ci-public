@@ -123,12 +123,37 @@ final class KnowledgeSourceManager
                     continue;
                 }
 
-                foreach ($this->splitIntoChunks($pageText) as $partIndex => $content) {
+                $tableRows = [];
+                $pageTables = is_array($page['tables'] ?? null) ? $page['tables'] : [];
+                foreach (array_slice($pageTables, 0, 10) as $table) {
+                    if (! is_array($table)) {
+                        continue;
+                    }
+                    foreach (array_slice($table, 0, 50) as $row) {
+                        if (! is_array($row)) {
+                            continue;
+                        }
+                        $cells = array_slice(array_filter($row, 'is_string'), 0, 16);
+                        if ($cells !== []) {
+                            $tableRows[] = implode(' | ', array_map(
+                                static fn (string $cell): string => mb_substr($cell, 0, 300, 'UTF-8'),
+                                $cells,
+                            ));
+                        }
+                    }
+                }
+
+                // Table cells are appended to encrypted chunk content, never plaintext metadata.
+                $searchablePageText = $tableRows === []
+                    ? $pageText
+                    : $pageText."\n\n".implode("\n", $tableRows);
+
+                foreach ($this->splitIntoChunks($searchablePageText) as $partIndex => $content) {
                     $preparedChunks[] = [
                         'page_number' => is_int($page['page_number'] ?? null) ? $page['page_number'] : null,
                         'content' => $content,
                         'extraction_method' => (string) ($page['extraction_method'] ?? 'text'),
-                        'tables' => $partIndex === 0 && is_array($page['tables'] ?? null) ? $page['tables'] : [],
+                        'table_count' => $partIndex === 0 ? count($pageTables) : 0,
                     ];
                     if (count($preparedChunks) > self::MAX_CHUNKS) {
                         throw ValidationException::withMessages([
@@ -191,9 +216,7 @@ final class KnowledgeSourceManager
                             'trust_boundary' => 'untrusted_source_data',
                             'extraction_method' => $chunk['extraction_method'],
                         ];
-                        if ($chunk['tables'] !== []) {
-                            $chunkMetadata['tables'] = $chunk['tables'];
-                        }
+                        $chunkMetadata['table_count'] = (int) $chunk['table_count'];
 
                         AiKnowledgeChunk::query()->create([
                             'tenant_id' => $tenantId,

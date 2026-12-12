@@ -225,7 +225,10 @@ class KnowledgeLifecycleTest extends TestCase
         $this->assertSame('untrusted_source_data', $chunks[0]->metadata['trust_boundary']);
         $this->assertSame('pdf_text', $chunks[0]->metadata['extraction_method']);
         $this->assertSame('pdf_ocr', $chunks[1]->metadata['extraction_method']);
-        $this->assertSame('Milk', $chunks[0]->metadata['tables'][0][1][0]);
+        $this->assertSame(1, $chunks[0]->metadata['table_count']);
+        $this->assertStringContainsString('Milk | 2 | 120', (string) $chunks[0]->content);
+        $storedChunk = (string) DB::table('ai_knowledge_chunks')->where('id', $chunks[0]->getKey())->value('content');
+        $this->assertStringNotContainsString('Milk | 2 | 120', $storedChunk);
 
         $duplicate = $manager->ingest(
             $owner,

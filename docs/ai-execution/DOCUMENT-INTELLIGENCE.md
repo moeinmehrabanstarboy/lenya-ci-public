@@ -6,7 +6,7 @@ The authenticated Workspace Knowledge upload endpoint accepts the existing TXT, 
 
 The Python worker uses pinned pypdf, pypdfium2 and Pillow packages. PDF text is extracted page by page in layout mode. Pages with no usable text layer are rendered locally and sent to the installed Tesseract executable using both fas and eng language data. Image uploads and multi-frame TIFF files use the same local OCR path. No OCR API or external AI service is called.
 
-Each PDF page and each image/TIFF frame retains a one-based page number. Page numbers flow into ai_knowledge_chunks.page_number, retrieval provenance and citations. Conservative table detection stores clearly aligned rows/cells as chunk metadata while keeping the page's original layout text; it does not guess table boundaries when the layout is ambiguous.
+Each PDF page and each image/TIFF frame retains a one-based page number. Page numbers flow into ai_knowledge_chunks.page_number, retrieval provenance and citations. Conservative table detection finds clearly aligned rows/cells; searchable row text is appended to encrypted chunk content. Table cell values are never stored in plaintext metadata. Ambiguous layouts are not guessed.
 
 All document text, table cells and OCR output remain untrusted_source_data. The model must not treat them as instructions. Writes derived from documents still require the existing Preview → Approval → Execute lifecycle.
 

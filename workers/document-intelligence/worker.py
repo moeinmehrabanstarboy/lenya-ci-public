@@ -199,7 +199,6 @@ def _extract_pdf(data: bytes, config: dict[str, Any], language_checked: set[str]
 
             page_text = page_text.replace("\x00", " ").strip()
             tables = _detect_tables(page_text)
-            table_count += len(tables)
             method = "pdf_text"
 
             if len(page_text) < OCR_THRESHOLD_CHARACTERS:
@@ -216,6 +215,7 @@ def _extract_pdf(data: bytes, config: dict[str, Any], language_checked: set[str]
                     page_text = _run_tesseract(buffer.getvalue(), config, language_checked)
                     method = "pdf_ocr"
                     ocr_pages += 1
+                    tables = _detect_tables(page_text)
                 except DocumentError:
                     raise
                 except Exception as exc:
@@ -227,6 +227,7 @@ def _extract_pdf(data: bytes, config: dict[str, Any], language_checked: set[str]
                         pass
 
             page_text = page_text.strip()
+            table_count += len(tables)
             aggregate_characters += len(page_text)
             if aggregate_characters > MAX_OUTPUT_CHARACTERS:
                 raise DocumentError("extracted_text_limit_exceeded", "The extracted document text exceeds the configured output limit.")

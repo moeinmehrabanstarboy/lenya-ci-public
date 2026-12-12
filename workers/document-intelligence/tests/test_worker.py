@@ -115,9 +115,14 @@ class DocumentWorkerTest(unittest.TestCase):
         writer.add_blank_page(width=300, height=300)
         data = io.BytesIO()
         writer.write(data)
-        with patch.object(worker, "_run_tesseract", side_effect=["first page invoice", "second page receipt"]):
+        with patch.object(worker, "_run_tesseract", side_effect=[
+            "Item        Qty       Total\nMilk        2         120",
+            "second page receipt",
+        ]):
             parsed = worker.extract_document(data.getvalue(), "pdf")
         self.assertEqual([1, 2], [page["page_number"] for page in parsed["pages"]])
+        self.assertEqual(1, parsed["metadata"]["table_count"])
+        self.assertEqual("Milk", parsed["pages"][0]["tables"][0][1][0])
         self.assertEqual(["pdf_ocr", "pdf_ocr"], [page["extraction_method"] for page in parsed["pages"]])
         self.assertEqual(2, parsed["metadata"]["ocr_pages"])
 
