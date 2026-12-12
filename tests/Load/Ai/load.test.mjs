@@ -402,3 +402,24 @@ void test('AI load runner can drive 1000 isolated virtual sessions against a loc
         await fixture.close();
     }
 });
+
+void test('AI load runner refuses remote hosts outside the exact staging allowlist', async () => {
+    const fixture = await createFixture(1);
+
+    try {
+        const result = await runLoadRunner(fixture, createSessions(1), {
+            AI_LOAD_TEST_BASE_URL: 'https://unexpected.example.test',
+            AI_LOAD_TEST_ALLOWED_HOST: 'staging.example.test',
+            AI_LOAD_TEST_TARGET_ENV: 'staging',
+            AI_LOAD_TEST_ALLOW_REMOTE: 'true',
+            AI_LOAD_TEST_TARGET_VUS: '1',
+        });
+
+        assert.equal(result.exitCode, 1);
+        assert.match(result.stderr, /AI_LOAD_TEST_ALLOWED_HOST/i);
+        assert.equal(fixture.state.bootstrapRequests, 0);
+        assert.equal(fixture.state.conversationsCreated, 0);
+    } finally {
+        await fixture.close();
+    }
+});
