@@ -609,7 +609,12 @@ export default function PersonalFinanceRecurring(props: Props) {
                             <FinanceSelect
                                 value={form.data.type}
                                 onValueChange={(value) =>
-                                    form.setData((current) => ({ ...current, type: value as RuleType, category_id: '', destination_account_id: '' }))
+                                    form.setData((current) => ({
+                                        ...current,
+                                        type: value as RuleType,
+                                        category_id: '',
+                                        destination_account_id: '',
+                                    }))
                                 }
                                 ariaLabel="نوع قانون دوره‌ای"
                                 placeholder="انتخاب نوع"
@@ -618,8 +623,18 @@ export default function PersonalFinanceRecurring(props: Props) {
                                 options={props.types.map((type) => ({
                                     value: type,
                                     label: typeLabels[type],
-                                    description: type === 'income' ? 'دریافتی‌ها و درآمدهای تکرارشونده' : type === 'expense' ? 'پرداخت‌ها و مخارج تکرارشونده' : 'جابجایی وجه بین حساب‌ها',
-                                    tone: type === 'income' ? 'emerald' : type === 'expense' ? 'rose' : 'sky',
+                                    description:
+                                        type === 'income'
+                                            ? 'دریافتی‌ها و درآمدهای تکرارشونده'
+                                            : type === 'expense'
+                                              ? 'پرداخت‌ها و مخارج تکرارشونده'
+                                              : 'جابجایی وجه بین حساب‌ها',
+                                    tone:
+                                        type === 'income'
+                                            ? 'emerald'
+                                            : type === 'expense'
+                                              ? 'rose'
+                                              : 'sky',
                                 }))}
                             />
                         </label>
@@ -641,26 +656,38 @@ export default function PersonalFinanceRecurring(props: Props) {
                             ارز
                             <FinanceSelect
                                 value={form.data.currency}
-                                onValueChange={(value) => form.setData('currency', value)}
+                                onValueChange={(value) =>
+                                    form.setData('currency', value)
+                                }
                                 ariaLabel="واحد پول"
                                 placeholder="انتخاب ارز"
                                 menuLabel="واحد پول را انتخاب کنید"
                                 density="compact"
                                 required
-                                options={[...new Set(props.financialAccounts.map((account) => account.currency))].sort().map((currency) => ({
-                                    value: currency,
-                                    label: currency,
-                                    description: 'واحد پول حساب‌های فعال',
-                                    metadata: currency,
-                                    tone: 'sky',
-                                }))}
+                                options={[
+                                    ...new Set(
+                                        props.financialAccounts.map(
+                                            (account) => account.currency,
+                                        ),
+                                    ),
+                                ]
+                                    .sort()
+                                    .map((currency) => ({
+                                        value: currency,
+                                        label: currency,
+                                        description: 'واحد پول حساب‌های فعال',
+                                        metadata: currency,
+                                        tone: 'sky',
+                                    }))}
                             />
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">
                             تناوب
                             <FinanceSelect
                                 value={form.data.cadence}
-                                onValueChange={(value) => form.setData('cadence', value as Cadence)}
+                                onValueChange={(value) =>
+                                    form.setData('cadence', value as Cadence)
+                                }
                                 ariaLabel="تناوب"
                                 placeholder="انتخاب تناوب"
                                 menuLabel="زمان‌بندی تکرار را انتخاب کنید"
@@ -668,7 +695,14 @@ export default function PersonalFinanceRecurring(props: Props) {
                                 options={props.cadences.map((cadence) => ({
                                     value: cadence,
                                     label: cadenceLabels[cadence],
-                                    description: cadence === 'weekly' ? 'تکرار در هر هفته' : cadence === 'biweekly' ? 'تکرار هر دو هفته' : cadence === 'monthly' ? 'تکرار در هر ماه' : 'تکرار سالانه',
+                                    description:
+                                        cadence === 'weekly'
+                                            ? 'تکرار در هر هفته'
+                                            : cadence === 'biweekly'
+                                              ? 'تکرار هر دو هفته'
+                                              : cadence === 'monthly'
+                                                ? 'تکرار در هر ماه'
+                                                : 'تکرار سالانه',
                                     tone: 'violet',
                                 }))}
                             />
@@ -716,11 +750,16 @@ export default function PersonalFinanceRecurring(props: Props) {
                             <FinanceSelect
                                 value={form.data.financial_account_id}
                                 onValueChange={(value) => {
-                                    const account = props.financialAccounts.find((item) => String(item.id) === value);
+                                    const account =
+                                        props.financialAccounts.find(
+                                            (item) => String(item.id) === value,
+                                        );
                                     form.setData((current) => ({
                                         ...current,
                                         financial_account_id: value,
-                                        currency: account?.currency ?? current.currency,
+                                        currency:
+                                            account?.currency ??
+                                            current.currency,
                                         destination_account_id: '',
                                     }));
                                 }}
@@ -729,13 +768,22 @@ export default function PersonalFinanceRecurring(props: Props) {
                                 menuLabel="حساب مبدا را انتخاب کنید"
                                 density="compact"
                                 required
-                                options={props.financialAccounts.filter((account) => account.currency === form.data.currency || !form.data.currency).map((account) => ({
-                                    value: String(account.id),
-                                    label: account.name,
-                                    description: 'حساب مبدا · واحد پول ' + account.currency,
-                                    metadata: account.currency,
-                                    tone: 'sky',
-                                }))}
+                                options={props.financialAccounts
+                                    .filter(
+                                        (account) =>
+                                            account.currency ===
+                                                form.data.currency ||
+                                            !form.data.currency,
+                                    )
+                                    .map((account) => ({
+                                        value: String(account.id),
+                                        label: account.name,
+                                        description:
+                                            'حساب مبدا · واحد پول ' +
+                                            account.currency,
+                                        metadata: account.currency,
+                                        tone: 'sky',
+                                    }))}
                             />
                         </label>
                         {form.data.type === 'transfer' ? (
@@ -743,19 +791,28 @@ export default function PersonalFinanceRecurring(props: Props) {
                                 حساب مقصد
                                 <FinanceSelect
                                     value={form.data.destination_account_id}
-                                    onValueChange={(value) => form.setData('destination_account_id', value)}
+                                    onValueChange={(value) =>
+                                        form.setData(
+                                            'destination_account_id',
+                                            value,
+                                        )
+                                    }
                                     ariaLabel="حساب مقصد"
                                     placeholder="انتخاب حساب مقصد"
                                     menuLabel="حساب مقصد را انتخاب کنید"
                                     density="compact"
                                     required
-                                    options={destinationAccounts.map((account) => ({
-                                        value: String(account.id),
-                                        label: account.name,
-                                        description: 'حساب مقصد · واحد پول ' + account.currency,
-                                        metadata: account.currency,
-                                        tone: 'violet',
-                                    }))}
+                                    options={destinationAccounts.map(
+                                        (account) => ({
+                                            value: String(account.id),
+                                            label: account.name,
+                                            description:
+                                                'حساب مقصد · واحد پول ' +
+                                                account.currency,
+                                            metadata: account.currency,
+                                            tone: 'violet',
+                                        }),
+                                    )}
                                 />
                             </label>
                         ) : (
@@ -882,17 +939,44 @@ export default function PersonalFinanceRecurring(props: Props) {
                     </div>
                     <FinanceSelect
                         value={statusFilter}
-                        onValueChange={(value) => setStatusFilter(value as 'all' | RuleStatus)}
+                        onValueChange={(value) =>
+                            setStatusFilter(value as 'all' | RuleStatus)
+                        }
                         ariaLabel="فیلتر وضعیت قانون"
                         placeholder="همه وضعیت‌ها"
                         menuLabel="وضعیت قواعد دوره‌ای"
                         density="compact"
                         options={[
-                            { value: 'all', label: 'همه وضعیت‌ها', description: 'نمایش همه قواعد', tone: 'slate' },
-                            { value: 'active', label: 'فعال', description: 'قواعد فعال و در جریان', tone: 'emerald' },
-                            { value: 'paused', label: 'متوقف', description: 'قواعد موقتاً متوقف‌شده', tone: 'amber' },
-                            { value: 'cancelled', label: 'لغوشده', description: 'قواعد لغوشده', tone: 'rose' },
-                            { value: 'completed', label: 'تکمیل‌شده', description: 'قواعد به پایان رسیده', tone: 'sky' },
+                            {
+                                value: 'all',
+                                label: 'همه وضعیت‌ها',
+                                description: 'نمایش همه قواعد',
+                                tone: 'slate',
+                            },
+                            {
+                                value: 'active',
+                                label: 'فعال',
+                                description: 'قواعد فعال و در جریان',
+                                tone: 'emerald',
+                            },
+                            {
+                                value: 'paused',
+                                label: 'متوقف',
+                                description: 'قواعد موقتاً متوقف‌شده',
+                                tone: 'amber',
+                            },
+                            {
+                                value: 'cancelled',
+                                label: 'لغوشده',
+                                description: 'قواعد لغوشده',
+                                tone: 'rose',
+                            },
+                            {
+                                value: 'completed',
+                                label: 'تکمیل‌شده',
+                                description: 'قواعد به پایان رسیده',
+                                tone: 'sky',
+                            },
                         ]}
                     />
                 </div>

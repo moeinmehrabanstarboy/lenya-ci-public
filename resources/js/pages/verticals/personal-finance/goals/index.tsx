@@ -277,7 +277,12 @@ export default function PersonalFinanceGoals({
                                 حساب پس‌انداز
                                 <FinanceSelect
                                     value={form.data.financial_account_id}
-                                    onValueChange={(value) => form.setData('financial_account_id', value)}
+                                    onValueChange={(value) =>
+                                        form.setData(
+                                            'financial_account_id',
+                                            value,
+                                        )
+                                    }
                                     ariaLabel="حساب پس‌انداز"
                                     placeholder="انتخاب حساب پس‌انداز"
                                     menuLabel="حساب مقصد پس‌انداز را انتخاب کنید"
@@ -286,7 +291,9 @@ export default function PersonalFinanceGoals({
                                     options={accounts.map((account) => ({
                                         value: String(account.id),
                                         label: account.name,
-                                        description: 'حساب پس‌انداز · واحد پول ' + account.currency,
+                                        description:
+                                            'حساب پس‌انداز · واحد پول ' +
+                                            account.currency,
                                         metadata: account.currency,
                                         tone: 'emerald',
                                     }))}

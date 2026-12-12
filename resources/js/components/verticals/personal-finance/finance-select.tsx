@@ -78,7 +78,7 @@ export function FinanceSelect({
                 aria-label={ariaLabel}
                 aria-describedby={ariaDescribedBy}
                 className={cn(
-                    'w-full min-w-0 border-border/70 bg-gradient-to-l from-background to-muted/40 text-right shadow-sm outline-none transition-[border-color,box-shadow,background-color] duration-200 hover:border-primary/40 hover:shadow-md focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60',
+                    'w-full min-w-0 border-border/70 bg-gradient-to-l from-background to-muted/40 text-right shadow-sm transition-[border-color,box-shadow,background-color] duration-200 outline-none hover:border-primary/40 hover:shadow-md focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60',
                     triggerClass,
                     className,
                 )}
@@ -92,7 +92,9 @@ export function FinanceSelect({
                         )}
                     >
                         {selected?.icon ?? (
-                            <CircleDot className={compact ? 'size-4' : 'size-5'} />
+                            <CircleDot
+                                className={compact ? 'size-4' : 'size-5'}
+                            />
                         )}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -134,7 +136,9 @@ export function FinanceSelect({
                                             toneClasses[option.tone ?? 'slate'],
                                         )}
                                     >
-                                        {option.icon ?? <CircleDot className="size-4" />}
+                                        {option.icon ?? (
+                                            <CircleDot className="size-4" />
+                                        )}
                                     </span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate text-sm font-semibold">

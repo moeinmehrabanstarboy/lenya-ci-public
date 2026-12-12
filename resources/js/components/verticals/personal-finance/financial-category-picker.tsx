@@ -146,29 +146,41 @@ export function FinancialCategoryPicker({
                     preserveScroll: true,
                     onSuccess: (page) => {
                         const refreshed =
-                            (page.props as unknown as {
-                                categories?: FinancialCategoryOption[];
-                            }).categories ?? [];
+                            (
+                                page.props as unknown as {
+                                    categories?: FinancialCategoryOption[];
+                                }
+                            ).categories ?? [];
                         const created = refreshed.find(
                             (item) => item.type === type && item.name === name,
                         );
 
                         if (created) {
                             onChange(String(created.id));
-                            toast.success('دسته‌بندی «' + name + '» با موفقیت ساخته شد.', {
-                                description: 'از وقتی که برای نظم مالی‌تان می‌گذارید، سپاسگزاریم.',
-                            });
+                            toast.success(
+                                'دسته‌بندی «' + name + '» با موفقیت ساخته شد.',
+                                {
+                                    description:
+                                        'از وقتی که برای نظم مالی‌تان می‌گذارید، سپاسگزاریم.',
+                                },
+                            );
                             form.reset('name');
                             setAdding(false);
                             setSearch('');
                         } else {
-                            toast.error('فهرست دسته‌بندی‌ها به‌روزرسانی نشد. دوباره تلاش کنید.');
+                            toast.error(
+                                'فهرست دسته‌بندی‌ها به‌روزرسانی نشد. دوباره تلاش کنید.',
+                            );
                         }
                     },
                 });
             },
             onError: (errors) => {
-                toast.error(String(Object.values(errors)[0] ?? 'ساخت دسته‌بندی انجام نشد.'));
+                toast.error(
+                    String(
+                        Object.values(errors)[0] ?? 'ساخت دسته‌بندی انجام نشد.',
+                    ),
+                );
             },
         });
     };

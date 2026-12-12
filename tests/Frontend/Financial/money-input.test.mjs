@@ -57,7 +57,10 @@ void test('money input component exposes accessible live toman preview and reduc
         'utf8',
     );
     assert.match(component, /نمایش به تومان/);
-    assert.match(component, /const shouldShowToman = showTomanEquivalent ?? true/);
+    assert.match(
+        component,
+        /const shouldShowToman = showTomanEquivalent ?? true/,
+    );
     assert.match(component, /معادل تومان فقط برای مبالغ ریالی محاسبه می‌شود/);
     assert.match(component, /aria-live="polite"/);
     assert.match(component, /setCustomValidity/);
