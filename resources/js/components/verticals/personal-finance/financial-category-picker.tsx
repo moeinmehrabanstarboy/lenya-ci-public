@@ -40,13 +40,14 @@ const iconChoices = [
 const colors = ['#0F766E', '#D97706', '#2563EB', '#E11D48', '#7C3AED', '#0891B2', '#059669', '#DB2777', '#64748B'];
 
 export function FinancialCategoryPicker({
-    categories, type, value, onChange, disabled = false,
+    categories, type, value, onChange, disabled = false, createUrl = '/personal-finance/categories',
 }: {
     categories: FinancialCategoryOption[];
     type: 'income' | 'expense';
     value: string;
     onChange: (value: string) => void;
     disabled?: boolean;
+    createUrl?: string;
 }) {
     const [search, setSearch] = useState('');
     const [adding, setAdding] = useState(false);
@@ -60,7 +61,7 @@ export function FinancialCategoryPicker({
     const create = (event: React.FormEvent) => {
         event.preventDefault();
         form.transform((data) => ({ ...data, type }));
-        form.post('/personal-finance/categories', {
+        form.post(createUrl, {
             preserveScroll: true,
             onSuccess: (page) => {
                 const refreshed = (page.props as unknown as { categories?: FinancialCategoryOption[] }).categories ?? [];
