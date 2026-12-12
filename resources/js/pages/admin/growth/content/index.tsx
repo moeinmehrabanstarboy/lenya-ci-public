@@ -42,7 +42,7 @@ type ContentVersion = {
     snapshot: {
         title: string;
         status: string;
-        sections: Section[];
+        sections?: Section[];
         meta_title?: string | null;
         meta_description?: string | null;
     };
@@ -71,16 +71,16 @@ type SeoReport = { score: number; checks: SeoCheck[]; notice: string };
 
 type ContentSnapshot = {
     title: string;
-    meta_title: string | null;
-    meta_description: string | null;
-    sections: Section[];
+    meta_title?: string | null;
+    meta_description?: string | null;
+    sections?: Section[];
     status: string;
     published_at?: string | null;
 };
 type Props = { pages: { data: LandingPage[]; total: number }; mediaAssets: MediaAssetOption[] };
 
 
-function SeoReportPanel({ report }: { report: SeoReport }) {
+function SeoReportPanel({ report, label }: { report: SeoReport; label: string }) {
     const statusLabels: Record<SeoCheck['status'], string> = {
         good: 'مناسب',
         warning: 'نیازمند بازبینی',
@@ -97,7 +97,7 @@ function SeoReportPanel({ report }: { report: SeoReport }) {
     return (
         <section className="mt-4 rounded-xl border bg-muted/30 p-3">
             <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-bold">ارزیابی محتوایی SEO</span>
+                <span className="text-sm font-bold">{label}</span>
                 <strong className="text-sm tabular-nums">{report.score.toLocaleString('fa-IR')} از ۱۰۰</strong>
             </div>
             <details className="mt-2">
@@ -391,7 +391,8 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                             <p className="mt-3 text-xs text-muted-foreground">
                                 {page.versions_count.toLocaleString('fa-IR')} نسخه ذخیره‌شده
                             </p>
-                            <SeoReportPanel report={page.editing_seo_report} />
+                            <SeoReportPanel report={page.editing_seo_report} label="ارزیابی نسخه کاری" />
+                            {page.status === 'published' && <SeoReportPanel report={page.seo_report} label="ارزیابی نسخه منتشرشده" />}
 
                             {page.working_review_status && (
                                 <p className="mt-2 text-xs font-semibold text-amber-700">
