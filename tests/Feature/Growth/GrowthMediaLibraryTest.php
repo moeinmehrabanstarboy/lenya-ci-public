@@ -116,4 +116,47 @@ class GrowthMediaLibraryTest extends TestCase
 
         $this->assertDatabaseCount('growth_media_assets', 0);
     }
+    public function test_expired_private_media_is_pruned_and_audited_by_the_scheduled_command(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        Storage::disk('local')->put('growth/media/expired.png', 'expired');
+        Storage::disk('local')->put('growth/media/current.png', 'current');
+
+        $expired = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/expired.png',
+            'original_name' => 'expired.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 7,
+            'sha256' => hash('sha256', 'expired'),
+            'retention_until' => now()->subDay(),
+            'created_by' => $admin->id,
+        ]);
+        $current = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/current.png',
+            'original_name' => 'current.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 7,
+            'sha256' => hash('sha256', 'current'),
+            'retention_until' => now()->addDay(),
+            'created_by' => $admin->id,
+        ]);
+
+        $this->artisan('growth:media-prune --limit=100')
+            ->expectsOutput('Pruned 1 expired Growth media asset(s).')
+            ->assertExitCode(0);
+
+        Storage::disk('local')->assertMissing($expired->path);
+        Storage::disk('local')->assertExists($current->path);
+        $this->assertDatabaseMissing('growth_media_assets', ['id' => $expired->id]);
+        $this->assertDatabaseHas('growth_media_assets', ['id' => $current->id]);
+        $this->assertDatabaseHas('growth_audit_logs', [
+            'action' => 'media.asset_pruned',
+            'subject_id' => $expired->id,
+        ]);
+    }
 }
