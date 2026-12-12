@@ -92,4 +92,76 @@ class GrowthExperimentReportTest extends TestCase
                 'note',
             ]);
     }
+    public function test_report_handles_zero_all_and_empty_conversion_samples_without_invalid_intervals(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        $experiment = GrowthExperiment::query()->create([
+            'name' => 'آزمون مرزهای بازه',
+            'slug' => 'wilson-boundary-cases',
+            'goal_event' => 'lead_submit',
+            'status' => 'running',
+            'traffic_allocation' => 10000,
+        ]);
+
+        $zero = $experiment->variants()->create([
+            'variant_key' => 'zero',
+            'name' => 'بدون تبدیل',
+            'content' => ['headline' => 'Zero'],
+            'allocation_basis_points' => 3334,
+        ]);
+        $all = $experiment->variants()->create([
+            'variant_key' => 'all',
+            'name' => 'همه تبدیل',
+            'content' => ['headline' => 'All'],
+            'allocation_basis_points' => 3333,
+        ]);
+        $empty = $experiment->variants()->create([
+            'variant_key' => 'empty',
+            'name' => 'بدون نمونه',
+            'content' => ['headline' => 'Empty'],
+            'allocation_basis_points' => 3333,
+        ]);
+
+        $assignedAt = now()->subMinutes(5);
+        GrowthExperimentAssignment::query()->create([
+            'experiment_id' => $experiment->id,
+            'variant_id' => $zero->id,
+            'visitor_key' => str_repeat('c', 64),
+            'assigned_at' => $assignedAt,
+        ]);
+        GrowthExperimentAssignment::query()->create([
+            'experiment_id' => $experiment->id,
+            'variant_id' => $all->id,
+            'visitor_key' => str_repeat('d', 64),
+            'assigned_at' => $assignedAt,
+        ]);
+        GrowthTrackingEvent::query()->create([
+            'event_name' => 'lead_submit',
+            'visitor_key' => str_repeat('d', 64),
+            'occurred_at' => now()->subMinute(),
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->getJson('/admin/growth/experiments/'.$experiment->id.'/report')
+            ->assertOk();
+
+        $variants = $response->json('variants');
+
+        $this->assertSame(0, $variants[0]['conversions']);
+        $this->assertSame(0.0, $variants[0]['conversion_rate']);
+        $this->assertSame(0.0, $variants[0]['confidence_interval_95']['lower']);
+        $this->assertGreaterThan(0, $variants[0]['confidence_interval_95']['upper']);
+
+        $this->assertSame(1, $variants[1]['conversions']);
+        $this->assertSame(100.0, $variants[1]['conversion_rate']);
+        $this->assertLessThan(100, $variants[1]['confidence_interval_95']['lower']);
+        $this->assertSame(100.0, $variants[1]['confidence_interval_95']['upper']);
+
+        $this->assertSame(0, $variants[2]['assigned']);
+        $this->assertNull($variants[2]['conversion_rate']);
+        $this->assertNull($variants[2]['confidence_interval_95']);
+        $this->assertSame('insufficient', $variants[2]['sample_size_status']);
+    }
 }
