@@ -233,7 +233,14 @@ async def run_live_websocket_round_trip() -> None:
             if remaining <= 0:
                 raise TimeoutError("Concurrent ASR/TTS session did not finish in time.")
 
-            message = await asyncio.wait_for(websocket.recv(), timeout=remaining)
+            try:
+                message = await asyncio.wait_for(
+                    websocket.recv(),
+                    timeout=min(15.0, remaining),
+                )
+            except asyncio.TimeoutError:
+                await websocket.send(json.dumps({"type": "ping"}))
+                continue
             if isinstance(message, bytes):
                 if not metadata_received or audio_frame is not None:
                     raise AssertionError("Unexpected or duplicate binary TTS frame.")
@@ -245,6 +252,8 @@ async def run_live_websocket_round_trip() -> None:
             payload = json.loads(message)
             message_type = payload.get("type")
 
+            if message_type == "pong":
+                continue
             if message_type == "transcript.partial":
                 if payload.get("utterance_id") != utterance_id:
                     raise AssertionError("Partial ASR transcript has the wrong utterance ID.")

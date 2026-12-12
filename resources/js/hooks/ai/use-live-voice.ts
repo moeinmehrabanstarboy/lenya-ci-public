@@ -101,6 +101,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
     const handledUtteranceIdsRef = useRef<Set<string>>(new Set());
 
     const socketRef = useRef<WebSocket | null>(null);
+    const heartbeatRef = useRef<number | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
     const audioContextRef = useRef<AudioContext | null>(null);
     const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
@@ -125,6 +126,15 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
     const updateStatus = useCallback((next: LiveVoiceStatus) => {
         statusRef.current = next;
         setStatus(next);
+    }, []);
+
+    const clearHeartbeat = useCallback(() => {
+        if (heartbeatRef.current !== null) {
+            if (typeof window !== 'undefined') {
+                window.clearInterval(heartbeatRef.current);
+            }
+            heartbeatRef.current = null;
+        }
     }, []);
 
     const releasePlayback = useCallback(() => {
@@ -346,6 +356,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             chatFinishedRef.current = false;
             intentionalCloseRef.current = true;
             socketRef.current = null;
+            clearHeartbeat();
 
             clearTts();
             try {
@@ -364,7 +375,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             setError(message);
             updateStatus('error');
         },
-        [clearTts, releaseMedia, updateStatus],
+        [clearHeartbeat, clearTts, releaseMedia, updateStatus],
     );
 
     const finishTtsRequest = useCallback(
@@ -552,6 +563,10 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                     ? payload.utterance_id
                     : null;
 
+            if (type === 'pong') {
+                return;
+            }
+
             if (type === 'session.ready') {
                 readyResolveRef.current?.();
                 readyResolveRef.current = null;
@@ -711,6 +726,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         const socket = socketRef.current;
         socketRef.current = null;
         intentionalCloseRef.current = true;
+        clearHeartbeat();
 
         clearTts();
         try {
@@ -730,7 +746,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         setPartialTranscript('');
         setError(null);
         updateStatus('idle');
-    }, [clearTts, releaseMedia, updateStatus]);
+    }, [clearHeartbeat, clearTts, releaseMedia, updateStatus]);
 
     const startSession = useCallback(async () => {
         if (activeRef.current) {
@@ -757,6 +773,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         setError(null);
         setPartialTranscript('');
         intentionalCloseRef.current = false;
+        clearHeartbeat();
         sessionTtsCharactersRef.current = 0;
         updateStatus('requesting');
 
@@ -872,7 +889,29 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                     );
                 } catch {
                     readyRejectRef.current?.(new Error(messages.connecting));
+                    return;
                 }
+
+                clearHeartbeat();
+                heartbeatRef.current = window.setInterval(() => {
+                    if (
+                        !activeRef.current ||
+                        socket.readyState !== WebSocket.OPEN
+                    ) {
+                        clearHeartbeat();
+                        return;
+                    }
+
+                    if (socket.bufferedAmount > SOCKET_BUFFER_LIMIT) {
+                        return;
+                    }
+
+                    try {
+                        socket.send(JSON.stringify({ type: 'ping' }));
+                    } catch {
+                        failSession(messages.streamFailed);
+                    }
+                }, 15000);
             };
 
             socket.onmessage = handleSocketMessage;
@@ -880,6 +919,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                 readyRejectRef.current?.(new Error(messages.connecting));
             };
             socket.onclose = () => {
+                clearHeartbeat();
                 readyRejectRef.current?.(new Error(messages.connecting));
                 if (
                     activeRef.current &&
@@ -926,6 +966,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             updateStatus('error');
         }
     }, [
+        clearHeartbeat,
         failSession,
         handleSocketMessage,
         releaseMedia,
@@ -946,6 +987,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             const socket = socketRef.current;
             socketRef.current = null;
             intentionalCloseRef.current = true;
+            clearHeartbeat();
             try {
                 if (socket?.readyState === WebSocket.OPEN) {
                     socket.send(JSON.stringify({ type: 'session.stop' }));
@@ -958,7 +1000,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             releasePlayback();
             releaseMedia();
         },
-        [releaseMedia, releasePlayback],
+        [clearHeartbeat, releaseMedia, releasePlayback],
     );
 
     return {

@@ -53,3 +53,15 @@ void test('WAMP AI setup documentation points to the one-command installer and s
     assert.ok(guide.includes('.\\scripts\\start-local-ai-voice.ps1'));
     assert.ok(guide.includes('SkipVoice'));
 });
+
+
+void test('live voice sends periodic keepalives so long local inference does not hit the idle timeout', () => {
+    const hook = read('resources/js/hooks/ai/use-live-voice.ts');
+    const service = read('tests/Support/LiveSpeechService/app.py');
+
+    assert.ok(hook.includes('window.setInterval'));
+    assert.ok(hook.includes("type: 'ping'"));
+    assert.ok(hook.includes('window.clearInterval'));
+    assert.ok(hook.includes('}, 15000);'));
+    assert.ok(service.includes('command == "ping"'));
+});
