@@ -18,6 +18,18 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 این اسکریپت از `.env` موجود نسخه پشتیبان می‌گیرد و تنظیمات AI را بدون جایگزینی سایر مقادیر حفظ می‌کند؛ Secret گفتار را روی همان سیستم تولید می‌کند، Pythonهای موجود را بررسی می‌کند و اگر Python 3.11 شصت‌وچهاربیتی در دسترس نباشد، مدیر رسمی Python را به‌صورت MSIX از دامنهٔ رسمی `python.org` دریافت می‌کند، SHA-256 آن را با مقدار منتشرشدهٔ Python Software Foundation تطبیق می‌دهد و برای حساب فعلی نصب می‌کند. سپس Runtime اختصاصی 3.11 را در `%LOCALAPPDATA%` آماده کرده و وابستگی‌های سرویس و مدل Piper فارسی را نصب می‌کند. نیازی به نصب قبلی `py.exe` یا پذیرش خودکار توافق‌نامهٔ Microsoft Store نیست و Python سراسری ویندوز تغییر نمی‌کند. دیتابیس را پاک نمی‌کند و هیچ Migration یا Reset دیتابیسی اجرا نمی‌کند.
 
+اگر Windows نتواند اتصال HTTPS با `python.org` برقرار کند و دانلود خودکار با خطای TLS شکست بخورد، بسته رسمی Python Manager 26.5 را با مرورگر از صفحه انتشار رسمی دریافت کنید:
+
+https://www.python.org/downloads/release/pymanager-265/
+
+فایل را با نام `python-manager-26.5.msix` در پوشه Downloads ذخیره کنید و اسکریپت را دوباره اجرا کنید. فایل پیش از نصب با SHA-256 رسمی بررسی می‌شود و در صورت عدم تطابق، نصب متوقف خواهد شد. مسیر سفارشی نیز قابل ارائه است:
+
+~~~powershell
+.\scripts\setup-wamp-ai.ps1 -PythonManagerPackagePath "$env:USERPROFILE\Downloads\python-manager-26.5.msix"
+~~~
+
+این مسیر، اعتبارسنجی TLS یا گواهی را غیرفعال نمی‌کند و فایل دانلودشده‌ی اصلی را حذف نمی‌کند.
+
 برای آماده‌سازی فقط چت متنی و رد کردن نصب اختیاری Voice:
 
 ~~~powershell
