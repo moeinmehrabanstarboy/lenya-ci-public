@@ -34,13 +34,16 @@ async function fixture() {
             const payload = JSON.parse(body);
             const suffix = String(payload.email.match(/(\d{4})@example\.test$/)?.[1] ?? '');
             const cookies = String(request.headers.cookie ?? '');
-            const csrf = request.headers['x-xsrf-token'];
+            const xsrfHeader = request.headers['x-xsrf-token'];
             const guestSession = cookies.match(/laravel_session=guest-(\d+)/);
+            const xsrfCookie = cookies.match(/XSRF-TOKEN=([^;]+)/);
 
             assert.ok(suffix);
             assert.equal(payload.password, 'test-load-secret-that-is-long-enough:' + suffix);
             assert.ok(guestSession);
-            assert.equal(csrf, 'csrf-' + guestSession[1]);
+            assert.ok(xsrfCookie);
+            assert.equal(xsrfHeader, decodeURIComponent(xsrfCookie[1]));
+            assert.equal(request.headers['x-csrf-token'], undefined);
 
             authenticated.add('auth-' + suffix);
             response.writeHead(204, {
