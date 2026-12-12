@@ -101,11 +101,17 @@ class HandleInertiaRequests extends Middleware
         $activeTenantId = $tenant?->getKey();
         $activeUserId = $user?->getKey();
         $branchMembershipRolesByWorkspace = $activeTenantId !== null && $activeUserId !== null
-            ? DB::table('branch_memberships')
-                ->where('tenant_id', $activeTenantId)
-                ->where('user_id', $activeUserId)
-                ->where('status', 'active')
-                ->get(['workspace_id', 'role'])
+            ? DB::table('branch_memberships as membership')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'membership.branch_id')
+                        ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                        ->on('branches.workspace_id', '=', 'membership.workspace_id');
+                })
+                ->where('membership.tenant_id', $activeTenantId)
+                ->where('membership.user_id', $activeUserId)
+                ->where('membership.status', 'active')
+                ->where('branches.status', 'active')
+                ->get(['membership.workspace_id', 'membership.role'])
                 ->groupBy('workspace_id')
             : collect();
 
