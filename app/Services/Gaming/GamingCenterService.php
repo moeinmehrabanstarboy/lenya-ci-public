@@ -664,6 +664,7 @@ class GamingCenterService
             && $this->permissions->allows($workspaceRole, 'gaming.payments.receive', (int) $workspace->getKey());
         $canManageConfiguration = $isWorkspaceWritable
             && $this->permissions->allows($workspaceRole, 'gaming.configuration.manage', (int) $workspace->getKey());
+        $canViewReports = $this->permissions->allows($workspaceRole, 'reports.view', (int) $workspace->getKey());
         $canSettle = $canReceivePayments;
         $canReadSessionInvoices = $canViewFinance || $canReceivePayments;
 
@@ -952,6 +953,7 @@ class GamingCenterService
             'canViewFinance' => $canViewFinance,
             'canReceivePayments' => $canReceivePayments,
             'canManageConfiguration' => $canManageConfiguration,
+            'canViewReports' => $canViewReports,
             'canSettle' => $canSettle,
             'financialAccounts' => $accounts,
             'incomeCategories' => $incomeCategories,
@@ -1235,6 +1237,16 @@ class GamingCenterService
             ? $organization->timezone
             : config('app.timezone');
 
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        if (! $this->permissions->allows($workspaceRole, 'reports.view', (int) $workspace->getKey())) {
+            throw new AuthorizationException('برای مشاهده گزارش‌های مدیریتی گیم‌نت، مجوز گزارش لازم است.');
+        }
+
         $fromAt = CarbonImmutable::parse($from, $timezone)->startOfDay()->utc();
         $toAt = CarbonImmutable::parse($to, $timezone)->endOfDay()->utc();
 
@@ -1264,12 +1276,6 @@ class GamingCenterService
             ->whereBetween('sessions.ended_at', [$fromAt, $toAt])
             ->count();
 
-        $workspaceRole = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->value('role');
         $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey())
             || $this->permissions->allows((string) $workspaceRole, 'finance.manage', (int) $workspace->getKey());
 
