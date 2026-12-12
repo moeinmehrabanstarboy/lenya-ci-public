@@ -938,6 +938,18 @@ class GamingSessionWorkflowTest extends TestCase
             'income',
             'درآمد نشست گیم‌نت',
         );
+        app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق دوم شعبه اصلی',
+            'type' => 'cash',
+            'currency' => (string) $bill->currency,
+            'branch_id' => $branch->id,
+        ]);
+        app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'سایر درآمدهای گیم‌نت',
+        );
 
         $operator = User::factory()->create();
         $tenant->users()->attach($operator->getKey(), ['role' => 'member']);
@@ -1018,6 +1030,28 @@ class GamingSessionWorkflowTest extends TestCase
             'device_type' => 'pc',
             'capacity' => 1,
         ])->assertForbidden();
+        $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+            $bill->id,
+        ]), [
+            'amount' => (string) $bill->total_amount,
+            'idempotency_key' => 'gaming-operator-payment-ambiguous-01',
+        ])->assertSessionHasErrors('payment_configuration');
+
+        DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('name', 'صندوق دوم شعبه اصلی')
+            ->update(['is_active' => false]);
+        DB::table('financial_categories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'سایر درآمدهای گیم‌نت')
+            ->update(['is_active' => false]);
+
         $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
             $workspace->getKey(),
             $branch->id,
