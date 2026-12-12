@@ -10,7 +10,7 @@ on:
       - 'resources/js/pages/admin/growth/leads/index.tsx'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   format:
@@ -20,7 +20,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -33,6 +33,18 @@ jobs:
 
       - name: Format changed Growth TSX pages
         run: ./node_modules/.bin/vp fmt resources/js/pages/admin/growth/content/index.tsx resources/js/pages/admin/growth/leads/index.tsx
+
+      - name: Commit formatted pages to the integration branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add resources/js/pages/admin/growth/content/index.tsx resources/js/pages/admin/growth/leads/index.tsx
+          if git diff --cached --quiet; then
+            echo "Both Growth TSX pages are already formatted."
+          else
+            git commit -m "style(growth): format content studio and CRM pages"
+            git push origin HEAD:integration/growth-merge-2026-12-12
+          fi
 
       - name: Upload formatted pages
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
