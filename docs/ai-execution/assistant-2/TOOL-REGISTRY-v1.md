@@ -40,7 +40,7 @@ Rate limit در Backend و بر اساس User/Workspace/Tool اعمال می‌�
 | `projects.project.create@1.0.0` | Write + Approval | `projects.manage` | `ProjectAccountingService::createProject` |
 | `manufacturing.orders.read@1.0.0` | Read | `manufacturing.view` | `ManufacturingService::pageData` |
 | `workspace.branch.create@1.0.0` | Write + Approval | `branches.manage` | `CreateBranch` |
-| `workspace.branch.update@1.0.0` | Write + Approval | `branches.manage` | `UpdateBranch`؛ فقط نام/استان/شهر |
+| `workspace.branch.update@1.0.0` | Write + Approval | `branches.manage` | `UpdateBranch`؛ resolve نام/کد از دایرکتوری مجاز، فقط نام/استان/شهر قابل‌ویرایش |
 | `store.inventory.read@1.0.0` | Read | `store.view` | `SharedOperationsService::pageData(..., 'inventory')` |
 | `operations.inventory.read@1.0.0` | Read | `operations.view` | `SharedOperationsService::pageData(..., 'inventory')` |
 | `workspace.tax.submissions.read@1.0.0` | Read | `tax_invoices.view` | محدود به Tenant/Workspace و شعبه فعال؛ فقط وضعیت و metadata عملیاتی |
