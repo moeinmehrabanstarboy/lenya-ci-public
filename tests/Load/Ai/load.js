@@ -126,7 +126,7 @@ function headersFor(session, accept = 'application/json') {
         Accept: accept,
         'Content-Type': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
-        'X-CSRF-TOKEN': session.csrfToken,
+        'X-XSRF-TOKEN': session.csrfToken,
         Cookie: session.cookie,
     };
 }
