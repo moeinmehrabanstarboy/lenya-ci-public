@@ -127,6 +127,34 @@ final class FormRegistry
                 ],
             ],
         ],
+        'workspace.branch.update' => [
+            'title' => 'ویرایش مشخصات شعبه',
+            'description' => 'نام، استان یا شهر شعبه را تغییر دهید. فقط فیلدهای واردشده تغییر می‌کنند و اجرای نهایی پس از پیش‌نمایش و تأیید شما انجام می‌شود.',
+            'tool_key' => 'workspace.branch.update',
+            'fields' => [
+                'branch_id' => [
+                    'label' => 'شناسه شعبه',
+                    'type' => 'number',
+                    'required' => true,
+                    'placeholder' => 'شناسه شعبه موردنظر',
+                ],
+                'name' => [
+                    'label' => 'نام جدید شعبه',
+                    'type' => 'text',
+                    'required' => false,
+                ],
+                'province' => [
+                    'label' => 'استان جدید',
+                    'type' => 'text',
+                    'required' => false,
+                ],
+                'city' => [
+                    'label' => 'شهر جدید',
+                    'type' => 'text',
+                    'required' => false,
+                ],
+            ],
+        ],
     ];
 
     public function __construct(
