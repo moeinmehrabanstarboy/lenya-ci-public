@@ -140,6 +140,7 @@ class FinancialAccountAuthorization
         $role = $this->membershipRole($workspace, $tenant, $user);
 
         if (! $workspace->isBusiness()
+            || ! $this->permissions->allows($role, 'gaming.manage', (int) $workspace->getKey())
             || ! $this->permissions->allows($role, 'gaming.payments.receive', (int) $workspace->getKey())) {
             throw new AuthorizationException(
                 'You are not authorized to receive Gaming customer payments in this workspace.'
