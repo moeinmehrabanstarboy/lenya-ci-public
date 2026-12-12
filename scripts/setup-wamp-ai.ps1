@@ -2,7 +2,7 @@
 param(
     [string] $ProjectRoot = (Split-Path -Parent $PSScriptRoot),
     [string] $BrowserOrigin = '',
-    [string] $PythonManagerPackagePath = '',
+    [string] $Python311InstallerPath = '',
     [switch] $SkipVoice
 )
 
@@ -252,90 +252,83 @@ if (-not $SkipVoice) {
             }
         }
 
-        $manager = Get-Command 'pymanager' -ErrorAction SilentlyContinue
-        if ($null -eq $manager) {
-            $existingManager = Get-AppxPackage -Name 'PythonSoftwareFoundation.PythonManager' -ErrorAction SilentlyContinue |
-                Sort-Object Version -Descending |
-                Select-Object -First 1
+        $pythonRuntime = Join-Path $env:LOCALAPPDATA 'Lenya\AI\Python311'
+        $runtimeExecutable = Join-Path $pythonRuntime 'python.exe'
+        $installerUrl = 'https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe'
+        $expectedInstallerHash = '5EE42C4EEE1E6B4464BB23722F90B45303F79442DF63083F05322F1785F5FDDE'
 
-            if ($null -eq $existingManager) {
-                $managerPackage = Join-Path $env:TEMP 'python-manager-26.5.msix'
-                $managerUrl = 'https://www.python.org/ftp/python/pymanager/python-manager-26.5.msix'
-                $expectedHash = 'D2C237955A362FE6176680F577D0E8BC11FCA75D55CF7905DA6BEA2393139418'
-
-                $manualManagerPackages = @()
-                if (-not [string]::IsNullOrWhiteSpace($PythonManagerPackagePath)) {
-                    $manualManagerPackages += $PythonManagerPackagePath
+        if (-not (Test-Path -LiteralPath $runtimeExecutable -PathType Leaf)) {
+            $installerPath = ''
+            if (-not [string]::IsNullOrWhiteSpace($Python311InstallerPath)) {
+                if (-not (Test-Path -LiteralPath $Python311InstallerPath -PathType Leaf)) {
+                    throw "The supplied Python 3.11 installer was not found: $Python311InstallerPath"
                 }
+                $installerPath = (Resolve-Path -LiteralPath $Python311InstallerPath).Path
+            }
+            else {
+                $downloadCandidates = @()
                 if (-not [string]::IsNullOrWhiteSpace($env:USERPROFILE)) {
-                    $manualManagerPackages += (Join-Path $env:USERPROFILE 'Downloads\python-manager-26.5.msix')
+                    $downloadCandidates += (Join-Path $env:USERPROFILE 'Downloads\python-3.11.9-amd64.exe')
                 }
-
-                $manualManagerPackage = $manualManagerPackages |
+                $installerPath = $downloadCandidates |
                     Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
                     Select-Object -First 1
+            }
 
+            $downloadedByScript = $false
+            if ([string]::IsNullOrWhiteSpace($installerPath)) {
+                $installerPath = Join-Path $env:TEMP 'python-3.11.9-amd64.exe'
+                Write-Host 'Python 3.11 x64 was not found. Downloading the official standalone CPython installer...' -ForegroundColor Cyan
                 try {
-                    if ($manualManagerPackage) {
-                        Write-Host "Using the manually downloaded Python manager package: $manualManagerPackage" -ForegroundColor Cyan
-                        Copy-Item -LiteralPath $manualManagerPackage -Destination $managerPackage -Force
-                    }
-                    else {
-                        Write-Host 'Python 3.11 was not found. Downloading the official Python install manager...' -ForegroundColor Cyan
-                        try {
-                            Invoke-ResilientDownload -Uri $managerUrl -Destination $managerPackage -TimeoutSec 600
-                        }
-                        catch {
-                            $downloadError = $_.Exception.Message
-                            throw "Automatic Python manager download failed. Download the official Python 26.5 MSIX in your browser from https://www.python.org/downloads/release/pymanager-265/, save it as python-manager-26.5.msix in your Downloads folder, then rerun this script. Original download error: $downloadError"
-                        }
-                    }
-
-                    $actualHash = (Get-FileHash -LiteralPath $managerPackage -Algorithm SHA256).Hash.ToUpperInvariant()
-                    if ($actualHash -ne $expectedHash) {
-                        throw 'The Python install manager failed its official SHA-256 integrity check. The package was not installed.'
-                    }
-
-                    if (-not (Get-Command Add-AppxPackage -ErrorAction SilentlyContinue)) {
-                        Import-Module Appx -ErrorAction Stop
-                    }
-                    Add-AppxPackage -Path $managerPackage -ErrorAction Stop
+                    Invoke-ResilientDownload -Uri $installerUrl -Destination $installerPath -TimeoutSec 600
+                    $downloadedByScript = $true
                 }
-                finally {
-                    Remove-Item -LiteralPath $managerPackage -Force -ErrorAction SilentlyContinue
+                catch {
+                    $downloadError = $_.Exception.Message
+                    try { Start-Process $installerUrl -ErrorAction Stop | Out-Null } catch { }
+                    throw "Automatic Python download failed. Your browser has been opened to the official Python 3.11.9 x64 installer. Save it as python-3.11.9-amd64.exe in your Downloads folder, then rerun this script. Original download error: $downloadError"
                 }
             }
 
-            $pathEntries = @(
-                $env:Path,
-                [Environment]::GetEnvironmentVariable('Path', 'Machine'),
-                [Environment]::GetEnvironmentVariable('Path', 'User'),
-                (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'),
-                (Join-Path $env:LOCALAPPDATA 'Python\bin')
-            ) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
-            $env:Path = ($pathEntries -join ';')
+            try {
+                $actualInstallerHash = (Get-FileHash -LiteralPath $installerPath -Algorithm SHA256).Hash.ToUpperInvariant()
+                if ($actualInstallerHash -ne $expectedInstallerHash) {
+                    throw 'The Python 3.11.9 installer failed its SHA-256 integrity check. The package was not installed.'
+                }
 
-            $manager = Get-Command 'pymanager' -ErrorAction SilentlyContinue
+                $signature = Get-AuthenticodeSignature -FilePath $installerPath
+                if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Python Software Foundation') {
+                    throw 'The Python installer does not have a valid Python Software Foundation Authenticode signature.'
+                }
+
+                New-Item -ItemType Directory -Force -Path $pythonRuntime | Out-Null
+                $installerArguments = @(
+                    '/quiet',
+                    'InstallAllUsers=0',
+                    'PrependPath=0',
+                    'Include_launcher=0',
+                    'Include_test=0',
+                    'Include_pip=1',
+                    'Include_doc=0',
+                    'Include_tcltk=0',
+                    ('TargetDir="{0}"' -f $pythonRuntime)
+                )
+                Write-Host 'Installing verified CPython 3.11.9 x64 into the private Lenya AI directory...' -ForegroundColor Cyan
+                $installProcess = Start-Process -FilePath $installerPath -ArgumentList $installerArguments -Wait -PassThru
+                if ($installProcess.ExitCode -ne 0) {
+                    throw "The official Python installer failed (exit code: $($installProcess.ExitCode))."
+                }
+            }
+            finally {
+                if ($downloadedByScript) {
+                    Remove-Item -LiteralPath $installerPath -Force -ErrorAction SilentlyContinue
+                }
+            }
         }
 
-        if ($null -eq $manager -or $manager.CommandType -ne 'Application') {
-            throw 'The Python install manager was installed, but the pymanager command is not available in this PowerShell session. Close and reopen PowerShell, then rerun scripts/setup-wamp-ai.ps1.'
-        }
-
-        # Extract a private project runtime; do not replace global Python or modify system PATH.
-        $pythonRuntime = Join-Path $env:LOCALAPPDATA 'Lenya\AI\Python311'
-        New-Item -ItemType Directory -Force -Path $pythonRuntime | Out-Null
-        $env:PYTHON_MANAGER_CONFIRM = 'false'
-        Write-Host 'Installing the official CPython 3.11 runtime into the Lenya user data directory...' -ForegroundColor Cyan
-        & $manager.Source install "--target=$pythonRuntime" 3.11
-        if ($LASTEXITCODE -ne 0) {
-            throw "Installing the Python 3.11 runtime failed (pymanager exit code: $LASTEXITCODE)."
-        }
-
-        $runtimeExecutable = Join-Path $pythonRuntime 'python.exe'
         $candidate = Test-Python311Executable -Executable $runtimeExecutable
         if (-not $candidate) {
-            throw 'The Python install manager did not produce a working 64-bit Python 3.11 runtime.'
+            throw 'The Python installer did not produce a working 64-bit Python 3.11 runtime.'
         }
 
         Write-Host "Installed isolated Python runtime: $candidate" -ForegroundColor Green
