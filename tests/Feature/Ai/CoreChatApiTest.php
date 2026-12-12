@@ -186,10 +186,14 @@ class CoreChatApiTest extends TestCase
             /** @var array<int, array<int, array{role: string, content: string}>> */
             public array $messagesByCall = [];
 
+            /** @var array<int, array<string, mixed>> */
+            public array $optionsByCall = [];
+
             public function stream(array $messages, array $options = []): iterable
             {
                 $this->calls++;
                 $this->messagesByCall[] = $messages;
+                $this->optionsByCall[] = $options;
 
                 if ($this->calls === 1) {
                     yield RuntimeChunk::toolCall('workspace.finance.read', []);
@@ -290,6 +294,7 @@ class CoreChatApiTest extends TestCase
         $this->assertStringNotContainsString('event: action.preview_ready', $stream);
         $this->assertSame(2, $provider->previewCalls);
         $this->assertSame(3, $runtime->calls);
+        $this->assertSame([], $runtime->optionsByCall[2]['tools'] ?? []);
 
         $secondCallPrompt = json_encode(
             $runtime->messagesByCall[1],
