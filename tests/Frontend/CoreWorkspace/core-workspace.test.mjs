@@ -356,6 +356,8 @@ await test('Gaming operators receive only scoped invoice payment capability', ()
     assert.ok(reportBuilder.includes("'reports.view'"));
     assert.ok(controller.includes("'financial_account_id' => ['sometimes', 'nullable'"));
     assert.ok(page.includes('props.canManageFinance && (!accountId || !categoryId)'));
+    assert.ok(page.includes('billStatusLabel[session.bill.status]'));
+    assert.ok(page.includes('props.canViewFinance && ('));
     assert.ok(page.includes('props.canManageConfiguration'));
     assert.ok(page.includes('props.canViewReports &&'));
 });
