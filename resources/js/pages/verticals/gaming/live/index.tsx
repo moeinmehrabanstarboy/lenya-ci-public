@@ -726,9 +726,11 @@ export default function GamingLiveOperations() {
                                 {pageTitle}
                             </h1>
                             <Badge variant="outline">
-                                {props.canManage
+                                {props.canManageConfiguration
                                     ? 'متصل به سرور · دسترسی مدیریت'
-                                    : 'متصل به سرور · فقط مشاهده'}
+                                    : props.canManage
+                                      ? 'متصل به سرور · دسترسی عملیات'
+                                      : 'متصل به سرور · فقط مشاهده'}
                             </Badge>
                         </div>
                         <p className="mt-2 text-sm text-muted-foreground">
