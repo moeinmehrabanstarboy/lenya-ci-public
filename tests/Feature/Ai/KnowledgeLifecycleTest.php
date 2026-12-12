@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Mockery;
 use Tests\Support\FakeAiRuntime;
 use Tests\TestCase;
 
@@ -183,7 +184,7 @@ class KnowledgeLifecycleTest extends TestCase
         config(['queue.default' => 'sync']);
         Storage::fake('local');
         $fileContent = "%PDF-1.7\nfake parser fixture\n%%EOF";
-        $parser = \Mockery::mock(DocumentParser::class);
+        $parser = Mockery::mock(DocumentParser::class);
         $parser->shouldReceive('parse')->once()->with($fileContent, 'pdf')->andReturn([
             'pages' => [
                 [
@@ -251,7 +252,7 @@ class KnowledgeLifecycleTest extends TestCase
         config(['queue.default' => 'sync']);
         Storage::fake('local');
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r9sAAAAASUVORK5CYII=', true);
-        $parser = \Mockery::mock(DocumentParser::class);
+        $parser = Mockery::mock(DocumentParser::class);
         $parser->shouldReceive('parse')->once()->with(\Mockery::type('string'), 'png')->andReturn([
             'pages' => [[
                 'page_number' => 1,
@@ -292,7 +293,7 @@ class KnowledgeLifecycleTest extends TestCase
         Queue::fake();
 
         $content = "%PDF-1.7\nqueued invoice fixture\n%%EOF";
-        $parser = \Mockery::mock(DocumentParser::class);
+        $parser = Mockery::mock(DocumentParser::class);
         $parser->shouldNotReceive('parse');
         $this->app->instance(DocumentParser::class, $parser);
 
@@ -321,7 +322,7 @@ class KnowledgeLifecycleTest extends TestCase
         Queue::fake();
 
         $content = "%PDF-1.7\nworker fencing fixture\n%%EOF";
-        $parser = \Mockery::mock(DocumentParser::class);
+        $parser = Mockery::mock(DocumentParser::class);
         $parser->shouldNotReceive('parse');
         $this->app->instance(DocumentParser::class, $parser);
 
