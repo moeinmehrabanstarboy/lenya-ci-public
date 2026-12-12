@@ -6,7 +6,7 @@
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
 - Latest implementation checkpoint: `f7e61c5570b60c67e8d7d67268b9a2c04b78e1b6`
-- Latest refreshed comparison: 240 commits ahead of `development`, 2 behind; status is diverged. The only two development-only files are `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; neither overlaps Growth. Re-run the comparison before opening an integration PR.
+- Latest refreshed comparison: 279 commits ahead of `development`, 2 behind; status is diverged. The compare includes shared changes in tenant/workspace middleware, `bootstrap/app.php`, `routes/web.php`, `routes/console.php`, `DatabaseSeeder.php`, `AGENTS.md` and branch-governance documentation. These pre-existing shared changes require careful owner review during integration; do not merge or open an integration PR without approval.
 - The two commits on `development` touch only `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; no overlapping Growth files were found. They have not been merged into this branch to avoid pulling in another assistant's unrelated work.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
