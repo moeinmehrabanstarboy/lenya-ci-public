@@ -147,6 +147,30 @@ class LiveOllamaRuntimeTest extends TestCase
             'The configured local model must be ready before the live RAG integration test.',
         );
 
+        // This scenario validates live Qwen + real RAG, not tool execution. Strip
+        // tool definitions so the model cannot choose an unrelated write tool.
+        $recordingRuntime = new class($runtime) implements LocalModelRuntime
+        {
+            /** @var array<int, array{role: string, content: string}> */
+            public array $capturedMessages = [];
+
+            public function __construct(private readonly LocalModelRuntime $runtime) {}
+
+            public function stream(array $messages, array $options = []): iterable
+            {
+                $this->capturedMessages = $messages;
+                unset($options['tools']);
+
+                yield from $this->runtime->stream($messages, $options);
+            }
+
+            public function health(): array
+            {
+                return $this->runtime->health();
+            }
+        };
+        $this->app->instance(LocalModelRuntime::class, $recordingRuntime);
+
         // The request middleware must restore the verified Workspace context.
         app(CurrentTenant::class)->set(null);
         app(CurrentWorkspace::class)->set(null);
@@ -175,6 +199,13 @@ class LiveOllamaRuntimeTest extends TestCase
         $this->assertStringContainsString('"sourceFilename":"receiving.txt"', $stream);
         $this->assertStringContainsString('"sourceType":"knowledge"', $stream);
         $this->assertStringContainsString('"trustBoundary":"untrusted_source_data"', $stream);
+
+        $capturedPrompt = json_encode(
+            $recordingRuntime->capturedMessages,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        );
+        $this->assertIsString($capturedPrompt);
+        $this->assertStringContainsString('signed delivery note', $capturedPrompt);
         $this->assertStringNotContainsString('"source_id":', $stream);
         $this->assertStringNotContainsString('"chunk_id":', $stream);
 
