@@ -392,7 +392,7 @@ class AiExtensionRegistry
     }
 
     /**
-     * @return array{key: string, description: string, parameters: array<string, mixed>, requires_approval: bool}|null
+     * @return array{key: string, description: string, parameters: array<string, mixed>, requires_approval: bool, operation: string|null}|null
      */
     private function normalizeToolDefinition(mixed $definition): ?array
     {
@@ -429,6 +429,9 @@ class AiExtensionRegistry
             'description' => mb_substr(trim($description), 0, 500, 'UTF-8'),
             'parameters' => $parameters,
             'requires_approval' => (bool) ($definition['requires_approval'] ?? true),
+            'operation' => in_array($definition['operation'] ?? null, ['read', 'write'], true)
+                ? $definition['operation']
+                : null,
         ];
     }
 
