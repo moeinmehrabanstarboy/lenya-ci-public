@@ -257,7 +257,6 @@ function Field({
                     max={max}
                     required={required}
                     readOnly={readOnly}
-                    inputClassName="operations-field-input text-left tabular-nums"
                     placeholder={placeholder ?? `ورود ${label}`}
                 />
             ) : (
@@ -3159,7 +3158,7 @@ export default function OperationsLivePage({
                             <Lines
                                 value={lineItems}
                                 onChange={setLineItems}
-                                currency={props.workspace.currency}
+                                currency={val('currency', props.workspace.currency)}
                                 products={products.filter(
                                     (p) => p.status === 'active',
                                 )}
