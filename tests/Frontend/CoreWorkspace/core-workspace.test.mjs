@@ -738,3 +738,37 @@ await test('finance pages inherit the shared accessible command-page design', ()
     assert.match(styles, /workspace-command-page :where\(/);
     assert.match(styles, /prefers-reduced-motion/);
 });
+
+await test('dashboard workspace filters keep remounted personal and business groups visible after repeated changes', () => {
+    const dashboard = compact(pages.dashboard);
+    const styles = compact('resources/css/dashboard-experience.css');
+
+    assert.match(
+        dashboard,
+        /className="dashboard-workspace-section space-y-4 is-dashboard-visible"/,
+        'filtered workspace sections must be visible immediately when remounted',
+    );
+    assert.match(
+        dashboard,
+        /aria-pressed=\{workspaceFilter === option\.value\}/,
+        'the selected filter must remain exposed to assistive technology',
+    );
+    assert.match(
+        dashboard,
+        /onClick=\{\(\) => setWorkspaceFilter\(option\.value\)\}/,
+        'every filter option must remain interactive',
+    );
+    assert.match(
+        dashboard,
+        /personal: workspaceFilter === 'all' \|\| workspaceFilter === 'personal'/,
+    );
+    assert.match(
+        dashboard,
+        /business: workspaceFilter === 'all' \|\| workspaceFilter === 'business'/,
+    );
+    assert.match(
+        styles,
+        /\.dashboard-motion-ready \[data-dashboard-reveal\]:not\(\.is-dashboard-visible\)/,
+        'the global reveal behavior must continue to apply to other dashboard sections',
+    );
+});
