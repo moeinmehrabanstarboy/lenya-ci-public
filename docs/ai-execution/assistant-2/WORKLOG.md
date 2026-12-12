@@ -108,3 +108,15 @@
 - GitHub Actions برای SHA کد `ba05fe45` آغاز شده؛ CI نهایی تا اتمام runهای آخر تأییدشده محسوب نمی‌شود.
 - NEXT_ACTION: تکمیل بررسی CI روی HEAD جدید توسعه‌یافته، رفع خطاهای احتمالی و سپس گسترش ابزارهای واقعی با سرویس‌های مجاز باقیمانده.
 
+## 2026-12-11 — افزودن فرم و Action ویرایش محدود مشخصات شعبه
+
+- Branch: `development`
+- Feature commit: `1954de7153842286c349e9d26ab5a407516758ff` — تعریف Tool با سطح ریسک medium و نیازمند Approval، اتصال Preview/Execute به سرویس رسمی `UpdateBranch`.
+- Form commit: `ca617841af26484c40627730ae29275273280a3b` — افزودن Form رسمی `workspace.branch.update`.
+- Test commit: `fb8018378b67cbe56ca5c26dd0928bae93127b95` — آزمون چرخه فرم: عدم تغییر قبل از Approval، نمایش سه تغییر مجاز، Approval، اجرای تکرارپذیر و عدم تغییر کد/وضعیت/شعبه اصلی؛ پنهان‌سازی برای نقش فاقد مجوز.
+- Documentation commits: `f02efe5da1acab2c8836d8c0ac8b04b51498c1b6`, `eb8100def060c54a4f8fedf9ed9e70378251412e`, `972ad2b51789b7a0e81d3ed018217e096d3454f0`.
+- Scope restriction: فقط name/province/city؛ هیچ داده تماس، کد شعبه، تغییر وضعیت یا انتقال main-branch از مسیر AI قابل اجرا نیست.
+- اجرای نهایی به ActionLifecycle و UpdateBranch service سپرده شده؛ Preview صرفاً خواندن است و Snapshot قبل از Execute دوباره اعتبارسنجی می‌شود.
+- CI روی SHA کد `fb8018378b67cbe56ca5c26dd0928bae93127b95`: Security Audit سبز؛ Tests و MySQL در حال اجرا/صف.
+- NEXT_ACTION: تکمیل CI و ثبت نتیجه دقیق؛ سپس ادامه گسترش Tools/Forms از سرویس‌های مجاز موجود.
+
