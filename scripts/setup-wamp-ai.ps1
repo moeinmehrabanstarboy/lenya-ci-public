@@ -2,6 +2,7 @@
 param(
     [string] $ProjectRoot = (Split-Path -Parent $PSScriptRoot),
     [string] $BrowserOrigin = '',
+    [string] $PythonManagerPackagePath = '',
     [switch] $SkipVoice
 )
 
@@ -262,12 +263,37 @@ if (-not $SkipVoice) {
                 $managerUrl = 'https://www.python.org/ftp/python/pymanager/python-manager-26.5.msix'
                 $expectedHash = 'D2C237955A362FE6176680F577D0E8BC11FCA75D55CF7905DA6BEA2393139418'
 
-                Write-Host 'Python 3.11 was not found. Downloading the official Python install manager...' -ForegroundColor Cyan
+                $manualManagerPackages = @()
+                if (-not [string]::IsNullOrWhiteSpace($PythonManagerPackagePath)) {
+                    $manualManagerPackages += $PythonManagerPackagePath
+                }
+                if (-not [string]::IsNullOrWhiteSpace($env:USERPROFILE)) {
+                    $manualManagerPackages += (Join-Path $env:USERPROFILE 'Downloads\python-manager-26.5.msix')
+                }
+
+                $manualManagerPackage = $manualManagerPackages |
+                    Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+                    Select-Object -First 1
+
                 try {
-                    Invoke-ResilientDownload -Uri $managerUrl -Destination $managerPackage -TimeoutSec 600
+                    if ($manualManagerPackage) {
+                        Write-Host "Using the manually downloaded Python manager package: $manualManagerPackage" -ForegroundColor Cyan
+                        Copy-Item -LiteralPath $manualManagerPackage -Destination $managerPackage -Force
+                    }
+                    else {
+                        Write-Host 'Python 3.11 was not found. Downloading the official Python install manager...' -ForegroundColor Cyan
+                        try {
+                            Invoke-ResilientDownload -Uri $managerUrl -Destination $managerPackage -TimeoutSec 600
+                        }
+                        catch {
+                            $downloadError = $_.Exception.Message
+                            throw "Automatic Python manager download failed. Download the official Python 26.5 MSIX in your browser from https://www.python.org/downloads/release/pymanager-265/, save it as python-manager-26.5.msix in your Downloads folder, then rerun this script. Original download error: $downloadError"
+                        }
+                    }
+
                     $actualHash = (Get-FileHash -LiteralPath $managerPackage -Algorithm SHA256).Hash.ToUpperInvariant()
                     if ($actualHash -ne $expectedHash) {
-                        throw 'The downloaded Python install manager failed its official SHA-256 integrity check.'
+                        throw 'The Python install manager failed its official SHA-256 integrity check. The package was not installed.'
                     }
 
                     if (-not (Get-Command Add-AppxPackage -ErrorAction SilentlyContinue)) {
