@@ -103,7 +103,7 @@ class FormDraftWorkflowTest extends TestCase
         $draft = $drafts->create(
             'workspace.branch.update',
             [
-                'branch_id' => (int) $branch->getKey(),
+                'branch_name' => 'شعبه قدیمی',
                 'name' => 'شعبه جدید',
                 'province' => 'استان جدید',
                 'city' => 'شهر جدید',
@@ -118,6 +118,9 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertSame('workspace.branch.update', $preview['action']->tool_key);
         $this->assertSame('ویرایش مشخصات شعبه', $preview['action']->preview['title']);
         $this->assertSame('medium', $preview['action']->preview['risk']);
+        $this->assertSame('شعبه قدیمی', $preview['action']->preview['branch_name']);
+        $this->assertSame('AI-BRANCH-UPDATE-001', $preview['action']->preview['branch_code']);
+        $this->assertArrayNotHasKey('branch_id', $preview['action']->preview);
         $this->assertCount(3, $preview['action']->preview['changes']);
 
         $this->assertDatabaseHas('branches', [
@@ -179,6 +182,58 @@ class FormDraftWorkflowTest extends TestCase
             'subject_id' => $branch->getKey(),
         ]);
         $this->assertDatabaseCount('ai_action_runs', 1);
+    }
+
+    public function test_branch_update_requires_code_when_branch_name_is_ambiguous(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+
+        $first = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه هم‌نام',
+            'code' => 'AI-DUPLICATE-001',
+            'city' => 'تهران',
+        ]);
+        app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه هم‌نام',
+            'code' => 'AI-DUPLICATE-002',
+            'city' => 'کرج',
+        ]);
+
+        try {
+            app(\App\Ai\Actions\ToolRegistry::class)->preview(
+                'workspace.branch.update',
+                [
+                    'branch_name' => 'شعبه هم‌نام',
+                    'city' => 'اصفهان',
+                ],
+                $context,
+            );
+            $this->fail('A duplicate branch name must require a disambiguating branch code.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('branch_code', $exception->errors());
+        }
+
+        $preview = app(\App\Ai\Actions\ToolRegistry::class)->preview(
+            'workspace.branch.update',
+            [
+                'branch_name' => 'شعبه هم‌نام',
+                'branch_code' => 'AI-DUPLICATE-001',
+                'city' => 'اصفهان',
+            ],
+            $context,
+        );
+
+        $this->assertSame('شعبه هم‌نام', $preview['branch_name']);
+        $this->assertSame('AI-DUPLICATE-001', $preview['branch_code']);
+        $this->assertArrayNotHasKey('branch_id', $preview);
+        $this->assertSame('تهران', $preview['changes'][0]['before']);
+        $this->assertSame('اصفهان', $preview['changes'][0]['after']);
+        $this->assertDatabaseHas('branches', [
+            'id' => $first->getKey(),
+            'city' => 'تهران',
+        ]);
     }
 
     public function test_project_form_draft_requires_all_fields_and_executes_only_after_approval(): void
