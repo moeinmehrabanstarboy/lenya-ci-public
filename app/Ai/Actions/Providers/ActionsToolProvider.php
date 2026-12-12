@@ -1029,7 +1029,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'version' => '1.0.0',
                 'title' => 'ویرایش مشخصات شعبه',
                 'risk' => 'medium',
-                'description' => 'Before editing, call workspace.branches.read and resolve the user's exact branch name within the active Workspace. Pass branch_name and, only when names are duplicated, the matching branch_code from that authorized directory. The server resolves the branch inside the current Tenant, Workspace and Organization. Then update only its display name, city or province after explicit preview approval. Never ask the user for or invent a numeric branch ID. Branch code, status, main-branch state and contact details are not editable.',
+                'description' => 'Before editing, call workspace.branches.read and resolve the requested exact branch name within the active Workspace. Pass branch_name and, only when names are duplicated, the matching branch_code from that authorized directory. The server resolves the branch inside the current Tenant, Workspace and Organization. Then update only its display name, city or province after explicit preview approval. Never ask the user for or invent a numeric branch ID. Branch code, status, main-branch state and contact details are not editable.',
                 'operation' => 'write',
                 'permissions' => ['branches.manage'],
                 'scope' => 'workspace',
