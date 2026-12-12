@@ -31,7 +31,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('allocation_basis_points');
             $table->timestamps();
             $table->unique(['experiment_id', 'variant_key']);
-            $table->index(['experiment_id', 'allocation_basis_points']);
+            $table->index(['experiment_id', 'allocation_basis_points'], 'growth_exp_var_exp_alloc_idx');
         });
 
         Schema::create('growth_experiment_assignments', function (Blueprint $table): void {
