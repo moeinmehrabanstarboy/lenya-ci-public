@@ -17,8 +17,8 @@ class GrowthContentSeoReviewTest extends TestCase
     public function test_seo_analyzer_reports_advisory_checks_for_complete_content(): void
     {
         $report = app(GrowthLandingPageSeoAnalyzer::class)->analyze([
-            'title' => str_repeat('الف', 35),
-            'meta_title' => str_repeat('الف', 35),
+            'title' => str_repeat('ا', 35),
+            'meta_title' => str_repeat('ا', 35),
             'meta_description' => str_repeat('ب', 100),
             'sections' => [
                 ['title' => 'بخش اصلی', 'media_asset_id' => 7],
