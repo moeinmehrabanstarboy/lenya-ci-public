@@ -83,6 +83,66 @@ function Get-Origin {
     return $parsed.GetLeftPart([UriPartial]::Authority).TrimEnd('/')
 }
 
+function Invoke-ResilientDownload {
+    param(
+        [Parameter(Mandatory)][string] $Uri,
+        [Parameter(Mandatory)][string] $Destination,
+        [ValidateRange(1, 3600)][int] $TimeoutSec = 600
+    )
+
+    $destinationDirectory = Split-Path -Parent $Destination
+    if (-not (Test-Path -LiteralPath $destinationDirectory -PathType Container)) {
+        New-Item -ItemType Directory -Force -Path $destinationDirectory | Out-Null
+    }
+    Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+
+    try {
+        # Windows PowerShell 5.1 may otherwise negotiate an obsolete TLS version.
+        if ($PSVersionTable.PSVersion.Major -lt 6) {
+            [Net.ServicePointManager]::SecurityProtocol =
+                [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        }
+
+        $null = Invoke-WebRequest -Uri $Uri -OutFile $Destination -UseBasicParsing -TimeoutSec $TimeoutSec
+    }
+    catch {
+        $webRequestError = $_
+        Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+
+        $curl = Get-Command 'curl.exe' -ErrorAction SilentlyContinue
+        if ($null -eq $curl -or $curl.CommandType -ne 'Application') {
+            throw "HTTPS download failed and curl.exe is unavailable. Invoke-WebRequest error: $($webRequestError.Exception.Message)"
+        }
+
+        $curlArguments = @(
+            '--fail',
+            '--location',
+            '--silent',
+            '--show-error',
+            '--retry', '3',
+            '--retry-delay', '2',
+            '--retry-connrefused',
+            '--connect-timeout', '20',
+            '--max-time', [string]$TimeoutSec,
+            '--output', $Destination,
+            $Uri
+        )
+        & $curl.Source @curlArguments
+        if ($LASTEXITCODE -ne 0) {
+            Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+            throw "curl.exe could not download the required file (exit code: $LASTEXITCODE). Check HTTPS access to the download host and retry."
+        }
+    }
+
+    if (-not (Test-Path -LiteralPath $Destination -PathType Leaf)) {
+        throw "The download did not create the expected file: $Destination"
+    }
+    if ((Get-Item -LiteralPath $Destination).Length -le 0) {
+        Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+        throw "The downloaded file is empty: $Destination"
+    }
+}
+
 Set-EnvDefault -Name 'APP_URL' -Value 'http://localhost:8000'
 Set-EnvDefault -Name 'AI_RUNTIME_DRIVER' -Value 'ollama'
 Set-EnvDefault -Name 'AI_RUNTIME_BASE_URL' -Value 'http://127.0.0.1:11434'
@@ -204,7 +264,7 @@ if (-not $SkipVoice) {
 
                 Write-Host 'Python 3.11 was not found. Downloading the official Python install manager...' -ForegroundColor Cyan
                 try {
-                    Invoke-WebRequest -Uri $managerUrl -OutFile $managerPackage -UseBasicParsing -TimeoutSec 600
+                    Invoke-ResilientDownload -Uri $managerUrl -Destination $managerPackage -TimeoutSec 600
                     $actualHash = (Get-FileHash -LiteralPath $managerPackage -Algorithm SHA256).Hash.ToUpperInvariant()
                     if ($actualHash -ne $expectedHash) {
                         throw 'The downloaded Python install manager failed its official SHA-256 integrity check.'
@@ -287,7 +347,7 @@ if (-not $SkipVoice) {
 
         $temporary = "$destination.download"
         try {
-            Invoke-WebRequest -Uri "$modelBaseUrl/$modelFile" -OutFile $temporary -UseBasicParsing -TimeoutSec 600
+            Invoke-ResilientDownload -Uri "$modelBaseUrl/$modelFile" -Destination $temporary -TimeoutSec 600
             if (-not (Test-Path -LiteralPath $temporary -PathType Leaf) -or (Get-Item -LiteralPath $temporary).Length -lt 1024) {
                 throw "Downloaded model file is incomplete: $modelFile"
             }
