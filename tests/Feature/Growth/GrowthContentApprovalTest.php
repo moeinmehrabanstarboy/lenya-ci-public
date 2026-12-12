@@ -183,6 +183,54 @@ class GrowthContentApprovalTest extends TestCase
         $this->assertSame($asset->id, $page->sections[0]['media_asset_id']);
     }
 
+    public function test_content_editor_rejects_non_image_media_and_malformed_sections(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'media-validation',
+            'name' => 'Media validation',
+            'name_fa' => 'اعتبارسنجی رسانه',
+            'status' => 'active',
+        ]);
+        $pdf = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/catalog.pdf',
+            'original_name' => 'catalog.pdf',
+            'mime_type' => 'application/pdf',
+            'size_bytes' => 100,
+            'sha256' => hash('sha256', 'pdf'),
+            'retention_until' => now()->addYear(),
+            'created_by' => $admin->id,
+        ]);
+        $page = GrowthLandingPage::query()->create([
+            'industry_id' => $industry->id,
+            'slug' => 'media-validation-page',
+            'title' => 'صفحه آزمایشی',
+            'sections' => [['title' => 'بخش']],
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($admin)->patch('/admin/growth/content/'.$page->id, [
+            'title' => 'صفحه آزمایشی',
+            'meta_title' => null,
+            'meta_description' => null,
+            'sections' => [['title' => 'بخش', 'media_asset_id' => $pdf->id]],
+            'status' => 'draft',
+        ])->assertSessionHasErrors('sections');
+
+        $this->patch('/admin/growth/content/'.$page->id, [
+            'title' => 'صفحه آزمایشی',
+            'meta_title' => null,
+            'meta_description' => null,
+            'sections' => ['not-an-object'],
+            'status' => 'draft',
+        ])->assertSessionHasErrors('sections.0');
+
+        $this->assertDatabaseCount('growth_content_versions', 0);
+    }
+
     public function test_rejected_content_revision_never_changes_the_live_page(): void
     {
         $author = User::factory()->create();
