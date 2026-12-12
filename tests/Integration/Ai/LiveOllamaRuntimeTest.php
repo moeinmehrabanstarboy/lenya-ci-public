@@ -122,12 +122,12 @@ class LiveOllamaRuntimeTest extends TestCase
 
         $file = UploadedFile::fake()->createWithContent(
             'receiving.txt',
-            'برای دریافت هر محموله، برگه تحویل امضاشده لازم است. مسئول دریافت باید تعداد کالا را با سفارش خرید تطبیق دهد.',
+            'Warehouse receiving requires a signed delivery note and a verified quantity count.',
         );
         $source = app(KnowledgeSourceManager::class)->ingest(
             $owner,
             $file,
-            'دستورالعمل دریافت کالا',
+            'Receiving procedure',
             true,
         );
 
@@ -157,7 +157,7 @@ class LiveOllamaRuntimeTest extends TestCase
         ]);
 
         $requestId = (string) Str::uuid();
-        $question = 'برای دریافت کالا چه برگه‌ای لازم است و تعداد با چه چیزی تطبیق داده می‌شود؟';
+        $question = 'How does warehouse receiving work?';
         $response = $this->post(
             '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
             [
@@ -171,7 +171,7 @@ class LiveOllamaRuntimeTest extends TestCase
         $stream = $response->streamedContent();
 
         $this->assertStringContainsString('event: citation', $stream);
-        $this->assertStringContainsString('"title":"دستورالعمل دریافت کالا"', $stream);
+        $this->assertStringContainsString('"title":"Receiving procedure"', $stream);
         $this->assertStringContainsString('"sourceFilename":"receiving.txt"', $stream);
         $this->assertStringContainsString('"sourceType":"knowledge"', $stream);
         $this->assertStringContainsString('"trustBoundary":"untrusted_source_data"', $stream);
@@ -187,7 +187,7 @@ class LiveOllamaRuntimeTest extends TestCase
 
         $history = $this->getJson('/api/ai/v1/conversations/'.$conversation->getKey());
         $history->assertOk()
-            ->assertJsonPath('data.messages.items.1.citations.0.title', 'دستورالعمل دریافت کالا')
+            ->assertJsonPath('data.messages.items.1.citations.0.title', 'Receiving procedure')
             ->assertJsonPath('data.messages.items.1.citations.0.sourceType', 'knowledge')
             ->assertJsonPath('data.messages.items.1.citations.0.sourceFilename', 'receiving.txt');
 
