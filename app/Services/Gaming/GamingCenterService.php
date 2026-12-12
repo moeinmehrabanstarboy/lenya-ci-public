@@ -463,18 +463,62 @@ class GamingCenterService
         });
     }
 
-    private function assertFinancePermission(int $workspaceId, int $tenantId, User $actor): void
+    private function assertGamingPaymentPermission(int $workspaceId, int $tenantId, User $actor): string
     {
-        $role = DB::table('workspace_user')
+        $role = (string) DB::table('workspace_user')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->value('role');
 
-        if (! $this->permissions->allows($role, 'finance.manage', $workspaceId)) {
-            throw new AuthorizationException('برای تسویه نشست، مجوز مدیریت مالی فضای کاری لازم است.');
+        if (! $this->permissions->allows($role, 'gaming.payments.receive', $workspaceId)) {
+            throw new AuthorizationException('برای دریافت وجه صورتحساب گیم‌نت، مجوز مستقل دریافت وجه لازم است.');
         }
+
+        return $role;
+    }
+
+    /**
+     * Operators may use only an unambiguous, already configured branch cash
+     * account and income category. Never choose arbitrarily when configuration
+     * contains multiple candidates, and never expose finance references to them.
+     *
+     * @return array{account_id: int, category_id: int}
+     */
+    private function resolveOperatorPaymentDestination(
+        int $tenantId,
+        int $workspaceId,
+        int $branchId,
+        string $currency,
+    ): array {
+        $accounts = DB::table('financial_accounts')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('branch_id', $branchId)
+            ->where('currency', $currency)
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->pluck('id');
+
+        $categories = DB::table('financial_categories')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('type', 'income')
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->pluck('id');
+
+        if ($accounts->count() !== 1 || $categories->count() !== 1) {
+            throw ValidationException::withMessages([
+                'payment_configuration' => 'برای دریافت وجه اپراتور، مالک باید دقیقاً یک حساب فعال مختص این شعبه و یک دسته درآمد فعال در تنظیمات مالی موجود داشته باشد.',
+            ]);
+        }
+
+        return [
+            'account_id' => (int) $accounts->first(),
+            'category_id' => (int) $categories->first(),
+        ];
     }
 
     private function accessibleBranches(int $workspaceId, User $actor)
@@ -3313,8 +3357,8 @@ class GamingCenterService
         int $sessionId,
         int $billId,
         User $actor,
-        int $financialAccountId,
-        int $incomeCategoryId,
+        ?int $financialAccountId,
+        ?int $incomeCategoryId,
         string $amount,
         string $idempotencyKey,
     ): int {
@@ -3330,7 +3374,8 @@ class GamingCenterService
             $idempotencyKey,
         ): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
-            $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $role = $this->assertGamingPaymentPermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $canManageFinance = $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey());
             $this->assertIdempotencyKey($idempotencyKey);
 
             if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $amount)) {
@@ -3363,6 +3408,23 @@ class GamingCenterService
                 ->lockForUpdate()
                 ->first();
             abort_unless($bill, 404);
+
+            if (! $canManageFinance) {
+                $destination = $this->resolveOperatorPaymentDestination(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $branch->id,
+                    (string) $bill->currency,
+                );
+                $financialAccountId = $destination['account_id'];
+                $incomeCategoryId = $destination['category_id'];
+            }
+
+            if (! $financialAccountId || ! $incomeCategoryId) {
+                throw ValidationException::withMessages([
+                    'payment_configuration' => 'حساب دریافت وجه و دسته درآمد باید توسط مالک پیکربندی شوند.',
+                ]);
+            }
 
             $currencySettings = $this->currencySettings($tenant, $workspace, (string) $bill->currency);
             $amount = $this->normalizeCurrencyAmount($amount, $currencySettings);
@@ -3414,7 +3476,7 @@ class GamingCenterService
                 ]);
             }
 
-            $entry = $this->financialTransactions->execute($workspace, $actor, [
+            $transactionData = [
                 'type' => 'income',
                 'amount' => $amount,
                 'currency' => $bill->currency,
@@ -3424,7 +3486,10 @@ class GamingCenterService
                 'description' => 'پرداخت فاکتور گیم‌نت '.$bill->bill_number,
                 'occurred_at' => now(),
                 'idempotency_key' => hash('sha256', 'gaming.session.bill.payment:'.$tenant->getKey().':'.$workspace->getKey().':'.$idempotencyKey),
-            ]);
+            ];
+            $entry = $canManageFinance
+                ? $this->financialTransactions->execute($workspace, $actor, $transactionData)
+                : $this->financialTransactions->executeForGamingPayment($workspace, $actor, $transactionData);
 
             DB::table('gaming_session_payments')->insert([
                 'tenant_id' => $tenant->getKey(),
