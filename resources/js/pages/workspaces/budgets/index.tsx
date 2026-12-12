@@ -6,6 +6,7 @@ import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
@@ -218,18 +219,16 @@ export default function WorkspaceBudgets({
 
                             <div className="space-y-2">
                                 <Label htmlFor="target_amount">سقف بودجه</Label>
-                                <Input
+                                <MoneyInput
                                     id="target_amount"
-                                    inputMode="decimal"
                                     value={form.data.target_amount}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'target_amount',
-                                            event.target.value,
-                                        )
+                                    onValueChange={(value) =>
+                                        form.setData('target_amount', value)
                                     }
-                                    placeholder="مثلاً 2500.00"
+                                    currency={form.data.currency}
+                                    min="0.0001"
                                     required
+                                    placeholder="مثلاً ۲٬۵۰۰٬۰۰۰"
                                 />
                                 <InputError
                                     message={form.errors.target_amount}
