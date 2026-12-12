@@ -16,6 +16,16 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes('GetLeftPart([UriPartial]::Authority)'));
     assert.ok(setup.includes('function Get-LocalOriginAliases'));
     assert.ok(setup.includes("Set-EnvValue -Name 'AI_VOICE_ALLOWED_ORIGINS' -Value ($BrowserOrigins -join ',')"));
+    assert.ok(setup.includes('function Get-LocalOriginAliases'));
+    const repair = read('scripts/fix-wamp-ai-voice-config.ps1');
+    assert.ok(repair.includes("Set-EnvValue -Name 'AI_VOICE_ALLOWED_ORIGINS'"));
+    assert.ok(repair.includes("'http://127.0.0.1:8090/asr/transcribe'"));
+    assert.ok(repair.includes("'http://127.0.0.1:8090/tts/synthesize'"));
+    assert.ok(repair.includes("'ws://127.0.0.1:8090/live'"));
+    assert.ok(repair.includes("artisan config:clear"));
+    assert.ok(repair.includes("Copy-Item -LiteralPath $envFile -Destination $backup"));
+    assert.ok(!/AI_VOICE_STREAM_SECRET\\s*=/.test(repair));
+    assert.ok(!/migrate:fresh|DROP\\s+DATABASE|db:wipe/i.test(repair));
     assert.ok(setup.includes("'http://127.0.0.1:8090/asr/transcribe'"));
     assert.ok(setup.includes("'http://127.0.0.1:8090/tts/synthesize'"));
     assert.ok(setup.includes("'ws://127.0.0.1:8090/live'"));
@@ -84,6 +94,7 @@ void test('WAMP Voice launcher uses loopback, validates configuration and avoids
     assert.ok(launcher.includes("'http://127.0.0.1:8090/health'"));
     assert.ok(launcher.includes("$env:AI_VOICE_HOST = '127.0.0.1'"));
     assert.ok(launcher.includes('function Get-LocalOriginAliases'));
+    assert.ok(launcher.includes('The running process keeps its original environment.'));
     assert.ok(launcher.includes('$env:AI_VOICE_ALLOWED_ORIGINS = $BrowserOrigins -join \',\''));
     assert.ok(launcher.includes("$env:HF_HUB_DISABLE_XET = '1'"));
     assert.ok(launcher.includes("$env:HF_HUB_DOWNLOAD_TIMEOUT = '120'"));
@@ -125,6 +136,10 @@ void test('WAMP AI setup documentation points to the one-command installer and s
 void test('live voice sends periodic keepalives so long local inference does not hit the idle timeout', () => {
     const hook = read('resources/js/hooks/ai/use-live-voice.ts');
     const service = read('tests/Support/LiveSpeechService/app.py');
+    const audioMedia = read('tests/Support/LiveSpeechService/audio_media.py');
+    assert.ok(service.includes('is_supported_audio_media_type(file.content_type)'));
+    assert.ok(audioMedia.includes('"video/webm"'));
+    assert.ok(audioMedia.includes('"video/mp4"'));
 
     assert.ok(hook.includes('window.setInterval'));
     assert.ok(hook.includes("type: 'ping'"));
