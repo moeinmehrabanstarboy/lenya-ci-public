@@ -19,6 +19,7 @@ use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\Support\FakeAiRuntime;
 use Tests\Support\FakeAiToolProvider;
@@ -90,6 +91,20 @@ class CoreChatApiTest extends TestCase
         $this->getJson('/api/ai/v1/runtime/health')
             ->assertOk()
             ->assertJsonPath('data.ready', true);
+    }
+
+    public function test_external_api_driver_fails_closed_without_sending_prompts_offsite(): void
+    {
+        config(['ai.runtime.driver' => 'api']);
+        Http::fake();
+
+        $this->app->forgetInstance(LocalModelRuntime::class);
+
+        $runtime = app(LocalModelRuntime::class);
+
+        $this->assertInstanceOf(UnavailableRuntime::class, $runtime);
+        $this->assertSame('unconfigured', $runtime->health()['status']);
+        Http::assertNothingSent();
     }
 
     public function test_registered_tool_call_persists_preview_and_replays_without_running_it_twice(): void
