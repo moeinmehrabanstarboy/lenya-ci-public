@@ -143,7 +143,6 @@ export function FinancialCategoryPicker({
             onSuccess: () => {
                 router.reload({
                     only: ['categories'],
-                    preserveScroll: true,
                     onSuccess: (page) => {
                         const refreshed =
                             (

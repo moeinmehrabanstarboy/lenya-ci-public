@@ -198,7 +198,6 @@ export default function PersonalFinanceTransactions({
                 setShowCategoryForm(false);
                 router.reload({
                     only: ['categories'],
-                    preserveScroll: true,
                     onSuccess: (page) => {
                         const refreshed =
                             (
