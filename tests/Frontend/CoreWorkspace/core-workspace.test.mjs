@@ -312,6 +312,26 @@ await test('workspace cards reflect write access from each supported vertical', 
     }
 });
 
+await test('multi-branch vertical dashboards expose only authorized branch choices', () => {
+    const switcher = compact('resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx');
+
+    assert.ok(switcher.includes('if (branches.length <= 1) return null'));
+    assert.ok(switcher.includes('router.get('));
+    assert.ok(switcher.includes("'/workspaces/'"));
+    assert.ok(switcher.includes("'/branches/'"));
+
+    for (const [path, vertical] of [
+        ['resources/js/pages/verticals/gaming/live/index.tsx', 'gaming'],
+        ['resources/js/pages/verticals/hospitality/live/index.tsx', 'hospitality'],
+        ['resources/js/pages/verticals/restaurant/live/index.tsx', 'restaurant'],
+    ]) {
+        const page = compact(path);
+        assert.ok(page.includes('WorkspaceBranchSwitcher'));
+        assert.ok(page.includes('vertical="' + vertical + '"'));
+        assert.ok(page.includes('branches={props.availableBranches}'));
+    }
+});
+
 await test('Gaming operators receive only scoped invoice payment capability', () => {
     const permissions = read('app/Support/Workspaces/WorkspacePermissionCatalog.php');
     const gaming = read('app/Services/Gaming/GamingCenterService.php');
