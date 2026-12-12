@@ -26,7 +26,7 @@ Rate limit در Backend و بر اساس User/Workspace/Tool اعمال می‌�
 
 شناسه Tenant/Workspace ارسالی مدل یا JSON مرورگر هرگز منبع حقیقت نیست. Permissionها با عضویت فعال Tenant، عضویت فعال Workspace، نقش و `WorkspacePermission` اصلی Lenya بررسی می‌شوند. مجوزها هنگام Preview، Approval، خواندن Action و Execute دوباره بررسی می‌شوند.
 
-## Catalog فعال — ۱۵ ابزار
+## Catalog فعال — ۱۷ ابزار
 
 | Tool | نوع | Permission | سرویس/مرز مسئول |
 |---|---|---|---|
@@ -45,6 +45,7 @@ Rate limit در Backend و بر اساس User/Workspace/Tool اعمال می‌�
 | `workspace.tax.submissions.read@1.0.0` | Read | `tax_invoices.view` | محدود به Tenant/Workspace و شعبه فعال؛ فقط وضعیت و metadata عملیاتی |
 | `workspace.payroll.runs.read@1.0.0` | Read | `payroll.view` | `PayrollAuthorization::branchScope`; بدون هویت کارکنان یا اطلاعات حقوق |
 | `workspace.branch.staff.read@1.0.0` | Read | `branches.view` + سرویس branch scope | `ManageBranchMembers::listing`; بدون شناسه و ایمیل کارکنان |
+| `workspace.branches.read@1.0.0` | Read | `branches.view` | `WorkspaceAuthorization` + `Branch`; فقط دایرکتوری محدود همان سازمان، بدون داده تماس |
 
 ### مرزهای مهم داده
 - ابزار گزارش مالی فقط برای owner/admin قابل مشاهده است؛ تا زمانی که Service گزارش، محدودسازی شعبه را خودش تضمین نکند، این محدودیت حذف نمی‌شود.
