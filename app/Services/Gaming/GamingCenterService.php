@@ -1456,7 +1456,7 @@ class GamingCenterService
     ): void {
         DB::transaction(function () use ($workspaceId, $branchId, $stationId, $actor, $expectedRevision, $data): void {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
-            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
 
@@ -1615,7 +1615,7 @@ class GamingCenterService
     ): void {
         DB::transaction(function () use ($workspaceId, $branchId, $tariffId, $actor, $expectedRevision, $data): void {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
-            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
 
@@ -1768,7 +1768,7 @@ class GamingCenterService
     ): void {
         DB::transaction(function () use ($workspaceId, $branchId, $tariffId, $actor, $expectedRevision, $isActive, $idempotencyKey): void {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
-            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
             $this->assertIdempotencyKey($idempotencyKey);
 
             $tariff = DB::table('gaming_tariffs')
@@ -1859,7 +1859,7 @@ class GamingCenterService
     {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
-            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
 
@@ -2126,7 +2126,7 @@ class GamingCenterService
     ): int {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
-            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             $this->assertIdempotencyKey($idempotencyKey);
@@ -2248,7 +2248,7 @@ class GamingCenterService
     ): int {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
-            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             $this->assertIdempotencyKey($idempotencyKey);
