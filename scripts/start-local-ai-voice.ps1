@@ -111,6 +111,7 @@ try {
     if ($health.status -eq 'ready') {
         Write-Host 'Local Voice service is already running and healthy on 127.0.0.1:8090.' -ForegroundColor Green
         Write-Host "Expected browser origins for this launch: $($BrowserOrigins -join ', ')" -ForegroundColor DarkGray
+        Write-Host 'The running process keeps its original environment. If .env origins changed, stop it with Ctrl+C and launch this script again.' -ForegroundColor Yellow
         return
     }
 }
