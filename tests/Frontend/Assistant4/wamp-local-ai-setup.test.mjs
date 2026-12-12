@@ -92,7 +92,7 @@ void test('WAMP Voice launcher uses loopback, validates configuration and avoids
     assert.ok(launcher.indexOf('& $python $whisperDownloader') < launcher.indexOf('& $python $service'));
 
     const downloader = read('scripts/download-whisper-model.py');
-    assert.ok(downloader.includes('snapshot_download('));
+    assert.ok(downloader.includes('snapshot_download_fn('));
     assert.ok(downloader.includes('repo_id=REPOSITORY'));
     assert.ok(downloader.includes('"Systran/faster-whisper-small"'));
     assert.ok(downloader.includes('"model.bin"'));
