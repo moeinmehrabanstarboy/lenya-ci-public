@@ -16,6 +16,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import {
     formatPersianDate,
     formatPersianDateTime,
@@ -1372,18 +1373,12 @@ export default function HospitalityLiveOperations() {
                                     </label>
                                     <label className="grid gap-1 text-sm">
                                         نرخ هر شب ({workspace.currency})
-                                        <input
+                                        <MoneyInput
                                             required
-                                            type="number"
-                                            min="0.0001"
-                                            step="0.0001"
                                             value={nightlyRate}
-                                            onChange={(event) =>
-                                                setNightlyRate(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3"
+                                            onValueChange={setNightlyRate}
+                                            currency={workspace.currency}
+                                            min="0.0001"
                                         />
                                     </label>
                                     <label className="grid gap-1 text-sm">
@@ -1791,33 +1786,25 @@ export default function HospitalityLiveOperations() {
                                     )}
                                     <label className="grid gap-1 text-sm">
                                         پیش‌پرداخت ({workspace.currency})
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            step="0.0001"
+                                        <MoneyInput
                                             value={reservationDepositAmount}
-                                            onChange={(event) =>
-                                                setReservationDepositAmount(
-                                                    event.target.value,
-                                                )
+                                            onValueChange={
+                                                setReservationDepositAmount
                                             }
-                                            className="h-10 rounded-md border bg-background px-3"
+                                            currency={workspace.currency}
+                                            min="0"
                                         />
                                     </label>
                                     {props.canSettle && (
                                         <label className="grid gap-1 text-sm">
                                             پیش‌پرداخت ({workspace.currency})
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="0.0001"
+                                            <MoneyInput
                                                 value={reservationDepositAmount}
-                                                onChange={(event) =>
-                                                    setReservationDepositAmount(
-                                                        event.target.value,
-                                                    )
+                                                onValueChange={
+                                                    setReservationDepositAmount
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                currency={workspace.currency}
+                                                min="0"
                                             />
                                         </label>
                                     )}
@@ -2219,17 +2206,15 @@ export default function HospitalityLiveOperations() {
                                                     >
                                                         <label className="grid gap-1 text-xs">
                                                             مبلغ بازپرداخت
-                                                            <input
-                                                                type="text"
-                                                                inputMode="decimal"
+                                                            <MoneyInput
                                                                 value={
                                                                     depositRefundAmounts[
                                                                         reservation
                                                                             .id
                                                                     ] ?? ''
                                                                 }
-                                                                onChange={(
-                                                                    event,
+                                                                onValueChange={(
+                                                                    value,
                                                                 ) =>
                                                                     setDepositRefundAmounts(
                                                                         (
@@ -2237,12 +2222,15 @@ export default function HospitalityLiveOperations() {
                                                                         ) => ({
                                                                             ...current,
                                                                             [reservation.id]:
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
+                                                                                value,
                                                                         }),
                                                                     )
                                                                 }
+                                                                currency={
+                                                                    reservation.currency
+                                                                }
+                                                                min="0"
+                                                                density="compact"
                                                                 aria-label={
                                                                     'مبلغ بازپرداخت رزرو ' +
                                                                     reservation.id
@@ -2584,29 +2572,32 @@ export default function HospitalityLiveOperations() {
                                                             placeholder="تعداد"
                                                             className="h-9 rounded-md border bg-background px-3 text-sm"
                                                         />
-                                                        <input
-                                                            required
-                                                            type="number"
-                                                            min="0.0001"
-                                                            step="0.0001"
+                                                        <MoneyInput
                                                             value={
                                                                 folioAmounts[
                                                                     stay.id
                                                                 ] ?? ''
                                                             }
-                                                            onChange={(event) =>
+                                                            onValueChange={(
+                                                                value,
+                                                            ) =>
                                                                 setFolioAmounts(
                                                                     (
                                                                         current,
                                                                     ) => ({
                                                                         ...current,
                                                                         [stay.id]:
-                                                                            event
-                                                                                .target
-                                                                                .value,
+                                                                            value,
                                                                     }),
                                                                 )
                                                             }
+                                                            currency={
+                                                                stay.folio_currency ??
+                                                                workspace.currency
+                                                            }
+                                                            min="0.0001"
+                                                            required
+                                                            density="compact"
                                                             aria-label="قیمت واحد خدمت"
                                                             placeholder={
                                                                 'قیمت واحد ' +
@@ -2822,18 +2813,11 @@ export default function HospitalityLiveOperations() {
                                                                         ),
                                                                     )}
                                                             </select>
-                                                            <input
+                                                            <MoneyInput
                                                                 aria-label={
                                                                     'مبلغ پرداخت پرونده ' +
                                                                     stay.folio_id
                                                                 }
-                                                                type="number"
-                                                                min="0.0001"
-                                                                max={
-                                                                    stay.folio_remaining ??
-                                                                    undefined
-                                                                }
-                                                                step="0.0001"
                                                                 value={
                                                                     settlementAmounts[
                                                                         stay.id
@@ -2841,8 +2825,8 @@ export default function HospitalityLiveOperations() {
                                                                     stay.folio_remaining ??
                                                                     ''
                                                                 }
-                                                                onChange={(
-                                                                    event,
+                                                                onValueChange={(
+                                                                    value,
                                                                 ) =>
                                                                     setSettlementAmounts(
                                                                         (
@@ -2850,13 +2834,20 @@ export default function HospitalityLiveOperations() {
                                                                         ) => ({
                                                                             ...current,
                                                                             [stay.id]:
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
+                                                                                value,
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                currency={
+                                                                    stay.folio_currency ??
+                                                                    workspace.currency
+                                                                }
+                                                                min="0.0001"
+                                                                max={
+                                                                    stay.folio_remaining ??
+                                                                    undefined
+                                                                }
+                                                                density="compact"
                                                             />
                                                             <Button
                                                                 type="button"

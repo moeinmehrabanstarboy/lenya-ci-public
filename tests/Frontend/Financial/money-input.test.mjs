@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+    caretAfterMoneyTokens,
+    countMoneyTokens,
+    formatMoneyInput,
+    formatRialAsToman,
+    normalizeMoneyInput,
+} from '../../../resources/js/lib/money-format.js';
+
+void test('normalizes Persian, Arabic and Latin digits into a clean numeric payload', () => {
+    assert.equal(normalizeMoneyInput('۱٬۰۰۰٬۰۰۰'), '1000000');
+    assert.equal(normalizeMoneyInput('١٬٢٣٤٬٥٦٧٫٥٠'), '1234567.50');
+    assert.equal(normalizeMoneyInput('1,234,567.25'), '1234567.25');
+    assert.equal(normalizeMoneyInput('1,234.56', 0), '1234');
+});
+
+void test('formats large values with Persian three-digit grouping while typing', () => {
+    assert.equal(formatMoneyInput('1000000'), '۱٬۰۰۰٬۰۰۰');
+    assert.equal(formatMoneyInput('1234567.50'), '۱٬۲۳۴٬۵۶۷٫۵۰');
+    assert.equal(formatMoneyInput('1000.'), '۱٬۰۰۰٫');
+});
+
+void test('converts rial to toman exactly without floating-point precision loss', () => {
+    assert.equal(formatRialAsToman('1000000'), '۱۰۰٬۰۰۰');
+    assert.equal(formatRialAsToman('1000005'), '۱۰۰٬۰۰۰٫۵');
+    assert.equal(formatRialAsToman('10000000.25'), '۱٬۰۰۰٬۰۰۰٫۰۳');
+    assert.equal(
+        formatRialAsToman('9007199254740993000'),
+        '۹۰۰٬۷۱۹٬۹۲۵٬۴۷۴٬۰۹۹٬۳۰۰',
+    );
+});
+
+void test('keeps the cursor anchored to entered digits when grouping marks are inserted', () => {
+    assert.equal(countMoneyTokens('۱۲٬۳'), 3);
+    assert.equal(caretAfterMoneyTokens('۱۲۳٬۴۵۶', 3), 4);
+    assert.equal(caretAfterMoneyTokens('۱۲۳٬۴۵۶', 0), 0);
+});
+
+void test('limits fractional digits and ignores unsupported characters', () => {
+    assert.equal(normalizeMoneyInput('ریال ۱۲۳۴٫۵۶۷۸۹ تومان', 4), '1234.5678');
+    assert.equal(normalizeMoneyInput('abc'), '');
+});
+
+void test('money input component exposes accessible live toman preview and reduced-motion styling', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const path = await import('node:path');
+    const component = await readFile(
+        path.resolve(
+            process.cwd(),
+            'resources/js/components/ui/money-input.tsx',
+        ),
+        'utf8',
+    );
+    const styles = await readFile(
+        path.resolve(process.cwd(), 'resources/css/money-input.css'),
+        'utf8',
+    );
+    assert.match(component, /نمایش به تومان/);
+    assert.match(component, /aria-live="polite"/);
+    assert.match(component, /setCustomValidity/);
+    assert.match(styles, /prefers-reduced-motion/);
+});
+
+void test('integrates the shared money field into real business and finance payment forms', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const pathModule = await import('node:path');
+    const readSource = (path) =>
+        readFile(pathModule.resolve(process.cwd(), path), 'utf8');
+    const paths = [
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
+        'resources/js/pages/verticals/personal-finance/transactions/index.tsx',
+        'resources/js/pages/verticals/personal-finance/budgets/index.tsx',
+        'resources/js/pages/verticals/personal-finance/goals/index.tsx',
+        'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
+        'resources/js/pages/workspaces/financial-payables/index.tsx',
+        'resources/js/pages/workspaces/financial-receivables/index.tsx',
+        'resources/js/pages/verticals/store/live/purchase-payments/index.tsx',
+        'resources/js/pages/workspaces/financial-balances/index.tsx',
+    ];
+    const sources = await Promise.all(paths.map(readSource));
+    for (const [index, source] of sources.entries()) {
+        assert.match(
+            source,
+            /MoneyInput/,
+            'MoneyInput is not integrated in ' + paths[index],
+        );
+    }
+    const recurring = await readSource(
+        'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
+    );
+    assert.match(recurring, /maxLength=\{26\}/);
+    const growth = await readSource(
+        'resources/js/pages/admin/growth/campaigns/index.tsx',
+    );
+    assert.match(growth, /showTomanEquivalent=\{false\}/);
+    assert.match(growth, /maximumFractionDigits=\{0\}/);
+});

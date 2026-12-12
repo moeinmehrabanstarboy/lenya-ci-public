@@ -19,6 +19,7 @@ import {
     formatPersianDateTime,
 } from '@/lib/persian-calendar';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatCurrencyAmount } from '@/lib/finance';
 import {
@@ -616,15 +617,16 @@ export default function PersonalFinanceRecurring(props: Props) {
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">
                             مبلغ
-                            <Input
-                                inputMode="decimal"
+                            <MoneyInput
                                 value={form.data.amount}
-                                maxLength={21}
-                                required
-                                onChange={(event) =>
-                                    form.setData('amount', event.target.value)
+                                onValueChange={(value) =>
+                                    form.setData('amount', value)
                                 }
-                                placeholder="مثلاً 2500000"
+                                currency={form.data.currency}
+                                maximumFractionDigits={4}
+                                maxLength={26}
+                                required
+                                placeholder="مثلاً ۲٬۵۰۰٬۰۰۰"
                             />
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">

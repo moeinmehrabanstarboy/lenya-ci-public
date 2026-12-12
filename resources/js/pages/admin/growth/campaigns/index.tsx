@@ -2,6 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 
 type SpendReceipt = {
     id: number;
@@ -258,14 +259,15 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                     </label>
                     <label className="grid gap-1 text-sm">
                         بودجه (واحد خرد پول)
-                        <input
-                            type="number"
-                            min="0"
+                        <MoneyInput
                             value={form.data.budget_minor}
-                            onChange={(e) =>
-                                form.setData('budget_minor', e.target.value)
+                            onValueChange={(value) =>
+                                form.setData('budget_minor', value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            currency={form.data.currency}
+                            showTomanEquivalent={false}
+                            maximumFractionDigits={0}
+                            min="0"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -378,18 +380,16 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             </div>
                             <label className="grid gap-1 text-sm">
                                 مبلغ هزینه (واحد خرد پول)
-                                <input
+                                <MoneyInput
                                     required
-                                    type="number"
-                                    min="1"
                                     value={spendForm.data.amount_minor}
-                                    onChange={(event) =>
-                                        spendForm.setData(
-                                            'amount_minor',
-                                            event.target.value,
-                                        )
+                                    onValueChange={(value) =>
+                                        spendForm.setData('amount_minor', value)
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    currency={spendCampaign.currency}
+                                    showTomanEquivalent={false}
+                                    maximumFractionDigits={0}
+                                    min="1"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -749,19 +749,20 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             </div>
                             <label className="grid gap-1 text-sm">
                                 مبلغ برگشت (واحد خرد پول)
-                                <input
+                                <MoneyInput
                                     required
-                                    type="number"
-                                    min="1"
-                                    max={reversalSpend.remaining_minor}
                                     value={reversalForm.data.amount_minor}
-                                    onChange={(event) =>
+                                    onValueChange={(value) =>
                                         reversalForm.setData(
                                             'amount_minor',
-                                            event.target.value,
+                                            value,
                                         )
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    currency={reversalSpend.currency}
+                                    showTomanEquivalent={false}
+                                    maximumFractionDigits={0}
+                                    min="1"
+                                    max={reversalSpend.remaining_minor}
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">

@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Input } from '@/components/ui/input';
 
@@ -19,7 +19,24 @@ type Lead = {
     assignee: string | null;
     assigned_to: number | null;
     created_at: string | null;
+    paid_conversions: PaidConversion[];
 };
+
+type PaidConversion = {
+    id: number;
+    amount_minor: number;
+    reversed_minor: number;
+    remaining_minor: number;
+    currency: string;
+    converted_at: string | null;
+    reference: string | null;
+};
+
+type LedgerDialog =
+    | { mode: 'record'; lead: Lead }
+    | { mode: 'reverse'; lead: Lead; conversion: PaidConversion }
+    | null;
+
 type PaginationLink = { url: string | null; label: string; active: boolean };
 type AssignableUser = { id: number; name: string };
 type FollowUpReminder = {
@@ -72,6 +89,80 @@ const stageLabels: Record<string, string> = {
     lost: 'از دست‌رفته',
 };
 
+function PaymentLedger({
+    lead,
+    onRecord,
+    onReverse,
+}: {
+    lead: Lead;
+    onRecord: (lead: Lead) => void;
+    onReverse: (lead: Lead, conversion: PaidConversion) => void;
+}) {
+    return (
+        <section className="mt-3 space-y-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2">
+            <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold">دفتر پرداخت واقعی</span>
+                <button
+                    type="button"
+                    onClick={() => onRecord(lead)}
+                    className="rounded-md border bg-background px-2 py-1 text-xs font-bold"
+                >
+                    ثبت پرداخت
+                </button>
+            </div>
+            {lead.paid_conversions.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                    پرداختی برای این سرنخ ثبت نشده است.
+                </p>
+            ) : (
+                <ul className="space-y-2">
+                    {lead.paid_conversions.map((payment) => (
+                        <li
+                            key={payment.id}
+                            className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                        >
+                            <div>
+                                <p className="font-semibold tabular-nums">
+                                    {payment.amount_minor.toLocaleString(
+                                        'fa-IR',
+                                    )}{' '}
+                                    {payment.currency}
+                                </p>
+                                <p className="text-muted-foreground">
+                                    برگشت:{' '}
+                                    {payment.reversed_minor.toLocaleString(
+                                        'fa-IR',
+                                    )}{' '}
+                                    · مانده:{' '}
+                                    {payment.remaining_minor.toLocaleString(
+                                        'fa-IR',
+                                    )}
+                                    {payment.reference
+                                        ? ' · ' + payment.reference
+                                        : ''}
+                                </p>
+                            </div>
+                            {payment.remaining_minor > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => onReverse(lead, payment)}
+                                    className="rounded-md border bg-background px-2 py-1"
+                                >
+                                    ثبت برگشت وجه
+                                </button>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <p className="text-[11px] leading-5 text-muted-foreground">
+                فقط پنج پرداخت آخر نمایش داده می‌شود. مبلغ‌ها به واحد پایه ارز
+                هستند و تبدیل ارز انجام نمی‌شود.
+            </p>
+        </section>
+    );
+}
+
 export default function GrowthLeads({
     leads,
     kanban,
@@ -92,6 +183,16 @@ export default function GrowthLeads({
     const [bulkAction, setBulkAction] = useState<'assign' | 'stage'>('assign');
     const [bulkAssignee, setBulkAssignee] = useState('');
     const [bulkStage, setBulkStage] = useState('contacted');
+    const [ledgerDialog, setLedgerDialog] = useState<LedgerDialog>(null);
+    const [ledgerAmount, setLedgerAmount] = useState('');
+    const [ledgerCurrency, setLedgerCurrency] = useState('IRR');
+    const [ledgerDate, setLedgerDate] = useState(
+        toLocalDateTime(new Date().toISOString()),
+    );
+    const [ledgerReason, setLedgerReason] = useState('');
+    const [ledgerReference, setLedgerReference] = useState('');
+    const [ledgerIdempotencyKey, setLedgerIdempotencyKey] = useState('');
+    const [ledgerError, setLedgerError] = useState('');
 
     function search() {
         router.get(
@@ -196,6 +297,105 @@ export default function GrowthLeads({
             checked
                 ? Array.from(new Set([...previous, ...pageIds])).slice(0, 100)
                 : previous.filter((id) => !pageIds.includes(id)),
+        );
+    }
+
+    function openRecordPayment(lead: Lead) {
+        setLedgerDialog({ mode: 'record', lead });
+        setLedgerAmount('');
+        setLedgerCurrency('IRR');
+        setLedgerDate(toLocalDateTime(new Date().toISOString()));
+        setLedgerReason('');
+        setLedgerReference('');
+        setLedgerIdempotencyKey(window.crypto.randomUUID());
+        setLedgerError('');
+    }
+
+    function openReversePayment(lead: Lead, conversion: PaidConversion) {
+        setLedgerDialog({ mode: 'reverse', lead, conversion });
+        setLedgerAmount('');
+        setLedgerCurrency(conversion.currency);
+        setLedgerDate(toLocalDateTime(new Date().toISOString()));
+        setLedgerReason('');
+        setLedgerReference('');
+        setLedgerIdempotencyKey(window.crypto.randomUUID());
+        setLedgerError('');
+    }
+
+    function closeLedgerDialog() {
+        setLedgerDialog(null);
+        setLedgerError('');
+    }
+
+    function submitLedgerAction(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!ledgerDialog) return;
+
+        const amountMinor = Number(ledgerAmount);
+        if (!Number.isSafeInteger(amountMinor) || amountMinor < 1) {
+            setLedgerError('مبلغ باید عدد صحیح و بزرگ‌تر از صفر باشد.');
+            return;
+        }
+
+        if (ledgerDialog.mode === 'record') {
+            const convertedDate = new Date(ledgerDate);
+            if (Number.isNaN(convertedDate.getTime())) {
+                setLedgerError('تاریخ پرداخت معتبر نیست.');
+                return;
+            }
+
+            router.post(
+                '/admin/growth/leads/' + ledgerDialog.lead.id + '/conversions',
+                {
+                    amount_minor: amountMinor,
+                    currency: ledgerCurrency,
+                    converted_at: convertedDate.toISOString(),
+                    reference: ledgerReference || undefined,
+                    idempotency_key: ledgerIdempotencyKey,
+                },
+                {
+                    preserveScroll: true,
+                    onSuccess: closeLedgerDialog,
+                    onError: () =>
+                        setLedgerError(
+                            'پرداخت ثبت نشد؛ اطلاعات را بررسی و دوباره تلاش کن.',
+                        ),
+                },
+            );
+
+            return;
+        }
+
+        if (!ledgerReason.trim()) {
+            setLedgerError('برای برگشت وجه، دلیل ثبت آن الزامی است.');
+            return;
+        }
+
+        if (amountMinor > ledgerDialog.conversion.remaining_minor) {
+            setLedgerError('مبلغ برگشت از مانده پرداخت بیشتر است.');
+            return;
+        }
+
+        router.post(
+            '/admin/growth/leads/' +
+                ledgerDialog.lead.id +
+                '/conversions/' +
+                ledgerDialog.conversion.id +
+                '/reversals',
+            {
+                amount_minor: amountMinor,
+                reason: ledgerReason,
+                reference: ledgerReference || undefined,
+                idempotency_key: ledgerIdempotencyKey,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: closeLedgerDialog,
+                onError: () =>
+                    setLedgerError(
+                        'برگشت وجه ثبت نشد؛ مبلغ مانده و دلیل را بررسی کن.',
+                    ),
+            },
         );
     }
 
@@ -594,6 +794,13 @@ export default function GrowthLeads({
                                                         </button>
                                                     )}
                                                 </div>
+                                                <PaymentLedger
+                                                    lead={lead}
+                                                    onRecord={openRecordPayment}
+                                                    onReverse={
+                                                        openReversePayment
+                                                    }
+                                                />
                                             </article>
                                         ))}
                                     </div>
@@ -733,7 +940,7 @@ export default function GrowthLeads({
                             </div>
                         </div>
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-[900px] text-right text-sm">
+                            <table className="w-full min-w-[1180px] text-right text-sm">
                                 <thead className="bg-muted/40 text-muted-foreground">
                                     <tr>
                                         <th className="p-4">
@@ -762,6 +969,7 @@ export default function GrowthLeads({
                                         <th className="p-4">مرحله فروش</th>
                                         <th className="p-4">مسئول</th>
                                         <th className="p-4">پیگیری</th>
+                                        <th className="p-4">پرداخت‌ها</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -866,6 +1074,15 @@ export default function GrowthLeads({
                                                       ).toLocaleString('fa-IR')
                                                     : 'تنظیم نشده'}
                                             </td>
+                                            <td className="min-w-64 p-3">
+                                                <PaymentLedger
+                                                    lead={lead}
+                                                    onRecord={openRecordPayment}
+                                                    onReverse={
+                                                        openReversePayment
+                                                    }
+                                                />
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -908,6 +1125,171 @@ export default function GrowthLeads({
                             )}
                         </nav>
                     </section>
+                )}
+
+                {ledgerDialog && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4">
+                        <section
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="growth-ledger-title"
+                            className="my-auto w-full max-w-lg rounded-2xl border bg-card p-5 shadow-2xl sm:p-6"
+                        >
+                            <header className="flex items-start justify-between gap-3">
+                                <div>
+                                    <h2
+                                        id="growth-ledger-title"
+                                        className="text-lg font-black"
+                                    >
+                                        {ledgerDialog.mode === 'record'
+                                            ? 'ثبت پرداخت واقعی مشتری'
+                                            : 'ثبت برگشت وجه'}
+                                    </h2>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        {ledgerDialog.lead.name}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={closeLedgerDialog}
+                                    className="rounded-lg border px-3 py-1.5 text-sm"
+                                    aria-label="بستن پنجره"
+                                >
+                                    بستن
+                                </button>
+                            </header>
+                            {ledgerDialog.mode === 'reverse' && (
+                                <p className="mt-4 rounded-lg bg-muted p-3 text-xs leading-6">
+                                    مبلغ اصلی:{' '}
+                                    {ledgerDialog.conversion.amount_minor.toLocaleString(
+                                        'fa-IR',
+                                    )}{' '}
+                                    {ledgerDialog.conversion.currency} · مانده
+                                    قابل برگشت:{' '}
+                                    {ledgerDialog.conversion.remaining_minor.toLocaleString(
+                                        'fa-IR',
+                                    )}{' '}
+                                    {ledgerDialog.conversion.currency}
+                                </p>
+                            )}
+                            <form
+                                onSubmit={submitLedgerAction}
+                                className="mt-4 space-y-4"
+                            >
+                                <label className="grid gap-1.5 text-sm font-semibold">
+                                    مبلغ به واحد پایه ارز
+                                    <input
+                                        type="number"
+                                        inputMode="numeric"
+                                        min="1"
+                                        step="1"
+                                        required
+                                        value={ledgerAmount}
+                                        onChange={(event) =>
+                                            setLedgerAmount(event.target.value)
+                                        }
+                                        className="h-11 rounded-lg border bg-background px-3"
+                                    />
+                                </label>
+                                {ledgerDialog.mode === 'record' && (
+                                    <>
+                                        <label className="grid gap-1.5 text-sm font-semibold">
+                                            ارز
+                                            <select
+                                                value={ledgerCurrency}
+                                                onChange={(event) =>
+                                                    setLedgerCurrency(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-11 rounded-lg border bg-background px-3"
+                                            >
+                                                <option value="IRR">IRR</option>
+                                                <option value="EUR">EUR</option>
+                                                <option value="USD">USD</option>
+                                                <option value="GBP">GBP</option>
+                                            </select>
+                                        </label>
+                                        <label className="grid gap-1.5 text-sm font-semibold">
+                                            تاریخ و ساعت پرداخت
+                                            <Input
+                                                type="datetime-local"
+                                                required
+                                                value={ledgerDate}
+                                                onChange={(event) =>
+                                                    setLedgerDate(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-11 rounded-lg border bg-background px-3"
+                                            />
+                                        </label>
+                                    </>
+                                )}
+                                {ledgerDialog.mode === 'reverse' && (
+                                    <label className="grid gap-1.5 text-sm font-semibold">
+                                        دلیل برگشت وجه
+                                        <textarea
+                                            required
+                                            minLength={5}
+                                            maxLength={500}
+                                            value={ledgerReason}
+                                            onChange={(event) =>
+                                                setLedgerReason(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="min-h-24 rounded-lg border bg-background p-3"
+                                        />
+                                    </label>
+                                )}
+                                <label className="grid gap-1.5 text-sm font-semibold">
+                                    مرجع / شماره رسید (اختیاری)
+                                    <input
+                                        maxLength={160}
+                                        value={ledgerReference}
+                                        onChange={(event) =>
+                                            setLedgerReference(
+                                                event.target.value,
+                                            )
+                                        }
+                                        className="h-11 rounded-lg border bg-background px-3"
+                                    />
+                                </label>
+                                <p className="text-xs leading-6 text-muted-foreground">
+                                    مبلغ به واحد پایه ارز ثبت می‌شود؛ تبدیل ارز
+                                    انجام نمی‌شود. رکورد مالی قابل ویرایش یا حذف
+                                    نیست و اصلاح آن فقط با رویداد برگشت وجه انجام
+                                    می‌شود.
+                                </p>
+                                {ledgerError && (
+                                    <p
+                                        role="alert"
+                                        className="text-sm text-rose-600"
+                                    >
+                                        {ledgerError}
+                                    </p>
+                                )}
+                                <div className="flex flex-wrap justify-end gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={closeLedgerDialog}
+                                        className="rounded-lg border px-4 py-2 text-sm"
+                                    >
+                                        انصراف
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        className="rounded-lg bg-primary px-5 py-2 text-sm font-bold text-primary-foreground"
+                                    >
+                                        {ledgerDialog.mode === 'record'
+                                            ? 'ثبت پرداخت'
+                                            : 'ثبت برگشت وجه'}
+                                    </button>
+                                </div>
+                            </form>
+                        </section>
+                    </div>
                 )}
             </main>
         </AppLayout>

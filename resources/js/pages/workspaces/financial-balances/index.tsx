@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
+import { MoneyInput } from '@/components/ui/money-input';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
 type Account = { id: number; code: string; name: string; account_type: string };
@@ -182,14 +183,13 @@ export default function FinancialBalancesPage() {
                         </label>
                         <label className="space-y-1 text-sm">
                             مبلغ
-                            <input
+                            <MoneyInput
                                 required
-                                inputMode="decimal"
-                                className="h-10 w-full rounded-md border bg-background px-3"
                                 value={form.data.amount}
-                                onChange={(e) =>
-                                    form.setData('amount', e.target.value)
+                                onValueChange={(value) =>
+                                    form.setData('amount', value)
                                 }
+                                currency={props.workspace.currency}
                             />
                         </label>
                         <label className="space-y-1 text-sm">

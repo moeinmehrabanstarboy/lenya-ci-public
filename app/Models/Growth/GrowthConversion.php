@@ -2,8 +2,10 @@
 
 namespace App\Models\Growth;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class GrowthConversion extends Model
 {
@@ -11,7 +13,7 @@ class GrowthConversion extends Model
 
     protected $fillable = [
         'lead_id', 'campaign_id', 'conversion_type', 'value_minor', 'currency',
-        'converted_at', 'attribution',
+        'converted_at', 'attribution', 'idempotency_key', 'reference', 'recorded_by',
     ];
 
     protected function casts(): array
@@ -30,5 +32,15 @@ class GrowthConversion extends Model
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(GrowthCampaign::class, 'campaign_id');
+    }
+
+    public function reversals(): HasMany
+    {
+        return $this->hasMany(GrowthConversionReversal::class, 'growth_conversion_id');
+    }
+
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
     }
 }

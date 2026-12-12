@@ -11,6 +11,7 @@ import {
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { MoneyInput } from '@/components/ui/money-input';
 import {
     Card,
     CardContent,
@@ -1459,16 +1460,13 @@ export default function RestaurantLiveOperations() {
                                         <span>
                                             قیمت پایه ({workspace.currency})
                                         </span>
-                                        <input
+                                        <MoneyInput
                                             aria-label="قیمت پایه"
                                             required
-                                            inputMode="decimal"
                                             value={itemPrice}
-                                            onChange={(event) =>
-                                                setItemPrice(event.target.value)
-                                            }
+                                            onValueChange={setItemPrice}
+                                            currency={workspace.currency}
                                             placeholder="مبلغ مصوب منو"
-                                            className="h-10 rounded-md border bg-background px-3"
                                         />
                                     </label>
                                     <Button
@@ -2542,20 +2540,17 @@ export default function RestaurantLiveOperations() {
                                     placeholder="نام گزینه"
                                     className="h-10 rounded-md border bg-background px-3 text-sm"
                                 />
-                                <input
+                                <MoneyInput
                                     aria-label="مابه‌التفاوت قیمت افزودنی"
                                     required
-                                    inputMode="decimal"
                                     value={modifierPrice}
-                                    onChange={(event) =>
-                                        setModifierPrice(event.target.value)
-                                    }
+                                    onValueChange={setModifierPrice}
+                                    currency={workspace.currency}
                                     placeholder={
                                         'مابه‌التفاوت (' +
                                         workspace.currency +
                                         ')'
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
                                 />
                                 <Button
                                     type="submit"
@@ -3627,14 +3622,7 @@ export default function RestaurantLiveOperations() {
                                                                                 این
                                                                                 پرداخت
                                                                             </span>
-                                                                            <input
-                                                                                type="number"
-                                                                                min="0.0001"
-                                                                                max={
-                                                                                    bill.remainingAmount
-                                                                                }
-                                                                                step="0.0001"
-                                                                                inputMode="decimal"
+                                                                            <MoneyInput
                                                                                 value={
                                                                                     billPaymentAmounts[
                                                                                         bill
@@ -3642,8 +3630,8 @@ export default function RestaurantLiveOperations() {
                                                                                     ] ??
                                                                                     ''
                                                                                 }
-                                                                                onChange={(
-                                                                                    event,
+                                                                                onValueChange={(
+                                                                                    value,
                                                                                 ) =>
                                                                                     setBillPaymentAmounts(
                                                                                         (
@@ -3651,13 +3639,18 @@ export default function RestaurantLiveOperations() {
                                                                                         ) => ({
                                                                                             ...current,
                                                                                             [bill.id]:
-                                                                                                event
-                                                                                                    .target
-                                                                                                    .value,
+                                                                                                value,
                                                                                         }),
                                                                                     )
                                                                                 }
-                                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                                currency={
+                                                                                    bill.currency
+                                                                                }
+                                                                                min="0.0001"
+                                                                                max={
+                                                                                    bill.remainingAmount
+                                                                                }
+                                                                                density="compact"
                                                                                 placeholder={
                                                                                     bill.remainingAmount
                                                                                 }
@@ -4058,39 +4051,60 @@ export default function RestaurantLiveOperations() {
                                                                                     ? 'درصد تخفیف'
                                                                                     : 'مبلغ تخفیف'}
                                                                             </span>
-                                                                            <input
-                                                                                type="number"
-                                                                                min="0"
-                                                                                max={
-                                                                                    draft.discountType ===
-                                                                                    'percent'
-                                                                                        ? '100'
-                                                                                        : undefined
-                                                                                }
-                                                                                step="0.0001"
-                                                                                value={
-                                                                                    draft.discountValue
-                                                                                }
-                                                                                disabled={
-                                                                                    draft.discountType ===
-                                                                                    'none'
-                                                                                }
-                                                                                onChange={(
-                                                                                    event,
-                                                                                ) =>
-                                                                                    updateBillDraft(
-                                                                                        order.id,
-                                                                                        draft.key,
-                                                                                        {
-                                                                                            discountValue:
-                                                                                                event
-                                                                                                    .target
-                                                                                                    .value,
-                                                                                        },
-                                                                                    )
-                                                                                }
-                                                                                className="h-10 rounded-md border bg-background px-3 text-sm disabled:opacity-50"
-                                                                            />
+                                                                            {draft.discountType ===
+                                                                            'fixed' ? (
+                                                                                <MoneyInput
+                                                                                    value={
+                                                                                        draft.discountValue
+                                                                                    }
+                                                                                    onValueChange={(
+                                                                                        value,
+                                                                                    ) =>
+                                                                                        updateBillDraft(
+                                                                                            order.id,
+                                                                                            draft.key,
+                                                                                            {
+                                                                                                discountValue:
+                                                                                                    value,
+                                                                                            },
+                                                                                        )
+                                                                                    }
+                                                                                    currency={
+                                                                                        workspace.currency
+                                                                                    }
+                                                                                    min="0"
+                                                                                    density="compact"
+                                                                                />
+                                                                            ) : (
+                                                                                <input
+                                                                                    type="number"
+                                                                                    min="0"
+                                                                                    max="100"
+                                                                                    step="0.0001"
+                                                                                    value={
+                                                                                        draft.discountValue
+                                                                                    }
+                                                                                    disabled={
+                                                                                        draft.discountType ===
+                                                                                        'none'
+                                                                                    }
+                                                                                    onChange={(
+                                                                                        event,
+                                                                                    ) =>
+                                                                                        updateBillDraft(
+                                                                                            order.id,
+                                                                                            draft.key,
+                                                                                            {
+                                                                                                discountValue:
+                                                                                                    event
+                                                                                                        .target
+                                                                                                        .value,
+                                                                                            },
+                                                                                        )
+                                                                                    }
+                                                                                    className="h-10 rounded-md border bg-background px-3 text-sm disabled:opacity-50"
+                                                                                />
+                                                                            )}
                                                                         </label>
                                                                         <label className="grid gap-1 text-xs">
                                                                             <span>

@@ -27,6 +27,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { compareDecimalAmounts, remainingDecimalAmount } from '@/lib/finance';
 
 type Section =
@@ -91,37 +92,44 @@ const sectionMeta: Record<
     { description: string; icon: ReactNode; shortLabel: string }
 > = {
     parties: {
-        description: 'مشتری‌ها و تأمین‌کننده‌ها را یک‌جا نگه دارید؛ اطلاعات را سریع ثبت و بعداً به‌سادگی پیدا کنید.',
+        description:
+            'مشتری‌ها و تأمین‌کننده‌ها را یک‌جا نگه دارید؛ اطلاعات را سریع ثبت و بعداً به‌سادگی پیدا کنید.',
         icon: <Users aria-hidden="true" className="size-7" />,
         shortLabel: 'طرف حساب',
     },
     catalog: {
-        description: 'کالا و خدمات، دسته‌بندی‌ها و واحدهای اندازه‌گیری را مرتب و آماده استفاده در اسناد نگه دارید.',
+        description:
+            'کالا و خدمات، دسته‌بندی‌ها و واحدهای اندازه‌گیری را مرتب و آماده استفاده در اسناد نگه دارید.',
         icon: <Package aria-hidden="true" className="size-7" />,
         shortLabel: 'کالا و خدمات',
     },
     inventory: {
-        description: 'مانده انبار، گردش کالا، انتقال و موجودی‌گیری را در یک نمای روشن مدیریت کنید.',
+        description:
+            'مانده انبار، گردش کالا، انتقال و موجودی‌گیری را در یک نمای روشن مدیریت کنید.',
         icon: <Boxes aria-hidden="true" className="size-7" />,
         shortLabel: 'موجودی',
     },
     purchasing: {
-        description: 'سفارش خرید را با چند قلم کالا ثبت کنید و وضعیت دریافت و برگشت را پیگیری کنید.',
+        description:
+            'سفارش خرید را با چند قلم کالا ثبت کنید و وضعیت دریافت و برگشت را پیگیری کنید.',
         icon: <ShoppingCart aria-hidden="true" className="size-7" />,
         shortLabel: 'خرید',
     },
     sales: {
-        description: 'فروش‌ها و برگشت‌ها را سریع ثبت کنید و اسناد هر سفارش را یک‌جا ببینید.',
+        description:
+            'فروش‌ها و برگشت‌ها را سریع ثبت کنید و اسناد هر سفارش را یک‌جا ببینید.',
         icon: <ReceiptText aria-hidden="true" className="size-7" />,
         shortLabel: 'فروش',
     },
     'cash-register': {
-        description: 'شیفت صندوق را باز کنید، دریافت و پرداخت را ثبت کنید و مانده را شفاف ببینید.',
+        description:
+            'شیفت صندوق را باز کنید، دریافت و پرداخت را ثبت کنید و مانده را شفاف ببینید.',
         icon: <Wallet aria-hidden="true" className="size-7" />,
         shortLabel: 'صندوق',
     },
     pos: {
-        description: 'فروش حضوری را با انتخاب کالا، قیمت‌نامه و حساب دریافت در کمترین مرحله انجام دهید.',
+        description:
+            'فروش حضوری را با انتخاب کالا، قیمت‌نامه و حساب دریافت در کمترین مرحله انجام دهید.',
         icon: <ScanLine aria-hidden="true" className="size-7" />,
         shortLabel: 'فروش سریع',
     },
@@ -222,8 +230,11 @@ function Field({
     required = false,
     placeholder,
     min,
+    max,
     step,
     readOnly = false,
+    money = false,
+    currency,
 }: {
     label: string;
     value: string;
@@ -232,28 +243,59 @@ function Field({
     required?: boolean;
     placeholder?: string;
     min?: number;
+    max?: number | string;
     step?: number | 'any';
     readOnly?: boolean;
+    money?: boolean;
+    currency?: string;
 }) {
     return (
         <label className="operations-field grid min-w-0 gap-1.5 text-sm">
             <span className="operations-field-label">
                 {label}
-                {required ? <span className="operations-required" aria-hidden="true"> *</span> : null}
+                {required ? (
+                    <span className="operations-required" aria-hidden="true">
+                        {' '}
+                        *
+                    </span>
+                ) : null}
             </span>
-            <Input
-                type={type}
-                required={required}
-                min={min}
-                step={step}
-                inputMode={type === 'number' ? 'decimal' : type === 'email' ? 'email' : undefined}
-                dir={type === 'number' || type === 'email' ? 'ltr' : 'auto'}
-                className={type === 'number' || type === 'email' ? 'operations-field-input text-left tabular-nums' : 'operations-field-input'}
-                value={value}
-                placeholder={placeholder ?? `ورود ${label}`}
-                readOnly={readOnly}
-                onChange={(event) => onChange(event.target.value)}
-            />
+            {money ? (
+                <MoneyInput
+                    value={value}
+                    onValueChange={onChange}
+                    currency={currency}
+                    min={min}
+                    max={max}
+                    required={required}
+                    readOnly={readOnly}
+                    placeholder={placeholder ?? `ورود ${label}`}
+                />
+            ) : (
+                <Input
+                    type={type}
+                    required={required}
+                    min={min}
+                    step={step}
+                    inputMode={
+                        type === 'number'
+                            ? 'decimal'
+                            : type === 'email'
+                              ? 'email'
+                              : undefined
+                    }
+                    dir={type === 'number' || type === 'email' ? 'ltr' : 'auto'}
+                    className={
+                        type === 'number' || type === 'email'
+                            ? 'operations-field-input text-left tabular-nums'
+                            : 'operations-field-input'
+                    }
+                    value={value}
+                    placeholder={placeholder ?? `ورود ${label}`}
+                    readOnly={readOnly}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            )}
         </label>
     );
 }
@@ -276,7 +318,12 @@ function SelectField({
         <label className="operations-field grid min-w-0 gap-1.5 text-sm">
             <span className="operations-field-label">
                 {label}
-                {required ? <span className="operations-required" aria-hidden="true"> *</span> : null}
+                {required ? (
+                    <span className="operations-required" aria-hidden="true">
+                        {' '}
+                        *
+                    </span>
+                ) : null}
             </span>
             <select
                 required={required}
@@ -310,16 +357,25 @@ function DataTable({
                 <span className="operations-empty-icon" aria-hidden="true">
                     <Layers className="size-6" />
                 </span>
-                <strong className="text-sm font-bold text-foreground">{empty}</strong>
-                <span className="text-xs">وقتی موردی برای نمایش وجود داشته باشد، اطلاعات آن را اینجا می‌بینید.</span>
+                <strong className="text-sm font-bold text-foreground">
+                    {empty}
+                </strong>
+                <span className="text-xs">
+                    وقتی موردی برای نمایش وجود داشته باشد، اطلاعات آن را اینجا
+                    می‌بینید.
+                </span>
             </div>
         );
 
     return (
         <div className="operations-data-table space-y-3">
             <div className="operations-table-summary">
-                <span className="text-xs text-muted-foreground">تعداد در این صفحه</span>
-                <span className="operations-table-count">{data.length.toLocaleString('fa-IR')} مورد</span>
+                <span className="text-xs text-muted-foreground">
+                    تعداد در این صفحه
+                </span>
+                <span className="operations-table-count">
+                    {data.length.toLocaleString('fa-IR')} مورد
+                </span>
             </div>
             <div className="operations-data-table-desktop hidden overflow-x-auto rounded-xl border md:block">
                 <table className="w-full min-w-[640px] text-right text-sm">
@@ -357,7 +413,10 @@ function DataTable({
 
             <div className="operations-data-table-mobile divide-y rounded-xl border md:hidden">
                 {data.map((row, i) => (
-                    <article key={String(row.id ?? i)} className="operations-record-card p-4">
+                    <article
+                        key={String(row.id ?? i)}
+                        className="operations-record-card p-4"
+                    >
                         <dl className="space-y-3">
                             {columns.map((col) => (
                                 <div
@@ -434,11 +493,13 @@ function Lines({
     onChange,
     products,
     priceMap = null,
+    currency,
 }: {
     value: DraftLine[];
     onChange: (next: DraftLine[]) => void;
     products: Row[];
     priceMap?: Record<number, string> | null;
+    currency: string;
 }) {
     const usesPriceList = priceMap !== null;
     const availableProducts = usesPriceList
@@ -539,7 +600,8 @@ function Lines({
                                 }
                                 type="number"
                                 min={0}
-                                step="any"
+                                money
+                                currency={currency}
                                 value={line.unit_price}
                                 onChange={(v) =>
                                     changeLine(index, { unit_price: v })
@@ -1086,7 +1148,9 @@ export default function OperationsLivePage({
                     <CardDescription>{description}</CardDescription>
                 </div>
             </CardHeader>
-            <CardContent className="operations-panel-content">{children}</CardContent>
+            <CardContent className="operations-panel-content">
+                {children}
+            </CardContent>
         </Card>
     );
     const optionRows = (source: Row[]) => toOptions(source);
@@ -2468,7 +2532,11 @@ export default function OperationsLivePage({
                                         }
                                         type="number"
                                         min={0.0001}
-                                        step="any"
+                                        money
+                                        currency={val(
+                                            'valuation_currency',
+                                            props.workspace.currency,
+                                        )}
                                         value={val('opening_unit_cost')}
                                         onChange={(v) =>
                                             set('opening_unit_cost', v)
@@ -3134,6 +3202,10 @@ export default function OperationsLivePage({
                             <Lines
                                 value={lineItems}
                                 onChange={setLineItems}
+                                currency={val(
+                                    'currency',
+                                    props.workspace.currency,
+                                )}
                                 products={products.filter(
                                     (p) => p.status === 'active',
                                 )}
@@ -3783,23 +3855,26 @@ export default function OperationsLivePage({
                                                                     مبلغ دریافتی
                                                                     از
                                                                     تأمین‌کننده
-                                                                    <Input
-                                                                        type="number"
-                                                                        min="0"
-                                                                        step="0.0001"
+                                                                    <MoneyInput
                                                                         value={val(
                                                                             `purchase_return_refund_amount_${row.id}`,
                                                                         )}
-                                                                        onChange={(
-                                                                            event,
+                                                                        onValueChange={(
+                                                                            value,
                                                                         ) =>
                                                                             set(
                                                                                 `purchase_return_refund_amount_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
+                                                                                value,
                                                                             )
                                                                         }
+                                                                        currency={scalarString(
+                                                                            row.currency,
+                                                                            props
+                                                                                .workspace
+                                                                                .currency,
+                                                                        )}
+                                                                        min="0"
+                                                                        density="compact"
                                                                     />
                                                                 </label>
                                                                 <label className="grid gap-1 text-xs">
@@ -4217,23 +4292,26 @@ export default function OperationsLivePage({
                                                                     مبلغ
                                                                     بازپرداخت به
                                                                     مشتری
-                                                                    <Input
-                                                                        type="number"
-                                                                        min="0"
-                                                                        step="0.0001"
+                                                                    <MoneyInput
                                                                         value={val(
                                                                             `sale_return_refund_amount_${row.id}`,
                                                                         )}
-                                                                        onChange={(
-                                                                            event,
+                                                                        onValueChange={(
+                                                                            value,
                                                                         ) =>
                                                                             set(
                                                                                 `sale_return_refund_amount_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
+                                                                                value,
                                                                             )
                                                                         }
+                                                                        currency={scalarString(
+                                                                            row.currency,
+                                                                            props
+                                                                                .workspace
+                                                                                .currency,
+                                                                        )}
+                                                                        min="0"
+                                                                        density="compact"
                                                                     />
                                                                 </label>
                                                                 <label className="grid gap-1 text-xs">
@@ -4621,7 +4699,8 @@ export default function OperationsLivePage({
                                 value={val('opening_amount')}
                                 onChange={(v) => set('opening_amount', v)}
                                 min={0}
-                                step={0.0001}
+                                money
+                                currency={props.workspace.currency}
                                 required
                             />
                             <Button
@@ -4676,7 +4755,11 @@ export default function OperationsLivePage({
                                 value={val('amount')}
                                 onChange={(v) => set('amount', v)}
                                 min={0.0001}
-                                step={0.0001}
+                                money
+                                currency={val(
+                                    'currency',
+                                    props.workspace.currency,
+                                )}
                                 required
                             />
                             <Field
@@ -4738,20 +4821,22 @@ export default function OperationsLivePage({
                                     render: (row) =>
                                         row.status === 'open' ? (
                                             <div className="flex items-center gap-2">
-                                                <Input
+                                                <MoneyInput
                                                     aria-label="موجودی پایان شیفت"
-                                                    type="number"
-                                                    min="0"
-                                                    step="0.0001"
                                                     value={val(
                                                         `close_${row.id}`,
                                                     )}
-                                                    onChange={(e) =>
+                                                    onValueChange={(value) =>
                                                         set(
                                                             `close_${row.id}`,
-                                                            e.target.value,
+                                                            value,
                                                         )
                                                     }
+                                                    currency={
+                                                        props.workspace.currency
+                                                    }
+                                                    min="0"
+                                                    density="compact"
                                                     placeholder="موجودی پایان"
                                                 />
                                                 <Button
@@ -4801,13 +4886,20 @@ export default function OperationsLivePage({
                         <div className="min-w-0">
                             <div className="operations-page-eyebrow">
                                 <span className="operations-live-indicator" />
-                                مرکز عملیات روزانه <span aria-hidden="true">/</span> {props.workspace?.name}
+                                مرکز عملیات روزانه{' '}
+                                <span aria-hidden="true">/</span>{' '}
+                                {props.workspace?.name}
                             </div>
                             <div className="mt-3 flex items-center gap-3">
-                                <span className="operations-page-icon" aria-hidden="true">
+                                <span
+                                    className="operations-page-icon"
+                                    aria-hidden="true"
+                                >
                                     {sectionMeta[section].icon}
                                 </span>
-                                <h1 className="text-2xl font-black">{pageTitle}</h1>
+                                <h1 className="text-2xl font-black">
+                                    {pageTitle}
+                                </h1>
                             </div>
                             <p className="operations-page-description mt-2 text-sm text-muted-foreground">
                                 {sectionMeta[section].description}
@@ -4815,16 +4907,22 @@ export default function OperationsLivePage({
                         </div>
                         <div className="operations-page-status flex flex-wrap items-center gap-2">
                             <Badge variant="outline">اطلاعات فضای کاری</Badge>
-                            <Badge variant={
-                                canManage ||
-                                (section === 'inventory' && canManageInventory) ||
-                                (section === 'cash-register' && canManageFinancials)
-                                    ? 'default'
-                                    : 'secondary'
-                            }>
+                            <Badge
+                                variant={
+                                    canManage ||
+                                    (section === 'inventory' &&
+                                        canManageInventory) ||
+                                    (section === 'cash-register' &&
+                                        canManageFinancials)
+                                        ? 'default'
+                                        : 'secondary'
+                                }
+                            >
                                 {canManage ||
-                                (section === 'inventory' && canManageInventory) ||
-                                (section === 'cash-register' && canManageFinancials)
+                                (section === 'inventory' &&
+                                    canManageInventory) ||
+                                (section === 'cash-register' &&
+                                    canManageFinancials)
                                     ? 'امکان ثبت عملیات'
                                     : 'دسترسی مشاهده'}
                             </Badge>

@@ -226,7 +226,10 @@ void test('quantity and unit-price inputs expose positive and non-negative numer
     const source = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
-    assert.match(source, /min\?: number; step\?: number \| 'any'/);
+    assert.match(
+        source,
+        /min\?: number;\s*max\?: number \| string;\s*step\?: number \| 'any';/,
+    );
     assert.match(
         source,
         /<Input type=\{type\} required=\{required\} min=\{min\} step=\{step\}/,
@@ -242,7 +245,7 @@ void test('quantity and unit-price inputs expose positive and non-negative numer
     );
     assert.match(
         source,
-        /label=\{\s*usesPriceList\s*\?\s*["']قیمت واحد \(قیمت‌نامه\)["']\s*:\s*["']قیمت واحد \(ورودی\)["']\s*\}\s*type="number"\s*min=\{0\}\s*step="any"/,
+        /label=\{\s*usesPriceList\s*\?\s*["']قیمت واحد \(قیمت‌نامه\)["']\s*:\s*["']قیمت واحد \(ورودی\)["']\s*\}\s*type="number"\s*min=\{0\}\s*money\s*currency=\{currency\}/,
     );
 });
 

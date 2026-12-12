@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { MoneyInput } from '@/components/ui/money-input';
 import {
     formatPersianDate,
     formatPersianDateTime,
@@ -627,28 +628,26 @@ export default function FinancialPayablesPage() {
                                                         مبلغ پرداخت (
                                                         {item.currency})
                                                     </span>
-                                                    <input
+                                                    <MoneyInput
                                                         required
-                                                        type="number"
-                                                        min="0.0001"
-                                                        max={item.remaining}
-                                                        step="0.0001"
                                                         value={
                                                             amounts[item.id] ??
                                                             item.remaining
                                                         }
-                                                        onChange={(event) =>
+                                                        onValueChange={(
+                                                            value,
+                                                        ) =>
                                                             setAmounts(
                                                                 (current) => ({
                                                                     ...current,
                                                                     [item.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
+                                                                        value,
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 rounded-md border bg-background px-3"
+                                                        currency={item.currency}
+                                                        min="0.0001"
+                                                        max={item.remaining}
                                                     />
                                                 </label>
                                                 <label className="grid gap-1 text-sm">
