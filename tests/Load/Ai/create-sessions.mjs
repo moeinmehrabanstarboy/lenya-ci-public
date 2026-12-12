@@ -127,20 +127,35 @@ async function createSession(baseUrl, index) {
 
     if (![200, 201, 204, 302, 303].includes(login.status)) {
         await login.body?.cancel();
-        throw new Error('Login failed for load-test identity ' + suffix + ' (HTTP ' + login.status + ').');
+        throw new Error(
+            'Login failed for load-test identity ' +
+                suffix +
+                ' (HTTP ' +
+                login.status +
+                ').',
+        );
     }
 
     const redirect = login.headers.get('location');
     if (redirect && new URL(redirect, baseUrl).pathname === '/login') {
         await login.body?.cancel();
-        throw new Error('Login redirected back to the login page for identity ' + suffix + '.');
+        throw new Error(
+            'Login redirected back to the login page for identity ' +
+                suffix +
+                '.',
+        );
     }
     await login.body?.cancel();
 
-    const sessionCookieName = process.env.AI_LOAD_TEST_SESSION_COOKIE_NAME ?? 'laravel_session';
+    const sessionCookieName =
+        process.env.AI_LOAD_TEST_SESSION_COOKIE_NAME ?? 'laravel_session';
 
     if (!jar.has(sessionCookieName)) {
-        throw new Error('Laravel did not issue the configured session cookie for identity ' + suffix + '.');
+        throw new Error(
+            'Laravel did not issue the configured session cookie for identity ' +
+                suffix +
+                '.',
+        );
     }
 
     const bootstrap = await request(new URL('/api/ai/v1/bootstrap', baseUrl), {
@@ -164,7 +179,11 @@ async function createSession(baseUrl, index) {
     }
 
     if (!jar.has(sessionCookieName)) {
-        throw new Error('Laravel did not retain the configured session cookie for identity ' + suffix + '.');
+        throw new Error(
+            'Laravel did not retain the configured session cookie for identity ' +
+                suffix +
+                '.',
+        );
     }
 
     const csrfToken = xsrfHeaderFrom(jar);
@@ -195,7 +214,13 @@ async function main() {
                 completed++;
 
                 if (completed % 100 === 0 || completed === targetVus) {
-                    process.stdout.write('Authenticated load-test sessions: ' + completed + '/' + targetVus + '\n');
+                    process.stdout.write(
+                        'Authenticated load-test sessions: ' +
+                            completed +
+                            '/' +
+                            targetVus +
+                            '\n',
+                    );
                 }
             }
         },
@@ -211,7 +236,9 @@ async function main() {
 
     const uniqueCookies = new Set(sessions.map((session) => session.cookie));
     if (uniqueCookies.size !== targetVus) {
-        throw new Error('The target did not issue a distinct session for every load-test identity.');
+        throw new Error(
+            'The target did not issue a distinct session for every load-test identity.',
+        );
     }
 
     await mkdir(path.dirname(sessionsFile), { recursive: true });
@@ -237,6 +264,10 @@ async function main() {
 }
 
 main().catch((error) => {
-    process.stderr.write('AI load-test session preparation failed: ' + error.message + '\n');
+    process.stderr.write(
+        'AI load-test session preparation failed: ' +
+            error.message +
+            '\n',
+    );
     process.exitCode = 1;
 });
