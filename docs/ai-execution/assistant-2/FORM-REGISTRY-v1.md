@@ -4,12 +4,17 @@
 
 | Form key | Tool key | نسخه | رفتار |
 |---|---|---|---|
-| workspace.branch.create | workspace.branch.create | 1.0.0 | تکمیل فرم ایجاد شعبه |
+| projects.project.create | projects.project.create | 1.0.0 | ثبت مشخصات پایه پروژه؛ کد و عنوان اجباری، سایر اطلاعات قراردادی/زمانی اختیاری؛ ثبت نهایی فقط پس از Approval |
+| workspace.branch.create | workspace.branch.create | 1.0.0 | تکمیل فرم ایجاد شعبه؛ اطلاعات تماس/نشانی فقط از فیلدهای ثابت Registry |
 | workspace.branch.update | workspace.branch.update | 1.0.0 | انتخاب شعبه با نام از دایرکتوری مجاز؛ کد فقط برای نام‌های تکراری؛ ویرایش فقط نام/استان/شهر پس از تأیید |
 
 فرم فقط از Registry ثابت Backend ارائه می‌شود؛ کلاینت یا مدل نمی‌تواند Route، Service، Validation Rule یا Permission دلخواه ثبت کند.
 
-فرم ویرایش شعبه فقط `branch_id` را اجباری می‌کند؛ حداقل یکی از `name`، `province` یا `city` باید پیش از Preview وارد شود. کد، وضعیت، شعبه اصلی و اطلاعات تماس در فرم و Tool allowlist نشده‌اند.
+فرم ثبت پروژه `code` و `title` را اجباری می‌کند؛ `branch_id`، `client_party_id`، `contractor_party_id`، محل و تاریخ‌ها اختیاری‌اند و مقادیر شناسه‌ای باید در سرویس اصلی داخل Scope مجاز اعتبارسنجی شوند.
+
+فرم ایجاد شعبه از فهرست ثابت Registry ارائه می‌شود و فیلدهای اختیاری تماس/نشانی را فقط به سرویس رسمی ایجاد شعبه می‌فرستد.
+
+فرم ویرایش شعبه `branch_name` را اجباری می‌کند؛ `branch_code` فقط برای رفع ابهام نام‌های تکراری است. حداقل یکی از `name`، `province` یا `city` باید پیش از Preview وارد شود. شناسه داخلی Branch پذیرفته نمی‌شود؛ کد، وضعیت، شعبه اصلی و اطلاعات تماس نیز قابل‌ویرایش نیستند.
 
 ## Draft
 
