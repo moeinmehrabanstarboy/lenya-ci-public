@@ -381,9 +381,23 @@ async def run_live_websocket_round_trip() -> None:
             if latest_partial_text
             else 1.0
         )
+        print(
+            "LIVE_WEBSOCKET_ASR_DIAGNOSTIC "
+            f"audio_seconds={len(pcm) / 32000:.2f} "
+            f"partial_wer={partial_wer:.3f} "
+            f"final_wer={final_wer:.3f} "
+            f"final_asr_ms={final_asr_ms:.0f} "
+            f"partial_text={latest_partial_text!r} "
+            f"final_text={transcript.get('text', '')!r}"
+        )
         if final_wer > 0.55:
             raise AssertionError(
-                f"Live WebSocket Persian ASR WER {final_wer:.3f} exceeded 0.55."
+                "Live WebSocket Persian ASR WER "
+                f"{final_wer:.3f} exceeded 0.55; "
+                f"partial WER={partial_wer:.3f}; "
+                f"audio={len(pcm) / 32000:.2f}s; "
+                f"partial={latest_partial_text!r}; "
+                f"final={transcript.get('text', '')!r}"
             )
 
         if event_order != ["tts.done", "transcript.final"]:
