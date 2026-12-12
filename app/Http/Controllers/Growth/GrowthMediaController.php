@@ -153,15 +153,19 @@ class GrowthMediaController extends Controller
             'request_id' => $request->header('X-Request-Id'),
         ]);
 
-        return response()->download(
+        $response = response()->download(
             Storage::disk('local')->path($asset->path),
             $asset->original_name,
             [
-                'Cache-Control' => 'private, no-store, max-age=0',
                 'X-Content-Type-Options' => 'nosniff',
                 'Content-Type' => $asset->mime_type,
             ],
         );
+
+        $response->setPrivate();
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+
+        return $response;
     }
 
     public function destroy(Request $request, GrowthMediaAsset $asset): RedirectResponse
