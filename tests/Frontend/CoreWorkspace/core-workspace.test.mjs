@@ -229,12 +229,12 @@ await test('business workspace cards expose the dedicated dashboard for every su
         "'/restaurant'",
         "'/gaming'",
         "'/hospitality'",
-        'ورود به پنل مدیریت فروشگاه',
-        'ورود به پنل مدیریت رستوران',
-        'ورود به پنل مدیریت کافه',
-        'ورود به پنل مدیریت گیم‌نت',
-        'ورود به پنل مدیریت هتل',
-        'ورود به پنل مدیریت اقامتگاه',
+        'ورود به داشبورد فروشگاه',
+        'ورود به داشبورد رستوران',
+        'ورود به داشبورد کافه',
+        'ورود به داشبورد گیم‌نت',
+        'ورود به داشبورد هتل',
+        'ورود به داشبورد اقامتگاه',
     ]) {
         assert.ok(
             source.includes(token),
@@ -276,6 +276,37 @@ await test('business workspace cards expose the dedicated dashboard for every su
     assert.match(source, /workspace\.isArchived/);
     assert.match(source, /isPersonal/);
     assert.doesNotMatch(source, /workspace\.role|permissions\.includes/);
+});
+
+await test('Lenya Home is named consistently and all specialized dashboards can return to it', () => {
+    const dashboard = compact(pages.dashboard);
+    assert.ok(dashboard.includes('<Head title="خانه Lenya" />'));
+    assert.ok(dashboard.includes("breadcrumbs: [{ title: 'خانه Lenya' }]"));
+
+    for (const path of [
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
+        'resources/js/pages/verticals/store/live/index.tsx',
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    ]) {
+        assert.match(read(path), /<Link href="\/dashboard">خانه Lenya<\/Link>/);
+    }
+});
+
+await test('workspace cards reflect write access from each supported vertical', () => {
+    const card = compact('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    const tenancy = compact('resources/js/types/tenancy.ts');
+
+    for (const permission of [
+        'canWriteGaming',
+        'canWriteHospitality',
+        'canWriteRestaurant',
+        'canWriteStore',
+    ]) {
+        assert.ok(tenancy.includes(permission), 'Missing typed capability: ' + permission);
+        assert.ok(card.includes('workspace.' + permission), 'Card ignores ' + permission);
+    }
 });
 
 await test('personal workspace cards enter the dedicated Personal Finance experience', () => {
