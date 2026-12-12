@@ -6,15 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\FinancialAccount;
 use App\Models\FinancialBudget;
 use App\Models\FinancialCategory;
-use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialBudget;
+use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Financial\SetFinancialBudgetStatus;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,9 +32,11 @@ class PersonalFinanceBudgetController extends Controller
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
         ListWorkspaceBudgets $listBudgets,
+        EnsureDefaultFinancialCategories $ensureCategories,
     ): Response {
         [$tenant, $workspace] = $this->personalWorkspace($currentTenant);
         $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $ensureCategories->execute($workspace);
 
         return Inertia::render('verticals/personal-finance/budgets/index', [
             'workspace' => [
@@ -48,7 +49,7 @@ class PersonalFinanceBudgetController extends Controller
                 ->where('type', 'expense')
                 ->where('is_active', true)
                 ->orderBy('name')
-                ->get(['id', 'name']),
+                ->get(['id', 'name', 'type', 'icon', 'color', 'is_system']),
             'currencies' => FinancialAccount::query()
                 ->where('workspace_id', $workspace->getKey())
                 ->where('is_active', true)

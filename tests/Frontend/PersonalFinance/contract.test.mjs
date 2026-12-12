@@ -311,7 +311,16 @@ void test('Personal Finance transaction forms use enriched Radix selection menus
     assert.match(source, /نوع دسته‌بندی را انتخاب کنید/);
     assert.match(source, /مخارج، خریدها و پرداخت‌ها/);
     assert.match(source, /حقوق، فروش و سایر دریافتی‌ها/);
-    assert.match(source, /برای این نوع هنوز دسته‌ای ساخته نشده است/);
+    assert.match(source, /FinancialCategoryPicker/);
+    const categoryPicker = read(
+        'resources/js/components/verticals/personal-finance/financial-category-picker.tsx',
+    );
+    assert.match(categoryPicker, /دسته جدید/);
+    assert.match(categoryPicker, /form\.post\(createUrl/);
+    assert.match(categoryPicker, /انتخاب آیکون/);
+    assert.match(categoryPicker, /انتخاب رنگ/);
+    assert.match(categoryPicker, /canCreate = true/);
+    assert.match(categoryPicker, /disabled=\{!canCreate \|\| disabled\}/);
     assert.doesNotMatch(source, /<select\b/);
     assert.match(sharedSelect, /avoidCollisions=\{avoidCollisions\}/);
     assert.match(sharedSelect, /motion-reduce:animate-none/);

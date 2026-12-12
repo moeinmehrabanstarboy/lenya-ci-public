@@ -9,10 +9,12 @@ use App\Models\FinancialBudget;
 use App\Models\FinancialCategory;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialBudget;
+use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Financial\SetFinancialBudgetStatus;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,9 +28,16 @@ class WorkspaceBudgetController extends Controller
         ListWorkspaceBudgets $listBudgets,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
+        EnsureDefaultFinancialCategories $ensureCategories,
     ): Response {
         $tenant = $currentTenant->require();
         $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+        try {
+            $authorization->assertCanManageWorkspaceWide($workspace, $tenant, $request->user());
+            $ensureCategories->execute($workspace);
+        } catch (AuthorizationException) {
+            // Read-only and branch-scoped users do not provision workspace-wide categories.
+        }
         $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
         $today = now($timezone)->toDateString();
 
@@ -46,7 +55,7 @@ class WorkspaceBudgetController extends Controller
                 ->where('type', 'expense')
                 ->where('is_active', true)
                 ->orderBy('name')
-                ->get(['id', 'name']),
+                ->get(['id', 'name', 'type', 'icon', 'color', 'is_system']),
             'branches' => Branch::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
