@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [string] $ProjectRoot = (Split-Path -Parent $PSScriptRoot)
+    [string] $ProjectRoot = (Split-Path -Parent $PSScriptRoot),
+    [switch] $SkipConfigClear
 )
 
 Set-StrictMode -Version Latest
@@ -134,20 +135,25 @@ Copy-Item -LiteralPath $envFile -Destination $backup
 $encoding = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText($envFile, $script:EnvText, $encoding)
 
-$php = Get-Command 'php' -ErrorAction SilentlyContinue
-if ($null -eq $php -or $php.CommandType -ne 'Application') {
-    throw '.env was safely updated, but php.exe is not on PATH. Run php artisan config:clear from the project root using the WAMP PHP executable.'
-}
+if (-not $SkipConfigClear) {
+    $php = Get-Command 'php' -ErrorAction SilentlyContinue
+    if ($null -eq $php -or $php.CommandType -ne 'Application') {
+        throw '.env was safely updated, but php.exe is not on PATH. Run php artisan config:clear from the project root using the WAMP PHP executable.'
+    }
 
-Push-Location -LiteralPath $ProjectRoot
-try {
-    & $php.Source artisan config:clear
-    if ($LASTEXITCODE -ne 0) {
-        throw "Laravel config:clear failed with exit code $LASTEXITCODE."
+    Push-Location -LiteralPath $ProjectRoot
+    try {
+        & $php.Source artisan config:clear
+        if ($LASTEXITCODE -ne 0) {
+            throw "Laravel config:clear failed with exit code $LASTEXITCODE."
+        }
+    }
+    finally {
+        Pop-Location
     }
 }
-finally {
-    Pop-Location
+else {
+    Write-Host 'Laravel config:clear was skipped as requested.' -ForegroundColor DarkGray
 }
 
 Write-Host 'Local Voice configuration updated. Existing secrets and database settings were preserved.' -ForegroundColor Green
