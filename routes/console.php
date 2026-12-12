@@ -312,3 +312,7 @@ Schedule::command('ai:knowledge-prune-expired')
 Schedule::command('growth:send-follow-up-reminders --limit=250')
     ->everyFiveMinutes()
     ->withoutOverlapping(4);
+
+Schedule::command('growth:media-prune --limit=100')
+    ->dailyAt('03:20')
+    ->withoutOverlapping(60);
