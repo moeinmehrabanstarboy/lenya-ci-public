@@ -186,6 +186,42 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertDatabaseCount('ai_action_runs', 1);
     }
 
+    public function test_branch_update_preview_supports_maximum_branch_name_and_code_length(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+
+        $branchName = str_repeat('ش', 150);
+        $branchCode = str_repeat('A', 50);
+
+        app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => $branchName,
+            'code' => $branchCode,
+            'city' => 'تهران',
+        ]);
+
+        $draft = app(FormDraftService::class)->create(
+            'workspace.branch.update',
+            [
+                'branch_name' => $branchName,
+                'branch_code' => $branchCode,
+                'city' => 'اصفهان',
+            ],
+            'branch-update-max-length-idempotency-0001',
+            $context,
+        );
+
+        $preview = app(FormDraftService::class)->preview($draft->public_id, $context);
+        $summary = (string) $preview['action']->preview['summary'];
+
+        $this->assertSame($branchName, $preview['action']->preview['branch_name']);
+        $this->assertSame($branchCode, $preview['action']->preview['branch_code']);
+        $this->assertLessThanOrEqual(400, mb_strlen($summary, 'UTF-8'));
+        $this->assertStringContainsString($branchName, $summary);
+        $this->assertStringContainsString($branchCode, $summary);
+    }
+
     public function test_branch_update_requires_code_when_branch_name_is_ambiguous(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();

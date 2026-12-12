@@ -1055,7 +1055,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     'additionalProperties' => false,
                     'required' => ['summary', 'workspace_name', 'branch_name', 'branch_code', 'changes', 'impact'],
                     'properties' => [
-                        'summary' => ['type' => 'string', 'maxLength' => 250],
+                        'summary' => ['type' => 'string', 'maxLength' => 400],
                         'workspace_name' => ['type' => 'string', 'maxLength' => 180],
                         'branch_name' => ['type' => 'string', 'maxLength' => 150],
                         'branch_code' => ['type' => 'string', 'maxLength' => 50],
