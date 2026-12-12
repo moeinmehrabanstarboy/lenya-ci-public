@@ -41,7 +41,7 @@ Route::post('/growth/events', GrowthTrackingController::class)
 
 Route::prefix('admin/growth')
     ->name('admin.growth.')
-    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:120,1'])
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
     ->group(function (): void {
         Route::get('/', GrowthDashboardController::class)->name('dashboard');
         Route::get('/leads', [GrowthLeadController::class, 'index'])->name('leads.index');
@@ -63,8 +63,8 @@ Route::prefix('admin/growth')
         Route::patch('/content/{page}', [GrowthContentController::class, 'update'])->middleware('throttle:20,1')->name('content.update');
         Route::get('/content/{page}/versions', [GrowthContentController::class, 'versions'])->name('content.versions');
         Route::post('/content/{page}/versions/{version}/restore', [GrowthContentController::class, 'restoreVersion'])->middleware('throttle:10,1')->name('content.versions.restore');
-        Route::post('/content/{page}/versions/{version}/submit', [GrowthContentController::class, 'submitVersion'])->middleware('throttle:10,1')->name('content.versions.submit');
-        Route::patch('/content/{page}/versions/{version}/review', [GrowthContentController::class, 'reviewVersion'])->middleware('throttle:10,1')->name('content.versions.review');
+        Route::post('/content/{page}/versions/{version}/submit', [GrowthContentController::class, 'submitVersion'])->middleware('throttle:growth-content-submit')->name('content.versions.submit');
+        Route::patch('/content/{page}/versions/{version}/review', [GrowthContentController::class, 'reviewVersion'])->middleware('throttle:growth-content-review')->name('content.versions.review');
         Route::get('/content/{page}/preview', [GrowthContentController::class, 'preview'])->name('content.preview');
         Route::get('/industries', [GrowthIndustryController::class, 'index'])->name('industries.index');
         Route::patch('/industries/{industry}', [GrowthIndustryController::class, 'update'])->middleware('throttle:30,1')->name('industries.update');
