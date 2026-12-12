@@ -176,6 +176,11 @@ const stationStatus: Record<string, string> = {
     needs_review: 'نیازمند بررسی',
     out_of_service: 'خارج از سرویس',
 };
+const billStatusLabel: Record<string, string> = {
+    open: 'پرداخت‌نشده',
+    partial: 'پرداخت جزئی',
+    settled: 'تسویه‌شده',
+};
 const durationLabel = (seconds: number) => {
     const safe = Math.max(0, seconds);
     const hours = Math.floor(safe / 3600);
@@ -2605,12 +2610,16 @@ export default function GamingLiveOperations() {
                                                 )}
                                             {session.bill && (
                                                 <div className="rounded-lg border p-3">
-                                                    <p className="mb-2 font-medium">
-                                                        فاکتور تفصیلی #
-                                                        {session.bill.id.toLocaleString(
-                                                            'fa-IR',
-                                                        )}
-                                                    </p>
+                                                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                                        <p className="font-medium">
+                                                            {props.canViewFinance ? 'فاکتور تفصیلی #' : 'صورتحساب نشست #'}
+                                                            {session.bill.id.toLocaleString('fa-IR')}
+                                                        </p>
+                                                        <Badge variant="outline">
+                                                            {billStatusLabel[session.bill.status] ?? session.bill.status}
+                                                        </Badge>
+                                                    </div>
+                                                    {props.canViewFinance && (
                                                     <div className="space-y-1 text-sm">
                                                         {(session.bill.items ?? []).map(
                                                             (item) => (
@@ -2645,6 +2654,7 @@ export default function GamingLiveOperations() {
                                                             ),
                                                         )}
                                                     </div>
+                                                    )}
                                                     <div className="mt-3 flex flex-wrap justify-between gap-2 border-t pt-2 text-sm">
                                                         <span>
                                                             مجموع:{' '}
