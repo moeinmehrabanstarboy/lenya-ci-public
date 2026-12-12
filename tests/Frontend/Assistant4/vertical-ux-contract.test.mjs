@@ -2552,7 +2552,10 @@ void test('Live Voice stage makes turn ownership, microphone state and the next 
 
     assert.ok(composer.includes('onClick={liveVoice.startSpeaking}'));
     assert.ok(composer.includes('onClick={liveVoice.finishSpeaking}'));
-    assert.ok(composer.includes('onClick={liveVoice.submitPendingTranscript}'));
+    assert.match(
+        composer,
+        /onClick=\{\s*liveVoice\.submitPendingTranscript\s*\}/,
+    );
     assert.ok(composer.includes('onClick={liveVoice.stopResponse}'));
     assert.ok(composer.includes('onClick={liveVoice.stopSession}'));
 });
