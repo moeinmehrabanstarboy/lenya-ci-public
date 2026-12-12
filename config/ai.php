@@ -12,6 +12,10 @@ return [
     'max_tool_definitions' => (int) env('AI_MAX_TOOL_DEFINITIONS', 32),
     'max_tool_definitions_bytes' => (int) env('AI_MAX_TOOL_DEFINITIONS_BYTES', env('AI_MAX_TOOL_DEFINITIONS_CHARS', 24000)),
 
+    'orchestration' => [
+        'max_read_tool_calls' => (int) env('AI_MAX_READ_TOOL_CALLS', 3),
+    ],
+
     'rate_limit' => [
         'per_user_per_minute' => (int) env('AI_RATE_LIMIT_PER_USER', 30),
         'global_per_minute' => (int) env('AI_RATE_LIMIT_GLOBAL', 2400),
