@@ -7,12 +7,11 @@
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
 - Latest completed checkpoint: `31e48038666a4c98964522008329fefe6ea6badd` (Growth validation run 218 / `49013935804` — all four jobs passed).
 - Latest CI validation: run `218` (`49013935804`) on the current checkpoint — **all four jobs passed**, including SQLite and MySQL 8.4 Growth suites (37 tests / 412 assertions each), Pint (72 PHP files), production build, TypeScript, frontend checks, Composer audit and npm audit.
-- Latest refreshed comparison: branch is diverged from `development` by three development-side commits, with merge base `ffcb18d17c3ed1cbe72d7bf2b6b3494827f75ebb`. `development` now contains the Growth platform via merge commit `c19268352824b0e1b2e6583c4b02829d27f28186`; this assistant did not perform that merge. The four feature-only commits are the MySQL-safe shortened index names in Growth migrations 003, 006, 009 and 011. They have not been merged into `development` by this assistant; no merge or PR is to be created without explicit owner approval.
-- The two commits on `development` touch only `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; no overlapping Growth files were found. They have not been merged into this branch to avoid pulling in another assistant's unrelated work.
+- Latest refreshed comparison against `development` (`8addeab8b6ae660d4c33c33af941645f8af70b86`): diverged; feature branch is 14 commits ahead and 274 behind, with 12 differing files. Differences include Growth-specific MySQL-safe migration identifiers, isolated rate-limit buckets, SEO analysis, version comparison and their tests. Integration requires deliberate conflict review and explicit owner approval.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 99% (implementation progress estimate; private media library is connected to landing-page sections with two-person publication, live-media deletion/retention guards, MySQL-safe index names and full green SQLite/MySQL 8.4 CI. Owner-side WAMP/browser acceptance and remaining editorial enhancements remain).
+- Overall weighted completion: 99% (implementation progress estimate; ten landing-page content sets and media binding are implemented, two-person publication is in use, named content rate limits are locally owner-verified, and new SEO/version review is CI-validated. Remaining work includes catalog/poster tooling, owner-side visual acceptance and additional analytics quality checks).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -85,7 +84,7 @@
 
 ## Environment limitations
 - GitHub connector can read and write repository files but does not provide the owner's local PHP/Node runtime.
-- GitHub Actions run 201 is fully green, including all migrations and Growth tests on MySQL 8.4. The owner-side WAMP/MySQL version and browser acceptance have not been run from this environment.
+- GitHub Actions run 218 (`49013935804`) is fully green on code checkpoint `31e48038666a4c98964522008329fefe6ea6badd`, including full Growth migrations and tests on MySQL 8.4. Owner-side visual acceptance of the new SEO and version-comparison UI remains outstanding.
 - AI provider secrets and external marketing integrations are not assumed to exist.
 
 ## Owner-side acceptance
@@ -94,11 +93,11 @@
 
 ## Exact last stopping point
 - Restored independent named rate-limit buckets for Growth admin browsing, version submission and review; the seven-submission regression test and full run 217 CI passed.
-- Added advisory SEO quality reporting and side-by-side comparison payload/UI for current and historical content versions; exact-head validation is pending.
+- Added advisory SEO quality reporting and side-by-side comparison payload/UI for current and historical content versions; exact-head CI run 218 passed.
 - Connected image assets to landing-page sections; images are only publicly served while referenced by a published page, after two-person approval. Private media deletion and retention pruning protect live published references.
 - Hardened campaign spend history with `restrictOnDelete`; parent campaign deletion can no longer cascade away immutable financial ledger entries.
-- Fixed all MySQL identifier-length issues by assigning short explicit names to four composite indexes. Verified all migrations and all 32 Growth tests against MySQL 8.4.
-- Latest green CI run 201 (`48904935186`): all four jobs passed; SQLite and MySQL each ran 32 Growth tests / 353 assertions; Pint 69 files; frontend build/types/checks and dependency audits passed.
+- Fixed all MySQL identifier-length issues by assigning short explicit names to four composite indexes. Verified all migrations and the Growth suite against MySQL 8.4; latest run 218 has 37 Growth tests / 412 assertions passing.
+- Latest green CI run 218 (`49013935804`): all four jobs passed; SQLite and MySQL 8.4 each ran 37 Growth tests / 412 assertions; Pint 72 files; production build, TypeScript, frontend checks and dependency audits passed.
 - Added immutable campaign spend and reversal ledger, private receipt upload/download and period-aware CAC calculations.
 - Added CRM assignment, follow-up lifecycle, scheduled database reminders, idempotent delivery ledger and recipient-scoped read state.
 - Added Wilson confidence reporting for A/B experiments and unique-conversion tests.
@@ -109,7 +108,7 @@
 - No PR or merge has been performed. Owner-side WAMP/MySQL migration and visual browser acceptance remain outstanding.
 
 ## Next actions
-1. Complete owner-side WAMP/MySQL migration and browser/responsive acceptance.
-2. Complete catalog/poster generation, richer side-by-side draft review and expanded SEO validation.
+1. Complete owner-side responsive browser acceptance of the new SEO report and side-by-side version comparison.
+2. Complete catalog/poster generation.
 3. Strengthen revenue attribution quality checks; LTV/retention/churn need reliable lifecycle and margin data.
 4. Keep the four MySQL index-name fixes on this feature branch until the owner explicitly authorizes integration; do not modify `development` or `main`.
