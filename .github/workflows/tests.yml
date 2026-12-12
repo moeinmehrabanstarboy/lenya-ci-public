@@ -702,7 +702,7 @@ jobs:
             if (!Number.isInteger(value)) {
               throw new Error('Invalid integer in stage-request.json: ' + name);
             }
-            appendFileSync(process.env.GITHUB_ENV, name + '=' + value + '\\n');
+            appendFileSync(process.env.GITHUB_ENV, name + '=' + value + '\n');
           }
 
           console.log('Loaded the versioned AI staging load request.');
