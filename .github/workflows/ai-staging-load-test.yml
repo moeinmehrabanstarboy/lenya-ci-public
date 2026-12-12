@@ -34,6 +34,7 @@ jobs:
     timeout-minutes: 90
     env:
       AI_LOAD_TEST_BASE_URL: ${{ vars.AI_LOAD_TEST_BASE_URL }}
+      AI_LOAD_TEST_ALLOWED_HOST: ${{ vars.AI_LOAD_TEST_ALLOWED_HOST }}
       AI_LOAD_TEST_PASSWORD: ${{ secrets.AI_LOAD_TEST_PASSWORD }}
       AI_LOAD_TEST_TARGET_ENV: staging
       AI_LOAD_TEST_ALLOW_REMOTE: 'true'
@@ -69,14 +70,22 @@ jobs:
             echo "::error::Set the staging environment secret AI_LOAD_TEST_PASSWORD."
             exit 1
           fi
+          if [[ -z "${AI_LOAD_TEST_ALLOWED_HOST}" ]]; then
+            echo "::error::Set the staging environment variable AI_LOAD_TEST_ALLOWED_HOST to the exact staging hostname."
+            exit 1
+          fi
           node --input-type=module - <<'NODE'
           const url = new URL(process.env.AI_LOAD_TEST_BASE_URL);
+          const allowedHost = process.env.AI_LOAD_TEST_ALLOWED_HOST.trim().toLowerCase();
           const target = Number(process.env.AI_LOAD_TEST_TARGET_VUS);
           const duration = Number(process.env.AI_LOAD_TEST_DURATION_SECONDS);
           const ramp = Number(process.env.AI_LOAD_TEST_RAMP_UP_SECONDS);
           if (url.protocol !== 'https:' ||
               /(^|[.-])(prod|production)([.-]|$)/i.test(url.hostname)) {
               throw new Error('The load target must be an HTTPS non-production staging host.');
+          }
+          if (url.hostname.toLowerCase() !== allowedHost) {
+              throw new Error('The load target hostname must exactly match AI_LOAD_TEST_ALLOWED_HOST.');
           }
           if (!Number.isInteger(target) || target < 1 || target > 1000) {
               throw new Error('target_vus must be between 1 and 1,000.');
