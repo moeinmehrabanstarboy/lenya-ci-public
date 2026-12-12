@@ -5,13 +5,13 @@
 - Working branch: `feature/lenya-growth-platform`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
-- Latest implementation checkpoint: `d7cfab3ecf4d8652224ac65cd0392de17570b247`
+- Latest implementation checkpoint: `cfaa734b00ecf583dd258757f66d9429b9ae219e` plus seven subsequent branch commits; cache-header assertion corrected after CI run 188 exposed framework header normalization.
 - Latest refreshed comparison: 279 commits ahead of `development`, 2 behind; status is diverged. The compare includes shared changes in tenant/workspace middleware, `bootstrap/app.php`, `routes/web.php`, `routes/console.php`, `DatabaseSeeder.php`, `AGENTS.md` and branch-governance documentation. These pre-existing shared changes require careful owner review during integration; do not merge or open an integration PR without approval.
 - The two commits on `development` touch only `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; no overlapping Growth files were found. They have not been merged into this branch to avoid pulling in another assistant's unrelated work.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 99% (implementation progress estimate; private media library is connected to landing-page sections with two-person publication, live-media deletion/retention guards, expanded regression coverage and a MySQL 8.4 CI job; final GitHub CI and owner-side WAMP/browser acceptance remain).
+- Overall weighted completion: 99% (implementation progress estimate; private media library is connected to landing-page sections with two-person publication, live-media deletion/retention guards, expanded regression coverage and a MySQL 8.4 CI job; corrected cache-header assertion is committed. Fresh full GitHub CI and owner-side WAMP/browser acceptance remain).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -49,7 +49,7 @@
   - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
   - Bulk CRM feature tests cover audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; all passed in run 146. Wilson interval boundary coverage adds zero-conversion, all-conversion and zero-assignment cases.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest completed CI run before the media work: `48902032127` (run 151) on checkpoint `bc83d5ffadb8bfe1d61ff5e9821d76ac8982db05` — **all jobs passed**. The media-validation run 183 (`48903829660`) was cancelled by subsequent pushes before its jobs completed. A MySQL 8.4 service job now runs the complete migration set and Growth feature tests; a fresh complete run is required before declaring this checkpoint green.
+- Latest completed CI run before the media work: `48902032127` (run 151) on checkpoint `bc83d5ffadb8bfe1d61ff5e9821d76ac8982db05` — **all jobs passed**. The validation run 188 (`48904109001`) ran against an earlier checkpoint and exposed one assertion mismatch: Symfony normalizes the private Cache-Control header to `max-age=0, no-store, private`. The assertion has been corrected to match the actual normalized response. A fresh complete run is required before declaring this checkpoint green.
   - Pint: passed.
   - Production frontend build: passed.
   - TypeScript and frontend checks: passed.
