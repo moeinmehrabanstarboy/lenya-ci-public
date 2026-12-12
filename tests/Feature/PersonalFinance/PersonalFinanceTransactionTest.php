@@ -88,6 +88,8 @@ class PersonalFinanceTransactionTest extends TestCase
             ->post(route('personal-finance.categories.store'), [
                 'type' => 'expense',
                 'name' => 'خوراک',
+                'icon' => 'utensils',
+                'color' => '#D97706',
             ])
             ->assertRedirect();
 
@@ -98,6 +100,8 @@ class PersonalFinanceTransactionTest extends TestCase
             'workspace_id' => $tenant->personalWorkspace()->value('id'),
             'type' => 'expense',
             'name' => 'خوراک',
+            'icon' => 'utensils',
+            'color' => '#D97706',
             'is_active' => true,
         ]);
 
