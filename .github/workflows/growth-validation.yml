@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - feature/lenya-growth-platform
+      - integration/growth-merge-2026-12-12
       - development
     paths:
       - 'app/Http/Controllers/Growth/**'
