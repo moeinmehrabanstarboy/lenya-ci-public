@@ -145,6 +145,8 @@ type PageProps = {
     timePackages: GamingTimePackage[];
     catalogServices: GamingCatalogService[];
     canManage: boolean;
+    canViewFinance?: boolean;
+    canReceivePayments?: boolean;
     canSettle: boolean;
     matchResultsEnabled?: boolean;
     canCorrectMatchResults?: boolean;
@@ -632,8 +634,7 @@ export default function GamingLiveOperations() {
 
         if (
             !bill ||
-            !accountId ||
-            !categoryId ||
+            (props.canViewFinance && (!accountId || !categoryId)) ||
             amountComparedToZero === null ||
             amountComparedToZero <= 0 ||
             amountComparedToRemaining === null ||
@@ -654,8 +655,12 @@ export default function GamingLiveOperations() {
                 bill.id +
                 '/payments',
             {
-                financial_account_id: Number(accountId),
-                category_id: Number(categoryId),
+                ...(props.canViewFinance
+                    ? {
+                          financial_account_id: Number(accountId),
+                          category_id: Number(categoryId),
+                      }
+                    : {}),
                 amount,
                 idempotency_key: requestKey(),
             },
@@ -2669,7 +2674,11 @@ export default function GamingLiveOperations() {
                                                         .remainingAmount,
                                                 ) > 0 &&
                                                 props.canSettle && (
-                                                    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                                                    <div className={props.canViewFinance
+                                                        ? 'grid gap-2 sm:grid-cols-2 xl:grid-cols-4'
+                                                        : 'grid gap-2 sm:grid-cols-2'}>
+                                                        {props.canViewFinance && (
+                                                            <>
                                                         <select
                                                             aria-label={
                                                                 'حساب دریافت وجه نشست ' +
@@ -2774,6 +2783,8 @@ export default function GamingLiveOperations() {
                                                                 ),
                                                             )}
                                                         </select>
+                                                            </>
+                                                        )}
                                                         <MoneyInput
                                                             aria-label={
                                                                 'مبلغ پرداخت نشست ' +
@@ -2814,12 +2825,9 @@ export default function GamingLiveOperations() {
                                                             size="sm"
                                                             disabled={
                                                                 submitting ||
-                                                                !paymentAccounts[
-                                                                    session.id
-                                                                ] ||
-                                                                !paymentCategories[
-                                                                    session.id
-                                                                ]
+                                                                (props.canViewFinance &&
+                                                                    (!paymentAccounts[session.id] ||
+                                                                        !paymentCategories[session.id]))
                                                             }
                                                             onClick={() =>
                                                                 payBill(session)
