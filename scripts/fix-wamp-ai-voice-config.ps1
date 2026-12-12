@@ -103,9 +103,11 @@ foreach ($existingOrigin in ($existingOrigins -split ',')) {
     }
 
     $parsedExisting = $null
-    if (-not [uri]::TryCreate($candidate, [UriKind]::Absolute, [ref] $parsedExisting)
-        -or $parsedExisting.Scheme -notin @('http', 'https')
-        -or $parsedExisting.UserInfo -ne '') {
+    $isValidOrigin = [uri]::TryCreate($candidate, [UriKind]::Absolute, [ref] $parsedExisting)
+    if (-not $isValidOrigin) {
+        throw 'AI_VOICE_ALLOWED_ORIGINS contains an invalid origin; no changes were made.'
+    }
+    if ($parsedExisting.Scheme -notin @('http', 'https') -or $parsedExisting.UserInfo -ne '') {
         throw 'AI_VOICE_ALLOWED_ORIGINS contains an invalid origin; no changes were made.'
     }
 
