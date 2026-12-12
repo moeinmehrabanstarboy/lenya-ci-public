@@ -355,7 +355,14 @@ solutionMenus.forEach((menu) => {
 
     // The header uses backdrop-filter, which can redefine fixed-position containing blocks.
     // Portal the panel to body so its coordinates always belong to the viewport.
-    document.body.append(panel);
+    const mainContent = document.querySelector<HTMLElement>('#main-content');
+
+    if (mainContent) {
+        document.body.insertBefore(panel, mainContent);
+    } else {
+        document.body.append(panel);
+    }
+
     solutionMenuPanels.set(menu, panel);
 });
 

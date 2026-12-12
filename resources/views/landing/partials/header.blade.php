@@ -33,9 +33,9 @@
                                 <span aria-hidden="true">←</span>
                             </a>
                         </div>
-                        <div class="solution-menu__grid solution-menu__grid--desktop" role="list">
+                        <div class="solution-menu__grid solution-menu__grid--desktop">
                             @foreach ($solutions as $solution)
-                                <a data-solution-menu-item role="listitem" title="{{ $solution->title }}" href="{{ route('growth.landing.show', ['slug' => $solution->slug]) }}" class="solution-menu__item">
+                                <a data-solution-menu-item title="{{ $solution->title }}" href="{{ route('growth.landing.show', ['slug' => $solution->slug]) }}" class="solution-menu__item">
                                     <span class="solution-menu__item-index">{{ sprintf('%02d', $loop->iteration) }}</span>
                                     <span class="solution-menu__item-copy">
                                         <span class="solution-menu__item-industry">{{ $solution->industry?->name_fa ?? 'راهکار لنیا' }}</span>
@@ -102,9 +102,9 @@
                     </div>
                     <span class="solution-menu__mobile-count">{{ $solutions->count() }} مسیر</span>
                 </div>
-                <div class="solution-menu__grid solution-menu__grid--mobile" role="list">
+                <div class="solution-menu__grid solution-menu__grid--mobile">
                     @foreach ($solutions as $solution)
-                        <a data-solution-menu-item role="listitem" title="{{ $solution->title }}" href="{{ route('growth.landing.show', ['slug' => $solution->slug]) }}" class="solution-menu__item">
+                        <a data-solution-menu-item title="{{ $solution->title }}" href="{{ route('growth.landing.show', ['slug' => $solution->slug]) }}" class="solution-menu__item">
                             <span class="solution-menu__item-index">{{ sprintf('%02d', $loop->iteration) }}</span>
                             <span class="solution-menu__item-copy">
                                 <span class="solution-menu__item-industry">{{ $solution->industry?->name_fa ?? 'راهکار لنیا' }}</span>
