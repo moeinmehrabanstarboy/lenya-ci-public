@@ -31,6 +31,7 @@ class GrowthLeadConversionController extends Controller
                 $existing = GrowthConversion::query()->where('idempotency_key', $validated['idempotency_key'])->first();
                 if ($existing) {
                     abort_unless($this->matchesExistingConversion($existing, $lockedLead, $validated), 409);
+
                     return;
                 }
 
@@ -142,6 +143,7 @@ class GrowthLeadConversionController extends Controller
                         && $existing->reference === ($validated['reference'] ?? null),
                         409,
                     );
+
                     return;
                 }
 
