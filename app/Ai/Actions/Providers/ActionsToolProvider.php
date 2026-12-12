@@ -1321,9 +1321,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
-    /** @param array<string, mixed> $trustedContext
-     * @return array<string, mixed>
-     */
     /** @param array<string, mixed> $arguments
      * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
@@ -1360,6 +1357,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
     private function previewWorkspacePayrollRuns(array $trustedContext): array
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
