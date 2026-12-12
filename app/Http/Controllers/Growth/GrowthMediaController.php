@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Growth;
 use App\Http\Controllers\Controller;
 use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthMediaAsset;
+use App\Models\Growth\GrowthLandingPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -173,6 +174,39 @@ class GrowthMediaController extends Controller
         return $response;
     }
 
+    public function publicPreview(GrowthMediaAsset $asset)
+    {
+        abort_unless(
+            $asset->disk === 'local'
+            && in_array($asset->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
+            && str_starts_with($asset->path, 'growth/media/'),
+            404,
+        );
+
+        $isPublishedReference = GrowthLandingPage::query()
+            ->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->get(['sections'])
+            ->contains(fn (GrowthLandingPage $page): bool => collect($page->sections ?? [])
+                ->contains(fn ($section): bool =>
+                    is_array($section)
+                    && isset($section['media_asset_id'])
+                    && (int) $section['media_asset_id'] === (int) $asset->id
+                ));
+
+        abort_unless($isPublishedReference, 404);
+        abort_unless(Storage::disk('local')->exists($asset->path), 404);
+
+        $response = response()->file(Storage::disk('local')->path($asset->path), [
+            'Content-Type' => $asset->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Cache-Control' => 'public, max-age=300, stale-while-revalidate=60',
+        ]);
+
+        return $response;
+    }
+
     public function download(Request $request, GrowthMediaAsset $asset)
     {
         abort_unless($asset->disk === 'local' && str_starts_with($asset->path, 'growth/media/'), 404);
@@ -205,6 +239,18 @@ class GrowthMediaController extends Controller
 
     public function destroy(Request $request, GrowthMediaAsset $asset): RedirectResponse
     {
+        $isPublishedReference = GrowthLandingPage::query()
+            ->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->get(['sections'])
+            ->contains(fn (GrowthLandingPage $page): bool => collect($page->sections ?? [])
+                ->contains(fn ($section): bool =>
+                    is_array($section)
+                    && isset($section['media_asset_id'])
+                    && (int) $section['media_asset_id'] === (int) $asset->id
+                ));
+
+        abort_if($isPublishedReference, 409, 'ابتدا رسانه را از صفحات منتشرشده جدا کنید.');
         abort_unless($asset->disk === 'local' && str_starts_with($asset->path, 'growth/media/'), 404);
 
         $before = [
