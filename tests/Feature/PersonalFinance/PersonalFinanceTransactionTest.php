@@ -171,7 +171,6 @@ class PersonalFinanceTransactionTest extends TestCase
             ->assertForbidden();
     }
 
-
     public function test_transaction_page_provisions_shared_default_categories_with_visual_metadata(): void
     {
         [$owner, $workspace] = $this->createPersonalFinance();

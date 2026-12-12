@@ -14,10 +14,10 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\EnsureDefaultFinancialCategories;
-use App\Services\Financial\SetFinancialReferenceStatus;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
+use App\Services\Financial\SetFinancialReferenceStatus;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -32,7 +32,6 @@ use Tests\TestCase;
 class FinancialBudgetTest extends TestCase
 {
     use RefreshDatabase;
-
 
     public function test_default_workspace_categories_cannot_be_deactivated(): void
     {

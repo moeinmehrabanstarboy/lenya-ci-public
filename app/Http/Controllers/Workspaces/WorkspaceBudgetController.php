@@ -14,6 +14,7 @@ use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Financial\SetFinancialBudgetStatus;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -34,7 +35,7 @@ class WorkspaceBudgetController extends Controller
         try {
             $authorization->assertCanManageWorkspaceWide($workspace, $tenant, $request->user());
             $ensureCategories->execute($workspace);
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
             // Read-only and branch-scoped users do not provision workspace-wide categories.
         }
         $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
