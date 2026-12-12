@@ -4,6 +4,7 @@ import { ArrowRight, CreditCard, RefreshCw } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 type Account = { id: number; name: string; currency: string; branch_id: number | null };
@@ -111,7 +112,7 @@ export default function StorePurchasePayments() {
 
                                     {order.paymentBlockReason && <p className="rounded-lg border border-dashed p-3 text-xs leading-5 text-muted-foreground">{order.paymentBlockReason}</p>}
                                     {props.canPay && order.canRecordLedgerPayment && order.remainingAmount !== null && order.remainingAmount !== '0.0000' && <form className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 xl:grid-cols-4" onSubmit={(event) => { event.preventDefault(); pay(order); }}>
-                                        <label className="grid gap-1 text-sm"><span>مبلغ پرداخت ({order.currency})</span><input required type="number" min="0.0001" max={order.remainingAmount} step="0.0001" value={amounts[order.id] ?? order.remainingAmount} onChange={(event) => setAmounts((current) => ({ ...current, [order.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3" /></label>
+                                        <label className="grid gap-1 text-sm"><span>مبلغ پرداخت ({order.currency})</span><MoneyInput required value={amounts[order.id] ?? order.remainingAmount} onValueChange={(value) => setAmounts((current) => ({ ...current, [order.id]: value }))} currency={order.currency} min="0.0001" max={order.remainingAmount} density="compact" /></label>
                                         <label className="grid gap-1 text-sm"><span>حساب پرداخت</span><select required value={accounts[order.id] ?? ''} onChange={(event) => setAccounts((current) => ({ ...current, [order.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب حساب</option>{orderAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
                                         <label className="grid gap-1 text-sm"><span>دسته هزینه</span><select required value={categories[order.id] ?? ''} onChange={(event) => setCategories((current) => ({ ...current, [order.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب دسته</option>{props.expenseCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
                                         <label className="grid gap-1 text-sm"><span>یادداشت</span><input maxLength={255} value={notes[order.id] ?? ''} onChange={(event) => setNotes((current) => ({ ...current, [order.id]: event.target.value }))} placeholder="اختیاری" className="h-10 rounded-md border bg-background px-3" /></label>
