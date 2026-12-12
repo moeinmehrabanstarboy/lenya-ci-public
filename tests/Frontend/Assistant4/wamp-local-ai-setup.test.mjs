@@ -54,7 +54,6 @@ void test('WAMP AI setup documentation points to the one-command installer and s
     assert.ok(guide.includes('SkipVoice'));
 });
 
-
 void test('live voice sends periodic keepalives so long local inference does not hit the idle timeout', () => {
     const hook = read('resources/js/hooks/ai/use-live-voice.ts');
     const service = read('tests/Support/LiveSpeechService/app.py');
