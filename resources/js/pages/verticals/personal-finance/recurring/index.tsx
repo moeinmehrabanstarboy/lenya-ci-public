@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
 import {
     FinanceShell,
     SectionCard,
