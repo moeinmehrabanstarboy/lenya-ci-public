@@ -307,6 +307,7 @@ void test('Personal Finance transaction forms use enriched Radix selection menus
     const sharedSelect = read('resources/js/components/ui/select.tsx');
 
     assert.match(source, /SelectContent/);
+    assert.match(source, /selectTriggerClass = .*focus-visible:ring-2/);
     assert.match(source, /نوع دسته‌بندی را انتخاب کنید/);
     assert.match(source, /مخارج، خریدها و پرداخت‌ها/);
     assert.match(source, /حقوق، فروش و سایر دریافتی‌ها/);
@@ -320,7 +321,6 @@ void test('Personal Finance transaction forms use enriched Radix selection menus
 void test('Personal Finance native controls expose visible keyboard focus', () => {
     const paths = [
         'resources/js/pages/verticals/personal-finance/accounts/index.tsx',
-        'resources/js/pages/verticals/personal-finance/transactions/index.tsx',
         'resources/js/pages/verticals/personal-finance/budgets/index.tsx',
         'resources/js/pages/verticals/personal-finance/goals/index.tsx',
         'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
