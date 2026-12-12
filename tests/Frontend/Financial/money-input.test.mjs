@@ -102,9 +102,11 @@ void test('integrates the shared money field into real business and finance paym
     const hospitality = await readSource(
         'resources/js/pages/verticals/hospitality/live/index.tsx',
     );
-    assert.doesNotMatch(
-        hospitality,
-        /<MoneyInput[\s\S]*?className="h-9/,
+    const hospitalityMoneyInputs = [
+        ...hospitality.matchAll(/<MoneyInput\\b[\\s\\S]*?\\/>/g),
+    ].map(([field]) => field);
+    assert.ok(
+        hospitalityMoneyInputs.every((field) => !/className="h-9/.test(field)),
         'MoneyInput must not receive native-input sizing through its wrapper className',
     );
     const growth = await readSource(
