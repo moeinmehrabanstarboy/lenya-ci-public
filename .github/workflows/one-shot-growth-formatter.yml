@@ -1,0 +1,72 @@
+name: one-shot-growth-formatter
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - '.github/workflows/one-shot-growth-formatter.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: one-shot-growth-formatter
+  cancel-in-progress: false
+
+jobs:
+  format:
+    if: ${{ contains(github.event.head_commit.message, '[growth-format]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact development head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install pinned frontend dependencies
+        run: npm ci
+
+      - name: Format and verify only the four changed files
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            resources/js/pages/admin/growth/campaigns/index.tsx
+            resources/js/pages/admin/growth/dashboard.tsx
+            resources/js/pages/admin/growth/leads/index.tsx
+            tests/Frontend/PersianCalendar/component-contract.test.mjs
+          )
+          ./node_modules/.bin/vp fmt "${files[@]}"
+          ./node_modules/.bin/vp fmt --check "${files[@]}"
+          git diff --check
+
+      - name: Commit formatter output to development
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "Oxfmt reported no changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- \
+            resources/js/pages/admin/growth/campaigns/index.tsx \
+            resources/js/pages/admin/growth/dashboard.tsx \
+            resources/js/pages/admin/growth/leads/index.tsx \
+            tests/Frontend/PersianCalendar/component-contract.test.mjs
+          git commit -m "style(growth): apply Oxfmt to date controls"
+          git push origin development
+          gh workflow run tests.yml --ref development --repo "$GITHUB_REPOSITORY"
