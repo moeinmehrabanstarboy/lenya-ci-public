@@ -29,6 +29,7 @@ import {
     X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -133,26 +134,41 @@ export function FinancialCategoryPicker({
 
     const create = (event: React.FormEvent) => {
         event.preventDefault();
-        form.transform((data) => ({ ...data, type }));
+        const name = form.data.name.trim();
+        if (!name) return;
+
+        form.transform((data) => ({ ...data, type, name }));
         form.post(createUrl, {
             preserveScroll: true,
-            onSuccess: (page) => {
-                const refreshed =
-                    (
-                        page.props as unknown as {
-                            categories?: FinancialCategoryOption[];
+            onSuccess: () => {
+                router.reload({
+                    only: ['categories'],
+                    preserveScroll: true,
+                    onSuccess: (page) => {
+                        const refreshed =
+                            (page.props as unknown as {
+                                categories?: FinancialCategoryOption[];
+                            }).categories ?? [];
+                        const created = refreshed.find(
+                            (item) => item.type === type && item.name === name,
+                        );
+
+                        if (created) {
+                            onChange(String(created.id));
+                            toast.success('دسته‌بندی «' + name + '» با موفقیت ساخته شد.', {
+                                description: 'از وقتی که برای نظم مالی‌تان می‌گذارید، سپاسگزاریم.',
+                            });
+                            form.reset('name');
+                            setAdding(false);
+                            setSearch('');
+                        } else {
+                            toast.error('فهرست دسته‌بندی‌ها به‌روزرسانی نشد. دوباره تلاش کنید.');
                         }
-                    ).categories ?? [];
-                const created = refreshed.find(
-                    (item) =>
-                        item.type === type &&
-                        item.name === form.data.name.trim(),
-                );
-                if (created) onChange(String(created.id));
-                form.reset('name');
-                setAdding(false);
-                setSearch('');
-                router.reload({ only: ['categories'] });
+                    },
+                });
+            },
+            onError: (errors) => {
+                toast.error(String(Object.values(errors)[0] ?? 'ساخت دسته‌بندی انجام نشد.'));
             },
         });
     };

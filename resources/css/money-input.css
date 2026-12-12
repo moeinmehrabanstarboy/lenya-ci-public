@@ -23,7 +23,6 @@
     transition:
         border-color 220ms ease,
         box-shadow 260ms ease,
-        transform 220ms ease,
         background-color 220ms ease;
 }
 
@@ -47,7 +46,6 @@
     box-shadow:
         0 0 0 3px color-mix(in oklab, var(--ring) 28%, transparent),
         0 12px 30px -20px color-mix(in oklab, var(--primary) 42%, transparent);
-    transform: translateY(-1px);
 }
 
 .money-input-shell[data-focused='true']::after {
@@ -225,11 +223,9 @@
 @keyframes money-toman-enter {
     from {
         opacity: 0;
-        transform: translateY(-4px);
     }
     to {
         opacity: 1;
-        transform: translateY(0);
     }
 }
 
