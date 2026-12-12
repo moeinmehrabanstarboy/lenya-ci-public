@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import {
     Award,
@@ -15,6 +16,7 @@ import {
     Lightbulb,
     PawPrint,
     Plane,
+    Plus,
     Receipt,
     Search,
     Shapes,
@@ -26,6 +28,7 @@ import {
     Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 export type FinancialCategoryOption = {
@@ -96,15 +99,25 @@ export function FinancialCategoryPicker({
     type,
     value,
     onChange,
+    createUrl,
+    canCreate = false,
     disabled = false,
 }: {
     categories: FinancialCategoryOption[];
     type: 'income' | 'expense';
     value: string;
     onChange: (value: string) => void;
+    createUrl?: string;
+    canCreate?: boolean;
     disabled?: boolean;
 }) {
     const [search, setSearch] = useState('');
+    const [showCreate, setShowCreate] = useState(false);
+    const [newCategoryName, setNewCategoryName] = useState('');
+    const [newCategoryIcon, setNewCategoryIcon] = useState('shapes');
+    const [newCategoryColor, setNewCategoryColor] = useState('#64748b');
+    const [createError, setCreateError] = useState('');
+    const [creating, setCreating] = useState(false);
     const filtered = useMemo(
         () =>
             categories.filter(
@@ -127,8 +140,133 @@ export function FinancialCategoryPicker({
                 <span className="text-sm font-medium">
                     {type === 'expense' ? 'دسته هزینه' : 'دسته درآمد'}
                 </span>
-
+                {canCreate && createUrl && (
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={disabled || creating}
+                        aria-expanded={showCreate}
+                        aria-controls="financial-category-create"
+                        onClick={() => {
+                            setShowCreate((current) => !current);
+                            setCreateError('');
+                        }}
+                    >
+                        <Plus className="ml-1 size-4" />
+                        {showCreate ? 'بستن' : 'افزودن دسته'}
+                    </Button>
+                )}
             </div>
+            {showCreate && canCreate && createUrl && (
+                <form
+                    id="financial-category-create"
+                    className="space-y-3 rounded-xl border border-dashed bg-muted/20 p-3"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        const name = newCategoryName.trim();
+                        if (!createUrl || !canCreate || !name || creating) return;
+
+                        router.post(
+                            createUrl,
+                            {
+                                type,
+                                name,
+                                icon: newCategoryIcon,
+                                color: newCategoryColor,
+                            },
+                            {
+                                preserveScroll: true,
+                                onStart: () => setCreating(true),
+                                onSuccess: () => {
+                                    setShowCreate(false);
+                                    setNewCategoryName('');
+                                    setNewCategoryIcon('shapes');
+                                    setNewCategoryColor('#64748b');
+                                    setCreateError('');
+                                    setSearch('');
+                                },
+                                onError: (errors) => {
+                                    setCreateError(
+                                        errors.name || errors.type || 'ثبت دسته‌بندی انجام نشد.',
+                                    );
+                                },
+                                onFinish: () => setCreating(false),
+                            },
+                        );
+                    }}
+                >
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                        <Input
+                            autoFocus
+                            value={newCategoryName}
+                            onChange={(event) => setNewCategoryName(event.target.value)}
+                            maxLength={120}
+                            required
+                            disabled={disabled || creating}
+                            aria-label="نام دسته‌بندی جدید"
+                            placeholder="نام دسته‌بندی جدید"
+                        />
+                        <Button
+                            type="submit"
+                            size="sm"
+                            disabled={disabled || creating || !newCategoryName.trim()}
+                        >
+                            {creating ? 'در حال ثبت…' : 'ثبت دسته'}
+                        </Button>
+                    </div>
+                    <div className="space-y-2">
+                        <span className="text-xs font-medium text-muted-foreground">انتخاب آیکون</span>
+                        <div className="flex flex-wrap gap-1.5">
+                            {financialCategoryIconChoices.map(([iconName, Icon]) => (
+                                <button
+                                    key={iconName}
+                                    type="button"
+                                    disabled={disabled || creating}
+                                    aria-label={'آیکون ' + iconName}
+                                    aria-pressed={newCategoryIcon === iconName}
+                                    onClick={() => setNewCategoryIcon(iconName)}
+                                    className={
+                                        'flex size-9 items-center justify-center rounded-lg border transition-colors focus-visible:ring-2 focus-visible:ring-ring ' +
+                                        (newCategoryIcon === iconName
+                                            ? 'border-primary bg-primary/10 text-primary'
+                                            : 'bg-background hover:border-primary/40')
+                                    }
+                                >
+                                    <Icon className="size-4" />
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <span className="text-xs font-medium text-muted-foreground">انتخاب رنگ</span>
+                        <div className="flex flex-wrap gap-2">
+                            {financialCategoryColors.map((color) => (
+                                <button
+                                    key={color}
+                                    type="button"
+                                    disabled={disabled || creating}
+                                    aria-label={'رنگ ' + color}
+                                    aria-pressed={newCategoryColor === color}
+                                    onClick={() => setNewCategoryColor(color)}
+                                    className={
+                                        'size-7 rounded-full border-2 transition-transform focus-visible:ring-2 focus-visible:ring-ring ' +
+                                        (newCategoryColor === color
+                                            ? 'scale-110 border-foreground'
+                                            : 'border-transparent')
+                                    }
+                                    style={{ backgroundColor: color }}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                    {createError && (
+                        <p role="alert" className="text-xs text-destructive">
+                            {createError}
+                        </p>
+                    )}
+                </form>
+            )}
             <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
