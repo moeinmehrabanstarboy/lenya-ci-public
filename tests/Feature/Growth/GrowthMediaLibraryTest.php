@@ -85,6 +85,92 @@ class GrowthMediaLibraryTest extends TestCase
         ]);
     }
 
+    public function test_media_is_public_only_when_referenced_by_a_published_landing_page(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        $this->actingAs($admin)->post('/admin/growth/media', [
+            'file' => UploadedFile::fake()->image('public-hero.png'),
+            'alt_text' => 'تصویر صفحه',
+            'retention_days' => 365,
+        ])->assertRedirect();
+
+        $asset = GrowthMediaAsset::query()->firstOrFail();
+        $this->get('/growth/media/'.$asset->id.'/published-preview')->assertNotFound();
+
+        $industry = \App\Models\Growth\GrowthIndustry::query()->create([
+            'slug' => 'media-publication-test',
+            'name' => 'Media test',
+            'name_fa' => 'آزمایش رسانه',
+            'status' => 'active',
+        ]);
+        $page = \App\Models\Growth\GrowthLandingPage::query()->create([
+            'industry_id' => $industry->id,
+            'slug' => 'media-publication-test',
+            'title' => 'صفحه رسانه',
+            'sections' => [['title' => 'بخش تصویر', 'media_asset_id' => $asset->id]],
+            'status' => 'draft',
+        ]);
+
+        $this->get('/growth/media/'.$asset->id.'/published-preview')->assertNotFound();
+        $page->update(['status' => 'published', 'published_at' => now()]);
+
+        $this->get('/growth/media/'.$asset->id.'/published-preview')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->actingAs($admin)
+            ->delete('/admin/growth/media/'.$asset->id)
+            ->assertConflict();
+
+        $page->update(['status' => 'draft', 'published_at' => null]);
+        $this->get('/growth/media/'.$asset->id.'/published-preview')->assertNotFound();
+    }
+
+    public function test_retention_pruning_skips_media_referenced_by_published_pages(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+        Storage::disk('local')->put('growth/media/live.png', 'live');
+
+        $asset = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/live.png',
+            'original_name' => 'live.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 4,
+            'sha256' => hash('sha256', 'live'),
+            'retention_until' => now()->subDay(),
+            'created_by' => $admin->id,
+        ]);
+        $industry = \App\Models\Growth\GrowthIndustry::query()->create([
+            'slug' => 'media-retention-test',
+            'name' => 'Retention test',
+            'name_fa' => 'آزمایش نگهداری',
+            'status' => 'active',
+        ]);
+        \App\Models\Growth\GrowthLandingPage::query()->create([
+            'industry_id' => $industry->id,
+            'slug' => 'media-retention-test',
+            'title' => 'صفحه فعال',
+            'sections' => [['media_asset_id' => $asset->id]],
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $this->artisan('growth:media-prune --limit=100')
+            ->expectsOutputToContain('referenced by a published landing page')
+            ->expectsOutput('Pruned 0 expired Growth media asset(s).')
+            ->assertExitCode(0);
+
+        Storage::disk('local')->assertExists($asset->path);
+        $this->assertDatabaseHas('growth_media_assets', ['id' => $asset->id]);
+    }
+
     public function test_growth_media_rejects_unsafe_file_types_and_invalid_retention(): void
     {
         Storage::fake('local');
