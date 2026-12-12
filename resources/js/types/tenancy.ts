@@ -30,9 +30,9 @@ export type WorkspaceSummary = {
     canReadRestaurant: boolean;
     canWriteRestaurant: boolean;
     canReadGaming: boolean;
-    canWriteGaming: boolean;
+    canWriteGaming?: boolean;
     canReadHospitality: boolean;
-    canWriteHospitality: boolean;
+    canWriteHospitality?: boolean;
     canReadStore: boolean;
     canAccessStore: boolean;
     canWriteStore: boolean;
