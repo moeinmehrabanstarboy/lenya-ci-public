@@ -5,6 +5,7 @@
 @import './operations-workspace.css';
 @import './workspace-command-page.css';
 @import './financial-command-page.css';
+@import './money-input.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
