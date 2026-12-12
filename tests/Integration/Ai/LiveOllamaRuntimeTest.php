@@ -252,6 +252,7 @@ class LiveOllamaRuntimeTest extends TestCase
 
         $this->assertSame('unconfigured', $health['status'] ?? null);
     }
+
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */

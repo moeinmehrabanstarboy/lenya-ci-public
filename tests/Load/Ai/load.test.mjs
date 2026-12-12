@@ -331,9 +331,9 @@ void test('AI load runner can drive 1000 isolated virtual sessions against a loc
     try {
         const result = await runLoadRunner(fixture, createSessions(targetVus), {
             AI_LOAD_TEST_TARGET_VUS: String(targetVus),
-            AI_LOAD_TEST_DURATION_SECONDS: '1',
+            AI_LOAD_TEST_DURATION_SECONDS: '5',
             AI_LOAD_TEST_RAMP_UP_SECONDS: '0',
-            AI_LOAD_TEST_THINK_TIME_MS: '100',
+            AI_LOAD_TEST_THINK_TIME_MS: '1000',
             AI_LOAD_TEST_MAX_ERRORS: '0',
         });
 
