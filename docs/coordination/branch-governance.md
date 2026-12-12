@@ -4,7 +4,7 @@
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Integration branch:** `development`  
 **Release branch:** `main`  
-**Status:** Four standard assistant workstream branches plus the owner-assigned Assistant 3 Lenya Growth branch are authorized. The Assistant 4 workstream was reassigned on 2026-12-10; its previous source branch remains frozen and preserved.
+**Status:** Four standard assistant workstream branches plus the owner-assigned Assistant 3 Lenya Growth and Jack business dashboards workstreams are authorized. The Assistant 4 workstream was reassigned on 2026-12-10; its previous source branch remains frozen and preserved.
 
 ## 1. Authorized active branches
 
@@ -17,6 +17,7 @@ Only the following branches may receive new assistant development work:
 | 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | No open PR (PR #68 closed) |
 | 3 — Growth | Platform acquisition, campaigns, CRM, analytics, experiments, demos and content | `feature/lenya-growth-platform` | Not opened; owner approval required |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
+| Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
 
 The four workstream branches are distinct and must not be used by another assistant.
 
@@ -24,7 +25,7 @@ The former Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and
 
 ## 2. Frozen branches
 
-Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform` branch, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
+Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform` and `feature/lenya-business-dashboards-jack` branches, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
 
 This includes (but is not limited to) branches with prefixes/names such as:
 - `ai-*`
@@ -133,3 +134,12 @@ The project owner explicitly assigned Assistant 3 to the Lenya Growth platform w
 Scope: platform-level Growth acquisition and landing pages, lead CRM, campaigns and auditable spend, analytics and attribution, A/B experiments, synthetic demos, content/versioning/media workflows, and the isolated Growth Marketing Agent. Growth must remain separate from customer Tenant/Workspace ownership. Platform administration must use the explicit immutable user-ID allowlist; public tracking must remain pseudonymous and minimized; demo data must remain synthetic; Marketing Agent must not publish, send messages, mutate customer data, or invoke external side effects without a separately approved human workflow.
 
 Keep all new work on `feature/lenya-growth-platform`. Do not push directly to `development` or `main`, do not merge any branch, and do not open a non-draft integration PR until the owner authorizes that step. Preserve all branch histories. Maintain `docs/growth/DEVELOPMENT_STATUS.md` as the recovery checkpoint and update it after each logical slice. The branch currently diverges from `development` by two unrelated WAMP/Assistant 4 commits; do not import those commits into Growth without a deliberate, conflict-checked review.
+
+
+## 13. Owner-assigned Jack business dashboards workstream (2026-12-12)
+
+The project owner explicitly assigned Jack to `feature/lenya-business-dashboards-jack` for the unified Lenya Home and business-specific dashboards mission. This is a narrow exception to the general freeze of `feature/*` branches and applies only to this exact branch and scope.
+
+Scope: reposition the central dashboard as Lenya Home/workspace center; provide direct, permission-checked entry to specialized control-center dashboards for Gaming, Hospitality, Restaurant/Cafe, and Store; build role-aware owner/operator experiences; and separate limited Gaming customer invoice payment from aggregate finance visibility and finance management. Preserve existing capabilities and tenant/workspace/branch isolation.
+
+Keep all work on `feature/lenya-business-dashboards-jack`. Do not push directly to `development` or `main`, do not merge any branch or PR without explicit owner approval, and preserve all existing branches and unmerged PRs. Maintain `docs/coordination/jack-business-dashboards/STATUS.md` and `CHECKPOINT.md` after each logical step. This branch is owner-authorized and no longer falls under the general frozen `feature/*` rule for the exact scope above only.
