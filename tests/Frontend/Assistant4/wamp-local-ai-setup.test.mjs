@@ -24,7 +24,7 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes('& $Executable @LauncherArguments $probeScript'));
     assert.ok(setup.includes('Remove-Item -LiteralPath $probeScript -Force'));
     assert.ok(!setup.includes('struct.calcsize(chr(80))*8,sys.executable,sep=chr(59)'));
-    assert.ok(!setup.includes('struct.calcsize("P")'));
+    assert.ok(setup.includes('struct.calcsize("P") * 8'));
     assert.ok(setup.includes('$resolved = $parts[2].Trim()'));
     assert.ok(setup.includes("[string] $Python311InstallerPath = ''"));
     assert.ok(setup.includes("https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe"));
