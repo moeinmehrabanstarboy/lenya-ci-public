@@ -1,3 +1,16 @@
+## Development integration update — 2026-12-11 — Branch staff read tool
+
+- Added `workspace.branch.staff.read@1.0.0` to the integrated `development` Tool Registry.
+- The tool resolves an active branch inside the trusted Tenant/Workspace and delegates visibility to the existing `ManageBranchMembers::listing` service.
+- Workspace readers with `members.view` / `branches.manage` retain service-defined workspace visibility; other users require active membership in the requested branch or authorized organization-manager access.
+- The model-visible DTO is bounded to 20 active staff entries and contains only name, role, status and default-branch flag. Email addresses and account identifiers are not returned.
+- Added Feature coverage for owner read, branch-member read, cross-branch denial and private-field exclusion.
+- Code/test/docs commits: `6a982234`, `9d6f23a5`, `24d02bae`, `ed93a440`, `ba05fe45`.
+- Validation on the latest code SHA is running in GitHub Actions; do not treat this addition as CI-verified until all required jobs complete.
+- NEXT_ACTION: inspect the latest Tests, MySQL 8.4, Security Audit and AI Document Intelligence workflows; repair any failure without weakening the assertions.
+
+---
+
 ## Development integration update — 2026-12-12
 
 This note describes the integrated `development` branch. The historical source-branch/PR details below remain unchanged and do not imply those branches were merged.
