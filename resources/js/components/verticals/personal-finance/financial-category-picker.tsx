@@ -152,7 +152,7 @@ export function FinancialCategoryPicker({
                 form.reset('name');
                 setAdding(false);
                 setSearch('');
-                router.reload({ only: ['categories'], preserveScroll: true });
+                router.reload({ only: ['categories'] });
             },
         });
     };

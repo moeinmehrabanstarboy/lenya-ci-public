@@ -741,7 +741,7 @@ export default function WorkspaceLedger({
                                     <div className="space-y-2">
                                         <FinancialCategoryPicker
                                             categories={visibleCategories}
-                                            type={transaction.data.type}
+                                            type={transaction.data.type === 'income' ? 'income' : 'expense'}
                                             value={transaction.data.category_id}
                                             onChange={(value) =>
                                                 transaction.setData(

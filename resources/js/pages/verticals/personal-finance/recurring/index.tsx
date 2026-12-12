@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
     formatPersianDate,
@@ -791,11 +792,7 @@ export default function PersonalFinanceRecurring(props: Props) {
                             <div className="sm:col-span-2 xl:col-span-3">
                                 <FinancialCategoryPicker
                                     categories={categories}
-                                    type={
-                                        form.data.type === 'transfer'
-                                            ? 'expense'
-                                            : form.data.type
-                                    }
+                                    type={form.data.type}
                                     value={form.data.category_id}
                                     onChange={(value) =>
                                         form.setData('category_id', value)
