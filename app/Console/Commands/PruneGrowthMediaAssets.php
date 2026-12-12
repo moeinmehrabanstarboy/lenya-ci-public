@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthMediaAsset;
+use App\Models\Growth\GrowthLandingPage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -30,6 +31,23 @@ class PruneGrowthMediaAssets extends Command
             DB::transaction(function () use ($assetId, &$pruned): void {
                 $asset = GrowthMediaAsset::query()->lockForUpdate()->find($assetId);
                 if (! $asset || $asset->retention_until === null || $asset->retention_until->isFuture()) {
+                    return;
+                }
+
+                $isPublishedReference = GrowthLandingPage::query()
+                    ->where('status', 'published')
+                    ->whereNotNull('published_at')
+                    ->get(['sections'])
+                    ->contains(fn (GrowthLandingPage $page): bool => collect($page->sections ?? [])
+                        ->contains(fn ($section): bool =>
+                            is_array($section)
+                            && isset($section['media_asset_id'])
+                            && (int) $section['media_asset_id'] === (int) $asset->id
+                        ));
+
+                if ($isPublishedReference) {
+                    $this->warn("Skipped asset {$asset->id}: it is referenced by a published landing page.");
+
                     return;
                 }
 
