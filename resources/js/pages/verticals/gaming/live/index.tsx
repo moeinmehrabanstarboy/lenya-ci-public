@@ -37,7 +37,7 @@ type GamingBill = {
     remainingAmount: string;
     currency: string;
     status: string;
-    items: GamingBillItem[];
+    items?: GamingBillItem[];
 };
 type GamingPayment = {
     id: number;
@@ -2581,7 +2581,7 @@ export default function GamingLiveOperations() {
                                                         )}
                                                     </p>
                                                     <div className="space-y-1 text-sm">
-                                                        {session.bill.items.map(
+                                                        {(session.bill.items ?? []).map(
                                                             (item) => (
                                                                 <div
                                                                     key={
