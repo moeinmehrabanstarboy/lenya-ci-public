@@ -86,6 +86,19 @@ void test('WAMP Voice launcher uses loopback, validates configuration and avoids
     assert.ok(launcher.includes("$env:HF_HUB_DOWNLOAD_TIMEOUT = '120'"));
     assert.ok(launcher.includes("$env:HF_HUB_ETAG_TIMEOUT = '30'"));
     assert.ok(launcher.includes("$env:HF_HUB_VERBOSITY = 'info'"));
+    assert.ok(launcher.includes("Join-Path $ProjectRoot 'scripts\\download-whisper-model.py'"));
+    assert.ok(launcher.includes('& $python $whisperDownloader'));
+    assert.ok(launcher.includes('$downloadExitCode = $LASTEXITCODE'));
+    assert.ok(launcher.indexOf('& $python $whisperDownloader') < launcher.indexOf('& $python $service'));
+
+    const downloader = read('scripts/download-whisper-model.py');
+    assert.ok(downloader.includes('snapshot_download('));
+    assert.ok(downloader.includes('repo_id=REPOSITORY'));
+    assert.ok(downloader.includes('"Systran/faster-whisper-small"'));
+    assert.ok(downloader.includes('"model.bin"'));
+    assert.ok(downloader.includes('max_workers=2'));
+    assert.ok(downloader.includes('MINIMUM_MODEL_BYTES'));
+    assert.ok(downloader.includes('progress is shown below'));
     assert.ok(launcher.includes('Keep this PowerShell window open'));
     assert.ok(!/Write-Host\s+\$secret/i.test(launcher));
     assert.ok(!launcher.includes("$env:AI_VOICE_HOST = '0.0.0.0'"));
