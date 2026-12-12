@@ -409,6 +409,17 @@ solutionMenus.forEach((menu) => {
                 syncSolutionMenuState();
             });
         });
+
+    solutionMenuPanels
+        .get(menu)
+        ?.querySelector<HTMLButtonElement>('[data-solution-menu-close]')
+        ?.addEventListener('click', () => {
+            menu.open = false;
+            syncSolutionMenuState();
+            menu
+                .querySelector<HTMLElement>('[data-solution-menu-trigger]')
+                ?.focus({ preventScroll: true });
+        });
 });
 
 document.addEventListener('click', (event) => {

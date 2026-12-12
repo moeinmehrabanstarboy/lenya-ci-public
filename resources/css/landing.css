@@ -470,6 +470,71 @@
     color: #aab9ad;
 }
 
+.solution-menu__panel-actions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.55rem;
+}
+
+.solution-menu__close {
+    display: inline-flex;
+    min-height: 2.45rem;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border: 1px solid rgb(112 139 117 / 24%);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 72%);
+    padding: 0.55rem 0.85rem;
+    color: #64746a;
+    font-size: 0.68rem;
+    font-weight: 850;
+    white-space: nowrap;
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        color 180ms ease,
+        transform 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.solution-menu__close svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    transition: transform 180ms ease;
+}
+
+.solution-menu__close:hover {
+    border-color: #aac9ad;
+    background: #edf5ed;
+    color: #285d39;
+    box-shadow: 0 8px 18px -14px rgb(40 111 59 / 65%);
+}
+
+.solution-menu__close:hover svg {
+    transform: rotate(90deg);
+}
+
+.solution-menu__close:focus-visible {
+    outline: 3px solid #65a978;
+    outline-offset: 3px;
+}
+
+.dark .solution-menu__close {
+    border-color: rgb(255 255 255 / 14%);
+    background: rgb(255 255 255 / 5%);
+    color: #c4d2c7;
+}
+
+.dark .solution-menu__close:hover {
+    border-color: rgb(135 203 147 / 42%);
+    background: rgb(65 119 74 / 24%);
+    color: #d9f2dd;
+}
+
 .solution-menu__all-link {
     display: inline-flex;
     flex: 0 0 auto;
@@ -867,7 +932,9 @@ body.solution-menu-open::before {
     .solution-menu__item,
     .solution-menu__item-index,
     .solution-menu__item-arrow,
-    .solution-menu__all-link {
+    .solution-menu__all-link,
+    .solution-menu__close,
+    .solution-menu__close svg {
         transition: none !important;
         transform: none !important;
     }

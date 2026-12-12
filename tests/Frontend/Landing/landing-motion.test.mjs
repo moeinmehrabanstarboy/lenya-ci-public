@@ -154,6 +154,13 @@ void test('solutions mega menu is click-controlled, compact on mobile, and locks
     assert.ok(header.includes('solution-menu__grid--desktop'));
     assert.ok(header.includes('solution-menu__grid--mobile'));
     assert.ok(header.includes('aria-controls="mobile-solution-mega-menu"'));
+    assert.equal(header.split('data-solution-menu-close').length - 1, 2);
+    assert.equal(
+        header.split('aria-label="بستن کاربردهای لنیا"').length - 1,
+        2,
+    );
+    assert.ok(header.includes('solution-menu__panel-actions--mobile'));
+    assert.ok(header.includes('<span>بستن</span>'));
     assert.ok(
         styles.includes('grid-template-columns: repeat(2, minmax(0, 1fr))'),
     );
@@ -164,6 +171,8 @@ void test('solutions mega menu is click-controlled, compact on mobile, and locks
     assert.ok(styles.includes('body.solution-menu-open::before'));
     assert.ok(styles.includes('.solution-menu__panel--mobile {'));
     assert.ok(styles.includes('.solution-menu__panel--mobile.is-open'));
+    assert.ok(styles.includes('.solution-menu__close:hover'));
+    assert.ok(styles.includes('.solution-menu__close:focus-visible'));
     assert.ok(script.includes("classList.toggle('solution-menu-open'"));
     assert.ok(script.includes("event.key !== 'Escape'"));
     assert.ok(script.includes("target.closest('[data-solution-menu]')"));
@@ -174,5 +183,11 @@ void test('solutions mega menu is click-controlled, compact on mobile, and locks
         script.includes('document.body.insertBefore(panel, mainContent)'),
     );
     assert.ok(script.includes("panel?.classList.toggle('is-open', menu.open)"));
+    assert.ok(
+        script.includes(
+            "querySelector<HTMLButtonElement>('[data-solution-menu-close]')",
+        ),
+    );
+    assert.ok(script.includes("focus({ preventScroll: true })"));
     assert.ok(!header.includes('role="listitem"'));
 });

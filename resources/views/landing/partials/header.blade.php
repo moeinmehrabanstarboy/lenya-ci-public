@@ -28,10 +28,18 @@
                                 <p class="solution-menu__headline">یک تجربه منسجم، متناسب با کار تو</p>
                                 <p class="solution-menu__subline">حوزه‌ات را انتخاب کن و با جزئیات راهکار لنیا آشنا شو.</p>
                             </div>
-                            <a href="#solutions" data-scroll-link class="solution-menu__all-link">
-                                همه راهکارها
-                                <span aria-hidden="true">←</span>
-                            </a>
+                            <div class="solution-menu__panel-actions">
+                                <a href="#solutions" data-scroll-link class="solution-menu__all-link">
+                                    همه راهکارها
+                                    <span aria-hidden="true">←</span>
+                                </a>
+                                <button type="button" data-solution-menu-close class="solution-menu__close" aria-label="بستن کاربردهای لنیا">
+                                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                                        <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                    </svg>
+                                    <span>بستن</span>
+                                </button>
+                            </div>
                         </div>
                         <div class="solution-menu__grid solution-menu__grid--desktop">
                             @foreach ($solutions as $solution)
@@ -100,7 +108,15 @@
                         <span class="solution-menu__eyebrow">راهنمای انتخاب راهکار</span>
                         <p class="solution-menu__headline">لنیا برای حوزه تو</p>
                     </div>
-                    <span class="solution-menu__mobile-count">{{ $solutions->count() }} مسیر</span>
+                    <div class="solution-menu__panel-actions solution-menu__panel-actions--mobile">
+                        <span class="solution-menu__mobile-count">{{ $solutions->count() }} مسیر</span>
+                        <button type="button" data-solution-menu-close class="solution-menu__close" aria-label="بستن کاربردهای لنیا">
+                            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                                <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            </svg>
+                            <span>بستن</span>
+                        </button>
+                    </div>
                 </div>
                 <div class="solution-menu__grid solution-menu__grid--mobile">
                     @foreach ($solutions as $solution)
