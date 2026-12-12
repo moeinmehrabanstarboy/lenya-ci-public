@@ -13,6 +13,8 @@ use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\EnsureDefaultFinancialCategories;
+use App\Services\Financial\SetFinancialReferenceStatus;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
@@ -30,6 +32,33 @@ use Tests\TestCase;
 class FinancialBudgetTest extends TestCase
 {
     use RefreshDatabase;
+
+
+    public function test_default_workspace_categories_cannot_be_deactivated(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
+
+        app(EnsureDefaultFinancialCategories::class)->execute($workspace);
+
+        $category = FinancialCategory::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('template_key', 'expense-home')
+            ->firstOrFail();
+
+        try {
+            app(SetFinancialReferenceStatus::class)->setCategoryStatus(
+                $workspace,
+                $category,
+                $owner,
+                false,
+            );
+            $this->fail('A system default category must remain active.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('category', $exception->errors());
+        }
+
+        $this->assertTrue($category->fresh()->is_active);
+    }
 
     public function test_budget_actual_uses_expenses_and_subtracts_reversals(): void
     {
