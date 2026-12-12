@@ -199,7 +199,7 @@ jobs:
       - name: Apply all application and Growth migrations on MySQL 8.4
         run: php artisan migrate --force
 
-      - name: Verify Growth migrations and MySQL triggers
+      - name: Verify MySQL migrations, triggers and Growth behavior
         run: |
           php artisan migrate:status
           php artisan test tests/Feature/Growth
