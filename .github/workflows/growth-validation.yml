@@ -1,4 +1,5 @@
 name: Lenya Growth validation
+# Re-run checkpoint after the normalized private media cache-header assertion fix.
 run-name: Lenya Growth validation — ${{ github.ref_name }}
 
 on:
