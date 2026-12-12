@@ -68,7 +68,46 @@ jobs:
       - name: Verify official Python install manager bootstrap and isolated 3.11 runtime
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
+          function Invoke-ResilientDownload {
+            param(
+              [Parameter(Mandatory)][string] $Uri,
+              [Parameter(Mandatory)][string] $Destination,
+              [ValidateRange(1, 3600)][int] $TimeoutSec = 600
+            )
+
+            Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+            try {
+              if ($PSVersionTable.PSVersion.Major -lt 6) {
+                [Net.ServicePointManager]::SecurityProtocol =
+                  [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+              }
+              $null = Invoke-WebRequest -Uri $Uri -OutFile $Destination -UseBasicParsing -TimeoutSec $TimeoutSec
+            }
+            catch {
+              Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+              $curl = Get-Command 'curl.exe' -ErrorAction SilentlyContinue
+              if ($null -eq $curl -or $curl.CommandType -ne 'Application') {
+                throw "Python manager download failed and curl.exe is unavailable: $($_.Exception.Message)"
+              }
+              $curlArguments = @(
+                '--fail', '--location', '--silent', '--show-error',
+                '--retry', '3', '--retry-delay', '2', '--retry-connrefused',
+                '--connect-timeout', '20', '--max-time', [string]$TimeoutSec,
+                '--output', $Destination, $Uri
+              )
+              & $curl.Source @curlArguments
+              if ($LASTEXITCODE -ne 0) {
+                Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+                throw "curl.exe failed to download the Python manager (exit code: $LASTEXITCODE)."
+              }
+            }
+
+            if (-not (Test-Path -LiteralPath $Destination -PathType Leaf) -or
+                (Get-Item -LiteralPath $Destination).Length -le 0) {
+              throw 'The Python manager download is missing or empty.'
+            }
+          }
+
           $manager = Get-Command 'pymanager' -ErrorAction SilentlyContinue
           if ($null -eq $manager) {
             $existingManager = Get-AppxPackage -Name 'PythonSoftwareFoundation.PythonManager' -ErrorAction SilentlyContinue |
@@ -77,7 +116,7 @@ jobs:
             if ($null -eq $existingManager) {
               $managerPackage = Join-Path $env:RUNNER_TEMP 'python-manager-26.5.msix'
               try {
-                Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/pymanager/python-manager-26.5.msix' -OutFile $managerPackage -UseBasicParsing -TimeoutSec 600
+                Invoke-ResilientDownload -Uri 'https://www.python.org/ftp/python/pymanager/python-manager-26.5.msix' -Destination $managerPackage -TimeoutSec 600
                 $actualHash = (Get-FileHash -LiteralPath $managerPackage -Algorithm SHA256).Hash.ToUpperInvariant()
                 $expectedHash = 'D2C237955A362FE6176680F577D0E8BC11FCA75D55CF7905DA6BEA2393139418'
                 if ($actualHash -ne $expectedHash) {
