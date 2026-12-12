@@ -503,7 +503,11 @@
 .solution-menu__item::before {
     position: absolute;
     inset: 0;
-    background: radial-gradient(240px circle at var(--solution-x, 80%) var(--solution-y, 50%), rgb(126 190 135 / 18%), transparent 68%);
+    background: radial-gradient(
+        240px circle at var(--solution-x, 80%) var(--solution-y, 50%),
+        rgb(126 190 135 / 18%),
+        transparent 68%
+    );
     content: "";
     opacity: 0;
     pointer-events: none;

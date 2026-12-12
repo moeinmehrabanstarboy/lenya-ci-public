@@ -145,7 +145,9 @@ void test('published solution links appear in desktop and mobile header menus', 
 });
 
 
-void test('solutions mega menu is click-controlled, compact on mobile, and locks background scrolling', () => {
+void test(
+    'solutions mega menu is click-controlled, compact on mobile, and locks background scrolling',
+    () => {
     const header = read('resources/views/landing/partials/header.blade.php');
     const styles = read('resources/css/landing.css');
     const script = read('resources/js/landing.ts');
@@ -163,4 +165,5 @@ void test('solutions mega menu is click-controlled, compact on mobile, and locks
     assert.ok(script.includes("event.key !== 'Escape'"));
     assert.ok(script.includes("target.closest('[data-solution-menu]')"));
     assert.ok(script.includes("setAttribute('aria-expanded', String(menu.open))"));
-});
+    },
+);
