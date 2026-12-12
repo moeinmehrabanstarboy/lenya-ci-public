@@ -157,17 +157,18 @@ jobs:
       - name: Smoke-test safe text setup without touching the database
         shell: pwsh
         run: |
+          $repoRoot = $env:GITHUB_WORKSPACE
           $testRoot = Join-Path $env:RUNNER_TEMP 'lenya-wamp-ai-setup-test'
           New-Item -ItemType Directory -Force -Path $testRoot | Out-Null
-          Copy-Item '.env.example' (Join-Path $testRoot '.env.example')
-          Copy-Item '.env.example' (Join-Path $testRoot '.env')
+          Copy-Item (Join-Path $repoRoot '.env.example') (Join-Path $testRoot '.env.example')
+          Copy-Item (Join-Path $repoRoot '.env.example') (Join-Path $testRoot '.env')
 
-          & (Join-Path $PWD 'scripts/setup-wamp-ai.ps1') -ProjectRoot $testRoot -SkipVoice
+          & (Join-Path $repoRoot 'scripts/setup-wamp-ai.ps1') -ProjectRoot $testRoot -SkipVoice
           if (-not $?) {
             throw 'The safe WAMP setup smoke test failed.'
           }
 
-          & (Join-Path $PWD 'scripts/fix-wamp-ai-voice-config.ps1') -ProjectRoot $testRoot -SkipConfigClear
+          & (Join-Path $repoRoot 'scripts/fix-wamp-ai-voice-config.ps1') -ProjectRoot $testRoot -SkipConfigClear
           if (-not $?) {
             throw 'The safe WAMP Voice configuration repair smoke test failed.'
           }
