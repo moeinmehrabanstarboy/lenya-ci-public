@@ -292,6 +292,7 @@ await test('Lenya Home is named consistently and all specialized dashboards can 
         'resources/js/pages/verticals/restaurant/live/index.tsx',
         'resources/js/pages/verticals/store/live/index.tsx',
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
     ]) {
         assert.match(read(path), /<Link href="\/dashboard">خانه Lenya<\/Link>/);
     }
