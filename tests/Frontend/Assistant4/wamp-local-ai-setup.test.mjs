@@ -23,8 +23,8 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(repair.includes("'ws://127.0.0.1:8090/live'"));
     assert.ok(repair.includes("artisan config:clear"));
     assert.ok(repair.includes("Copy-Item -LiteralPath $envFile -Destination $backup"));
-    assert.ok(!/AI_VOICE_STREAM_SECRET\\s*=/.test(repair));
-    assert.ok(!/migrate:fresh|DROP\\s+DATABASE|db:wipe/i.test(repair));
+    assert.ok(!/AI_VOICE_STREAM_SECRET\s*=/.test(repair));
+    assert.ok(!/migrate:fresh|DROP\s+DATABASE|db:wipe/i.test(repair));
     assert.ok(setup.includes("'http://127.0.0.1:8090/asr/transcribe'"));
     assert.ok(setup.includes("'http://127.0.0.1:8090/tts/synthesize'"));
     assert.ok(setup.includes("'ws://127.0.0.1:8090/live'"));
@@ -81,6 +81,8 @@ void test('Windows WAMP validation provisions the standalone CPython runtime sec
     assert.ok(workflow.includes('Get-AuthenticodeSignature -FilePath $installer'));
     assert.ok(workflow.includes('InstallAllUsers=0'));
     assert.ok(workflow.includes('TargetDir="{0}"'));
+    assert.ok(workflow.includes('scripts/fix-wamp-ai-voice-config.ps1'));
+    assert.ok(workflow.includes('test_audio_media.py'));
     assert.ok(!workflow.includes('python-manager-26.5.msix'));
     assert.ok(!workflow.includes('Add-AppxPackage'));
 });
