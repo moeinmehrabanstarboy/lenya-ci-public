@@ -1040,6 +1040,9 @@ class GamingSessionWorkflowTest extends TestCase
             'idempotency_key' => 'gaming-operator-payment-ambiguous-01',
         ])->assertSessionHasErrors('payment_configuration');
 
+        $this->assertDatabaseCount('gaming_session_payments', 0);
+        $this->assertDatabaseCount('ledger_entries', 0);
+
         DB::table('financial_accounts')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
