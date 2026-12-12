@@ -330,7 +330,10 @@ final class KnowledgeSourceManager
 
         $mimeMatches = in_array($mimeType, $allowedMimeTypes, true);
         $verifiedPlainTextFallback = in_array($extension, self::TEXT_EXTENSIONS, true)
-            && in_array($mimeType, ['application/octet-stream', 'binary/octet-stream'], true)
+            && (
+                str_starts_with(strtolower($mimeType), 'text/')
+                || in_array($mimeType, ['application/octet-stream', 'binary/octet-stream'], true)
+            )
             && ! str_contains($raw, "\0")
             && mb_check_encoding($raw, 'UTF-8')
             && preg_match('/[\x01-\x08\x0B\x0C\x0E-\x1F\x7F]/', $raw) !== 1;
