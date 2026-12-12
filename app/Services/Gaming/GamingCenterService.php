@@ -3472,23 +3472,6 @@ class GamingCenterService
                 ->first();
             abort_unless($bill, 404);
 
-            if (! $canManageFinance) {
-                $destination = $this->resolveOperatorPaymentDestination(
-                    (int) $tenant->getKey(),
-                    (int) $workspace->getKey(),
-                    (int) $branch->id,
-                    (string) $bill->currency,
-                );
-                $financialAccountId = $destination['account_id'];
-                $incomeCategoryId = $destination['category_id'];
-            }
-
-            if (! $financialAccountId || ! $incomeCategoryId) {
-                throw ValidationException::withMessages([
-                    'payment_configuration' => 'حساب دریافت وجه و دسته درآمد باید توسط مالک پیکربندی شوند.',
-                ]);
-            }
-
             $currencySettings = $this->currencySettings($tenant, $workspace, (string) $bill->currency);
             $amount = $this->normalizeCurrencyAmount($amount, $currencySettings);
             if (Decimal::compare($amount, '0') <= 0) {
@@ -3497,15 +3480,23 @@ class GamingCenterService
                 ]);
             }
 
-            $payloadHash = hash('sha256', json_encode([
+            $paymentPayload = [
                 'actor_id' => $actor->getKey(),
                 'session_id' => $sessionId,
                 'bill_id' => $billId,
                 'amount' => $amount,
                 'currency' => $bill->currency,
-                'financial_account_id' => $financialAccountId,
-                'category_id' => $incomeCategoryId,
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            ];
+            if ($canManageFinance) {
+                $paymentPayload['financial_account_id'] = $financialAccountId;
+                $paymentPayload['category_id'] = $incomeCategoryId;
+            } else {
+                $paymentPayload['payment_mode'] = 'operator-configured-destination';
+            }
+            $payloadHash = hash('sha256', json_encode(
+                $paymentPayload,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+            ));
 
             $existing = DB::table('gaming_session_payments')
                 ->where('tenant_id', $tenant->getKey())
@@ -3524,6 +3515,23 @@ class GamingCenterService
                 }
 
                 return (int) $existing->ledger_entry_id;
+            }
+
+            if (! $canManageFinance) {
+                $destination = $this->resolveOperatorPaymentDestination(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $branch->id,
+                    (string) $bill->currency,
+                );
+                $financialAccountId = $destination['account_id'];
+                $incomeCategoryId = $destination['category_id'];
+            }
+
+            if (! $financialAccountId || ! $incomeCategoryId) {
+                throw ValidationException::withMessages([
+                    'payment_configuration' => 'حساب دریافت وجه و دسته درآمد باید توسط مالک پیکربندی شوند.',
+                ]);
             }
 
             if (! in_array($bill->status, ['open', 'partial'], true)) {
