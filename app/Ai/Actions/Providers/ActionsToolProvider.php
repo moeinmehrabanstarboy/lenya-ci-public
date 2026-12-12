@@ -1309,7 +1309,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ->where('organization_id', $organizationId)
             ->where('name', $branchName);
 
-        if ($branchCode !== '') {
+        if (strlen($branchCode) > 0) {
             $query->where('code', $branchCode);
         }
 
@@ -2430,16 +2430,14 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         $endsOn = (string) $arguments['ends_on'];
 
         try {
-            $periodStart = CarbonImmutable::createFromFormat('!Y-m-d', $startsOn);
-            $periodEnd = CarbonImmutable::createFromFormat('!Y-m-d', $endsOn);
+            $periodStart = CarbonImmutable::parse($startsOn)->startOfDay();
+            $periodEnd = CarbonImmutable::parse($endsOn)->startOfDay();
         } catch (\Throwable) {
-            $periodStart = false;
-            $periodEnd = false;
+            $periodStart = null;
+            $periodEnd = null;
         }
 
-        if ($periodStart === false || $periodEnd === false
-            || $periodStart->format('Y-m-d') !== $startsOn
-            || $periodEnd->format('Y-m-d') !== $endsOn
+        if ($periodStart === null || $periodEnd === null
             || $periodEnd->lt($periodStart)
             || $periodStart->diffInDays($periodEnd) > 366) {
             throw ValidationException::withMessages([
