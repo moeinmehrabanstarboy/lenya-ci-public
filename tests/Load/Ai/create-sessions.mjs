@@ -173,7 +173,7 @@ async function createSession(baseUrl, index) {
 
 async function main() {
     const { baseUrl, local } = configuration();
-    const sessions = new Array(targetVus);
+    const sessions = Array.from({ length: targetVus });
     let next = 0;
     let completed = 0;
     let failed = false;
