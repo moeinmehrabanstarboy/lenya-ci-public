@@ -503,7 +503,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'projects.period.report.read',
                 'version' => '1.0.0',
-                'description' => 'Read the authorized project accounting period report for a bounded date range. Requires both projects.view and finance.view. Results remain separated by each project currency; no cross-currency total is calculated.',
+                'description' => 'Read the authorized project accounting period report for a bounded date range. Requires both projects.view and finance.view. Each project row retains its currency. The existing domain service requires project currency to match its Organization base currency; this tool does not calculate a combined monetary total across projects.',
                 'operation' => 'read',
                 'permissions' => ['projects.view', 'finance.view'],
                 'scope' => 'workspace',
