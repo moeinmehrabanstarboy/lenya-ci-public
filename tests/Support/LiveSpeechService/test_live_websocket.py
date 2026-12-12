@@ -90,6 +90,87 @@ async def receive_json(websocket, expected_type: str, timeout: float = 45.0):
                 raise AssertionError(f"Live voice service error: {payload!r}")
 
 
+async def run_disconnect_during_overlap(pcm: bytes) -> None:
+    if len(SECRET.encode("utf-8")) < 32:
+        raise RuntimeError("AI_VOICE_STREAM_SECRET must contain at least 32 bytes.")
+
+    # Keep the utterance long enough for real ASR work to overlap with Piper,
+    # while respecting the server's hard 15-second utterance limit.
+    target_bytes = 16000 * 2 * 15
+    source = pcm
+    while len(source) < 16000 * 2 * 5 and len(source) * 2 <= target_bytes:
+        source += source
+    source = source[:target_bytes]
+
+    async with websockets.connect(
+        WS_URL,
+        origin=ORIGIN,
+        max_size=2 * 1024 * 1024,
+        max_queue=16,
+        close_timeout=5,
+    ) as websocket:
+        await websocket.send(json.dumps({"type": "auth", "ticket": build_ticket()}))
+        await receive_json(websocket, "session.ready")
+
+        frame_bytes = 640
+        for offset in range(0, len(source), frame_bytes):
+            frame = source[offset:offset + frame_bytes]
+            if len(frame) % 2:
+                frame = frame[:-1]
+            if frame:
+                await websocket.send(frame)
+                await asyncio.sleep(len(frame) / 2 / 16000)
+
+        await receive_json(websocket, "speech.started", timeout=10)
+        for _ in range(50):
+            await websocket.send(bytes(frame_bytes))
+            await asyncio.sleep(0.02)
+
+        request_id = str(uuid.uuid4())
+        await websocket.send(json.dumps({
+            "type": "tts.synthesize",
+            "request_id": request_id,
+            "text": "آزمون قطع اتصال هنگام پردازش هم‌زمان.",
+        }))
+
+        asr_finished = False
+        async with asyncio.timeout(20):
+            while True:
+                message = await websocket.recv()
+                if isinstance(message, bytes):
+                    continue
+                payload = json.loads(message)
+                message_type = payload.get("type")
+                if message_type == "transcript.final":
+                    asr_finished = True
+                elif message_type == "tts.audio":
+                    if payload.get("request_id") != request_id:
+                        raise AssertionError("Disconnect test received an unrelated TTS request.")
+                    if asr_finished:
+                        raise AssertionError("ASR completed before the intended overlap window.")
+                    break
+                elif message_type == "voice.error":
+                    raise AssertionError(f"Live voice service error during disconnect test: {payload!r}")
+
+        # Disconnect while the ASR worker is still processing and TTS is ready
+        # to stream. The server must cancel session tasks and release capacity.
+        await websocket.close(code=1000, reason="test disconnect during overlap")
+
+    await asyncio.sleep(0.2)
+
+    async with websockets.connect(
+        WS_URL,
+        origin=ORIGIN,
+        max_size=2 * 1024 * 1024,
+        close_timeout=5,
+    ) as recovered:
+        await recovered.send(json.dumps({"type": "auth", "ticket": build_ticket()}))
+        await receive_json(recovered, "session.ready")
+        await recovered.send(json.dumps({"type": "session.stop"}))
+
+    print("LIVE_WEBSOCKET_DISCONNECT overlap=true reconnect=true")
+
+
 async def run_live_websocket_round_trip() -> None:
     if len(SECRET.encode("utf-8")) < 32:
         raise RuntimeError("AI_VOICE_STREAM_SECRET must contain at least 32 bytes.")
@@ -229,6 +310,8 @@ async def run_live_websocket_round_trip() -> None:
         f"tts_bytes={len(audio_frame)} "
         "asr_tts_overlap=true replay_rejected=true"
     )
+
+    await run_disconnect_during_overlap(pcm)
 
 
 if __name__ == "__main__":
