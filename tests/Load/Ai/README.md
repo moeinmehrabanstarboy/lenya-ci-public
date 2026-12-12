@@ -4,17 +4,18 @@ This directory contains a bounded load generator and a local mock-API test harne
 
 ## Running a real staging load stage from GitHub Actions
 
-The manual workflow `.github/workflows/ai-staging-load-test.yml` runs the authenticated session generator and the real Laravel AI API load runner from a separate GitHub-hosted runner. It does not use the mock API fixture.
+The real Laravel staging test is a gated job in the existing `.github/workflows/tests.yml` workflow. It runs only for a push to `development` whose commit message contains `[ai-staging-load]`, and only when the staging base URL and exact hostname allowlist are configured. Ordinary development pushes never start a load test. This path uses the existing push-triggered workflow and does not require changing `main`.
 
-Before dispatching it:
+Before requesting a stage:
 
-1. On the staging application host, configure the same strong `AI_LOAD_TEST_PASSWORD` that will be stored as a GitHub Environment secret, set `AI_LOAD_TEST_SEED_ENABLED=true` and `AI_LOAD_TEST_USER_COUNT=1000`, then run `php scripts/qa/seed-ai-load-users.php`. The app must be in `APP_ENV=staging`. This creates only the isolated test identities.
-2. In GitHub repository Settings → Environments → `staging`, set `AI_LOAD_TEST_BASE_URL` to the HTTPS staging origin, set `AI_LOAD_TEST_ALLOWED_HOST` to that exact hostname (without scheme or port), set `AI_LOAD_TEST_APPROVED_MAX_VUS=10` initially, and set the secret `AI_LOAD_TEST_PASSWORD` to the same seed password. Do not put credentials in workflow inputs or repository files.
-3. Dispatch **AI staging load validation** from the `development` branch. Start with 10 VUs, then 25, 50, 100, 150, 200, 300, 500, 750 and finally 1,000 only after the previous stage has passed and infrastructure telemetry has been checked.
+1. On the isolated staging application host, set `APP_ENV=staging`, a unique secret of at least 24 characters in `AI_LOAD_TEST_PASSWORD`, `AI_LOAD_TEST_USER_COUNT=1000`, and `AI_LOAD_TEST_SEED_ENABLED=true`. Run `php scripts/qa/seed-ai-load-users.php`. The seeder creates only synthetic identities and refuses to overwrite any existing account.
+2. In GitHub repository Settings → Environments → `staging`, set `AI_LOAD_TEST_BASE_URL` to the HTTPS staging origin, `AI_LOAD_TEST_ALLOWED_HOST` to the exact hostname without scheme or port, and `AI_LOAD_TEST_APPROVED_MAX_VUS=10` initially. Store the same seed password in the `AI_LOAD_TEST_PASSWORD` Environment secret. Do not put credentials in the repository or commit.
+3. Edit `tests/Load/Ai/stage-request.json` to request the next stage. The initial template is 10 VUs, 900 seconds steady-state and 120 seconds ramp-up. Commit a change under `tests/**` to `development` with `[ai-staging-load]` in the commit message. The staging job will be skipped unless the two public Environment variables are present.
+4. After the stage completes, review the report artifact and infrastructure telemetry. Only then raise `AI_LOAD_TEST_APPROVED_MAX_VUS` in the staging Environment and request the next stage. Use 10, 25, 50, 100, 150, 200, 300, 500, 750 and finally 1,000 VUs in sequence.
 
-The workflow uses one global concurrency group so two stress runs cannot overlap. It refuses production-like hostnames, requires HTTPS and an exact hostname allowlist, and enforces `AI_LOAD_TEST_APPROVED_MAX_VUS` (default 10). Increase that environment variable only after reviewing the preceding stage's latency/error/resource report. It requires all sessions to authenticate against the AI bootstrap endpoint and removes the session file at job end. It uploads only the sanitized latency report as a short-lived artifact. A failed stage is not capacity approval.
+The stage request file contains only non-secret test parameters. The workflow checks the requested VU count against `AI_LOAD_TEST_APPROVED_MAX_VUS`, enforces HTTPS and exact hostname matching, rejects production-like hostnames, and requires every synthetic account to authenticate against the AI bootstrap endpoint. A global concurrency group prevents overlapping stress runs. The job removes the session file at completion and uploads only the sanitized latency report as a short-lived artifact. A failed stage is not capacity approval.
 
-The session file is created exclusively (the path must not already exist) with owner-only `0600` permissions. The generator sends Laravel's decoded `XSRF-TOKEN` cookie value using the `X-XSRF-TOKEN` header for login, and the runner uses the same contract for every mutating AI request.
+The session file is created exclusively with owner-only `0600` permissions. The generator sends Laravel's decoded `XSRF-TOKEN` cookie value using the `X-XSRF-TOKEN` header for login, and the runner uses the same contract for every mutating AI request.
 
 ## What the 1,000-VU test proves
 
