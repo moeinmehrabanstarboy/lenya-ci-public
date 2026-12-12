@@ -89,6 +89,10 @@ void test('integrates the shared money field into real business and finance paym
             'MoneyInput is not integrated in ' + paths[index],
         );
     }
+    const recurring = await readSource(
+        'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
+    );
+    assert.match(recurring, /maxLength=\{26\}/);
     const growth = await readSource(
         'resources/js/pages/admin/growth/campaigns/index.tsx',
     );
