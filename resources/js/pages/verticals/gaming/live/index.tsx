@@ -1209,7 +1209,8 @@ export default function GamingLiveOperations() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-3 md:grid-cols-2">
-                            <form onSubmit={createTariff} className="space-y-3">
+                            {props.canManageConfiguration && (
+<form onSubmit={createTariff} className="space-y-3">
                                 <label className="grid gap-1 text-sm">
                                     کد تعرفه
                                     <input
@@ -1311,6 +1312,7 @@ export default function GamingLiveOperations() {
                                     <Plus className="size-4" /> ثبت تعرفه
                                 </Button>
                             </form>
+)}
                             <div className="space-y-2">
                                 {tariffs.length === 0 ? (
                                     <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
@@ -1367,7 +1369,8 @@ export default function GamingLiveOperations() {
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="grid gap-3 md:grid-cols-2">
-                                <form
+                                {props.canManageConfiguration && (
+<form
                                     onSubmit={createTimePackage}
                                     className="space-y-3"
                                 >
@@ -1468,6 +1471,7 @@ export default function GamingLiveOperations() {
                                         ثبت بسته
                                     </Button>
                                 </form>
+)}
                                 <div className="space-y-2">
                                     {timePackages.length === 0 ? (
                                         <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
@@ -1511,7 +1515,8 @@ export default function GamingLiveOperations() {
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="grid gap-3 md:grid-cols-2">
-                                <form
+                                {props.canManageConfiguration && (
+<form
                                     onSubmit={createCatalogService}
                                     className="space-y-3"
                                 >
@@ -1610,6 +1615,7 @@ export default function GamingLiveOperations() {
                                         ثبت خدمت
                                     </Button>
                                 </form>
+)}
                                 <div className="space-y-3">
                                     <div
                                         role="group"
