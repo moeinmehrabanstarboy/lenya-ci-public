@@ -442,7 +442,8 @@ export default function WorkspaceBudgets({
                                         </div>
                                     </div>
                                     <p className="mt-3 text-xs text-muted-foreground">
-                                        {formatPersianDate(budget.startsOn)} تا {formatPersianDate(budget.endsOn)}
+                                        {formatPersianDate(budget.startsOn)} تا{' '}
+                                        {formatPersianDate(budget.endsOn)}
                                     </p>
                                     {canManage && (
                                         <div className="mt-3 flex justify-end">

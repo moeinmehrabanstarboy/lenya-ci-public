@@ -25,7 +25,8 @@ export function normalizeMoneyInput(value, maximumFractionDigits = 4) {
 
         if (/^\d$/.test(character)) {
             if (hasDecimal) {
-                if (fraction.length < maximumFractionDigits) fraction += character;
+                if (fraction.length < maximumFractionDigits)
+                    fraction += character;
             } else {
                 whole += character;
             }
@@ -58,7 +59,9 @@ export function normalizeMoneyInput(value, maximumFractionDigits = 4) {
     if (whole === '' && (hasDecimal || fraction !== '')) whole = '0';
     if (whole === '' && !hasDecimal) return '';
 
-    return whole + (hasDecimal && maximumFractionDigits > 0 ? '.' + fraction : '');
+    return (
+        whole + (hasDecimal && maximumFractionDigits > 0 ? '.' + fraction : '')
+    );
 }
 
 export function formatMoneyInput(value, maximumFractionDigits = 4) {
@@ -79,8 +82,8 @@ export function formatRialAsToman(value) {
     if (!normalized) return '';
 
     const [whole = '0', fraction = ''] = normalized.split('.');
-    const rialUnits = BigInt(whole || '0') * 10000n +
-        BigInt((fraction + '0000').slice(0, 4));
+    const rialUnits =
+        BigInt(whole || '0') * 10000n + BigInt((fraction + '0000').slice(0, 4));
 
     // Two decimal places in toman; round half up without floating-point loss.
     const tomanHundredths = (rialUnits + 500n) / 1000n;
@@ -93,8 +96,10 @@ export function formatRialAsToman(value) {
         .toString()
         .replace(/\B(?=(\d{3})+(?!\d))/g, '٬');
 
-    return toPersianDigits(groupedWhole) +
-        (tomanFraction ? '٫' + toPersianDigits(tomanFraction) : '');
+    return (
+        toPersianDigits(groupedWhole) +
+        (tomanFraction ? '٫' + toPersianDigits(tomanFraction) : '')
+    );
 }
 
 export function countMoneyTokens(value) {

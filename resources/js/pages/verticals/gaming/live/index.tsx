@@ -2786,17 +2786,28 @@ export default function GamingLiveOperations() {
                                                                 session.bill
                                                                     .remainingAmount
                                                             }
-                                                            onValueChange={(value) =>
+                                                            onValueChange={(
+                                                                value,
+                                                            ) =>
                                                                 setPaymentAmounts(
-                                                                    (current) => ({
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
                                                                         ...current,
-                                                                        [session.id]: value,
+                                                                        [session.id]:
+                                                                            value,
                                                                     }),
                                                                 )
                                                             }
-                                                            currency={session.bill.currency}
+                                                            currency={
+                                                                session.bill
+                                                                    .currency
+                                                            }
                                                             min="0.0001"
-                                                            max={session.bill.remainingAmount}
+                                                            max={
+                                                                session.bill
+                                                                    .remainingAmount
+                                                            }
                                                             density="compact"
                                                         />
                                                         <Button

@@ -9,8 +9,16 @@
     border: 1px solid color-mix(in oklab, var(--border) 88%, var(--primary) 12%);
     border-radius: 0.95rem;
     background:
-        radial-gradient(ellipse at 100% 0%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 58%),
-        linear-gradient(135deg, color-mix(in oklab, var(--card) 96%, var(--primary) 4%), var(--background));
+        radial-gradient(
+            ellipse at 100% 0%,
+            color-mix(in oklab, var(--primary) 8%, transparent),
+            transparent 58%
+        ),
+        linear-gradient(
+            135deg,
+            color-mix(in oklab, var(--card) 96%, var(--primary) 4%),
+            var(--background)
+        );
     box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 4%, transparent);
     transition:
         border-color 220ms ease,

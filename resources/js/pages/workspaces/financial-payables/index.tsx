@@ -634,11 +634,16 @@ export default function FinancialPayablesPage() {
                                                             amounts[item.id] ??
                                                             item.remaining
                                                         }
-                                                        onValueChange={(value) =>
-                                                            setAmounts((current) => ({
-                                                                ...current,
-                                                                [item.id]: value,
-                                                            }))
+                                                        onValueChange={(
+                                                            value,
+                                                        ) =>
+                                                            setAmounts(
+                                                                (current) => ({
+                                                                    ...current,
+                                                                    [item.id]:
+                                                                        value,
+                                                                }),
+                                                            )
                                                         }
                                                         currency={item.currency}
                                                         min="0.0001"

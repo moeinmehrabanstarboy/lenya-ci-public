@@ -3625,20 +3625,35 @@ export default function RestaurantLiveOperations() {
                                                                             <MoneyInput
                                                                                 value={
                                                                                     billPaymentAmounts[
-                                                                                        bill.id
-                                                                                    ] ?? ''
+                                                                                        bill
+                                                                                            .id
+                                                                                    ] ??
+                                                                                    ''
                                                                                 }
-                                                                                onValueChange={(value) =>
-                                                                                    setBillPaymentAmounts((current) => ({
-                                                                                        ...current,
-                                                                                        [bill.id]: value,
-                                                                                    }))
+                                                                                onValueChange={(
+                                                                                    value,
+                                                                                ) =>
+                                                                                    setBillPaymentAmounts(
+                                                                                        (
+                                                                                            current,
+                                                                                        ) => ({
+                                                                                            ...current,
+                                                                                            [bill.id]:
+                                                                                                value,
+                                                                                        }),
+                                                                                    )
                                                                                 }
-                                                                                currency={bill.currency}
+                                                                                currency={
+                                                                                    bill.currency
+                                                                                }
                                                                                 min="0.0001"
-                                                                                max={bill.remainingAmount}
+                                                                                max={
+                                                                                    bill.remainingAmount
+                                                                                }
                                                                                 density="compact"
-                                                                                placeholder={bill.remainingAmount}
+                                                                                placeholder={
+                                                                                    bill.remainingAmount
+                                                                                }
                                                                             />
                                                                         </label>
                                                                         <label className="grid gap-1 text-xs">
@@ -4036,17 +4051,32 @@ export default function RestaurantLiveOperations() {
                                                                                     ? 'درصد تخفیف'
                                                                                     : 'مبلغ تخفیف'}
                                                                             </span>
-                                                                            {draft.discountType === 'fixed' ? (
+                                                                            {draft.discountType ===
+                                                                            'fixed' ? (
                                                                                 <MoneyInput
-                                                                                    value={draft.discountValue}
-                                                                                    onValueChange={(value) =>
-                                                                                        updateBillDraft(order.id, draft.key, {
-                                                                                            discountValue: value,
-                                                                                        })
+                                                                                    value={
+                                                                                        draft.discountValue
                                                                                     }
-                                                                                    currency={workspace.currency}
+                                                                                    onValueChange={(
+                                                                                        value,
+                                                                                    ) =>
+                                                                                        updateBillDraft(
+                                                                                            order.id,
+                                                                                            draft.key,
+                                                                                            {
+                                                                                                discountValue:
+                                                                                                    value,
+                                                                                            },
+                                                                                        )
+                                                                                    }
+                                                                                    currency={
+                                                                                        workspace.currency
+                                                                                    }
                                                                                     min="0"
-                                                                                    disabled={draft.discountType === 'none'}
+                                                                                    disabled={
+                                                                                        draft.discountType ===
+                                                                                        'none'
+                                                                                    }
                                                                                     density="compact"
                                                                                 />
                                                                             ) : (
@@ -4055,12 +4085,26 @@ export default function RestaurantLiveOperations() {
                                                                                     min="0"
                                                                                     max="100"
                                                                                     step="0.0001"
-                                                                                    value={draft.discountValue}
-                                                                                    disabled={draft.discountType === 'none'}
-                                                                                    onChange={(event) =>
-                                                                                        updateBillDraft(order.id, draft.key, {
-                                                                                            discountValue: event.target.value,
-                                                                                        })
+                                                                                    value={
+                                                                                        draft.discountValue
+                                                                                    }
+                                                                                    disabled={
+                                                                                        draft.discountType ===
+                                                                                        'none'
+                                                                                    }
+                                                                                    onChange={(
+                                                                                        event,
+                                                                                    ) =>
+                                                                                        updateBillDraft(
+                                                                                            order.id,
+                                                                                            draft.key,
+                                                                                            {
+                                                                                                discountValue:
+                                                                                                    event
+                                                                                                        .target
+                                                                                                        .value,
+                                                                                            },
+                                                                                        )
                                                                                     }
                                                                                     className="h-10 rounded-md border bg-background px-3 text-sm disabled:opacity-50"
                                                                                 />

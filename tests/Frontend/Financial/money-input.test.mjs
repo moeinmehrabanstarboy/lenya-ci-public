@@ -25,7 +25,10 @@ void test('converts rial to toman exactly without floating-point precision loss'
     assert.equal(formatRialAsToman('1000000'), '۱۰۰٬۰۰۰');
     assert.equal(formatRialAsToman('1000005'), '۱۰۰٬۰۰۰٫۵');
     assert.equal(formatRialAsToman('10000000.25'), '۱٬۰۰۰٬۰۰۰٫۰۳');
-    assert.equal(formatRialAsToman('9007199254740993000'), '۹۰۰٬۷۱۹٬۹۲۵٬۴۷۴٬۰۹۹٬۳۰۰');
+    assert.equal(
+        formatRialAsToman('9007199254740993000'),
+        '۹۰۰٬۷۱۹٬۹۲۵٬۴۷۴٬۰۹۹٬۳۰۰',
+    );
 });
 
 void test('keeps the cursor anchored to entered digits when grouping marks are inserted', () => {
@@ -42,8 +45,17 @@ void test('limits fractional digits and ignores unsupported characters', () => {
 void test('money input component exposes accessible live toman preview and reduced-motion styling', async () => {
     const { readFile } = await import('node:fs/promises');
     const path = await import('node:path');
-    const component = await readFile(path.resolve(process.cwd(), 'resources/js/components/ui/money-input.tsx'), 'utf8');
-    const styles = await readFile(path.resolve(process.cwd(), 'resources/css/money-input.css'), 'utf8');
+    const component = await readFile(
+        path.resolve(
+            process.cwd(),
+            'resources/js/components/ui/money-input.tsx',
+        ),
+        'utf8',
+    );
+    const styles = await readFile(
+        path.resolve(process.cwd(), 'resources/css/money-input.css'),
+        'utf8',
+    );
     assert.match(component, /نمایش به تومان/);
     assert.match(component, /aria-live="polite"/);
     assert.match(component, /setCustomValidity/);
@@ -53,7 +65,8 @@ void test('money input component exposes accessible live toman preview and reduc
 void test('integrates the shared money field into real business and finance payment forms', async () => {
     const { readFile } = await import('node:fs/promises');
     const pathModule = await import('node:path');
-    const readSource = (path) => readFile(pathModule.resolve(process.cwd(), path), 'utf8');
+    const readSource = (path) =>
+        readFile(pathModule.resolve(process.cwd(), path), 'utf8');
     const paths = [
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
         'resources/js/pages/verticals/gaming/live/index.tsx',
@@ -69,9 +82,15 @@ void test('integrates the shared money field into real business and finance paym
     ];
     const sources = await Promise.all(paths.map(readSource));
     for (const [index, source] of sources.entries()) {
-        assert.match(source, /MoneyInput/, 'MoneyInput is not integrated in ' + paths[index]);
+        assert.match(
+            source,
+            /MoneyInput/,
+            'MoneyInput is not integrated in ' + paths[index],
+        );
     }
-    const growth = await readSource('resources/js/pages/admin/growth/campaigns/index.tsx');
+    const growth = await readSource(
+        'resources/js/pages/admin/growth/campaigns/index.tsx',
+    );
     assert.match(growth, /showTomanEquivalent=\{false\}/);
     assert.match(growth, /maximumFractionDigits=\{0\}/);
 });

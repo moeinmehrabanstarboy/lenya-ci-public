@@ -1788,7 +1788,9 @@ export default function HospitalityLiveOperations() {
                                         پیش‌پرداخت ({workspace.currency})
                                         <MoneyInput
                                             value={reservationDepositAmount}
-                                            onValueChange={setReservationDepositAmount}
+                                            onValueChange={
+                                                setReservationDepositAmount
+                                            }
                                             currency={workspace.currency}
                                             min="0"
                                         />
@@ -1798,7 +1800,9 @@ export default function HospitalityLiveOperations() {
                                             پیش‌پرداخت ({workspace.currency})
                                             <MoneyInput
                                                 value={reservationDepositAmount}
-                                                onValueChange={setReservationDepositAmount}
+                                                onValueChange={
+                                                    setReservationDepositAmount
+                                                }
                                                 currency={workspace.currency}
                                                 min="0"
                                             />
@@ -2205,16 +2209,26 @@ export default function HospitalityLiveOperations() {
                                                             <MoneyInput
                                                                 value={
                                                                     depositRefundAmounts[
-                                                                        reservation.id
+                                                                        reservation
+                                                                            .id
                                                                     ] ?? ''
                                                                 }
-                                                                onValueChange={(value) =>
-                                                                    setDepositRefundAmounts((current) => ({
-                                                                        ...current,
-                                                                        [reservation.id]: value,
-                                                                    }))
+                                                                onValueChange={(
+                                                                    value,
+                                                                ) =>
+                                                                    setDepositRefundAmounts(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [reservation.id]:
+                                                                                value,
+                                                                        }),
+                                                                    )
                                                                 }
-                                                                currency={reservation.currency}
+                                                                currency={
+                                                                    reservation.currency
+                                                                }
                                                                 min="0"
                                                                 density="compact"
                                                                 aria-label={
@@ -2564,13 +2578,23 @@ export default function HospitalityLiveOperations() {
                                                                     stay.id
                                                                 ] ?? ''
                                                             }
-                                                            onValueChange={(value) =>
-                                                                setFolioAmounts((current) => ({
-                                                                    ...current,
-                                                                    [stay.id]: value,
-                                                                }))
+                                                            onValueChange={(
+                                                                value,
+                                                            ) =>
+                                                                setFolioAmounts(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [stay.id]:
+                                                                            value,
+                                                                    }),
+                                                                )
                                                             }
-                                                            currency={stay.folio_currency ?? workspace.currency}
+                                                            currency={
+                                                                stay.folio_currency ??
+                                                                workspace.currency
+                                                            }
                                                             min="0.0001"
                                                             required
                                                             density="compact"
@@ -2801,15 +2825,28 @@ export default function HospitalityLiveOperations() {
                                                                     stay.folio_remaining ??
                                                                     ''
                                                                 }
-                                                                onValueChange={(value) =>
-                                                                    setSettlementAmounts((current) => ({
-                                                                        ...current,
-                                                                        [stay.id]: value,
-                                                                    }))
+                                                                onValueChange={(
+                                                                    value,
+                                                                ) =>
+                                                                    setSettlementAmounts(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [stay.id]:
+                                                                                value,
+                                                                        }),
+                                                                    )
                                                                 }
-                                                                currency={stay.folio_currency ?? workspace.currency}
+                                                                currency={
+                                                                    stay.folio_currency ??
+                                                                    workspace.currency
+                                                                }
                                                                 min="0.0001"
-                                                                max={stay.folio_remaining ?? undefined}
+                                                                max={
+                                                                    stay.folio_remaining ??
+                                                                    undefined
+                                                                }
                                                                 density="compact"
                                                             />
                                                             <Button

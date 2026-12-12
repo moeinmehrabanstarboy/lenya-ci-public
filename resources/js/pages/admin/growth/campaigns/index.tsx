@@ -753,7 +753,10 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                     required
                                     value={reversalForm.data.amount_minor}
                                     onValueChange={(value) =>
-                                        reversalForm.setData('amount_minor', value)
+                                        reversalForm.setData(
+                                            'amount_minor',
+                                            value,
+                                        )
                                     }
                                     currency={reversalSpend.currency}
                                     showTomanEquivalent={false}
