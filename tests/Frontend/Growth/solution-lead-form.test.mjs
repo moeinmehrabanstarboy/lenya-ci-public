@@ -49,10 +49,13 @@ void test('successful submission uses an accessible thank-you dialog instead of 
     assert.ok(script.includes("dialog.addEventListener('close'"));
     assert.ok(script.includes("closeButton?.focus({ preventScroll: true })"));
     assert.ok(styles.includes('.growth-success-dialog::backdrop'));
-    assert.match(
-        styles,
-        /\\.growth-success-dialog \\{[\\s\\S]*?position: fixed;[\\s\\S]*?inset: 0;[\\s\\S]*?margin: auto;/,
-    );
+    const dialogStart = styles.indexOf('.growth-success-dialog {');
+    const dialogEnd = styles.indexOf('\n}', dialogStart);
+    const dialogRule = styles.slice(dialogStart, dialogEnd);
+
+    assert.ok(dialogRule.includes('position: fixed;'));
+    assert.ok(dialogRule.includes('inset: 0;'));
+    assert.ok(dialogRule.includes('margin: auto;'));
     assert.ok(styles.includes('.growth-success-dialog__card'));
     assert.ok(styles.includes('.growth-success-dialog__close:focus-visible'));
 });
