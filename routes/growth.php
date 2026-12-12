@@ -51,6 +51,7 @@ Route::prefix('admin/growth')
         Route::get('/media', [GrowthMediaController::class, 'index'])->name('media.index');
         Route::post('/media', [GrowthMediaController::class, 'store'])->middleware('throttle:10,1')->name('media.store');
         Route::patch('/media/{asset}', [GrowthMediaController::class, 'update'])->middleware('throttle:20,1')->name('media.update');
+        Route::get('/media/{asset}/preview', [GrowthMediaController::class, 'preview'])->middleware('throttle:60,1')->name('media.preview');
         Route::get('/media/{asset}/download', [GrowthMediaController::class, 'download'])->middleware('throttle:30,1')->name('media.download');
         Route::delete('/media/{asset}', [GrowthMediaController::class, 'destroy'])->middleware('throttle:10,1')->name('media.destroy');
         Route::get('/content', [GrowthContentController::class, 'index'])->name('content.index');
