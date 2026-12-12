@@ -129,7 +129,6 @@ class Orchestrator
         $toolsEnabled = true;
 
         while (true) {
-            $responseChunks = [];
             $toolCall = null;
 
             foreach ($this->runtime->stream($messages, ['tools' => $toolsEnabled ? $tools : []]) as $chunk) {
@@ -139,7 +138,7 @@ class Orchestrator
 
                 if ($chunk->type === 'text') {
                     if ($chunk->text !== '') {
-                        $responseChunks[] = $chunk;
+                        yield $chunk;
                     }
 
                     continue;
@@ -147,7 +146,7 @@ class Orchestrator
 
                 if ($chunk->type === 'event') {
                     if (in_array($chunk->eventName, ['citation'], true)) {
-                        $responseChunks[] = $chunk;
+                        yield $chunk;
                     }
 
                     continue;
@@ -169,10 +168,6 @@ class Orchestrator
             }
 
             if ($toolCall === null) {
-                foreach ($responseChunks as $responseChunk) {
-                    yield $responseChunk;
-                }
-
                 return;
             }
 
