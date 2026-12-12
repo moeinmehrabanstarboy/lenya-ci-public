@@ -41,7 +41,7 @@ class GrowthLandingPageReviewPreparationSeeder extends Seeder
         $prepared = 0;
         $skipped = 0;
 
-        DB::transaction(function () use ($pages, &$prepared, &$skipped): void {
+        DB::transaction(function () use (&$prepared, &$skipped): void {
             foreach (self::PAGE_SLUGS as $slug) {
                 $page = GrowthLandingPage::query()
                     ->where('slug', $slug)

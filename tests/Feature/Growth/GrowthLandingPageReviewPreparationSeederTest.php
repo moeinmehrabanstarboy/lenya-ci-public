@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Growth;
 
-use App\Models\Growth\GrowthContentVersion;
 use App\Models\Growth\GrowthLandingPage;
 use Database\Seeders\GrowthIndustrySeeder;
 use Database\Seeders\GrowthLandingPageReviewPreparationSeeder;
