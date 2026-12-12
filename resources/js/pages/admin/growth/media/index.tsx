@@ -12,6 +12,7 @@ type MediaAsset = {
     retention_until: string | null;
     created_at: string | null;
     creator: string | null;
+    preview_url: string | null;
 };
 type PaginationLink = { url: string | null; label: string; active: boolean };
 type Props = { assets: { data: MediaAsset[]; links: PaginationLink[]; current_page: number; last_page: number; total: number } };
@@ -106,6 +107,7 @@ export default function GrowthMedia({ assets }: Props) {
                     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                         {assets.data.map((asset) => (
                             <article key={asset.id} className="space-y-3 rounded-2xl border bg-card p-4">
+                                {asset.preview_url && <img src={asset.preview_url} alt={asset.alt_text || asset.original_name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="max-h-44 w-full rounded-xl border bg-muted object-contain" />}
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <p className="break-all font-bold">{asset.original_name}</p>
