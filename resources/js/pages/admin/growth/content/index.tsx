@@ -31,6 +31,7 @@ type LandingPage = {
     working_version_id: number | null;
     working_review_status: 'draft' | 'pending' | 'rejected' | null;
     working_submitted_by: number | null;
+    working_can_review: boolean;
 };
 
 type ContentVersion = {
@@ -47,6 +48,7 @@ type ContentVersion = {
     created_at: string | null;
     review_status: 'draft' | 'pending' | 'approved' | 'rejected';
     submitted_by: number | null;
+    can_review: boolean;
     submitted_at: string | null;
     reviewed_by: number | null;
     reviewed_at: string | null;
@@ -283,7 +285,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                     </button>
                                 )}
 
-                                {page.working_version_id && page.working_review_status === 'pending' && (
+                                {page.working_version_id && page.working_review_status === 'pending' && page.working_can_review && (
                                     <>
                                         <button
                                             type="button"
@@ -300,6 +302,12 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                             رد نسخه
                                         </button>
                                     </>
+                                )}
+
+                                {page.working_version_id && page.working_review_status === 'pending' && !page.working_can_review && (
+                                    <span className="basis-full text-xs text-muted-foreground">
+                                        این نسخه توسط همین حساب ارسال یا ویرایش شده است؛ بررسی آن باید توسط مدیر مستقل انجام شود.
+                                    </span>
                                 )}
 
                                 <button
@@ -362,6 +370,11 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                                         : 'پیش‌نویس'}
                                             {version.review_note ? ' · ' + version.review_note : ''}
                                         </p>
+                                        {version.review_status === 'pending' && !version.can_review && (
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                بررسی این نسخه باید توسط مدیری غیر از ویرایشگر و ارسال‌کننده انجام شود.
+                                            </p>
+                                        )}
                                     </div>
 
                                     <div className="flex flex-wrap gap-2">
@@ -375,7 +388,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                             </button>
                                         )}
 
-                                        {version.review_status === 'pending' && versionHistoryPage !== null && (
+                                        {version.review_status === 'pending' && version.can_review && versionHistoryPage !== null && (
                                             <>
                                                 <button
                                                     type="button"
