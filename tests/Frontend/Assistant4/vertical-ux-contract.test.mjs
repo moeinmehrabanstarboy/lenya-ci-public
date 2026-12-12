@@ -2436,12 +2436,17 @@ void test('Voice composer exposes push-to-talk progress and matching accessible 
     assert.ok(composer.includes('{!liveVoice.active ? ('));
 });
 
-
 void test('Live partial ASR uses short analysis-only VAD padding without altering final transcription', () => {
     const service = read('tests/Support/LiveSpeechService/app.py');
 
-    assert.ok(service.includes('def transcribe_pcm(pcm: bytes, *, partial: bool = False)'));
-    assert.ok(service.includes('trailing_silence = np.zeros(round(16000 * 0.8)'));
+    assert.ok(
+        service.includes(
+            'def transcribe_pcm(pcm: bytes, *, partial: bool = False)',
+        ),
+    );
+    assert.ok(
+        service.includes('trailing_silence = np.zeros(round(16000 * 0.8)'),
+    );
     assert.ok(service.includes('"min_silence_duration_ms": 400'));
     assert.ok(service.includes('"speech_pad_ms": 120'));
     assert.ok(service.includes('transcribe_pcm, pcm, partial=True'));
