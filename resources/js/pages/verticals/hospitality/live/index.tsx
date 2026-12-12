@@ -2148,7 +2148,6 @@ export default function HospitalityLiveOperations() {
                                                                     )
                                                                 }
                                                                 placeholder="دلیل لغو"
-                                                                className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs"
                                                             />
                                                             <input
                                                                 aria-label={
@@ -2565,7 +2564,6 @@ export default function HospitalityLiveOperations() {
                                                                 )
                                                             }
                                                             placeholder="شرح خدمت"
-                                                            className="h-9 rounded-md border bg-background px-3 text-sm"
                                                         />
                                                         <input
                                                             required
