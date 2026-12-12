@@ -34,8 +34,7 @@ export function normalizeMoneyInput(value, maximumFractionDigits = 4) {
 
         if (
             (character === '.' || character === '٫' || character === '．') &&
-            !hasDecimal &&
-            maximumFractionDigits > 0
+            !hasDecimal
         ) {
             hasDecimal = true;
             continue;
@@ -59,7 +58,7 @@ export function normalizeMoneyInput(value, maximumFractionDigits = 4) {
     if (whole === '' && (hasDecimal || fraction !== '')) whole = '0';
     if (whole === '' && !hasDecimal) return '';
 
-    return whole + (hasDecimal ? '.' + fraction : '');
+    return whole + (hasDecimal && maximumFractionDigits > 0 ? '.' + fraction : '');
 }
 
 export function formatMoneyInput(value, maximumFractionDigits = 4) {
@@ -109,7 +108,10 @@ export function caretAfterMoneyTokens(formattedValue, tokenCount) {
     for (let index = 0; index < formattedValue.length; index += 1) {
         if (/[۰-۹]|٫/.test(formattedValue[index])) {
             seen += 1;
-            if (seen >= tokenCount) return index + 1;
+            if (seen >= tokenCount) {
+                while (formattedValue[index + 1] === '٬') index += 1;
+                return index + 1;
+            }
         }
     }
 
