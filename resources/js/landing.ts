@@ -347,9 +347,7 @@ const solutionMenus = Array.from(
 const solutionMenuPanels = new Map<HTMLDetailsElement, HTMLElement>();
 
 solutionMenus.forEach((menu) => {
-    const panel = menu.querySelector<HTMLElement>(
-        '[data-solution-menu-panel]',
-    );
+    const panel = menu.querySelector<HTMLElement>('[data-solution-menu-panel]');
 
     if (!panel) return;
 

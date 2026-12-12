@@ -144,30 +144,35 @@ void test('published solution links appear in desktop and mobile header menus', 
     assert.ok(publicRoute.includes("->name('growth.landing.show')"));
 });
 
-void test(
-    'solutions mega menu is click-controlled, compact on mobile, and locks background scrolling',
-    () => {
-        const header = read('resources/views/landing/partials/header.blade.php');
-        const styles = read('resources/css/landing.css');
-        const script = read('resources/js/landing.ts');
+void test('solutions mega menu is click-controlled, compact on mobile, and locks background scrolling', () => {
+    const header = read('resources/views/landing/partials/header.blade.php');
+    const styles = read('resources/css/landing.css');
+    const script = read('resources/js/landing.ts');
 
-        assert.ok(header.includes('solution-menu--desktop'));
-        assert.ok(header.includes('solution-menu--mobile'));
-        assert.ok(header.includes('solution-menu__grid--desktop'));
-        assert.ok(header.includes('solution-menu__grid--mobile'));
-        assert.ok(header.includes('aria-controls="mobile-solution-mega-menu"'));
-        assert.ok(styles.includes('grid-template-columns: repeat(2, minmax(0, 1fr))'));
-        assert.ok(styles.includes('max-height: calc(100dvh - var(--solution-menu-top'));
-        assert.ok(styles.includes('html.solution-menu-open'));
-        assert.ok(styles.includes('body.solution-menu-open::before'));
-        assert.ok(styles.includes('.solution-menu__panel--mobile {'));
-        assert.ok(styles.includes('.solution-menu__panel--mobile.is-open'));
-        assert.ok(script.includes("classList.toggle('solution-menu-open'"));
-        assert.ok(script.includes("event.key !== 'Escape'"));
-        assert.ok(script.includes("target.closest('[data-solution-menu]')"));
-        assert.ok(script.includes("setAttribute('aria-expanded', String(menu.open))"));
-        assert.ok(script.includes("document.body.insertBefore(panel, mainContent)"));
-        assert.ok(script.includes("panel?.classList.toggle('is-open', menu.open)"));
-        assert.ok(!header.includes('role="listitem"'));
-    },
-);
+    assert.ok(header.includes('solution-menu--desktop'));
+    assert.ok(header.includes('solution-menu--mobile'));
+    assert.ok(header.includes('solution-menu__grid--desktop'));
+    assert.ok(header.includes('solution-menu__grid--mobile'));
+    assert.ok(header.includes('aria-controls="mobile-solution-mega-menu"'));
+    assert.ok(
+        styles.includes('grid-template-columns: repeat(2, minmax(0, 1fr))'),
+    );
+    assert.ok(
+        styles.includes('max-height: calc(100dvh - var(--solution-menu-top'),
+    );
+    assert.ok(styles.includes('html.solution-menu-open'));
+    assert.ok(styles.includes('body.solution-menu-open::before'));
+    assert.ok(styles.includes('.solution-menu__panel--mobile {'));
+    assert.ok(styles.includes('.solution-menu__panel--mobile.is-open'));
+    assert.ok(script.includes("classList.toggle('solution-menu-open'"));
+    assert.ok(script.includes("event.key !== 'Escape'"));
+    assert.ok(script.includes("target.closest('[data-solution-menu]')"));
+    assert.ok(
+        script.includes("setAttribute('aria-expanded', String(menu.open))"),
+    );
+    assert.ok(
+        script.includes('document.body.insertBefore(panel, mainContent)'),
+    );
+    assert.ok(script.includes("panel?.classList.toggle('is-open', menu.open)"));
+    assert.ok(!header.includes('role="listitem"'));
+});
