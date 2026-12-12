@@ -501,6 +501,20 @@ class GamingCenterService
         }
     }
 
+    private function assertFinancePermission(int $workspaceId, int $tenantId, User $actor): void
+    {
+        $role = DB::table('workspace_user')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        if (! $this->permissions->allows($role, 'finance.manage', $workspaceId)) {
+            throw new AuthorizationException('برای تسویه نشست، مجوز مدیریت مالی فضای کاری لازم است.');
+        }
+    }
+
     private function assertGamingPaymentPermission(int $workspaceId, int $tenantId, User $actor): string
     {
         $role = (string) DB::table('workspace_user')
