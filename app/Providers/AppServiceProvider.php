@@ -20,7 +20,6 @@ use App\Services\Integrations\SmsProvider;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\Credentials\UnconfiguredTaxCredentialKeyProvider;
 use Carbon\CarbonImmutable;
-use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -28,6 +27,7 @@ use Illuminate\Auth\Events\OtherDeviceLogout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -134,6 +134,12 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('growth-content-review', fn (Request $request) => Limit::perMinute(30)
             ->by('growth-content-review:'.$userKey($request)));
+
+        RateLimiter::for('growth-conversion-record', fn (Request $request) => Limit::perMinute(20)
+            ->by('growth-conversion-record:'.$userKey($request)));
+
+        RateLimiter::for('growth-conversion-reversal', fn (Request $request) => Limit::perMinute(20)
+            ->by('growth-conversion-reversal:'.$userKey($request)));
     }
 
     /**

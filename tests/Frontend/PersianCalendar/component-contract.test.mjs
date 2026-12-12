@@ -93,7 +93,7 @@ await test('Growth date and time fields use the shared Persian Input control', (
     assert.equal((dashboard.match(/<Input\s+type="date"/g) ?? []).length, 2);
     assert.equal(
         (leads.match(/<Input\s+type="datetime-local"/g) ?? []).length,
-        1,
+        2,
     );
 });
 

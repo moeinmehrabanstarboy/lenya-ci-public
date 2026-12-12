@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Growth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Growth\GrowthAuditLog;
+use App\Models\Growth\GrowthConversion;
 use App\Models\Growth\GrowthLead;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -44,10 +45,23 @@ class GrowthLeadController extends Controller
             'assignee' => $lead->assignee?->name,
             'assigned_to' => $lead->assigned_to === null ? null : (int) $lead->assigned_to,
             'created_at' => $lead->created_at?->toIso8601String(),
+            'paid_conversions' => $lead->conversions->map(function (GrowthConversion $conversion): array {
+                $reversedMinor = (int) $conversion->reversals->sum('amount_minor');
+
+                return [
+                    'id' => $conversion->id,
+                    'amount_minor' => (int) $conversion->value_minor,
+                    'reversed_minor' => $reversedMinor,
+                    'remaining_minor' => max(0, (int) $conversion->value_minor - $reversedMinor),
+                    'currency' => $conversion->currency,
+                    'converted_at' => $conversion->converted_at?->toIso8601String(),
+                    'reference' => $conversion->reference,
+                ];
+            })->values()->all(),
         ];
 
         $leads = GrowthLead::query()
-            ->with(['industry:id,name_fa', 'campaign:id,name', 'assignee:id,name'])
+            ->with(['industry:id,name_fa', 'campaign:id,name', 'assignee:id,name', 'conversions' => fn ($query) => $query->where('conversion_type', 'paid')->with('reversals')->latest()->limit(5)])
             ->when($filters['q'] ?? null, function ($query, string $term): void {
                 $query->where(function ($search) use ($term): void {
                     $search->where('name', 'like', '%'.$term.'%')
@@ -64,7 +78,7 @@ class GrowthLeadController extends Controller
             ->through($presentLead);
 
         $kanbanPage = GrowthLead::query()
-            ->with(['industry:id,name_fa', 'campaign:id,name', 'assignee:id,name'])
+            ->with(['industry:id,name_fa', 'campaign:id,name', 'assignee:id,name', 'conversions' => fn ($query) => $query->where('conversion_type', 'paid')->with('reversals')->latest()->limit(5)])
             ->when($filters['q'] ?? null, function ($query, string $term): void {
                 $query->where(function ($search) use ($term): void {
                     $search->where('name', 'like', '%'.$term.'%')
