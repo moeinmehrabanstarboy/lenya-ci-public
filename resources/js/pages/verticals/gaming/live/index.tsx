@@ -146,6 +146,7 @@ type PageProps = {
     catalogServices: GamingCatalogService[];
     canManage: boolean;
     canManageConfiguration?: boolean;
+    canViewReports?: boolean;
     canViewFinance?: boolean;
     canReceivePayments?: boolean;
     canSettle: boolean;
@@ -779,9 +780,11 @@ export default function GamingLiveOperations() {
                         <Button type="button" variant="outline" asChild>
                             <Link href={base + '/waitlist'}>صف انتظار</Link>
                         </Button>
-                        <Button type="button" variant="outline" asChild>
-                            <Link href={base + '/reports'}>گزارش‌های گیم‌نت</Link>
-                        </Button>
+                        {props.canViewReports && (
+                            <Button type="button" variant="outline" asChild>
+                                <Link href={base + '/reports'}>گزارش‌های گیم‌نت</Link>
+                            </Button>
+                        )}
                         <Button
                             type="button"
                             variant="outline"
