@@ -237,3 +237,53 @@ Never report the 1,000-user target or Persian speech quality as verified without
 3. Execute the staged 1,000-VU run against isolated staging with independent test accounts and shared locks; record P50/P95/P99, throughput, errors and resource saturation.
 4. Complete backup/restore, monitoring and independent security assessment.
 5. Coordinate the Growth MySQL index and shared date/time control failures with their owning scope; do not silently modify those unrelated modules.
+
+
+### Universal Assistant — bounded multi-domain tool orchestration — 2026-12-12
+
+- **Code HEAD:** 76289850130fa4029786379e0dcd3d8e1cc29ab4 on development.
+- **main remains untouched:** e8a458e96ed9d49595469aaa0a87c5961a044729.
+- The existing Lenya AI foundation remains Local-first on Ollama/Qwen. It already includes Core Chat/SSE, trusted Workspace context, Actions/Forms with Preview → Approval → Execute, Knowledge/RAG and citations, Private/Workspace memory, navigation, and Persian local Voice.
+- Added optional server-owned tool operation metadata: read, write, or null. Only a registered tool explicitly marked operation=read with requires_approval=false can participate in automatic read orchestration. Missing/unknown metadata is not treated as read.
+- The Core Orchestrator can now execute bounded, sequential read-only calls across business domains and feed each server result back to the local model for a grounded final answer. The configured default is 3 calls via AI_MAX_READ_TOOL_CALLS, clamped to 1–5. It rejects multiple calls in one model response, prevents exact duplicate requests from looping, disables tools after the budget, limits argument/result bytes, treats all tool results as untrusted reference data, and preserves token-by-token response streaming.
+- Write-capable tools, form drafts and navigation retain their existing preview/approval lifecycle; no business write is auto-executed by this feature.
+- Prompt composition now directs the assistant to use authorized read tools for current Workspace facts, combine returned results when useful, distinguish recorded facts from analysis, and disclose missing/truncated data instead of guessing.
+- Added a regression test that chains a finance read and an inventory read, verifies that both result sets are available to the final model turn, checks the tool budget is closed after two reads, and asserts the persisted request state is succeeded.
+
+#### Commits in this continuation
+
+- 8b644dab61846d47d9fb6e92adbf4650ddf33987 — normalize operation metadata.
+- 9ae7dd06944f5e4ddda52e988a556de57839e9d9 — grounded tool-use prompt guidance.
+- f3d649a7bf016069a07b5a6f50e07c2cde2f887e — configurable read-call limit.
+- d5a167fa1559ac0a1df5f720e5570fe2dd8acfc5 — bounded read-only orchestration.
+- 65427e144b9bbe9453e58dbf8c342c501daba29e — initial orchestration regression coverage.
+- a0b946289dd77b10b9ee576dd1e1cde0540dee91 — preserve streamed output while orchestrating.
+- e6d36ea5f422940a3e0cbe0085a314bc8923755a — complete the tool-definition PHPDoc contract.
+- 512acbe8b47d621be7811af401126d0e1a7dee5d — safely normalize the operation field.
+- 793251a3c547f9dca78e473ec6a423925ddf0c26 — test cross-domain finance + inventory chaining.
+- f18d9e7f5c646feeecd453d2d350012683a54afd — verify the tool budget is closed after two reads.
+- 76289850130fa4029786379e0dcd3d8e1cc29ab4 — correct the test's expected successful request state to succeeded.
+
+#### Exact-HEAD validation — SHA 76289850130fa4029786379e0dcd3d8e1cc29ab4
+
+- GitHub Actions tests run 48918646008: **success**.
+  - Full SQLite PHPUnit suite: success.
+  - Receipt integrity tests and workflow regression tests: success.
+  - SQLite migration rollback/reapply: success.
+  - Static quality, OpenAPI lint, frontend contract tests and frontend build: success.
+  - Browser + axe, unmocked browser-to-Laravel AI API, load-session provisioning, isolated local load-runner and real Action/Form lifecycle: success.
+  - Live Ollama qwen3.5:4b Persian generation and function-call test: success.
+  - Real Persian Piper/Faster-Whisper round trip: success.
+- GitHub Actions operations-mysql run 48918645984: **success** — MySQL 8.4 migrations, full Laravel suite and rollback/reapply all passed.
+- GitHub Actions security-audit run 48918645990: **success** — Composer and npm dependency audits passed.
+- The authenticated 1,000-VU staging job was **skipped by its safety gate**. The local mock load harness is not evidence of production capacity; 1,000 concurrent real users remain unverified.
+- CI results are from GitHub-hosted runners, not the owner's WAMP hardware. Local Qwen latency, microphone/device quality, production backup/restore, monitoring, external security assessment and an isolated staging capacity test remain acceptance gates.
+
+#### Next development phase — Document Intelligence
+
+1. Extend the current private Workspace knowledge ingestion, which presently accepts text/Markdown/CSV, to handle PDF text extraction and scanned image/PDF OCR through a local-only, sandboxed processing worker.
+2. Keep uploads private and encrypted; verify MIME from content, enforce page/pixel/file/time/memory limits, reject malformed or unsupported inputs, and store extracted text/chunks as untrusted source data with page citations.
+3. Add OCR/parser contract tests, malformed-file tests, prompt-injection fixtures, tenant-isolation tests, retention/deletion tests and real local-runtime integration tests.
+4. Then deepen financial reconciliation and predictive analysis using the authorized read tools; all writes must remain Preview → Approval → Execute.
+5. Keep main untouched and do not claim production capacity or production readiness until the external acceptance gates above have evidence.
+
