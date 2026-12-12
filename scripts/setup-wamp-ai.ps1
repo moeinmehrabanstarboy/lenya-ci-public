@@ -199,11 +199,11 @@ if (-not $SkipVoice) {
             $line = @($probe) | Select-Object -Last 1
             if ($null -eq $line) { return $null }
             $parts = $line.ToString().Trim().Split(';')
-            if ($parts.Length -ne 4 -or $parts[0] -ne '3.11' -or $parts[1] -ne '64') {
+            if ($parts.Length -ne 3 -or $parts[0] -ne '3.11' -or $parts[1] -ne '64') {
                 return $null
             }
 
-            $resolved = $parts[3].Trim()
+            $resolved = $parts[2].Trim()
             if (Test-Path -LiteralPath $resolved -PathType Leaf) {
                 return (Resolve-Path -LiteralPath $resolved).Path
             }
