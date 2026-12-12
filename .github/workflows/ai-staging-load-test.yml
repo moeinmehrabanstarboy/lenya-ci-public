@@ -35,6 +35,7 @@ jobs:
     env:
       AI_LOAD_TEST_BASE_URL: ${{ vars.AI_LOAD_TEST_BASE_URL }}
       AI_LOAD_TEST_ALLOWED_HOST: ${{ vars.AI_LOAD_TEST_ALLOWED_HOST }}
+      AI_LOAD_TEST_APPROVED_MAX_VUS: ${{ vars.AI_LOAD_TEST_APPROVED_MAX_VUS || '10' }}
       AI_LOAD_TEST_PASSWORD: ${{ secrets.AI_LOAD_TEST_PASSWORD }}
       AI_LOAD_TEST_TARGET_ENV: staging
       AI_LOAD_TEST_ALLOW_REMOTE: 'true'
@@ -80,6 +81,13 @@ jobs:
           const target = Number(process.env.AI_LOAD_TEST_TARGET_VUS);
           const duration = Number(process.env.AI_LOAD_TEST_DURATION_SECONDS);
           const ramp = Number(process.env.AI_LOAD_TEST_RAMP_UP_SECONDS);
+          const approvedMax = Number(process.env.AI_LOAD_TEST_APPROVED_MAX_VUS);
+          if (!Number.isInteger(approvedMax) || approvedMax < 1 || approvedMax > 1000) {
+              throw new Error('AI_LOAD_TEST_APPROVED_MAX_VUS must be between 1 and 1,000.');
+          }
+          if (target > approvedMax) {
+              throw new Error('This stage exceeds the staging-approved VU limit of ' + approvedMax + '. Review the prior report before raising the environment variable.');
+          }
           if (url.protocol !== 'https:' ||
               /(^|[.-])(prod|production)([.-]|$)/i.test(url.hostname)) {
               throw new Error('The load target must be an HTTPS non-production staging host.');
