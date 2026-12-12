@@ -13,7 +13,11 @@ import {
 import { toast } from 'sonner';
 import { formatCurrencyAmount } from '@/lib/finance';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
-import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
+import {
+    FinancialCategoryPicker,
+    financialCategoryColors,
+    financialCategoryIconChoices,
+} from '@/components/verticals/personal-finance/financial-category-picker';
 import { FinanceSelect } from '@/components/verticals/personal-finance/finance-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -188,14 +192,12 @@ export default function PersonalFinanceTransactions({
         event.preventDefault();
         const name = categoryForm.data.name.trim();
         const type = categoryForm.data.type;
-        if (!name) return;
+        if (!name || categoryForm.processing) return;
 
         categoryForm.transform((data) => ({ ...data, name }));
         categoryForm.post('/personal-finance/categories', {
             preserveScroll: true,
             onSuccess: () => {
-                categoryForm.reset();
-                setShowCategoryForm(false);
                 router.reload({
                     only: ['categories'],
                     onSuccess: (page) => {
@@ -205,22 +207,36 @@ export default function PersonalFinanceTransactions({
                                     categories?: Category[];
                                 }
                             ).categories ?? [];
-                        const created = refreshed.some(
-                            (item) => item.type === type && item.name === name,
+                        const created = refreshed.find(
+                            (item) =>
+                                item.type === type &&
+                                item.name.toLocaleLowerCase('fa') ===
+                                    name.toLocaleLowerCase('fa'),
                         );
-                        if (created) {
-                            toast.success(
-                                'دسته‌بندی «' + name + '» با موفقیت ساخته شد.',
-                                {
-                                    description:
-                                        'از وقتی که برای نظم مالی‌تان می‌گذارید، سپاسگزاریم.',
-                                },
-                            );
-                        } else {
+
+                        if (!created) {
                             toast.error(
-                                'دسته‌بندی ذخیره شد، اما فهرست به‌روزرسانی نشد. صفحه را تازه‌سازی کنید.',
+                                'دسته‌بندی ذخیره شد، اما در فهرست پیدا نشد. دوباره صفحه را تازه‌سازی کنید.',
                             );
+                            return;
                         }
+
+                        form.setData('category_id', String(created.id));
+                        toast.success(
+                            'دسته‌بندی «' + created.name + '» با موفقیت ساخته شد.',
+                            {
+                                description:
+                                    'از وقتی که برای نظم مالی‌تان می‌گذارید، سپاسگزاریم.',
+                            },
+                        );
+                        categoryForm.reset();
+                        categoryForm.setData('type', type);
+                        setShowCategoryForm(false);
+                    },
+                    onError: () => {
+                        toast.error(
+                            'دسته ذخیره شد، اما دریافت فهرست تازه ناموفق بود. صفحه را تازه‌سازی کنید.',
+                        );
                     },
                 });
             },
@@ -283,11 +299,11 @@ export default function PersonalFinanceTransactions({
             {showCategoryForm && (
                 <SectionCard
                     title="افزودن دسته‌بندی"
-                    description="دسته‌بندی‌ها برای تفکیک درآمدها و هزینه‌ها استفاده می‌شوند."
+                    description="نوع، نام، نماد و رنگ دسته را یک‌جا انتخاب کنید؛ پس از ذخیره، دسته فوراً به فهرست اضافه و انتخاب می‌شود."
                 >
                     <form
                         onSubmit={submitCategory}
-                        className="grid items-start gap-4 sm:grid-cols-3"
+                        className="grid items-start gap-4 sm:grid-cols-2"
                     >
                         <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
                             نوع دسته‌بندی
@@ -309,15 +325,12 @@ export default function PersonalFinanceTransactions({
                                         label: 'هزینه',
                                         description: 'مخارج، خریدها و پرداخت‌ها',
                                         tone: 'rose',
-                                        icon: (
-                                            <TrendingDown className="size-5" />
-                                        ),
+                                        icon: <TrendingDown className="size-5" />,
                                     },
                                     {
                                         value: 'income',
                                         label: 'درآمد',
-                                        description:
-                                            'حقوق، فروش و سایر دریافتی‌ها',
+                                        description: 'حقوق، فروش و سایر دریافتی‌ها',
                                         tone: 'emerald',
                                         icon: <TrendingUp className="size-5" />,
                                     },
@@ -329,24 +342,62 @@ export default function PersonalFinanceTransactions({
                             <Input
                                 value={categoryForm.data.name}
                                 onChange={(event) =>
-                                    categoryForm.setData(
-                                        'name',
-                                        event.target.value,
-                                    )
+                                    categoryForm.setData('name', event.target.value)
                                 }
                                 maxLength={120}
                                 required
                                 placeholder="مثلاً خوراک یا حقوق"
                             />
                         </label>
-                        <div className="flex items-end gap-2">
+                        <div className="space-y-2 sm:col-span-2">
+                            <p className="text-sm font-medium">نماد دسته‌بندی</p>
+                            <div className="flex flex-wrap gap-2" aria-label="انتخاب آیکون">
+                                {financialCategoryIconChoices.map(([name, Icon]) => (
+                                    <button
+                                        key={name}
+                                        type="button"
+                                        onClick={() => categoryForm.setData('icon', name)}
+                                        aria-label={'انتخاب آیکون ' + name}
+                                        aria-pressed={categoryForm.data.icon === name}
+                                        className={
+                                            'flex size-9 items-center justify-center rounded-lg border transition-colors focus-visible:ring-2 focus-visible:ring-ring ' +
+                                            (categoryForm.data.icon === name
+                                                ? 'border-primary bg-primary/10 text-primary'
+                                                : 'hover:bg-muted')
+                                        }
+                                    >
+                                        <Icon className="size-4" />
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="space-y-2 sm:col-span-2">
+                            <p className="text-sm font-medium">رنگ دسته‌بندی</p>
+                            <div className="flex flex-wrap items-center gap-3" aria-label="انتخاب رنگ">
+                                {financialCategoryColors.map((color) => (
+                                    <button
+                                        key={color}
+                                        type="button"
+                                        onClick={() => categoryForm.setData('color', color)}
+                                        aria-label={'انتخاب رنگ ' + color}
+                                        aria-pressed={categoryForm.data.color === color}
+                                        className={
+                                            'size-8 rounded-full border-2 transition-transform focus-visible:ring-2 focus-visible:ring-ring ' +
+                                            (categoryForm.data.color === color
+                                                ? 'scale-110 border-foreground'
+                                                : 'border-transparent')
+                                        }
+                                        style={{ backgroundColor: color }}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
                             <Button
                                 type="submit"
-                                disabled={categoryForm.processing}
+                                disabled={categoryForm.processing || !categoryForm.data.name.trim()}
                             >
-                                {categoryForm.processing
-                                    ? 'در حال ذخیره…'
-                                    : 'ذخیره دسته'}
+                                {categoryForm.processing ? 'در حال ذخیره…' : 'ساخت و افزودن دسته'}
                             </Button>
                             <Button
                                 type="button"
@@ -357,10 +408,7 @@ export default function PersonalFinanceTransactions({
                             </Button>
                         </div>
                         {Object.values(categoryForm.errors).length > 0 && (
-                            <p
-                                role="alert"
-                                className="text-sm text-destructive sm:col-span-3"
-                            >
+                            <p role="alert" className="text-sm text-destructive sm:col-span-2">
                                 {Object.values(categoryForm.errors).join(' · ')}
                             </p>
                         )}

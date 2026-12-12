@@ -333,14 +333,17 @@ void test('Personal Finance dropdowns share one accessible and consistently styl
     const categoryPicker = read(
         'resources/js/components/verticals/personal-finance/financial-category-picker.tsx',
     );
-    assert.match(categoryPicker, /دسته جدید/);
-    assert.match(categoryPicker, /form\.post\(createUrl/);
-    assert.match(categoryPicker, /انتخاب آیکون/);
-    assert.match(categoryPicker, /انتخاب رنگ/);
-    assert.match(categoryPicker, /toast\.success/);
-    assert.match(categoryPicker, /only: \['categories'\]/);
-    assert.match(categoryPicker, /canCreate = true/);
-    assert.match(categoryPicker, /disabled=\{!canCreate \|\| disabled\}/);
+    assert.doesNotMatch(categoryPicker, /دسته جدید|form\.post\(createUrl|<form/);
+    assert.match(categoryPicker, /categories\.filter/);
+    assert.match(transactionSource, /financialCategoryIconChoices/);
+    assert.match(transactionSource, /financialCategoryColors/);
+    assert.match(transactionSource, /categoryForm\.post\('\/personal-finance\/categories'/);
+    assert.match(transactionSource, /form\.setData\('category_id', String\(created\.id\)\)/);
+    assert.match(transactionSource, /انتخاب آیکون/);
+    assert.match(transactionSource, /انتخاب رنگ/);
+    assert.match(transactionSource, /toast\.success/);
+    assert.match(transactionSource, /only: \['categories'\]/);
+    assert.equal((transactionSource.match(/افزودن دسته‌بندی/g) ?? []).length, 2);
 });
 
 void test('Personal Finance form abstractions expose visible keyboard focus', () => {
