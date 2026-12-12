@@ -1,0 +1,51 @@
+name: temporary-finance-contract-formatter
+
+on:
+  push:
+    branches:
+      - feat/finance-category-experience
+    paths:
+      - '.github/workflows/temporary-finance-contract-formatter.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: temporary-finance-contract-formatter
+  cancel-in-progress: false
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+
+      - name: Format and verify contract tests
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/vp fmt tests/Frontend/CoreWorkspace/core-workspace.test.mjs tests/Frontend/Financial/financial-module-contract.test.mjs tests/Frontend/PersonalFinance/contract.test.mjs
+          ./node_modules/.bin/vp fmt --check tests/Frontend/CoreWorkspace/core-workspace.test.mjs tests/Frontend/Financial/financial-module-contract.test.mjs tests/Frontend/PersonalFinance/contract.test.mjs
+          git diff --check
+
+      - name: Commit formatter output
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- tests/Frontend/CoreWorkspace/core-workspace.test.mjs tests/Frontend/Financial/financial-module-contract.test.mjs tests/Frontend/PersonalFinance/contract.test.mjs
+          git commit -m "style(test): format finance UI contracts"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
