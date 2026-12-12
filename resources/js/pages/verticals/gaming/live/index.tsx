@@ -13,6 +13,7 @@ import { compareDecimalAmounts } from '@/lib/finance';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { MoneyInput } from '@/components/ui/money-input';
 import {
     Card,
     CardContent,
@@ -1246,16 +1247,12 @@ export default function GamingLiveOperations() {
                                 </label>
                                 <label className="grid gap-1 text-sm">
                                     نرخ هر واحد ({workspace.currency})
-                                    <input
-                                        required
-                                        type="number"
-                                        min="0.0001"
-                                        step="0.0001"
+                                    <MoneyInput
                                         value={tariffRate}
-                                        onChange={(event) =>
-                                            setTariffRate(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
+                                        onValueChange={setTariffRate}
+                                        currency={workspace.currency}
+                                        min="0.0001"
+                                        required
                                     />
                                 </label>
                                 <div className="grid grid-cols-2 gap-2">
@@ -1436,18 +1433,12 @@ export default function GamingLiveOperations() {
                                         </label>
                                         <label className="grid gap-1 text-sm">
                                             قیمت بسته
-                                            <input
-                                                required
-                                                type="number"
-                                                min="0.0001"
-                                                step="0.0001"
+                                            <MoneyInput
                                                 value={packagePrice}
-                                                onChange={(event) =>
-                                                    setPackagePrice(
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                onValueChange={setPackagePrice}
+                                                currency={workspace.currency}
+                                                min="0.0001"
+                                                required
                                             />
                                         </label>
                                     </div>
@@ -1587,18 +1578,12 @@ export default function GamingLiveOperations() {
                                     </div>
                                     <label className="grid gap-1 text-sm">
                                         قیمت واحد
-                                        <input
-                                            required
-                                            type="number"
-                                            min="0.0001"
-                                            step="0.0001"
+                                        <MoneyInput
                                             value={servicePrice}
-                                            onChange={(event) =>
-                                                setServicePrice(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3"
+                                            onValueChange={setServicePrice}
+                                            currency={workspace.currency}
+                                            min="0.0001"
+                                            required
                                         />
                                     </label>
                                     <Button
@@ -2789,18 +2774,11 @@ export default function GamingLiveOperations() {
                                                                 ),
                                                             )}
                                                         </select>
-                                                        <input
+                                                        <MoneyInput
                                                             aria-label={
                                                                 'مبلغ پرداخت نشست ' +
                                                                 session.id
                                                             }
-                                                            type="number"
-                                                            min="0.0001"
-                                                            max={
-                                                                session.bill
-                                                                    .remainingAmount
-                                                            }
-                                                            step="0.0001"
                                                             value={
                                                                 paymentAmounts[
                                                                     session.id
@@ -2808,20 +2786,18 @@ export default function GamingLiveOperations() {
                                                                 session.bill
                                                                     .remainingAmount
                                                             }
-                                                            onChange={(event) =>
+                                                            onValueChange={(value) =>
                                                                 setPaymentAmounts(
-                                                                    (
-                                                                        current,
-                                                                    ) => ({
+                                                                    (current) => ({
                                                                         ...current,
-                                                                        [session.id]:
-                                                                            event
-                                                                                .target
-                                                                                .value,
+                                                                        [session.id]: value,
                                                                     }),
                                                                 )
                                                             }
-                                                            className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                            currency={session.bill.currency}
+                                                            min="0.0001"
+                                                            max={session.bill.remainingAmount}
+                                                            density="compact"
                                                         />
                                                         <Button
                                                             size="sm"
