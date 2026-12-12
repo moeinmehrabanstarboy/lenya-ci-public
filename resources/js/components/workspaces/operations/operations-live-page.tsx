@@ -27,6 +27,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { compareDecimalAmounts, remainingDecimalAmount } from '@/lib/finance';
 
 type Section =
@@ -222,8 +223,11 @@ function Field({
     required = false,
     placeholder,
     min,
+    max,
     step,
     readOnly = false,
+    money = false,
+    currency,
 }: {
     label: string;
     value: string;
@@ -232,8 +236,11 @@ function Field({
     required?: boolean;
     placeholder?: string;
     min?: number;
+    max?: number | string;
     step?: number | 'any';
     readOnly?: boolean;
+    money?: boolean;
+    currency?: string;
 }) {
     return (
         <label className="operations-field grid min-w-0 gap-1.5 text-sm">
@@ -241,19 +248,33 @@ function Field({
                 {label}
                 {required ? <span className="operations-required" aria-hidden="true"> *</span> : null}
             </span>
-            <Input
-                type={type}
-                required={required}
-                min={min}
-                step={step}
-                inputMode={type === 'number' ? 'decimal' : type === 'email' ? 'email' : undefined}
-                dir={type === 'number' || type === 'email' ? 'ltr' : 'auto'}
-                className={type === 'number' || type === 'email' ? 'operations-field-input text-left tabular-nums' : 'operations-field-input'}
-                value={value}
-                placeholder={placeholder ?? `ورود ${label}`}
-                readOnly={readOnly}
-                onChange={(event) => onChange(event.target.value)}
-            />
+            {money ? (
+                <MoneyInput
+                    value={value}
+                    onValueChange={onChange}
+                    currency={currency}
+                    min={min}
+                    max={max}
+                    required={required}
+                    readOnly={readOnly}
+                    inputClassName="operations-field-input text-left tabular-nums"
+                    placeholder={placeholder ?? `ورود ${label}`}
+                />
+            ) : (
+                <Input
+                    type={type}
+                    required={required}
+                    min={min}
+                    step={step}
+                    inputMode={type === 'number' ? 'decimal' : type === 'email' ? 'email' : undefined}
+                    dir={type === 'number' || type === 'email' ? 'ltr' : 'auto'}
+                    className={type === 'number' || type === 'email' ? 'operations-field-input text-left tabular-nums' : 'operations-field-input'}
+                    value={value}
+                    placeholder={placeholder ?? `ورود ${label}`}
+                    readOnly={readOnly}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            )}
         </label>
     );
 }
@@ -434,11 +455,13 @@ function Lines({
     onChange,
     products,
     priceMap = null,
+    currency,
 }: {
     value: DraftLine[];
     onChange: (next: DraftLine[]) => void;
     products: Row[];
     priceMap?: Record<number, string> | null;
+    currency: string;
 }) {
     const usesPriceList = priceMap !== null;
     const availableProducts = usesPriceList
@@ -539,7 +562,8 @@ function Lines({
                                 }
                                 type="number"
                                 min={0}
-                                step="any"
+                                money
+                                currency={currency}
                                 value={line.unit_price}
                                 onChange={(v) =>
                                     changeLine(index, { unit_price: v })
@@ -2468,7 +2492,8 @@ export default function OperationsLivePage({
                                         }
                                         type="number"
                                         min={0.0001}
-                                        step="any"
+                                        money
+                                        currency={val('valuation_currency', props.workspace.currency)}
                                         value={val('opening_unit_cost')}
                                         onChange={(v) =>
                                             set('opening_unit_cost', v)
@@ -3134,6 +3159,7 @@ export default function OperationsLivePage({
                             <Lines
                                 value={lineItems}
                                 onChange={setLineItems}
+                                currency={props.workspace.currency}
                                 products={products.filter(
                                     (p) => p.status === 'active',
                                 )}
@@ -3783,23 +3809,19 @@ export default function OperationsLivePage({
                                                                     مبلغ دریافتی
                                                                     از
                                                                     تأمین‌کننده
-                                                                    <Input
-                                                                        type="number"
-                                                                        min="0"
-                                                                        step="0.0001"
+                                                                    <MoneyInput
                                                                         value={val(
                                                                             `purchase_return_refund_amount_${row.id}`,
                                                                         )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
+                                                                        onValueChange={(value) =>
                                                                             set(
                                                                                 `purchase_return_refund_amount_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
+                                                                                value,
                                                                             )
                                                                         }
+                                                                        currency={scalarString(row.currency, props.workspace.currency)}
+                                                                        min="0"
+                                                                        density="compact"
                                                                     />
                                                                 </label>
                                                                 <label className="grid gap-1 text-xs">
@@ -4217,23 +4239,19 @@ export default function OperationsLivePage({
                                                                     مبلغ
                                                                     بازپرداخت به
                                                                     مشتری
-                                                                    <Input
-                                                                        type="number"
-                                                                        min="0"
-                                                                        step="0.0001"
+                                                                    <MoneyInput
                                                                         value={val(
                                                                             `sale_return_refund_amount_${row.id}`,
                                                                         )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
+                                                                        onValueChange={(value) =>
                                                                             set(
                                                                                 `sale_return_refund_amount_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
+                                                                                value,
                                                                             )
                                                                         }
+                                                                        currency={scalarString(row.currency, props.workspace.currency)}
+                                                                        min="0"
+                                                                        density="compact"
                                                                     />
                                                                 </label>
                                                                 <label className="grid gap-1 text-xs">
@@ -4621,7 +4639,8 @@ export default function OperationsLivePage({
                                 value={val('opening_amount')}
                                 onChange={(v) => set('opening_amount', v)}
                                 min={0}
-                                step={0.0001}
+                                money
+                                currency={props.workspace.currency}
                                 required
                             />
                             <Button
@@ -4676,7 +4695,8 @@ export default function OperationsLivePage({
                                 value={val('amount')}
                                 onChange={(v) => set('amount', v)}
                                 min={0.0001}
-                                step={0.0001}
+                                money
+                                currency={val('currency', props.workspace.currency)}
                                 required
                             />
                             <Field
@@ -4738,20 +4758,17 @@ export default function OperationsLivePage({
                                     render: (row) =>
                                         row.status === 'open' ? (
                                             <div className="flex items-center gap-2">
-                                                <Input
+                                                <MoneyInput
                                                     aria-label="موجودی پایان شیفت"
-                                                    type="number"
-                                                    min="0"
-                                                    step="0.0001"
                                                     value={val(
                                                         `close_${row.id}`,
                                                     )}
-                                                    onChange={(e) =>
-                                                        set(
-                                                            `close_${row.id}`,
-                                                            e.target.value,
-                                                        )
+                                                    onValueChange={(value) =>
+                                                        set(`close_${row.id}`, value)
                                                     }
+                                                    currency={props.workspace.currency}
+                                                    min="0"
+                                                    density="compact"
                                                     placeholder="موجودی پایان"
                                                 />
                                                 <Button
