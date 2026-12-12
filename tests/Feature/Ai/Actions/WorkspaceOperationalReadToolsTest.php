@@ -1,0 +1,249 @@
+<?php
+
+namespace Tests\Feature\Ai\Actions;
+
+use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\Providers\ActionsToolProvider;
+use App\Ai\Actions\ToolRegistry;
+use App\Models\Branch;
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+final class WorkspaceOperationalReadToolsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private CurrentWorkspace $workspaceContext;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        app()->instance(CurrentTenant::class, new CurrentTenant);
+        $this->workspaceContext = new CurrentWorkspace;
+        app()->instance(CurrentWorkspace::class, $this->workspaceContext);
+        app()->register(ActionsServiceProvider::class);
+    }
+
+    public function test_inventory_tax_and_payroll_reads_use_the_active_workspace_scope(): void
+    {
+        [, , $workspace, $context] = $this->createBusinessContext();
+        $registry = app(ToolRegistry::class);
+
+        $available = array_column($registry->availableTo($context), 'key');
+
+        foreach ([
+            'store.inventory.read',
+            'operations.inventory.read',
+            'workspace.tax.submissions.read',
+            'workspace.payroll.runs.read',
+        ] as $key) {
+            $this->assertContains($key, $available);
+        }
+
+        $storeInventory = $registry->preview('store.inventory.read', [], $context);
+        $this->assertSame($workspace->name, $storeInventory['workspace_name']);
+        $this->assertSame([], $storeInventory['warehouses']);
+        $this->assertSame([], $storeInventory['balances']);
+        $this->assertSame(0, $storeInventory['total_stock_lines']);
+
+        $operationsInventory = $registry->preview('operations.inventory.read', [], $context);
+        $this->assertSame($workspace->name, $operationsInventory['workspace_name']);
+        $this->assertSame([], $operationsInventory['warehouses']);
+        $this->assertSame([], $operationsInventory['balances']);
+
+        $taxSubmissions = $registry->preview('workspace.tax.submissions.read', [], $context);
+        $this->assertSame($workspace->name, $taxSubmissions['workspace_name']);
+        $this->assertSame(0, $taxSubmissions['total']);
+        $this->assertSame([], $taxSubmissions['by_status']);
+        $this->assertSame([], $taxSubmissions['recent_submissions']);
+
+        $payrollRuns = $registry->preview('workspace.payroll.runs.read', [], $context);
+        $this->assertSame($workspace->name, $payrollRuns['workspace_name']);
+        $this->assertSame(0, $payrollRuns['total']);
+        $this->assertSame([], $payrollRuns['status_counts']);
+        $this->assertSame([], $payrollRuns['recent_runs']);
+    }
+
+    public function test_provider_fails_closed_without_trusted_workspace_conversation_scope(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+        $provider = app(ActionsToolProvider::class);
+
+        $withoutScope = $context;
+        unset($withoutScope['conversation_scope']);
+        $this->assertSame([], $provider->definitions($withoutScope));
+
+        $outsider = User::factory()->create();
+        $untrustedContext = $context;
+        $untrustedContext['user'] = $outsider;
+
+        $this->assertSame([], $provider->definitions($untrustedContext));
+
+        $this->expectException(AuthorizationException::class);
+
+        app(ToolRegistry::class)->preview(
+            'store.inventory.read',
+            [],
+            $untrustedContext,
+        );
+    }
+
+    public function test_tax_submission_read_respects_active_branch_memberships(): void
+    {
+        [$owner, $tenant, $workspace, $ownerContext] = $this->createBusinessContext();
+
+        $firstBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مالیاتی یک',
+            'code' => 'AITAX1',
+        ]);
+        $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مالیاتی دو',
+            'code' => 'AITAX2',
+        ]);
+
+        $firstSubmissionId = $this->insertTaxSubmission(
+            $tenant,
+            $workspace,
+            $firstBranch,
+            $owner,
+            'branch-one',
+        );
+        $this->insertTaxSubmission(
+            $tenant,
+            $workspace,
+            $secondBranch,
+            $owner,
+            'branch-two',
+        );
+
+        $reader = User::factory()->create();
+        $roleKey = 'tax-reader-'.$reader->getKey();
+
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'Tax status reader',
+            'permissions' => json_encode(['tax_invoices.view'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $roleKey,
+            'status' => 'active',
+        ]);
+
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $firstBranch->getKey(),
+            'user_id' => $reader->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'is_default' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $readerContext = $ownerContext;
+        $readerContext['user'] = $reader;
+        $readerContext['request_id'] = 'test-tax-branch-read';
+        $this->workspaceContext->set($workspace);
+
+        $readerResult = app(ToolRegistry::class)->preview(
+            'workspace.tax.submissions.read',
+            [],
+            $readerContext,
+        );
+        $this->assertSame(1, $readerResult['total']);
+        $this->assertSame($firstSubmissionId, $readerResult['recent_submissions'][0]['id']);
+        $this->assertArrayNotHasKey('invoice_uid', $readerResult['recent_submissions'][0]);
+        $this->assertArrayNotHasKey('payload_ciphertext', $readerResult['recent_submissions'][0]);
+
+        $ownerResult = app(ToolRegistry::class)->preview(
+            'workspace.tax.submissions.read',
+            [],
+            $ownerContext,
+        );
+        $this->assertSame(2, $ownerResult['total']);
+    }
+
+    private function insertTaxSubmission(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        User $creator,
+        string $suffix,
+    ): int {
+        $id = DB::table('tax_invoice_outbox')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'source_type' => 'sale_order',
+            'source_id' => 9000 + strlen($suffix),
+            'invoice_uid' => (string) Str::uuid(),
+            'idempotency_key' => 'ai-tax-read-'.$suffix,
+            'payload_ciphertext' => 'encrypted-test-payload',
+            'payload_hash' => hash('sha256', 'payload-'.$suffix),
+            'status' => 'queued',
+            'provider_key' => 'moadian',
+            'attempts' => 0,
+            'created_by' => $creator->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return (int) $id;
+    }
+
+    /** @return array{0: User, 1: Tenant, 2: Workspace, 3: array<string, mixed>} */
+    private function createBusinessContext(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری ابزارهای خواندنی'],
+            [
+                'name' => 'سازمان ابزارهای خواندنی',
+                'business_type' => 'retail',
+            ],
+        );
+        $this->workspaceContext->set($workspace);
+
+        return [
+            $owner,
+            $tenant,
+            $workspace,
+            [
+                'user' => $owner,
+                'tenant' => $tenant,
+                'workspace' => $workspace,
+                'request_id' => 'test-operational-read-tools',
+                'conversation_scope' => 'workspace',
+            ],
+        ];
+    }
+}
