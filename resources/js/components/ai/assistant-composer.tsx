@@ -559,7 +559,16 @@ export default function AssistantComposer({
                         ) : null}
 
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/60 bg-background/55 px-3 py-2">
-                            <span className="inline-flex items-center gap-2 text-[11px] font-semibold">
+                            <span
+                                role="status"
+                                aria-live="polite"
+                                aria-label={
+                                    liveMicActive
+                                        ? 'میکروفون فعال'
+                                        : 'میکروفون خاموش'
+                                }
+                                className="inline-flex items-center gap-2 text-[11px] font-semibold"
+                            >
                                 <span
                                     aria-hidden="true"
                                     className={

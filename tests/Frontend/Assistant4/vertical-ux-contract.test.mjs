@@ -2544,10 +2544,7 @@ void test('Live Voice stage makes turn ownership, microphone state and the next 
         'motion-reduce:animate-none',
         'aria-live="polite"',
     ]) {
-        assert.ok(
-            composer.includes(required),
-            `Missing Live Voice UX contract: ${required}`,
-        );
+        assert.ok(composer.includes(required), `Missing Live Voice UX contract: ${required}`);
     }
 
     assert.ok(composer.includes('onClick={liveVoice.startSpeaking}'));
