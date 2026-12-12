@@ -13,7 +13,7 @@
 
 ## Data contract
 
-Each project row contains only its project ID, code, title, currency, recorded income, recorded expenses and calculated profit. Decimal values are normalized to four places. There is no cross-currency conversion or combined total; each row retains its own currency.
+Each project row contains only its project ID, code, title, currency, recorded income, recorded expenses and calculated profit. Decimal values are normalized to four places. The existing project service requires every project's currency to match the Organization base currency within the Workspace. The DTO keeps the currency on every row and does not calculate a combined monetary total across projects.
 
 The provider calls the existing `periodReport` method and does not implement its own ledger query, branch membership policy, or financial calculations. The service requires project-view and finance-view authorization and applies its existing branch scope. ToolPermissionGuard independently requires both declared permissions before dispatch.
 
