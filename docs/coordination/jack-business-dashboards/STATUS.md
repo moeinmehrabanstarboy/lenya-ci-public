@@ -4,60 +4,66 @@
 - Assistant: Jack
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Working branch: `feature/lenya-business-dashboards-jack`
-- Base branch: `development`
-- Base commit at branch creation: `ad7fb51ea3d10cae8d208f21e28a356953de8ec8`
-- Current HEAD: `2bd75eede7c29540ab6f82ababa6e7698d5667ec`
-- Current `development` HEAD: `7b3e803a0cf8b4d5db90ef1ae89ac1dc02a3352a` (2 unrelated commits ahead of the base; branch intentionally not rebased/merged during implementation)
-- Current `main` HEAD: `e8a458e96ed9d49595469aaa0a87c5961a044729` (untouched)
-- Progress: 35% (home/navigation and Gaming permission/payment foundations implemented; full vertical audit, remaining dashboard integration, and final validation still outstanding)
-- Last updated: 2026-12-12 UTC
+- Integration target: `development`
+- Original merge base: `ad7fb51ea3d10cae8d208f21e28a356953de8ec8`
+- Latest reviewed implementation snapshot: `8cb9c492fce5aba257abce283ca74356dc9ec67d`
+- Development HEAD at review: `6650f6da7fb79a3063944a74baaa52f33388b015`
+- Main HEAD at review: `e8a458e96ed9d49595469aaa0a87c5961a044729` (unchanged)
+- Estimated overall mission completion: **60%**
+- Implementation completion estimate: **75%**
+- Final automated validation completion: **0%** (not yet executed)
+- Last reviewed: 2026-12-12 UTC
 
-## Completed
-- Verified repository identity, governance rules, current branch and initial base SHA.
-- Created the dedicated branch from the then-current `development` HEAD.
-- Registered the owner-authorized Jack workstream in `AGENTS.md` and `docs/coordination/branch-governance.md`.
-- Added durable `STATUS.md`, `CHECKPOINT.md`, and `DECISIONS.md` recovery/product records.
-- Repositioned the existing `/dashboard` as `خانه Lenya` without replacing the existing workspace center.
-- Kept existing `WorkspaceCard` industry routes and changed the action labels to dedicated business dashboards.
-- Added a first-branch action for new business workspaces so the first dashboard link does not route into a missing-branch 404.
-- Corrected workspace-card read-only state to respect vertical-specific write permissions; added typed `canWriteGaming` and `canWriteHospitality` capabilities and branch-manager Gaming write access.
-- Added a visible return link to Lenya Home on the Gaming, Hospitality, Restaurant, Store, and shared Store/Operations live pages.
-- Added `gaming.payments.receive` and `gaming.configuration.manage` as distinct custom-role permissions; built-in owner/admin/manager roles receive both.
-- Kept day-to-day Gaming operations distinct from tariff, package, service-catalog, and station-setup configuration; ordinary operators do not receive configuration controls or backend authorization.
-- Preserved branch-manager and organization-manager branch-scoped configuration rights.
-- Added limited operator invoice payloads containing only the relevant bill totals, paid/remaining amount, currency, and status; finance references, bill items, payment history, and aggregate finance remain excluded for operators.
-- Added server-side operator payment destination resolution only when exactly one active branch-local account in the bill currency and one active income category exist; no default account/category is invented or exposed.
-- Added a narrow shared-ledger transaction entry point for Gaming invoice receipts, preserving branch authorization, bill locking, idempotency, and audit.
-- Made operator payment idempotency stable across later changes to server-resolved account/category configuration.
-- Restricted Gaming management reports and report JSON to `reports.view`; the operator navigation entry is hidden and direct requests are denied.
-- Added unit, feature, and frontend contract tests covering role boundaries, limited invoice payload, configuration denial, report denial, ambiguous destinations, replay/idempotency, Home navigation, and first-branch entry.
+## Completed implementation
+
+- Established the dedicated Jack branch and recorded the owner-authorized scope in repository governance.
+- Repositioned the existing `/dashboard` as `خانه Lenya`, retaining it as the workspace center.
+- Added business-specific workspace-card entry routes for Gaming, Hospitality, Restaurant/Cafe, and Store.
+- Added safe first-branch recovery: a business workspace with no active branches routes authorized users to branch management instead of a missing dashboard.
+- Added return-to-Lenya-Home navigation to Gaming, Hospitality, Restaurant, Store, shared Operations, and operational reports.
+- Added branch switching for Gaming, Hospitality, and Restaurant using only server-authorized branch choices. Store retains the shared Operations model; a separate global Store selector is intentionally not introduced until its aggregate/branch semantics are verified.
+- Added vertical-aware workspace-card capabilities and read-only state handling, including branch-management roles.
+- Separated Gaming daily operations, configuration, customer invoice receipt, and management-report permissions.
+- Added narrow Gaming operator invoice data: only relevant total/paid/remaining amount, currency, and status are exposed; general finance references, line items, payment history, and ledger identifiers are not exposed in the operator response.
+- Added a guarded operator payment path through the existing shared ledger, with branch checks, locked bill updates, idempotency, and audit events. Payment destinations fail closed unless exactly one eligible active branch account and income category exist.
+- Preserved owner and authorized branch/organization manager configuration rights.
+- Added/extended Gaming feature tests, Workspace permission unit tests, and Core Workspace frontend contracts.
+- Since the previous checkpoint snapshot `2bd75eede7c29540ab6f82ababa6e7698d5667ec`, the Jack branch has accumulated 38 commits; the latest implementation snapshot reviewed is `8cb9c492fce5aba257abce283ca74356dc9ec67d`.
 
 ## In progress
-- Complete source-level audit of all four vertical dashboards, branch selection, onboarding, and owner/operator permissions.
-- Review shared finance and report authorization across Store, Restaurant, and Hospitality without introducing parallel systems.
-- Review all changed source and test patches for regressions before opening any review request.
+
+- Complete the end-to-end source audit for all four verticals, especially Store's shared workspace-level Operations entry and branch behavior.
+- Verify owner, workspace-role, branch-manager, organization-manager, and ordinary operator capabilities across the four verticals.
+- Review cross-vertical finance/report routes and Tenant/Workspace/Branch data isolation.
+- Review the full current diff for regressions and missing tests.
 
 ## Remaining
-- Verify every vertical's real backend data, route entry, branch switching, and owner access end-to-end.
-- Verify all owner operational tasks remain available in single-branch and multi-branch workspaces.
-- Add any missing backend tests for Tenant/Workspace/Branch isolation and unauthorized finance routes.
-- Run PHPUnit unit/feature/integration tests, frontend contracts, TypeScript, formatter, and production build.
-- Run SQLite and MySQL 8.4 migration/integration checks where infrastructure is available.
-- Run browser/responsive/accessibility checks and security scenarios.
-- Review exact-head GitHub Actions and remediate failures.
-- Complete the final implementation docs and prepare the branch for owner review.
 
-## Validation
-- Tests added: `tests/Unit/Workspaces/WorkspacePermissionTest.php`, `tests/Feature/Gaming/GamingSessionWorkflowTest.php`, `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`.
-- Tests executed: none yet. The local clone attempt failed because the execution environment could not resolve `github.com`; no PHP/Node test result is being claimed.
-- GitHub Actions: no runs for this branch HEAD under `push` or `pull_request`; workflows do not currently run for this branch without an approved PR/eligible trigger.
-- Security review: static review of the new Gaming invoice/finance authorization path completed; full dynamic audit remains pending.
+- Complete missing backend and frontend regression tests for vertical entry, branch scoping, unauthorized finance/report endpoints, and owner workflows.
+- Execute focused PHPUnit tests, the relevant full test suites, frontend contracts, TypeScript, formatter, and production build.
+- Execute SQLite and MySQL 8.4 migrations/tests and rollback/reapply checks where CI infrastructure is available.
+- Execute browser, responsive, keyboard/accessibility, and security validation.
+- Obtain eligible exact-head GitHub Actions results, remediate any failures on this branch, and prepare an owner-review handoff.
+
+## Validation — honest state
+
+- Tests authored: `tests/Feature/Gaming/GamingSessionWorkflowTest.php` (17 test methods), `tests/Unit/Workspaces/WorkspacePermissionTest.php` (9 test methods), and `tests/Frontend/CoreWorkspace/core-workspace.test.mjs` (extended contract assertions).
+- Tests executed on the current branch: **none confirmed**. No PHPUnit, Node, TypeScript, formatter, build, SQLite, or MySQL pass is claimed.
+- GitHub Actions for reviewed HEAD `8cb9c492fce5aba257abce283ca74356dc9ec67d`: no push workflow runs were returned; no eligible PR run was found for this branch.
+- Security: source-level review of the Gaming operator payment/finance boundary was performed; full cross-vertical and dynamic security testing remains outstanding.
+- The 60% figure is a weighted workstream estimate, not a test pass rate or release-readiness claim.
 
 ## Branch / PR state
-- Dedicated branch is 65 commits ahead of its original base and 2 commits behind current `development`; the two development commits are mobile Solutions-menu CSS and its frontend test, unrelated to this mission.
-- No PR opened because repository governance explicitly marks PR creation as owner-approval-required.
-- No merge to `development` or `main` has occurred. Existing Draft PR #104 remains untouched.
 
-## Blockers
-- Local source checkout and test execution are blocked by DNS/network resolution failure for `github.com` in the execution environment.
-- GitHub Actions execution for this branch requires an eligible workflow trigger; opening a PR is governed by explicit owner approval.
+- Compared with current `development`, the feature branch is **103 commits ahead / 26 commits behind** and has diverged from the common merge base. No rebase or merge was performed.
+- No Jack PR is open. Repository governance requires explicit owner approval before opening the integration PR.
+- No Jack changes have been merged into `development`; `main` remains untouched.
+- Preserve all historical branches and PRs. Do not merge this branch without explicit owner approval.
+
+## Next actions
+
+1. Finish cross-vertical permission, branch, finance, and report audit.
+2. Add any missing isolation/regression tests without removing existing behavior.
+3. Run focused and full CI validation against an eligible exact HEAD.
+4. Update this status/checkpoint with actual test and CI outcomes.
+5. Prepare the branch for owner review; do not merge without explicit approval.
