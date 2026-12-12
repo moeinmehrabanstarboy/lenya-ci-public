@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
+import { Input } from '@/components/ui/input';
 
 type Campaign = { id: number; name: string; channel: string; status: string; page_views_count: number; leads_count: number; paid_conversions_count: number };
 type Industry = { id: number; name_fa: string };
@@ -80,8 +81,8 @@ export default function GrowthDashboard({ filters, metrics, trend, industries, c
                 </header>
 
                 <section className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5">
-                    <label className="grid gap-2 text-sm">از تاریخ<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
-                    <label className="grid gap-2 text-sm">تا تاریخ<input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
+                    <label className="grid gap-2 text-sm">از تاریخ<Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
+                    <label className="grid gap-2 text-sm">تا تاریخ<Input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
                     <label className="grid gap-2 text-sm">صنعت<select value={industryId} onChange={(event) => setIndustryId(event.target.value)} className="h-10 rounded-lg border bg-background px-3"><option value="">همه صنایع</option>{industries.map((industry) => <option key={industry.id} value={industry.id}>{industry.name_fa}</option>)}</select></label>
                     <label className="grid gap-2 text-sm">کمپین<select value={campaignId} onChange={(event) => setCampaignId(event.target.value)} className="h-10 rounded-lg border bg-background px-3"><option value="">همه کمپین‌ها</option>{campaigns.map((campaign) => <option key={campaign.id} value={campaign.id}>{campaign.name}</option>)}</select></label>
                     <button type="button" onClick={applyFilters} className="self-end rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground">اعمال فیلتر</button>

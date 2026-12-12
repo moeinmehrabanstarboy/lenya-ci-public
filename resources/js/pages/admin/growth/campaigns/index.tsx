@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
+import { Input } from '@/components/ui/input';
 
 type SpendReceipt = {
     id: number;
@@ -111,8 +112,8 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                     <label className="grid gap-1 text-sm">کانال<input required value={form.data.channel} onChange={(e) => form.setData('channel', e.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
                     <label className="grid gap-1 text-sm">بودجه (واحد خرد پول)<input type="number" min="0" value={form.data.budget_minor} onChange={(e) => form.setData('budget_minor', e.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
                     <label className="grid gap-1 text-sm">واحد پول<input maxLength={3} value={form.data.currency} onChange={(e) => form.setData('currency', e.target.value.toUpperCase())} className="h-10 rounded-lg border bg-background px-3" /></label>
-                    <label className="grid gap-1 text-sm">شروع<input type="date" value={form.data.starts_at} onChange={(e) => form.setData('starts_at', e.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
-                    <label className="grid gap-1 text-sm">پایان<input type="date" value={form.data.ends_at} onChange={(e) => form.setData('ends_at', e.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
+                    <label className="grid gap-1 text-sm">شروع<Input type="date" value={form.data.starts_at} onChange={(e) => form.setData('starts_at', e.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
+                    <label className="grid gap-1 text-sm">پایان<Input type="date" value={form.data.ends_at} onChange={(e) => form.setData('ends_at', e.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
                     <label className="grid gap-1 text-sm">UTM Source<input value={form.data.utm_source} onChange={(e) => form.setData('utm_source', e.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
                     <label className="grid gap-1 text-sm">UTM Medium<input value={form.data.utm_medium} onChange={(e) => form.setData('utm_medium', e.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
                     <label className="grid gap-1 text-sm">UTM Campaign<input value={form.data.utm_campaign} onChange={(e) => form.setData('utm_campaign', e.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
@@ -124,7 +125,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                     <form onSubmit={submitSpend} className="w-full max-w-lg space-y-4 rounded-2xl border bg-card p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="spend-title">
                         <div className="flex items-start justify-between gap-3"><div><h2 id="spend-title" className="font-black">ثبت هزینه واقعی کمپین</h2><p className="mt-1 text-sm text-muted-foreground">{spendCampaign.name} · واحد پول {spendCampaign.currency}</p></div><button type="button" onClick={() => setSpendCampaign(null)} className="text-sm text-muted-foreground">بستن</button></div>
                         <label className="grid gap-1 text-sm">مبلغ هزینه (واحد خرد پول)<input required type="number" min="1" value={spendForm.data.amount_minor} onChange={(event) => spendForm.setData('amount_minor', event.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
-                        <label className="grid gap-1 text-sm">تاریخ هزینه<input required type="date" value={spendForm.data.spent_at} onChange={(event) => spendForm.setData('spent_at', event.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
+                        <label className="grid gap-1 text-sm">تاریخ هزینه<Input required type="date" value={spendForm.data.spent_at} onChange={(event) => spendForm.setData('spent_at', event.target.value)} className="h-10 rounded-lg border bg-background px-3" /></label>
                         <label className="grid gap-1 text-sm">شناسه رسید یا مرجع (اختیاری)<input value={spendForm.data.reference} onChange={(event) => spendForm.setData('reference', event.target.value)} maxLength={160} className="h-10 rounded-lg border bg-background px-3" /></label>
                         <label className="grid gap-1 text-sm">توضیحات (اختیاری)<textarea value={spendForm.data.description} onChange={(event) => spendForm.setData('description', event.target.value)} maxLength={500} rows={3} className="rounded-lg border bg-background p-3" /></label>
                         {Object.values(spendForm.errors).length > 0 && <p role="alert" className="text-sm text-rose-600">{Object.values(spendForm.errors).join(' · ')}</p>}

@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
+import { Input } from '@/components/ui/input';
 
 type Lead = {
     id: number;
@@ -232,7 +233,7 @@ export default function GrowthLeads({ leads, kanban, kanban_pagination, filters,
                                                 </select>
                                             </label>
                                             <label className="mt-2 grid gap-1 text-xs text-muted-foreground">زمان پیگیری
-                                                <input
+                                                <Input
                                                     type="datetime-local"
                                                     aria-label={'زمان پیگیری ' + lead.name}
                                                     disabled={lead.stage === 'won' || lead.stage === 'lost'}
