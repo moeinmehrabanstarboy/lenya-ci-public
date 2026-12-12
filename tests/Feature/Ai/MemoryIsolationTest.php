@@ -93,6 +93,11 @@ class MemoryIsolationTest extends TestCase
             ->assertOk()
             ->assertJsonCount(0, 'data.items');
 
+        // Web middleware clears request-local tenancy context after handling
+        // the response. Restore the trusted context before testing injection.
+        app(CurrentTenant::class)->set($tenant);
+        app(CurrentWorkspace::class)->set($otherWorkspace);
+
         $context = app(MemoryContextProvider::class)->buildContext([
             'user_id' => $owner->getKey(),
             'tenant_id' => $tenant->getKey(),
