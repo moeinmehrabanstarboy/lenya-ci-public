@@ -649,7 +649,7 @@ jobs:
           if [ -f /tmp/lenya-live-speech.log ]; then tail -n 200 /tmp/lenya-live-speech.log; fi
 
   ai-staging-load:
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/development' && contains(github.event.head_commit.message, '[ai-staging-load]') }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/development' && contains(github.event.head_commit.message, '[ai-staging-load]') && vars.AI_LOAD_TEST_BASE_URL != '' && vars.AI_LOAD_TEST_ALLOWED_HOST != '' }}
     name: Gated authenticated AI staging load
     runs-on: ubuntu-latest
     environment: staging
