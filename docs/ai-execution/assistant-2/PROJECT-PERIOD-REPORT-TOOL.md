@@ -28,4 +28,4 @@ The provider calls the existing `periodReport` method and does not implement its
 
 ## Tests
 
-`ProjectPeriodReportReadToolTest` verifies real project ledger allocations, branch-member isolation, separate USD/EUR rows, no mutation during reads, rejection when finance permission is absent, and reversed/overlong date ranges.
+`ProjectPeriodReportReadToolTest` verifies real project ledger allocations, branch-member isolation across two branches, preservation of the Organization base currency on project rows, no combined monetary total or ledger mutation during reads, rejection when finance permission is absent, and reversed/overlong date ranges.
