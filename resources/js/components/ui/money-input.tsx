@@ -99,6 +99,7 @@ export function MoneyInput({
         const nextDisplay = formatMoneyInput(normalized, maximumFractionDigits);
 
         onValueChange(normalized);
+        input.setCustomValidity(validationMessage(normalized, min, max));
 
         window.requestAnimationFrame(() => {
             const activeInput = inputRef.current;
