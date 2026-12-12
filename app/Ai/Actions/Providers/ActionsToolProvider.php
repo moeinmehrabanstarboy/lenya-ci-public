@@ -971,6 +971,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     {
         return match ($toolKey) {
             'finance.report.read' => $this->previewFinancialReport($arguments, $trustedContext),
+            'finance.analytics.read' => $this->previewFinancialAnalytics($arguments, $trustedContext),
             'finance.budgets.read' => $this->previewWorkspaceBudgets($trustedContext),
             'workspace.audit.read' => $this->previewWorkspaceAudit($trustedContext),
             'vertical.report.read' => $this->previewVerticalReport($arguments, $trustedContext),
@@ -1371,6 +1372,194 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
      * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
+    private function previewFinancialAnalytics(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+
+        if ($this->currentTenant->id() !== (int) $tenant->getKey()
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()) {
+            throw new AuthorizationException('The active tenant context does not match the requested workspace.');
+        }
+
+        $this->assertCurrentWorkspace($workspace);
+
+        if (isset($arguments['from'], $arguments['to']) && $arguments['from'] > $arguments['to']) {
+            throw ValidationException::withMessages([
+                'to' => 'تاریخ پایان باید بعد از تاریخ شروع باشد.',
+            ]);
+        }
+
+        $filters = array_filter([
+            'from' => $arguments['from'] ?? null,
+            'to' => $arguments['to'] ?? null,
+        ], static fn ($value): bool => is_string($value) && $value !== '');
+
+        $analytics = $this->financialDocuments->analytics(
+            (int) $workspace->getKey(),
+            $actor,
+            $filters,
+            false,
+        );
+
+        $summarizeAging = static function (iterable $items): array {
+            $totals = [];
+
+            foreach ($items as $item) {
+                if (! is_array($item) || ! is_string($item['currency'] ?? null)) {
+                    continue;
+                }
+
+                $currency = strtoupper($item['currency']);
+                $remaining = is_string($item['remaining'] ?? null) ? $item['remaining'] : '0.0000';
+                $totals[$currency] ??= [
+                    'currency' => $currency,
+                    'document_count' => 0,
+                    'remaining_total' => '0.0000',
+                    'overdue_count' => 0,
+                    'overdue_remaining' => '0.0000',
+                ];
+                $totals[$currency]['document_count']++;
+                $totals[$currency]['remaining_total'] = Decimal::add(
+                    $totals[$currency]['remaining_total'],
+                    $remaining,
+                );
+
+                if ((int) ($item['daysOverdue'] ?? 0) > 0) {
+                    $totals[$currency]['overdue_count']++;
+                    $totals[$currency]['overdue_remaining'] = Decimal::add(
+                        $totals[$currency]['overdue_remaining'],
+                        $remaining,
+                    );
+                }
+            }
+
+            ksort($totals);
+
+            return array_values($totals);
+        };
+
+        $bankTotals = [];
+        foreach (($analytics['bankBalances'] ?? []) as $balance) {
+            if (! is_array($balance) || ! is_string($balance['currency'] ?? null)) {
+                continue;
+            }
+
+            $currency = strtoupper($balance['currency']);
+            $bankTotals[$currency] ??= [
+                'currency' => $currency,
+                'account_count' => 0,
+                'balance_total' => '0.0000',
+            ];
+            $bankTotals[$currency]['account_count']++;
+            $bankTotals[$currency]['balance_total'] = Decimal::add(
+                $bankTotals[$currency]['balance_total'],
+                (string) ($balance['balance'] ?? '0.0000'),
+            );
+        }
+        ksort($bankTotals);
+
+        $forecast = is_array($analytics['cashFlowForecast'] ?? null)
+            ? $analytics['cashFlowForecast']
+            : [];
+        $monthly = [];
+
+        foreach (($forecast['rows'] ?? []) as $row) {
+            if (! is_array($row) || ! is_string($row['date'] ?? null) || ! is_string($row['currency'] ?? null)) {
+                continue;
+            }
+
+            $month = substr($row['date'], 0, 7);
+            $currency = strtoupper($row['currency']);
+            $key = $month.'|'.$currency;
+            $monthly[$key] ??= [
+                'month' => $month,
+                'currency' => $currency,
+                'incoming' => '0.0000',
+                'outgoing' => '0.0000',
+                'net' => '0.0000',
+                'source_count' => 0,
+                'overdue_count' => 0,
+                'projected_bank_balance' => '',
+            ];
+            $monthly[$key]['incoming'] = Decimal::add(
+                $monthly[$key]['incoming'],
+                (string) ($row['incoming'] ?? '0.0000'),
+            );
+            $monthly[$key]['outgoing'] = Decimal::add(
+                $monthly[$key]['outgoing'],
+                (string) ($row['outgoing'] ?? '0.0000'),
+            );
+            $monthly[$key]['net'] = Decimal::subtract(
+                $monthly[$key]['incoming'],
+                $monthly[$key]['outgoing'],
+            );
+            $monthly[$key]['source_count'] += (int) ($row['sourceCount'] ?? 0);
+            $monthly[$key]['overdue_count'] += (int) ($row['overdueCount'] ?? 0);
+            $monthly[$key]['projected_bank_balance'] = is_string($row['projectedBankBalance'] ?? null)
+                ? $row['projectedBankBalance']
+                : '';
+        }
+
+        ksort($monthly);
+        $issues = is_array($forecast['issues'] ?? null) ? $forecast['issues'] : [];
+
+        return [
+            'workspace_id' => (int) $workspace->getKey(),
+            'workspace_name' => (string) $workspace->name,
+            'base_currency' => strtoupper((string) data_get($analytics, 'policy.currency', '')),
+            'timezone' => (string) data_get($analytics, 'policy.timezone', 'UTC'),
+            'period' => [
+                'from' => (string) ($arguments['from'] ?? ''),
+                'to' => (string) ($arguments['to'] ?? ''),
+            ],
+            'profit_loss_by_currency' => array_slice(
+                is_array(data_get($analytics, 'profitLoss.byCurrency')) ? $analytics['profitLoss']['byCurrency'] : [],
+                0,
+                30,
+            ),
+            'balance_sheet_by_currency' => array_slice(
+                is_array(data_get($analytics, 'balanceSheet.byCurrency')) ? $analytics['balanceSheet']['byCurrency'] : [],
+                0,
+                30,
+            ),
+            'payables_aging_by_currency' => array_slice($summarizeAging($analytics['payablesAging'] ?? []), 0, 30),
+            'receivables_aging_by_currency' => array_slice($summarizeAging($analytics['receivablesAging'] ?? []), 0, 30),
+            'bank_balances_by_currency' => array_slice(array_values($bankTotals), 0, 30),
+            'cash_flow_forecast' => [
+                'as_of' => (string) ($forecast['asOf'] ?? ''),
+                'horizon_days' => max(0, min(180, (int) ($forecast['horizonDays'] ?? 0))),
+                'monthly' => array_slice(array_values($monthly), 0, 60),
+                'currency_totals' => array_slice(
+                    is_array($forecast['currencyTotals'] ?? null) ? $forecast['currencyTotals'] : [],
+                    0,
+                    30,
+                ),
+                'counts' => [
+                    'payables' => (int) data_get($forecast, 'counts.payables', 0),
+                    'receivables' => (int) data_get($forecast, 'counts.receivables', 0),
+                    'cheques' => (int) data_get($forecast, 'counts.cheques', 0),
+                    'unlinked_cheques' => (int) data_get($forecast, 'counts.unlinkedCheques', 0),
+                    'truncated' => (bool) data_get($forecast, 'counts.truncated', false),
+                ],
+                'issues' => array_map(static fn (array $issue): array => [
+                    'type' => (string) ($issue['type'] ?? 'unknown'),
+                    'document_number' => mb_substr((string) ($issue['documentNumber'] ?? ''), 0, 60, 'UTF-8'),
+                    'message' => mb_substr((string) ($issue['message'] ?? ''), 0, 120, 'UTF-8'),
+                    'currency' => strtoupper((string) ($issue['currency'] ?? '')),
+                ], array_slice(array_values(array_filter($issues, 'is_array')), 0, 10)),
+                'truncated' => count($issues) > 10
+                    || count($monthly) > 60
+                    || (bool) data_get($forecast, 'counts.truncated', false),
+            ],
+            'methodology' => [
+                'recorded_data_only' => true,
+                'cross_currency_conversion' => 'disabled',
+                'forecast_basis' => 'scheduled_open_documents_and_cheques',
+                'confidence_note' => 'Deterministic 180-day schedule of recorded balances, open documents, cheques and working-calendar rules; not a statistical forecast.',
+            ],
+        ];
+    }
+
     private function previewFinancialReport(array $arguments, array $trustedContext): array
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
