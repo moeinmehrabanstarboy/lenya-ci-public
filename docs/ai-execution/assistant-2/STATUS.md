@@ -1,3 +1,39 @@
+# Current Development Status — Assistant 2 / Tools, Actions and Forms
+
+## Integration update — 2026-12-12 — Project period report and backend risk enforcement
+
+- **Active repository/branch:** `moeinmehrabanstarboy/lenya-ci-public` / `development`. This reflects the current owner instruction; historic references below to the original A2 source branch and PRs are preserved as history only.
+- **Latest development HEAD at this checkpoint:** `37981e9d2ec66a99ea3d38d6e5c808adbfa4252c`.
+- **Latest behavior-changing test SHA:** `453f3598783d793e6899cba69043e4076a212635`. The later provider code commit `8b6043c4e888f6bc89482be35460840582345028` changes the tool description only; following commits update documentation.
+- **Module readiness estimate:** 88%. Tool Registry, schema/rate limits, scoped read tools, Action lifecycle, Forms/Drafts, real Service delegation, audit, and the backend risk gate are in place. Remaining work includes deeper vertical/service coverage and the stronger authorization path for high-risk actions.
+- **Integration acceptance estimate:** 82%. Full SQLite tests, static checks, OpenAPI validation, frontend contract tests and build passed. MySQL 8.4 plus final live Qwen, Browser/Axe and Voice re-runs remain.
+
+### Delivered in this update
+
+- Added `projects.period.report.read@1.0.0`, a read-only project accounting report using `ProjectAccountingService::periodReport`. Requires both `projects.view` and `finance.view`, validates an ordered period of at most 366 days, caps the returned DTO to 50 projects, and relies on the existing service for branch access. It does not duplicate ledger logic.
+- Added real-service coverage across two branches, including a branch-scoped reader, a no-finance-permission denial, invalid date ranges, and no ledger mutation. Test fixtures now use the Organization's actual base currency because the project service enforces project currency = Organization currency.
+- Added backend `ToolRiskPolicy`: only `low` and `medium` may cross Approval/Execute. `high`, `critical`, unknown, malformed or missing risk fail closed. The policy is enforced in `ActionLifecycleService::approve/execute` and `ToolRegistry::execute`, not only in the UI.
+- Added tests for direct backend approval bypass, direct Registry execution, an already-approved persisted high-risk record, and a write tool with missing risk. High/Critical remains unavailable until a separate step-up/reauthorization flow is implemented.
+- Updated the Form Registry contract documentation to include the live Project Create form and accurate branch create/update fields. No live form definitions were removed.
+
+### CI evidence and limits
+
+- **SQLite + quality:** run `48935620386`, quality job `150508138664`, completed successfully on the behavior-equivalent SHA `453f3598`. Full SQLite PHPUnit: **1,138 tests, 9,408 assertions, 13 skipped, no failures**. SQLite regression and migration rollback/reapply, static quality, OpenAPI lint, frontend contract tests, frontend build and the separate loyalty regression also passed.
+- **Security Audit:** run `48935264409` succeeded on SHA `8601610892612263e108dbe1152f2eda011608a5`, which already contained the backend risk policy. Subsequent code changes were limited to the project test fixture and its tool description.
+- **MySQL 8.4:** the run on the later test SHA was cancelled during final migration rollback/reapply after a subsequent push. An earlier MySQL run exposed the same invalid USD/EUR test fixture now corrected; a clean post-fix MySQL completion is still required.
+- **Live Qwen, Browser/Axe and Piper/Whisper:** the corresponding jobs in run `48935620386` were cancelled by later pushes, so they still need re-running. Previous green results on earlier development SHAs are historical evidence, not proof for this exact feature set.
+- **Authenticated staging load:** gated job remains skipped. No production or real 1,000-user capacity claim is made. The project report service currently materializes all grouped project rows before the provider caps the returned DTO at 50; large-workspace query cost remains a load-test/performance item.
+- **Main:** last verified SHA remains `e8a458e96ed9d49595469aaa0a87c5961a044729`; no main changes were made.
+
+## NEXT ACTION
+
+1. Re-run the cancelled Qwen Persian, Browser/Axe, Piper/Whisper, MySQL 8.4 and Security jobs on the tested feature SHA where GitHub permits; inspect the MySQL rollback/reapply result and do not weaken the test assertions.
+2. Run the required integration validation on the latest development code after the retry. Preserve the skipped authenticated staging load as an explicit outstanding gate until credentials/environment are provided.
+3. Continue the A2 service catalog and add only non-duplicative, permission-backed Tool/Form paths. Keep High/Critical fail-closed until step-up authorization is designed and tested.
+4. Update this checkpoint and append a WORKLOG entry after validation. Do not merge to main or delete/alter historical branches and PRs.
+
+---
+
 ## Development integration update — 2026-12-12 — Workspace branch directory
 
 - Added `workspace.branches.read@1.0.0` to the integrated Tool Registry.
@@ -53,7 +89,7 @@ This note describes the integrated `development` branch. The historical source-b
 - The 1,000-VU mock harness passed but is not a real application-capacity result. No source-branch PR was merged or modified by this update.
 
 ---
-# STATUS — Assistant 2 / Tools, Actions and Forms
+# Historical source-branch status snapshot — Assistant 2 (2026-12-09; retained for audit)
 
 - **STATE:** EXISTING DELIVERABLES VERIFIED; INTEGRATION-CANDIDATE E2E PENDING
 - **UPDATED:** 2026-12-09
