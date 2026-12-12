@@ -106,3 +106,11 @@ Integrate the verified UI/Voice source into the isolated Integration candidate a
 - latency نهایی WebSocket در همان اجرا حدود `20.1s` بود، زیرا یک نوبت می‌توانست چند partial task متوالی بسازد و ASR نهایی پشت آخرین task منتظر بماند.
 - زمان‌بندی partial اکنون به حداکثر یک اجرا در هر utterance محدود شده است؛ partial فقط پیش‌نمایش است، متن نهایی همچنان با decoding دقیق‌تر beam=5 تولید می‌شود.
 - معیار پذیرش بعدی: حفظ WER زیر ۰٫۵۵، یک partial در هر نوبت و کاهش latency نهایی نسبت به ۲۰ ثانیه. نتیجه هنوز در انتظار CI جدید است.
+
+
+### آخرین benchmark تاییدشدهٔ Piper/Whisper — 2026-12-12
+
+- ASR مستقیم: WER برابر `0.105`، میانگین Piper حدود `75ms` و میانگین ASR حدود `3793ms`.
+- WebSocket زنده: WER نهایی برابر `0.208`، latency پایان نوبت `6634ms`، یک partial در هر نوبت، overlap واقعی ASR/TTS و replay rejection موفق.
+- partial با WER برابر `0.792` فقط یک پیش‌نمایش موقت است و به‌عنوان متن نهایی ارسال نمی‌شود؛ WER پذیرش مربوط به transcript نهایی است.
+- این اعداد از یک اجرای CI روی Piper/Whisper محلی CPU به دست آمده‌اند و benchmark عملکرد همهٔ دستگاه‌های کاربر محسوب نمی‌شوند.

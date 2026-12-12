@@ -2467,7 +2467,7 @@ void test('Live WebSocket keeps partial ASR fast and uses the standard beam size
         'tests/Support/LiveSpeechService/test_live_websocket.py',
     );
 
-    assert.ok(service.includes('beam_size=2 if partial else 5'));
+    assert.ok(service.includes('beam_size=1 if partial else 5'));
     assert.ok(websocketTest.includes('final_wer = word_error_rate('));
     assert.ok(websocketTest.includes('if final_wer > 0.55:'));
     assert.ok(websocketTest.includes('final_asr_ms='));
@@ -2489,7 +2489,7 @@ void test('Live ASR appends analysis-only trailing silence for VAD without mutat
             'samples = np.concatenate((samples, trailing_silence))',
         ),
     );
-    assert.ok(service.includes('beam_size=2 if partial else 5'));
+    assert.ok(service.includes('beam_size=1 if partial else 5'));
 });
 
 void test('Live WebSocket onset VAD preserves a bounded pre-roll before declaring speech started', () => {
