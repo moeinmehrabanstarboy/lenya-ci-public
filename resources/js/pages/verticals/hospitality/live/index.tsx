@@ -16,6 +16,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import {
     formatPersianDate,
     formatPersianDateTime,
@@ -1791,17 +1792,11 @@ export default function HospitalityLiveOperations() {
                                     )}
                                     <label className="grid gap-1 text-sm">
                                         پیش‌پرداخت ({workspace.currency})
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            step="0.0001"
+                                        <MoneyInput
                                             value={reservationDepositAmount}
-                                            onChange={(event) =>
-                                                setReservationDepositAmount(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3"
+                                            onValueChange={setReservationDepositAmount}
+                                            currency={workspace.currency}
+                                            min="0"
                                         />
                                     </label>
                                     {props.canSettle && (
@@ -2219,30 +2214,21 @@ export default function HospitalityLiveOperations() {
                                                     >
                                                         <label className="grid gap-1 text-xs">
                                                             مبلغ بازپرداخت
-                                                            <input
-                                                                type="text"
-                                                                inputMode="decimal"
+                                                            <MoneyInput
                                                                 value={
                                                                     depositRefundAmounts[
-                                                                        reservation
-                                                                            .id
+                                                                        reservation.id
                                                                     ] ?? ''
                                                                 }
-                                                                onChange={(
-                                                                    event,
-                                                                ) =>
-                                                                    setDepositRefundAmounts(
-                                                                        (
-                                                                            current,
-                                                                        ) => ({
-                                                                            ...current,
-                                                                            [reservation.id]:
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                        }),
-                                                                    )
+                                                                onValueChange={(value) =>
+                                                                    setDepositRefundAmounts((current) => ({
+                                                                        ...current,
+                                                                        [reservation.id]: value,
+                                                                    }))
                                                                 }
+                                                                currency={reservation.currency}
+                                                                min="0"
+                                                                density="compact"
                                                                 aria-label={
                                                                     'مبلغ بازپرداخت رزرو ' +
                                                                     reservation.id
@@ -2584,29 +2570,22 @@ export default function HospitalityLiveOperations() {
                                                             placeholder="تعداد"
                                                             className="h-9 rounded-md border bg-background px-3 text-sm"
                                                         />
-                                                        <input
-                                                            required
-                                                            type="number"
-                                                            min="0.0001"
-                                                            step="0.0001"
+                                                        <MoneyInput
                                                             value={
                                                                 folioAmounts[
                                                                     stay.id
                                                                 ] ?? ''
                                                             }
-                                                            onChange={(event) =>
-                                                                setFolioAmounts(
-                                                                    (
-                                                                        current,
-                                                                    ) => ({
-                                                                        ...current,
-                                                                        [stay.id]:
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                    }),
-                                                                )
+                                                            onValueChange={(value) =>
+                                                                setFolioAmounts((current) => ({
+                                                                    ...current,
+                                                                    [stay.id]: value,
+                                                                }))
                                                             }
+                                                            currency={stay.folio_currency ?? workspace.currency}
+                                                            min="0.0001"
+                                                            required
+                                                            density="compact"
                                                             aria-label="قیمت واحد خدمت"
                                                             placeholder={
                                                                 'قیمت واحد ' +
