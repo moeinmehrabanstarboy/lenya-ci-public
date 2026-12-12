@@ -117,7 +117,7 @@
                 @endif
                 <footer class="poster-footer">
                     <span>راهکارهای مدیریتی و عملیاتی متناسب با صنعت شما</span>
-                    <strong>lenya.app</strong>
+                    <strong>پلتفرم لنیا</strong>
                 </footer>
             </article>
         @else

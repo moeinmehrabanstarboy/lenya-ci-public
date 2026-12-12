@@ -11,6 +11,7 @@ use App\Services\Growth\GrowthLandingPageSeoAnalyzer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -463,7 +464,7 @@ class GrowthContentController extends Controller
         );
     }
 
-    public function artifact(Request $request, GrowthLandingPage $page, string $format): \Illuminate\Http\Response
+    public function artifact(Request $request, GrowthLandingPage $page, string $format): Response
     {
         abort_unless(in_array($format, ['poster', 'catalog'], true), 404);
         abort_unless($page->status === 'published' && $page->published_at !== null, 404);
