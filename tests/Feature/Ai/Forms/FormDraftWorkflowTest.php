@@ -128,6 +128,8 @@ class FormDraftWorkflowTest extends TestCase
             'province' => 'استان قبلی',
             'city' => 'شهر قبلی',
             'code' => 'AI-BRANCH-UPDATE-001',
+            'status' => 'active',
+            'is_main' => true,
         ]);
 
         $replayedPreview = $drafts->preview($draft->public_id, $context);
@@ -167,7 +169,7 @@ class FormDraftWorkflowTest extends TestCase
             'city' => 'شهر جدید',
             'code' => 'AI-BRANCH-UPDATE-001',
             'status' => 'active',
-            'is_main' => false,
+            'is_main' => true,
         ]);
 
         $this->assertDatabaseHas('audit_events', [
