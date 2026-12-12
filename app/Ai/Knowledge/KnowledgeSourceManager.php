@@ -4,6 +4,7 @@ namespace App\Ai\Knowledge;
 
 use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Ai\Knowledge\Models\AiKnowledgeSource;
+use App\Jobs\ProcessAiKnowledgeSourceJob;
 use App\Models\User;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
@@ -51,7 +52,8 @@ final class KnowledgeSourceManager
             ->limit(100)
             ->get([
                 'id', 'title', 'original_filename', 'mime_type', 'file_size',
-                'checksum', 'status', 'retention_until', 'processed_at', 'created_at', 'metadata',
+                'checksum', 'status', 'processing_attempts', 'processing_started_at', 'processing_error_code',
+                'retention_until', 'processed_at', 'created_at', 'metadata',
             ]);
     }
 
@@ -88,7 +90,7 @@ final class KnowledgeSourceManager
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
                 ->where('checksum', $checksum)
-                ->where('status', 'ready')
+                ->whereIn('status', ['ready', 'pending', 'processing'])
                 ->whereNull('deleted_at')
                 ->where('retention_until', '>', now())
                 ->orderByDesc('id')
@@ -96,6 +98,19 @@ final class KnowledgeSourceManager
 
             if ($existing) {
                 return $existing;
+            }
+
+            if (in_array($extension, self::DOCUMENT_EXTENSIONS, true)) {
+                return $this->queueDocument(
+                    $user,
+                    $file,
+                    $title,
+                    $raw,
+                    $mimeType,
+                    $checksum,
+                    $tenantId,
+                    $workspaceId,
+                );
             }
 
             if (in_array($extension, self::TEXT_EXTENSIONS, true)) {
@@ -247,6 +262,88 @@ final class KnowledgeSourceManager
         } finally {
             $lock->release();
         }
+    }
+
+    private function queueDocument(
+        User $user,
+        UploadedFile $file,
+        ?string $title,
+        string $raw,
+        string $mimeType,
+        string $checksum,
+        int $tenantId,
+        int $workspaceId,
+    ): AiKnowledgeSource {
+        $clientName = str_replace(chr(92), '/', $file->getClientOriginalName());
+        $originalName = mb_substr(basename($clientName), 0, 180, 'UTF-8');
+        $cleanTitle = trim((string) $title);
+        $storagePath = 'ai-knowledge/'.$tenantId.'/'.$workspaceId.'/'.Str::uuid().'.'.strtolower(pathinfo($originalName, PATHINFO_EXTENSION)).'.enc';
+
+        if (! Storage::disk('local')->put($storagePath, Crypt::encryptString($raw))) {
+            throw new RuntimeException('The private knowledge file could not be stored.');
+        }
+
+        try {
+            $source = DB::transaction(function () use (
+                $user,
+                $originalName,
+                $cleanTitle,
+                $raw,
+                $mimeType,
+                $checksum,
+                $storagePath,
+                $tenantId,
+                $workspaceId,
+            ): AiKnowledgeSource {
+                return AiKnowledgeSource::query()->create([
+                    'tenant_id' => $tenantId,
+                    'workspace_id' => $workspaceId,
+                    'created_by' => $user->getKey(),
+                    'title' => $cleanTitle !== ''
+                        ? mb_substr($cleanTitle, 0, 180, 'UTF-8')
+                        : mb_substr(pathinfo($originalName, PATHINFO_FILENAME), 0, 180, 'UTF-8'),
+                    'original_filename' => $originalName,
+                    'mime_type' => $mimeType,
+                    'file_size' => strlen($raw),
+                    'checksum' => $checksum,
+                    'storage_path' => $storagePath,
+                    'status' => 'pending',
+                    'processing_attempts' => 0,
+                    'processing_started_at' => null,
+                    'processing_error_code' => null,
+                    'retention_until' => now()->addDays(180),
+                    'metadata' => [
+                        'character_count' => 0,
+                        'chunk_count' => 0,
+                        'page_count' => null,
+                        'ocr_pages' => 0,
+                        'table_count' => 0,
+                        'extraction_method' => 'pending',
+                        'processor' => 'local-document-worker',
+                    ],
+                ]);
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($storagePath);
+            throw $exception;
+        }
+
+        try {
+            ProcessAiKnowledgeSourceJob::dispatch(
+                $tenantId,
+                $workspaceId,
+                (int) $source->getKey(),
+            )->onQueue('ai-documents');
+        } catch (Throwable $exception) {
+            $source->forceFill([
+                'status' => 'failed',
+                'processing_error_code' => 'queue_unavailable',
+            ])->save();
+
+            throw new RuntimeException('The local document queue is unavailable.', previous: $exception);
+        }
+
+        return $source->fresh();
     }
 
     public function delete(User $user, int $sourceId): void

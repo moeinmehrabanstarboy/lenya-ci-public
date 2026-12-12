@@ -19,6 +19,8 @@ class AiKnowledgeSource extends Model
     {
         return [
             'retention_until' => 'immutable_datetime',
+            'processing_started_at' => 'immutable_datetime',
+            'processing_attempts' => 'integer',
             'processed_at' => 'immutable_datetime',
             'deleted_at' => 'immutable_datetime',
             'metadata' => 'array',

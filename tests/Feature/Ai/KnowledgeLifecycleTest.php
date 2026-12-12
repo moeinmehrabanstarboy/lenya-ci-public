@@ -7,6 +7,7 @@ use App\Ai\Knowledge\DocumentParser;
 use App\Ai\Knowledge\KnowledgeContextProvider;
 use App\Ai\Knowledge\KnowledgeRetrievalService;
 use App\Ai\Knowledge\KnowledgeSourceManager;
+use App\Jobs\ProcessAiKnowledgeSourceJob;
 use App\Models\AiConversation;
 use App\Models\Tenant;
 use App\Models\User;
@@ -17,6 +18,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -177,6 +179,7 @@ class KnowledgeLifecycleTest extends TestCase
     public function test_pdf_ingestion_preserves_page_citations_table_cells_and_deduplicates_repeated_uploads(): void
     {
         [$owner] = $this->createWorkspaceContext();
+        config(['queue.default' => 'sync']);
         Storage::fake('local');
         $fileContent = "%PDF-1.7\nfake parser fixture\n%%EOF";
         $parser = \Mockery::mock(DocumentParser::class);
@@ -244,6 +247,7 @@ class KnowledgeLifecycleTest extends TestCase
     public function test_scanned_image_ocr_result_is_kept_as_untrusted_page_attributed_knowledge(): void
     {
         [$owner] = $this->createWorkspaceContext();
+        config(['queue.default' => 'sync']);
         Storage::fake('local');
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r9sAAAAASUVORK5CYII=', true);
         $parser = \Mockery::mock(DocumentParser::class);
@@ -277,6 +281,37 @@ class KnowledgeLifecycleTest extends TestCase
         $this->assertSame('image_ocr', $chunk->metadata['extraction_method']);
         $this->assertSame('untrusted_source_data', $chunk->metadata['trust_boundary']);
         $this->assertSame(1, $source->metadata['ocr_pages']);
+    }
+
+
+    public function test_pdf_upload_uses_the_private_document_queue_and_reports_pending_state(): void
+    {
+        [$owner] = $this->createWorkspaceContext();
+        Storage::fake('local');
+        config(['queue.default' => 'database']);
+        Queue::fake();
+
+        $content = "%PDF-1.7\\nqueued invoice fixture\\n%%EOF";
+        $parser = \\Mockery::mock(DocumentParser::class);
+        $parser->shouldNotReceive('parse');
+        $this->app->instance(DocumentParser::class, $parser);
+
+        $source = app(KnowledgeSourceManager::class)->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent('queued-invoice.pdf', $content),
+            'Queued invoice',
+            true,
+        );
+
+        $this->assertSame('pending', $source->status);
+        $this->assertSame(0, (int) $source->processing_attempts);
+        $this->assertSame('pending', $source->metadata['extraction_method']);
+        $this->assertDatabaseCount('ai_knowledge_chunks', 0);
+        Queue::assertPushedOn('ai-documents', ProcessAiKnowledgeSourceJob::class);
+
+        $encryptedFile = Storage::disk('local')->get($source->storage_path);
+        $this->assertIsString($encryptedFile);
+        $this->assertStringNotContainsString('queued invoice fixture', $encryptedFile);
     }
 
     public function test_file_extension_cannot_override_the_actual_mime_type(): void

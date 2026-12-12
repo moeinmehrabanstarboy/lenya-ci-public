@@ -4,6 +4,7 @@ namespace App\Ai\Knowledge;
 
 use App\Ai\Memory\MemoryContextProvider;
 use App\Console\Commands\PruneExpiredAiKnowledge;
+use App\Console\Commands\RecoverStaleAiKnowledge;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -28,7 +29,7 @@ class KnowledgeServiceProvider extends ServiceProvider
             'lenya.ai.context-providers',
         );
         $this->app->tag([NavigationToolProvider::class], 'lenya.ai.tool-providers');
-        $this->commands([PruneExpiredAiKnowledge::class]);
+        $this->commands([PruneExpiredAiKnowledge::class, RecoverStaleAiKnowledge::class]);
 
         $this->app->afterResolving(Handler::class, function (Handler $handler): void {
             $handler->renderable(function (ValidationException $exception, Request $request) {

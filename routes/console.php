@@ -316,3 +316,7 @@ Schedule::command('growth:send-follow-up-reminders --limit=250')
 Schedule::command('growth:media-prune --limit=100')
     ->dailyAt('03:20')
     ->withoutOverlapping(60);
+
+Schedule::command('ai:knowledge-recover-stale --limit=100')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);

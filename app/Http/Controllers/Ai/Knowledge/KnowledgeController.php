@@ -22,6 +22,8 @@ class KnowledgeController extends Controller
                 'file_size' => (int) $source->file_size,
                 'checksum' => $source->checksum,
                 'status' => $source->status,
+                'processing_attempts' => (int) $source->processing_attempts,
+                'processing_error_code' => $source->processing_error_code,
                 'retention_until' => $source->retention_until?->toISOString(),
                 'processed_at' => $source->processed_at?->toISOString(),
                 'created_at' => $source->created_at?->toISOString(),
@@ -48,10 +50,14 @@ class KnowledgeController extends Controller
             true,
         );
 
+        $responseStatus = in_array($source->status, ['pending', 'processing'], true) ? 202 : 201;
+
         return AiApiResponse::success([
             'id' => (int) $source->getKey(),
             'title' => $source->title,
             'status' => $source->status,
+            'processing_attempts' => (int) $source->processing_attempts,
+            'processing_error_code' => $source->processing_error_code,
             'checksum' => $source->checksum,
             'chunk_count' => (int) ($source->metadata['chunk_count'] ?? 0),
             'page_count' => $source->metadata['page_count'] ?? null,
@@ -59,7 +65,7 @@ class KnowledgeController extends Controller
             'table_count' => (int) ($source->metadata['table_count'] ?? 0),
             'extraction_method' => $source->metadata['extraction_method'] ?? null,
             'retention_until' => $source->retention_until?->toISOString(),
-        ], 201);
+        ], $responseStatus);
     }
 
     public function destroy(Request $request, int $source, KnowledgeSourceManager $sources): JsonResponse

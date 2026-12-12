@@ -39,6 +39,16 @@ In .env, set AI_DOCUMENT_PYTHON to that exact python.exe path and AI_DOCUMENT_TE
 
 After editing .env, run php artisan config:clear and restart the Laravel process. The worker does not download language data or models at runtime.
 
+## Queue lifecycle and retry safety
+
+PDF/image ingestion is queued on the dedicated `ai-documents` queue. Laravel stores only the tenant, workspace and source identifiers in the job payload; the encrypted document stays on the private local disk. The worker reloads the source with the same tenant/workspace scope, claims only a pending source under a database row lock, verifies the encrypted file checksum and commits the complete chunk set atomically.
+
+- Source states: `pending` → `processing` → `ready`; exhausted attempts end in `failed`. Deletion marks the source unavailable before the encrypted file is removed.
+- The worker allows three attempts with bounded backoff (30 and 120 seconds), has a 300-second job timeout, and stores only a stable processing error code rather than parser output or document text in error metadata.
+- A scheduled recovery command requeues processing leases older than 15 minutes; sources that already used three attempts are marked failed. The scheduler must be running and a queue worker must consume the `ai-documents` queue.
+- Start a worker with `php artisan queue:work --queue=ai-documents,default --tries=3 --timeout=300`. Keep the queue connection shared across app/worker processes and configure its retry-after above the worker timeout.
+- The API returns HTTP 202 while document extraction is pending. The existing text/Markdown/CSV ingestion remains immediate and retains its current response contract.
+
 ## Production/staging isolation
 
 AI_DOCUMENT_SANDBOX_REQUIRED defaults to true when APP_ENV is production or staging. Docker/Podman launches the preloaded worker image with network disabled, a read-only container root, no host mounts, no Linux capabilities, no-new-privileges, a non-root identity, a private 64 MiB no-exec /tmp, 1 GiB memory, one CPU and 64-process limit. The launcher uses --pull=never, so a missing image fails instead of contacting a registry. Original file bytes are piped over stdin and are never mounted into the container. The image contains only the parser, pinned libraries and local Tesseract language data.
