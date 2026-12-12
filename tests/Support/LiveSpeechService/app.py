@@ -131,17 +131,31 @@ def synthesize(request: SpeechRequest) -> Response:
 
 
 
-def transcribe_pcm(pcm: bytes) -> str:
+def transcribe_pcm(pcm: bytes, *, partial: bool = False) -> str:
     if len(pcm) < 16000:
         return ""
 
     samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
+    transcribe_options: dict[str, object] = {}
+
+    if partial:
+        # A live chunk ends at an arbitrary point in speech. Give VAD a short
+        # analysis-only tail so it can emit completed words before the user
+        # finishes the entire utterance. The original PCM is never modified.
+        trailing_silence = np.zeros(round(16000 * 0.8), dtype=np.float32)
+        samples = np.concatenate((samples, trailing_silence))
+        transcribe_options["vad_parameters"] = {
+            "min_silence_duration_ms": 400,
+            "speech_pad_ms": 120,
+        }
+
     with ASR_MODEL_LOCK:
         segments, _info = asr_model.transcribe(
             samples,
             language="fa",
             beam_size=2,
             vad_filter=True,
+            **transcribe_options,
         )
         return " ".join(segment.text.strip() for segment in segments).strip()
 
@@ -339,7 +353,9 @@ async def live_voice(websocket: WebSocket) -> None:
             pcm: bytes,
         ) -> None:
             try:
-                transcript = (await asyncio.to_thread(transcribe_pcm, pcm)).strip()
+                transcript = (
+                    await asyncio.to_thread(transcribe_pcm, pcm, partial=True)
+                ).strip()
             except Exception:
                 return
 

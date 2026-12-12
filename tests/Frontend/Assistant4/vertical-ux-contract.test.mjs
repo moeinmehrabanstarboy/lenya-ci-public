@@ -2289,6 +2289,8 @@ void test('live voice uses explicit consent, PCM streaming, partial transcripts 
     assert.ok(hook.includes("type: 'tts.synthesize'"));
     assert.ok(hook.includes("type: 'tts.cancel'"));
     assert.ok(hook.includes("type: 'session.stop'"));
+    assert.ok(hook.includes("type: 'utterance.finish'"));
+    assert.ok(!hook.includes('startTurn(payload.text)'));
     assert.ok(
         hook
             .replace(/\s+/g, '')
@@ -2299,6 +2301,8 @@ void test('live voice uses explicit consent, PCM streaming, partial transcripts 
     assert.ok(hook.includes('TTS_SESSION_CHARACTERS = 12000'));
     assert.ok(hook.includes('SOCKET_BUFFER_LIMIT = 64 * 1024'));
     assert.ok(hook.includes('handledUtteranceIdsRef'));
+    assert.ok(hook.includes('track.enabled = false'));
+    assert.ok(hook.includes('track.enabled = true'));
     assert.ok(hook.includes('track.stop()'));
     assert.ok(hook.includes('URL.revokeObjectURL(url)'));
     assert.ok(!hook.includes('localStorage'));
@@ -2309,10 +2313,14 @@ void test('live voice uses explicit consent, PCM streaming, partial transcripts 
     assert.ok(worklet.includes("registerProcessor('lenya-voice-capture'"));
     assert.ok(worklet.includes('Int16Array'));
     assert.ok(worklet.includes('frameSamples'));
-    assert.ok(composer.includes('شروع مکالمه صوتی زنده'));
-    assert.ok(composer.includes('پایان مکالمه صوتی زنده'));
+    assert.ok(composer.includes('شروع گفت‌وگوی زنده'));
+    assert.ok(composer.includes('پایان جلسه'));
     assert.ok(composer.includes('liveVoice.partialTranscript'));
-    assert.ok(composer.includes('liveVoice.stopSession()'));
+    assert.ok(composer.includes('onClick={liveVoice.stopSession}'));
+    assert.ok(composer.includes('شروع صحبت'));
+    assert.ok(composer.includes('پایان صحبت'));
+    assert.ok(composer.includes('ارسال به دستیار'));
+    assert.ok(composer.includes('قطع پاسخ و صحبت جدید'));
     assert.ok(chat.includes('onVoiceSubmit={chat.sendVoiceMessage}'));
     assert.ok(client.includes('createLiveVoiceSession'));
     assert.ok(client.includes("'/voice/sessions'"));
@@ -2329,6 +2337,7 @@ void test('live voice bounds PCM, TTS output and WebSocket session lifetime', ()
     assert.ok(hook.includes('sessionTtsCharactersRef.current + clean.length'));
     assert.ok(hook.includes("type: 'tts.cancel'"));
     assert.ok(hook.includes("type: 'session.stop'"));
+    assert.ok(hook.includes("type: 'utterance.finish'"));
     assert.ok(hook.includes('socket?.close(1000'));
     assert.ok(hook.includes('generationRef.current += 1'));
     assert.ok(hook.includes('clearTts()'));
@@ -2340,8 +2349,8 @@ void test('live voice bounds PCM, TTS output and WebSocket session lifetime', ()
         ),
     );
     assert.ok(hook.includes('URL.revokeObjectURL(url)'));
-    assert.ok(composer.includes('aria-pressed={liveVoice.active}'));
-    assert.ok(composer.includes('liveVoice.stopSession()'));
+    assert.ok(composer.includes('onClick={liveVoice.stopSession}'));
+    assert.ok(composer.includes('aria-label="پایان جلسه"'));
 });
 
 void test('Live Voice microphone capture is user-initiated and releases media on socket cleanup', () => {
@@ -2352,7 +2361,9 @@ void test('Live Voice microphone capture is user-initiated and releases media on
         'const startSession = useCallback(async () =>',
     );
     const microphoneIndex = hook.indexOf('navigator.mediaDevices.getUserMedia');
-    const startCallIndex = composer.indexOf('void liveVoice.startSession()');
+    const startCallIndex = composer.indexOf(
+        'onClick={() => void liveVoice.startSession()}',
+    );
     const startButtonIndex = composer.lastIndexOf('<button', startCallIndex);
     const startButtonEndIndex = composer.indexOf('</button>', startCallIndex);
     const startButton = composer.slice(startButtonIndex, startButtonEndIndex);
@@ -2363,10 +2374,12 @@ void test('Live Voice microphone capture is user-initiated and releases media on
     assert.ok(startButtonIndex >= 0);
     assert.ok(startButtonEndIndex > startCallIndex);
     assert.ok(startButton.includes('onClick'));
-    assert.ok(startButton.includes('aria-label'));
-    assert.ok(startButton.includes("'شروع مکالمه صوتی زنده'"));
-    assert.ok(startButton.includes('liveVoice.stopSession()'));
-
+    assert.ok(startButton.includes('aria-label="شروع گفت‌وگوی زنده"'));
+    assert.ok(!startButton.includes('liveVoice.stopSession()'));
+    assert.ok(composer.includes('onClick={liveVoice.stopSession}'));
+    assert.ok(composer.includes('aria-label="پایان جلسه"'));
+    assert.ok(hook.includes('track.enabled = false'));
+    assert.ok(hook.includes('track.enabled = true'));
     assert.ok(hook.includes('aiClient.createLiveVoiceSession()'));
     assert.ok(hook.includes('new WebSocket('));
     assert.ok(
@@ -2421,4 +2434,16 @@ void test('Voice composer exposes push-to-talk progress and matching accessible 
     assert.ok(composer.includes('aria-label="پایان جلسه"'));
     assert.ok(composer.includes('aria-label="شروع گفت‌وگوی زنده"'));
     assert.ok(composer.includes('{!liveVoice.active ? ('));
+});
+
+
+void test('Live partial ASR uses short analysis-only VAD padding without altering final transcription', () => {
+    const service = read('tests/Support/LiveSpeechService/app.py');
+
+    assert.ok(service.includes('def transcribe_pcm(pcm: bytes, *, partial: bool = False)'));
+    assert.ok(service.includes('trailing_silence = np.zeros(round(16000 * 0.8)'));
+    assert.ok(service.includes('"min_silence_duration_ms": 400'));
+    assert.ok(service.includes('"speech_pad_ms": 120'));
+    assert.ok(service.includes('transcribe_pcm, pcm, partial=True'));
+    assert.ok(service.includes('await transcribe_and_send(utterance_id, pcm)'));
 });

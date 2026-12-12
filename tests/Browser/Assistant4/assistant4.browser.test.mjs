@@ -1063,6 +1063,11 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await page.waitForTimeout(150);
         await page.evaluate(() => {
             window.__assistant4LiveVoice.emitServerEvent({
+                type: 'speech.started',
+                session_id: 'session-assistant4-live',
+                utterance_id: 'utterance-second',
+            });
+            window.__assistant4LiveVoice.emitServerEvent({
                 type: 'transcript.partial',
                 session_id: 'session-assistant4-live',
                 utterance_id: 'utterance-second',
