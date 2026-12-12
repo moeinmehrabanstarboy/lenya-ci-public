@@ -160,6 +160,8 @@ void test(
         assert.ok(styles.includes('max-height: calc(100dvh - var(--solution-menu-top'));
         assert.ok(styles.includes('html.solution-menu-open'));
         assert.ok(styles.includes('body.solution-menu-open::before'));
+        assert.ok(styles.includes('.solution-menu__panel--mobile {'));
+        assert.ok(styles.includes('.solution-menu__panel--mobile.is-open'));
         assert.ok(script.includes("classList.toggle('solution-menu-open'"));
         assert.ok(script.includes("event.key !== 'Escape'"));
         assert.ok(script.includes("target.closest('[data-solution-menu]')"));

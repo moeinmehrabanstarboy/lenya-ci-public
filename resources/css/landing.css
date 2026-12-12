@@ -343,6 +343,23 @@
     box-shadow: 0 34px 90px -38px rgb(0 0 0 / 78%), inset 0 1px 0 rgb(255 255 255 / 5%);
 }
 
+.solution-menu__panel--mobile {
+    position: fixed;
+    top: 0;
+    right: 0;
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transform: translateY(.65rem) scale(.985);
+}
+
+.solution-menu__panel--mobile.is-open {
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+}
+
 .solution-menu__panel--desktop {
     position: fixed;
     top: var(--solution-menu-top, 6.5rem);
