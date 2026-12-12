@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Growth;
 
-use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLandingPage;
 use App\Models\Growth\GrowthMediaAsset;

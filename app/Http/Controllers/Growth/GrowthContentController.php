@@ -463,8 +463,6 @@ class GrowthContentController extends Controller
         );
     }
 
-
-
     public function artifact(Request $request, GrowthLandingPage $page, string $format): \Illuminate\Http\Response
     {
         abort_unless(in_array($format, ['poster', 'catalog'], true), 404);
@@ -534,7 +532,6 @@ class GrowthContentController extends Controller
         $featuredImage = $preparedSections->first(
             fn (array $section): bool => filled($section['media_url']),
         );
-
 
         GrowthAuditLog::query()->create([
             'actor_id' => $request->user()->id,
