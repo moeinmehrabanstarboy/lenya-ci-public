@@ -1150,6 +1150,14 @@ export default function RestaurantLiveOperations() {
                             variant="outline"
                             asChild
                         >
+                            <Link href="/dashboard">خانه Lenya</Link>
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            asChild
+                        >
                             <Link href={base + '/menu'}>منو</Link>
                         </Button>
                         <Button
