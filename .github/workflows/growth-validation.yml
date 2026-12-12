@@ -1,4 +1,5 @@
 name: Lenya Growth validation
+run-name: Lenya Growth validation — ${{ github.ref_name }}
 
 on:
   push:
