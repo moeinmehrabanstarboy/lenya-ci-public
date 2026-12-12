@@ -333,7 +333,7 @@ class GamingCenterService
     ): int {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
-            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
 
@@ -464,8 +464,12 @@ class GamingCenterService
         });
     }
 
-    private function assertGamingConfigurationPermission(int $workspaceId, int $tenantId, User $actor): void
-    {
+    private function assertGamingConfigurationPermission(
+        int $workspaceId,
+        int $tenantId,
+        int $branchId,
+        User $actor,
+    ): void {
         $role = DB::table('workspace_user')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
@@ -473,7 +477,21 @@ class GamingCenterService
             ->where('status', 'active')
             ->value('role');
 
-        if (! $this->permissions->allows($role, 'gaming.configuration.manage', $workspaceId)) {
+        $hasWorkspaceConfigurationPermission = $this->permissions->allows(
+            $role,
+            'gaming.configuration.manage',
+            $workspaceId,
+        );
+        $branchRole = DB::table('branch_memberships')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('branch_id', $branchId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $hasScopedBranchManagement = in_array($branchRole, ['branch_manager', 'organization_manager'], true);
+
+        if (! $hasWorkspaceConfigurationPermission && ! $hasScopedBranchManagement) {
             throw new AuthorizationException('برای تغییر تعرفه‌ها و تنظیمات گیم‌نت، مجوز مدیریت پیکربندی لازم است.');
         }
     }
@@ -662,8 +680,16 @@ class GamingCenterService
             || $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
         $canReceivePayments = $canManage
             && $this->permissions->allows($workspaceRole, 'gaming.payments.receive', (int) $workspace->getKey());
+        $branchRole = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
         $canManageConfiguration = $canManage
-            && $this->permissions->allows($workspaceRole, 'gaming.configuration.manage', (int) $workspace->getKey());
+            && ($this->permissions->allows($workspaceRole, 'gaming.configuration.manage', (int) $workspace->getKey())
+                || in_array($branchRole, ['branch_manager', 'organization_manager'], true));
         $canViewReports = $this->permissions->allows($workspaceRole, 'reports.view', (int) $workspace->getKey());
         $canSettle = $canReceivePayments;
         $canReadSessionInvoices = $canViewFinance || $canReceivePayments;
