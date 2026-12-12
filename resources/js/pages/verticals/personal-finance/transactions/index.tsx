@@ -6,6 +6,7 @@ import { formatCurrencyAmount } from '@/lib/finance';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { FinanceShell, SectionCard, TypeBadge } from '@/components/verticals/personal-finance/finance-kit';
 
@@ -210,7 +211,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                             </select>
                         </label>
                         <label className="space-y-1 text-sm">مبلغ
-                            <Input type="number" inputMode="decimal" min="0.0001" step="0.0001" value={form.data.amount} onChange={(event) => form.setData('amount', event.target.value)} placeholder="0.00" required />
+                            <MoneyInput value={form.data.amount} onValueChange={(value) => form.setData('amount', value)} currency={form.data.currency} min="0.0001" required />
                         </label>
                         <label className="space-y-1 text-sm">حساب مبدا
                             <select className="h-10 w-full rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.financial_account_id} onChange={(event) => {
