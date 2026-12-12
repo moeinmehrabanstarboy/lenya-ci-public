@@ -360,7 +360,7 @@ await test('multi-branch vertical dashboards expose only authorized branch choic
         assert.ok(page.includes('WorkspaceBranchSwitcher'));
         assert.ok(page.includes('vertical="' + vertical + '"'));
         assert.ok(page.includes('branches={props.availableBranches}'));
-        assert.match(page, /<\\/Button>\\s*<WorkspaceBranchSwitcher/);
+        assert.ok(page.includes('</Button> <WorkspaceBranchSwitcher'));
     }
 });
 
