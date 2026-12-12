@@ -404,7 +404,13 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             setError(message);
             updateStatus('error');
         },
-        [clearHeartbeat, clearTts, releaseMedia, updatePendingTranscript, updateStatus],
+        [
+            clearHeartbeat,
+            clearTts,
+            releaseMedia,
+            updatePendingTranscript,
+            updateStatus,
+        ],
     );
 
     const finishTtsRequest = useCallback(
@@ -768,7 +774,11 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
                 ) {
                     latestUtteranceIdRef.current = null;
                     setPartialTranscript('');
-                    if (!finishRequestedRef.current && !captureEnabledRef.current && !turnActiveRef.current) {
+                    if (
+                        !finishRequestedRef.current &&
+                        !captureEnabledRef.current &&
+                        !turnActiveRef.current
+                    ) {
                         updateStatus('listening');
                     }
                 }
@@ -881,7 +891,13 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         updatePendingTranscript('');
         setError(null);
         updateStatus('idle');
-    }, [clearHeartbeat, clearTts, releaseMedia, updatePendingTranscript, updateStatus]);
+    }, [
+        clearHeartbeat,
+        clearTts,
+        releaseMedia,
+        updatePendingTranscript,
+        updateStatus,
+    ]);
 
     const startSession = useCallback(async () => {
         if (activeRef.current) {

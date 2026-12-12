@@ -19,7 +19,8 @@ const liveStatusText: Record<LiveVoiceStatus, string> = {
     connecting: 'در حال اتصال امن به سرویس صوتی محلی…',
     listening: 'نوبت شماست؛ برای شروع صحبت دکمه را بزنید.',
     recording: 'در حال شنیدن صدای شما؛ برای پایان صحبت دکمه را بزنید.',
-    transcribing: 'گفتار شما در حال تبدیل به متن است؛ هنوز چیزی ارسال نشده است.',
+    transcribing:
+        'گفتار شما در حال تبدیل به متن است؛ هنوز چیزی ارسال نشده است.',
     reviewing: 'متن آماده است؛ آن را بررسی کنید و سپس برای دستیار بفرستید.',
     thinking: 'نوبت لنیاست؛ در حال آماده‌سازی پاسخ…',
     speaking: 'لنیا در حال پاسخ‌دادن است؛ برای قطع پاسخ و صحبت، دکمه را بزنید.',
@@ -131,10 +132,15 @@ export default function AssistantComposer({
                     <div className="mb-3 flex items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-2">
                             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                <AudioLines aria-hidden="true" className="size-5" />
+                                <AudioLines
+                                    aria-hidden="true"
+                                    className="size-5"
+                                />
                             </span>
                             <div className="min-w-0">
-                                <h2 className="text-sm font-bold">گفت‌وگوی صوتی نوبت‌محور</h2>
+                                <h2 className="text-sm font-bold">
+                                    گفت‌وگوی صوتی نوبت‌محور
+                                </h2>
                                 <p className="text-[11px] text-muted-foreground">
                                     شما و لنیا هر بار یک نوبت مشخص دارید.
                                 </p>
@@ -157,20 +163,28 @@ export default function AssistantComposer({
                     >
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                             {isLiveBusy ? (
-                                <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
+                                <LoaderCircle
+                                    aria-hidden="true"
+                                    className="size-5 animate-spin"
+                                />
                             ) : liveVoice.status === 'recording' ? (
                                 <Mic aria-hidden="true" className="size-5" />
                             ) : liveVoice.status === 'speaking' ? (
-                                <AudioLines aria-hidden="true" className="size-5 animate-pulse" />
+                                <AudioLines
+                                    aria-hidden="true"
+                                    className="size-5 animate-pulse"
+                                />
                             ) : (
                                 <span className="size-2.5 rounded-full bg-primary" />
                             )}
                         </div>
                         <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold">{liveModeLabel}</p>
+                            <p className="text-sm font-semibold">
+                                {liveModeLabel}
+                            </p>
                             {liveVoice.status === 'recording' &&
                             liveVoice.partialTranscript ? (
-                                <p className="mt-1 break-words text-xs text-muted-foreground">
+                                <p className="mt-1 text-xs break-words text-muted-foreground">
                                     {liveVoice.partialTranscript}
                                 </p>
                             ) : null}
@@ -205,7 +219,8 @@ export default function AssistantComposer({
                     </div>
 
                     <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
-                        سکوت یا مکث، پیام را ارسال نمی‌کند. پایان صحبت و ارسال پیام دو مرحله جدا هستند.
+                        سکوت یا مکث، پیام را ارسال نمی‌کند. پایان صحبت و ارسال
+                        پیام دو مرحله جدا هستند.
                     </p>
 
                     {liveVoice.status === 'listening' ? (
@@ -225,14 +240,20 @@ export default function AssistantComposer({
                             onClick={liveVoice.finishSpeaking}
                             className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700 transition-colors hover:bg-red-500/15 dark:text-red-300"
                         >
-                            <Square aria-hidden="true" className="size-4 fill-current" />
+                            <Square
+                                aria-hidden="true"
+                                className="size-4 fill-current"
+                            />
                             پایان صحبت
                         </button>
                     ) : null}
 
                     {liveVoice.status === 'transcribing' ? (
                         <div className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl border bg-background px-4 py-3 text-sm text-muted-foreground">
-                            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                            <LoaderCircle
+                                aria-hidden="true"
+                                className="size-4 animate-spin"
+                            />
                             در حال آماده‌سازی متن برای بازبینی
                         </div>
                     ) : null}
@@ -249,7 +270,9 @@ export default function AssistantComposer({
                                 id="ai-live-voice-transcript"
                                 value={liveVoice.pendingTranscript}
                                 onChange={(event) =>
-                                    liveVoice.setPendingTranscript(event.target.value)
+                                    liveVoice.setPendingTranscript(
+                                        event.target.value,
+                                    )
                                 }
                                 rows={3}
                                 maxLength={12000}
@@ -259,10 +282,15 @@ export default function AssistantComposer({
                                 <button
                                     type="button"
                                     onClick={liveVoice.submitPendingTranscript}
-                                    disabled={!liveVoice.pendingTranscript.trim()}
+                                    disabled={
+                                        !liveVoice.pendingTranscript.trim()
+                                    }
                                     className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-1"
                                 >
-                                    <Send aria-hidden="true" className="size-4" />
+                                    <Send
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
                                     ارسال به دستیار
                                 </button>
                                 <button
@@ -277,7 +305,10 @@ export default function AssistantComposer({
                                     onClick={liveVoice.discardPendingTranscript}
                                     className="flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm text-muted-foreground hover:bg-background"
                                 >
-                                    <Trash2 aria-hidden="true" className="size-4" />
+                                    <Trash2
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
                                     پاک‌کردن متن
                                 </button>
                             </div>
@@ -328,7 +359,8 @@ export default function AssistantComposer({
                         setDraft(event.target.value);
                         event.currentTarget.style.height = 'auto';
                         event.currentTarget.style.height =
-                            Math.min(event.currentTarget.scrollHeight, 180) + 'px';
+                            Math.min(event.currentTarget.scrollHeight, 180) +
+                            'px';
                     }}
                     onKeyDown={(event) => {
                         if (
@@ -344,9 +376,11 @@ export default function AssistantComposer({
                         }
                         if (
                             event.key === 'Escape' &&
-                            ['requesting', 'recording', 'transcribing'].includes(
-                                voice.status,
-                            )
+                            [
+                                'requesting',
+                                'recording',
+                                'transcribing',
+                            ].includes(voice.status)
                         ) {
                             voice.cancelRecording();
                         }
@@ -483,7 +517,8 @@ export default function AssistantComposer({
                 <span>Enter برای ارسال · Shift + Enter برای خط جدید</span>
                 {!liveVoice.active ? (
                     <span>
-                        گفتار متنی: میکروفون را نگه دارید. مکالمه زنده: گفت‌وگوی زنده ← شروع صحبت ← پایان صحبت ← بازبینی و ارسال.
+                        گفتار متنی: میکروفون را نگه دارید. مکالمه زنده: گفت‌وگوی
+                        زنده ← شروع صحبت ← پایان صحبت ← بازبینی و ارسال.
                     </span>
                 ) : (
                     <span>{liveModeLabel}</span>

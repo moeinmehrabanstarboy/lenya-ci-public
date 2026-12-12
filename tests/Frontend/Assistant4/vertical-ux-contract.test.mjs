@@ -2381,12 +2381,13 @@ void test('Live Voice microphone capture is user-initiated and releases media on
     assert.ok(!hook.includes('fetch('));
 });
 
-
 void test('Live Voice requires explicit turn boundaries and keeps audio drafts unsubmitted', () => {
     const hook = read('resources/js/hooks/ai/use-live-voice.ts');
     const composer = read('resources/js/components/ai/assistant-composer.tsx');
     const service = read('tests/Support/LiveSpeechService/app.py');
-    const browser = read('tests/Browser/Assistant4/assistant4.browser.test.mjs');
+    const browser = read(
+        'tests/Browser/Assistant4/assistant4.browser.test.mjs',
+    );
 
     assert.ok(hook.includes("type: 'utterance.finish'"));
     assert.ok(hook.includes("type === 'utterance.finished'"));

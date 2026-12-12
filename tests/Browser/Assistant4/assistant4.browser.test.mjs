@@ -748,7 +748,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                 value: {
                     getUserMedia: async () => ({
                         getTracks: () => [track],
-                    getAudioTracks: () => [track],
+                        getAudioTracks: () => [track],
                     }),
                 },
             });
@@ -953,7 +953,9 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             .waitFor({ state: 'visible', timeout: 15000 });
 
         assert.equal(
-            await page.evaluate(() => window.__assistant4LiveVoice.track.enabled),
+            await page.evaluate(
+                () => window.__assistant4LiveVoice.track.enabled,
+            ),
             false,
             'The acquired microphone track must be physically muted between turns.',
         );
@@ -968,7 +970,9 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         await page.getByRole('button', { name: 'شروع صحبت' }).click();
         assert.equal(
-            await page.evaluate(() => window.__assistant4LiveVoice.track.enabled),
+            await page.evaluate(
+                () => window.__assistant4LiveVoice.track.enabled,
+            ),
             true,
             'The microphone track must be enabled only for an active turn.',
         );
@@ -1000,7 +1004,9 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         await page.getByRole('button', { name: 'پایان صحبت' }).click();
         assert.equal(
-            await page.evaluate(() => window.__assistant4LiveVoice.track.enabled),
+            await page.evaluate(
+                () => window.__assistant4LiveVoice.track.enabled,
+            ),
             false,
             'Finishing a turn must mute the microphone before ASR completes.',
         );
@@ -1040,7 +1046,9 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             .getByRole('button', { name: 'قطع پاسخ و صحبت جدید' })
             .click();
         assert.equal(
-            await page.evaluate(() => window.__assistant4LiveVoice.track.enabled),
+            await page.evaluate(
+                () => window.__assistant4LiveVoice.track.enabled,
+            ),
             true,
             'Barge-in must open a new explicit microphone turn.',
         );
@@ -1101,9 +1109,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             apiState.messageRequestIds.every((id) => typeof id === 'string'),
         );
 
-        await page
-            .getByRole('button', { name: 'پایان جلسه صوتی' })
-            .click();
+        await page.getByRole('button', { name: 'پایان جلسه صوتی' }).click();
         await page.waitForFunction(
             () =>
                 window.__assistant4LiveVoice.tracksStopped === 1 &&
@@ -1112,17 +1118,16 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         assert.equal(apiState.transcriptions, 0);
         assert.equal(
-            await page.evaluate(() =>
-                window.__assistant4LiveVoice.commands.filter(
-                    (command) => command.type === 'utterance.finish',
-                ).length,
+            await page.evaluate(
+                () =>
+                    window.__assistant4LiveVoice.commands.filter(
+                        (command) => command.type === 'utterance.finish',
+                    ).length,
             ),
             2,
         );
         assert.equal(
-            await page
-                .getByText(/گفتار متنی: میکروفون را نگه دارید/)
-                .count(),
+            await page.getByText(/گفتار متنی: میکروفون را نگه دارید/).count(),
             1,
         );
     });
