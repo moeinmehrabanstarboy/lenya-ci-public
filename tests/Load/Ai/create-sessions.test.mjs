@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -115,6 +115,8 @@ void test('session generator creates unique authenticated sessions without expos
 
         assert.equal(exitCode, 0, 'Session generator failed.\n' + stderr + '\n' + stdout);
         const sessions = JSON.parse(await readFile(output, 'utf8'));
+        const outputStats = await stat(output);
+        assert.equal(outputStats.mode & 0o777, 0o600);
         assert.equal(sessions.length, 12);
         assert.equal(new Set(sessions.map((item) => item.cookie)).size, 12);
         assert.ok(sessions.every((item) => item.cookie.includes('laravel_session=auth-')));
