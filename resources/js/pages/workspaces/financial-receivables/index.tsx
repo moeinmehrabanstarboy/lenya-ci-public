@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
+import { MoneyInput } from '@/components/ui/money-input';
 
 type Account = { id: number; name: string; currency: string; branch_id: number | null };
 type Payment = { id: number; amount: string; currency: string; receivedAt: string; note: string | null; journalEntryId: number };
@@ -105,7 +106,7 @@ export default function FinancialReceivablesPage() {
                             </div>
                             {props.canManage && item.status !== 'paid' && (
                                 <div className="grid gap-3 rounded-lg bg-muted/40 p-3 md:grid-cols-2">
-                                    <label className="space-y-1 text-sm">مبلغ دریافت<input className="h-10 w-full rounded-md border bg-background px-3" inputMode="decimal" value={amounts[item.id] ?? item.remaining} onChange={(e) => setAmounts((v) => ({ ...v, [item.id]: e.target.value }))} /></label>
+                                    <label className="space-y-1 text-sm">مبلغ دریافت<MoneyInput value={amounts[item.id] ?? item.remaining} onValueChange={(value) => setAmounts((current) => ({ ...current, [item.id]: value }))} currency={item.currency} min="0.0001" max={item.remaining} density="compact" /></label>
                                     <label className="space-y-1 text-sm">حساب مقصد<select className="h-10 w-full rounded-md border bg-background px-3" value={accounts[item.id] ?? ''} onChange={(e) => setAccounts((v) => ({ ...v, [item.id]: e.target.value }))}><option value="">انتخاب حساب</option>{props.accounts.filter((a) => a.currency === item.currency || a.currency === props.policy.currency).map((a) => <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}</select></label>
                                     {item.currency !== props.policy.currency && <label className="space-y-1 text-sm">نرخ تبدیل به {props.policy.currency}<input required className="h-10 w-full rounded-md border bg-background px-3" inputMode="decimal" value={rates[item.id] ?? ''} onChange={(e) => setRates((v) => ({ ...v, [item.id]: e.target.value }))} /></label>}
                                     <label className="space-y-1 text-sm">یادداشت<input className="h-10 w-full rounded-md border bg-background px-3" value={notes[item.id] ?? ''} onChange={(e) => setNotes((v) => ({ ...v, [item.id]: e.target.value }))} /></label>
