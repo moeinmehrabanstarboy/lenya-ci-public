@@ -4910,6 +4910,11 @@ export default function OperationsLivePage({
                                 <Link href="/dashboard">خانه Lenya</Link>
                             </Button>
                             <Badge variant="outline">اطلاعات فضای کاری</Badge>
+                            {branches.length > 1 && (
+                                <Badge variant="secondary">
+                                    نمای کلی {branches.length.toLocaleString('fa-IR')} شعبه مجاز
+                                </Badge>
+                            )}
                             <Badge
                                 variant={
                                     canManage ||
