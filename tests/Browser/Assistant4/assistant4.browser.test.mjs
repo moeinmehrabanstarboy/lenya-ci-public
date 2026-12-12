@@ -395,10 +395,40 @@ async function openFixture(options = {}) {
     await page
         .getByRole('region', { name: 'گفتگوی Lenya AI' })
         .waitFor({ state: 'visible' });
-    await page.locator('#ai-message-composer').waitFor({
-        state: 'visible',
-        timeout: 60000,
-    });
+    try {
+        await page.locator('#ai-message-composer').waitFor({
+            state: 'visible',
+            timeout: 60000,
+        });
+    } catch (error) {
+        const diagnostic = await page.evaluate(() => {
+            const composer = document.querySelector('#ai-message-composer');
+            const rect = composer?.getBoundingClientRect();
+
+            return {
+                title: document.title,
+                bodyText: document.body.innerText.slice(0, 4000),
+                composerCount: document.querySelectorAll('#ai-message-composer').length,
+                composerDisplay: composer ? getComputedStyle(composer).display : null,
+                composerVisibility: composer ? getComputedStyle(composer).visibility : null,
+                composerRect: rect
+                    ? {
+                          x: rect.x,
+                          y: rect.y,
+                          width: rect.width,
+                          height: rect.height,
+                      }
+                    : null,
+                appMarkup: document.getElementById('app')?.innerHTML.slice(0, 3000) ?? null,
+            };
+        });
+
+        console.error(
+            '[Assistant 4 composer visibility diagnostic]',
+            JSON.stringify(diagnostic),
+        );
+        throw error;
+    }
     assert.equal(
         await page.getByLabel('پیام خود را بنویسید').count(),
         1,
