@@ -291,8 +291,8 @@ class KnowledgeLifecycleTest extends TestCase
         config(['queue.default' => 'database']);
         Queue::fake();
 
-        $content = "%PDF-1.7\\nqueued invoice fixture\\n%%EOF";
-        $parser = \\Mockery::mock(DocumentParser::class);
+        $content = "%PDF-1.7\nqueued invoice fixture\n%%EOF";
+        $parser = \Mockery::mock(DocumentParser::class);
         $parser->shouldNotReceive('parse');
         $this->app->instance(DocumentParser::class, $parser);
 
