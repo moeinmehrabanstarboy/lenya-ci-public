@@ -114,8 +114,6 @@ class AppServiceProvider extends ServiceProvider
         $this->configureSecurityEventLogging();
     }
 
-
-
     /**
      * Keep Growth admin traffic and content review mutations in isolated rate-limit buckets.
      *
