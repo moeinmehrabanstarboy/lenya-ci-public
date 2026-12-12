@@ -1,3 +1,14 @@
+## Development integration update — 2026-12-12
+
+This note describes the integrated `development` branch. The historical source-branch/PR details below remain unchanged and do not imply those branches were merged.
+
+- Local-only production Runtime is enforced: the external API driver and its credentials/configuration were removed; unsupported drivers fail closed. Regression test verifies no outbound HTTP.
+- Live Qwen3.5:4b inference and function-call tests passed in GitHub Actions run [48906986012](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48906986012).
+- The complete SQLite PHPUnit suite and migration rollback/reapply passed. The overall workflow has one remaining non-AI frontend contract failure in three Growth date/time pages; the AI-owned tests are not the failing assertion.
+- Security Audit passed in run [48906986009](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48906986009). Full MySQL 8.4 is blocked before test execution by a Growth migration's overlong index identifier.
+- The 1,000-VU local mock harness passed; this proves generator/session isolation and cleanup only, not application capacity. Target WAMP and real staging capacity remain unverified.
+
+---
 # Assistant 1 — Core Runtime Status
 
 **Status:** CORE, STATIC, SECURITY AND MYSQL 8.4 VALIDATION GREEN — FULL SQLITE BASELINE, LIVE MODEL AND LOAD TESTS STILL BLOCK FINAL ACCEPTANCE  

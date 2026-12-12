@@ -1,3 +1,14 @@
+## Development integration update — 2026-12-12
+
+This note describes the integrated `development` branch. The historical source-branch/PR details below remain unchanged and do not imply those branches were merged.
+
+- Live Persian Piper/Faster-Whisper and WebSocket validation passed in [run 48906340247](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48906340247): WER 0.316 across three synthetic phrases, average TTS 79 ms and ASR 3,398 ms on the GitHub runner.
+- WebSocket ASR/TTS overlap, replay rejection, disconnect during overlap and successful reconnect passed. A 15-second ping heartbeat now prevents the 30-second idle timeout during long local inference; timer cleanup is covered.
+- Browser/axe validation and real Action/Form browser lifecycle E2E passed in run [48906986012](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48906986012).
+- The WER/latency figures are CI-host measurements, not WAMP target-hardware acceptance. Real microphone/device QA and target-hardware ASR/TTS benchmark remain pending.
+- The 1,000-VU mock harness is not proof of product capacity.
+
+---
 # STATUS — Assistant 4 / Frontend, UX and Voice
 
 - **STATE:** IMPLEMENTATION AND DEDICATED CI GREEN; LIVE ASR/TTS AND BROWSER/ACCESSIBILITY QA PENDING

@@ -1,3 +1,13 @@
+## Development integration update — 2026-12-12
+
+This note describes the integrated `development` branch. The historical source-branch/PR details below remain unchanged and do not imply those branches were merged.
+
+- The real Workspace RAG path is integrated on `development`: `KnowledgeSourceManager` ingestion, registered `KnowledgeContextProvider`, authenticated Workspace context restoration, Chat SSE, Citation event, private provenance persistence, History and idempotent replay are covered by `KnowledgeLifecycleTest::test_real_workspace_knowledge_provider_flows_through_chat_citation_history_and_replay`.
+- That integration test uses a fake model runtime by design; live Qwen inference/tool calls pass separately. A combined live-Qwen-plus-real-RAG model run remains a useful final acceptance test.
+- The full SQLite PHPUnit suite passed and Security Audit passed. The overall tests workflow remains red only on the Growth date/time frontend contract. Full MySQL 8.4 is blocked by the Growth migration's overlong index identifier.
+- The 1,000-VU mock harness validates the load generator only; real staging capacity remains unverified.
+
+---
 # وضعیت دستیار سوم — Memory, Knowledge, RAG و Navigation
 
 - **State:** MODULE VALIDATED; LIVE PROVIDER-TO-CHAT E2E AND FINAL SECURITY QA PENDING.

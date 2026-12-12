@@ -211,3 +211,29 @@ Never report the 1,000-user target or Persian speech quality as verified without
 - **Remaining external acceptance gates:** target WAMP hardware benchmark, real 1,000-VU isolated staging run, backup/restore rehearsal, production monitoring/alerts, and independent security assessment.
 - **Known non-AI integration blockers:** MySQL 8.4 currently fails in a Growth migration because an index name exceeds the engine's identifier limit; the frontend contract suite flags three Growth pages still using raw date/time inputs instead of the shared control. These are outside this AI continuation's ownership and remain unmodified.
 - NEXT_ACTION: inspect the latest `development` Actions for the formatted 1,000-VU test head; fix AI-owned failures only; keep production capacity unverified until the staging run is measured.
+
+
+### Integrated development verification — 2026-12-12
+
+- **Current code head:** `8cff8b87403a4f7b3d219090ccda5f96e9666ee9`.
+- **Main remains untouched:** `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+- **Full SQLite PHPUnit:** PASS on run [48906986012](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48906986012). Workflow regression tests, SQLite migration rollback/reapply and static quality checks also passed.
+- **Remaining overall workflow failure:** one frontend contract test, `all frontend page and component date/time inputs use the shared control`, reports three Growth pages using raw date/time inputs. This is outside the AI scope and remains unmodified.
+- **Live Qwen3.5:4b:** PASS — real Persian generation and function-call tests in run 48906986012.
+- **Live Persian Voice:** PASS — run [48906340247](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48906340247), including the actual WebSocket script. Measured on GitHub runner: WER 0.316 (3 synthetic samples), average TTS 79 ms, average ASR 3,398 ms. WebSocket partial/final ASR, TTS overlap, replay rejection, disconnect-overlap and reconnect all passed.
+- **Browser/axe and real Action/Form lifecycle E2E:** PASS in run 48906986012.
+- **1,000-VU load harness:** PASS — 7/7 tests, including 1,000 unique sessions, 1,000 created/deleted mock conversations and zero failed streams. This is only a local mock-API harness test, not proof of 1,000-user application capacity.
+- **Security Audit:** PASS in run [48906986009](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48906986009).
+- **WAMP setup validation:** PASS in run 48906340095; this does not replace a benchmark on the owner's target hardware.
+- **MySQL 8.4:** BLOCKED before full tests by `2026_12_11_000003_create_growth_experiment_tables.php`: MySQL rejects the generated `growth_experiment_variants_experiment_id_allocation_basis_points_index` identifier as too long; rollback then sees the partially created Growth foreign key. This is outside the AI scope.
+- **RAG integration:** actual KnowledgeSourceManager + registered KnowledgeContextProvider -> Chat/Citation/History/Replay integration test exists and passed in the full SQLite suite. The model runtime is fake in this one integration test; live Qwen is separately verified.
+- **Production gates still open:** WAMP hardware benchmark, real isolated staging 1,000-VU run with shared Redis/distributed locks, backup/restore rehearsal, monitoring/alerts, combined live-Qwen-plus-real-RAG run and independent security assessment. No production capacity claim is made.
+- **Latest development docs checkpoint follows this code head.** No code changes are made to `main`.
+
+## Final NEXT_ACTION
+
+1. Keep AI work on `development`; do not merge to `main`.
+2. Run the combined live-Qwen + real Workspace RAG/Citation/History test and complete target WAMP benchmark when the local services/hardware are available.
+3. Execute the staged 1,000-VU run against isolated staging with independent test accounts and shared locks; record P50/P95/P99, throughput, errors and resource saturation.
+4. Complete backup/restore, monitoring and independent security assessment.
+5. Coordinate the Growth MySQL index and shared date/time control failures with their owning scope; do not silently modify those unrelated modules.

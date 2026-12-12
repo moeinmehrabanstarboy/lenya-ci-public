@@ -1,3 +1,13 @@
+## Development integration update — 2026-12-12
+
+This note describes the integrated `development` branch. The historical source-branch/PR details below remain unchanged and do not imply those branches were merged.
+
+- Live Qwen3.5:4b function-call tests passed and the browser suite's real Action/Form lifecycle E2E passed in run [48906986012](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48906986012).
+- The complete SQLite PHPUnit suite passed; no A2-owned failure was reported. The workflow's remaining frontend failure is the Growth shared date/time control contract, outside A2.
+- Security Audit passed. Full MySQL 8.4 is blocked by the Growth migration's overlong index name, before AI tests execute.
+- The 1,000-VU mock harness passed but is not a real application-capacity result. No source-branch PR was merged or modified by this update.
+
+---
 # STATUS — Assistant 2 / Tools, Actions and Forms
 
 - **STATE:** EXISTING DELIVERABLES VERIFIED; INTEGRATION-CANDIDATE E2E PENDING
