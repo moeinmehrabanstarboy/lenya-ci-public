@@ -56,7 +56,10 @@ await test('ledger keeps branch-scoped accounts and transfers aligned with the s
     assert.match(ledger, /account\.branch_id === null/);
     assert.match(ledger, /String\(account\.branch_id\)/);
     assert.match(ledger, /selected\?\.branch_id\s*===\s*null/);
-    assert.match(ledger, /String\s*\(\s*sourceAccount\.branch_id,?\s*\)\s*!==\s*nextBranchId/);
+    assert.match(
+        ledger,
+        /String\s*\(\s*sourceAccount\.branch_id,?\s*\)\s*!==\s*nextBranchId/,
+    );
     assert.match(ledger, /financial_account_id:\s*''/);
     assert.match(ledger, /destination_account_id:\s*''/);
 });
