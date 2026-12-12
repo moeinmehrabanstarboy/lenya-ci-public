@@ -45,10 +45,10 @@ class GrowthLandingPageController extends Controller
             ->where('disk', 'local')
             ->whereIn('mime_type', ['image/jpeg', 'image/png', 'image/webp'])
             ->get()
-            ->filter(fn (GrowthMediaAsset $asset): bool =>
-                str_starts_with($asset->path, 'growth/media/')
-                && Storage::disk('local')->exists($asset->path)
-            );
+            ->filter(function (GrowthMediaAsset $asset): bool {
+                return str_starts_with($asset->path, 'growth/media/')
+                    && Storage::disk('local')->exists($asset->path);
+            });
 
         $publicMediaUrls = $publicMedia->mapWithKeys(fn (GrowthMediaAsset $asset): array => [
             $asset->id => route('growth.media.public', ['asset' => $asset->id]),
