@@ -2436,7 +2436,7 @@ void test('Voice composer exposes push-to-talk progress and matching accessible 
     assert.ok(composer.includes('{!liveVoice.active ? ('));
 });
 
-void test('Live partial ASR uses short analysis-only VAD padding without altering final transcription', () => {
+void test('Live ASR uses analysis-only VAD padding and separate partial/final decoding profiles', () => {
     const service = read('tests/Support/LiveSpeechService/app.py');
 
     assert.ok(
@@ -2445,10 +2445,16 @@ void test('Live partial ASR uses short analysis-only VAD padding without alterin
         ),
     );
     assert.ok(
-        service.includes('trailing_silence = np.zeros(round(16000 * 0.8)'),
+        service.includes('trailing_silence_seconds = 0.8 if partial else 1.0'),
     );
-    assert.ok(service.includes('"min_silence_duration_ms": 400'));
-    assert.ok(service.includes('"speech_pad_ms": 120'));
+    assert.ok(
+        service.includes('"min_silence_duration_ms": 400 if partial else 600'),
+    );
+    assert.ok(
+        service.includes('"speech_pad_ms": 120 if partial else 200'),
+    );
+    assert.ok(service.includes('samples = np.concatenate((samples, trailing_silence))'));
+    assert.ok(service.includes('beam_size=2 if partial else 5'));
     assert.ok(service.includes('transcribe_pcm, pcm, partial=True'));
     assert.ok(service.includes('await transcribe_and_send(utterance_id, pcm)'));
 });
