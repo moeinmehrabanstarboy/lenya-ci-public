@@ -43,7 +43,7 @@ class GrowthMediaLibraryTest extends TestCase
 
         $this->get('/admin/growth/media/'.$asset->id.'/download')
             ->assertOk()
-            ->assertHeader('Cache-Control', 'private, no-store, max-age=0')
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
 
         $this->assertDatabaseHas('growth_audit_logs', [
@@ -54,7 +54,7 @@ class GrowthMediaLibraryTest extends TestCase
         $this->get('/admin/growth/media/'.$asset->id.'/preview')
             ->assertOk()
             ->assertHeader('Content-Type', 'image/png')
-            ->assertHeader('Cache-Control', 'private, no-store, max-age=0')
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
 
         $this->assertDatabaseHas('growth_audit_logs', [
