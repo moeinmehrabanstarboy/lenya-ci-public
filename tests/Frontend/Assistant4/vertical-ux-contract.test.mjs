@@ -1876,7 +1876,7 @@ void test('Restaurant live native controls have a visible keyboard focus treatme
 
     const nativeControls = (page.match(/<(?:input|select)\b/g) ?? []).length;
     const sharedMoneyControls = (page.match(/<MoneyInput\b/g) ?? []).length;
-    assert.equal(nativeControls + sharedMoneyControls, 43);
+    assert.equal(nativeControls + sharedMoneyControls, 44);
 });
 
 void test('Shared Operations product textareas expose visible keyboard focus', () => {
