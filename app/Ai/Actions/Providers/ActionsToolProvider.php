@@ -501,6 +501,65 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'projects.period.report.read',
+                'version' => '1.0.0',
+                'description' => 'Read the authorized project accounting period report for a bounded date range. Requires both projects.view and finance.view. Results remain separated by each project currency; no cross-currency total is calculated.',
+                'operation' => 'read',
+                'permissions' => ['projects.view', 'finance.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 6,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['starts_on', 'ends_on'],
+                    'properties' => [
+                        'starts_on' => ['type' => 'string', 'format' => 'date', 'minLength' => 10, 'maxLength' => 10],
+                        'ends_on' => ['type' => 'string', 'format' => 'date', 'minLength' => 10, 'maxLength' => 10],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'period', 'total', 'truncated', 'projects'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'period' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['starts_on', 'ends_on'],
+                            'properties' => [
+                                'starts_on' => ['type' => 'string', 'maxLength' => 10],
+                                'ends_on' => ['type' => 'string', 'maxLength' => 10],
+                            ],
+                        ],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'projects' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['project_id', 'code', 'title', 'currency', 'income', 'expenses', 'profit'],
+                                'properties' => [
+                                    'project_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'code' => ['type' => 'string', 'maxLength' => 64],
+                                    'title' => ['type' => 'string', 'maxLength' => 180],
+                                    'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                    'income' => ['type' => 'string', 'maxLength' => 64],
+                                    'expenses' => ['type' => 'string', 'maxLength' => 64],
+                                    'profit' => ['type' => 'string', 'maxLength' => 64],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'projects.project.create',
                 'version' => '1.0.0',
                 'title' => 'ایجاد پروژه جدید',
@@ -1154,6 +1213,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'workspace.audit.read' => $this->previewWorkspaceAudit($trustedContext),
             'vertical.report.read' => $this->previewVerticalReport($arguments, $trustedContext),
             'projects.list.read' => $this->previewProjectList($trustedContext),
+            'projects.period.report.read' => $this->previewProjectPeriodReport($arguments, $trustedContext),
             'projects.project.create' => $this->previewProjectCreation($arguments, $trustedContext),
             'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
@@ -2298,6 +2358,65 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectPeriodReport(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $startsOn = (string) $arguments['starts_on'];
+        $endsOn = (string) $arguments['ends_on'];
+
+        try {
+            $periodStart = CarbonImmutable::createFromFormat('!Y-m-d', $startsOn);
+            $periodEnd = CarbonImmutable::createFromFormat('!Y-m-d', $endsOn);
+        } catch (\Throwable) {
+            $periodStart = false;
+            $periodEnd = false;
+        }
+
+        if (! $periodStart || ! $periodEnd
+            || $periodStart->format('Y-m-d') !== $startsOn
+            || $periodEnd->format('Y-m-d') !== $endsOn
+            || $periodEnd->lt($periodStart)
+            || $periodStart->diffInDays($periodEnd) > 366) {
+            throw ValidationException::withMessages([
+                'period' => 'بازه گزارش باید معتبر، غیرمعکوس و حداکثر ۳۶۶ روز باشد.',
+            ]);
+        }
+
+        $rows = $this->projects->periodReport(
+            (int) $workspace->getKey(),
+            $actor,
+            $startsOn,
+            $endsOn,
+        );
+        $visibleRows = array_slice($rows, 0, 50);
+
+        return [
+            'workspace_name' => (string) $workspace->name,
+            'period' => [
+                'starts_on' => $startsOn,
+                'ends_on' => $endsOn,
+            ],
+            'total' => count($rows),
+            'truncated' => count($rows) > count($visibleRows),
+            'projects' => array_map(static fn (array $row): array => [
+                'project_id' => (int) $row['project_id'],
+                'code' => mb_substr((string) $row['code'], 0, 64, 'UTF-8'),
+                'title' => mb_substr((string) $row['title'], 0, 180, 'UTF-8'),
+                'currency' => strtoupper((string) $row['currency']),
+                'income' => Decimal::add((string) $row['income'], '0'),
+                'expenses' => Decimal::add((string) $row['expenses'], '0'),
+                'profit' => Decimal::add((string) $row['profit'], '0'),
+            ], $visibleRows),
+        ];
+    }
+
     private function previewManufacturingOrders(array $trustedContext): array
     {
         [$actor, , $workspace] = $this->trustedModels($trustedContext);
