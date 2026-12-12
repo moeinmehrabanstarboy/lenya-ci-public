@@ -36,6 +36,8 @@ class EnsureDefaultFinancialCategories
     public function execute(Workspace $workspace): void
     {
         DB::transaction(function () use ($workspace): void {
+            Workspace::query()->whereKey($workspace->getKey())->lockForUpdate()->firstOrFail();
+
             foreach (self::CATEGORIES as [$type, $name, $icon, $color, $key]) {
                 FinancialCategory::query()->firstOrCreate(
                     [

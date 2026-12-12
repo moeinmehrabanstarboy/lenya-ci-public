@@ -76,7 +76,7 @@ class CreateFinancialCategory
                 $actor,
                 'financial.category.created',
                 (int) $category->getKey(),
-                ['type' => $category->type],
+                ['type' => $category->type, 'icon' => $category->icon, 'color' => $category->color],
             );
 
             return $category;

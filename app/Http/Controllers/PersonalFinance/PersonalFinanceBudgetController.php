@@ -51,7 +51,7 @@ class PersonalFinanceBudgetController extends Controller
                 ->where('type', 'expense')
                 ->where('is_active', true)
                 ->orderBy('name')
-                ->get(['id', 'name', 'icon', 'color', 'is_system']),
+                ->get(['id', 'name', 'type', 'icon', 'color', 'is_system']),
             'currencies' => FinancialAccount::query()
                 ->where('workspace_id', $workspace->getKey())
                 ->where('is_active', true)
