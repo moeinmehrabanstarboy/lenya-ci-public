@@ -106,7 +106,7 @@ class GrowthLeadConversionController extends Controller
             });
         } catch (QueryException $exception) {
             $existing = GrowthConversion::query()->where('idempotency_key', $validated['idempotency_key'])->first();
-            if (! $existing) {
+            if (empty($existing)) {
                 throw $exception;
             }
             abort_unless($this->matchesExistingConversion($existing, $lead, $validated), 409);
@@ -191,7 +191,7 @@ class GrowthLeadConversionController extends Controller
             });
         } catch (QueryException $exception) {
             $existing = GrowthConversionReversal::query()->where('idempotency_key', $validated['idempotency_key'])->first();
-            if (! $existing) {
+            if (empty($existing)) {
                 throw $exception;
             }
             abort_unless(
