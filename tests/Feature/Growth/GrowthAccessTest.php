@@ -28,6 +28,19 @@ class GrowthAccessTest extends TestCase
         $this->actingAs($user)
             ->get('/admin/growth')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('admin/growth/dashboard'));
+            ->assertInertia(fn ($page) => $page
+                ->component('admin/growth/dashboard')
+                ->where('growth.isPlatformAdmin', true));
+    }
+
+    public function test_regular_users_do_not_receive_growth_platform_admin_navigation_access(): void
+    {
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        config(['growth.platform_admin_ids' => []]);
+
+        $this->actingAs($user)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('growth.isPlatformAdmin', false));
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Growth\GrowthLandingPage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Route;
 
@@ -11,6 +12,15 @@ class LandingController extends Controller
     {
         return view('landing.index', [
             'canRegister' => Route::has('register'),
+            'solutions' => GrowthLandingPage::query()
+                ->with('industry:id,name_fa')
+                ->where('status', 'published')
+                ->whereNotNull('published_at')
+                ->where('published_at', '<=', now())
+                ->whereHas('industry', fn ($query) => $query->where('status', 'active'))
+                ->orderBy('industry_id')
+                ->orderBy('title')
+                ->get(['id', 'industry_id', 'slug', 'title', 'meta_description']),
 
             'stats' => [
                 ['value' => 'یکپارچه', 'label' => 'امور مالی شخصی و کسب‌وکار'],

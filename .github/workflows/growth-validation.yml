@@ -6,8 +6,11 @@ on:
   push:
     branches:
       - feature/lenya-growth-platform
+      - development
     paths:
       - 'app/Http/Controllers/Growth/**'
+      - 'app/Http/Controllers/LandingController.php'
+      - 'app/Http/Middleware/HandleInertiaRequests.php'
       - 'app/Console/Commands/SendGrowthLeadFollowUpReminders.php'
       - 'app/Notifications/GrowthLeadFollowUpReminder.php'
       - 'bootstrap/app.php'
@@ -22,6 +25,9 @@ on:
       - 'routes/growth.php'
       - 'routes/web.php'
       - 'resources/js/pages/admin/growth/**'
+      - 'resources/js/components/app-sidebar.tsx'
+      - 'resources/views/landing/**'
+      - 'docs/growth/**'
       - 'resources/views/growth/**'
       - 'tests/Feature/Growth/**'
       - 'composer.json'
@@ -70,7 +76,7 @@ jobs:
         run: php artisan test tests/Feature/Growth
 
       - name: Check PHP formatting
-        run: vendor/bin/pint --test bootstrap/app.php routes/console.php app/Http/Controllers/Growth app/Console/Commands/SendGrowthLeadFollowUpReminders.php app/Notifications/GrowthLeadFollowUpReminder.php app/Http/Middleware/EnsureGrowthPlatformAdmin.php app/Models/Growth app/Services/Growth database/migrations/2026_12_11_000001_create_growth_core_tables.php database/migrations/2026_12_11_000002_create_growth_demo_tables.php database/migrations/2026_12_11_000003_create_growth_experiment_tables.php database/migrations/2026_12_11_000004_create_growth_content_versions_table.php database/migrations/2026_12_11_000005_create_growth_campaign_spends_table.php database/migrations/2026_12_11_000006_create_growth_campaign_spend_reversals_table.php database/migrations/2026_12_11_000007_add_growth_content_version_approval.php database/migrations/2026_12_11_000008_make_growth_campaign_spends_immutable.php database/migrations/2026_12_11_000009_create_growth_campaign_spend_receipts_table.php database/migrations/2026_12_11_000010_create_notifications_table.php database/migrations/2026_12_11_000011_create_growth_lead_reminder_deliveries_table.php database/migrations/2026_12_11_000012_create_growth_media_assets_table.php database/seeders/GrowthIndustrySeeder.php database/seeders/GrowthLandingPageSeeder.php tests/Feature/Growth
+        run: vendor/bin/pint --test bootstrap/app.php routes/console.php app/Http/Controllers/LandingController.php app/Http/Middleware/HandleInertiaRequests.php app/Http/Controllers/Growth app/Console/Commands/SendGrowthLeadFollowUpReminders.php app/Notifications/GrowthLeadFollowUpReminder.php app/Http/Middleware/EnsureGrowthPlatformAdmin.php app/Models/Growth app/Services/Growth database/migrations/2026_12_11_000001_create_growth_core_tables.php database/migrations/2026_12_11_000002_create_growth_demo_tables.php database/migrations/2026_12_11_000003_create_growth_experiment_tables.php database/migrations/2026_12_11_000004_create_growth_content_versions_table.php database/migrations/2026_12_11_000005_create_growth_campaign_spends_table.php database/migrations/2026_12_11_000006_create_growth_campaign_spend_reversals_table.php database/migrations/2026_12_11_000007_add_growth_content_version_approval.php database/migrations/2026_12_11_000008_make_growth_campaign_spends_immutable.php database/migrations/2026_12_11_000009_create_growth_campaign_spend_receipts_table.php database/migrations/2026_12_11_000010_create_notifications_table.php database/migrations/2026_12_11_000011_create_growth_lead_reminder_deliveries_table.php database/migrations/2026_12_11_000012_create_growth_media_assets_table.php database/seeders/GrowthIndustrySeeder.php database/seeders/GrowthLandingPageSeeder.php tests/Feature/Growth
 
   frontend:
     name: Growth frontend build and types

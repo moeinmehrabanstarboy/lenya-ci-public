@@ -13,6 +13,9 @@
             <ul class="mt-5 space-y-3.5 text-sm text-[#718077] dark:text-[#aebbb2]">
                 <li><a href="#features" class="transition-colors hover:text-[#26794a] dark:hover:text-[#a8e7b8]">امکانات</a></li>
                 <li><a href="#businesses" class="transition-colors hover:text-[#26794a] dark:hover:text-[#a8e7b8]">برای کسب‌وکارها</a></li>
+                @if ($solutions->isNotEmpty())
+                    <li><a href="#solutions" class="transition-colors hover:text-[#26794a] dark:hover:text-[#a8e7b8]">صفحات راهکارها</a></li>
+                @endif
                 <li><a href="#how" class="transition-colors hover:text-[#26794a] dark:hover:text-[#a8e7b8]">شروع کار</a></li>
                 <li><a href="#faq" class="transition-colors hover:text-[#26794a] dark:hover:text-[#a8e7b8]">سوالات متداول</a></li>
             </ul>

@@ -22,6 +22,12 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $isGrowthPlatformAdmin = $user !== null
+            && in_array(
+                (int) $user->getAuthIdentifier(),
+                config('growth.platform_admin_ids', []),
+                true,
+            );
         $tenant = $user ? app(CurrentTenant::class)->get() : null;
 
         $tenants = $user
@@ -246,6 +252,9 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => ['user' => $user],
+            'growth' => [
+                'isPlatformAdmin' => $isGrowthPlatformAdmin,
+            ],
             'tenancy' => [
                 'currentTenant' => $tenant
                     ? ['id' => $tenant->id, 'name' => $tenant->name]

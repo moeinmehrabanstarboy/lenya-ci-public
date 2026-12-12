@@ -9,6 +9,7 @@
     @include('landing.partials.stats')
     @include('landing.partials.ecosystem')
     @include('landing.partials.features')
+    @include('landing.partials.solutions')
     @include('landing.partials.flow-demo')
     @include('landing.partials.architecture')
     @include('landing.partials.steps')

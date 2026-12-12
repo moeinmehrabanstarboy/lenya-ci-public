@@ -13,6 +13,9 @@
             <a href="#ecosystem" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">هسته لنیا</a>
             <a href="#features" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">امکانات</a>
             <a href="#businesses" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">صنایع</a>
+            @if ($solutions->isNotEmpty())
+                <a href="#solutions" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">راهکارها</a>
+            @endif
             <a href="#flow" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">گردش کار</a>
             <a href="#structure" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">ساختار</a>
             <a href="#faq" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">پرسش‌ها</a>
@@ -34,6 +37,9 @@
         <a href="#ecosystem" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">هسته لنیا</a>
         <a href="#features" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">امکانات</a>
         <a href="#businesses" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">صنایع</a>
+        @if ($solutions->isNotEmpty())
+            <a href="#solutions" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">راهکارها</a>
+        @endif
         <a href="#flow" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">گردش کار</a>
         <a href="#structure" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">ساختار</a>
         <a href="#faq" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">پرسش‌ها</a>
