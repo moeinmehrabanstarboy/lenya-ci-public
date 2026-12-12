@@ -676,8 +676,9 @@ class GamingCenterService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->value('role');
-        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey())
-            || $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
+        $canManageFinance = $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
+        $canViewFinance = $canManageFinance
+            || $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey());
         $canReceivePayments = $canManage
             && $this->permissions->allows($workspaceRole, 'gaming.payments.receive', (int) $workspace->getKey());
         $branchRole = DB::table('branch_memberships')
@@ -977,6 +978,7 @@ class GamingCenterService
             'timePackages' => $timePackages,
             'catalogServices' => $catalogServices,
             'canViewFinance' => $canViewFinance,
+            'canManageFinance' => $canManageFinance,
             'canReceivePayments' => $canReceivePayments,
             'canManageConfiguration' => $canManageConfiguration,
             'canViewReports' => $canViewReports,
