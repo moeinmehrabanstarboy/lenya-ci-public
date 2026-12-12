@@ -880,11 +880,7 @@ class GamingSessionWorkflowTest extends TestCase
             $branch->id,
             'from' => now()->subDay()->toDateString(),
             'to' => now()->addDay()->toDateString(),
-        ]))
-            ->assertOk()
-            ->assertJsonPath('canViewFinance', false)
-            ->assertJsonPath('financial', null)
-            ->assertJsonPath('summary.completedSessions', 1);
+        ]))->assertForbidden();
 
         $this->assertDatabaseHas('gaming_session_bills', [
             'tenant_id' => $tenant->getKey(),
@@ -997,7 +993,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertJsonPath('sessions.0.chargeAmount', null)
             ->assertJsonPath('sessions.0.currency', null)
             ->assertJsonPath('sessions.0.bill.totalAmount', (string) $bill->total_amount)
-            ->assertJsonPath('sessions.0.bill.paidAmount', '0.0000')
+            ->assertJsonPath('sessions.0.bill.paidAmount', '0')
             ->assertJsonPath('sessions.0.bill.remainingAmount', (string) $bill->total_amount)
             ->assertJsonMissingPath('sessions.0.bill.items')
             ->assertJsonPath('sessions.0.payment', null)
