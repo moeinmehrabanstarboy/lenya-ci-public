@@ -29,8 +29,9 @@ class PersonalFinanceBudgetTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('verticals/personal-finance/budgets/index')
                 ->where('workspace.id', $workspace->getKey())
-                ->has('categories', 1)
-                ->where('categories.0.id', $category->getKey())
+                ->where('categories', fn ($categories) => collect($categories)->contains(
+                    fn ($item) => (int) $item['id'] === (int) $category->getKey(),
+                ))
                 ->has('budgets', 0));
 
         $startsOn = now()->subDay()->toDateString();

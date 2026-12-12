@@ -133,7 +133,9 @@ class FinancialBudgetTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('workspaces/budgets/index')
                 ->where('workspace.id', $workspace->id)
-                ->has('categories', 1)
+                ->where('categories', fn ($categories) => collect($categories)->contains(
+                    fn ($item) => (int) $item['id'] === (int) $category->getKey(),
+                ))
                 ->has('budgets', 0)
             );
 

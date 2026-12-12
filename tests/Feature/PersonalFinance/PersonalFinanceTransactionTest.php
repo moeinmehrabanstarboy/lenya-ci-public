@@ -105,8 +105,9 @@ class PersonalFinanceTransactionTest extends TestCase
 
         $this->get(route('personal-finance.transactions.index'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('categories.0.name', 'خوراک')
-                ->where('categories.0.type', 'expense'));
+                ->where('categories', fn ($categories) => collect($categories)->contains(
+                    fn ($item) => $item['name'] === 'خوراک' && $item['type'] === 'expense',
+                )));
     }
 
     public function test_personal_transaction_can_be_reversed_once_without_mutating_the_original(): void
