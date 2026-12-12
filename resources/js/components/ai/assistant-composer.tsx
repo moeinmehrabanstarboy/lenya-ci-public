@@ -114,6 +114,40 @@ export default function AssistantComposer({
         'transcribing',
         'thinking',
     ].includes(liveVoice.status);
+    const liveStepLabels = ['اتصال', 'نوبت شما', 'بازبینی', 'نوبت لنیا'];
+    const liveStep = ['requesting', 'connecting'].includes(liveVoice.status)
+        ? 0
+        : ['listening', 'recording'].includes(liveVoice.status)
+          ? 1
+          : ['transcribing', 'reviewing'].includes(liveVoice.status)
+            ? 2
+            : 3;
+    const liveStageHint =
+        liveVoice.status === 'requesting'
+            ? 'اجازهٔ میکروفون را در پنجرهٔ مرورگر تأیید کنید.'
+            : liveVoice.status === 'connecting'
+              ? 'در حال ساختن اتصال صوتی امن و محلی…'
+              : liveVoice.status === 'listening'
+                ? 'میکروفون فعلاً خاموش است. برای شروع، یک بار «شروع صحبت» را انتخاب کنید.'
+                : liveVoice.status === 'recording'
+                  ? 'حالا شما صحبت می‌کنید؛ وقتی تمام شد، «پایان صحبت» را انتخاب کنید.'
+                  : liveVoice.status === 'transcribing'
+                    ? 'گفتار در حال تبدیل به متن است؛ پس از آماده‌شدن، آن را بازبینی می‌کنید.'
+                    : liveVoice.status === 'reviewing'
+                      ? 'متن هنوز ارسال نشده؛ آن را اصلاح کنید و بعد «ارسال به دستیار» را بزنید.'
+                      : liveVoice.status === 'thinking'
+                        ? 'نوبت لنیاست؛ هنگام آماده‌سازی پاسخ، می‌توانید آن را متوقف کنید.'
+                        : liveVoice.status === 'speaking'
+                          ? 'حالا لنیا صحبت می‌کند؛ برای صحبت جدید، پاسخ را قطع کنید.'
+                          : 'کنترل نوبت‌های صوتی در اختیار شماست.';
+    const liveMicActive = liveVoice.status === 'recording';
+    const liveWaveActive =
+        liveVoice.status === 'recording' || liveVoice.status === 'speaking';
+    const liveWaveTone =
+        liveVoice.status === 'recording'
+            ? 'bg-rose-500/80'
+            : 'bg-violet-500/80';
+
 
     return (
         <form
@@ -126,224 +160,365 @@ export default function AssistantComposer({
         >
             {liveVoice.active ? (
                 <section
+                    id="lenya-live-voice-stage"
                     aria-label="گفت‌وگوی صوتی نوبت‌محور"
-                    className="mb-3 rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-3 shadow-sm sm:p-4"
+                    aria-describedby="lenya-live-voice-guidance"
+                    className="relative mb-4 overflow-hidden rounded-[1.75rem] border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-background p-3 shadow-sm sm:p-5"
+                    dir="rtl"
                 >
-                    <div className="mb-3 flex items-center justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-2">
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                <AudioLines
-                                    aria-hidden="true"
-                                    className="size-5"
-                                />
-                            </span>
-                            <div className="min-w-0">
-                                <h2 className="text-sm font-bold">
-                                    گفت‌وگوی صوتی نوبت‌محور
-                                </h2>
-                                <p className="text-[11px] text-muted-foreground">
-                                    شما و لنیا هر بار یک نوبت مشخص دارید.
-                                </p>
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -left-16 -top-20 size-48 rounded-full bg-primary/10 blur-3xl"
+                    />
+                    <div className="relative z-10">
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="flex min-w-0 items-center gap-3">
+                                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-background/80 text-primary shadow-sm">
+                                    <AudioLines aria-hidden="true" className="size-5" />
+                                </span>
+                                <div className="min-w-0">
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-primary">
+                                        LENYA / LIVE VOICE
+                                    </p>
+                                    <h2 className="mt-0.5 text-base font-bold tracking-tight">
+                                        گفت‌وگوی زنده با لنیا
+                                    </h2>
+                                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                        هر نوبت با انتخاب شما آغاز و پایان می‌یابد.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                                <span className="rounded-full border bg-background/70 px-2.5 py-1 text-[10px] font-semibold tabular-nums text-muted-foreground">
+                                    {liveStep + 1} از ۴
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={liveVoice.stopSession}
+                                    className="flex size-9 items-center justify-center rounded-xl border bg-background/70 text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-label="پایان جلسه"
+                                    title="پایان جلسه صوتی"
+                                >
+                                    <XCircle aria-hidden="true" className="size-4" />
+                                </button>
                             </div>
                         </div>
-                        <button
-                            type="button"
-                            onClick={liveVoice.stopSession}
-                            className="shrink-0 rounded-lg border px-3 py-2 text-xs hover:bg-background"
-                            aria-label="پایان جلسه"
-                        >
-                            پایان جلسه
-                        </button>
-                    </div>
 
-                    <div
-                        className="flex items-center gap-3 rounded-xl bg-background/80 px-3 py-3"
-                        role="status"
-                        aria-live="polite"
-                    >
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                            {isLiveBusy ? (
-                                <LoaderCircle
-                                    aria-hidden="true"
-                                    className="size-5 animate-spin"
-                                />
-                            ) : liveVoice.status === 'recording' ? (
-                                <Mic aria-hidden="true" className="size-5" />
-                            ) : liveVoice.status === 'speaking' ? (
-                                <AudioLines
-                                    aria-hidden="true"
-                                    className="size-5 animate-pulse"
-                                />
-                            ) : (
-                                <span className="size-2.5 rounded-full bg-primary" />
-                            )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold">
-                                {liveModeLabel}
-                            </p>
-                            {liveVoice.status === 'recording' &&
-                            liveVoice.partialTranscript ? (
-                                <p className="mt-1 text-xs break-words text-muted-foreground">
-                                    {liveVoice.partialTranscript}
-                                </p>
-                            ) : null}
-                            {liveVoice.pendingTranscript &&
-                            liveVoice.status !== 'reviewing' ? (
-                                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                                    بخش‌های ثبت‌شده: {liveVoice.pendingTranscript}
-                                </p>
-                            ) : null}
-                        </div>
                         <div
-                            aria-hidden="true"
-                            className="flex h-7 shrink-0 items-center gap-1"
+                            role="list"
+                            aria-label="مراحل گفت‌وگوی صوتی"
+                            className="mt-4 grid grid-cols-4 gap-1.5 sm:gap-2"
                         >
-                            {[0, 1, 2, 3].map((item) => (
-                                <span
-                                    key={item}
+                            {liveStepLabels.map((label, index) => (
+                                <div
+                                    key={label}
+                                    role="listitem"
+                                    aria-current={index === liveStep ? 'step' : undefined}
                                     className={
-                                        'w-1 rounded-full bg-primary/70 ' +
-                                        (liveVoice.status === 'recording' ||
-                                        liveVoice.status === 'speaking'
-                                            ? 'animate-pulse'
-                                            : '')
+                                        'flex min-w-0 items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2 text-[10px] font-semibold transition-colors sm:gap-2 sm:px-2 sm:text-xs ' +
+                                        (index === liveStep
+                                            ? 'border-primary/35 bg-primary/10 text-primary'
+                                            : index < liveStep
+                                              ? 'border-primary/15 bg-background/75 text-foreground'
+                                              : 'border-transparent bg-background/45 text-muted-foreground')
                                     }
-                                    style={{
-                                        height: 10 + (item % 2) * 9,
-                                        animationDelay: item * 120 + 'ms',
-                                    }}
-                                />
+                                >
+                                    <span
+                                        className={
+                                            'flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] ' +
+                                            (index <= liveStep
+                                                ? 'bg-primary/10 text-primary'
+                                                : 'bg-muted text-muted-foreground')
+                                        }
+                                    >
+                                        {index + 1}
+                                    </span>
+                                    <span className="truncate">{label}</span>
+                                </div>
                             ))}
                         </div>
-                    </div>
 
-                    <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
-                        سکوت یا مکث، پیام را ارسال نمی‌کند. پایان صحبت و ارسال
-                        پیام دو مرحله جدا هستند.
-                    </p>
+                        <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_15rem]">
+                            <div className="min-w-0 rounded-3xl border border-border/70 bg-background/75 p-4 sm:p-5">
+                                <div className="flex flex-col items-center text-center">
+                                    <div
+                                        className={
+                                            'relative flex size-28 items-center justify-center rounded-full border ' +
+                                            (liveVoice.status === 'recording'
+                                                ? 'border-rose-500/35 bg-rose-500/5'
+                                                : liveVoice.status === 'speaking'
+                                                  ? 'border-violet-500/35 bg-violet-500/5'
+                                                  : 'border-primary/20 bg-primary/5')
+                                        }
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            className={
+                                                'absolute inset-0 rounded-full border ' +
+                                                (liveWaveActive
+                                                    ? 'animate-ping border-primary/35 motion-reduce:animate-none'
+                                                    : 'border-primary/10')
+                                            }
+                                        />
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute inset-3 rounded-full border border-primary/15"
+                                        />
+                                        <span
+                                            className={
+                                                'relative z-10 flex size-16 items-center justify-center rounded-full shadow-sm ' +
+                                                (liveVoice.status === 'recording'
+                                                    ? 'bg-rose-500/10 text-rose-600'
+                                                    : liveVoice.status === 'speaking'
+                                                      ? 'bg-violet-500/10 text-violet-600'
+                                                      : 'bg-primary/10 text-primary')
+                                            }
+                                        >
+                                            {isLiveBusy ? (
+                                                <LoaderCircle
+                                                    aria-hidden="true"
+                                                    className="size-7 animate-spin motion-reduce:animate-none"
+                                                />
+                                            ) : liveVoice.status === 'recording' ? (
+                                                <Mic aria-hidden="true" className="size-7" />
+                                            ) : (
+                                                <AudioLines aria-hidden="true" className="size-7" />
+                                            )}
+                                        </span>
+                                    </div>
 
-                    {liveVoice.status === 'listening' ? (
-                        <button
-                            type="button"
-                            onClick={liveVoice.startSpeaking}
-                            className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
-                        >
-                            <Mic aria-hidden="true" className="size-5" />
-                            شروع صحبت
-                        </button>
-                    ) : null}
+                                    <p
+                                        className="mt-4 max-w-xl text-base font-bold leading-7"
+                                        role="status"
+                                        aria-live="polite"
+                                    >
+                                        {liveModeLabel}
+                                    </p>
+                                    <p
+                                        id="lenya-live-voice-guidance"
+                                        className="mt-1 max-w-xl text-xs leading-6 text-muted-foreground"
+                                    >
+                                        {liveStageHint}
+                                    </p>
 
-                    {liveVoice.status === 'recording' ? (
-                        <button
-                            type="button"
-                            onClick={liveVoice.finishSpeaking}
-                            className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700 transition-colors hover:bg-red-500/15 dark:text-red-300"
-                        >
-                            <Square
-                                aria-hidden="true"
-                                className="size-4 fill-current"
-                            />
-                            پایان صحبت
-                        </button>
-                    ) : null}
-
-                    {liveVoice.status === 'transcribing' ? (
-                        <div className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl border bg-background px-4 py-3 text-sm text-muted-foreground">
-                            <LoaderCircle
-                                aria-hidden="true"
-                                className="size-4 animate-spin"
-                            />
-                            در حال آماده‌سازی متن برای بازبینی
-                        </div>
-                    ) : null}
-
-                    {liveVoice.status === 'reviewing' ? (
-                        <div className="mt-3 space-y-2">
-                            <label
-                                htmlFor="ai-live-voice-transcript"
-                                className="text-xs font-semibold"
-                            >
-                                متن تشخیص‌داده‌شده؛ قبل از ارسال ویرایش کنید
-                            </label>
-                            <textarea
-                                id="ai-live-voice-transcript"
-                                value={liveVoice.pendingTranscript}
-                                onChange={(event) =>
-                                    liveVoice.setPendingTranscript(
-                                        event.target.value,
-                                    )
-                                }
-                                rows={3}
-                                maxLength={12000}
-                                className="min-h-24 w-full resize-y rounded-xl border bg-background px-3 py-2 text-sm leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                            />
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                <button
-                                    type="button"
-                                    onClick={liveVoice.submitPendingTranscript}
-                                    disabled={
-                                        !liveVoice.pendingTranscript.trim()
-                                    }
-                                    className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-1"
-                                >
-                                    <Send
+                                    <div
                                         aria-hidden="true"
-                                        className="size-4"
-                                    />
-                                    ارسال به دستیار
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={liveVoice.startSpeaking}
-                                    className="min-h-11 rounded-xl border px-3 py-2 text-sm hover:bg-background"
-                                >
-                                    ادامه صحبت
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={liveVoice.discardPendingTranscript}
-                                    className="flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm text-muted-foreground hover:bg-background"
-                                >
-                                    <Trash2
-                                        aria-hidden="true"
-                                        className="size-4"
-                                    />
-                                    پاک‌کردن متن
-                                </button>
+                                        className="mt-4 flex h-9 items-center justify-center gap-1"
+                                    >
+                                        {[12, 19, 28, 16, 34, 22, 38, 17, 29, 13, 24, 35, 18, 27, 12].map(
+                                            (height, index) => (
+                                                <span
+                                                    key={index}
+                                                    className={
+                                                        'w-1 rounded-full transition-all ' +
+                                                        (liveWaveActive
+                                                            ? liveWaveTone + ' animate-pulse motion-reduce:animate-none'
+                                                            : 'bg-primary/20')
+                                                    }
+                                                    style={{
+                                                        height: liveWaveActive ? height : 6,
+                                                        animationDelay: index * 75 + 'ms',
+                                                    }}
+                                                />
+                                            ),
+                                        )}
+                                    </div>
+
+                                    {liveVoice.status === 'recording' &&
+                                    liveVoice.partialTranscript ? (
+                                        <p className="mt-3 w-full max-w-xl rounded-xl bg-muted/55 px-3 py-2 text-right text-xs leading-6 text-muted-foreground">
+                                            <span className="mb-1 block font-semibold text-foreground">
+                                                متن در حال تشخیص
+                                            </span>
+                                            <span className="break-words">
+                                                {liveVoice.partialTranscript}
+                                            </span>
+                                        </p>
+                                    ) : null}
+                                    {liveVoice.pendingTranscript &&
+                                    liveVoice.status !== 'reviewing' ? (
+                                        <p className="mt-2 w-full max-w-xl truncate rounded-lg bg-muted/40 px-3 py-2 text-right text-[11px] text-muted-foreground">
+                                            متن ثبت‌شده برای بازبینی: {liveVoice.pendingTranscript}
+                                        </p>
+                                    ) : null}
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col justify-center rounded-3xl border border-primary/10 bg-background/85 p-4">
+                                <p className="text-[10px] font-bold tracking-wider text-muted-foreground">
+                                    اکنون
+                                </p>
+                                <p className="mt-1 text-lg font-bold">
+                                    {liveVoice.status === 'recording'
+                                        ? 'صحبت شما'
+                                        : liveVoice.status === 'speaking' ||
+                                            liveVoice.status === 'thinking'
+                                          ? 'نوبت لنیا'
+                                          : liveVoice.status === 'reviewing' ||
+                                              liveVoice.status === 'transcribing'
+                                            ? 'بازبینی پیام'
+                                            : liveVoice.status === 'listening'
+                                              ? 'آمادهٔ شنیدن'
+                                              : 'آماده‌سازی جلسه'}
+                                </p>
+                                <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                    {liveStageHint}
+                                </p>
+
+                                {liveVoice.status === 'listening' ? (
+                                    <button
+                                        type="button"
+                                        onClick={liveVoice.startSpeaking}
+                                        className="mt-4 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition-transform hover:-translate-y-0.5 hover:opacity-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    >
+                                        <Mic aria-hidden="true" className="size-5" />
+                                        <span>شروع صحبت</span>
+                                    </button>
+                                ) : null}
+
+                                {liveVoice.status === 'recording' ? (
+                                    <button
+                                        type="button"
+                                        onClick={liveVoice.finishSpeaking}
+                                        className="mt-4 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-bold text-rose-700 transition-colors hover:bg-rose-500/15 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:outline-none dark:text-rose-300"
+                                    >
+                                        <Square aria-hidden="true" className="size-4 fill-current" />
+                                        <span>پایان صحبت</span>
+                                    </button>
+                                ) : null}
+
+                                {liveVoice.status === 'transcribing' ? (
+                                    <div
+                                        className="mt-4 flex min-h-14 items-center justify-center gap-2 rounded-2xl border bg-muted/40 px-3 py-2 text-xs font-semibold text-muted-foreground"
+                                        role="status"
+                                    >
+                                        <LoaderCircle
+                                            aria-hidden="true"
+                                            className="size-4 animate-spin motion-reduce:animate-none"
+                                        />
+                                        در حال آماده‌سازی متن برای بازبینی
+                                    </div>
+                                ) : null}
+
+                                {liveVoice.status === 'reviewing' ? (
+                                    <p className="mt-4 rounded-2xl bg-primary/5 px-3 py-3 text-xs leading-6 text-primary">
+                                        متن شما آماده است. در بخش بازبینی پایین می‌توانید آن را اصلاح و ارسال کنید.
+                                    </p>
+                                ) : null}
+
+                                {liveVoice.status === 'thinking' ? (
+                                    <button
+                                        type="button"
+                                        onClick={liveVoice.stopResponse}
+                                        className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    >
+                                        <Square aria-hidden="true" className="size-3.5 fill-current" />
+                                        توقف پاسخ
+                                    </button>
+                                ) : null}
+
+                                {liveVoice.status === 'speaking' ? (
+                                    <button
+                                        type="button"
+                                        onClick={liveVoice.startSpeaking}
+                                        className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground shadow-sm transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    >
+                                        <Mic aria-hidden="true" className="size-5" />
+                                        قطع پاسخ و صحبت جدید
+                                    </button>
+                                ) : null}
+
+                                {['requesting', 'connecting'].includes(liveVoice.status) ? (
+                                    <div className="mt-4 flex min-h-14 items-center justify-center gap-2 rounded-2xl border bg-muted/40 px-3 py-2 text-xs text-muted-foreground" role="status">
+                                        <LoaderCircle aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+                                        {liveModeLabel}
+                                    </div>
+                                ) : null}
                             </div>
                         </div>
-                    ) : null}
 
-                    {liveVoice.status === 'thinking' ? (
-                        <button
-                            type="button"
-                            onClick={liveVoice.stopResponse}
-                            className="mt-3 min-h-11 w-full rounded-xl border px-4 py-2 text-sm hover:bg-background"
-                        >
-                            توقف پاسخ
-                        </button>
-                    ) : null}
+                        {liveVoice.status === 'reviewing' ? (
+                            <div className="mt-3 rounded-3xl border border-primary/20 bg-background/90 p-3 sm:p-4">
+                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h3 className="text-sm font-bold">
+                                            متن گفتار شما آماده است
+                                        </h3>
+                                        <p className="mt-1 text-[11px] text-muted-foreground">
+                                            قبل از ارسال می‌توانید متن را اصلاح کنید.
+                                        </p>
+                                    </div>
+                                    <span className="rounded-full bg-primary/10 px-3 py-1 text-[10px] font-semibold text-primary">
+                                        پیش‌نویس ارسال‌نشده
+                                    </span>
+                                </div>
+                                <label
+                                    htmlFor="ai-live-voice-transcript"
+                                    className="mb-2 block text-xs font-semibold"
+                                >
+                                    متن تشخیص‌داده‌شده
+                                </label>
+                                <textarea
+                                    id="ai-live-voice-transcript"
+                                    value={liveVoice.pendingTranscript}
+                                    onChange={(event) =>
+                                        liveVoice.setPendingTranscript(event.target.value)
+                                    }
+                                    rows={3}
+                                    maxLength={12000}
+                                    className="min-h-24 w-full resize-y rounded-2xl border bg-background px-3 py-3 text-sm leading-7 outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring/50"
+                                />
+                                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                    <button
+                                        type="button"
+                                        onClick={liveVoice.submitPendingTranscript}
+                                        disabled={!liveVoice.pendingTranscript.trim()}
+                                        className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2 text-sm font-bold text-primary-foreground shadow-sm disabled:cursor-not-allowed disabled:opacity-40"
+                                    >
+                                        <Send aria-hidden="true" className="size-4" />
+                                        ارسال به دستیار
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={liveVoice.startSpeaking}
+                                        className="min-h-11 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted"
+                                    >
+                                        ادامه صحبت
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={liveVoice.discardPendingTranscript}
+                                        className="flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted"
+                                    >
+                                        <Trash2 aria-hidden="true" className="size-4" />
+                                        پاک‌کردن متن
+                                    </button>
+                                </div>
+                            </div>
+                        ) : null}
 
-                    {liveVoice.status === 'speaking' ? (
-                        <button
-                            type="button"
-                            onClick={liveVoice.startSpeaking}
-                            className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
-                        >
-                            <Mic aria-hidden="true" className="size-5" />
-                            قطع پاسخ و صحبت جدید
-                        </button>
-                    ) : null}
-
-                    {liveVoice.error ? (
-                        <div
-                            className="mt-3 rounded-lg bg-destructive/5 px-3 py-2 text-xs text-destructive"
-                            role="alert"
-                        >
-                            {liveVoice.error}
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/60 bg-background/55 px-3 py-2">
+                            <span className="inline-flex items-center gap-2 text-[11px] font-semibold">
+                                <span
+                                    aria-hidden="true"
+                                    className={'size-2 rounded-full ' + (liveMicActive ? 'bg-rose-500' : 'bg-emerald-500')}
+                                />
+                                {liveMicActive ? 'میکروفون فعال' : 'میکروفون خاموش'}
+                            </span>
+                            <span className="text-[11px] leading-5 text-muted-foreground">
+                                مکث یا سکوت، پیام را ارسال نمی‌کند؛ ارسال فقط با تأیید شما انجام می‌شود.
+                            </span>
                         </div>
-                    ) : null}
+
+                        {liveVoice.error ? (
+                            <div
+                                className="mt-3 rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-6 text-destructive"
+                                role="alert"
+                            >
+                                {liveVoice.error}
+                            </div>
+                        ) : null}
+                    </div>
                 </section>
             ) : null}
 

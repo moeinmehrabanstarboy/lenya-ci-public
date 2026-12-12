@@ -2524,3 +2524,32 @@ void test('Persian ASR uses deterministic decoding and a shared product-domain p
     assert.ok(service.includes('not partial_scheduled'));
     assert.ok(service.includes('partial_scheduled = True'));
 });
+
+void test('Live Voice stage makes turn ownership, microphone state and the next action explicit', () => {
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+
+    for (const required of [
+        'id="lenya-live-voice-stage"',
+        'LENYA / LIVE VOICE',
+        "const liveStepLabels = ['اتصال', 'نوبت شما', 'بازبینی', 'نوبت لنیا'];",
+        'میکروفون فعال',
+        'میکروفون خاموش',
+        'شروع صحبت',
+        'پایان صحبت',
+        'متن هنوز ارسال نشده؛ آن را اصلاح کنید و بعد «ارسال به دستیار» را بزنید.',
+        'پیش‌نویس ارسال‌نشده',
+        'توقف پاسخ',
+        'قطع پاسخ و صحبت جدید',
+        'مکث یا سکوت، پیام را ارسال نمی‌کند؛ ارسال فقط با تأیید شما انجام می‌شود.',
+        'motion-reduce:animate-none',
+        'aria-live="polite"',
+    ]) {
+        assert.ok(composer.includes(required), `Missing Live Voice UX contract: ${required}`);
+    }
+
+    assert.ok(composer.includes('onClick={liveVoice.startSpeaking}'));
+    assert.ok(composer.includes('onClick={liveVoice.finishSpeaking}'));
+    assert.ok(composer.includes('onClick={liveVoice.submitPendingTranscript}'));
+    assert.ok(composer.includes('onClick={liveVoice.stopResponse}'));
+    assert.ok(composer.includes('onClick={liveVoice.stopSession}'));
+});
