@@ -18,12 +18,6 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes("'http://127.0.0.1:8090/tts/synthesize'"));
     assert.ok(setup.includes("'ws://127.0.0.1:8090/live'"));
     assert.ok(setup.includes('[switch] $SkipVoice'));
-    assert.ok(setup.includes("[string] $PythonManagerPackagePath = ''"));
-    assert.ok(setup.includes("Join-Path $env:USERPROFILE 'Downloads\\python-manager-26.5.msix'"));
-    assert.ok(setup.includes('Copy-Item -LiteralPath $manualManagerPackage -Destination $managerPackage -Force'));
-    assert.ok(setup.includes('The Python install manager failed its official SHA-256 integrity check.'));
-    assert.ok(setup.includes('-PythonManagerPackagePath'));
-    assert.ok(setup.includes('https://www.python.org/downloads/release/pymanager-265/'));
     assert.ok(setup.includes("[string] $Python311InstallerPath = ''"));
     assert.ok(setup.includes("https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe"));
     assert.ok(setup.includes('5EE42C4EEE1E6B4464BB23722F90B45303F79442DF63083F05322F1785F5FDDE'));
@@ -42,9 +36,9 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes("Get-Command 'curl.exe'"));
     assert.ok(setup.includes("'--retry-connrefused'"));
     assert.ok(setup.includes('& $curl.Source @curlArguments'));
-    assert.ok(setup.includes('Invoke-ResilientDownload -Uri $managerUrl -Destination $managerPackage'));
+    assert.ok(setup.includes('Invoke-ResilientDownload -Uri $installerUrl -Destination $installerPath'));
     assert.ok(setup.includes('Invoke-ResilientDownload -Uri "$modelBaseUrl/$modelFile" -Destination $temporary'));
-    assert.ok(setup.includes('$manager.Source install "--target=$pythonRuntime" 3.11'));
+    assert.ok(!setup.includes('$manager.Source install'));
     assert.ok(!setup.includes('winget install'));
     assert.ok(setup.includes('$python311 -m venv $venvPath'));
     assert.ok(setup.includes("Join-Path $env:LOCALAPPDATA 'Lenya\\AI\\Python311\\python\\python.exe'"));
@@ -54,7 +48,7 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(!/Write-Host\s+\$secret/i.test(setup));
 });
 
-void test('Windows WAMP validation uses the same resilient Python manager download contract', () => {
+void test('Windows WAMP validation provisions the standalone CPython runtime securely', () => {
     const workflow = read('.github/workflows/wamp-ai-setup-validation.yml');
 
     assert.ok(workflow.includes('https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe'));
