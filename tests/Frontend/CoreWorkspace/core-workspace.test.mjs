@@ -337,7 +337,10 @@ await test('multi-branch vertical dashboards expose only authorized branch choic
         'resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx',
     );
 
-    assert.match(switcher, /if\s*\(\s*branches\.length\s*<=\s*1\s*\)\s*return\s+null/);
+    assert.match(
+        switcher,
+        /if\s*\(\s*branches\.length\s*<=\s*1\s*\)\s*return\s+null/,
+    );
     assert.ok(switcher.includes('router.get('));
     assert.ok(switcher.includes("'/workspaces/'"));
     assert.ok(switcher.includes("'/branches/'"));
