@@ -81,6 +81,21 @@ export default function WorkspaceCard({ workspace }: Props) {
     const businessDashboard = (() => {
         if (isPersonal || workspace.isArchived) return null;
 
+        if (workspace.branches_count === 0) {
+            return workspace.canViewBranches
+                ? {
+                      href: '/workspaces/' + workspace.id + '/branches',
+                      label: 'ایجاد شعبه اول',
+                      icon: (
+                          <Building2
+                              aria-hidden="true"
+                              className="ml-2 size-4"
+                          />
+                      ),
+                  }
+                : null;
+        }
+
         if (['retail', 'store', 'shop', 'market'].includes(businessType)) {
             return workspace.canReadStore
                 ? {
