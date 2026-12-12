@@ -195,7 +195,7 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      - name: Apply every migration on MySQL 8.4
+      - name: Apply all application and Growth migrations on MySQL 8.4
         run: php artisan migrate --force
 
       - name: Verify Growth migrations and MySQL triggers
