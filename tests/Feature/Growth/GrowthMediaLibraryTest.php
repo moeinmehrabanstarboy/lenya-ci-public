@@ -116,6 +116,7 @@ class GrowthMediaLibraryTest extends TestCase
 
         $this->assertDatabaseCount('growth_media_assets', 0);
     }
+
     public function test_expired_private_media_is_pruned_and_audited_by_the_scheduled_command(): void
     {
         Storage::fake('local');
