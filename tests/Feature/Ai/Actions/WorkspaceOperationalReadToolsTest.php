@@ -50,6 +50,7 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
             'workspace.tax.submissions.read',
             'workspace.payroll.runs.read',
             'workspace.branch.staff.read',
+            'workspace.branches.read',
         ] as $key) {
             $this->assertContains($key, $available);
         }
@@ -76,6 +77,74 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->assertSame(0, $payrollRuns['total']);
         $this->assertSame([], $payrollRuns['status_counts']);
         $this->assertSame([], $payrollRuns['recent_runs']);
+    }
+
+    public function test_workspace_branch_directory_is_scoped_and_excludes_contact_data(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+
+        $mainBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه اصلی دایرکتوری',
+            'code' => 'AIDIR001',
+            'province' => 'تهران',
+            'city' => 'تهران',
+            'phone' => '+982100000000',
+            'email' => 'private-branch@example.test',
+            'address' => 'Private branch address',
+        ]);
+        $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم دایرکتوری',
+            'code' => 'AIDIR002',
+            'province' => 'البرز',
+            'city' => 'کرج',
+        ]);
+
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری جداگانه'],
+            ['name' => 'سازمان جداگانه', 'business_type' => 'retail'],
+        );
+        $this->workspaceContext->set($otherWorkspace);
+        $otherBranch = app(CreateBranch::class)->execute($otherWorkspace, $owner, [
+            'name' => 'شعبه محرمانه فضای دیگر',
+            'code' => 'AIDIR003',
+        ]);
+        $this->workspaceContext->set($workspace);
+
+        $registry = app(ToolRegistry::class);
+        $available = array_column($registry->availableTo($context), 'key');
+        $this->assertContains('workspace.branches.read', $available);
+
+        $result = $registry->preview('workspace.branches.read', [], $context);
+
+        $this->assertSame($workspace->name, $result['workspace_name']);
+        $this->assertSame($workspace->organization->name, $result['organization_name']);
+        $this->assertSame(2, $result['total']);
+        $this->assertFalse($result['truncated']);
+        $this->assertSame(
+            [$mainBranch->getKey(), $secondBranch->getKey()],
+            array_column($result['branches'], 'id'),
+        );
+        $this->assertNotContains(
+            $otherBranch->getKey(),
+            array_column($result['branches'], 'id'),
+        );
+        $this->assertTrue($result['branches'][0]['is_main']);
+        $this->assertSame('AIDIR001', $result['branches'][0]['code']);
+
+        foreach ($result['branches'] as $branch) {
+            $this->assertArrayNotHasKey('phone', $branch);
+            $this->assertArrayNotHasKey('email', $branch);
+            $this->assertArrayNotHasKey('address', $branch);
+            $this->assertArrayNotHasKey('postal_code', $branch);
+        }
+
+        $outsider = User::factory()->create();
+        $untrustedContext = $context;
+        $untrustedContext['user'] = $outsider;
+
+        $this->expectException(AuthorizationException::class);
+        $registry->preview('workspace.branches.read', [], $untrustedContext);
     }
 
     public function test_branch_staff_read_uses_existing_branch_authorization_and_excludes_private_fields(): void
