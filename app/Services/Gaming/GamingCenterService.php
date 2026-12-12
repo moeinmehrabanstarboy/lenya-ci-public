@@ -661,6 +661,7 @@ class GamingCenterService
         $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey())
             || $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
         $canReceivePayments = $isWorkspaceWritable
+            && $this->permissions->allows($workspaceRole, 'gaming.manage', (int) $workspace->getKey())
             && $this->permissions->allows($workspaceRole, 'gaming.payments.receive', (int) $workspace->getKey());
         $canManageConfiguration = $isWorkspaceWritable
             && $this->permissions->allows($workspaceRole, 'gaming.configuration.manage', (int) $workspace->getKey());
