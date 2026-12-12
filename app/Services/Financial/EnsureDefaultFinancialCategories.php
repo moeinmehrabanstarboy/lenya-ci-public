@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Services\\Financial;
+namespace App\Services\Financial;
 
-use App\\Models\\FinancialCategory;
-use App\\Models\\Workspace;
-use Illuminate\\Support\\Facades\\DB;
+use App\Models\FinancialCategory;
+use App\Models\Workspace;
+use Illuminate\Support\Facades\DB;
 
 class EnsureDefaultFinancialCategories
 {

@@ -8,6 +8,7 @@ use App\Models\FinancialCategory;
 use App\Models\LedgerEntry;
 use App\Models\LedgerLine;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Support\Financial\FinancialAccountAuthorization;

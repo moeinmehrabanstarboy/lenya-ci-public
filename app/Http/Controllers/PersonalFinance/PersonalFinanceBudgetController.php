@@ -8,6 +8,7 @@ use App\Models\FinancialBudget;
 use App\Models\FinancialCategory;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialBudget;
+use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Financial\SetFinancialBudgetStatus;
 use App\Support\Financial\FinancialAccountAuthorization;
