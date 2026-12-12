@@ -148,7 +148,6 @@ export default function AssistantComposer({
             ? 'bg-rose-500/80'
             : 'bg-violet-500/80';
 
-
     return (
         <form
             onSubmit={(event) => {
@@ -168,28 +167,32 @@ export default function AssistantComposer({
                 >
                     <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute -left-16 -top-20 size-48 rounded-full bg-primary/10 blur-3xl"
+                        className="pointer-events-none absolute -top-20 -left-16 size-48 rounded-full bg-primary/10 blur-3xl"
                     />
                     <div className="relative z-10">
                         <div className="flex items-center justify-between gap-3">
                             <div className="flex min-w-0 items-center gap-3">
                                 <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-background/80 text-primary shadow-sm">
-                                    <AudioLines aria-hidden="true" className="size-5" />
+                                    <AudioLines
+                                        aria-hidden="true"
+                                        className="size-5"
+                                    />
                                 </span>
                                 <div className="min-w-0">
-                                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-primary">
+                                    <p className="text-[10px] font-bold tracking-[0.22em] text-primary uppercase">
                                         LENYA / LIVE VOICE
                                     </p>
                                     <h2 className="mt-0.5 text-base font-bold tracking-tight">
                                         گفت‌وگوی زنده با لنیا
                                     </h2>
                                     <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                        هر نوبت با انتخاب شما آغاز و پایان می‌یابد.
+                                        هر نوبت با انتخاب شما آغاز و پایان
+                                        می‌یابد.
                                     </p>
                                 </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
-                                <span className="rounded-full border bg-background/70 px-2.5 py-1 text-[10px] font-semibold tabular-nums text-muted-foreground">
+                                <span className="rounded-full border bg-background/70 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground tabular-nums">
                                     {liveStep + 1} از ۴
                                 </span>
                                 <button
@@ -199,7 +202,10 @@ export default function AssistantComposer({
                                     aria-label="پایان جلسه"
                                     title="پایان جلسه صوتی"
                                 >
-                                    <XCircle aria-hidden="true" className="size-4" />
+                                    <XCircle
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
                                 </button>
                             </div>
                         </div>
@@ -213,7 +219,9 @@ export default function AssistantComposer({
                                 <div
                                     key={label}
                                     role="listitem"
-                                    aria-current={index === liveStep ? 'step' : undefined}
+                                    aria-current={
+                                        index === liveStep ? 'step' : undefined
+                                    }
                                     className={
                                         'flex min-w-0 items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2 text-[10px] font-semibold transition-colors sm:gap-2 sm:px-2 sm:text-xs ' +
                                         (index === liveStep
@@ -246,7 +254,8 @@ export default function AssistantComposer({
                                             'relative flex size-28 items-center justify-center rounded-full border ' +
                                             (liveVoice.status === 'recording'
                                                 ? 'border-rose-500/35 bg-rose-500/5'
-                                                : liveVoice.status === 'speaking'
+                                                : liveVoice.status ===
+                                                    'speaking'
                                                   ? 'border-violet-500/35 bg-violet-500/5'
                                                   : 'border-primary/20 bg-primary/5')
                                         }
@@ -267,9 +276,11 @@ export default function AssistantComposer({
                                         <span
                                             className={
                                                 'relative z-10 flex size-16 items-center justify-center rounded-full shadow-sm ' +
-                                                (liveVoice.status === 'recording'
+                                                (liveVoice.status ===
+                                                'recording'
                                                     ? 'bg-rose-500/10 text-rose-600'
-                                                    : liveVoice.status === 'speaking'
+                                                    : liveVoice.status ===
+                                                        'speaking'
                                                       ? 'bg-violet-500/10 text-violet-600'
                                                       : 'bg-primary/10 text-primary')
                                             }
@@ -279,16 +290,23 @@ export default function AssistantComposer({
                                                     aria-hidden="true"
                                                     className="size-7 animate-spin motion-reduce:animate-none"
                                                 />
-                                            ) : liveVoice.status === 'recording' ? (
-                                                <Mic aria-hidden="true" className="size-7" />
+                                            ) : liveVoice.status ===
+                                              'recording' ? (
+                                                <Mic
+                                                    aria-hidden="true"
+                                                    className="size-7"
+                                                />
                                             ) : (
-                                                <AudioLines aria-hidden="true" className="size-7" />
+                                                <AudioLines
+                                                    aria-hidden="true"
+                                                    className="size-7"
+                                                />
                                             )}
                                         </span>
                                     </div>
 
                                     <p
-                                        className="mt-4 max-w-xl text-base font-bold leading-7"
+                                        className="mt-4 max-w-xl text-base leading-7 font-bold"
                                         role="status"
                                         aria-live="polite"
                                     >
@@ -305,23 +323,28 @@ export default function AssistantComposer({
                                         aria-hidden="true"
                                         className="mt-4 flex h-9 items-center justify-center gap-1"
                                     >
-                                        {[12, 19, 28, 16, 34, 22, 38, 17, 29, 13, 24, 35, 18, 27, 12].map(
-                                            (height, index) => (
-                                                <span
-                                                    key={index}
-                                                    className={
-                                                        'w-1 rounded-full transition-all ' +
-                                                        (liveWaveActive
-                                                            ? liveWaveTone + ' animate-pulse motion-reduce:animate-none'
-                                                            : 'bg-primary/20')
-                                                    }
-                                                    style={{
-                                                        height: liveWaveActive ? height : 6,
-                                                        animationDelay: index * 75 + 'ms',
-                                                    }}
-                                                />
-                                            ),
-                                        )}
+                                        {[
+                                            12, 19, 28, 16, 34, 22, 38, 17, 29,
+                                            13, 24, 35, 18, 27, 12,
+                                        ].map((height, index) => (
+                                            <span
+                                                key={index}
+                                                className={
+                                                    'w-1 rounded-full transition-all ' +
+                                                    (liveWaveActive
+                                                        ? liveWaveTone +
+                                                          ' animate-pulse motion-reduce:animate-none'
+                                                        : 'bg-primary/20')
+                                                }
+                                                style={{
+                                                    height: liveWaveActive
+                                                        ? height
+                                                        : 6,
+                                                    animationDelay:
+                                                        index * 75 + 'ms',
+                                                }}
+                                            />
+                                        ))}
                                     </div>
 
                                     {liveVoice.status === 'recording' &&
@@ -338,7 +361,8 @@ export default function AssistantComposer({
                                     {liveVoice.pendingTranscript &&
                                     liveVoice.status !== 'reviewing' ? (
                                         <p className="mt-2 w-full max-w-xl truncate rounded-lg bg-muted/40 px-3 py-2 text-right text-[11px] text-muted-foreground">
-                                            متن ثبت‌شده برای بازبینی: {liveVoice.pendingTranscript}
+                                            متن ثبت‌شده برای بازبینی:{' '}
+                                            {liveVoice.pendingTranscript}
                                         </p>
                                     ) : null}
                                 </div>
@@ -355,7 +379,8 @@ export default function AssistantComposer({
                                             liveVoice.status === 'thinking'
                                           ? 'نوبت لنیا'
                                           : liveVoice.status === 'reviewing' ||
-                                              liveVoice.status === 'transcribing'
+                                              liveVoice.status ===
+                                                  'transcribing'
                                             ? 'بازبینی پیام'
                                             : liveVoice.status === 'listening'
                                               ? 'آمادهٔ شنیدن'
@@ -371,7 +396,10 @@ export default function AssistantComposer({
                                         onClick={liveVoice.startSpeaking}
                                         className="mt-4 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition-transform hover:-translate-y-0.5 hover:opacity-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                                     >
-                                        <Mic aria-hidden="true" className="size-5" />
+                                        <Mic
+                                            aria-hidden="true"
+                                            className="size-5"
+                                        />
                                         <span>شروع صحبت</span>
                                     </button>
                                 ) : null}
@@ -382,7 +410,10 @@ export default function AssistantComposer({
                                         onClick={liveVoice.finishSpeaking}
                                         className="mt-4 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-bold text-rose-700 transition-colors hover:bg-rose-500/15 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:outline-none dark:text-rose-300"
                                     >
-                                        <Square aria-hidden="true" className="size-4 fill-current" />
+                                        <Square
+                                            aria-hidden="true"
+                                            className="size-4 fill-current"
+                                        />
                                         <span>پایان صحبت</span>
                                     </button>
                                 ) : null}
@@ -402,7 +433,8 @@ export default function AssistantComposer({
 
                                 {liveVoice.status === 'reviewing' ? (
                                     <p className="mt-4 rounded-2xl bg-primary/5 px-3 py-3 text-xs leading-6 text-primary">
-                                        متن شما آماده است. در بخش بازبینی پایین می‌توانید آن را اصلاح و ارسال کنید.
+                                        متن شما آماده است. در بخش بازبینی پایین
+                                        می‌توانید آن را اصلاح و ارسال کنید.
                                     </p>
                                 ) : null}
 
@@ -412,7 +444,10 @@ export default function AssistantComposer({
                                         onClick={liveVoice.stopResponse}
                                         className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
-                                        <Square aria-hidden="true" className="size-3.5 fill-current" />
+                                        <Square
+                                            aria-hidden="true"
+                                            className="size-3.5 fill-current"
+                                        />
                                         توقف پاسخ
                                     </button>
                                 ) : null}
@@ -423,14 +458,25 @@ export default function AssistantComposer({
                                         onClick={liveVoice.startSpeaking}
                                         className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground shadow-sm transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                                     >
-                                        <Mic aria-hidden="true" className="size-5" />
+                                        <Mic
+                                            aria-hidden="true"
+                                            className="size-5"
+                                        />
                                         قطع پاسخ و صحبت جدید
                                     </button>
                                 ) : null}
 
-                                {['requesting', 'connecting'].includes(liveVoice.status) ? (
-                                    <div className="mt-4 flex min-h-14 items-center justify-center gap-2 rounded-2xl border bg-muted/40 px-3 py-2 text-xs text-muted-foreground" role="status">
-                                        <LoaderCircle aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+                                {['requesting', 'connecting'].includes(
+                                    liveVoice.status,
+                                ) ? (
+                                    <div
+                                        className="mt-4 flex min-h-14 items-center justify-center gap-2 rounded-2xl border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
+                                        role="status"
+                                    >
+                                        <LoaderCircle
+                                            aria-hidden="true"
+                                            className="size-4 animate-spin motion-reduce:animate-none"
+                                        />
                                         {liveModeLabel}
                                     </div>
                                 ) : null}
@@ -445,7 +491,8 @@ export default function AssistantComposer({
                                             متن گفتار شما آماده است
                                         </h3>
                                         <p className="mt-1 text-[11px] text-muted-foreground">
-                                            قبل از ارسال می‌توانید متن را اصلاح کنید.
+                                            قبل از ارسال می‌توانید متن را اصلاح
+                                            کنید.
                                         </p>
                                     </div>
                                     <span className="rounded-full bg-primary/10 px-3 py-1 text-[10px] font-semibold text-primary">
@@ -462,20 +509,29 @@ export default function AssistantComposer({
                                     id="ai-live-voice-transcript"
                                     value={liveVoice.pendingTranscript}
                                     onChange={(event) =>
-                                        liveVoice.setPendingTranscript(event.target.value)
+                                        liveVoice.setPendingTranscript(
+                                            event.target.value,
+                                        )
                                     }
                                     rows={3}
                                     maxLength={12000}
-                                    className="min-h-24 w-full resize-y rounded-2xl border bg-background px-3 py-3 text-sm leading-7 outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring/50"
+                                    className="min-h-24 w-full resize-y rounded-2xl border bg-background px-3 py-3 text-sm leading-7 transition-shadow outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                                 />
                                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                                     <button
                                         type="button"
-                                        onClick={liveVoice.submitPendingTranscript}
-                                        disabled={!liveVoice.pendingTranscript.trim()}
+                                        onClick={
+                                            liveVoice.submitPendingTranscript
+                                        }
+                                        disabled={
+                                            !liveVoice.pendingTranscript.trim()
+                                        }
                                         className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2 text-sm font-bold text-primary-foreground shadow-sm disabled:cursor-not-allowed disabled:opacity-40"
                                     >
-                                        <Send aria-hidden="true" className="size-4" />
+                                        <Send
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
                                         ارسال به دستیار
                                     </button>
                                     <button
@@ -487,10 +543,15 @@ export default function AssistantComposer({
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={liveVoice.discardPendingTranscript}
+                                        onClick={
+                                            liveVoice.discardPendingTranscript
+                                        }
                                         className="flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted"
                                     >
-                                        <Trash2 aria-hidden="true" className="size-4" />
+                                        <Trash2
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
                                         پاک‌کردن متن
                                     </button>
                                 </div>
@@ -501,12 +562,20 @@ export default function AssistantComposer({
                             <span className="inline-flex items-center gap-2 text-[11px] font-semibold">
                                 <span
                                     aria-hidden="true"
-                                    className={'size-2 rounded-full ' + (liveMicActive ? 'bg-rose-500' : 'bg-emerald-500')}
+                                    className={
+                                        'size-2 rounded-full ' +
+                                        (liveMicActive
+                                            ? 'bg-rose-500'
+                                            : 'bg-emerald-500')
+                                    }
                                 />
-                                {liveMicActive ? 'میکروفون فعال' : 'میکروفون خاموش'}
+                                {liveMicActive
+                                    ? 'میکروفون فعال'
+                                    : 'میکروفون خاموش'}
                             </span>
                             <span className="text-[11px] leading-5 text-muted-foreground">
-                                مکث یا سکوت، پیام را ارسال نمی‌کند؛ ارسال فقط با تأیید شما انجام می‌شود.
+                                مکث یا سکوت، پیام را ارسال نمی‌کند؛ ارسال فقط با
+                                تأیید شما انجام می‌شود.
                             </span>
                         </div>
 
