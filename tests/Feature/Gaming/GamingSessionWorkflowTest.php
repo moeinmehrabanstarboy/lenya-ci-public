@@ -978,6 +978,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('canViewFinance', false)
             ->assertJsonPath('canReceivePayments', true)
+            ->assertJsonPath('canManageConfiguration', false)
             ->assertJsonPath('canSettle', true)
             ->assertJsonPath('sessions.0.chargeAmount', null)
             ->assertJsonPath('sessions.0.currency', null)
@@ -989,6 +990,20 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertJsonPath('sessions.0.payments', [])
             ->assertJsonPath('financialAccounts', [])
             ->assertJsonPath('incomeCategories', []);
+
+        $this->post(route('workspaces.gaming.tariffs.store', [
+            $workspace->getKey(),
+            $branch->id,
+        ]), [
+            'code' => 'OPERATOR-RATE',
+            'name' => 'تعرفه غیرمجاز اپراتور',
+            'device_type' => 'pc',
+            'rate_amount' => '12.0000',
+            'currency' => (string) $bill->currency,
+            'billing_unit_minutes' => 60,
+            'minimum_units' => 1,
+            'idempotency_key' => 'gaming-operator-tariff-denied-01',
+        ])->assertForbidden();
 
         $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
             $workspace->getKey(),
