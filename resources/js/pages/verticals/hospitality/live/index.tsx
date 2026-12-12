@@ -936,6 +936,14 @@ export default function HospitalityLiveOperations() {
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            asChild
+                        >
+                            <Link href="/dashboard">خانه Lenya</Link>
+                        </Button>
+                        <Button
                             size="sm"
                             type="button"
                             variant="outline"
