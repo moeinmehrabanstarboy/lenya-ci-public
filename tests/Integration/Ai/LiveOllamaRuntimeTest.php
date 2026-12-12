@@ -2,12 +2,27 @@
 
 namespace Tests\Integration\Ai;
 
+use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\OllamaChatRuntime;
+use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Ai\Core\Runtime\RuntimeChunk;
+use App\Models\AiConversation;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class LiveOllamaRuntimeTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_installed_qwen3_5_model_answers_a_persian_prompt_through_real_ollama_streaming(): void
     {
         $runtime = app(OllamaChatRuntime::class);
@@ -100,6 +115,104 @@ class LiveOllamaRuntimeTest extends TestCase
         $this->assertSame('OLLAMA-LIVE-001', $toolCalls[0]->arguments['code'] ?? null);
     }
 
+    public function test_live_qwen_uses_real_workspace_rag_and_persists_citations_through_history_and_replay(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        Storage::fake('local');
+
+        $file = UploadedFile::fake()->createWithContent(
+            'receiving.txt',
+            'برای دریافت هر محموله، برگه تحویل امضاشده لازم است. مسئول دریافت باید تعداد کالا را با سفارش خرید تطبیق دهد.',
+        );
+        $source = app(KnowledgeSourceManager::class)->ingest(
+            $owner,
+            $file,
+            'دستورالعمل دریافت کالا',
+            true,
+        );
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Live Qwen RAG integration',
+        ]);
+
+        $runtime = app(LocalModelRuntime::class);
+        $health = $runtime->health();
+        $this->assertSame(
+            'ready',
+            $health['status'] ?? null,
+            'The configured local model must be ready before the live RAG integration test.',
+        );
+
+        // The request middleware must restore the verified Workspace context.
+        app(CurrentTenant::class)->set(null);
+        app(CurrentWorkspace::class)->set(null);
+
+        $this->actingAs($owner)->withSession([
+            'current_tenant_id' => $tenant->getKey(),
+            'current_workspace_id' => $workspace->getKey(),
+        ]);
+
+        $requestId = (string) Str::uuid();
+        $question = 'برای دریافت کالا چه برگه‌ای لازم است و تعداد با چه چیزی تطبیق داده می‌شود؟';
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => $question,
+                'client_request_id' => $requestId,
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $response->assertOk();
+        $stream = $response->streamedContent();
+
+        $this->assertStringContainsString('event: citation', $stream);
+        $this->assertStringContainsString('"title":"دستورالعمل دریافت کالا"', $stream);
+        $this->assertStringContainsString('"sourceFilename":"receiving.txt"', $stream);
+        $this->assertStringContainsString('"sourceType":"knowledge"', $stream);
+        $this->assertStringContainsString('"trustBoundary":"untrusted_source_data"', $stream);
+        $this->assertStringNotContainsString('"source_id":', $stream);
+        $this->assertStringNotContainsString('"chunk_id":', $stream);
+
+        $assistantMessage = $conversation->messages()->where('role', 'assistant')->firstOrFail();
+        $this->assertNotSame('', trim((string) $assistantMessage->content));
+        $this->assertSame(
+            (int) $source->getKey(),
+            data_get($assistantMessage->metadata, 'citation_provenance.0.source_id'),
+        );
+
+        $history = $this->getJson('/api/ai/v1/conversations/'.$conversation->getKey());
+        $history->assertOk()
+            ->assertJsonPath('data.messages.items.1.citations.0.title', 'دستورالعمل دریافت کالا')
+            ->assertJsonPath('data.messages.items.1.citations.0.sourceType', 'knowledge')
+            ->assertJsonPath('data.messages.items.1.citations.0.sourceFilename', 'receiving.txt');
+
+        $replay = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => $question,
+                'client_request_id' => $requestId,
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+        $replay->assertOk();
+        $replayedStream = $replay->streamedContent();
+        $this->assertStringContainsString('event: citation', $replayedStream);
+        $this->assertStringContainsString('"replayed":true', $replayedStream);
+        $this->assertSame(1, $conversation->messages()->where('role', 'assistant')->count());
+
+        fwrite(STDOUT, sprintf(
+            "\nLIVE_OLLAMA_RAG model=%s citation_count=%d answer_chars=%d\n",
+            (string) config('ai.runtime.model'),
+            count(data_get($assistantMessage->metadata, 'citations', [])),
+            mb_strlen((string) $assistantMessage->content, 'UTF-8'),
+        ));
+    }
+
     public function test_runtime_is_not_reported_ready_when_model_is_unconfigured(): void
     {
         config(['ai.runtime.model' => '']);
@@ -108,4 +221,48 @@ class LiveOllamaRuntimeTest extends TestCase
 
         $this->assertSame('unconfigured', $health['status'] ?? null);
     }
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function createWorkspaceContext(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = Tenant::query()->create([
+            'name' => 'Live AI RAG tenant',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = Workspace::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'Live AI RAG workspace',
+            'slug' => 'live-ai-rag-workspace',
+            'personal_tenant_id' => null,
+        ]);
+
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentWorkspace::class)->set($workspace);
+
+        return [$owner, $tenant, $workspace];
+    }
+
 }
