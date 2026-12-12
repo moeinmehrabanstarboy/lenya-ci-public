@@ -48,3 +48,29 @@ void test('money input component exposes accessible live toman preview and reduc
     assert.match(component, /setCustomValidity/);
     assert.match(styles, /prefers-reduced-motion/);
 });
+
+void test('integrates the shared money field into real business and finance payment forms', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const { resolve } = await import('node:path');
+    const readSource = (path) => readFile(resolve(process.cwd(), path), 'utf8');
+    const paths = [
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
+        'resources/js/pages/verticals/personal-finance/transactions/index.tsx',
+        'resources/js/pages/verticals/personal-finance/budgets/index.tsx',
+        'resources/js/pages/verticals/personal-finance/goals/index.tsx',
+        'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
+        'resources/js/pages/workspaces/financial-payables/index.tsx',
+        'resources/js/pages/workspaces/financial-receivables/index.tsx',
+        'resources/js/pages/verticals/store/live/purchase-payments/index.tsx',
+    ];
+    const sources = await Promise.all(paths.map(readSource));
+    for (const [index, source] of sources.entries()) {
+        assert.match(source, /MoneyInput/, 'MoneyInput is not integrated in ' + paths[index]);
+    }
+    const growth = await readSource('resources/js/pages/admin/growth/campaigns/index.tsx');
+    assert.match(growth, /showTomanEquivalent=\{false\}/);
+    assert.match(growth, /maximumFractionDigits=\{0\}/);
+});
