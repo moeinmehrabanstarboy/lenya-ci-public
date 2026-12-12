@@ -56,15 +56,24 @@ class GrowthContentArtifactTest extends TestCase
             'published_at' => now(),
         ]);
 
-        $this->actingAs($admin)
-            ->get('/admin/growth/content/'.$page->id.'/artifacts/poster')
+        $response = $this->actingAs($admin)
+            ->get('/admin/growth/content/'.$page->id.'/artifacts/poster');
+
+        $response
             ->assertOk()
             ->assertViewIs('growth.content-artifact')
             ->assertSee('پوستر راهکار آزمایشی')
             ->assertSee('گزارش‌گیری')
             ->assertSee('/admin/growth/media/'.$asset->id.'/preview')
-            ->assertHeader('Cache-Control', 'private, no-store, max-age=0')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $cacheControl = collect(explode(',', (string) $response->headers->get('Cache-Control')))
+            ->map(fn (string $directive): string => strtolower(trim($directive)))
+            ->all();
+
+        $this->assertContains('private', $cacheControl);
+        $this->assertContains('no-store', $cacheControl);
+        $this->assertContains('max-age=0', $cacheControl);
 
         $this->assertDatabaseHas('growth_audit_logs', [
             'actor_id' => $admin->id,
