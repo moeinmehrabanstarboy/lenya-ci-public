@@ -61,6 +61,49 @@ class MemoryIsolationTest extends TestCase
         $this->assertCount(1, $memories->list($owner, 'workspace')['items']);
     }
 
+    public function test_workspace_memory_does_not_cross_workspace_for_member_of_both_workspaces(): void
+    {
+        [$owner, $tenant, $sourceWorkspace] = $this->createWorkspaceContext();
+        $memories = app(MemoryService::class);
+        $memories->create($owner, 'workspace', $this->memoryInput('source workspace only'));
+
+        app(CurrentTenant::class)->set($tenant);
+        $otherWorkspace = Workspace::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'AI second isolation workspace',
+            'slug' => 'ai-second-isolation-workspace',
+            'personal_tenant_id' => null,
+        ]);
+        $this->addMember($tenant, $otherWorkspace, $owner, 'owner');
+        app(CurrentWorkspace::class)->set($otherWorkspace);
+
+        // A user who belongs to both Workspaces must still see only the
+        // memory associated with the currently selected Workspace.
+        $this->assertSame(
+            [],
+            $memories->list($owner, 'workspace')['items'],
+        );
+
+        $context = app(MemoryContextProvider::class)->buildContext([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $otherWorkspace->getKey(),
+            'conversation_scope' => 'workspace',
+            'conversation_id' => 'opaque-other-workspace-memory',
+        ]);
+
+        $this->assertSame([], $context['memory_context']['workspace']['items']);
+
+        app(CurrentWorkspace::class)->set($sourceWorkspace);
+
+        $this->assertCount(1, $memories->list($owner, 'workspace')['items']);
+        $this->assertSame(
+            'source workspace only',
+            $memories->list($owner, 'workspace')['items'][0]['content'],
+        );
+    }
+
     public function test_unknown_scope_is_rejected_by_the_service_boundary(): void
     {
         [$owner] = $this->createWorkspaceContext();
