@@ -333,7 +333,12 @@ void test('Personal Finance dropdowns share one accessible and consistently styl
     const categoryPicker = read(
         'resources/js/components/verticals/personal-finance/financial-category-picker.tsx',
     );
-    assert.doesNotMatch(categoryPicker, /دسته جدید|form\.post\(createUrl|<form/);
+    assert.match(categoryPicker, /createUrl\?: string/);
+    assert.match(categoryPicker, /canCreate\?: boolean/);
+    assert.match(categoryPicker, /router\.post\(\s*createUrl/);
+    assert.match(categoryPicker, /financialCategoryIconChoices\.map/);
+    assert.match(categoryPicker, /financialCategoryColors\.map/);
+    assert.match(categoryPicker, /aria-expanded=\{showCreate\}/);
     assert.match(categoryPicker, /categories\.filter/);
     assert.match(transactionSource, /financialCategoryIconChoices/);
     assert.match(transactionSource, /financialCategoryColors/);
