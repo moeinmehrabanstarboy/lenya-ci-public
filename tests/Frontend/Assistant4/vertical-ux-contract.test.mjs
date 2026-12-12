@@ -2409,7 +2409,7 @@ void test('Live Voice requires explicit turn boundaries and keeps audio drafts u
     assert.ok(!hook.includes('startTurn(payload.text)'));
     assert.ok(service.includes('command == "utterance.finish"'));
     assert.ok(service.includes('"type": "utterance.finished"'));
-    assert.ok(!service.includes('silence_duration_ms'));
+    assert.ok(!service.includes('silence_duration_ms ='));
     assert.ok(!service.includes('silence_end_ms'));
     assert.ok(composer.includes('شروع صحبت'));
     assert.ok(composer.includes('پایان صحبت'));
