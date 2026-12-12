@@ -16,7 +16,6 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes('GetLeftPart([UriPartial]::Authority)'));
     assert.ok(setup.includes('function Get-LocalOriginAliases'));
     assert.ok(setup.includes("Set-EnvValue -Name 'AI_VOICE_ALLOWED_ORIGINS' -Value ($BrowserOrigins -join ',')"));
-    assert.ok(setup.includes('function Get-LocalOriginAliases'));
     const repair = read('scripts/fix-wamp-ai-voice-config.ps1');
     assert.ok(repair.includes("Set-EnvValue -Name 'AI_VOICE_ALLOWED_ORIGINS'"));
     assert.ok(repair.includes("'http://127.0.0.1:8090/asr/transcribe'"));
