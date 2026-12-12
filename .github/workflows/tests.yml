@@ -669,8 +669,8 @@ jobs:
       AI_LOAD_TEST_THINK_TIME_MS: '30000'
       AI_LOAD_TEST_MAX_ERRORS: '0'
       AI_LOAD_TEST_MESSAGE: 'این درخواست صرفاً برای آزمون ظرفیت staging است؛ یک پاسخ فارسی کوتاه بده.'
-      AI_LOAD_TEST_SESSIONS_FILE: ${{ runner.temp }}/lenya-ai-load-sessions-${{ github.run_id }}.json
-      AI_LOAD_TEST_REPORT_FILE: ${{ runner.temp }}/lenya-ai-load-report-${{ github.run_id }}.json
+      AI_LOAD_TEST_SESSIONS_FILE: /tmp/lenya-ai-load-sessions-${{ github.run_id }}.json
+      AI_LOAD_TEST_REPORT_FILE: /tmp/lenya-ai-load-report-${{ github.run_id }}.json
 
     steps:
       - name: Checkout the requested development commit
@@ -757,7 +757,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: lenya-ai-staging-load-report-${{ github.run_id }}
-          path: ${{ runner.temp }}/lenya-ai-load-report-${{ github.run_id }}.json
+          path: /tmp/lenya-ai-load-report-${{ github.run_id }}.json
           if-no-files-found: warn
           retention-days: 7
 
