@@ -8,7 +8,7 @@ use RuntimeException;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 
-final class DocumentParser
+class DocumentParser
 {
     /** @return array{pages: list<array{page_number: int, text: string, extraction_method: string, tables: array}>, metadata: array<string, mixed>} */
     public function parse(string $bytes, string $extension): array
