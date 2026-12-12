@@ -1,0 +1,116 @@
+name: AI staging load validation
+
+'on':
+  workflow_dispatch:
+    inputs:
+      target_vus:
+        description: Concurrent authenticated users (run lower stages before 1,000).
+        required: true
+        type: number
+        default: 10
+      duration_seconds:
+        description: Steady-state duration for each dispatched stage.
+        required: true
+        type: number
+        default: 900
+      ramp_up_seconds:
+        description: Time to ramp users into the stage.
+        required: true
+        type: number
+        default: 120
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lenya-ai-staging-load
+  cancel-in-progress: false
+
+jobs:
+  load:
+    name: Authenticated AI load test against staging
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 90
+    env:
+      AI_LOAD_TEST_BASE_URL: ${{ vars.AI_LOAD_TEST_BASE_URL }}
+      AI_LOAD_TEST_PASSWORD: ${{ secrets.AI_LOAD_TEST_PASSWORD }}
+      AI_LOAD_TEST_TARGET_ENV: staging
+      AI_LOAD_TEST_ALLOW_REMOTE: 'true'
+      AI_LOAD_TEST_TARGET_VUS: ${{ inputs.target_vus }}
+      AI_LOAD_TEST_DURATION_SECONDS: ${{ inputs.duration_seconds }}
+      AI_LOAD_TEST_RAMP_UP_SECONDS: ${{ inputs.ramp_up_seconds }}
+      AI_LOAD_TEST_THINK_TIME_MS: '30000'
+      AI_LOAD_TEST_MAX_ERRORS: '0'
+      AI_LOAD_TEST_MESSAGE: 'این درخواست صرفاً برای آزمون ظرفیت staging است؛ یک پاسخ فارسی کوتاه بده.'
+      AI_LOAD_TEST_SESSIONS_FILE: ${{ runner.temp }}/lenya-ai-load-sessions.json
+      AI_LOAD_TEST_REPORT_FILE: ${{ runner.temp }}/lenya-ai-load-report.json
+
+    steps:
+      - name: Checkout development
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: development
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+
+      - name: Validate explicit staging configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${AI_LOAD_TEST_BASE_URL}" ]]; then
+            echo "::error::Set the staging environment variable AI_LOAD_TEST_BASE_URL."
+            exit 1
+          fi
+          if [[ -z "${AI_LOAD_TEST_PASSWORD}" ]]; then
+            echo "::error::Set the staging environment secret AI_LOAD_TEST_PASSWORD."
+            exit 1
+          fi
+          node --input-type=module - <<'NODE'
+          const url = new URL(process.env.AI_LOAD_TEST_BASE_URL);
+          const target = Number(process.env.AI_LOAD_TEST_TARGET_VUS);
+          const duration = Number(process.env.AI_LOAD_TEST_DURATION_SECONDS);
+          const ramp = Number(process.env.AI_LOAD_TEST_RAMP_UP_SECONDS);
+          if (url.protocol !== 'https:' ||
+              /(^|[.-])(prod|production)([.-]|$)/i.test(url.hostname)) {
+              throw new Error('The load target must be an HTTPS non-production staging host.');
+          }
+          if (!Number.isInteger(target) || target < 1 || target > 1000) {
+              throw new Error('target_vus must be between 1 and 1,000.');
+          }
+          if (!Number.isInteger(duration) || duration < 60 || duration > 3600) {
+              throw new Error('duration_seconds must be between 60 and 3,600.');
+          }
+          if (!Number.isInteger(ramp) || ramp < 0 || ramp > 600) {
+              throw new Error('ramp_up_seconds must be between 0 and 600.');
+          }
+          if (process.env.AI_LOAD_TEST_PASSWORD.length < 24) {
+              throw new Error('AI_LOAD_TEST_PASSWORD must contain at least 24 characters.');
+          }
+          console.log('Confirmed target:', url.origin);
+          console.log('Requested concurrent users:', target);
+          NODE
+
+      - name: Create unique authenticated sessions
+        run: node tests/Load/Ai/create-sessions.mjs
+
+      - name: Run authenticated AI load stage
+        run: node tests/Load/Ai/load.js
+
+      - name: Upload sanitized latency report
+        if: ${{ always() && hashFiles(runner.temp + '/lenya-ai-load-report.json') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lenya-ai-staging-load-report-${{ github.run_id }}
+          path: ${{ runner.temp }}/lenya-ai-load-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Remove authenticated session material
+        if: always()
+        shell: bash
+        run: |
+          rm -f -- "${AI_LOAD_TEST_SESSIONS_FILE}"
