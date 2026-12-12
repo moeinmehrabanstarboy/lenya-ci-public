@@ -149,7 +149,7 @@ class GrowthLandingPageSeeder extends Seeder
                 continue;
             }
 
-            GrowthLandingPage::query()->updateOrCreate(
+            GrowthLandingPage::query()->firstOrCreate(
                 ['slug' => $slug],
                 [
                     'industry_id' => $industry->id,

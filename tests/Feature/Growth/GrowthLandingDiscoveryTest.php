@@ -4,6 +4,7 @@ namespace Tests\Feature\Growth;
 
 use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLandingPage;
+use Database\Seeders\GrowthLandingPageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -70,5 +71,36 @@ class GrowthLandingDiscoveryTest extends TestCase
             ->assertDontSee($draftPage->title)
             ->assertDontSee($scheduledPage->title)
             ->assertDontSee('صفحه صنعت بایگانی‌شده');
+    }
+
+    public function test_reseeding_does_not_reset_admin_approved_solution_content(): void
+    {
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'retail',
+            'name' => 'Retail',
+            'name_fa' => 'فروشگاه',
+            'status' => 'active',
+        ]);
+
+        $page = GrowthLandingPage::query()->create([
+            'industry_id' => $industry->id,
+            'slug' => 'retail',
+            'title' => 'عنوان تأییدشده توسط مدیر',
+            'meta_title' => 'SEO title retained',
+            'meta_description' => 'SEO description retained',
+            'sections' => [['title' => 'محتوای نهایی مدیر', 'body' => 'این محتوا نباید بازنویسی شود.']],
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+        ]);
+
+        app(GrowthLandingPageSeeder::class)->run();
+
+        $page->refresh();
+
+        $this->assertSame('published', $page->status);
+        $this->assertSame('عنوان تأییدشده توسط مدیر', $page->title);
+        $this->assertSame('محتوای نهایی مدیر', $page->sections[0]['title']);
+        $this->assertNotNull($page->published_at);
+        $this->assertDatabaseCount('growth_landing_pages', 1);
     }
 }
