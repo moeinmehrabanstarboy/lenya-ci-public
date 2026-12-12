@@ -66,6 +66,9 @@ Route::prefix('admin/growth')
         Route::post('/content/{page}/versions/{version}/submit', [GrowthContentController::class, 'submitVersion'])->middleware('throttle:growth-content-submit')->name('content.versions.submit');
         Route::patch('/content/{page}/versions/{version}/review', [GrowthContentController::class, 'reviewVersion'])->middleware('throttle:growth-content-review')->name('content.versions.review');
         Route::get('/content/{page}/preview', [GrowthContentController::class, 'preview'])->name('content.preview');
+        Route::get('/content/{page}/artifacts/{format}', [GrowthContentController::class, 'artifact'])
+            ->where('format', 'poster|catalog')
+            ->name('content.artifacts.show');
         Route::get('/industries', [GrowthIndustryController::class, 'index'])->name('industries.index');
         Route::patch('/industries/{industry}', [GrowthIndustryController::class, 'update'])->middleware('throttle:30,1')->name('industries.update');
         Route::get('/campaigns', [GrowthCampaignController::class, 'index'])->name('campaigns.index');

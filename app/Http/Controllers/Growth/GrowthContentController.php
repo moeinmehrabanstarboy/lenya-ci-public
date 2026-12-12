@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -460,6 +461,103 @@ class GrowthContentController extends Controller
                 ? 'نسخه تأیید شد و وضعیت صفحه به‌روزرسانی شد.'
                 : 'نسخه رد شد و صفحه عمومی بدون تغییر ماند.',
         );
+    }
+
+
+
+    public function artifact(Request $request, GrowthLandingPage $page, string $format): \Illuminate\Http\Response
+    {
+        abort_unless(in_array($format, ['poster', 'catalog'], true), 404);
+        abort_unless($page->status === 'published' && $page->published_at !== null, 404);
+
+        $page->loadMissing('industry');
+
+        $sections = collect($page->sections ?? []);
+        $mediaIds = $sections
+            ->pluck('media_asset_id')
+            ->filter(fn ($id): bool => is_numeric($id) && (int) $id > 0)
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->values();
+
+        $assets = $mediaIds->isEmpty()
+            ? collect()
+            : GrowthMediaAsset::query()
+                ->whereIn('id', $mediaIds)
+                ->where('disk', 'local')
+                ->where('path', 'like', 'growth/media/%')
+                ->whereIn('mime_type', ['image/jpeg', 'image/png', 'image/webp'])
+                ->get()
+                ->keyBy('id');
+
+        $preparedSections = $sections->map(function ($section) use ($assets): array {
+            $section = is_array($section) ? $section : [];
+            $asset = isset($section['media_asset_id'])
+                ? $assets->get((int) $section['media_asset_id'])
+                : null;
+            $mediaAvailable = $asset !== null && Storage::disk('local')->exists($asset->path);
+
+            return [
+                'eyebrow' => $section['eyebrow'] ?? null,
+                'title' => $section['title'] ?? null,
+                'body' => $section['body'] ?? null,
+                'items' => is_array($section['items'] ?? null) ? $section['items'] : [],
+                'media_url' => $mediaAvailable ? route('admin.growth.media.preview', $asset) : null,
+                'media_alt_text' => $mediaAvailable
+                    ? ($asset->alt_text ?: $asset->caption ?: $asset->original_name)
+                    : null,
+                'media_caption' => $mediaAvailable ? $asset->caption : null,
+            ];
+        })->values();
+
+        $highlights = $preparedSections
+            ->flatMap(fn (array $section): array => collect($section['items'])
+                ->filter(fn ($item): bool => is_array($item) && trim((string) ($item['title'] ?? '')) !== '')
+                ->map(fn (array $item): array => [
+                    'title' => $item['title'],
+                    'body' => $item['body'] ?? '',
+                ])->all())
+            ->take(4)
+            ->values();
+
+        if ($highlights->isEmpty()) {
+            $highlights = $preparedSections
+                ->filter(fn (array $section): bool => trim((string) ($section['title'] ?? '')) !== '')
+                ->take(4)
+                ->map(fn (array $section): array => [
+                    'title' => $section['title'],
+                    'body' => $section['body'] ?? '',
+                ])
+                ->values();
+        }
+
+        GrowthAuditLog::query()->create([
+            'actor_id' => $request->user()->id,
+            'action' => 'content.artifact_generated',
+            'subject_type' => GrowthLandingPage::class,
+            'subject_id' => $page->id,
+            'after' => [
+                'format' => $format,
+                'slug' => $page->slug,
+                'section_count' => $preparedSections->count(),
+                'highlight_count' => $highlights->count(),
+                'source_status' => 'published',
+            ],
+            'ip_address' => $request->ip(),
+            'request_id' => $request->header('X-Request-Id'),
+        ]);
+
+        return response()
+            ->view('growth.content-artifact', [
+                'page' => $page,
+                'industry' => $page->industry,
+                'format' => $format,
+                'sections' => $preparedSections,
+                'highlights' => $highlights,
+                'publicUrl' => route('growth.landing.show', $page->slug),
+            ])
+            ->header('Cache-Control', 'private, no-store, max-age=0')
+            ->header('X-Content-Type-Options', 'nosniff');
     }
 
     public function preview(GrowthLandingPage $page): View

@@ -460,6 +460,26 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                 >
                                     پیش‌نمایش
                                 </a>
+                                {page.status === 'published' && (
+                                    <>
+                                        <a
+                                            href={'/admin/growth/content/' + page.id + '/artifacts/poster'}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="rounded-lg border px-3 py-2 text-sm"
+                                        >
+                                            ساخت پوستر
+                                        </a>
+                                        <a
+                                            href={'/admin/growth/content/' + page.id + '/artifacts/catalog'}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="rounded-lg border px-3 py-2 text-sm"
+                                        >
+                                            ساخت کاتالوگ
+                                        </a>
+                                    </>
+                                )}
                             </div>
                         </article>
                     ))}
