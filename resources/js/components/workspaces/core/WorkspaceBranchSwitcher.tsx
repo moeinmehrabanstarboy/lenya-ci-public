@@ -30,11 +30,15 @@ export default function WorkspaceBranchSwitcher({
             </span>
             <select
                 aria-label="انتخاب شعبه فعال"
-                className="min-w-0 max-w-48 bg-transparent text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="max-w-48 min-w-0 bg-transparent text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 value={String(currentBranchId)}
                 onChange={(event) => {
                     const nextBranchId = Number(event.currentTarget.value);
-                    if (!Number.isInteger(nextBranchId) || nextBranchId < 1 || nextBranchId === currentBranchId) {
+                    if (
+                        !Number.isInteger(nextBranchId) ||
+                        nextBranchId < 1 ||
+                        nextBranchId === currentBranchId
+                    ) {
                         return;
                     }
 

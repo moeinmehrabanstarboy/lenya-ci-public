@@ -138,7 +138,13 @@ type FinancialAccount = {
 type PageProps = {
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
-    availableBranches: { id: number; name: string; code: string; isMain: boolean; isActive: boolean }[];
+    availableBranches: {
+        id: number;
+        name: string;
+        code: string;
+        isMain: boolean;
+        isActive: boolean;
+    }[];
     stations: GamingStation[];
     sessions: GamingSession[];
     stationEvents: GamingEvent[];
@@ -796,7 +802,9 @@ export default function GamingLiveOperations() {
                         </Button>
                         {props.canViewReports && (
                             <Button type="button" variant="outline" asChild>
-                                <Link href={base + '/reports'}>گزارش‌های گیم‌نت</Link>
+                                <Link href={base + '/reports'}>
+                                    گزارش‌های گیم‌نت
+                                </Link>
                             </Button>
                         )}
                         <Button
@@ -1132,33 +1140,142 @@ export default function GamingLiveOperations() {
                             </CardHeader>
                             <CardContent>
                                 {props.canManageConfiguration && (
-<form
-                                    onSubmit={createStation}
+                                    <form
+                                        onSubmit={createStation}
+                                        className="space-y-3"
+                                    >
+                                        <label className="grid gap-1 text-sm">
+                                            کد ایستگاه
+                                            <input
+                                                required
+                                                minLength={2}
+                                                maxLength={32}
+                                                pattern="[A-Za-z0-9._-]+"
+                                                value={code}
+                                                onChange={(event) =>
+                                                    setCode(event.target.value)
+                                                }
+                                                dir="ltr"
+                                                className="h-10 rounded-md border bg-background px-3 text-left"
+                                            />
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            نام ایستگاه
+                                            <input
+                                                required
+                                                maxLength={120}
+                                                value={name}
+                                                onChange={(event) =>
+                                                    setName(event.target.value)
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            />
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            نوع دستگاه
+                                            <select
+                                                value={deviceType}
+                                                onChange={(event) =>
+                                                    setDeviceType(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            >
+                                                <option value="pc">
+                                                    کامپیوتر
+                                                </option>
+                                                <option value="console">
+                                                    کنسول
+                                                </option>
+                                                <option value="playstation">
+                                                    پلی‌استیشن
+                                                </option>
+                                                <option value="billiard">
+                                                    میز بیلیارد
+                                                </option>
+                                                <option value="simulator">
+                                                    شبیه‌ساز
+                                                </option>
+                                            </select>
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            ظرفیت
+                                            <input
+                                                required
+                                                type="number"
+                                                min={1}
+                                                max={50}
+                                                value={capacity}
+                                                onChange={(event) =>
+                                                    setCapacity(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            />
+                                        </label>
+                                        <Button
+                                            type="submit"
+                                            className="w-full"
+                                            disabled={
+                                                submitting ||
+                                                !props.canManageConfiguration
+                                            }
+                                        >
+                                            <Plus className="size-4" /> ثبت
+                                            ایستگاه
+                                        </Button>
+                                    </form>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </section>
+                )}
+
+                {(pageMode === 'all' || pageMode === 'tariffs') && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>تعریف تعرفه زمانی</CardTitle>
+                            <CardDescription>
+                                نرخ هر واحد، طول واحد و حداقل تعداد واحد را
+                                تعیین کنید. هر واحد آغازشده به واحد کامل محاسبه
+                                می‌شود.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid gap-3 md:grid-cols-2">
+                            {props.canManageConfiguration && (
+                                <form
+                                    onSubmit={createTariff}
                                     className="space-y-3"
                                 >
                                     <label className="grid gap-1 text-sm">
-                                        کد ایستگاه
+                                        کد تعرفه
                                         <input
                                             required
                                             minLength={2}
-                                            maxLength={32}
+                                            maxLength={40}
                                             pattern="[A-Za-z0-9._-]+"
-                                            value={code}
-                                            onChange={(event) =>
-                                                setCode(event.target.value)
-                                            }
                                             dir="ltr"
+                                            value={tariffCode}
+                                            onChange={(event) =>
+                                                setTariffCode(
+                                                    event.target.value,
+                                                )
+                                            }
                                             className="h-10 rounded-md border bg-background px-3 text-left"
                                         />
                                     </label>
                                     <label className="grid gap-1 text-sm">
-                                        نام ایستگاه
+                                        نام تعرفه
                                         <input
                                             required
                                             maxLength={120}
-                                            value={name}
+                                            value={tariffName}
                                             onChange={(event) =>
-                                                setName(event.target.value)
+                                                setTariffName(
+                                                    event.target.value,
+                                                )
                                             }
                                             className="h-10 rounded-md border bg-background px-3"
                                         />
@@ -1166,9 +1283,9 @@ export default function GamingLiveOperations() {
                                     <label className="grid gap-1 text-sm">
                                         نوع دستگاه
                                         <select
-                                            value={deviceType}
+                                            value={tariffDevice}
                                             onChange={(event) =>
-                                                setDeviceType(
+                                                setTariffDevice(
                                                     event.target.value,
                                                 )
                                             }
@@ -1190,150 +1307,61 @@ export default function GamingLiveOperations() {
                                         </select>
                                     </label>
                                     <label className="grid gap-1 text-sm">
-                                        ظرفیت
-                                        <input
+                                        نرخ هر واحد ({workspace.currency})
+                                        <MoneyInput
+                                            value={tariffRate}
+                                            onValueChange={setTariffRate}
+                                            currency={workspace.currency}
+                                            min="0.0001"
                                             required
-                                            type="number"
-                                            min={1}
-                                            max={50}
-                                            value={capacity}
-                                            onChange={(event) =>
-                                                setCapacity(event.target.value)
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3"
                                         />
                                     </label>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <label className="grid gap-1 text-sm">
+                                            دقیقه در هر واحد
+                                            <input
+                                                required
+                                                type="number"
+                                                min={1}
+                                                max={1440}
+                                                value={billingUnitMinutes}
+                                                onChange={(event) =>
+                                                    setBillingUnitMinutes(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            />
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            حداقل واحد
+                                            <input
+                                                required
+                                                type="number"
+                                                min={1}
+                                                max={1000}
+                                                value={minimumUnits}
+                                                onChange={(event) =>
+                                                    setMinimumUnits(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            />
+                                        </label>
+                                    </div>
                                     <Button
                                         type="submit"
                                         className="w-full"
                                         disabled={
-                                            submitting || !props.canManageConfiguration
+                                            submitting ||
+                                            !props.canManageConfiguration
                                         }
                                     >
-                                        <Plus className="size-4" /> ثبت ایستگاه
+                                        <Plus className="size-4" /> ثبت تعرفه
                                     </Button>
                                 </form>
-)}
-                            </CardContent>
-                        </Card>
-                    </section>
-                )}
-
-                {(pageMode === 'all' || pageMode === 'tariffs') && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>تعریف تعرفه زمانی</CardTitle>
-                            <CardDescription>
-                                نرخ هر واحد، طول واحد و حداقل تعداد واحد را
-                                تعیین کنید. هر واحد آغازشده به واحد کامل محاسبه
-                                می‌شود.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="grid gap-3 md:grid-cols-2">
-                            {props.canManageConfiguration && (
-<form onSubmit={createTariff} className="space-y-3">
-                                <label className="grid gap-1 text-sm">
-                                    کد تعرفه
-                                    <input
-                                        required
-                                        minLength={2}
-                                        maxLength={40}
-                                        pattern="[A-Za-z0-9._-]+"
-                                        dir="ltr"
-                                        value={tariffCode}
-                                        onChange={(event) =>
-                                            setTariffCode(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3 text-left"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    نام تعرفه
-                                    <input
-                                        required
-                                        maxLength={120}
-                                        value={tariffName}
-                                        onChange={(event) =>
-                                            setTariffName(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    نوع دستگاه
-                                    <select
-                                        value={tariffDevice}
-                                        onChange={(event) =>
-                                            setTariffDevice(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="pc">کامپیوتر</option>
-                                        <option value="console">کنسول</option>
-                                        <option value="playstation">
-                                            پلی‌استیشن
-                                        </option>
-                                        <option value="billiard">
-                                            میز بیلیارد
-                                        </option>
-                                        <option value="simulator">
-                                            شبیه‌ساز
-                                        </option>
-                                    </select>
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    نرخ هر واحد ({workspace.currency})
-                                    <MoneyInput
-                                        value={tariffRate}
-                                        onValueChange={setTariffRate}
-                                        currency={workspace.currency}
-                                        min="0.0001"
-                                        required
-                                    />
-                                </label>
-                                <div className="grid grid-cols-2 gap-2">
-                                    <label className="grid gap-1 text-sm">
-                                        دقیقه در هر واحد
-                                        <input
-                                            required
-                                            type="number"
-                                            min={1}
-                                            max={1440}
-                                            value={billingUnitMinutes}
-                                            onChange={(event) =>
-                                                setBillingUnitMinutes(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3"
-                                        />
-                                    </label>
-                                    <label className="grid gap-1 text-sm">
-                                        حداقل واحد
-                                        <input
-                                            required
-                                            type="number"
-                                            min={1}
-                                            max={1000}
-                                            value={minimumUnits}
-                                            onChange={(event) =>
-                                                setMinimumUnits(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3"
-                                        />
-                                    </label>
-                                </div>
-                                <Button
-                                    type="submit"
-                                    className="w-full"
-                                    disabled={submitting || !props.canManageConfiguration}
-                                >
-                                    <Plus className="size-4" /> ثبت تعرفه
-                                </Button>
-                            </form>
-)}
+                            )}
                             <div className="space-y-2">
                                 {tariffs.length === 0 ? (
                                     <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
@@ -1391,108 +1419,112 @@ export default function GamingLiveOperations() {
                             </CardHeader>
                             <CardContent className="grid gap-3 md:grid-cols-2">
                                 {props.canManageConfiguration && (
-<form
-                                    onSubmit={createTimePackage}
-                                    className="space-y-3"
-                                >
-                                    <label className="grid gap-1 text-sm">
-                                        تعرفه پایه
-                                        <select
-                                            required
-                                            value={packageTariff}
-                                            onChange={(event) =>
-                                                setPackageTariff(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3"
-                                        >
-                                            <option value="">
-                                                انتخاب تعرفه
-                                            </option>
-                                            {tariffs.map((item) => (
-                                                <option
-                                                    key={item.id}
-                                                    value={item.id}
-                                                >
-                                                    {item.name} ·{' '}
-                                                    {item.device_type}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                    <label className="grid gap-1 text-sm">
-                                        کد بسته
-                                        <input
-                                            required
-                                            minLength={2}
-                                            maxLength={40}
-                                            pattern="[A-Za-z0-9._-]+"
-                                            dir="ltr"
-                                            value={packageCode}
-                                            onChange={(event) =>
-                                                setPackageCode(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3 text-left"
-                                        />
-                                    </label>
-                                    <label className="grid gap-1 text-sm">
-                                        نام بسته
-                                        <input
-                                            required
-                                            maxLength={120}
-                                            value={packageName}
-                                            onChange={(event) =>
-                                                setPackageName(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3"
-                                        />
-                                    </label>
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <form
+                                        onSubmit={createTimePackage}
+                                        className="space-y-3"
+                                    >
                                         <label className="grid gap-1 text-sm">
-                                            دقیقه
+                                            تعرفه پایه
+                                            <select
+                                                required
+                                                value={packageTariff}
+                                                onChange={(event) =>
+                                                    setPackageTariff(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            >
+                                                <option value="">
+                                                    انتخاب تعرفه
+                                                </option>
+                                                {tariffs.map((item) => (
+                                                    <option
+                                                        key={item.id}
+                                                        value={item.id}
+                                                    >
+                                                        {item.name} ·{' '}
+                                                        {item.device_type}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            کد بسته
                                             <input
                                                 required
-                                                type="number"
-                                                min={1}
-                                                max={1440}
-                                                value={packageMinutes}
+                                                minLength={2}
+                                                maxLength={40}
+                                                pattern="[A-Za-z0-9._-]+"
+                                                dir="ltr"
+                                                value={packageCode}
                                                 onChange={(event) =>
-                                                    setPackageMinutes(
+                                                    setPackageCode(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3 text-left"
+                                            />
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            نام بسته
+                                            <input
+                                                required
+                                                maxLength={120}
+                                                value={packageName}
+                                                onChange={(event) =>
+                                                    setPackageName(
                                                         event.target.value,
                                                     )
                                                 }
                                                 className="h-10 rounded-md border bg-background px-3"
                                             />
                                         </label>
-                                        <label className="grid gap-1 text-sm">
-                                            قیمت بسته
-                                            <MoneyInput
-                                                value={packagePrice}
-                                                onValueChange={setPackagePrice}
-                                                currency={workspace.currency}
-                                                min="0.0001"
-                                                required
-                                            />
-                                        </label>
-                                    </div>
-                                    <Button
-                                        type="submit"
-                                        className="w-full"
-                                        disabled={
-                                            submitting ||
-                                            !props.canManageConfiguration ||
-                                            !packageTariff
-                                        }
-                                    >
-                                        ثبت بسته
-                                    </Button>
-                                </form>
-)}
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <label className="grid gap-1 text-sm">
+                                                دقیقه
+                                                <input
+                                                    required
+                                                    type="number"
+                                                    min={1}
+                                                    max={1440}
+                                                    value={packageMinutes}
+                                                    onChange={(event) =>
+                                                        setPackageMinutes(
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    className="h-10 rounded-md border bg-background px-3"
+                                                />
+                                            </label>
+                                            <label className="grid gap-1 text-sm">
+                                                قیمت بسته
+                                                <MoneyInput
+                                                    value={packagePrice}
+                                                    onValueChange={
+                                                        setPackagePrice
+                                                    }
+                                                    currency={
+                                                        workspace.currency
+                                                    }
+                                                    min="0.0001"
+                                                    required
+                                                />
+                                            </label>
+                                        </div>
+                                        <Button
+                                            type="submit"
+                                            className="w-full"
+                                            disabled={
+                                                submitting ||
+                                                !props.canManageConfiguration ||
+                                                !packageTariff
+                                            }
+                                        >
+                                            ثبت بسته
+                                        </Button>
+                                    </form>
+                                )}
                                 <div className="space-y-2">
                                     {timePackages.length === 0 ? (
                                         <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
@@ -1537,106 +1569,107 @@ export default function GamingLiveOperations() {
                             </CardHeader>
                             <CardContent className="grid gap-3 md:grid-cols-2">
                                 {props.canManageConfiguration && (
-<form
-                                    onSubmit={createCatalogService}
-                                    className="space-y-3"
-                                >
-                                    <label className="grid gap-1 text-sm">
-                                        کد خدمت
-                                        <input
-                                            required
-                                            minLength={2}
-                                            maxLength={40}
-                                            pattern="[A-Za-z0-9._-]+"
-                                            dir="ltr"
-                                            value={serviceCode}
-                                            onChange={(event) =>
-                                                setServiceCode(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3 text-left"
-                                        />
-                                    </label>
-                                    <label className="grid gap-1 text-sm">
-                                        نام خدمت
-                                        <input
-                                            required
-                                            maxLength={120}
-                                            value={serviceName}
-                                            onChange={(event) =>
-                                                setServiceName(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3"
-                                        />
-                                    </label>
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <form
+                                        onSubmit={createCatalogService}
+                                        className="space-y-3"
+                                    >
                                         <label className="grid gap-1 text-sm">
-                                            گروه
-                                            <select
-                                                value={serviceCategory}
+                                            کد خدمت
+                                            <input
+                                                required
+                                                minLength={2}
+                                                maxLength={40}
+                                                pattern="[A-Za-z0-9._-]+"
+                                                dir="ltr"
+                                                value={serviceCode}
                                                 onChange={(event) =>
-                                                    setServiceCategory(
+                                                    setServiceCode(
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
-                                            >
-                                                <option value="drink">
-                                                    نوشیدنی
-                                                </option>
-                                                <option value="food">
-                                                    خوراکی
-                                                </option>
-                                                <option value="accessory">
-                                                    لوازم جانبی
-                                                </option>
-                                                <option value="rental">
-                                                    اجاره
-                                                </option>
-                                                <option value="other">
-                                                    سایر
-                                                </option>
-                                            </select>
+                                                className="h-10 rounded-md border bg-background px-3 text-left"
+                                            />
                                         </label>
                                         <label className="grid gap-1 text-sm">
-                                            واحد
+                                            نام خدمت
                                             <input
                                                 required
-                                                maxLength={24}
-                                                value={serviceUnitName}
+                                                maxLength={120}
+                                                value={serviceName}
                                                 onChange={(event) =>
-                                                    setServiceUnitName(
+                                                    setServiceName(
                                                         event.target.value,
                                                     )
                                                 }
                                                 className="h-10 rounded-md border bg-background px-3"
                                             />
                                         </label>
-                                    </div>
-                                    <label className="grid gap-1 text-sm">
-                                        قیمت واحد
-                                        <MoneyInput
-                                            value={servicePrice}
-                                            onValueChange={setServicePrice}
-                                            currency={workspace.currency}
-                                            min="0.0001"
-                                            required
-                                        />
-                                    </label>
-                                    <Button
-                                        type="submit"
-                                        className="w-full"
-                                        disabled={
-                                            submitting || !props.canManageConfiguration
-                                        }
-                                    >
-                                        ثبت خدمت
-                                    </Button>
-                                </form>
-)}
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <label className="grid gap-1 text-sm">
+                                                گروه
+                                                <select
+                                                    value={serviceCategory}
+                                                    onChange={(event) =>
+                                                        setServiceCategory(
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    className="h-10 rounded-md border bg-background px-3"
+                                                >
+                                                    <option value="drink">
+                                                        نوشیدنی
+                                                    </option>
+                                                    <option value="food">
+                                                        خوراکی
+                                                    </option>
+                                                    <option value="accessory">
+                                                        لوازم جانبی
+                                                    </option>
+                                                    <option value="rental">
+                                                        اجاره
+                                                    </option>
+                                                    <option value="other">
+                                                        سایر
+                                                    </option>
+                                                </select>
+                                            </label>
+                                            <label className="grid gap-1 text-sm">
+                                                واحد
+                                                <input
+                                                    required
+                                                    maxLength={24}
+                                                    value={serviceUnitName}
+                                                    onChange={(event) =>
+                                                        setServiceUnitName(
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    className="h-10 rounded-md border bg-background px-3"
+                                                />
+                                            </label>
+                                        </div>
+                                        <label className="grid gap-1 text-sm">
+                                            قیمت واحد
+                                            <MoneyInput
+                                                value={servicePrice}
+                                                onValueChange={setServicePrice}
+                                                currency={workspace.currency}
+                                                min="0.0001"
+                                                required
+                                            />
+                                        </label>
+                                        <Button
+                                            type="submit"
+                                            className="w-full"
+                                            disabled={
+                                                submitting ||
+                                                !props.canManageConfiguration
+                                            }
+                                        >
+                                            ثبت خدمت
+                                        </Button>
+                                    </form>
+                                )}
                                 <div className="space-y-3">
                                     <div
                                         role="group"
@@ -2612,17 +2645,28 @@ export default function GamingLiveOperations() {
                                                 <div className="rounded-lg border p-3">
                                                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                                         <p className="font-medium">
-                                                            {props.canViewFinance ? 'فاکتور تفصیلی #' : 'صورتحساب نشست #'}
-                                                            {session.bill.id.toLocaleString('fa-IR')}
+                                                            {props.canViewFinance
+                                                                ? 'فاکتور تفصیلی #'
+                                                                : 'صورتحساب نشست #'}
+                                                            {session.bill.id.toLocaleString(
+                                                                'fa-IR',
+                                                            )}
                                                         </p>
                                                         <Badge variant="outline">
-                                                            {billStatusLabel[session.bill.status] ?? session.bill.status}
+                                                            {billStatusLabel[
+                                                                session.bill
+                                                                    .status
+                                                            ] ??
+                                                                session.bill
+                                                                    .status}
                                                         </Badge>
                                                     </div>
                                                     {props.canViewFinance && (
-                                                    <div className="space-y-1 text-sm">
-                                                        {(session.bill.items ?? []).map(
-                                                            (item) => (
+                                                        <div className="space-y-1 text-sm">
+                                                            {(
+                                                                session.bill
+                                                                    .items ?? []
+                                                            ).map((item) => (
                                                                 <div
                                                                     key={
                                                                         item.id
@@ -2651,9 +2695,8 @@ export default function GamingLiveOperations() {
                                                                         }
                                                                     </span>
                                                                 </div>
-                                                            ),
-                                                        )}
-                                                    </div>
+                                                            ))}
+                                                        </div>
                                                     )}
                                                     <div className="mt-3 flex flex-wrap justify-between gap-2 border-t pt-2 text-sm">
                                                         <span>
@@ -2715,115 +2758,132 @@ export default function GamingLiveOperations() {
                                                         .remainingAmount,
                                                 ) > 0 &&
                                                 props.canSettle && (
-                                                    <div className={props.canManageFinance
-                                                        ? 'grid gap-2 sm:grid-cols-2 xl:grid-cols-4'
-                                                        : 'grid gap-2 sm:grid-cols-2'}>
+                                                    <div
+                                                        className={
+                                                            props.canManageFinance
+                                                                ? 'grid gap-2 sm:grid-cols-2 xl:grid-cols-4'
+                                                                : 'grid gap-2 sm:grid-cols-2'
+                                                        }
+                                                    >
                                                         {props.canManageFinance && (
                                                             <>
-                                                        <select
-                                                            aria-label={
-                                                                'حساب دریافت وجه نشست ' +
-                                                                session.id
-                                                            }
-                                                            value={
-                                                                paymentAccounts[
-                                                                    session.id
-                                                                ] ?? ''
-                                                            }
-                                                            onChange={(event) =>
-                                                                setPaymentAccounts(
-                                                                    (
-                                                                        current,
-                                                                    ) => ({
-                                                                        ...current,
-                                                                        [session.id]:
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                    }),
-                                                                )
-                                                            }
-                                                            className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                        >
-                                                            <option value="">
-                                                                حساب دریافت وجه
-                                                            </option>
-                                                            {props.financialAccounts
-                                                                .filter(
-                                                                    (account) =>
-                                                                        account.currency ===
+                                                                <select
+                                                                    aria-label={
+                                                                        'حساب دریافت وجه نشست ' +
+                                                                        session.id
+                                                                    }
+                                                                    value={
+                                                                        paymentAccounts[
                                                                             session
-                                                                                .bill
-                                                                                ?.currency &&
-                                                                        (account.branch_id ===
-                                                                            null ||
-                                                                            account.branch_id ===
-                                                                                branch.id),
-                                                                )
-                                                                .map(
-                                                                    (
-                                                                        account,
-                                                                    ) => (
-                                                                        <option
-                                                                            key={
-                                                                                account.id
-                                                                            }
-                                                                            value={
-                                                                                account.id
-                                                                            }
-                                                                        >
-                                                                            {
-                                                                                account.name
-                                                                            }
-                                                                        </option>
-                                                                    ),
-                                                                )}
-                                                        </select>
-                                                        <select
-                                                            aria-label={
-                                                                'دسته درآمد نشست ' +
-                                                                session.id
-                                                            }
-                                                            value={
-                                                                paymentCategories[
-                                                                    session.id
-                                                                ] ?? ''
-                                                            }
-                                                            onChange={(event) =>
-                                                                setPaymentCategories(
-                                                                    (
-                                                                        current,
-                                                                    ) => ({
-                                                                        ...current,
-                                                                        [session.id]:
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                    }),
-                                                                )
-                                                            }
-                                                            className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                        >
-                                                            <option value="">
-                                                                دسته درآمد
-                                                            </option>
-                                                            {props.incomeCategories.map(
-                                                                (category) => (
-                                                                    <option
-                                                                        key={
-                                                                            category.id
-                                                                        }
-                                                                        value={
-                                                                            category.id
-                                                                        }
-                                                                    >
-                                                                        {
-                                                                            category.name
-                                                                        }
+                                                                                .id
+                                                                        ] ?? ''
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
+                                                                        setPaymentAccounts(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [session.id]:
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                            }),
+                                                                        )
+                                                                    }
+                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                >
+                                                                    <option value="">
+                                                                        حساب
+                                                                        دریافت
+                                                                        وجه
                                                                     </option>
-                                                                ),
-                                                            )}
-                                                        </select>
+                                                                    {props.financialAccounts
+                                                                        .filter(
+                                                                            (
+                                                                                account,
+                                                                            ) =>
+                                                                                account.currency ===
+                                                                                    session
+                                                                                        .bill
+                                                                                        ?.currency &&
+                                                                                (account.branch_id ===
+                                                                                    null ||
+                                                                                    account.branch_id ===
+                                                                                        branch.id),
+                                                                        )
+                                                                        .map(
+                                                                            (
+                                                                                account,
+                                                                            ) => (
+                                                                                <option
+                                                                                    key={
+                                                                                        account.id
+                                                                                    }
+                                                                                    value={
+                                                                                        account.id
+                                                                                    }
+                                                                                >
+                                                                                    {
+                                                                                        account.name
+                                                                                    }
+                                                                                </option>
+                                                                            ),
+                                                                        )}
+                                                                </select>
+                                                                <select
+                                                                    aria-label={
+                                                                        'دسته درآمد نشست ' +
+                                                                        session.id
+                                                                    }
+                                                                    value={
+                                                                        paymentCategories[
+                                                                            session
+                                                                                .id
+                                                                        ] ?? ''
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
+                                                                        setPaymentCategories(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [session.id]:
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                            }),
+                                                                        )
+                                                                    }
+                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                >
+                                                                    <option value="">
+                                                                        دسته
+                                                                        درآمد
+                                                                    </option>
+                                                                    {props.incomeCategories.map(
+                                                                        (
+                                                                            category,
+                                                                        ) => (
+                                                                            <option
+                                                                                key={
+                                                                                    category.id
+                                                                                }
+                                                                                value={
+                                                                                    category.id
+                                                                                }
+                                                                            >
+                                                                                {
+                                                                                    category.name
+                                                                                }
+                                                                            </option>
+                                                                        ),
+                                                                    )}
+                                                                </select>
                                                             </>
                                                         )}
                                                         <MoneyInput
@@ -2867,8 +2927,14 @@ export default function GamingLiveOperations() {
                                                             disabled={
                                                                 submitting ||
                                                                 (props.canManageFinance &&
-                                                                    (!paymentAccounts[session.id] ||
-                                                                        !paymentCategories[session.id]))
+                                                                    (!paymentAccounts[
+                                                                        session
+                                                                            .id
+                                                                    ] ||
+                                                                        !paymentCategories[
+                                                                            session
+                                                                                .id
+                                                                        ]))
                                                             }
                                                             onClick={() =>
                                                                 payBill(session)

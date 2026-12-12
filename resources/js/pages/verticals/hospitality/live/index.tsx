@@ -204,7 +204,13 @@ type FinancialAccount = {
 type Props = {
     workspace: { id: number; name: string; currency: string; timezone: string };
     branch: { id: number; name: string };
-    availableBranches: { id: number; name: string; code: string; isMain: boolean; isActive: boolean }[];
+    availableBranches: {
+        id: number;
+        name: string;
+        code: string;
+        isMain: boolean;
+        isActive: boolean;
+    }[];
     canManage: boolean;
     canSettle: boolean;
     canViewFinance: boolean;

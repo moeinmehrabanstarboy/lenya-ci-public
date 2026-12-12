@@ -219,7 +219,13 @@ type RestaurantOrder = {
 type PageProps = {
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
-    availableBranches: { id: number; name: string; code: string; isMain: boolean; isActive: boolean }[];
+    availableBranches: {
+        id: number;
+        name: string;
+        code: string;
+        isMain: boolean;
+        isActive: boolean;
+    }[];
     menuCategories: MenuCategory[];
     menuItems: MenuItem[];
     modifierGroups: {

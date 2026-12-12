@@ -91,12 +91,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                         ? 'ایجاد شعبه اول'
                         : 'فعال‌سازی شعب'
                     : 'مشاهده شعب',
-                icon: (
-                    <Building2
-                        aria-hidden="true"
-                        className="ml-2 size-4"
-                    />
-                ),
+                icon: <Building2 aria-hidden="true" className="ml-2 size-4" />,
             };
         }
 
@@ -185,10 +180,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                           ? 'ورود به داشبورد اقامتگاه'
                           : 'ورود به داشبورد هتل',
                       icon: (
-                          <Hotel
-                              aria-hidden="true"
-                              className="ml-2 size-4"
-                          />
+                          <Hotel aria-hidden="true" className="ml-2 size-4" />
                       ),
                   }
                 : null;

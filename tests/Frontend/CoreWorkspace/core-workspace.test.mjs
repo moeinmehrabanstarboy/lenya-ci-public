@@ -300,7 +300,9 @@ await test('Lenya Home is named consistently and all specialized dashboards can 
 });
 
 await test('workspace cards reflect write access from each supported vertical', () => {
-    const card = compact('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    const card = compact(
+        'resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    );
     const tenancy = compact('resources/js/types/tenancy.ts');
 
     for (const permission of [
@@ -309,11 +311,19 @@ await test('workspace cards reflect write access from each supported vertical', 
         'canWriteRestaurant',
         'canWriteStore',
     ]) {
-        assert.ok(tenancy.includes(permission), 'Missing typed capability: ' + permission);
-        assert.ok(card.includes('workspace.' + permission), 'Card ignores ' + permission);
+        assert.ok(
+            tenancy.includes(permission),
+            'Missing typed capability: ' + permission,
+        );
+        assert.ok(
+            card.includes('workspace.' + permission),
+            'Card ignores ' + permission,
+        );
     }
 
-    const operations = compact('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    const operations = compact(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
     assert.ok(operations.includes('branches.length>1'));
     assert.ok(operations.includes('نمای کلی'));
     const inertia = compact('app/Http/Middleware/HandleInertiaRequests.php');
@@ -323,7 +333,9 @@ await test('workspace cards reflect write access from each supported vertical', 
 });
 
 await test('multi-branch vertical dashboards expose only authorized branch choices', () => {
-    const switcher = compact('resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx');
+    const switcher = compact(
+        'resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx',
+    );
 
     assert.ok(switcher.includes('if(branches.length<=1)returnnull'));
     assert.ok(switcher.includes('router.get('));
@@ -332,8 +344,14 @@ await test('multi-branch vertical dashboards expose only authorized branch choic
 
     for (const [path, vertical] of [
         ['resources/js/pages/verticals/gaming/live/index.tsx', 'gaming'],
-        ['resources/js/pages/verticals/hospitality/live/index.tsx', 'hospitality'],
-        ['resources/js/pages/verticals/restaurant/live/index.tsx', 'restaurant'],
+        [
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+            'hospitality',
+        ],
+        [
+            'resources/js/pages/verticals/restaurant/live/index.tsx',
+            'restaurant',
+        ],
     ]) {
         const page = compact(path);
         assert.ok(page.includes('WorkspaceBranchSwitcher'));
@@ -344,30 +362,56 @@ await test('multi-branch vertical dashboards expose only authorized branch choic
 });
 
 await test('Gaming operators receive only scoped invoice payment capability', () => {
-    const permissions = read('app/Support/Workspaces/WorkspacePermissionCatalog.php');
+    const permissions = read(
+        'app/Support/Workspaces/WorkspacePermissionCatalog.php',
+    );
     const gaming = read('app/Services/Gaming/GamingCenterService.php');
-    const finance = read('app/Services/Financial/RecordFinancialTransaction.php');
-    const authorization = read('app/Support/Financial/FinancialAccountAuthorization.php');
-    const reportBuilder = read('app/Services/Workspaces/BuildVerticalOperationalReport.php');
+    const finance = read(
+        'app/Services/Financial/RecordFinancialTransaction.php',
+    );
+    const authorization = read(
+        'app/Support/Financial/FinancialAccountAuthorization.php',
+    );
+    const reportBuilder = read(
+        'app/Services/Workspaces/BuildVerticalOperationalReport.php',
+    );
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
-    const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
+    );
 
     assert.ok(permissions.includes('gaming.payments.receive'));
     assert.ok(permissions.includes('gaming.configuration.manage'));
-    assert.ok(gaming.includes('$canReadSessionInvoices = $canViewFinance || $canReceivePayments'));
+    assert.ok(
+        gaming.includes(
+            '$canReadSessionInvoices = $canViewFinance || $canReceivePayments',
+        ),
+    );
     assert.ok(gaming.includes("'canReceivePayments' => $canReceivePayments"));
     assert.ok(gaming.includes("'canManageFinance' => $canManageFinance"));
-    assert.ok(gaming.includes("'canManageConfiguration' => $canManageConfiguration"));
+    assert.ok(
+        gaming.includes("'canManageConfiguration' => $canManageConfiguration"),
+    );
     assert.ok(gaming.includes("'canViewReports' => $canViewReports"));
     assert.ok(gaming.includes('resolveOperatorPaymentDestination'));
-    assert.ok(gaming.includes('$accounts->count() !== 1 || $categories->count() !== 1'));
+    assert.ok(
+        gaming.includes(
+            '$accounts->count() !== 1 || $categories->count() !== 1',
+        ),
+    );
     assert.ok(finance.includes('executeForGamingPayment'));
     assert.ok(authorization.includes('assertCanReceiveGamingPayment'));
     assert.ok(reportBuilder.includes("$vertical === 'gaming'"));
     assert.ok(reportBuilder.includes("'reports.view'"));
-    assert.ok(controller.includes("'financial_account_id' => ['sometimes', 'nullable'"));
+    assert.ok(
+        controller.includes(
+            "'financial_account_id' => ['sometimes', 'nullable'",
+        ),
+    );
     assert.ok(!controller.includes("with('ledger_entry_id'"));
-    assert.ok(page.includes('props.canManageFinance && (!accountId || !categoryId)'));
+    assert.ok(
+        page.includes('props.canManageFinance && (!accountId || !categoryId)'),
+    );
     assert.ok(page.includes('billStatusLabel[session.bill.status]'));
     assert.ok(page.includes('props.canViewFinance && ('));
     assert.ok(page.includes('props.canManageConfiguration'));
