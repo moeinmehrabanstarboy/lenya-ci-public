@@ -21,6 +21,11 @@ Route::get('/solutions/{slug}', GrowthLandingPageController::class)
     ->where('slug', '[a-z0-9-]+')
     ->name('growth.landing.show');
 
+Route::get('/growth/media/{asset}/published-preview', [GrowthMediaController::class, 'publicPreview'])
+    ->whereNumber('asset')
+    ->middleware('throttle:120,1')
+    ->name('growth.media.public');
+
 Route::post('/growth/leads', [GrowthLeadSubmissionController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('growth.leads.store');
