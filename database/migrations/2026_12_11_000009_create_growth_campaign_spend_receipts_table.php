@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('description', 500)->nullable();
             $table->foreignId('uploaded_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
-            $table->index(['campaign_spend_id', 'created_at']);
+            $table->index(['campaign_spend_id', 'created_at'], 'growth_spend_receipts_spend_created_idx');
         });
     }
 
