@@ -47,6 +47,16 @@ The response is bounded to 100 warehouses and the first 20 stock-balance rows. I
 - User IDs, email addresses and other account/contact fields are deliberately excluded from the model-visible DTO.
 - This is a read-only tool; it does not add, remove, transfer or modify staff.
 
+## Store product catalogue
+
+- `store.catalog.products.read` — requires `operations.view` and delegates tenant/workspace membership checks to `StoreCatalogExtensionService::listCatalogProducts`.
+- Searches the shared product catalogue by product name, SKU or barcode; supports status/type filters and stable name/SKU/newest ordering.
+- Defaults to active products and returns inactive products only when explicitly requested.
+- Pagination is capped at 25 products per response and 1,000 pages.
+- The model-visible DTO contains only product ID, display name, SKU, barcode, type, unit, inventory-tracking flag and status.
+- It does not expose arbitrary product attributes, costs, price-list values, stock balances, customer/supplier records or catalogue event metadata. Use the existing inventory tool for branch-authorized quantities.
+- The product catalogue is workspace-wide; inventory balances remain subject to the existing branch visibility rules.
+
 ## Workspace branch directory
 
 - \`workspace.branches.read\` — requires \`branches.view\` and repeats the official \`WorkspaceAuthorization::assertCanManage(..., 'branches.view')\` gate.

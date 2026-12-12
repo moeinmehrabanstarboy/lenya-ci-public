@@ -340,6 +340,87 @@ class StoreCatalogExtensionService
         ]);
     }
 
+    /**
+     * Return a bounded, workspace-scoped product catalogue for read-only consumers.
+     *
+     * @param array<string, mixed> $filters
+     * @return array<string, mixed>
+     */
+    public function listCatalogProducts(int $workspaceId, User $actor, array $filters = []): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor);
+
+        $searchValue = $filters['q'] ?? '';
+        $status = $filters['status'] ?? 'active';
+        $type = $filters['type'] ?? '';
+        $sort = $filters['sort'] ?? 'name';
+        $page = filter_var($filters['page'] ?? 1, FILTER_VALIDATE_INT);
+        $perPage = filter_var($filters['per_page'] ?? 15, FILTER_VALIDATE_INT);
+
+        if (! is_string($searchValue)
+            || ! is_string($status)
+            || ! is_string($type)
+            || ! is_string($sort)
+            || $page === false
+            || $perPage === false
+            || $page < 1
+            || $page > 1000
+            || $perPage < 1
+            || $perPage > 25
+            || ! in_array($status, ['active', 'inactive'], true)
+            || ! in_array($type, ['', 'product', 'service'], true)
+            || ! in_array($sort, ['name', 'sku', 'newest'], true)) {
+            throw ValidationException::withMessages([
+                'filters' => 'فیلترهای کاتالوگ محصول معتبر نیستند.',
+            ]);
+        }
+
+        $search = mb_substr(trim($searchValue), 0, 100);
+
+        $productsQuery = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', $status)
+            ->when($type !== '', fn ($query) => $query->where('type', $type))
+            ->when($search !== '', fn ($query) => $query->where(function ($nested) use ($search): void {
+                $nested->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('sku', 'like', '%'.$search.'%')
+                    ->orWhere('barcode', 'like', '%'.$search.'%');
+            }));
+
+        match ($sort) {
+            'sku' => $productsQuery->orderBy('sku')->orderBy('id'),
+            'newest' => $productsQuery->orderByDesc('id'),
+            default => $productsQuery->orderBy('name')->orderBy('id'),
+        };
+
+        $productPage = $productsQuery->paginate(
+            $perPage,
+            ['id', 'sku', 'barcode', 'name', 'type', 'unit', 'track_inventory', 'status'],
+            'page',
+            $page,
+        );
+
+        return [
+            'workspace_name' => (string) $workspace->name,
+            'total' => $productPage->total(),
+            'current_page' => $productPage->currentPage(),
+            'per_page' => $productPage->perPage(),
+            'last_page' => $productPage->lastPage(),
+            'has_more_pages' => $productPage->hasMorePages(),
+            'products' => $productPage->getCollection()->map(static fn (object $product): array => [
+                'id' => (int) $product->id,
+                'name' => (string) $product->name,
+                'sku' => (string) $product->sku,
+                'barcode' => (string) ($product->barcode ?? ''),
+                'type' => (string) $product->type,
+                'unit' => (string) $product->unit,
+                'tracks_inventory' => (bool) $product->track_inventory,
+                'status' => (string) $product->status,
+            ])->values()->all(),
+        ];
+    }
+
     public function catalogData(int $workspaceId, User $actor, array $filters = []): array
     {
         [$tenant, $workspace, $allowedBranchIds] = $this->context($workspaceId, $actor);

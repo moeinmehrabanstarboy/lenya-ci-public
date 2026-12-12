@@ -14,6 +14,7 @@ use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Payroll\PayrollAuthorization;
 use App\Services\Projects\ProjectAccountingService;
 use App\Services\Workspaces\BuildVerticalOperationalReport;
@@ -42,6 +43,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly BuildVerticalOperationalReport $verticalReports,
         private readonly ManufacturingService $manufacturing,
         private readonly SharedOperationsService $sharedOperations,
+        private readonly StoreCatalogExtensionService $storeCatalogExtension,
         private readonly PayrollAuthorization $payrollAuthorization,
         private readonly ProjectAccountingService $projects,
         private readonly CreateBranch $createBranch,
@@ -839,6 +841,64 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'store.catalog.products.read',
+                'version' => '1.0.0',
+                'description' => 'Search the active Workspace product catalogue. Returns only product identity, SKU/barcode, type, unit and inventory-tracking state. Use store.inventory.read for stock quantities. Inactive products are returned only when explicitly requested.',
+                'operation' => 'read',
+                'permissions' => ['operations.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'inventory',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 12,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [
+                        'q' => ['type' => 'string', 'maxLength' => 100],
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                        'type' => ['type' => 'string', 'enum' => ['product', 'service']],
+                        'page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1000],
+                        'per_page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 25],
+                        'sort' => ['type' => 'string', 'enum' => ['name', 'sku', 'newest']],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'total', 'current_page', 'per_page', 'last_page', 'has_more_pages', 'products'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'current_page' => ['type' => 'integer', 'minimum' => 1],
+                        'per_page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 25],
+                        'last_page' => ['type' => 'integer', 'minimum' => 1],
+                        'has_more_pages' => ['type' => 'boolean'],
+                        'products' => [
+                            'type' => 'array',
+                            'maxItems' => 25,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'name', 'sku', 'barcode', 'type', 'unit', 'tracks_inventory', 'status'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                    'sku' => ['type' => 'string', 'maxLength' => 80],
+                                    'barcode' => ['type' => 'string', 'maxLength' => 100],
+                                    'type' => ['type' => 'string', 'enum' => ['product', 'service']],
+                                    'unit' => ['type' => 'string', 'maxLength' => 32],
+                                    'tracks_inventory' => ['type' => 'boolean'],
+                                    'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'operations.inventory.read',
                 'version' => '1.0.0',
                 'description' => 'Read a bounded, branch-authorized view of operational inventory balances using the existing operations service.',
@@ -1219,6 +1279,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'projects.project.create' => $this->previewProjectCreation($arguments, $trustedContext),
             'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
+            'store.catalog.products.read' => $this->previewStoreCatalogProducts($arguments, $trustedContext),
             'store.inventory.read', 'operations.inventory.read' => $this->previewWorkspaceInventory($trustedContext),
             'workspace.tax.submissions.read' => $this->previewWorkspaceTaxSubmissions($trustedContext),
             'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
@@ -1612,6 +1673,23 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewStoreCatalogProducts(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        return $this->storeCatalogExtension->listCatalogProducts(
+            (int) $workspace->getKey(),
+            $actor,
+            $arguments,
+        );
+    }
+
     private function previewWorkspaceInventory(array $trustedContext): array
     {
         [$actor, , $workspace] = $this->trustedModels($trustedContext);

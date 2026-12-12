@@ -13,8 +13,10 @@ use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Operations\SharedOperationsService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
+use App\Ai\Actions\Exceptions\ToolSchemaValidationException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -77,6 +79,102 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->assertSame(0, $payrollRuns['total']);
         $this->assertSame([], $payrollRuns['status_counts']);
         $this->assertSame([], $payrollRuns['recent_runs']);
+    }
+
+    public function test_store_catalog_product_read_is_searchable_bounded_and_workspace_scoped(): void
+    {
+        [$owner, , $workspace, $context] = $this->createBusinessContext();
+
+        $firstProduct = $this->createCatalogProduct($owner, $workspace, 'AICAT-001', 'چای سبز');
+        $secondProduct = $this->createCatalogProduct($owner, $workspace, 'AICAT-002', 'چای سیاه');
+        $inactiveProduct = $this->createCatalogProduct($owner, $workspace, 'AICAT-003', 'محصول غیرفعال');
+
+        app(SharedOperationsService::class)->setProductStatus(
+            (int) $workspace->getKey(),
+            $inactiveProduct,
+            $owner,
+            'inactive',
+        );
+
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری کاتالوگ جدا'],
+            ['name' => 'سازمان کاتالوگ جدا', 'business_type' => 'retail'],
+        );
+        $this->workspaceContext->set($otherWorkspace);
+        $otherWorkspaceProduct = $this->createCatalogProduct(
+            $owner,
+            $otherWorkspace,
+            'AICAT-OTHER-001',
+            'محصول فضای کاری دیگر',
+        );
+        $this->workspaceContext->set($workspace);
+
+        $registry = app(ToolRegistry::class);
+        $available = array_column($registry->availableTo($context), 'key');
+        $this->assertContains('store.catalog.products.read', $available);
+
+        $result = $registry->preview('store.catalog.products.read', [
+            'q' => 'AICAT-',
+            'per_page' => 2,
+            'sort' => 'sku',
+        ], $context);
+
+        $this->assertSame($workspace->name, $result['workspace_name']);
+        $this->assertSame(2, $result['total']);
+        $this->assertSame(2, $result['per_page']);
+        $this->assertSame(1, $result['current_page']);
+        $this->assertFalse($result['has_more_pages']);
+        $this->assertSame(
+            [$firstProduct, $secondProduct],
+            array_column($result['products'], 'id'),
+        );
+        $this->assertNotContains($inactiveProduct, array_column($result['products'], 'id'));
+        $this->assertNotContains($otherWorkspaceProduct, array_column($result['products'], 'id'));
+
+        $this->assertSame([
+            'id', 'name', 'sku', 'barcode', 'type', 'unit', 'tracks_inventory', 'status',
+        ], array_keys($result['products'][0]));
+        $this->assertSame('AICAT-001', $result['products'][0]['sku']);
+        $this->assertArrayNotHasKey('attributes', $result['products'][0]);
+        $this->assertArrayNotHasKey('unit_price', $result['products'][0]);
+        $this->assertArrayNotHasKey('cost', $result['products'][0]);
+
+        $inactiveResult = $registry->preview('store.catalog.products.read', [
+            'q' => 'AICAT-003',
+            'status' => 'inactive',
+        ], $context);
+
+        $this->assertSame(1, $inactiveResult['total']);
+        $this->assertSame($inactiveProduct, $inactiveResult['products'][0]['id']);
+        $this->assertSame('inactive', $inactiveResult['products'][0]['status']);
+    }
+
+    public function test_store_catalog_product_read_rejects_oversized_page_size(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+
+        $this->expectException(ToolSchemaValidationException::class);
+
+        app(ToolRegistry::class)->preview('store.catalog.products.read', [
+            'per_page' => 26,
+        ], $context);
+    }
+
+    public function test_store_catalog_product_read_rejects_users_without_active_workspace_membership(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+        $outsider = User::factory()->create();
+        $untrustedContext = $context;
+        $untrustedContext['user'] = $outsider;
+
+        $registry = app(ToolRegistry::class);
+        $available = array_column($registry->availableTo($untrustedContext), 'key');
+
+        $this->assertNotContains('store.catalog.products.read', $available);
+
+        $this->expectException(AuthorizationException::class);
+        $registry->preview('store.catalog.products.read', [], $untrustedContext);
     }
 
     public function test_workspace_branch_directory_is_scoped_and_excludes_contact_data(): void
@@ -329,6 +427,22 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
             $ownerContext,
         );
         $this->assertSame(2, $ownerResult['total']);
+    }
+
+    private function createCatalogProduct(User $owner, Workspace $workspace, string $sku, string $name): int
+    {
+        return app(SharedOperationsService::class)->storeProduct(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'idempotency_key' => 'ai-catalog-products-'.$sku,
+                'sku' => $sku,
+                'name' => $name,
+                'type' => 'product',
+                'unit' => 'عدد',
+                'track_inventory' => true,
+            ],
+        );
     }
 
     private function insertTaxSubmission(
