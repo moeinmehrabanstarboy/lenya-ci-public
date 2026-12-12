@@ -5,7 +5,7 @@
 - Working branch: `feature/lenya-growth-platform`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
-- Latest implementation checkpoint: `cfaa734b00ecf583dd258757f66d9429b9ae219e` plus seven subsequent branch commits; cache-header assertion corrected after CI run 188 exposed framework header normalization.
+- Latest implementation checkpoint: `57f77d1536f0d25a32cdcd550f6f9557af186bf4`; cache-header assertion corrected after CI run 188 exposed framework header normalization.
 - Latest refreshed comparison: 279 commits ahead of `development`, 2 behind; status is diverged. The compare includes shared changes in tenant/workspace middleware, `bootstrap/app.php`, `routes/web.php`, `routes/console.php`, `DatabaseSeeder.php`, `AGENTS.md` and branch-governance documentation. These pre-existing shared changes require careful owner review during integration; do not merge or open an integration PR without approval.
 - The two commits on `development` touch only `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; no overlapping Growth files were found. They have not been merged into this branch to avoid pulling in another assistant's unrelated work.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
@@ -49,7 +49,7 @@
   - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
   - Bulk CRM feature tests cover audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; all passed in run 146. Wilson interval boundary coverage adds zero-conversion, all-conversion and zero-assignment cases.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest completed CI run before the media work: `48902032127` (run 151) on checkpoint `bc83d5ffadb8bfe1d61ff5e9821d76ac8982db05` — **all jobs passed**. The validation run 188 (`48904109001`) ran against an earlier checkpoint and exposed one assertion mismatch: Symfony normalizes the private Cache-Control header to `max-age=0, no-store, private`. The assertion has been corrected to match the actual normalized response. A fresh complete run is required before declaring this checkpoint green.
+- Latest completed CI run before the media work: `48902032127` (run 151) on checkpoint `bc83d5ffadb8bfe1d61ff5e9821d76ac8982db05` — **all jobs passed**. The validation run 188 (`48904109001`) ran against an earlier checkpoint and exposed one assertion mismatch: Symfony normalizes the private Cache-Control header to `max-age=0, no-store, private`. The assertion has been corrected to match the actual normalized response. The corrected test and workflow are committed on the feature branch, but GitHub has not returned a new push run for the latest checkpoint yet; a fresh complete run is still required before declaring this checkpoint green.
   - Pint: passed.
   - Production frontend build: passed.
   - TypeScript and frontend checks: passed.
