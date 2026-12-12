@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
 import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import {
@@ -31,7 +32,7 @@ import {
     persianToGregorianDate,
 } from '@/lib/persian-calendar';
 
-type Category = { id: number; name: string };
+type Category = { id: number; name: string; type: 'expense'; icon?: string | null; color?: string | null; is_system?: boolean };
 type Budget = {
     id: number;
     name: string;
@@ -268,30 +269,15 @@ export default function PersonalFinanceBudgets({
                                     placeholder="مثلاً هزینه‌های خانه"
                                 />
                             </label>
-                            <label className="space-y-1 text-sm">
-                                دسته هزینه
-                                <select
-                                    className="h-10 w-full rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            <div className="sm:col-span-2 lg:col-span-3">
+                                <FinancialCategoryPicker
+                                    categories={categories}
+                                    type="expense"
                                     value={form.data.category_id}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'category_id',
-                                            event.target.value,
-                                        )
-                                    }
-                                    required
-                                >
-                                    <option value="">انتخاب دسته</option>
-                                    {categories.map((category) => (
-                                        <option
-                                            key={category.id}
-                                            value={category.id}
-                                        >
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
+                                    onChange={(value) => form.setData('category_id', value)}
+                                    disabled={form.processing}
+                                />
+                            </div>
                             <label className="space-y-1 text-sm">
                                 سقف بودجه
                                 <MoneyInput

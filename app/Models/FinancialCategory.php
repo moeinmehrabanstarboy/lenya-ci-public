@@ -21,12 +21,16 @@ class FinancialCategory extends Model
         'parent_id',
         'type',
         'name',
+        'icon',
+        'color',
         'is_active',
+        'is_system',
+        'template_key',
     ];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'is_system' => 'boolean'];
     }
 
     public function workspace(): BelongsTo
