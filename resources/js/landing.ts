@@ -362,12 +362,10 @@ const syncSolutionMenuState = () => {
 
         trigger?.setAttribute('aria-expanded', String(menu.open));
 
-        if (!menu.open || !menu.classList.contains('solution-menu--mobile')) {
-            return;
-        }
+        if (!menu.open) return;
 
         const triggerBottom = trigger?.getBoundingClientRect().bottom ?? 0;
-        const panelTop = Math.max(8, Math.ceil(triggerBottom + 8));
+        const panelTop = Math.max(8, Math.ceil(triggerBottom + 10));
 
         panel?.style.setProperty('--solution-menu-top', panelTop + 'px');
     });
