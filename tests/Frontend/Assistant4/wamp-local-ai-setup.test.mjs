@@ -18,6 +18,12 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes("'http://127.0.0.1:8090/tts/synthesize'"));
     assert.ok(setup.includes("'ws://127.0.0.1:8090/live'"));
     assert.ok(setup.includes('[switch] $SkipVoice'));
+    assert.ok(setup.includes("[string] $PythonManagerPackagePath = ''"));
+    assert.ok(setup.includes("Join-Path $env:USERPROFILE 'Downloads\\python-manager-26.5.msix'"));
+    assert.ok(setup.includes('Copy-Item -LiteralPath $manualManagerPackage -Destination $managerPackage -Force'));
+    assert.ok(setup.includes('The Python install manager failed its official SHA-256 integrity check.'));
+    assert.ok(setup.includes('-PythonManagerPackagePath'));
+    assert.ok(setup.includes('https://www.python.org/downloads/release/pymanager-265/'));
     assert.ok(setup.includes("Get-Command 'pymanager'"));
     assert.ok(setup.includes("Get-AppxPackage -Name 'PythonSoftwareFoundation.PythonManager'"));
     assert.ok(setup.includes("Add-AppxPackage -Path $managerPackage"));
