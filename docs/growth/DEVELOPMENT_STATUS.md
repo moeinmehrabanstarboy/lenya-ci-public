@@ -8,7 +8,7 @@
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
 - Latest completed checkpoint: `6f6182b3c80bb6bf8ea14576af183487bc586520` (Growth validation run `49018471377`; all four jobs passed).
 - Latest CI validation: run `49018471377` on `6f6182b3c80bb6bf8ea14576af183487bc586520` — **all four jobs passed**, including SQLite and MySQL 8.4 Growth suites (44 tests / 460 assertions each), Pint (77 PHP files), production build, TypeScript, frontend checks, Composer audit and npm audit.
-- Resolved integration candidate compares to `development` (`3de376ee0e8c3c6ff3f07e605f0cedb64245dc17`) as **19 commits ahead / 0 behind, with 19 changed files**. The previously merged Growth foundation remains in the target branch. Four historical migrations and the already-present rate-limit regression test were retained from `development` to preserve current migration/index contracts.
+- Resolved integration candidate is a direct descendant of `development` (`3de376ee0e8c3c6ff3f07e605f0cedb64245dc17`), with **19 changed files** in its Growth delta. The previously merged Growth foundation remains in the target branch. Four historical migrations and the already-present rate-limit regression test were retained from `development` to preserve current migration/index contracts.
 - Owner explicitly authorized integration into `development`; `main` remains protected and is not part of this operation. Pull request validation must pass before merge.
 
 ## Progress
