@@ -750,12 +750,12 @@ await test('dashboard workspace filters keep remounted personal and business gro
     );
     assert.match(
         dashboard,
-        /aria-pressed=\{workspaceFilter === option\.value\}/,
+        /aria-pressed=\{\s*workspaceFilter === option\.value\s*\}/,
         'the selected filter must remain exposed to assistive technology',
     );
     assert.match(
         dashboard,
-        /onClick=\{\(\) => setWorkspaceFilter\(option\.value\)\}/,
+        /onClick=\{\(\)\s*=>\s*setWorkspaceFilter\(option\.value\)\s*\}/,
         'every filter option must remain interactive',
     );
     assert.match(
