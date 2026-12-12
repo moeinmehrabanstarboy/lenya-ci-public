@@ -33,7 +33,8 @@ Action در وضعیت `pending_approval`، `approved` یا `failed` تا پیش
 - Action و Form Draft دارای Foreign Key مرکب به همان Workspace/Tenant هستند.
 - رویدادهای AI در جدول اختصاصی Append-only ذخیره می‌شوند تا بدون دستکاری Audit catalog مشترک محصول، تاریخچه محدود و قابل پیگیری ایجاد شود.
 - عملیات CreateBranch از سرویس موجود Lenya عبور می‌کند؛ هیچ منطق ساخت شعبه در AI تکرار نشده است.
-- `workspace.branch.update` فقط `name`، `province` و `city` را می‌پذیرد و تغییر را از سرویس اصلی `UpdateBranch` عبور می‌دهد؛ کد شعبه، وضعیت، تعیین شعبه اصلی و اطلاعات تماس قابل تغییر از طریق AI نیستند.
+- `workspace.branch.update` نام شعبه را از دایرکتوری `workspace.branches.read` در Tenant/Workspace/Organization جاری resolve می‌کند؛ برای نام تکراری `branch_code` نیز لازم است. شناسه داخلی Branch در ورودی/Preview مدل افشا نمی‌شود.
+- این Action فقط `name`، `province` و `city` را به سرویس اصلی `UpdateBranch` می‌فرستد؛ `branch_code` فقط کلید تطبیق است و قابل تغییر نیست. وضعیت، شعبه اصلی و اطلاعات تماس نیز از مسیر AI قابل تغییر نیستند.
 - فرم ویرایش شعبه نیز فقط Draft می‌سازد؛ تغییر واقعی تنها پس از Preview، تأیید Snapshot و اجرای Action انجام می‌شود.
 
 ## API
