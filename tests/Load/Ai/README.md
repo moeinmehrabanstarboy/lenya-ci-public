@@ -2,6 +2,20 @@
 
 This directory contains a bounded load generator and a local mock-API test harness.
 
+## Running a real staging load stage from GitHub Actions
+
+The manual workflow `.github/workflows/ai-staging-load-test.yml` runs the authenticated session generator and the real Laravel AI API load runner from a separate GitHub-hosted runner. It does not use the mock API fixture.
+
+Before dispatching it:
+
+1. On the staging application host, configure the same strong `AI_LOAD_TEST_PASSWORD` that will be stored as a GitHub Environment secret, set `AI_LOAD_TEST_SEED_ENABLED=true` and `AI_LOAD_TEST_USER_COUNT=1000`, then run `php scripts/qa/seed-ai-load-users.php`. The app must be in `APP_ENV=staging`. This creates only the isolated test identities.
+2. In GitHub repository Settings → Environments → `staging`, set the variable `AI_LOAD_TEST_BASE_URL` to the HTTPS staging origin and the secret `AI_LOAD_TEST_PASSWORD` to the same seed password. Do not put credentials in workflow inputs or repository files.
+3. Dispatch **AI staging load validation** from the `development` branch. Start with 10 VUs, then 25, 50, 100, 150, 200, 300, 500, 750 and finally 1,000 only after the previous stage has passed and infrastructure telemetry has been checked.
+
+The workflow uses one global concurrency group so two stress runs cannot overlap. It refuses production-like hostnames, requires HTTPS and staging confirmation, requires all sessions to authenticate against the AI bootstrap endpoint, and removes the session file at job end. It uploads only the sanitized latency report as a short-lived artifact. A failed stage is not capacity approval.
+
+The session file is created exclusively (the path must not already exist) with owner-only `0600` permissions. The generator sends Laravel's decoded `XSRF-TOKEN` cookie value using the `X-XSRF-TOKEN` header for login, and the runner uses the same contract for every mutating AI request.
+
 ## What the 1,000-VU test proves
 
 `load.test.mjs` starts an in-process HTTP fixture and verifies that the generator can:
