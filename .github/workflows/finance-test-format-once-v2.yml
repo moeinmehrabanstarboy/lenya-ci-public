@@ -1,4 +1,4 @@
-name: One-shot finance test formatter
+name: One-shot finance test formatter v2
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Format the changed regression test
+      - name: Format the regression test and remove this workflow
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -42,7 +42,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$file"
-          git rm .github/workflows/finance-test-format-once.yml
+          git rm .github/workflows/finance-test-format-once-v2.yml
           git commit -m "style(finance): format money input regression test"
           git push origin development
 
