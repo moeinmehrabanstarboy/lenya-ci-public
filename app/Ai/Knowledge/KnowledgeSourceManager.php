@@ -5,8 +5,10 @@ namespace App\Ai\Knowledge;
 use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Ai\Knowledge\Models\AiKnowledgeSource;
 use App\Models\User;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +30,7 @@ final class KnowledgeSourceManager
     public function __construct(
         private readonly AiWorkspaceAccess $access,
         private readonly AiTextSearch $search,
+        private readonly DocumentParser $parser,
     ) {}
 
     /** @return Collection<int, AiKnowledgeSource> */
@@ -44,7 +47,7 @@ final class KnowledgeSourceManager
             ->limit(100)
             ->get([
                 'id', 'title', 'original_filename', 'mime_type', 'file_size',
-                'checksum', 'status', 'retention_until', 'processed_at', 'created_at',
+                'checksum', 'status', 'retention_until', 'processed_at', 'created_at', 'metadata',
             ]);
     }
 
@@ -61,81 +64,161 @@ final class KnowledgeSourceManager
         }
 
         $workspace = $this->access->assertCanManage($user);
-        [$raw, $text, $mimeType, $extension] = $this->readSafeTextFile($file);
-
+        [$raw, $mimeType, $extension] = $this->readSafeUpload($file);
         $tenantId = (int) $workspace->tenant_id;
         $workspaceId = (int) $workspace->getKey();
-        $storagePath = 'ai-knowledge/'.$tenantId.'/'.$workspaceId.'/'.Str::uuid().'.'.$extension;
+        $checksum = hash('sha256', $raw);
+        $lockKey = 'ai-knowledge-ingest:'.hash('sha256', $tenantId.':'.$workspaceId.':'.$checksum);
+        $lock = Cache::lock($lockKey, max(60, min(360, (int) config('ai.document.timeout_seconds', 180) + 30)));
 
-        if (! Storage::disk('local')->put($storagePath, Crypt::encryptString($raw))) {
-            throw new RuntimeException('The private knowledge file could not be stored.');
+        try {
+            $lock->block(10);
+        } catch (LockTimeoutException $exception) {
+            throw ValidationException::withMessages([
+                'file' => 'This document is already being processed. Try again shortly.',
+            ]);
         }
 
         try {
-            return DB::transaction(function () use (
-                $user, $file, $title, $tenantId, $workspaceId,
-                $storagePath, $raw, $text, $mimeType,
-            ): AiKnowledgeSource {
-                $clientName = str_replace('\\', '/', $file->getClientOriginalName());
-                $originalName = mb_substr(basename($clientName), 0, 180, 'UTF-8');
-                $cleanTitle = trim((string) $title);
-                $source = AiKnowledgeSource::query()->create([
-                    'tenant_id' => $tenantId,
-                    'workspace_id' => $workspaceId,
-                    'created_by' => $user->getKey(),
-                    'title' => $cleanTitle !== ''
-                        ? mb_substr($cleanTitle, 0, 180, 'UTF-8')
-                        : mb_substr(pathinfo($originalName, PATHINFO_FILENAME), 0, 180, 'UTF-8'),
-                    'original_filename' => $originalName,
-                    'mime_type' => $mimeType,
-                    'file_size' => strlen($raw),
-                    'checksum' => hash('sha256', $raw),
-                    'storage_path' => $storagePath,
-                    'status' => 'processing',
-                    'retention_until' => now()->addDays(180),
-                    'metadata' => [],
-                ]);
+            $existing = AiKnowledgeSource::query()
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('checksum', $checksum)
+                ->where('status', 'ready')
+                ->whereNull('deleted_at')
+                ->where('retention_until', '>', now())
+                ->orderByDesc('id')
+                ->first();
 
-                $chunks = $this->splitIntoChunks($text);
+            if ($existing) {
+                return $existing;
+            }
 
-                if (count($chunks) > self::MAX_CHUNKS) {
-                    throw ValidationException::withMessages([
-                        'file' => 'The document contains too much text for one ingestion request.',
-                    ]);
+            if (in_array($extension, self::TEXT_EXTENSIONS, true)) {
+                $text = $this->decodeSafeText($raw);
+                $pages = [[
+                    'page_number' => null,
+                    'text' => $text,
+                    'extraction_method' => 'text',
+                    'tables' => [],
+                ]];
+                $extractionMetadata = [
+                    'page_count' => null,
+                    'ocr_pages' => 0,
+                    'table_count' => 0,
+                    'extraction_method' => 'text',
+                ];
+            } else {
+                $parsed = $this->parser->parse($raw, $extension);
+                $pages = $parsed['pages'];
+                $extractionMetadata = $parsed['metadata'];
+            }
+
+            $preparedChunks = [];
+            $characterCount = 0;
+            foreach ($pages as $page) {
+                $pageText = trim((string) ($page['text'] ?? ''));
+                $characterCount += mb_strlen($pageText, 'UTF-8');
+                if ($pageText === '') {
+                    continue;
                 }
 
-                foreach ($chunks as $index => $content) {
-                    $tokens = $this->search->tokens($content, 500);
+                foreach ($this->splitIntoChunks($pageText) as $partIndex => $content) {
+                    $preparedChunks[] = [
+                        'page_number' => is_int($page['page_number'] ?? null) ? $page['page_number'] : null,
+                        'content' => $content,
+                        'extraction_method' => (string) ($page['extraction_method'] ?? 'text'),
+                        'tables' => $partIndex === 0 && is_array($page['tables'] ?? null) ? $page['tables'] : [],
+                    ];
+                    if (count($preparedChunks) > self::MAX_CHUNKS) {
+                        throw ValidationException::withMessages([
+                            'file' => 'The document contains too much text for one ingestion request.',
+                        ]);
+                    }
+                }
+            }
 
-                    AiKnowledgeChunk::query()->create([
+            if ($preparedChunks === []) {
+                throw ValidationException::withMessages([
+                    'file' => 'The document does not contain readable text.',
+                ]);
+            }
+
+            $storagePath = 'ai-knowledge/'.$tenantId.'/'.$workspaceId.'/'.Str::uuid().'.'.$extension.'.enc';
+            if (! Storage::disk('local')->put($storagePath, Crypt::encryptString($raw))) {
+                throw new RuntimeException('The private knowledge file could not be stored.');
+            }
+
+            try {
+                return DB::transaction(function () use (
+                    $user, $file, $title, $tenantId, $workspaceId, $storagePath,
+                    $raw, $mimeType, $checksum, $extension, $preparedChunks,
+                    $characterCount, $extractionMetadata,
+                ): AiKnowledgeSource {
+                    $clientName = str_replace('\\', '/', $file->getClientOriginalName());
+                    $originalName = mb_substr(basename($clientName), 0, 180, 'UTF-8');
+                    $cleanTitle = trim((string) $title);
+                    $source = AiKnowledgeSource::query()->create([
                         'tenant_id' => $tenantId,
                         'workspace_id' => $workspaceId,
-                        'source_id' => $source->getKey(),
-                        'chunk_index' => $index,
-                        'page_number' => null,
-                        'content' => $content,
-                        'search_terms' => $this->search->hashes($tokens, $tenantId, $workspaceId),
-                        'token_count' => count($tokens),
-                        'content_hash' => hash('sha256', $content),
-                        'metadata' => ['trust_boundary' => 'untrusted_source_data'],
+                        'created_by' => $user->getKey(),
+                        'title' => $cleanTitle !== ''
+                            ? mb_substr($cleanTitle, 0, 180, 'UTF-8')
+                            : mb_substr(pathinfo($originalName, PATHINFO_FILENAME), 0, 180, 'UTF-8'),
+                        'original_filename' => $originalName,
+                        'mime_type' => $mimeType,
+                        'file_size' => strlen($raw),
+                        'checksum' => $checksum,
+                        'storage_path' => $storagePath,
+                        'status' => 'processing',
+                        'retention_until' => now()->addDays(180),
+                        'metadata' => [
+                            'character_count' => $characterCount,
+                            'chunk_count' => count($preparedChunks),
+                            'page_count' => $extractionMetadata['page_count'] ?? null,
+                            'ocr_pages' => (int) ($extractionMetadata['ocr_pages'] ?? 0),
+                            'table_count' => (int) ($extractionMetadata['table_count'] ?? 0),
+                            'extraction_method' => (string) ($extractionMetadata['extraction_method'] ?? 'text'),
+                            'processor' => in_array($extension, self::DOCUMENT_EXTENSIONS, true)
+                                ? 'local-document-worker'
+                                : 'laravel-text-parser',
+                        ],
                     ]);
-                }
 
-                $source->forceFill([
-                    'status' => 'ready',
-                    'processed_at' => now(),
-                    'metadata' => [
-                        'character_count' => mb_strlen($text, 'UTF-8'),
-                        'chunk_count' => count($chunks),
-                    ],
-                ])->save();
+                    foreach ($preparedChunks as $index => $chunk) {
+                        $tokens = $this->search->tokens($chunk['content'], 500);
+                        $chunkMetadata = [
+                            'trust_boundary' => 'untrusted_source_data',
+                            'extraction_method' => $chunk['extraction_method'],
+                        ];
+                        if ($chunk['tables'] !== []) {
+                            $chunkMetadata['tables'] = $chunk['tables'];
+                        }
 
-                return $source->fresh();
-            });
-        } catch (Throwable $exception) {
-            Storage::disk('local')->delete($storagePath);
+                        AiKnowledgeChunk::query()->create([
+                            'tenant_id' => $tenantId,
+                            'workspace_id' => $workspaceId,
+                            'source_id' => $source->getKey(),
+                            'chunk_index' => $index,
+                            'page_number' => $chunk['page_number'],
+                            'content' => $chunk['content'],
+                            'search_terms' => $this->search->hashes($tokens, $tenantId, $workspaceId),
+                            'token_count' => count($tokens),
+                            'content_hash' => hash('sha256', $chunk['content']),
+                            'metadata' => $chunkMetadata,
+                        ]);
+                    }
 
-            throw $exception;
+                    $source->forceFill(['status' => 'ready', 'processed_at' => now()])->save();
+
+                    return $source->fresh();
+                });
+            } catch (Throwable $exception) {
+                Storage::disk('local')->delete($storagePath);
+                throw $exception;
+            }
+        } finally {
+            $lock->release();
         }
     }
 
@@ -170,19 +253,17 @@ final class KnowledgeSourceManager
         ])->save();
     }
 
-    /** @return array{0: string, 1: string, 2: string, 3: string} */
-    private function readSafeTextFile(UploadedFile $file): array
+    /** @return array{0: string, 1: string, 2: string} */
+    private function readSafeUpload(UploadedFile $file): array
     {
         $extension = strtolower($file->getClientOriginalExtension());
-
-        if (! in_array($extension, ['txt', 'md', 'csv'], true)) {
+        if (! in_array($extension, [...self::TEXT_EXTENSIONS, ...self::DOCUMENT_EXTENSIONS], true)) {
             throw ValidationException::withMessages([
-                'file' => 'Only plain text, Markdown and CSV documents are supported.',
+                'file' => 'Supported documents are TXT, Markdown, CSV, PDF, PNG, JPEG, WebP and TIFF.',
             ]);
         }
 
         $size = $file->getSize();
-
         if (! is_int($size) || $size < 1 || $size > self::MAX_FILE_BYTES) {
             throw ValidationException::withMessages([
                 'file' => 'The document must be between 1 byte and 5 MB.',
@@ -190,7 +271,6 @@ final class KnowledgeSourceManager
         }
 
         $realPath = $file->getRealPath();
-
         if (! is_string($realPath) || ! is_file($realPath)) {
             throw ValidationException::withMessages([
                 'file' => 'The uploaded document could not be read.',
@@ -198,34 +278,54 @@ final class KnowledgeSourceManager
         }
 
         $mimeType = (new \finfo(FILEINFO_MIME_TYPE))->file($realPath);
-
-        if (! in_array($mimeType, [
-            'text/plain', 'text/csv', 'application/csv',
-            'text/markdown', 'application/vnd.ms-excel',
-        ], true)) {
+        if (! is_string($mimeType)) {
             throw ValidationException::withMessages([
-                'file' => 'The uploaded file is not a supported plain-text document.',
+                'file' => 'The uploaded file type could not be verified.',
+            ]);
+        }
+
+        $allowedMimeTypes = match ($extension) {
+            'txt', 'md' => ['text/plain', 'text/markdown'],
+            'csv' => ['text/plain', 'text/csv', 'application/csv', 'application/vnd.ms-excel'],
+            'pdf' => ['application/pdf'],
+            'png' => ['image/png'],
+            'jpg', 'jpeg' => ['image/jpeg'],
+            'webp' => ['image/webp'],
+            'tif', 'tiff' => ['image/tiff', 'image/x-tiff'],
+            default => [],
+        };
+
+        if (! in_array($mimeType, $allowedMimeTypes, true)) {
+            throw ValidationException::withMessages([
+                'file' => 'The uploaded file content does not match a supported document type.',
             ]);
         }
 
         $raw = file_get_contents($realPath);
-
-        if (! is_string($raw) || $raw === '' || str_contains($raw, "\0")) {
+        if (! is_string($raw) || $raw === '' || strlen($raw) > self::MAX_FILE_BYTES) {
             throw ValidationException::withMessages([
-                'file' => 'The document is empty or contains unsupported binary data.',
+                'file' => 'The uploaded document is empty or exceeds the size limit.',
             ]);
         }
 
-        if (! mb_check_encoding($raw, 'UTF-8')) {
+        if ($extension === 'pdf' && ! str_starts_with($raw, '%PDF-')) {
+            throw ValidationException::withMessages([
+                'file' => 'The uploaded file is not a valid PDF container.',
+            ]);
+        }
+
+        return [$raw, $mimeType, $extension];
+    }
+
+    private function decodeSafeText(string $raw): string
+    {
+        if (str_contains($raw, "\0") || ! mb_check_encoding($raw, 'UTF-8')) {
             throw ValidationException::withMessages([
                 'file' => 'Only valid UTF-8 text documents are supported.',
             ]);
         }
 
-        // Strip an optional UTF-8 BOM; keep the validated text bytes unchanged.
-        $text = str_starts_with($raw, "\xEF\xBB\xBF")
-            ? substr($raw, 3)
-            : $raw;
+        $text = str_starts_with($raw, "\xEF\xBB\xBF") ? substr($raw, 3) : $raw;
         $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', ' ', $text) ?? '';
         $text = trim(str_replace(["\r\n", "\r"], "\n", $text));
 
@@ -235,7 +335,7 @@ final class KnowledgeSourceManager
             ]);
         }
 
-        return [$raw, $text, (string) $mimeType, $extension];
+        return $text;
     }
 
     /** @return list<string> */

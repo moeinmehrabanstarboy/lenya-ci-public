@@ -2,7 +2,7 @@
 
 ## Supported input and processing
 
-The authenticated Workspace Knowledge upload endpoint accepts the existing TXT, Markdown and CSV formats plus PDF, PNG, JPEG, WebP and TIFF. The actual content MIME is inspected with finfo; the filename extension is not treated as proof of the file type. PDF containers are checked for a PDF signature, and image bytes are decoded by Pillow and checked against the declared image format.
+The authenticated Workspace Knowledge upload endpoint accepts the existing TXT, Markdown and CSV formats plus PDF, PNG, JPEG, WebP and TIFF. The actual content MIME is inspected with fileinfo; the filename extension is not treated as proof of the file type. PDF containers are checked for a PDF signature, and image bytes are decoded by Pillow and checked against the declared image format.
 
 The Python worker uses pinned pypdf, pypdfium2 and Pillow packages. PDF text is extracted page by page in layout mode. Pages with no usable text layer are rendered locally and sent to the installed Tesseract executable using both fas and eng language data. Image uploads and multi-frame TIFF files use the same local OCR path. No OCR API or external AI service is called.
 
@@ -41,9 +41,17 @@ After editing .env, run php artisan config:clear and restart the Laravel process
 
 ## Production/staging isolation
 
-AI_DOCUMENT_SANDBOX_REQUIRED defaults to true when APP_ENV is production or staging. In those environments, parsing is blocked unless AI_DOCUMENT_SANDBOX_BINARY points to Firejail. Laravel launches the worker with --net=none, a private temporary directory, a 1 GiB address-space limit and a 180-second CPU limit. The process is started with an argument array, never through a shell. Deployments must also keep the worker's Python environment and Tesseract language files read-only and patched.
+AI_DOCUMENT_SANDBOX_REQUIRED defaults to true when APP_ENV is production or staging. Docker/Podman launches the preloaded worker image with network disabled, a read-only container root, no host mounts, no Linux capabilities, no-new-privileges, a non-root identity, a private 64 MiB no-exec /tmp, 1 GiB memory, one CPU and 64-process limit. The launcher uses --pull=never, so a missing image fails instead of contacting a registry. Original file bytes are piped over stdin and are never mounted into the container. The image contains only the parser, pinned libraries and local Tesseract language data.
 
-The local WAMP development environment can run the worker directly for functional testing; this is not equivalent to OS-level sandbox isolation. Do not copy the development setting into a production environment.
+Build the image on a trusted machine, scan it and preload it on every production/staging node:
+
+~~~bash
+docker build --pull -t lenya-ai-document-worker:2026-12-11 workers/document-intelligence
+~~~
+
+Set AI_DOCUMENT_SANDBOX_IMAGE to an immutable digest in hardened deployments after building and scanning the image. Keep the image preloaded and the Docker/Podman daemon access restricted to the Laravel service account. Never expose the container socket to application users or the AI model.
+
+The local WAMP development environment can run the worker directly for functional testing; this is not equivalent to OS-level sandbox isolation.
 
 ## Validation scope
 

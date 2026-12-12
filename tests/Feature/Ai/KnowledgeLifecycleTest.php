@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ai;
 
 use App\Ai\Core\Runtime\LocalModelRuntime;
+use App\Ai\Knowledge\DocumentParser;
 use App\Ai\Knowledge\KnowledgeContextProvider;
 use App\Ai\Knowledge\KnowledgeRetrievalService;
 use App\Ai\Knowledge\KnowledgeSourceManager;
@@ -168,6 +169,118 @@ class KnowledgeLifecycleTest extends TestCase
         [$owner] = $this->createWorkspaceContext();
         Storage::fake('local');
         $file = UploadedFile::fake()->createWithContent('payload.php', '<?php echo "not a document";');
+
+        $this->expectException(ValidationException::class);
+        app(KnowledgeSourceManager::class)->ingest($owner, $file, null, true);
+    }
+
+    public function test_pdf_ingestion_preserves_page_citations_table_cells_and_deduplicates_repeated_uploads(): void
+    {
+        [$owner] = $this->createWorkspaceContext();
+        Storage::fake('local');
+        $fileContent = "%PDF-1.7\nfake parser fixture\n%%EOF";
+        $parser = Mockery::mock(DocumentParser::class);
+        $parser->shouldReceive('parse')->once()->with($fileContent, 'pdf')->andReturn([
+            'pages' => [
+                [
+                    'page_number' => 1,
+                    'text' => "Invoice INV-1200\nItem        Qty       Total\nMilk        2         120",
+                    'extraction_method' => 'pdf_text',
+                    'tables' => [[['Item', 'Qty', 'Total'], ['Milk', '2', '120']]],
+                ],
+                [
+                    'page_number' => 2,
+                    'text' => 'Invoice total EUR 120 with payment due 2026-12-20.',
+                    'extraction_method' => 'pdf_ocr',
+                    'tables' => [],
+                ],
+            ],
+            'metadata' => [
+                'page_count' => 2,
+                'ocr_pages' => 1,
+                'table_count' => 1,
+                'extraction_method' => 'mixed',
+                'character_count' => 120,
+            ],
+        ]);
+        $this->app->instance(DocumentParser::class, $parser);
+
+        $manager = app(KnowledgeSourceManager::class);
+        $source = $manager->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent('invoice.pdf', $fileContent),
+            'Supplier invoice',
+            true,
+        );
+
+        $this->assertSame('ready', $source->status);
+        $this->assertSame(2, $source->metadata['page_count']);
+        $this->assertSame(1, $source->metadata['ocr_pages']);
+        $this->assertSame(1, $source->metadata['table_count']);
+        $this->assertSame('mixed', $source->metadata['extraction_method']);
+
+        $chunks = \App\Ai\Knowledge\Models\AiKnowledgeChunk::query()
+            ->where('source_id', $source->getKey())->orderBy('chunk_index')->get();
+        $this->assertSame([1, 2], array_map('intval', $chunks->pluck('page_number')->all()));
+        $this->assertSame('untrusted_source_data', $chunks[0]->metadata['trust_boundary']);
+        $this->assertSame('pdf_text', $chunks[0]->metadata['extraction_method']);
+        $this->assertSame('pdf_ocr', $chunks[1]->metadata['extraction_method']);
+        $this->assertSame('Milk', $chunks[0]->metadata['tables'][0][1][0]);
+
+        $duplicate = $manager->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent('invoice-copy.pdf', $fileContent),
+            'Duplicate invoice',
+            true,
+        );
+        $this->assertSame($source->getKey(), $duplicate->getKey());
+        $this->assertDatabaseCount('ai_knowledge_sources', 1);
+        $this->assertDatabaseCount('ai_knowledge_chunks', 2);
+    }
+
+    public function test_scanned_image_ocr_result_is_kept_as_untrusted_page_attributed_knowledge(): void
+    {
+        [$owner] = $this->createWorkspaceContext();
+        Storage::fake('local');
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r9sAAAAASUVORK5CYII=', true);
+        $parser = Mockery::mock(DocumentParser::class);
+        $parser->shouldReceive('parse')->once()->with(Mockery::type('string'), 'png')->andReturn([
+            'pages' => [[
+                'page_number' => 1,
+                'text' => 'Invoice amount EUR 1.250,00',
+                'extraction_method' => 'image_ocr',
+                'tables' => [],
+            ]],
+            'metadata' => [
+                'page_count' => 1,
+                'ocr_pages' => 1,
+                'table_count' => 0,
+                'extraction_method' => 'image_ocr',
+                'character_count' => 28,
+            ],
+        ]);
+        $this->app->instance(DocumentParser::class, $parser);
+
+        $source = app(KnowledgeSourceManager::class)->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent('receipt.png', $png),
+            'Scanned receipt',
+            true,
+        );
+        $chunk = \App\Ai\Knowledge\Models\AiKnowledgeChunk::query()
+            ->where('source_id', $source->getKey())->firstOrFail();
+
+        $this->assertSame(1, $chunk->page_number);
+        $this->assertSame('image_ocr', $chunk->metadata['extraction_method']);
+        $this->assertSame('untrusted_source_data', $chunk->metadata['trust_boundary']);
+        $this->assertSame(1, $source->metadata['ocr_pages']);
+    }
+
+    public function test_file_extension_cannot_override_the_actual_mime_type(): void
+    {
+        [$owner] = $this->createWorkspaceContext();
+        Storage::fake('local');
+        $file = UploadedFile::fake()->createWithContent('invoice.txt', "%PDF-1.7\nnot plain text\n%%EOF");
 
         $this->expectException(ValidationException::class);
         app(KnowledgeSourceManager::class)->ingest($owner, $file, null, true);

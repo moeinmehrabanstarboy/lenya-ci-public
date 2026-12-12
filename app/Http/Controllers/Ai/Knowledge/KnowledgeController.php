@@ -25,6 +25,10 @@ class KnowledgeController extends Controller
                 'retention_until' => $source->retention_until?->toISOString(),
                 'processed_at' => $source->processed_at?->toISOString(),
                 'created_at' => $source->created_at?->toISOString(),
+                'page_count' => $source->metadata['page_count'] ?? null,
+                'ocr_pages' => (int) ($source->metadata['ocr_pages'] ?? 0),
+                'table_count' => (int) ($source->metadata['table_count'] ?? 0),
+                'extraction_method' => $source->metadata['extraction_method'] ?? null,
             ])->all(),
         ]);
     }
@@ -50,6 +54,10 @@ class KnowledgeController extends Controller
             'status' => $source->status,
             'checksum' => $source->checksum,
             'chunk_count' => (int) ($source->metadata['chunk_count'] ?? 0),
+            'page_count' => $source->metadata['page_count'] ?? null,
+            'ocr_pages' => (int) ($source->metadata['ocr_pages'] ?? 0),
+            'table_count' => (int) ($source->metadata['table_count'] ?? 0),
+            'extraction_method' => $source->metadata['extraction_method'] ?? null,
             'retention_until' => $source->retention_until?->toISOString(),
         ], 201);
     }

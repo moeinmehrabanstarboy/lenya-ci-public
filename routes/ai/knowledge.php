@@ -17,7 +17,7 @@ Route::delete('/memory/{memory}', [MemoryController::class, 'destroy'])
 Route::get('/knowledge/sources', [KnowledgeController::class, 'index'])
     ->name('ai.knowledge.sources.index');
 Route::post('/knowledge/sources', [KnowledgeController::class, 'store'])
-    ->middleware('throttle:10,1')->name('ai.knowledge.sources.store');
+    ->middleware('throttle:5,1')->name('ai.knowledge.sources.store');
 Route::delete('/knowledge/sources/{source}', [KnowledgeController::class, 'destroy'])
     ->whereNumber('source')->name('ai.knowledge.sources.destroy');
 Route::post('/knowledge/query', [KnowledgeController::class, 'query'])

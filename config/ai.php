@@ -27,6 +27,21 @@ return [
         'cache_store' => env('AI_CACHE_STORE'),
     ],
 
+    'document' => [
+        'python_binary' => env('AI_DOCUMENT_PYTHON', 'python'),
+        'worker_path' => env('AI_DOCUMENT_WORKER_PATH', base_path('workers/document-intelligence/worker.py')),
+        'tesseract_binary' => env('AI_DOCUMENT_TESSERACT_PATH', 'tesseract'),
+        'timeout_seconds' => (int) env('AI_DOCUMENT_WORKER_TIMEOUT', 180),
+        'max_pages' => (int) env('AI_DOCUMENT_MAX_PAGES', 100),
+        'max_image_pixels' => (int) env('AI_DOCUMENT_MAX_IMAGE_PIXELS', 40000000),
+        'sandbox_runtime' => env('AI_DOCUMENT_SANDBOX_RUNTIME', 'docker'),
+        'sandbox_image' => env('AI_DOCUMENT_SANDBOX_IMAGE', 'lenya-ai-document-worker:2026-12-11'),
+        'sandbox_required' => filter_var(
+            env('AI_DOCUMENT_SANDBOX_REQUIRED', in_array((string) env('APP_ENV', 'production'), ['production', 'staging'], true)),
+            FILTER_VALIDATE_BOOLEAN,
+        ),
+    ],
+
     'runtime' => [
         'driver' => env('AI_RUNTIME_DRIVER', 'ollama'),
         'base_url' => env('AI_RUNTIME_BASE_URL', 'http://127.0.0.1:11434'),
