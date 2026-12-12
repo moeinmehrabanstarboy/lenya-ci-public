@@ -44,7 +44,7 @@ class OllamaChatRuntime implements LocalModelRuntime
 
         $requestTimeout = max(
             1,
-            min(300, (int) ($options['_runtime_timeout'] ?? config('ai.runtime.timeout', 60))),
+            min(300, (int) ($options['request_timeout_seconds'] ?? config('ai.runtime.timeout', 60))),
         );
 
         try {
