@@ -1325,7 +1325,12 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ]);
         }
 
-        return $matches->first();
+        $branch = $matches->first();
+        if (! $branch instanceof Branch) {
+            throw (new ModelNotFoundException)->setModel(Branch::class, [$branchName]);
+        }
+
+        return $branch;
     }
 
     private function previewWorkspaceBranchUpdate(array $arguments, array $trustedContext): array
