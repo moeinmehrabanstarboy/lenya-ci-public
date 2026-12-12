@@ -47,12 +47,13 @@ class EnsureDefaultFinancialCategories
                     ->first();
 
                 if ($existingByName) {
-                    if (! $existingByName->icon || $existingByName->icon === 'shapes') {
-                        $existingByName->forceFill([
-                            'icon' => $icon,
-                            'color' => $color,
-                        ])->save();
-                    }
+                    $existingByName->forceFill([
+                        'icon' => $icon,
+                        'color' => $color,
+                        'is_system' => true,
+                        'template_key' => $key,
+                        'is_active' => true,
+                    ])->save();
 
                     continue;
                 }

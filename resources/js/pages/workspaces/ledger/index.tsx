@@ -946,7 +946,11 @@ export default function WorkspaceLedger({
                                                     : 'هزینه'}
                                                 : {item.name}
                                             </span>
-                                            {canManageWorkspaceWide && (
+                                            {item.is_system ? (
+                                                <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
+                                                    پیش‌فرض سامانه · همیشه فعال
+                                                </span>
+                                            ) : canManageWorkspaceWide ? (
                                                 <Button
                                                     type="button"
                                                     size="sm"
@@ -971,7 +975,7 @@ export default function WorkspaceLedger({
                                                           ? 'غیرفعال‌سازی'
                                                           : 'فعال‌سازی'}
                                                 </Button>
-                                            )}
+                                            ) : null}
                                         </div>
                                     ))}
                                 </div>

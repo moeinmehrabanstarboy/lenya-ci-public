@@ -36,7 +36,7 @@ class FinancialBudgetTest extends TestCase
 
     public function test_default_workspace_categories_cannot_be_deactivated(): void
     {
-        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
+        [$owner, , $workspace] = $this->createFinancialWorkspace();
 
         app(EnsureDefaultFinancialCategories::class)->execute($workspace);
 
