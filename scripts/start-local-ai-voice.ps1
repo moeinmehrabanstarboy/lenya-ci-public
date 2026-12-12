@@ -64,6 +64,37 @@ else {
     $BrowserOrigin = $parsedOrigin.GetLeftPart([UriPartial]::Authority).TrimEnd('/')
 }
 
+function Get-LocalOriginAliases {
+    param([Parameter(Mandatory)][string] $Origin)
+
+    $parsed = $null
+    if (-not [uri]::TryCreate($Origin, [UriKind]::Absolute, [ref] $parsed)) {
+        throw 'BrowserOrigin must be a valid absolute URL.'
+    }
+
+    $origins = New-Object System.Collections.Generic.List[string]
+    [void]$origins.Add($parsed.GetLeftPart([UriPartial]::Authority).TrimEnd('/'))
+
+    $aliasHost = switch ($parsed.Host.ToLowerInvariant()) {
+        'localhost' { '127.0.0.1' }
+        '127.0.0.1' { 'localhost' }
+        default { '' }
+    }
+
+    if ($aliasHost -ne '') {
+        $alias = New-Object System.UriBuilder($parsed)
+        $alias.Host = $aliasHost
+        $aliasOrigin = $alias.Uri.GetLeftPart([UriPartial]::Authority).TrimEnd('/')
+        if (-not $origins.Contains($aliasOrigin)) {
+            [void]$origins.Add($aliasOrigin)
+        }
+    }
+
+    return $origins.ToArray()
+}
+
+$BrowserOrigins = @(Get-LocalOriginAliases -Origin $BrowserOrigin)
+
 $voiceRoot = Join-Path $env:LOCALAPPDATA 'Lenya\AI'
 $python = Join-Path $voiceRoot 'voice-venv\Scripts\python.exe'
 $modelPath = Join-Path $voiceRoot 'SpeechModels\fa_IR-mana-medium.onnx'
@@ -79,7 +110,7 @@ try {
     $health = Invoke-RestMethod -Uri 'http://127.0.0.1:8090/health' -TimeoutSec 3
     if ($health.status -eq 'ready') {
         Write-Host 'Local Voice service is already running and healthy on 127.0.0.1:8090.' -ForegroundColor Green
-        Write-Host "Expected browser origin for this launch: $BrowserOrigin" -ForegroundColor DarkGray
+        Write-Host "Expected browser origins for this launch: $($BrowserOrigins -join ', ')" -ForegroundColor DarkGray
         return
     }
 }
@@ -110,7 +141,7 @@ if ($portBusy) {
 }
 
 $env:AI_VOICE_STREAM_SECRET = $secret
-$env:AI_VOICE_ALLOWED_ORIGINS = $BrowserOrigin
+$env:AI_VOICE_ALLOWED_ORIGINS = $BrowserOrigins -join ','
 $env:AI_VOICE_MAX_CONNECTIONS = '2'
 $env:AI_VOICE_MAX_SESSION_SECONDS = '900'
 $env:AI_VOICE_MAX_TTS_CHUNK_CHARACTERS = '1200'
