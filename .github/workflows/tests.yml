@@ -609,10 +609,6 @@ jobs:
           # The live Piper/Whisper job needs Ubuntu packages only. Some hosted
           # Ubuntu images ship an optional Microsoft feed that can return 403
           # and make apt-get update fail although Ubuntu mirrors are healthy.
-          while IFS= read -r -d '' source_file; do
-            if grep -qi 'packages.microsoft.com' "$source_file"; then
-              sudo mv "$source_file" "${source_file}.lenya-disabled"
-            fi
           for source_file in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
             [ -f "$source_file" ] || continue
             if grep -qi 'packages.microsoft.com' "$source_file"; then
