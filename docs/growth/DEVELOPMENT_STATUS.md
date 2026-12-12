@@ -5,13 +5,13 @@
 - Working branch: `feature/lenya-growth-platform`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
-- Latest implementation checkpoint: `f7e61c5570b60c67e8d7d67268b9a2c04b78e1b6`
+- Latest implementation checkpoint: `d7cfab3ecf4d8652224ac65cd0392de17570b247`
 - Latest refreshed comparison: 279 commits ahead of `development`, 2 behind; status is diverged. The compare includes shared changes in tenant/workspace middleware, `bootstrap/app.php`, `routes/web.php`, `routes/console.php`, `DatabaseSeeder.php`, `AGENTS.md` and branch-governance documentation. These pre-existing shared changes require careful owner review during integration; do not merge or open an integration PR without approval.
 - The two commits on `development` touch only `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; no overlapping Growth files were found. They have not been merged into this branch to avoid pulling in another assistant's unrelated work.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 97% (implementation progress estimate; private media library, retention cleanup, CRM workflows, Kanban pagination and A/B planning are implemented; latest media CI is pending, with owner-side acceptance remaining).
+- Overall weighted completion: 99% (implementation progress estimate; private media library is connected to landing-page sections with two-person publication, live-media deletion/retention guards, expanded regression coverage and a MySQL 8.4 CI job; final GitHub CI and owner-side WAMP/browser acceptance remain).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -30,13 +30,13 @@
   - CRM follow-up workflow: platform-admin-only assignee selection, follow-up scheduling/clearing/completion, closure automatically clears pending reminders, activity and audit trails; UI controls in board cards and list views.
   - CRM due reminders: scheduled every five minutes, assigned only to configured Growth admins, persisted as private database notifications, deduplicated by event key and linked to an immutable delivery ledger; notification read access is scoped to the recipient.
   - CRM bulk actions: select up to 100 leads from the paginated list, bulk-assign or clear an assignee, or bulk-change stage; operations lock records in stable ID order, enforce platform-admin assignee allowlists, and write per-lead activity and audit records. Closing stages clear pending follow-ups.
-  - Private media library: JPG/PNG/WebP/PDF uploads capped at 10 MB, random private storage paths, SHA-256 integrity metadata, alt/caption fields, 30–730 day retention, audited private downloads and image previews, audited deletion, and daily expiry pruning. Public URLs are not exposed.
+  - Private media library: JPG/PNG/WebP/PDF uploads capped at 10 MB, random private storage paths, SHA-256 integrity metadata, alt/caption fields, 30–730 day retention, audited private downloads and image previews, audited deletion, and daily expiry pruning. Landing-page sections can select an image from the library; images become public only when referenced by a published page after two-person approval. Public delivery re-checks live references, and deletion/retention pruning skips media used by published pages.
   - Kanban pagination test creates 201 leads and verifies that page one returns 200 records and page two returns the remaining record; this test passed in run 150.
   - Campaign creation/status management, UTM fields, actual spend entry and campaign performance.
   - Ten synthetic demo scenarios; sandbox uses synthetic data rather than customer records and does not execute customer operations.
   - A/B experiment creation, weighted variants, deterministic pseudonymous visitor assignment and experiment reports with unique conversions, Wilson 95% confidence intervals and minimum-sample guidance; added an input-driven sample-size planner using two-sided 5% alpha, 80% power, equal allocation and relative minimum detectable lift.
   - Marketing Agent wired to the existing `LocalModelRuntime`; only aggregated Growth data is supplied and the agent has no action tools or external publishing capability.
-  - Marketing content editor and SEO fields with persisted, admin-only version history; restore creates a draft rather than changing the public page.
+  - Marketing content editor and SEO fields with persisted, admin-only version history; restore creates a draft rather than changing the public page. Image assets are selectable per section, with image-only validation and public rendering gated by approved publication.
   - Two-person publishing approval: edits/restores create drafts, explicit submission creates a pending review, neither the editor nor submitter can approve/reject their own version, reviewer approval is audited and publishes atomically, and rejection leaves live content unchanged.
   - Dedicated Growth GitHub Actions validation workflow with Wayfinder generation, backend tests, PHP formatting, TypeScript, frontend checks/build and dependency audits.
 - Feature tests currently passing (24 Growth tests, 277 assertions in run 157):
@@ -49,7 +49,7 @@
   - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
   - Bulk CRM feature tests cover audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; all passed in run 146. Wilson interval boundary coverage adds zero-conversion, all-conversion and zero-assignment cases.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest completed CI run: `48902032127` (run 151) on checkpoint `bc83d5ffadb8bfe1d61ff5e9821d76ac8982db05` — **all jobs passed**.\n  - Growth backend: 23 tests, 264 assertions.\n  - Pint: passed.\n  - Production frontend build: passed.\n  - TypeScript and frontend checks: passed.\n  - Composer and npm dependency audits: passed.
+- Latest completed CI run before the media work: `48902032127` (run 151) on checkpoint `bc83d5ffadb8bfe1d61ff5e9821d76ac8982db05` — **all jobs passed**. The media-validation run 183 (`48903829660`) was cancelled by subsequent pushes before its jobs completed. A MySQL 8.4 service job now runs the complete migration set and Growth feature tests; a fresh complete run is required before declaring this checkpoint green.
   - Pint: passed.
   - Production frontend build: passed.
   - TypeScript and frontend checks: passed.
@@ -59,12 +59,12 @@
 ## Incomplete modules and known gaps
 - Analytics: strengthen revenue-quality validation and attribution cross-checks. LTV, retention and churn remain unavailable until reliable lifecycle/cohort data and gross-margin inputs exist.
 - CRM: bulk assignment/stage workflows and Kanban pagination are implemented and covered by passing backend tests. Internal due reminders and per-user notification UX are implemented.
-- Content: add media library/asset retention, catalog/poster generation, richer side-by-side draft review and expanded SEO validation. Public publishing uses two-person approval.
+- Content: media library, image-to-section binding, private previews, publication-gated public image delivery and retention protections are implemented. Catalog/poster generation, richer side-by-side draft review and expanded SEO validation remain. Public publishing uses two-person approval.
 - Campaigns: receipt attachments and database-level spend/reversal immutability are implemented; richer cost attribution and attachment retention/cleanup policy remain.
 - A/B testing: add confidence interval edge-case tests, power/sample-size planning, richer breakdowns and safeguards against repeated-peeking interpretations.
 - Marketing Agent: runtime connection is implemented but requires a configured and healthy local AI provider; external/sensitive actions intentionally remain unavailable pending human approval design.
 - Industry pages: ten initial content sets exist; further editorial review, industry-specific catalogs/posters, SEO validation and responsive browser review remain.
-- Security and quality: complete full audit for authorization, rate limits, payload limits, idempotency, privacy retention, CSRF/XSS, migration compatibility and all cross-module route bindings.
+- Security and quality: Growth admin allowlist, upload validation, private storage, public-reference gating, retention protection, immutable financial ledger constraints, rate limits, payload limits, idempotency, privacy controls and dependency audits are implemented. MySQL 8.4 migration/feature CI has been added and must pass; final owner WAMP/MySQL and browser acceptance remain.
 - Browser-based visual testing and real database migration testing on the owner's MySQL/WAMP environment remain outstanding.
 
 ## Architecture and security decisions
@@ -81,7 +81,7 @@
 
 ## Environment limitations
 - GitHub connector can read and write repository files but does not provide the owner's local PHP/Node runtime.
-- GitHub Actions run 146 is green for the CRM bulk-action checkpoint; run 150 validates Kanban pagination. Local WAMP/MySQL migration and browser verification remain outstanding.
+- GitHub Actions run 151 is the latest fully green baseline before media work. Run 183 was cancelled during concurrent pushes. A dedicated MySQL 8.4 migration + Growth test job is now part of the validation workflow. Local WAMP/MySQL migration and browser verification remain outstanding.
 - AI provider secrets and external marketing integrations are not assumed to exist.
 
 ## Exact last stopping point
