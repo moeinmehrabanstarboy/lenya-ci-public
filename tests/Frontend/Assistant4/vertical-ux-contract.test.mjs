@@ -2406,13 +2406,18 @@ void test('Live Voice requires explicit turn boundaries and keeps audio drafts u
     assert.ok(browser.includes('A finalized transcript must remain a draft'));
 });
 
-
 void test('Voice composer exposes push-to-talk progress and matching accessible control names', () => {
     const composer = read('resources/js/components/ai/assistant-composer.tsx');
 
     assert.ok(composer.includes('در انتظار اجازه میکروفون…'));
-    assert.ok(composer.includes('در حال ضبط؛ برای پایان، دکمه میکروفون را رها کنید.'));
-    assert.ok(composer.includes('در حال تبدیل گفتار؛ برای لغو، دکمه میکروفون را لمس کنید.'));
+    assert.ok(
+        composer.includes('در حال ضبط؛ برای پایان، دکمه میکروفون را رها کنید.'),
+    );
+    assert.ok(
+        composer.includes(
+            'در حال تبدیل گفتار؛ برای لغو، دکمه میکروفون را لمس کنید.',
+        ),
+    );
     assert.ok(composer.includes('aria-label="پایان جلسه"'));
     assert.ok(composer.includes('aria-label="شروع گفت‌وگوی زنده"'));
     assert.ok(composer.includes('{!liveVoice.active ? ('));

@@ -461,10 +461,7 @@ export default function AssistantComposer({
                                 className="size-4 animate-spin"
                             />
                         ) : (
-                            <AudioLines
-                                aria-hidden="true"
-                                className="size-4"
-                            />
+                            <AudioLines aria-hidden="true" className="size-4" />
                         )}
                         <span className="hidden text-xs font-medium sm:inline">
                             شروع گفت‌وگوی زنده
