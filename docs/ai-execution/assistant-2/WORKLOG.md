@@ -120,3 +120,18 @@
 - CI روی SHA کد `fb8018378b67cbe56ca5c26dd0928bae93127b95`: Security Audit سبز؛ Tests و MySQL در حال اجرا/صف.
 - NEXT_ACTION: تکمیل CI و ثبت نتیجه دقیق؛ سپس ادامه گسترش Tools/Forms از سرویس‌های مجاز موجود.
 
+## 2026-12-12 — افزودن دایرکتوری شعب Workspace و تأیید CI
+
+- Branch: `development`
+- Feature commit: `ed51af623f5df29cd511ec6eecf47952844a6b74` — ابزار Read-only با کلید `workspace.branches.read`.
+- Test commit: `b96917a4ee9ebffaf943ec5aa1ef083647de0451` — جداسازی داده شعب میان دو Workspace یک Tenant، عدم افشای contact data و رد کاربر خارج از scope.
+- Documentation commits: `f80146be56dde7b2c247270f50c089d552581871`, `a13d7ebb33f0b2be5402c9771ec365d050e1d992`.
+- Scope: فقط Tenant/Workspace/Organization جاری و فقط `branches.view`; حداکثر ۱۰۰ شعبه و DTO بدون تلفن/ایمیل/نشانی/کدپستی.
+- Verified CI on code/test SHA `b96917a4`:
+  - Tests run `48933431125`: success; SQLite Full Suite, Regression, migration rollback/reapply, static quality, OpenAPI, frontend contracts/build, browser/Axe and real Action/Form E2E, live Qwen Persian + function calling + Workspace RAG/Citation/History/Replay, Piper/Whisper round-trip.
+  - MySQL 8.4 run `48933431091`: success; migrations, complete Laravel suite, rollback/reapply.
+  - Security Audit run `48933431107`: success.
+- The following documentation checkpoint commit: `90a691dd4a0662bf863658827643a44b5221d35a`.
+- Gated authenticated staging load was skipped; no production 1,000-VU capacity claim is made.
+- NEXT_ACTION: connect `workspace.branches.read` with `workspace.branch.update` form UX so the model selects a branch by visible name while the server rechecks branch scope and approval Snapshot before mutation.
+
