@@ -7,6 +7,7 @@ use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLandingPage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class GrowthContentRateLimitTest extends TestCase
@@ -101,11 +102,11 @@ class GrowthContentRateLimitTest extends TestCase
         $admin = User::factory()->create();
         config(['growth.platform_admin_ids' => [$admin->id]]);
 
-        $adminRoute = \Illuminate\Support\Facades\Route::getRoutes()
+        $adminRoute = Route::getRoutes()
             ->getByName('admin.growth.content.index');
-        $submitRoute = \Illuminate\Support\Facades\Route::getRoutes()
+        $submitRoute = Route::getRoutes()
             ->getByName('admin.growth.content.versions.submit');
-        $reviewRoute = \Illuminate\Support\Facades\Route::getRoutes()
+        $reviewRoute = Route::getRoutes()
             ->getByName('admin.growth.content.versions.review');
 
         $this->assertNotNull($adminRoute);
