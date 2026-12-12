@@ -114,16 +114,15 @@ void test('interactive workflow demo is keyboard-accessible and explicitly prese
 void test(
     'published industry solution pages are discoverable from desktop and mobile header menus',
     () => {
-        const header = read('resources/views/landing/partials/header.blade.php');
+        const headerPath = 'resources/views/landing/partials/header.blade.php';
+        const header = read(headerPath);
         const controller = read('app/Http/Controllers/LandingController.php');
         const publicRoute = read('routes/growth.php');
 
-        assert.equal((header.match(/data-solution-menu-item/g) ?? []).length, 2);
-        assert.equal(
-            (header.match(/@foreach \(\$solutions as \$solution\)/g) ?? []).length,
-            2,
-        );
+        assert.equal(header.split('data-solution-menu class').length - 1, 2);
+        assert.equal(header.split('data-solution-menu-item').length - 1, 2);
         assert.ok(header.includes('کاربردهای لنیا'));
+        assert.ok(header.includes('xl:flex'));
         assert.ok(header.includes('xl:hidden'));
         assert.ok(header.includes("route('growth.landing.show'"));
         assert.ok(header.includes('href="#solutions"'));
