@@ -482,14 +482,19 @@ class GamingCenterService
             'gaming.configuration.manage',
             $workspaceId,
         );
-        $branchRole = DB::table('branch_memberships')
+        $hasScopedBranchManagement = DB::table('branch_memberships')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->where('branch_id', $branchId)
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
-            ->value('role');
-        $hasScopedBranchManagement = in_array($branchRole, ['branch_manager', 'organization_manager'], true);
+            ->where(function ($query) use ($branchId): void {
+                $query->where('role', 'organization_manager')
+                    ->orWhere(function ($branchQuery) use ($branchId): void {
+                        $branchQuery->where('role', 'branch_manager')
+                            ->where('branch_id', $branchId);
+                    });
+            })
+            ->exists();
 
         if (! $hasWorkspaceConfigurationPermission && ! $hasScopedBranchManagement) {
             throw new AuthorizationException('برای تغییر تعرفه‌ها و تنظیمات گیم‌نت، مجوز مدیریت پیکربندی لازم است.');
@@ -681,16 +686,22 @@ class GamingCenterService
             || $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey());
         $canReceivePayments = $canManage
             && $this->permissions->allows($workspaceRole, 'gaming.payments.receive', (int) $workspace->getKey());
-        $branchRole = DB::table('branch_memberships')
+        $hasScopedBranchConfigurationAccess = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('branch_id', $branch->id)
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
-            ->value('role');
+            ->where(function ($query) use ($branch): void {
+                $query->where('role', 'organization_manager')
+                    ->orWhere(function ($branchQuery) use ($branch): void {
+                        $branchQuery->where('role', 'branch_manager')
+                            ->where('branch_id', $branch->id);
+                    });
+            })
+            ->exists();
         $canManageConfiguration = $canManage
             && ($this->permissions->allows($workspaceRole, 'gaming.configuration.manage', (int) $workspace->getKey())
-                || in_array($branchRole, ['branch_manager', 'organization_manager'], true));
+                || $hasScopedBranchConfigurationAccess);
         $canViewReports = $this->permissions->allows($workspaceRole, 'reports.view', (int) $workspace->getKey());
         $canSettle = $canReceivePayments;
         $canReadSessionInvoices = $canViewFinance || $canReceivePayments;
