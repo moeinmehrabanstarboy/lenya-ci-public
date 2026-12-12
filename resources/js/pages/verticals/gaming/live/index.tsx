@@ -434,7 +434,7 @@ export default function GamingLiveOperations() {
 
     function createStation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!props.canManage) return;
+        if (!props.canManageConfiguration) return;
         setSubmitting(true);
         router.post(
             base + '/stations',
@@ -1328,7 +1328,7 @@ export default function GamingLiveOperations() {
                                 <Button
                                     type="submit"
                                     className="w-full"
-                                    disabled={submitting || !props.canManage}
+                                    disabled={submitting || !props.canManageConfiguration}
                                 >
                                     <Plus className="size-4" /> ثبت تعرفه
                                 </Button>
