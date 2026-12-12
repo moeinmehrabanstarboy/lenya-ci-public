@@ -360,7 +360,7 @@ await test('multi-branch vertical dashboards expose only authorized branch choic
         assert.ok(page.includes('WorkspaceBranchSwitcher'));
         assert.ok(page.includes('vertical="' + vertical + '"'));
         assert.ok(page.includes('branches={props.availableBranches}'));
-        assert.ok(page.includes('</Button><WorkspaceBranchSwitcher'));
+        assert.match(page, /<\\/Button>\\s*<WorkspaceBranchSwitcher/);
     }
 });
 
@@ -888,7 +888,7 @@ await test('dashboard workspace filters keep remounted personal and business gro
 
     assert.match(
         dashboard,
-        /className="dashboard-workspace-section[^"]*is-dashboard-visible"/,
+        /className="dashboard-workspace-section[^"]*is-dashboard-visible[^"]*"/,
         'filtered workspace sections must be visible immediately when remounted',
     );
     assert.match(
