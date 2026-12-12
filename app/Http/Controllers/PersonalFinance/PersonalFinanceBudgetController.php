@@ -33,9 +33,11 @@ class PersonalFinanceBudgetController extends Controller
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
         ListWorkspaceBudgets $listBudgets,
+        EnsureDefaultFinancialCategories $ensureCategories,
     ): Response {
         [$tenant, $workspace] = $this->personalWorkspace($currentTenant);
         $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $ensureCategories->execute($workspace);
 
         return Inertia::render('verticals/personal-finance/budgets/index', [
             'workspace' => [
@@ -48,7 +50,7 @@ class PersonalFinanceBudgetController extends Controller
                 ->where('type', 'expense')
                 ->where('is_active', true)
                 ->orderBy('name')
-                ->get(['id', 'name']),
+                ->get(['id', 'name', 'icon', 'color', 'is_system']),
             'currencies' => FinancialAccount::query()
                 ->where('workspace_id', $workspace->getKey())
                 ->where('is_active', true)

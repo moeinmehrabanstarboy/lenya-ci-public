@@ -8,10 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { FinanceShell, SectionCard, TypeBadge } from '@/components/verticals/personal-finance/finance-kit';
+import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
 
 type TransactionType = 'income' | 'expense' | 'transfer' | 'reversal';
 type Account = { id: number; name: string; currency: string };
-type Category = { id: number; name: string; type: 'income' | 'expense' };
+type Category = { id: number; name: string; type: 'income' | 'expense'; icon?: string | null; color?: string | null; is_system?: boolean };
 type Entry = {
     id: number;
     type: TransactionType;
@@ -234,12 +235,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                                 </select>
                             </label>
                         ) : (
-                            <label className="space-y-1 text-sm">دسته‌بندی
-                                <select className="h-10 w-full rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.category_id} onChange={(event) => form.setData('category_id', event.target.value)} required>
-                                    <option value="">انتخاب دسته‌بندی</option>
-                                    {categoriesForType.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-                                </select>
-                            </label>
+                            <div className="sm:col-span-2 lg:col-span-3"><FinancialCategoryPicker categories={categoriesForType} type={form.data.type} value={form.data.category_id} onChange={(value) => form.setData('category_id', value)} disabled={form.processing} />{!form.data.category_id && <span className="mt-1 block text-xs text-muted-foreground">برای ثبت درآمد یا هزینه، یک دسته انتخاب کنید.</span>}</div>
                         )}
                         <label className="space-y-1 text-sm">واحد پول
                             <Input value={form.data.currency} readOnly placeholder="با انتخاب حساب تعیین می‌شود" required />

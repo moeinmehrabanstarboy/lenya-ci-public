@@ -21,11 +21,11 @@ class CreateFinancialCategory
         private readonly ChartOfAccounts $chart,
     ) {}
 
-    public function execute(Workspace $workspace, User $actor, string $type, string $name): FinancialCategory
+    public function execute(Workspace $workspace, User $actor, string $type, string $name, string $icon = 'shapes', string $color = '#64748b'): FinancialCategory
     {
         $tenant = $this->currentTenant->require();
 
-        return DB::transaction(function () use ($workspace, $actor, $type, $name, $tenant): FinancialCategory {
+        return DB::transaction(function () use ($workspace, $actor, $type, $name, $icon, $color, $tenant): FinancialCategory {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
@@ -61,7 +61,10 @@ class CreateFinancialCategory
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'type' => $type,
                 'name' => $name,
+                'icon' => $icon,
+                'color' => $color,
                 'is_active' => true,
+                'is_system' => false,
             ]);
 
             // Keep the new category immediately available to ledger posting.
