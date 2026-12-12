@@ -9,6 +9,7 @@ use App\Models\Growth\GrowthMediaAsset;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class GrowthContentApprovalTest extends TestCase
@@ -287,4 +288,73 @@ class GrowthContentApprovalTest extends TestCase
             'review_note' => 'نیازمند بازنگری محتوایی است.',
         ]);
     }
+
+    public function test_content_review_controls_are_only_available_to_an_independent_admin(): void
+    {
+        $editor = User::factory()->create();
+        $submitter = User::factory()->create();
+        $reviewer = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$editor->id, $submitter->id, $reviewer->id]]);
+
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'independent-review',
+            'name' => 'Independent review',
+            'name_fa' => 'بازبینی مستقل',
+            'status' => 'active',
+        ]);
+        $page = GrowthLandingPage::query()->create([
+            'industry_id' => $industry->id,
+            'slug' => 'independent-review-page',
+            'title' => 'صفحه در انتظار بازبینی',
+            'meta_title' => 'عنوان صفحه',
+            'meta_description' => 'توضیح صفحه',
+            'sections' => [['title' => 'بخش', 'body' => 'محتوا']],
+            'status' => 'draft',
+        ]);
+        $version = $page->versions()->create([
+            'version_number' => 1,
+            'snapshot' => [
+                'title' => 'صفحه در انتظار بازبینی',
+                'meta_title' => 'عنوان صفحه',
+                'meta_description' => 'توضیح صفحه',
+                'sections' => [['title' => 'بخش', 'body' => 'محتوا']],
+                'status' => 'published',
+                'published_at' => null,
+            ],
+            'editor_id' => $editor->id,
+            'review_status' => 'pending',
+            'submitted_by' => $submitter->id,
+            'submitted_at' => now(),
+            'change_note' => 'آماده بازبینی مستقل',
+        ]);
+
+        $this->actingAs($submitter)
+            ->get('/admin/growth/content')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/growth/content/index')
+                ->where('pages.data.0.working_can_review', false));
+
+        $this->actingAs($editor)
+            ->getJson('/admin/growth/content/'.$page->id.'/versions')
+            ->assertOk()
+            ->assertJsonPath('versions.0.can_review', false);
+
+        $this->actingAs($reviewer)
+            ->get('/admin/growth/content')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/growth/content/index')
+                ->where('pages.data.0.working_can_review', true));
+
+        $this->actingAs($reviewer)
+            ->getJson('/admin/growth/content/'.$page->id.'/versions')
+            ->assertOk()
+            ->assertJsonPath('versions.0.can_review', true);
+
+        $this->assertSame('pending', $version->fresh()->review_status);
+        $this->assertDatabaseHas('growth_landing_pages', [
+            'id' => $page->id,
+            'status' => 'draft',
+        ]);
+    }
+
 }
