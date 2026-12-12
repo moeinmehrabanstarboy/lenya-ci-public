@@ -22,7 +22,8 @@
 - The operator never receives those finance reference records in Inertia props and cannot choose or change them.
 - If either lookup is missing or ambiguous, the payment request is rejected with a configuration validation error. An owner/authorized finance user must resolve the existing configuration. The server does not select the first item or infer a destination.
 - Submitted account/category IDs are ignored for the operator path; the server resolves the unique eligible destination itself.
-- The ledger entry is recorded through the shared `RecordFinancialTransaction` service's narrowly authorized Gaming-payment entry point, then linked to the Gaming bill/payment row with existing idempotency and audit behavior.
+- The ledger entry is recorded through the shared `RecordFinancialTransaction` service's narrowly authorized Gaming-payment entry point, then linked to the Gaming bill/payment row with existing idempotency and audit behavior. Operator idempotency hashes the submitted bill/payment facts rather than server-resolved destination IDs, so a safe retry still returns the original entry if an owner later changes finance configuration.
+- If the account/category configuration is ambiguous, the payment is rejected before creating either a Gaming payment row or a ledger entry.
 - Ending a session continues to create the bill only; it does not mark the bill paid.
 
 ## Navigation
