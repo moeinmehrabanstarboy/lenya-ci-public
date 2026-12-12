@@ -94,7 +94,8 @@ final class WorkspacePermissionCatalog
             'label' => 'گیمینگ',
             'permissions' => [
                 'gaming.view' => 'مشاهده مرکز بازی',
-                'gaming.manage' => 'مدیریت عملیات گیم‌نت',
+                'gaming.manage' => 'مدیریت عملیات روزانه گیم‌نت',
+                'gaming.configuration.manage' => 'مدیریت تعرفه‌ها، بسته‌ها و تنظیمات گیم‌نت',
                 'gaming.payments.receive' => 'دریافت وجه و ثبت پرداخت صورتحساب نشست',
             ],
         ],
