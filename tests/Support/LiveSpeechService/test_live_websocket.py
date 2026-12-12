@@ -213,6 +213,7 @@ async def run_live_websocket_round_trip() -> None:
             await asyncio.sleep(0.02)
 
         # A long silence must not finish the utterance or submit a turn.
+        silence_partial_count = 0
         silence_deadline = asyncio.get_running_loop().time() + 0.35
         while asyncio.get_running_loop().time() < silence_deadline:
             remaining = silence_deadline - asyncio.get_running_loop().time()
@@ -227,6 +228,11 @@ async def run_live_websocket_round_trip() -> None:
             if isinstance(message, bytes):
                 raise AssertionError("Unexpected audio before an explicit user turn finish.")
             event = json.loads(message)
+            if event.get("type") == "transcript.partial":
+                if event.get("utterance_id") != utterance_id:
+                    raise AssertionError("Partial ASR transcript has the wrong utterance ID.")
+                if str(event.get("text", "")).strip():
+                    silence_partial_count += 1
             if event.get("type") == "transcript.final":
                 raise AssertionError("Silence automatically finalized a live voice turn.")
             if event.get("type") == "voice.error":
@@ -248,7 +254,7 @@ async def run_live_websocket_round_trip() -> None:
         audio_frame = None
         tts_completed = False
         finish_ack_received = False
-        partial_count = 0
+        partial_count = silence_partial_count
         event_order: list[str] = []
         deadline = asyncio.get_running_loop().time() + 60
 
