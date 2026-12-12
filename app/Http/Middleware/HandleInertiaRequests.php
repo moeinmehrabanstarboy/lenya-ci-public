@@ -8,6 +8,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
