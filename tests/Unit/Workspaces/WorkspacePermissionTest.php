@@ -20,6 +20,7 @@ class WorkspacePermissionTest extends TestCase
             'operations.manage',
             'restaurant.manage',
             'gaming.manage',
+            'gaming.payments.receive',
             'audit.view',
             'subscription.manage',
         ] as $permission) {
@@ -50,7 +51,7 @@ class WorkspacePermissionTest extends TestCase
         $this->assertTrue($permissions->allows('member', 'restaurant.view'));
         $this->assertTrue($permissions->allows('member', 'gaming.view'));
 
-        foreach (['finance.view', 'finance.manage', 'operations.manage', 'restaurant.manage', 'gaming.manage', 'reports.view'] as $permission) {
+        foreach (['finance.view', 'finance.manage', 'operations.manage', 'restaurant.manage', 'gaming.manage', 'gaming.payments.receive', 'reports.view'] as $permission) {
             $this->assertFalse($permissions->allows('member', $permission), $permission);
         }
     }
@@ -84,6 +85,7 @@ class WorkspacePermissionTest extends TestCase
             'hospitality.manage',
             'restaurant.manage',
             'gaming.manage',
+            'gaming.payments.receive',
             'finance.manage',
             'operations.manage',
         ] as $permission) {
