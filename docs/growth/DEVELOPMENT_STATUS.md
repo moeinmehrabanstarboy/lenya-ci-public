@@ -5,13 +5,14 @@
 - Working branch: `feature/lenya-growth-platform`
 - Base branch: `development`
 - Branch base / merge-base: `d082affd2a99d0faf1ece2b0f886ce271414c64b`
-- Latest implementation checkpoint: `57f77d1536f0d25a32cdcd550f6f9557af186bf4`; cache-header assertion corrected after CI run 188 exposed framework header normalization.
-- Latest refreshed comparison: 279 commits ahead of `development`, 2 behind; status is diverged. The compare includes shared changes in tenant/workspace middleware, `bootstrap/app.php`, `routes/web.php`, `routes/console.php`, `DatabaseSeeder.php`, `AGENTS.md` and branch-governance documentation. These pre-existing shared changes require careful owner review during integration; do not merge or open an integration PR without approval.
+- Latest implementation checkpoint: `4d342029d0ad7ba24263824fc0ff225358600ab3`.
+- Latest CI validation: run `201` (`48904935186`) on this checkpoint — **all four jobs passed**.
+- Latest refreshed comparison: 4 commits ahead of `development`, 3 behind; status is diverged with merge base `ffcb18d17c3ed1cbe72d7bf2b6b3494827f75ebb`. `development` now contains the Growth platform via merge commit `c19268352824b0e1b2e6583c4b02829d27f28186`; this assistant did not perform that merge. The four feature-only commits are the MySQL-safe shortened index names in Growth migrations 003, 006, 009 and 011. They have not been merged into `development` by this assistant; no merge or PR is to be created without explicit owner approval.
 - The two commits on `development` touch only `scripts/setup-wamp-ai.ps1` and `tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs`; no overlapping Growth files were found. They have not been merged into this branch to avoid pulling in another assistant's unrelated work.
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 99% (implementation progress estimate; private media library is connected to landing-page sections with two-person publication, live-media deletion/retention guards, expanded regression coverage and a MySQL 8.4 CI job; corrected cache-header assertion is committed. Fresh full GitHub CI and owner-side WAMP/browser acceptance remain).
+- Overall weighted completion: 99% (implementation progress estimate; private media library is connected to landing-page sections with two-person publication, live-media deletion/retention guards, MySQL-safe index names and full green SQLite/MySQL 8.4 CI. Owner-side WAMP/browser acceptance and remaining editorial enhancements remain).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -39,7 +40,7 @@
   - Marketing content editor and SEO fields with persisted, admin-only version history; restore creates a draft rather than changing the public page. Image assets are selectable per section, with image-only validation and public rendering gated by approved publication.
   - Two-person publishing approval: edits/restores create drafts, explicit submission creates a pending review, neither the editor nor submitter can approve/reject their own version, reviewer approval is audited and publishes atomically, and rejection leaves live content unchanged.
   - Dedicated Growth GitHub Actions validation workflow with Wayfinder generation, backend tests, PHP formatting, TypeScript, frontend checks/build and dependency audits.
-- Feature tests currently passing (24 Growth tests, 277 assertions in run 157):
+- Feature tests currently passing: 32 Growth tests, 353 assertions in both SQLite and MySQL 8.4 on run 201.
   - Platform-admin allowlist access.
   - Campaign spend/reversal authorization, immutable ledger, private receipt uploads/downloads, audit logging and idempotency.
   - Content version history, scoped restore and two-person approval/rejection.
@@ -49,11 +50,14 @@
   - CRM assignment, follow-up lifecycle, due reminder command, notification idempotency and per-user read scope.
   - Bulk CRM feature tests cover audited assignment, clearing/reassignment, terminal-stage follow-up cleanup, invalid assignees, duplicate IDs and non-admin denial; all passed in run 146. Wilson interval boundary coverage adds zero-conversion, all-conversion and zero-assignment cases.
   - Public lead acquisition, campaign attribution and tracking idempotency/pseudonymization.
-- Latest completed CI run before the media work: `48902032127` (run 151) on checkpoint `bc83d5ffadb8bfe1d61ff5e9821d76ac8982db05` — **all jobs passed**. The validation run 188 (`48904109001`) ran against an earlier checkpoint and exposed one assertion mismatch: Symfony normalizes the private Cache-Control header to `max-age=0, no-store, private`. The assertion has been corrected to match the actual normalized response. The corrected test and workflow are committed on the feature branch, but GitHub has not returned a new push run for the latest checkpoint yet; a fresh complete run is still required before declaring this checkpoint green.
-  - Pint: passed.
-  - Production frontend build: passed.
-  - TypeScript and frontend checks: passed.
-  - Composer and npm dependency audits: passed.
+- Latest completed CI run: `48904935186` (run 201) on checkpoint `4d342029d0ad7ba24263824fc0ff225358600ab3` — **all jobs passed**.
+  - SQLite Growth feature suite: 32 tests, 353 assertions — passed.
+  - MySQL 8.4: complete application + Growth migrations — passed.
+  - MySQL 8.4 Growth feature suite, including immutable-ledger trigger and campaign-delete protections — 32 tests, 353 assertions — passed.
+  - Pint: 69 PHP files — passed.
+  - Production frontend build, TypeScript and frontend checks — passed.
+  - Composer and npm dependency audits — passed.
+  - All generated Growth index names are within MySQL's 64-character identifier limit; four long composite index names were replaced with explicit short names.
 - This is CI verification on GitHub Actions, not local execution on the owner's WAMP machine.
 
 ## Incomplete modules and known gaps
@@ -64,7 +68,7 @@
 - A/B testing: add confidence interval edge-case tests, power/sample-size planning, richer breakdowns and safeguards against repeated-peeking interpretations.
 - Marketing Agent: runtime connection is implemented but requires a configured and healthy local AI provider; external/sensitive actions intentionally remain unavailable pending human approval design.
 - Industry pages: ten initial content sets exist; further editorial review, industry-specific catalogs/posters, SEO validation and responsive browser review remain.
-- Security and quality: Growth admin allowlist, upload validation, private storage, public-reference gating, retention protection, immutable financial ledger constraints, rate limits, payload limits, idempotency, privacy controls and dependency audits are implemented. MySQL 8.4 migration/feature CI has been added and must pass; final owner WAMP/MySQL and browser acceptance remain.
+- Security and quality: Growth admin allowlist, upload validation, private storage, public-reference gating, retention protection, immutable financial ledger constraints, rate limits, payload limits, idempotency, privacy controls and dependency audits are implemented. Full MySQL 8.4 migration and Growth feature CI passed; final owner WAMP/browser acceptance remains.
 - Browser-based visual testing and real database migration testing on the owner's MySQL/WAMP environment remain outstanding.
 
 ## Architecture and security decisions
@@ -81,10 +85,14 @@
 
 ## Environment limitations
 - GitHub connector can read and write repository files but does not provide the owner's local PHP/Node runtime.
-- GitHub Actions run 151 is the latest fully green baseline before media work. Run 183 was cancelled during concurrent pushes. A dedicated MySQL 8.4 migration + Growth test job is now part of the validation workflow. Local WAMP/MySQL migration and browser verification remain outstanding.
+- GitHub Actions run 201 is fully green, including all migrations and Growth tests on MySQL 8.4. The owner-side WAMP/MySQL version and browser acceptance have not been run from this environment.
 - AI provider secrets and external marketing integrations are not assumed to exist.
 
 ## Exact last stopping point
+- Connected image assets to landing-page sections; images are only publicly served while referenced by a published page, after two-person approval. Private media deletion and retention pruning protect live published references.
+- Hardened campaign spend history with `restrictOnDelete`; parent campaign deletion can no longer cascade away immutable financial ledger entries.
+- Fixed all MySQL identifier-length issues by assigning short explicit names to four composite indexes. Verified all migrations and all 32 Growth tests against MySQL 8.4.
+- Latest green CI run 201 (`48904935186`): all four jobs passed; SQLite and MySQL each ran 32 Growth tests / 353 assertions; Pint 69 files; frontend build/types/checks and dependency audits passed.
 - Added immutable campaign spend and reversal ledger, private receipt upload/download and period-aware CAC calculations.
 - Added CRM assignment, follow-up lifecycle, scheduled database reminders, idempotent delivery ledger and recipient-scoped read state.
 - Added Wilson confidence reporting for A/B experiments and unique-conversion tests.
@@ -95,9 +103,7 @@
 - No PR or merge has been performed. Owner-side WAMP/MySQL migration and visual browser acceptance remain outstanding.
 
 ## Next actions
-1. Paginate the Kanban board beyond the current 200-record cap; bulk assignment/stage actions are implemented but await CI validation.
-2. Complete the content media library, asset retention, catalogs/posters and richer side-by-side review.
-3. Add A/B power/sample-size planning, interval edge-case tests and safeguards against repeated-peeking interpretations.
-4. Strengthen revenue attribution quality checks; LTV/retention/churn need reliable lifecycle and margin data.
-5. Complete responsive/browser acceptance and migrate all new tables against the owner's actual WAMP/MySQL version.
-6. Keep the two unrelated `development` commits separate; do not merge or open a PR until the owner explicitly approves integration.
+1. Complete owner-side WAMP/MySQL migration and browser/responsive acceptance.
+2. Complete catalog/poster generation, richer side-by-side draft review and expanded SEO validation.
+3. Strengthen revenue attribution quality checks; LTV/retention/churn need reliable lifecycle and margin data.
+4. Keep the four MySQL index-name fixes on this feature branch until the owner explicitly authorizes integration; do not modify `development` or `main`.
