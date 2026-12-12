@@ -40,6 +40,18 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(!/Write-Host\s+\$secret/i.test(setup));
 });
 
+void test('Windows WAMP validation uses the same resilient Python manager download contract', () => {
+    const workflow = read('.github/workflows/wamp-ai-setup-validation.yml');
+
+    assert.ok(workflow.includes('function Invoke-ResilientDownload'));
+    assert.ok(workflow.includes('[Net.SecurityProtocolType]::Tls12'));
+    assert.ok(workflow.includes("Get-Command 'curl.exe'"));
+    assert.ok(workflow.includes("'--retry-connrefused'"));
+    assert.ok(workflow.includes('& $curl.Source @curlArguments'));
+    assert.ok(workflow.includes('Invoke-ResilientDownload -Uri'));
+    assert.ok(!workflow.includes("Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/pymanager/python-manager-26.5.msix'"));
+});
+
 void test('WAMP Voice launcher uses loopback, validates configuration and avoids duplicate service processes', () => {
     const launcher = read('scripts/start-local-ai-voice.ps1');
 
