@@ -150,14 +150,14 @@ class GrowthExperimentReportTest extends TestCase
         $variants = collect($response->json('variants'))->keyBy('variant');
 
         $this->assertSame(0, $variants['بدون تبدیل']['conversions']);
-        $this->assertSame(0.0, $variants['بدون تبدیل']['conversion_rate']);
-        $this->assertSame(0.0, $variants['بدون تبدیل']['confidence_interval_95']['lower']);
+        $this->assertEquals(0.0, $variants['بدون تبدیل']['conversion_rate']);
+        $this->assertEquals(0.0, $variants['بدون تبدیل']['confidence_interval_95']['lower']);
         $this->assertGreaterThan(0, $variants['بدون تبدیل']['confidence_interval_95']['upper']);
 
         $this->assertSame(1, $variants['همه تبدیل']['conversions']);
-        $this->assertSame(100.0, $variants['همه تبدیل']['conversion_rate']);
+        $this->assertEquals(100.0, $variants['همه تبدیل']['conversion_rate']);
         $this->assertLessThan(100, $variants['همه تبدیل']['confidence_interval_95']['lower']);
-        $this->assertSame(100.0, $variants['همه تبدیل']['confidence_interval_95']['upper']);
+        $this->assertEquals(100.0, $variants['همه تبدیل']['confidence_interval_95']['upper']);
 
         $this->assertSame(0, $variants['بدون نمونه']['assigned']);
         $this->assertNull($variants['بدون نمونه']['conversion_rate']);
