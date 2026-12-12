@@ -336,7 +336,9 @@ void test('Personal Finance form abstractions expose visible keyboard focus', ()
     ];
     const input = read('resources/js/components/ui/input.tsx');
     const moneyInput = read('resources/css/money-input.css');
-    const datePicker = read('resources/js/components/ui/persian-date-picker.tsx');
+    const datePicker = read(
+        'resources/js/components/ui/persian-date-picker.tsx',
+    );
     const categoryPicker = read(
         'resources/js/components/verticals/personal-finance/financial-category-picker.tsx',
     );
