@@ -42,10 +42,15 @@ class OllamaChatRuntime implements LocalModelRuntime
             $payload['tools'] = $options['tools'];
         }
 
+        $requestTimeout = max(
+            1,
+            min(300, (int) ($options['_runtime_timeout'] ?? config('ai.runtime.timeout', 60))),
+        );
+
         try {
             $response = Http::acceptJson()
                 ->connectTimeout((int) config('ai.runtime.connect_timeout', 3))
-                ->timeout((int) config('ai.runtime.timeout', 60))
+                ->timeout($requestTimeout)
                 ->withOptions(['stream' => true, 'allow_redirects' => false])
                 ->post($this->baseUrl().'/api/chat', $payload);
         } catch (ConnectionException) {
