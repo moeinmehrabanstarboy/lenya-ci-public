@@ -233,6 +233,7 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
 
             $definition = $this->tools->definition($action->tool_key);
             $this->permissions->assertCanUse($definition, $trustedContext);
+            ToolRiskPolicy::assertApprovalAllowed($definition);
 
             if ($action->status === 'approved'
                 && is_string($action->approved_snapshot_hash)
@@ -307,6 +308,8 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
                 if ($action->status === 'completed') {
                     return $action;
                 }
+
+                ToolRiskPolicy::assertApprovalAllowed($definition);
 
                 if (! in_array($action->status, ['approved', 'failed'], true)) {
                     throw ValidationException::withMessages([
