@@ -81,7 +81,7 @@ export function MoneyInput({
     const [focused, setFocused] = useState(false);
     const currencyCode = (currency ?? '').trim().toUpperCase();
     const isRial = currencyCode === 'IRR';
-    const shouldShowToman = showTomanEquivalent ?? isRial;
+    const shouldShowToman = showTomanEquivalent ?? true;
     const formattedValue = formatMoneyInput(value, maximumFractionDigits);
     const tomanValue = isRial ? formatRialAsToman(value) : '';
     const densityClass = density === 'compact' ? 'money-input-compact' : '';
@@ -153,7 +153,7 @@ export function MoneyInput({
                 <span className="money-input-suffix" aria-hidden="true">مبلغ</span>
             </div>
 
-            {shouldShowToman && isRial ? (
+            {shouldShowToman ? (
                 <div className="money-input-toman" dir="rtl" aria-live="polite" aria-atomic="true">
                     <div className="money-input-toman-label">
                         <span className="money-input-toman-icon">
@@ -161,12 +161,22 @@ export function MoneyInput({
                         </span>
                         <span>نمایش به تومان</span>
                     </div>
-                    {tomanValue ? (
-                        <strong className="money-input-toman-value" dir="auto">
-                            {tomanValue} <span>تومان</span>
-                        </strong>
+                    {isRial ? (
+                        tomanValue ? (
+                            <strong className="money-input-toman-value" dir="auto">
+                                {tomanValue} <span>تومان</span>
+                            </strong>
+                        ) : (
+                            <span className="money-input-toman-empty">
+                                با وارد کردن مبلغ ریالی، معادل آن اینجا نمایش داده می‌شود.
+                            </span>
+                        )
                     ) : (
-                        <span className="money-input-toman-empty">با وارد کردن مبلغ ریالی، معادل آن اینجا نمایش داده می‌شود.</span>
+                        <span className="money-input-toman-empty">
+                            {currencyCode
+                                ? 'معادل تومان فقط برای مبالغ ریالی محاسبه می‌شود.'
+                                : 'با تعیین واحد پول، وضعیت نمایش معادل مشخص می‌شود.'}
+                        </span>
                     )}
                 </div>
             ) : null}

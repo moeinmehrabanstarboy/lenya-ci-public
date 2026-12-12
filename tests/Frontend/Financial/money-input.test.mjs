@@ -57,9 +57,12 @@ void test('money input component exposes accessible live toman preview and reduc
         'utf8',
     );
     assert.match(component, /نمایش به تومان/);
+    assert.match(component, /const shouldShowToman = showTomanEquivalent ?? true/);
+    assert.match(component, /معادل تومان فقط برای مبالغ ریالی محاسبه می‌شود/);
     assert.match(component, /aria-live="polite"/);
     assert.match(component, /setCustomValidity/);
     assert.match(styles, /prefers-reduced-motion/);
+    assert.match(styles, /min-height: 2\.5rem/);
 });
 
 void test('integrates the shared money field into real business and finance payment forms', async () => {
@@ -93,6 +96,14 @@ void test('integrates the shared money field into real business and finance paym
         'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
     );
     assert.match(recurring, /maxLength=\{26\}/);
+    const hospitality = await readSource(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
+    assert.doesNotMatch(
+        hospitality,
+        /<MoneyInput[\s\S]*?className="h-9/,
+        'MoneyInput must not receive native-input sizing through its wrapper className',
+    );
     const growth = await readSource(
         'resources/js/pages/admin/growth/campaigns/index.tsx',
     );

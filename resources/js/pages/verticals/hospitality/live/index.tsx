@@ -2239,7 +2239,7 @@ export default function HospitalityLiveOperations() {
                                                                     reservation.deposit_refundable_amount ??
                                                                     '0'
                                                                 }
-                                                                className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs"
+                                                                className="w-full min-w-0"
                                                             />
                                                         </label>
                                                         <label className="grid gap-1 text-xs">
@@ -2603,7 +2603,7 @@ export default function HospitalityLiveOperations() {
                                                                 'قیمت واحد ' +
                                                                 workspace.currency
                                                             }
-                                                            className="h-9 rounded-md border bg-background px-3 text-sm"
+                                                            className="w-full min-w-0"
                                                         />
                                                         <input
                                                             type="number"
