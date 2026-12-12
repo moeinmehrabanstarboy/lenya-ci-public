@@ -324,23 +324,18 @@ void test('AI load runner fails the stage when conversation cleanup cannot be co
     }
 });
 
-
 void test('AI load runner can drive 1000 isolated virtual sessions against a local mock API', async () => {
     const targetVus = 1000;
     const fixture = await createFixture(targetVus);
 
     try {
-        const result = await runLoadRunner(
-            fixture,
-            createSessions(targetVus),
-            {
-                AI_LOAD_TEST_TARGET_VUS: String(targetVus),
-                AI_LOAD_TEST_DURATION_SECONDS: '1',
-                AI_LOAD_TEST_RAMP_UP_SECONDS: '0',
-                AI_LOAD_TEST_THINK_TIME_MS: '100',
-                AI_LOAD_TEST_MAX_ERRORS: '0',
-            },
-        );
+        const result = await runLoadRunner(fixture, createSessions(targetVus), {
+            AI_LOAD_TEST_TARGET_VUS: String(targetVus),
+            AI_LOAD_TEST_DURATION_SECONDS: '1',
+            AI_LOAD_TEST_RAMP_UP_SECONDS: '0',
+            AI_LOAD_TEST_THINK_TIME_MS: '100',
+            AI_LOAD_TEST_MAX_ERRORS: '0',
+        });
 
         assert.equal(
             result.exitCode,
