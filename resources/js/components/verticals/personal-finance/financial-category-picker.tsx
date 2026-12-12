@@ -40,13 +40,14 @@ const iconChoices = [
 const colors = ['#0F766E', '#D97706', '#2563EB', '#E11D48', '#7C3AED', '#0891B2', '#059669', '#DB2777', '#64748B'];
 
 export function FinancialCategoryPicker({
-    categories, type, value, onChange, disabled = false, createUrl = '/personal-finance/categories',
+    categories, type, value, onChange, disabled = false, canCreate = true, createUrl = '/personal-finance/categories',
 }: {
     categories: FinancialCategoryOption[];
     type: 'income' | 'expense';
     value: string;
     onChange: (value: string) => void;
     disabled?: boolean;
+    canCreate?: boolean;
     createUrl?: string;
 }) {
     const [search, setSearch] = useState('');
@@ -78,7 +79,7 @@ export function FinancialCategoryPicker({
     return <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium">{type === 'expense' ? 'دسته هزینه' : 'دسته درآمد'}</span>
-            <button type="button" onClick={() => setAdding((current) => !current)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <button type="button" disabled={!canCreate || disabled} onClick={() => setAdding((current) => !current)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 {adding ? <X className="size-3.5" /> : <Plus className="size-3.5" />}
                 {adding ? 'بستن' : 'دسته جدید'}
             </button>

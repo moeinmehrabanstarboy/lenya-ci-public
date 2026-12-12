@@ -700,7 +700,8 @@ export default function WorkspaceLedger({
                                             value={transaction.data.category_id}
                                             onChange={(value) => transaction.setData('category_id', value)}
                                             createUrl={'/workspaces/' + workspace.id + '/financial-categories'}
-                                            disabled={transaction.processing || !canManageWorkspaceWide}
+                                            canCreate={canManageWorkspaceWide}
+                                            disabled={transaction.processing}
                                         />
                                         <InputError message={transaction.errors.category_id} />
                                     </div>

@@ -197,6 +197,7 @@ export default function WorkspaceBudgets({
                                         value={form.data.category_id}
                                         onChange={(value) => form.setData('category_id', value)}
                                         createUrl={'/workspaces/' + workspace.id + '/financial-categories'}
+                                        canCreate={canManageWorkspaceWide}
                                         disabled={form.processing}
                                     />
                                 </div>
