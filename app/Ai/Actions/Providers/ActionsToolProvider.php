@@ -1326,7 +1326,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         }
 
         $branch = $matches->first();
-        if (! $branch instanceof Branch) {
+        if (($branch instanceof Branch) === false) {
             throw (new ModelNotFoundException)->setModel(Branch::class, [$branchName]);
         }
 
