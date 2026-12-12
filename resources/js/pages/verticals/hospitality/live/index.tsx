@@ -15,6 +15,7 @@ import {
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import WorkspaceBranchSwitcher from '@/components/workspaces/core/WorkspaceBranchSwitcher';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import {
@@ -203,6 +204,7 @@ type FinancialAccount = {
 type Props = {
     workspace: { id: number; name: string; currency: string; timezone: string };
     branch: { id: number; name: string };
+    availableBranches: { id: number; name: string; code: string; isMain: boolean; isActive: boolean }[];
     canManage: boolean;
     canSettle: boolean;
     canViewFinance: boolean;
@@ -942,6 +944,12 @@ export default function HospitalityLiveOperations() {
                             asChild
                         >
                             <Link href="/dashboard">خانه Lenya</Link>
+                        <WorkspaceBranchSwitcher
+                            workspaceId={workspace.id}
+                            currentBranchId={branch.id}
+                            vertical="hospitality"
+                            branches={props.availableBranches}
+                        />
                         </Button>
                         <Button
                             size="sm"
