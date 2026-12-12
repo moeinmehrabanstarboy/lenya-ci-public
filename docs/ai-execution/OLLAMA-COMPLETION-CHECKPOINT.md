@@ -183,15 +183,15 @@ Never report the 1,000-user target or Persian speech quality as verified without
 - Removed the selectable external API runtime from the production service-container binding. Selecting any unsupported driver (including the former `api` value) now resolves to `UnavailableRuntime` and fails closed.
 - Removed the external-provider runtime implementation, its dedicated tests, provider configuration, and third-party credential examples from the production repository configuration. Local Ollama remains the only configured production inference path.
 - Added a Core API regression asserting that selecting the unsupported `api` driver cannot issue outbound HTTP requests.
-- Code commit: `c7f8160ccae8f2a99a5914cfaac90c588199f99d`.
-- Exact-head GitHub Actions validation was triggered by the code push; results are pending and must be inspected before this slice is marked validated.
+- Code commits: `c7f8160ccae8f2a99a5914cfaac90c588199f99d` (local-only runtime enforcement) and `a6a9c84fe16800587c1e7ccae6c517e082fa6ff6` (Voice disconnect-overlap regression and config formatting correction).
+- Exact-head GitHub Actions validation was triggered for `a6a9c84`; SQLite, MySQL 8.4, Security Audit and real WebSocket Voice results are pending and must be inspected before this slice is marked validated.
 
 ## Current continuation checkpoint — 2026-12-12
 
-- Working branch: `development`; current documentation commit follows code commit `c7f8160ccae8f2a99a5914cfaac90c588199f99d`.
+- Working branch: `development`; current documentation commit follows code commit `a6a9c84fe16800587c1e7ccae6c517e082fa6ff6` (which includes the local-only runtime enforcement and the Voice disconnect-during-overlap regression).
 - `main` remains unchanged at `e8a458e96ed9d49595469aaa0a87c5961a044729`.
 - NEXT_ACTION:
-  1. Inspect exact-code-HEAD Actions for `c7f8160`: full SQLite, MySQL 8.4, dependency security, browser/accessibility, live local Qwen and Persian Voice. Fix failures and repeat exact-head checks.
+  1. Inspect exact-code-HEAD Actions for `a6a9c84`: full SQLite, MySQL 8.4, dependency security, browser/accessibility, live local Qwen and Persian Voice. Fix failures and repeat exact-head checks.
   2. Add/verify cancellation and disconnect-during-overlap regressions for persistent Live Voice, without describing sentence WAV chunks as native PCM streaming.
   3. Complete the documented WAMP Ollama + Persian ASR/TTS hardware benchmark when the owner's local services are available; record measured model, versions, device, latency, WER and resource use.
   4. Prepare an isolated staging load test with independent accounts and shared Redis/locks; run the documented ramp through 1,000 active VUs and report P50/P95/P99, throughput, errors and resource saturation. Do not claim capacity until this succeeds.
