@@ -63,6 +63,7 @@ class MemoryIsolationTest extends TestCase
 
     public function test_workspace_memory_does_not_cross_workspace_for_member_of_both_workspaces(): void
     {
+        $this->registerKnowledgeApiRoutes();
         [$owner, $tenant, $sourceWorkspace] = $this->createWorkspaceContext();
         $memories = app(MemoryService::class);
         $memories->create($owner, 'workspace', $this->memoryInput('source workspace only'));
@@ -85,6 +86,13 @@ class MemoryIsolationTest extends TestCase
             $memories->list($owner, 'workspace')['items'],
         );
 
+        $this->actingAs($owner)->withSession([
+            'current_tenant_id' => $tenant->getKey(),
+            'current_workspace_id' => $otherWorkspace->getKey(),
+        ])->getJson('/api/ai/v1/memory?scope=workspace')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.items');
+
         $context = app(MemoryContextProvider::class)->buildContext([
             'user_id' => $owner->getKey(),
             'tenant_id' => $tenant->getKey(),
@@ -102,6 +110,14 @@ class MemoryIsolationTest extends TestCase
             'source workspace only',
             $memories->list($owner, 'workspace')['items'][0]['content'],
         );
+
+        $this->actingAs($owner)->withSession([
+            'current_tenant_id' => $tenant->getKey(),
+            'current_workspace_id' => $sourceWorkspace->getKey(),
+        ])->getJson('/api/ai/v1/memory?scope=workspace')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.content', 'source workspace only');
     }
 
     public function test_unknown_scope_is_rejected_by_the_service_boundary(): void
