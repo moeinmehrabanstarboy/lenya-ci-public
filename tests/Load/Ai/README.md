@@ -46,6 +46,7 @@ The load runner refuses a stage above Lenya's configured concurrency limit. Do n
 Required inputs:
 - `AI_LOAD_TEST_BASE_URL`: staging origin (HTTPS required except localhost);
 - `AI_LOAD_TEST_SESSIONS_FILE`: JSON array of unique cookie/CSRF session pairs;
+- `AI_LOAD_TEST_REPORT_FILE`: secure path for the JSON run report; required for remote staging runs and stores generated time, throughput, and P50/P95/P99 TTFT/completion metrics.
 - `AI_LOAD_TEST_TARGET_VUS`: stage size from 1 to 1,000;
 - `AI_LOAD_TEST_DURATION_SECONDS`, `AI_LOAD_TEST_RAMP_UP_SECONDS`, `AI_LOAD_TEST_THINK_TIME_MS`: bounded stage controls.
 
