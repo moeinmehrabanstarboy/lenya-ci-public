@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, open, unlink } from 'node:fs/promises';
 import path from 'node:path';
 
 const baseUrlValue = process.env.AI_LOAD_TEST_BASE_URL;
@@ -210,7 +210,17 @@ async function main() {
     }
 
     await mkdir(path.dirname(sessionsFile), { recursive: true });
-    await writeFile(sessionsFile, JSON.stringify(sessions), { encoding: 'utf8', mode: 0o600 });
+    const output = await open(sessionsFile, 'wx', 0o600);
+
+    try {
+        await output.writeFile(JSON.stringify(sessions), { encoding: 'utf8' });
+    } catch (error) {
+        await output.close();
+        await unlink(sessionsFile).catch(() => undefined);
+        throw error;
+    }
+
+    await output.close();
     process.stdout.write(
         'Created ' +
             sessions.length +
