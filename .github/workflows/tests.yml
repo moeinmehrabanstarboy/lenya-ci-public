@@ -664,9 +664,6 @@ jobs:
       AI_LOAD_TEST_ALLOWED_HOST: ${{ vars.AI_LOAD_TEST_ALLOWED_HOST }}
       AI_LOAD_TEST_PASSWORD: ${{ secrets.AI_LOAD_TEST_PASSWORD }}
       AI_LOAD_TEST_APPROVED_MAX_VUS: ${{ vars.AI_LOAD_TEST_APPROVED_MAX_VUS || '10' }}
-      AI_LOAD_TEST_TARGET_VUS: ${{ vars.AI_LOAD_TEST_TARGET_VUS || '10' }}
-      AI_LOAD_TEST_DURATION_SECONDS: ${{ vars.AI_LOAD_TEST_DURATION_SECONDS || '900' }}
-      AI_LOAD_TEST_RAMP_UP_SECONDS: ${{ vars.AI_LOAD_TEST_RAMP_UP_SECONDS || '120' }}
       AI_LOAD_TEST_TARGET_ENV: staging
       AI_LOAD_TEST_ALLOW_REMOTE: 'true'
       AI_LOAD_TEST_THINK_TIME_MS: '30000'
@@ -686,6 +683,30 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '22'
+
+      - name: Load versioned stage request
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module - <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+
+          const request = JSON.parse(readFileSync('tests/Load/Ai/stage-request.json', 'utf8'));
+          const values = {
+            AI_LOAD_TEST_TARGET_VUS: request.target_vus,
+            AI_LOAD_TEST_DURATION_SECONDS: request.duration_seconds,
+            AI_LOAD_TEST_RAMP_UP_SECONDS: request.ramp_up_seconds,
+          };
+
+          for (const [name, value] of Object.entries(values)) {
+            if (!Number.isInteger(value)) {
+              throw new Error('Invalid integer in stage-request.json: ' + name);
+            }
+            appendFileSync(process.env.GITHUB_ENV, name + '=' + value + '\\n');
+          }
+
+          console.log('Loaded the versioned AI staging load request.');
+          NODE
 
       - name: Validate approved staging target and stage size
         shell: bash
