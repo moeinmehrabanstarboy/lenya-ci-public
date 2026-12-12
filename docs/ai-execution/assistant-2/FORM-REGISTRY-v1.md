@@ -5,7 +5,7 @@
 | Form key | Tool key | نسخه | رفتار |
 |---|---|---|---|
 | workspace.branch.create | workspace.branch.create | 1.0.0 | تکمیل فرم ایجاد شعبه |
-| workspace.branch.update | workspace.branch.update | 1.0.0 | ویرایش فقط نام، استان و شهر شعبه پس از تأیید |
+| workspace.branch.update | workspace.branch.update | 1.0.0 | انتخاب شعبه با نام از دایرکتوری مجاز؛ کد فقط برای نام‌های تکراری؛ ویرایش فقط نام/استان/شهر پس از تأیید |
 
 فرم فقط از Registry ثابت Backend ارائه می‌شود؛ کلاینت یا مدل نمی‌تواند Route، Service، Validation Rule یا Permission دلخواه ثبت کند.
 
