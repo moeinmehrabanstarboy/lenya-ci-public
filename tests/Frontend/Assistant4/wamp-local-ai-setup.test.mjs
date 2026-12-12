@@ -22,6 +22,7 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(repair.includes("'http://127.0.0.1:8090/tts/synthesize'"));
     assert.ok(repair.includes("'ws://127.0.0.1:8090/live'"));
     assert.ok(repair.includes("artisan config:clear"));
+    assert.ok(repair.includes('[switch] $SkipConfigClear'));
     assert.ok(repair.includes("Copy-Item -LiteralPath $envFile -Destination $backup"));
     assert.ok(!/AI_VOICE_STREAM_SECRET\s*=/.test(repair));
     assert.ok(!/migrate:fresh|DROP\s+DATABASE|db:wipe/i.test(repair));
