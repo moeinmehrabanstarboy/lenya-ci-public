@@ -70,16 +70,7 @@ class RecordFinancialTransaction
                     (int) ($data['branch_id'] ?? 0),
                 );
             } else {
-                if ($gamingPayment) {
-                $this->authorization->assertCanReceiveGamingPayment(
-                    $lockedWorkspace,
-                    $tenant,
-                    $actor,
-                    (int) ($branchId ?? 0),
-                );
-            } else {
                 $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
-            }
             }
 
             $currency = $this->currencyPolicy->assertCurrency((string) ($data['currency'] ?? ''));
@@ -256,7 +247,16 @@ class RecordFinancialTransaction
                 ]);
             }
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            if ($gamingPayment) {
+                $this->authorization->assertCanReceiveGamingPayment(
+                    $lockedWorkspace,
+                    $tenant,
+                    $actor,
+                    (int) ($branchId ?? 0),
+                );
+            } else {
+                $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            }
             if ($branchId !== null) {
                 $branchExists = Branch::query()
                     ->where('workspace_id', $lockedWorkspace->getKey())
