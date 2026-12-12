@@ -1,0 +1,205 @@
+name: Lenya Growth validation
+# Re-run checkpoint after the normalized private media cache-header assertion fix.
+run-name: Lenya Growth validation — ${{ github.ref_name }}
+
+on:
+  push:
+    branches:
+      - feature/lenya-growth-platform
+    paths:
+      - 'app/Http/Controllers/Growth/**'
+      - 'app/Console/Commands/SendGrowthLeadFollowUpReminders.php'
+      - 'app/Notifications/GrowthLeadFollowUpReminder.php'
+      - 'bootstrap/app.php'
+      - 'routes/console.php'
+      - 'app/Http/Middleware/EnsureGrowthPlatformAdmin.php'
+      - 'app/Models/Growth/**'
+      - 'app/Services/Growth/**'
+      - 'config/growth.php'
+      - 'database/migrations/*growth*'
+      - 'database/seeders/Growth*'
+      - 'database/seeders/DatabaseSeeder.php'
+      - 'routes/growth.php'
+      - 'routes/web.php'
+      - 'resources/js/pages/admin/growth/**'
+      - 'resources/views/growth/**'
+      - 'tests/Feature/Growth/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/growth-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: growth-validation-v2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Growth backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, pdo_sqlite, sqlite3, curl, xml, intl, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare Laravel test environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          mkdir -p database
+          touch database/database.sqlite
+
+      - name: Run Growth feature tests
+        run: php artisan test tests/Feature/Growth
+
+      - name: Check PHP formatting
+        run: vendor/bin/pint --test bootstrap/app.php routes/console.php app/Http/Controllers/Growth app/Console/Commands/SendGrowthLeadFollowUpReminders.php app/Notifications/GrowthLeadFollowUpReminder.php app/Http/Middleware/EnsureGrowthPlatformAdmin.php app/Models/Growth app/Services/Growth database/migrations/2026_12_11_000001_create_growth_core_tables.php database/migrations/2026_12_11_000002_create_growth_demo_tables.php database/migrations/2026_12_11_000003_create_growth_experiment_tables.php database/migrations/2026_12_11_000004_create_growth_content_versions_table.php database/migrations/2026_12_11_000005_create_growth_campaign_spends_table.php database/migrations/2026_12_11_000006_create_growth_campaign_spend_reversals_table.php database/migrations/2026_12_11_000007_add_growth_content_version_approval.php database/migrations/2026_12_11_000008_make_growth_campaign_spends_immutable.php database/migrations/2026_12_11_000009_create_growth_campaign_spend_receipts_table.php database/migrations/2026_12_11_000010_create_notifications_table.php database/migrations/2026_12_11_000011_create_growth_lead_reminder_deliveries_table.php database/migrations/2026_12_11_000012_create_growth_media_assets_table.php database/seeders/GrowthIndustrySeeder.php database/seeders/GrowthLandingPageSeeder.php tests/Feature/Growth
+
+  frontend:
+    name: Growth frontend build and types
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Setup PHP for Wayfinder
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, pdo_sqlite, sqlite3, curl, xml, intl, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Install backend dependencies for Wayfinder
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare Laravel for Wayfinder
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Production build (generates Wayfinder route types)
+        run: npm run build
+
+      - name: TypeScript
+        run: npm run types:check
+
+      - name: Frontend checks
+        run: npm run check -- --no-fmt
+
+  security:
+    name: Growth dependency security audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Audit Composer dependencies
+        run: composer audit --locked --no-interaction --abandoned=report
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Audit npm dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=high
+
+  mysql-migrations:
+    name: MySQL 8.4 migrations and Growth tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: lenya_growth_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: lenya_growth_ci
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP with MySQL driver
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, pdo_mysql, curl, xml, intl, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare Laravel
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Apply all application and Growth migrations on MySQL 8.4
+        run: php artisan migrate --force
+
+      - name: Verify MySQL migrations, triggers and Growth behavior
+        run: |
+          php artisan migrate:status
+          php artisan test tests/Feature/Growth

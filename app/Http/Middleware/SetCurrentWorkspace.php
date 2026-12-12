@@ -16,6 +16,10 @@ class SetCurrentWorkspace
         $context->set(null);
 
         try {
+            if ($request->is('admin/growth', 'admin/growth/*', 'solutions/*', 'growth/leads', 'growth/events', 'growth/experiments/*')) {
+                return $next($request);
+            }
+
             $user = $request->user();
             $tenant = app(CurrentTenant::class)->get();
 

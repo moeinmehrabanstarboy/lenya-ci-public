@@ -1,0 +1,262 @@
+<?php
+
+namespace Tests\Feature\Growth;
+
+use App\Models\Growth\GrowthIndustry;
+use App\Models\Growth\GrowthLandingPage;
+use App\Models\Growth\GrowthMediaAsset;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class GrowthMediaLibraryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_growth_admin_can_upload_download_update_and_delete_private_media_with_audit_trail(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        $this->actingAs($admin)
+            ->post('/admin/growth/media', [
+                'file' => UploadedFile::fake()->image('hero.png'),
+                'alt_text' => 'تصویر سربرگ',
+                'caption' => 'تصویر اصلی صفحه فرود',
+                'retention_days' => 180,
+            ])
+            ->assertRedirect();
+
+        $asset = GrowthMediaAsset::query()->firstOrFail();
+        $this->assertSame('local', $asset->disk);
+        $this->assertStringStartsWith('growth/media/', $asset->path);
+        $this->assertSame(64, strlen($asset->sha256));
+        $this->assertSame('تصویر سربرگ', $asset->alt_text);
+        $this->assertNotNull($asset->retention_until);
+        Storage::disk('local')->assertExists($asset->path);
+        $this->assertDatabaseHas('growth_audit_logs', [
+            'action' => 'media.asset_uploaded',
+            'subject_type' => GrowthMediaAsset::class,
+            'subject_id' => $asset->id,
+        ]);
+
+        $this->get('/admin/growth/media/'.$asset->id.'/download')
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->assertDatabaseHas('growth_audit_logs', [
+            'action' => 'media.asset_downloaded',
+            'subject_id' => $asset->id,
+        ]);
+
+        $this->get('/admin/growth/media/'.$asset->id.'/preview')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->assertDatabaseHas('growth_audit_logs', [
+            'action' => 'media.asset_previewed',
+            'subject_id' => $asset->id,
+        ]);
+
+        $this->patch('/admin/growth/media/'.$asset->id, [
+            'alt_text' => 'متن جایگزین اصلاح‌شده',
+            'caption' => 'توضیح جدید',
+            'retention_days' => 365,
+        ])->assertRedirect();
+
+        $asset->refresh();
+        $this->assertSame('متن جایگزین اصلاح‌شده', $asset->alt_text);
+        $this->assertSame('توضیح جدید', $asset->caption);
+        $this->assertDatabaseHas('growth_audit_logs', [
+            'action' => 'media.asset_updated',
+            'subject_id' => $asset->id,
+        ]);
+
+        $this->delete('/admin/growth/media/'.$asset->id)->assertRedirect();
+        Storage::disk('local')->assertMissing($asset->path);
+        $this->assertDatabaseMissing('growth_media_assets', ['id' => $asset->id]);
+        $this->assertDatabaseHas('growth_audit_logs', [
+            'action' => 'media.asset_deleted',
+            'subject_id' => $asset->id,
+        ]);
+    }
+
+    public function test_media_is_public_only_when_referenced_by_a_published_landing_page(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        $this->actingAs($admin)->post('/admin/growth/media', [
+            'file' => UploadedFile::fake()->image('public-hero.png'),
+            'alt_text' => 'تصویر صفحه',
+            'retention_days' => 365,
+        ])->assertRedirect();
+
+        $asset = GrowthMediaAsset::query()->firstOrFail();
+        $this->get('/growth/media/'.$asset->id.'/published-preview')->assertNotFound();
+
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'media-publication-test',
+            'name' => 'Media test',
+            'name_fa' => 'آزمایش رسانه',
+            'status' => 'active',
+        ]);
+        $page = GrowthLandingPage::query()->create([
+            'industry_id' => $industry->id,
+            'slug' => 'media-publication-test',
+            'title' => 'صفحه رسانه',
+            'sections' => [['title' => 'بخش تصویر', 'media_asset_id' => $asset->id]],
+            'status' => 'draft',
+        ]);
+
+        $this->get('/growth/media/'.$asset->id.'/published-preview')->assertNotFound();
+        $page->update(['status' => 'published', 'published_at' => now()]);
+
+        $this->get('/growth/media/'.$asset->id.'/published-preview')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->actingAs($admin)
+            ->delete('/admin/growth/media/'.$asset->id)
+            ->assertConflict();
+
+        $page->update(['status' => 'draft', 'published_at' => null]);
+        $this->get('/growth/media/'.$asset->id.'/published-preview')->assertNotFound();
+    }
+
+    public function test_retention_pruning_skips_media_referenced_by_published_pages(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+        Storage::disk('local')->put('growth/media/live.png', 'live');
+
+        $asset = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/live.png',
+            'original_name' => 'live.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 4,
+            'sha256' => hash('sha256', 'live'),
+            'retention_until' => now()->subDay(),
+            'created_by' => $admin->id,
+        ]);
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'media-retention-test',
+            'name' => 'Retention test',
+            'name_fa' => 'آزمایش نگهداری',
+            'status' => 'active',
+        ]);
+        GrowthLandingPage::query()->create([
+            'industry_id' => $industry->id,
+            'slug' => 'media-retention-test',
+            'title' => 'صفحه فعال',
+            'sections' => [['media_asset_id' => $asset->id]],
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $this->artisan('growth:media-prune --limit=100')
+            ->expectsOutputToContain('referenced by a published landing page')
+            ->expectsOutput('Pruned 0 expired Growth media asset(s).')
+            ->assertExitCode(0);
+
+        Storage::disk('local')->assertExists($asset->path);
+        $this->assertDatabaseHas('growth_media_assets', ['id' => $asset->id]);
+    }
+
+    public function test_growth_media_rejects_unsafe_file_types_and_invalid_retention(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        $this->actingAs($admin)
+            ->post('/admin/growth/media', [
+                'file' => UploadedFile::fake()->create('active.svg', 10, 'image/svg+xml'),
+                'alt_text' => 'SVG',
+                'retention_days' => 365,
+            ])
+            ->assertSessionHasErrors('file');
+
+        $this->post('/admin/growth/media', [
+            'file' => UploadedFile::fake()->image('valid.png'),
+            'alt_text' => 'PNG',
+            'retention_days' => 29,
+        ])->assertSessionHasErrors('retention_days');
+
+        $this->assertDatabaseCount('growth_media_assets', 0);
+    }
+
+    public function test_only_configured_growth_admins_can_access_the_media_library(): void
+    {
+        $admin = User::factory()->create();
+        $other = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        $this->actingAs($other)
+            ->get('/admin/growth/media')
+            ->assertForbidden();
+
+        $this->actingAs($other)
+            ->post('/admin/growth/media', [
+                'file' => UploadedFile::fake()->image('forbidden.png'),
+                'retention_days' => 365,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('growth_media_assets', 0);
+    }
+
+    public function test_expired_private_media_is_pruned_and_audited_by_the_scheduled_command(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        Storage::disk('local')->put('growth/media/expired.png', 'expired');
+        Storage::disk('local')->put('growth/media/current.png', 'current');
+
+        $expired = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/expired.png',
+            'original_name' => 'expired.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 7,
+            'sha256' => hash('sha256', 'expired'),
+            'retention_until' => now()->subDay(),
+            'created_by' => $admin->id,
+        ]);
+        $current = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/current.png',
+            'original_name' => 'current.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 7,
+            'sha256' => hash('sha256', 'current'),
+            'retention_until' => now()->addDay(),
+            'created_by' => $admin->id,
+        ]);
+
+        $this->artisan('growth:media-prune --limit=100')
+            ->expectsOutput('Pruned 1 expired Growth media asset(s).')
+            ->assertExitCode(0);
+
+        Storage::disk('local')->assertMissing($expired->path);
+        Storage::disk('local')->assertExists($current->path);
+        $this->assertDatabaseMissing('growth_media_assets', ['id' => $expired->id]);
+        $this->assertDatabaseHas('growth_media_assets', ['id' => $current->id]);
+        $this->assertDatabaseHas('growth_audit_logs', [
+            'action' => 'media.asset_pruned',
+            'subject_id' => $expired->id,
+        ]);
+    }
+}

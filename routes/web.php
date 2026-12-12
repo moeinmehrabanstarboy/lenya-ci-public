@@ -236,3 +236,5 @@ require __DIR__.'/sms.php';
 require __DIR__.'/data-exchange.php';
 
 require __DIR__.'/webhooks.php';
+
+require __DIR__.'/growth.php';

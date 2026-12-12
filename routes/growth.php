@@ -1,0 +1,85 @@
+<?php
+
+use App\Http\Controllers\Growth\GrowthCampaignController;
+use App\Http\Controllers\Growth\GrowthContentController;
+use App\Http\Controllers\Growth\GrowthDashboardController;
+use App\Http\Controllers\Growth\GrowthDemoController;
+use App\Http\Controllers\Growth\GrowthExperimentAssignmentController;
+use App\Http\Controllers\Growth\GrowthExperimentController;
+use App\Http\Controllers\Growth\GrowthIndustryController;
+use App\Http\Controllers\Growth\GrowthLeadController;
+use App\Http\Controllers\Growth\GrowthMarketingAgentController;
+use App\Http\Controllers\Growth\GrowthMediaController;
+use App\Http\Controllers\Growth\GrowthLandingPageController;
+use App\Http\Controllers\Growth\GrowthLeadSubmissionController;
+use App\Http\Controllers\Growth\GrowthTrackingController;
+use App\Http\Middleware\EnsureGrowthPlatformAdmin;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+Route::get('/solutions/{slug}', GrowthLandingPageController::class)
+    ->where('slug', '[a-z0-9-]+')
+    ->name('growth.landing.show');
+
+Route::get('/growth/media/{asset}/published-preview', [GrowthMediaController::class, 'publicPreview'])
+    ->whereNumber('asset')
+    ->middleware('throttle:120,1')
+    ->name('growth.media.public');
+
+Route::post('/growth/leads', [GrowthLeadSubmissionController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('growth.leads.store');
+
+Route::post('/growth/experiments/{slug}/assign', GrowthExperimentAssignmentController::class)
+    ->where('slug', '[a-z0-9-]+')
+    ->middleware('throttle:60,1')
+    ->name('growth.experiments.assign');
+
+Route::post('/growth/events', GrowthTrackingController::class)
+    ->middleware('throttle:90,1')
+    ->name('growth.events.store');
+
+Route::prefix('admin/growth')
+    ->name('admin.growth.')
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:120,1'])
+    ->group(function (): void {
+        Route::get('/', GrowthDashboardController::class)->name('dashboard');
+        Route::get('/leads', [GrowthLeadController::class, 'index'])->name('leads.index');
+        Route::get('/experiments', [GrowthExperimentController::class, 'index'])->name('experiments.index');
+        Route::post('/experiments', [GrowthExperimentController::class, 'store'])->middleware('throttle:10,1')->name('experiments.store');
+        Route::patch('/experiments/{experiment}/status', [GrowthExperimentController::class, 'updateStatus'])->middleware('throttle:20,1')->name('experiments.status');
+        Route::get('/experiments/{experiment}/report', [GrowthExperimentController::class, 'report'])->name('experiments.report');
+        Route::get('/demos', [GrowthDemoController::class, 'index'])->name('demos.index');
+        Route::post('/demos/{scenario}/run', [GrowthDemoController::class, 'run'])->middleware('throttle:20,1')->name('demos.run');
+        Route::get('/agent', fn () => Inertia::render('admin/growth/agent/index', ['prompt' => '', 'response' => null, 'runtime_status' => 'idle', 'data_window' => null]))->name('agent.index');
+        Route::post('/agent', GrowthMarketingAgentController::class)->middleware('throttle:10,1')->name('agent.ask');
+        Route::get('/media', [GrowthMediaController::class, 'index'])->name('media.index');
+        Route::post('/media', [GrowthMediaController::class, 'store'])->middleware('throttle:10,1')->name('media.store');
+        Route::patch('/media/{asset}', [GrowthMediaController::class, 'update'])->middleware('throttle:20,1')->name('media.update');
+        Route::get('/media/{asset}/preview', [GrowthMediaController::class, 'preview'])->middleware('throttle:60,1')->name('media.preview');
+        Route::get('/media/{asset}/download', [GrowthMediaController::class, 'download'])->middleware('throttle:30,1')->name('media.download');
+        Route::delete('/media/{asset}', [GrowthMediaController::class, 'destroy'])->middleware('throttle:10,1')->name('media.destroy');
+        Route::get('/content', [GrowthContentController::class, 'index'])->name('content.index');
+        Route::patch('/content/{page}', [GrowthContentController::class, 'update'])->middleware('throttle:20,1')->name('content.update');
+        Route::get('/content/{page}/versions', [GrowthContentController::class, 'versions'])->name('content.versions');
+        Route::post('/content/{page}/versions/{version}/restore', [GrowthContentController::class, 'restoreVersion'])->middleware('throttle:10,1')->name('content.versions.restore');
+        Route::post('/content/{page}/versions/{version}/submit', [GrowthContentController::class, 'submitVersion'])->middleware('throttle:10,1')->name('content.versions.submit');
+        Route::patch('/content/{page}/versions/{version}/review', [GrowthContentController::class, 'reviewVersion'])->middleware('throttle:10,1')->name('content.versions.review');
+        Route::get('/content/{page}/preview', [GrowthContentController::class, 'preview'])->name('content.preview');
+        Route::get('/industries', [GrowthIndustryController::class, 'index'])->name('industries.index');
+        Route::patch('/industries/{industry}', [GrowthIndustryController::class, 'update'])->middleware('throttle:30,1')->name('industries.update');
+        Route::get('/campaigns', [GrowthCampaignController::class, 'index'])->name('campaigns.index');
+        Route::post('/campaigns', [GrowthCampaignController::class, 'store'])->middleware('throttle:10,1')->name('campaigns.store');
+        Route::post('/campaigns/{campaign}/spends', [GrowthCampaignController::class, 'recordSpend'])->middleware('throttle:20,1')->name('campaigns.spends.store');
+        Route::post('/campaigns/{campaign}/spends/{spend}/receipts', [GrowthCampaignController::class, 'uploadSpendReceipt'])->middleware('throttle:10,1')->name('campaigns.spends.receipts.store');
+        Route::get('/campaigns/{campaign}/spends/{spend}/receipts/{receipt}/download', [GrowthCampaignController::class, 'downloadSpendReceipt'])->middleware('throttle:30,1')->name('campaigns.spends.receipts.download');
+        Route::post('/campaigns/{campaign}/spends/{spend}/reversals', [GrowthCampaignController::class, 'reverseSpend'])->middleware('throttle:20,1')->name('campaigns.spends.reversals.store');
+        Route::patch('/campaigns/{campaign}/status', [GrowthCampaignController::class, 'updateStatus'])->middleware('throttle:20,1')->name('campaigns.status');
+        Route::post('/leads/bulk', [GrowthLeadController::class, 'bulkUpdate'])->middleware('throttle:30,1')->name('leads.bulk');
+        Route::patch('/leads/{lead}/assignment', [GrowthLeadController::class, 'assign'])->middleware('throttle:30,1')->name('leads.assignment');
+        Route::patch('/leads/{lead}/follow-up', [GrowthLeadController::class, 'scheduleFollowUp'])->middleware('throttle:30,1')->name('leads.follow-up');
+        Route::post('/leads/{lead}/follow-up/complete', [GrowthLeadController::class, 'completeFollowUp'])->middleware('throttle:30,1')->name('leads.follow-up.complete');
+        Route::post('/leads/reminders/{notification}/read', [GrowthLeadController::class, 'markReminderRead'])->middleware('throttle:30,1')->name('leads.reminders.read');
+        Route::patch('/leads/{lead}/stage', [GrowthLeadController::class, 'updateStage'])->middleware('throttle:30,1')->name('leads.stage');
+        Route::post('/leads/{lead}/notes', [GrowthLeadController::class, 'addNote'])->middleware('throttle:20,1')->name('leads.notes.store');
+    });

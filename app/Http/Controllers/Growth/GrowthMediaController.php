@@ -1,0 +1,279 @@
+<?php
+
+namespace App\Http\Controllers\Growth;
+
+use App\Http\Controllers\Controller;
+use App\Models\Growth\GrowthAuditLog;
+use App\Models\Growth\GrowthLandingPage;
+use App\Models\Growth\GrowthMediaAsset;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+use Throwable;
+
+class GrowthMediaController extends Controller
+{
+    public function index(): InertiaResponse
+    {
+        return Inertia::render('admin/growth/media/index', [
+            'assets' => GrowthMediaAsset::query()
+                ->with('creator:id,name')
+                ->latest()
+                ->paginate(24)
+                ->through(fn (GrowthMediaAsset $asset): array => [
+                    'id' => $asset->id,
+                    'original_name' => $asset->original_name,
+                    'mime_type' => $asset->mime_type,
+                    'size_bytes' => $asset->size_bytes,
+                    'sha256' => $asset->sha256,
+                    'alt_text' => $asset->alt_text,
+                    'caption' => $asset->caption,
+                    'retention_until' => $asset->retention_until?->toIso8601String(),
+                    'created_at' => $asset->created_at?->toIso8601String(),
+                    'creator' => $asset->creator?->name,
+                    'preview_url' => in_array($asset->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
+                        ? '/admin/growth/media/'.$asset->id.'/preview'
+                        : null,
+                ]),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'file' => [
+                'required',
+                'file',
+                'max:10240',
+                'mimes:jpg,jpeg,png,webp,pdf',
+                'mimetypes:image/jpeg,image/png,image/webp,application/pdf',
+            ],
+            'alt_text' => ['nullable', 'string', 'max:180'],
+            'caption' => ['nullable', 'string', 'max:1000'],
+            'retention_days' => ['nullable', 'integer', 'min:30', 'max:730'],
+        ]);
+
+        $file = $validated['file'];
+        $extension = strtolower((string) $file->guessExtension());
+        abort_unless(in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true), 422, 'Unsupported media extension.');
+
+        $path = $file->storeAs('growth/media', Str::uuid().'.'.$extension, 'local');
+        abort_unless(is_string($path) && str_starts_with($path, 'growth/media/'), 500, 'Media storage failed.');
+
+        try {
+            DB::transaction(function () use ($request, $validated, $file, $path): void {
+                $asset = GrowthMediaAsset::query()->create([
+                    'disk' => 'local',
+                    'path' => $path,
+                    'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
+                    'mime_type' => (string) $file->getMimeType(),
+                    'size_bytes' => (int) $file->getSize(),
+                    'sha256' => hash_file('sha256', $file->getRealPath()),
+                    'alt_text' => $validated['alt_text'] ?? null,
+                    'caption' => $validated['caption'] ?? null,
+                    'retention_until' => now()->addDays((int) ($validated['retention_days'] ?? 365)),
+                    'created_by' => $request->user()->id,
+                ]);
+
+                GrowthAuditLog::query()->create([
+                    'actor_id' => $request->user()->id,
+                    'action' => 'media.asset_uploaded',
+                    'subject_type' => GrowthMediaAsset::class,
+                    'subject_id' => $asset->id,
+                    'after' => [
+                        'mime_type' => $asset->mime_type,
+                        'size_bytes' => $asset->size_bytes,
+                        'sha256' => $asset->sha256,
+                        'retention_until' => $asset->retention_until?->toIso8601String(),
+                    ],
+                    'ip_address' => $request->ip(),
+                    'request_id' => $request->header('X-Request-Id'),
+                ]);
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($path);
+            throw $exception;
+        }
+
+        return back()->with('success', 'رسانه در فضای خصوصی ذخیره شد.');
+    }
+
+    public function update(Request $request, GrowthMediaAsset $asset): RedirectResponse
+    {
+        $validated = $request->validate([
+            'alt_text' => ['nullable', 'string', 'max:180'],
+            'caption' => ['nullable', 'string', 'max:1000'],
+            'retention_days' => ['nullable', 'integer', 'min:30', 'max:730'],
+        ]);
+
+        $before = [
+            'alt_text' => $asset->alt_text,
+            'caption' => $asset->caption,
+            'retention_until' => $asset->retention_until?->toIso8601String(),
+        ];
+
+        $asset->fill([
+            'alt_text' => $validated['alt_text'] ?? null,
+            'caption' => $validated['caption'] ?? null,
+            'retention_until' => isset($validated['retention_days'])
+                ? now()->addDays((int) $validated['retention_days'])
+                : $asset->retention_until,
+        ])->save();
+
+        GrowthAuditLog::query()->create([
+            'actor_id' => $request->user()->id,
+            'action' => 'media.asset_updated',
+            'subject_type' => GrowthMediaAsset::class,
+            'subject_id' => $asset->id,
+            'before' => $before,
+            'after' => [
+                'alt_text' => $asset->alt_text,
+                'caption' => $asset->caption,
+                'retention_until' => $asset->retention_until?->toIso8601String(),
+            ],
+            'ip_address' => $request->ip(),
+            'request_id' => $request->header('X-Request-Id'),
+        ]);
+
+        return back()->with('success', 'اطلاعات و مهلت نگهداری رسانه به‌روزرسانی شد.');
+    }
+
+    public function preview(Request $request, GrowthMediaAsset $asset)
+    {
+        abort_unless(
+            in_array($asset->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
+            && $asset->disk === 'local'
+            && str_starts_with($asset->path, 'growth/media/'),
+            404,
+        );
+        abort_unless(Storage::disk('local')->exists($asset->path), 404);
+
+        GrowthAuditLog::query()->create([
+            'actor_id' => $request->user()->id,
+            'action' => 'media.asset_previewed',
+            'subject_type' => GrowthMediaAsset::class,
+            'subject_id' => $asset->id,
+            'after' => ['sha256' => $asset->sha256],
+            'ip_address' => $request->ip(),
+            'request_id' => $request->header('X-Request-Id'),
+        ]);
+
+        $response = response()->file(Storage::disk('local')->path($asset->path), [
+            'Content-Type' => $asset->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+        ]);
+
+        $response->setPrivate();
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+
+        return $response;
+    }
+
+    private function isPublishedReference(GrowthMediaAsset $asset): bool
+    {
+        return GrowthLandingPage::query()
+            ->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->get(['sections'])
+            ->contains(function (GrowthLandingPage $page) use ($asset): bool {
+                return collect($page->sections ?? [])->contains(function ($section) use ($asset): bool {
+                    return is_array($section)
+                        && isset($section['media_asset_id'])
+                        && (int) $section['media_asset_id'] === (int) $asset->id;
+                });
+            });
+    }
+
+    public function publicPreview(GrowthMediaAsset $asset)
+    {
+        abort_unless(
+            $asset->disk === 'local'
+            && in_array($asset->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
+            && str_starts_with($asset->path, 'growth/media/'),
+            404,
+        );
+
+        $isPublishedReference = $this->isPublishedReference($asset);
+
+        abort_unless($isPublishedReference, 404);
+        abort_unless(Storage::disk('local')->exists($asset->path), 404);
+
+        $response = response()->file(Storage::disk('local')->path($asset->path), [
+            'Content-Type' => $asset->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Cache-Control' => 'public, max-age=300, stale-while-revalidate=60',
+        ]);
+
+        return $response;
+    }
+
+    public function download(Request $request, GrowthMediaAsset $asset)
+    {
+        abort_unless($asset->disk === 'local' && str_starts_with($asset->path, 'growth/media/'), 404);
+        abort_unless(Storage::disk('local')->exists($asset->path), 404);
+
+        GrowthAuditLog::query()->create([
+            'actor_id' => $request->user()->id,
+            'action' => 'media.asset_downloaded',
+            'subject_type' => GrowthMediaAsset::class,
+            'subject_id' => $asset->id,
+            'after' => ['sha256' => $asset->sha256],
+            'ip_address' => $request->ip(),
+            'request_id' => $request->header('X-Request-Id'),
+        ]);
+
+        $response = response()->download(
+            Storage::disk('local')->path($asset->path),
+            $asset->original_name,
+            [
+                'X-Content-Type-Options' => 'nosniff',
+                'Content-Type' => $asset->mime_type,
+            ],
+        );
+
+        $response->setPrivate();
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+
+        return $response;
+    }
+
+    public function destroy(Request $request, GrowthMediaAsset $asset): RedirectResponse
+    {
+        $isPublishedReference = $this->isPublishedReference($asset);
+
+        abort_if($isPublishedReference, 409, 'ابتدا رسانه را از صفحات منتشرشده جدا کنید.');
+        abort_unless($asset->disk === 'local' && str_starts_with($asset->path, 'growth/media/'), 404);
+
+        $before = [
+            'original_name' => $asset->original_name,
+            'sha256' => $asset->sha256,
+            'size_bytes' => $asset->size_bytes,
+        ];
+
+        if (Storage::disk('local')->exists($asset->path)) {
+            abort_unless(Storage::disk('local')->delete($asset->path), 500, 'Media file could not be deleted.');
+        }
+
+        DB::transaction(function () use ($request, $asset, $before): void {
+            GrowthAuditLog::query()->create([
+                'actor_id' => $request->user()->id,
+                'action' => 'media.asset_deleted',
+                'subject_type' => GrowthMediaAsset::class,
+                'subject_id' => $asset->id,
+                'before' => $before,
+                'ip_address' => $request->ip(),
+                'request_id' => $request->header('X-Request-Id'),
+            ]);
+
+            $asset->delete();
+        });
+
+        return back()->with('success', 'رسانه و فایل خصوصی آن حذف شد.');
+    }
+}
