@@ -11,7 +11,7 @@
 - Merge policy: do not merge into `development` or `main` without explicit owner approval.
 
 ## Progress
-- Overall weighted completion: 95% (implementation progress estimate; CRM bulk actions, Kanban pagination and A/B sample-size planning pass full GitHub CI; Wilson interval boundary regression tests are awaiting rerun, while content media library and owner-side acceptance remain).
+- Overall weighted completion: 96% (implementation progress estimate; CRM bulk actions, Kanban pagination, A/B sample-size planning and Wilson boundary cases pass full GitHub CI; content media library and owner-side acceptance remain).
 - Current phase: Phase 2 — feature completion and integration hardening.
 - Completed implementation groups (implementation complete, subject to further product review):
   - Platform-level Growth foundation: dedicated `growth_*` schema, models, services, routes, admin middleware and environment-configured immutable user-ID allowlist.
@@ -38,7 +38,7 @@
   - Marketing content editor and SEO fields with persisted, admin-only version history; restore creates a draft rather than changing the public page.
   - Two-person publishing approval: edits/restores create drafts, explicit submission creates a pending review, neither the editor nor submitter can approve/reject their own version, reviewer approval is audited and publishes atomically, and rejection leaves live content unchanged.
   - Dedicated Growth GitHub Actions validation workflow with Wayfinder generation, backend tests, PHP formatting, TypeScript, frontend checks/build and dependency audits.
-- Feature tests currently passing (23 Growth tests, 264 assertions in run 153); Wilson boundary edge-case test is awaiting run 157:
+- Feature tests currently passing (24 Growth tests, 277 assertions in run 157):
   - Platform-admin allowlist access.
   - Campaign spend/reversal authorization, immutable ledger, private receipt uploads/downloads, audit logging and idempotency.
   - Content version history, scoped restore and two-person approval/rejection.
