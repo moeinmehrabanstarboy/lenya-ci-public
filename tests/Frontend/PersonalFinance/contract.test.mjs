@@ -307,11 +307,11 @@ void test('Personal Finance transaction forms use enriched Radix selection menus
     const sharedSelect = read('resources/js/components/ui/select.tsx');
 
     assert.match(source, /SelectContent/);
-    const labeledMenus = (source.match(/<SelectContent\\b[\\s\\S]*?<\\/SelectContent>/g) ?? [])
+    const labeledMenus = (source.match(/<SelectContent\b[\s\S]*?<\/SelectContent>/g) ?? [])
         .filter((menu) => menu.includes('<SelectLabel'));
     assert.equal(labeledMenus.length, 5);
     for (const menu of labeledMenus) {
-        assert.match(menu, /<SelectGroup>\\s*<SelectLabel[\\s\\S]*?<\\/SelectLabel>[\\s\\S]*?<\\/SelectGroup>/);
+        assert.match(menu, /<SelectGroup>\s*<SelectLabel[\s\S]*?<\/SelectLabel>[\s\S]*?<\/SelectGroup>/);
     }
     assert.match(source, /selectTriggerClass = .*focus-visible:ring-2/);
     assert.match(source, /نوع دسته‌بندی را انتخاب کنید/);
