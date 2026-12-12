@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Ai\Contracts\AiToolProvider;
 use App\Ai\Core\Gateway\ConversationRuntimeGate;
 use App\Ai\Core\Gateway\RequestCancellationRegistry;
 use App\Ai\Core\Gateway\RuntimeConcurrencyGate;
@@ -172,6 +173,110 @@ class CoreChatApiTest extends TestCase
         $this->assertSame(1, $provider->previewCalls);
         $this->assertSame(1, AiRequest::query()->count());
         $this->assertSame(1, $runtime->calls);
+    }
+
+    public function test_read_only_tool_results_are_returned_to_the_model_for_a_grounded_answer(): void
+    {
+        $runtime = new class implements LocalModelRuntime
+        {
+            public int $calls = 0;
+
+            /** @var array<int, array<int, array{role: string, content: string}>> */
+            public array $messagesByCall = [];
+
+            public function stream(array $messages, array $options = []): iterable
+            {
+                $this->calls++;
+                $this->messagesByCall[] = $messages;
+
+                if ($this->calls === 1) {
+                    yield RuntimeChunk::toolCall('workspace.finance.read', ['period' => 'month']);
+
+                    return;
+                }
+
+                yield RuntimeChunk::text('درآمد ثبت‌شده این ماه ۱۲۵۰ یورو است.');
+            }
+
+            public function health(): array
+            {
+                return ['status' => 'ready', 'driver' => 'test'];
+            }
+        };
+
+        $provider = new class implements AiToolProvider
+        {
+            public int $previewCalls = 0;
+
+            public function definitions(array $trustedContext): array
+            {
+                return [[
+                    'key' => 'workspace.finance.read',
+                    'operation' => 'read',
+                    'description' => 'Read the authorized current Workspace income summary.',
+                    'requires_approval' => false,
+                    'parameters' => [
+                        'type' => 'object',
+                        'additionalProperties' => false,
+                        'required' => ['period'],
+                        'properties' => [
+                            'period' => ['type' => 'string', 'enum' => ['month']],
+                        ],
+                    ],
+                ]];
+            }
+
+            public function preview(string $toolKey, array $arguments, array $trustedContext): array
+            {
+                $this->previewCalls++;
+
+                return [
+                    'currency' => 'EUR',
+                    'income_total' => '1250.00',
+                    'source_count' => 4,
+                ];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $this->app->instance($provider::class, $provider);
+        $this->app->tag($provider::class, 'lenya.ai.tool-providers');
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'درآمد این ماه چقدر بوده؟',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+        $stream = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('درآمد ثبت‌شده این ماه ۱۲۵۰ یورو است.', $stream);
+        $this->assertStringNotContainsString('event: action.preview_ready', $stream);
+        $this->assertSame(1, $provider->previewCalls);
+        $this->assertSame(2, $runtime->calls);
+
+        $secondCallPrompt = json_encode(
+            $runtime->messagesByCall[1],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        );
+        $this->assertIsString($secondCallPrompt);
+        $this->assertStringContainsString('workspace.finance.read', $secondCallPrompt);
+        $this->assertStringContainsString('1250.00', $secondCallPrompt);
+        $this->assertDatabaseHas('ai_requests', [
+            'conversation_id' => $conversation->getKey(),
+            'status' => 'completed',
+        ]);
     }
 
     public function test_unregistered_model_tool_call_fails_closed(): void
