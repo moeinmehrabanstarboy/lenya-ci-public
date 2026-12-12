@@ -14,6 +14,8 @@ void test('WAMP AI setup preserves the existing environment and creates local vo
     assert.ok(setup.includes('[System.Security.Cryptography.RandomNumberGenerator]::Create()'));
     assert.ok(setup.includes("Set-EnvValue -Name 'AI_VOICE_STREAM_SECRET'"));
     assert.ok(setup.includes('GetLeftPart([UriPartial]::Authority)'));
+    assert.ok(setup.includes('function Get-LocalOriginAliases'));
+    assert.ok(setup.includes("Set-EnvValue -Name 'AI_VOICE_ALLOWED_ORIGINS' -Value ($BrowserOrigins -join ',')"));
     assert.ok(setup.includes("'http://127.0.0.1:8090/asr/transcribe'"));
     assert.ok(setup.includes("'http://127.0.0.1:8090/tts/synthesize'"));
     assert.ok(setup.includes("'ws://127.0.0.1:8090/live'"));
@@ -81,7 +83,8 @@ void test('WAMP Voice launcher uses loopback, validates configuration and avoids
     assert.ok(launcher.includes("'127.0.0.1', 8090"));
     assert.ok(launcher.includes("'http://127.0.0.1:8090/health'"));
     assert.ok(launcher.includes("$env:AI_VOICE_HOST = '127.0.0.1'"));
-    assert.ok(launcher.includes('$env:AI_VOICE_ALLOWED_ORIGINS = $BrowserOrigin'));
+    assert.ok(launcher.includes('function Get-LocalOriginAliases'));
+    assert.ok(launcher.includes('$env:AI_VOICE_ALLOWED_ORIGINS = $BrowserOrigins -join \',\''));
     assert.ok(launcher.includes("$env:HF_HUB_DISABLE_XET = '1'"));
     assert.ok(launcher.includes("$env:HF_HUB_DOWNLOAD_TIMEOUT = '120'"));
     assert.ok(launcher.includes("$env:HF_HUB_ETAG_TIMEOUT = '30'"));
