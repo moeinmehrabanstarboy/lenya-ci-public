@@ -34,6 +34,9 @@ class GrowthMediaController extends Controller
                     'retention_until' => $asset->retention_until?->toIso8601String(),
                     'created_at' => $asset->created_at?->toIso8601String(),
                     'creator' => $asset->creator?->name,
+                    'preview_url' => in_array($asset->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
+                        ? '/admin/growth/media/'.$asset->id.'/preview'
+                        : null,
                 ]),
         ]);
     }
@@ -136,6 +139,38 @@ class GrowthMediaController extends Controller
         ]);
 
         return back()->with('success', 'اطلاعات و مهلت نگهداری رسانه به‌روزرسانی شد.');
+    }
+
+    public function preview(Request $request, GrowthMediaAsset $asset)
+    {
+        abort_unless(
+            in_array($asset->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
+            && $asset->disk === 'local'
+            && str_starts_with($asset->path, 'growth/media/'),
+            404,
+        );
+        abort_unless(Storage::disk('local')->exists($asset->path), 404);
+
+        GrowthAuditLog::query()->create([
+            'actor_id' => $request->user()->id,
+            'action' => 'media.asset_previewed',
+            'subject_type' => GrowthMediaAsset::class,
+            'subject_id' => $asset->id,
+            'after' => ['sha256' => $asset->sha256],
+            'ip_address' => $request->ip(),
+            'request_id' => $request->header('X-Request-Id'),
+        ]);
+
+        $response = response()->file(Storage::disk('local')->path($asset->path), [
+            'Content-Type' => $asset->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+        ]);
+
+        $response->setPrivate();
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+
+        return $response;
     }
 
     public function download(Request $request, GrowthMediaAsset $asset)
