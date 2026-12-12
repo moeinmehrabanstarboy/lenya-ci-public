@@ -538,7 +538,7 @@ class GamingCenterController extends Controller
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
-        $entryId = $gaming->paySessionBill(
+        $gaming->paySessionBill(
             $workspace,
             $branch,
             $session,
@@ -550,6 +550,6 @@ class GamingCenterController extends Controller
             $data['idempotency_key'],
         );
 
-        return back()->with('status', 'gaming-session-payment-recorded')->with('ledger_entry_id', $entryId);
+        return back()->with('status', 'gaming-session-payment-recorded');
     }
 }
