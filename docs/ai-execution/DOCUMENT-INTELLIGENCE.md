@@ -45,6 +45,7 @@ PDF/image ingestion is queued on the dedicated `ai-documents` queue. Laravel sto
 
 - Source states: `pending` → `processing` → `ready`; exhausted attempts end in `failed`. Deletion marks the source unavailable before the encrypted file is removed.
 - The worker allows three attempts with bounded backoff (30 and 120 seconds), has a 300-second job timeout, and stores only a stable processing error code rather than parser output or document text in error metadata.
+- Every claim increments a monotonic attempt number. The parser result, retry release and terminal failure transition must match that exact claim number, preventing a delayed worker from overwriting a newer retry after stale-lease recovery.
 - A scheduled recovery command requeues processing leases older than 15 minutes; sources that already used three attempts are marked failed. The scheduler must be running and a queue worker must consume the `ai-documents` queue.
 - Start a worker with `php artisan queue:work --queue=ai-documents,default --tries=3 --timeout=300`. Keep the queue connection shared across app/worker processes and configure its retry-after above the worker timeout.
 - The API returns HTTP 202 while document extraction is pending. The existing text/Markdown/CSV ingestion remains immediate and retains its current response contract.

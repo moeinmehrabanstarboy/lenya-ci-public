@@ -12,9 +12,13 @@ use RuntimeException;
 final class KnowledgeDocumentProcessor
 {
     private const MAX_FILE_BYTES = 5_242_880;
+
     private const MAX_TEXT_CHARACTERS = 2_000_000;
+
     private const MAX_CHUNKS = 1400;
+
     private const CHUNK_CHARACTERS = 4096;
+
     private const CHUNK_OVERLAP = 256;
 
     public function __construct(
@@ -22,9 +26,9 @@ final class KnowledgeDocumentProcessor
         private readonly AiTextSearch $search,
     ) {}
 
-    public function claim(int $tenantId, int $workspaceId, int $sourceId): bool
+    public function claim(int $tenantId, int $workspaceId, int $sourceId): ?int
     {
-        return DB::transaction(function () use ($tenantId, $workspaceId, $sourceId): bool {
+        return DB::transaction(function () use ($tenantId, $workspaceId, $sourceId): ?int {
             $source = AiKnowledgeSource::query()
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
@@ -34,7 +38,7 @@ final class KnowledgeDocumentProcessor
                 ->first();
 
             if (! $source || $source->status !== 'pending' || $source->retention_until?->isPast()) {
-                return false;
+                return null;
             }
 
             if ((int) $source->processing_attempts >= 3) {
@@ -44,21 +48,23 @@ final class KnowledgeDocumentProcessor
                     'processing_started_at' => null,
                 ])->save();
 
-                return false;
+                return null;
             }
+
+            $attempt = (int) $source->processing_attempts + 1;
 
             $source->forceFill([
                 'status' => 'processing',
-                'processing_attempts' => (int) $source->processing_attempts + 1,
+                'processing_attempts' => $attempt,
                 'processing_started_at' => now(),
                 'processing_error_code' => null,
             ])->save();
 
-            return true;
+            return $attempt;
         }, 3);
     }
 
-    public function processClaimed(int $tenantId, int $workspaceId, int $sourceId): void
+    public function processClaimed(int $tenantId, int $workspaceId, int $sourceId, int $attempt): void
     {
         $source = AiKnowledgeSource::query()
             ->where('tenant_id', $tenantId)
@@ -66,6 +72,7 @@ final class KnowledgeDocumentProcessor
             ->whereKey($sourceId)
             ->whereNull('deleted_at')
             ->where('status', 'processing')
+            ->where('processing_attempts', $attempt)
             ->first();
 
         if (! $source) {
@@ -171,12 +178,14 @@ final class KnowledgeDocumentProcessor
             $pages,
             $metadata,
             $tableCount,
+            $attempt,
         ): void {
             $lockedSource = AiKnowledgeSource::query()
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
                 ->whereKey($sourceId)
                 ->whereNull('deleted_at')
+                ->where('processing_attempts', $attempt)
                 ->lockForUpdate()
                 ->first();
 
@@ -233,7 +242,7 @@ final class KnowledgeDocumentProcessor
         }, 3);
     }
 
-    public function releaseForRetry(int $tenantId, int $workspaceId, int $sourceId): void
+    public function releaseForRetry(int $tenantId, int $workspaceId, int $sourceId, int $attempt): void
     {
         AiKnowledgeSource::query()
             ->where('tenant_id', $tenantId)
@@ -241,6 +250,7 @@ final class KnowledgeDocumentProcessor
             ->whereKey($sourceId)
             ->whereNull('deleted_at')
             ->where('status', 'processing')
+            ->where('processing_attempts', $attempt)
             ->update([
                 'status' => 'pending',
                 'processing_started_at' => null,
@@ -249,7 +259,7 @@ final class KnowledgeDocumentProcessor
             ]);
     }
 
-    public function markFailed(int $tenantId, int $workspaceId, int $sourceId): void
+    public function markFailed(int $tenantId, int $workspaceId, int $sourceId, int $attempt): void
     {
         AiKnowledgeSource::query()
             ->where('tenant_id', $tenantId)
@@ -257,6 +267,7 @@ final class KnowledgeDocumentProcessor
             ->whereKey($sourceId)
             ->whereNull('deleted_at')
             ->whereIn('status', ['pending', 'processing'])
+            ->where('processing_attempts', $attempt)
             ->update([
                 'status' => 'failed',
                 'processing_started_at' => null,

@@ -15,9 +15,14 @@ final class ProcessAiKnowledgeSourceJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
+
     public int $timeout = 300;
+
     public bool $failOnTimeout = true;
+
     public array $backoff = [30, 120];
+
+    public ?int $claimedAttempt = null;
 
     public function __construct(
         public readonly int $tenantId,
@@ -29,24 +34,31 @@ final class ProcessAiKnowledgeSourceJob implements ShouldQueue
 
     public function handle(KnowledgeDocumentProcessor $processor): void
     {
-        if (! $processor->claim($this->tenantId, $this->workspaceId, $this->sourceId)) {
+        $attempt = $processor->claim($this->tenantId, $this->workspaceId, $this->sourceId);
+
+        if ($attempt === null) {
             return;
         }
 
+        $this->claimedAttempt = $attempt;
+
         try {
-            $processor->processClaimed($this->tenantId, $this->workspaceId, $this->sourceId);
+            $processor->processClaimed($this->tenantId, $this->workspaceId, $this->sourceId, $attempt);
         } catch (Throwable $exception) {
-            $processor->releaseForRetry($this->tenantId, $this->workspaceId, $this->sourceId);
+            $processor->releaseForRetry($this->tenantId, $this->workspaceId, $this->sourceId, $attempt);
             throw $exception;
         }
     }
 
     public function failed(Throwable $exception): void
     {
-        app(KnowledgeDocumentProcessor::class)->markFailed(
-            $this->tenantId,
-            $this->workspaceId,
-            $this->sourceId,
-        );
+        if ($this->claimedAttempt !== null) {
+            app(KnowledgeDocumentProcessor::class)->markFailed(
+                $this->tenantId,
+                $this->workspaceId,
+                $this->sourceId,
+                $this->claimedAttempt,
+            );
+        }
     }
 }

@@ -7,6 +7,7 @@ use App\Ai\Knowledge\DocumentParser;
 use App\Ai\Knowledge\KnowledgeContextProvider;
 use App\Ai\Knowledge\KnowledgeRetrievalService;
 use App\Ai\Knowledge\KnowledgeSourceManager;
+use App\Ai\Knowledge\KnowledgeDocumentProcessor;
 use App\Jobs\ProcessAiKnowledgeSourceJob;
 use App\Models\AiConversation;
 use App\Models\Tenant;
@@ -283,7 +284,6 @@ class KnowledgeLifecycleTest extends TestCase
         $this->assertSame(1, $source->metadata['ocr_pages']);
     }
 
-
     public function test_pdf_upload_uses_the_private_document_queue_and_reports_pending_state(): void
     {
         [$owner] = $this->createWorkspaceContext();
@@ -312,6 +312,57 @@ class KnowledgeLifecycleTest extends TestCase
         $encryptedFile = Storage::disk('local')->get($source->storage_path);
         $this->assertIsString($encryptedFile);
         $this->assertStringNotContainsString('queued invoice fixture', $encryptedFile);
+    }
+
+    public function test_stale_document_worker_attempt_cannot_commit_or_fail_a_newer_claim(): void
+    {
+        [$owner] = $this->createWorkspaceContext();
+        Storage::fake('local');
+        Queue::fake();
+
+        $content = "%PDF-1.7\nworker fencing fixture\n%%EOF";
+        $parser = \Mockery::mock(DocumentParser::class);
+        $parser->shouldNotReceive('parse');
+        $this->app->instance(DocumentParser::class, $parser);
+
+        $source = app(KnowledgeSourceManager::class)->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent('fenced-invoice.pdf', $content),
+            'Fenced invoice',
+            true,
+        );
+
+        $processor = app(KnowledgeDocumentProcessor::class);
+        $firstAttempt = $processor->claim((int) $source->tenant_id, (int) $source->workspace_id, (int) $source->getKey());
+        $this->assertSame(1, $firstAttempt);
+
+        $processor->releaseForRetry(
+            (int) $source->tenant_id,
+            (int) $source->workspace_id,
+            (int) $source->getKey(),
+            $firstAttempt,
+        );
+
+        $secondAttempt = $processor->claim((int) $source->tenant_id, (int) $source->workspace_id, (int) $source->getKey());
+        $this->assertSame(2, $secondAttempt);
+
+        $processor->processClaimed(
+            (int) $source->tenant_id,
+            (int) $source->workspace_id,
+            (int) $source->getKey(),
+            $firstAttempt,
+        );
+        $processor->markFailed(
+            (int) $source->tenant_id,
+            (int) $source->workspace_id,
+            (int) $source->getKey(),
+            $firstAttempt,
+        );
+
+        $fresh = $source->fresh();
+        $this->assertSame('processing', $fresh->status);
+        $this->assertSame(2, (int) $fresh->processing_attempts);
+        $this->assertDatabaseCount('ai_knowledge_chunks', 0);
     }
 
     public function test_file_extension_cannot_override_the_actual_mime_type(): void
