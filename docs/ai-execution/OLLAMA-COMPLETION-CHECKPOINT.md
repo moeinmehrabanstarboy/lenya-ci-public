@@ -183,12 +183,12 @@ Never report the 1,000-user target or Persian speech quality as verified without
 - Removed the selectable external API runtime from the production service-container binding. Selecting any unsupported driver (including the former `api` value) now resolves to `UnavailableRuntime` and fails closed.
 - Removed the external-provider runtime implementation, its dedicated tests, provider configuration, and third-party credential examples from the production repository configuration. Local Ollama remains the only configured production inference path.
 - Added a Core API regression asserting that selecting the unsupported `api` driver cannot issue outbound HTTP requests.
-- Code commits: `c7f8160ccae8f2a99a5914cfaac90c588199f99d` (local-only runtime enforcement), `a6a9c84fe16800587c1e7ccae6c517e082fa6ff6` (Voice disconnect-overlap regression and config formatting correction), and `65e5a537163639a2c469463e3c993bb564429333` (15-second WebSocket ping keepalive and long-inference/disconnect coverage).
-- Exact-head GitHub Actions validation was triggered for `65e5a53`; SQLite, MySQL 8.4, Security Audit, WAMP setup, real Qwen, real Persian Voice and browser/axe results are being inspected. The previous Voice run exposed a 30-second idle timeout; the new client and test harness send 15-second ping keepalives.
+- Code commits: `c7f8160ccae8f2a99a5914cfaac90c588199f99d` (local-only runtime enforcement), `a6a9c84fe16800587c1e7ccae6c517e082fa6ff6` (Voice disconnect-overlap regression and config formatting correction), and `65e5a537163639a2c469463e3c993bb564429333` (15-second WebSocket ping keepalive and long-inference/disconnect coverage), followed by `9b12654aecb32f1b1603adc17d9dd023147234b3` (frontend contract test formatting).
+- Exact-head GitHub Actions validation is being rerun after the formatter correction in `9b12654`; SQLite, MySQL 8.4, Security Audit, WAMP setup, real Qwen, real Persian Voice and browser/axe results are being inspected. The previous Voice run exposed a 30-second idle timeout; the new client and test harness send 15-second ping keepalives.
 
 ## Current continuation checkpoint — 2026-12-12
 
-- Working branch: `development`; current documentation commit follows code commit `65e5a537163639a2c469463e3c993bb564429333` (which adds client/server WebSocket keepalives, the long-inference regression, and lifecycle cleanup for heartbeat timers).
+- Working branch: `development`; current documentation commit follows code commit `9b12654aecb32f1b1603adc17d9dd023147234b3` (which adds client/server WebSocket keepalives, the long-inference regression, lifecycle cleanup for heartbeat timers, and formatter-clean regression coverage).
 - `main` remains unchanged at `e8a458e96ed9d49595469aaa0a87c5961a044729`.
 - NEXT_ACTION:
   1. Inspect exact-code-HEAD Actions for `65e5a53`: full SQLite, MySQL 8.4, dependency security, browser/accessibility, live local Qwen and Persian Voice. Fix failures and repeat exact-head checks.
