@@ -344,7 +344,7 @@ void test('Personal Finance form abstractions expose visible keyboard focus', ()
     );
 
     assert.match(input, /focus-visible:ring-ring/);
-    assert.match(moneyInput, /\\.money-input-shell\\[data-focused='true'\\]/);
+    assert.match(moneyInput, /\.money-input-shell\[data-focused='true'\]/);
     assert.match(datePicker, /focus-visible:ring/);
     assert.match(categoryPicker, /focus-visible:ring-2/);
 
@@ -352,7 +352,7 @@ void test('Personal Finance form abstractions expose visible keyboard focus', ()
         const source = read(path);
         assert.match(
             source,
-            /<(?:Input|MoneyInput|PersianDateInput|FinancialCategoryPicker)\\b/,
+            /<(?:Input|MoneyInput|PersianDateInput|FinancialCategoryPicker)\b/,
             'Expected accessible shared form controls in ' + path,
         );
     }
