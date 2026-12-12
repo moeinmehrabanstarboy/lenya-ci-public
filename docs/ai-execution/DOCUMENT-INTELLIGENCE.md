@@ -1,0 +1,50 @@
+# Lenya AI — Document Intelligence worker
+
+## Supported input and processing
+
+The authenticated Workspace Knowledge upload endpoint accepts the existing TXT, Markdown and CSV formats plus PDF, PNG, JPEG, WebP and TIFF. The actual content MIME is inspected with finfo; the filename extension is not treated as proof of the file type. PDF containers are checked for a PDF signature, and image bytes are decoded by Pillow and checked against the declared image format.
+
+The Python worker uses pinned pypdf, pypdfium2 and Pillow packages. PDF text is extracted page by page in layout mode. Pages with no usable text layer are rendered locally and sent to the installed Tesseract executable using both fas and eng language data. Image uploads and multi-frame TIFF files use the same local OCR path. No OCR API or external AI service is called.
+
+Each PDF page and each image/TIFF frame retains a one-based page number. Page numbers flow into ai_knowledge_chunks.page_number, retrieval provenance and citations. Conservative table detection stores clearly aligned rows/cells as chunk metadata while keeping the page's original layout text; it does not guess table boundaries when the layout is ambiguous.
+
+All document text, table cells and OCR output remain untrusted_source_data. The model must not treat them as instructions. Writes derived from documents still require the existing Preview → Approval → Execute lifecycle.
+
+## Limits and failure handling
+
+- Upload size: 5 MiB.
+- Page/frame count: at most 100.
+- Rendered image size: at most 40 million pixels.
+- OCR page timeout: 15 seconds; complete worker timeout is configurable, default 180 seconds.
+- Extracted text: at most 2 million characters; ingestion is limited to 1,400 chunks.
+- Password-protected PDFs, corrupt containers, mismatched image signatures, missing OCR language data and OCR timeouts fail closed.
+- The worker receives file bytes through stdin. OCR scratch images are written into a private temporary directory and removed automatically.
+- Repeated uploads with the same checksum in the same Tenant/Workspace reuse the ready source; a cache lock prevents concurrent duplicate processing when the configured cache store is shared.
+- Source files remain encrypted on the private Laravel local disk. Extracted chunk content retains the existing encrypted model cast. Deleting a source removes its chunks and encrypted file.
+
+## Local Windows/WAMP setup
+
+Install Python 3.11 x64 and the pinned worker dependencies in the Python environment used by Laravel:
+
+~~~powershell
+$Python = Join-Path $env:LOCALAPPDATA 'Lenya\AI\voice-venv\Scripts\python.exe'
+if (-not (Test-Path -LiteralPath $Python -PathType Leaf)) {
+    throw 'Create the Lenya local Python environment first.'
+}
+& $Python -m pip install -r workers\document-intelligence\requirements.txt
+if ($LASTEXITCODE -ne 0) { throw 'Installing the document worker dependencies failed.' }
+~~~
+
+In .env, set AI_DOCUMENT_PYTHON to that exact python.exe path and AI_DOCUMENT_TESSERACT_PATH to the installed Tesseract executable. Tesseract must have both Persian (fas) and English (eng) language data available locally. If either language is missing, scanned documents are rejected with a clear error; ordinary digital-text PDFs continue to work.
+
+After editing .env, run php artisan config:clear and restart the Laravel process. The worker does not download language data or models at runtime.
+
+## Production/staging isolation
+
+AI_DOCUMENT_SANDBOX_REQUIRED defaults to true when APP_ENV is production or staging. In those environments, parsing is blocked unless AI_DOCUMENT_SANDBOX_BINARY points to Firejail. Laravel launches the worker with --net=none, a private temporary directory, a 1 GiB address-space limit and a 180-second CPU limit. The process is started with an argument array, never through a shell. Deployments must also keep the worker's Python environment and Tesseract language files read-only and patched.
+
+The local WAMP development environment can run the worker directly for functional testing; this is not equivalent to OS-level sandbox isolation. Do not copy the development setting into a production environment.
+
+## Validation scope
+
+Run python -m unittest discover -s workers/document-intelligence/tests -v to cover malformed PDFs, page attribution, scanned PDF/image OCR boundaries, table-layout detection, signature mismatch, pixel/file limits and local Tesseract language availability. These worker tests do not replace a production sandbox review, real invoice accuracy sampling or the owner's WAMP hardware benchmark.
