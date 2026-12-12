@@ -6,13 +6,14 @@
 - Working branch: `feature/lenya-business-dashboards-jack`
 - Integration target: `development`
 - Original merge base: `ad7fb51ea3d10cae8d208f21e28a356953de8ec8`
-- Latest reviewed implementation snapshot: `8cb9c492fce5aba257abce283ca74356dc9ec67d`
-- Development HEAD at review: `6650f6da7fb79a3063944a74baaa52f33388b015`
+- Latest reviewed implementation snapshot: `22a70c7a4b5ec5c0f3a601cc06fafc3bffb3dc70` (documentation-only commits since implementation snapshot `8cb9c492fce5aba257abce283ca74356dc9ec67d`)
+- Development HEAD at review: `b8ad290b66eef08286c673a53c11cf7b687aa774`
 - Main HEAD at review: `e8a458e96ed9d49595469aaa0a87c5961a044729` (unchanged)
-- Estimated overall mission completion: **60%**
+- Estimated overall mission completion: **65%**
 - Implementation completion estimate: **75%**
 - Final automated validation completion: **0%** (not yet executed)
 - Last reviewed: 2026-12-12 UTC
+- Current feature HEAD after documentation updates: `22a70c7a4b5ec5c0f3a601cc06fafc3bffb3dc70`
 
 ## Completed implementation
 
@@ -32,10 +33,12 @@
 
 ## In progress
 
-- Complete the end-to-end source audit for all four verticals, especially Store's shared workspace-level Operations entry and branch behavior.
-- Verify owner, workspace-role, branch-manager, organization-manager, and ordinary operator capabilities across the four verticals.
-- Review cross-vertical finance/report routes and Tenant/Workspace/Branch data isolation.
-- Review the full current diff for regressions and missing tests.
+- Source review completed for Store shared Operations entry, Hospitality and Restaurant branch access/selection, and Workspace card routing. This is a static source review only, not runtime proof.
+- Store correctly uses the shared Operations `pageData` branch-scope policy: owners/admins/managers and eligible workspace-wide viewers can see all branches; branch-scoped users are restricted to active assigned branch IDs. Shared partner directories are further constrained to documents referenced by the user's branches.
+- Store has no separate branch switcher by design; it uses shared Operations aggregate/scoped data semantics. Do not add a separate selector until the product explicitly defines the desired Store aggregation behavior.
+- Hospitality and Restaurant each derive branch switcher options from server-side `accessibleBranches`; organization managers are limited to branches in their organization, and ordinary branch members receive assigned active branches only.
+- Existing regression coverage was inventoried: Store route suite has 17 tests including tenant isolation and branch-scoped party-directory denial; Restaurant branch access has 2 tests; Hospitality reservation workflow has branch isolation coverage; branch membership lifecycle and cross-tenant isolation suites exist.
+- Continue checking owner/operator parity, finance/report endpoints, and the complete diff; no new code change is justified by the source review performed so far.
 
 ## Remaining
 
@@ -49,13 +52,13 @@
 
 - Tests authored: `tests/Feature/Gaming/GamingSessionWorkflowTest.php` (17 test methods), `tests/Unit/Workspaces/WorkspacePermissionTest.php` (9 test methods), and `tests/Frontend/CoreWorkspace/core-workspace.test.mjs` (extended contract assertions).
 - Tests executed on the current branch: **none confirmed**. No PHPUnit, Node, TypeScript, formatter, build, SQLite, or MySQL pass is claimed.
-- GitHub Actions for reviewed HEAD `8cb9c492fce5aba257abce283ca74356dc9ec67d`: no push workflow runs were returned; no eligible PR run was found for this branch.
+- GitHub Actions for reviewed HEAD `22a70c7a4b5ec5c0f3a601cc06fafc3bffb3dc70`: no push workflow runs were returned; no eligible PR run was found for this branch.
 - Security: source-level review of the Gaming operator payment/finance boundary was performed; full cross-vertical and dynamic security testing remains outstanding.
-- The 60% figure is a weighted workstream estimate, not a test pass rate or release-readiness claim.
+- The 65% figure is a weighted workstream estimate, not a test pass rate or release-readiness claim.
 
 ## Branch / PR state
 
-- Compared with current `development`, the feature branch is **103 commits ahead / 26 commits behind** and has diverged from the common merge base. No rebase or merge was performed.
+- Compared with current `development`, the feature branch is **105 commits ahead / 29 commits behind** and has diverged from the common merge base. No rebase or merge was performed.
 - No Jack PR is open. Repository governance requires explicit owner approval before opening the integration PR.
 - No Jack changes have been merged into `development`; `main` remains untouched.
 - Preserve all historical branches and PRs. Do not merge this branch without explicit owner approval.
