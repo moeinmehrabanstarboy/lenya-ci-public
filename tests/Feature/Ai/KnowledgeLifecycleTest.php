@@ -4,6 +4,7 @@ namespace Tests\Feature\Ai;
 
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Knowledge\DocumentParser;
+use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Ai\Knowledge\KnowledgeContextProvider;
 use App\Ai\Knowledge\KnowledgeRetrievalService;
 use App\Ai\Knowledge\KnowledgeSourceManager;
@@ -224,7 +225,7 @@ class KnowledgeLifecycleTest extends TestCase
         $this->assertSame(1, $source->metadata['table_count']);
         $this->assertSame('mixed', $source->metadata['extraction_method']);
 
-        $chunks = \App\Ai\Knowledge\Models\AiKnowledgeChunk::query()
+        $chunks = AiKnowledgeChunk::query()
             ->where('source_id', $source->getKey())->orderBy('chunk_index')->get();
         $this->assertSame([1, 2], array_map('intval', $chunks->pluck('page_number')->all()));
         $this->assertSame('untrusted_source_data', $chunks[0]->metadata['trust_boundary']);
@@ -253,7 +254,7 @@ class KnowledgeLifecycleTest extends TestCase
         Storage::fake('local');
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r9sAAAAASUVORK5CYII=', true);
         $parser = Mockery::mock(DocumentParser::class);
-        $parser->shouldReceive('parse')->once()->with(\Mockery::type('string'), 'png')->andReturn([
+        $parser->shouldReceive('parse')->once()->with(Mockery::type('string'), 'png')->andReturn([
             'pages' => [[
                 'page_number' => 1,
                 'text' => 'Invoice amount EUR 1.250,00',
@@ -276,7 +277,7 @@ class KnowledgeLifecycleTest extends TestCase
             'Scanned receipt',
             true,
         );
-        $chunk = \App\Ai\Knowledge\Models\AiKnowledgeChunk::query()
+        $chunk = AiKnowledgeChunk::query()
             ->where('source_id', $source->getKey())->firstOrFail();
 
         $this->assertSame(1, $chunk->page_number);
