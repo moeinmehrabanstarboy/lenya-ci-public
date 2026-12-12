@@ -7,6 +7,7 @@ use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthContentVersion;
 use App\Models\Growth\GrowthLandingPage;
 use App\Models\Growth\GrowthMediaAsset;
+use App\Services\Growth\GrowthLandingPageSeoAnalyzer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,8 +20,95 @@ use Inertia\Response as InertiaResponse;
 
 class GrowthContentController extends Controller
 {
-    public function index(): InertiaResponse
+    public function index(GrowthLandingPageSeoAnalyzer $seoAnalyzer): InertiaResponse
     {
+        $pages = GrowthLandingPage::query()
+            ->with('industry:id,name_fa')
+            ->with(['versions' => fn ($query) => $query
+                ->whereIn('review_status', ['draft', 'pending', 'rejected'])
+                ->orderByDesc('version_number')
+                ->limit(1)])
+            ->withCount('versions')
+            ->orderBy('title')
+            ->paginate(20);
+
+        $allEffectiveTitles = GrowthLandingPage::query()
+            ->get(['id', 'title', 'meta_title'])
+            ->mapWithKeys(fn (GrowthLandingPage $candidate): array => [
+                $candidate->id => trim((string) ($candidate->meta_title ?: $candidate->title)),
+            ])
+            ->all();
+
+        $referencedMediaIds = $pages->getCollection()
+            ->flatMap(function (GrowthLandingPage $page): array {
+                $workingSnapshot = $page->versions->first()?->snapshot ?? [];
+                $workingSections = is_array($workingSnapshot) ? ($workingSnapshot['sections'] ?? []) : [];
+
+                return collect(array_merge(
+                    $page->sections ?? [],
+                    is_array($workingSections) ? $workingSections : [],
+                ))
+                    ->pluck('media_asset_id')
+                    ->filter(fn ($id): bool => is_numeric($id) && (int) $id > 0)
+                    ->map(fn ($id): int => (int) $id)
+                    ->all();
+            })
+            ->unique()
+            ->values();
+
+        $mediaAltTexts = $referencedMediaIds->isEmpty()
+            ? []
+            : GrowthMediaAsset::query()
+                ->whereIn('id', $referencedMediaIds)
+                ->pluck('alt_text', 'id')
+                ->all();
+
+        $pages->through(function (GrowthLandingPage $page) use ($seoAnalyzer, $allEffectiveTitles, $mediaAltTexts): array {
+            $workingVersion = $page->versions->first();
+            $editingContent = $workingVersion?->snapshot ?? [
+                'title' => $page->title,
+                'meta_title' => $page->meta_title,
+                'meta_description' => $page->meta_description,
+                'sections' => $page->sections,
+                'status' => $page->status,
+            ];
+            $otherEffectiveTitles = array_values(array_filter(
+                $allEffectiveTitles,
+                fn (string $candidateTitle, int|string $candidateId): bool => (int) $candidateId !== (int) $page->id,
+                ARRAY_FILTER_USE_BOTH,
+            ));
+            $liveSnapshot = [
+                'title' => $page->title,
+                'meta_title' => $page->meta_title,
+                'meta_description' => $page->meta_description,
+                'sections' => $page->sections,
+                'status' => $page->status,
+                'published_at' => $page->published_at?->toIso8601String(),
+            ];
+
+            return [
+                'id' => $page->id,
+                'slug' => $page->slug,
+                'title' => $page->title,
+                'meta_title' => $page->meta_title,
+                'meta_description' => $page->meta_description,
+                'sections' => $page->sections,
+                'status' => $page->status,
+                'published_at' => $page->published_at?->toIso8601String(),
+                'versions_count' => $page->versions_count,
+                'industry' => $page->industry?->name_fa,
+                'editing_content' => $editingContent,
+                'seo_report' => $seoAnalyzer->analyze($liveSnapshot, $otherEffectiveTitles, $mediaAltTexts),
+                'editing_seo_report' => $seoAnalyzer->analyze($editingContent, $otherEffectiveTitles, $mediaAltTexts),
+                'working_version_id' => $workingVersion?->id,
+                'working_review_status' => $workingVersion?->review_status,
+                'working_submitted_by' => $workingVersion?->submitted_by,
+                'working_can_review' => $workingVersion?->review_status === 'pending'
+                    && (int) $workingVersion->submitted_by !== (int) auth()->id()
+                    && (int) $workingVersion->editor_id !== (int) auth()->id(),
+            ];
+        });
+
         return Inertia::render('admin/growth/content/index', [
             'mediaAssets' => GrowthMediaAsset::query()
                 ->whereIn('mime_type', ['image/jpeg', 'image/png', 'image/webp'])
@@ -34,42 +122,7 @@ class GrowthContentController extends Controller
                     'alt_text' => $asset->alt_text,
                     'preview_url' => '/admin/growth/media/'.$asset->id.'/preview',
                 ]),
-            'pages' => GrowthLandingPage::query()
-                ->with('industry:id,name_fa')
-                ->with(['versions' => fn ($query) => $query
-                    ->whereIn('review_status', ['draft', 'pending', 'rejected'])
-                    ->orderByDesc('version_number')
-                    ->limit(1)])
-                ->withCount('versions')
-                ->orderBy('title')
-                ->paginate(20)
-                ->through(function (GrowthLandingPage $page): array {
-                    $workingVersion = $page->versions->first();
-                    $editingContent = $workingVersion?->snapshot ?? [
-                        'title' => $page->title,
-                        'meta_title' => $page->meta_title,
-                        'meta_description' => $page->meta_description,
-                        'sections' => $page->sections,
-                        'status' => $page->status,
-                    ];
-
-                    return [
-                        'id' => $page->id,
-                        'slug' => $page->slug,
-                        'title' => $page->title,
-                        'meta_title' => $page->meta_title,
-                        'meta_description' => $page->meta_description,
-                        'sections' => $page->sections,
-                        'status' => $page->status,
-                        'published_at' => $page->published_at?->toIso8601String(),
-                        'versions_count' => $page->versions_count,
-                        'industry' => $page->industry?->name_fa,
-                        'editing_content' => $editingContent,
-                        'working_version_id' => $workingVersion?->id,
-                        'working_review_status' => $workingVersion?->review_status,
-                        'working_submitted_by' => $workingVersion?->submitted_by,
-                    ];
-                }),
+            'pages' => $pages,
         ]);
     }
 
@@ -155,25 +208,63 @@ class GrowthContentController extends Controller
 
     public function versions(GrowthLandingPage $page): JsonResponse
     {
+        $versions = $page->versions()
+            ->with('editor:id,name')
+            ->limit(30)
+            ->get();
+
+        $mediaIds = collect($page->sections ?? [])
+            ->pluck('media_asset_id')
+            ->merge($versions->flatMap(
+                fn (GrowthContentVersion $version) => collect($version->snapshot['sections'] ?? [])->pluck('media_asset_id'),
+            ))
+            ->filter(fn ($id): bool => is_numeric($id) && (int) $id > 0)
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->values();
+
+        $mediaAssets = $mediaIds->isEmpty()
+            ? collect()
+            : GrowthMediaAsset::query()
+                ->whereIn('id', $mediaIds)
+                ->whereIn('mime_type', ['image/jpeg', 'image/png', 'image/webp'])
+                ->get(['id', 'original_name', 'mime_type', 'alt_text'])
+                ->map(fn (GrowthMediaAsset $asset): array => [
+                    'id' => $asset->id,
+                    'original_name' => $asset->original_name,
+                    'mime_type' => $asset->mime_type,
+                    'alt_text' => $asset->alt_text,
+                    'preview_url' => '/admin/growth/media/'.$asset->id.'/preview',
+                ])
+                ->values();
+
         return response()->json([
-            'versions' => $page->versions()
-                ->with('editor:id,name')
-                ->limit(30)
-                ->get()
-                ->map(fn (GrowthContentVersion $version): array => [
-                    'id' => $version->id,
-                    'version_number' => $version->version_number,
-                    'snapshot' => $version->snapshot,
-                    'editor' => $version->editor?->name,
-                    'change_note' => $version->change_note,
-                    'review_status' => $version->review_status,
-                    'submitted_by' => $version->submitted_by,
-                    'submitted_at' => $version->submitted_at?->toIso8601String(),
-                    'reviewed_by' => $version->reviewed_by,
-                    'reviewed_at' => $version->reviewed_at?->toIso8601String(),
-                    'review_note' => $version->review_note,
-                    'created_at' => $version->created_at?->toIso8601String(),
-                ]),
+            'current_snapshot' => [
+                'title' => $page->title,
+                'meta_title' => $page->meta_title,
+                'meta_description' => $page->meta_description,
+                'sections' => $page->sections ?? [],
+                'status' => $page->status,
+                'published_at' => $page->published_at?->toIso8601String(),
+            ],
+            'media_assets' => $mediaAssets,
+            'versions' => $versions->map(fn (GrowthContentVersion $version): array => [
+                'id' => $version->id,
+                'version_number' => $version->version_number,
+                'snapshot' => $version->snapshot,
+                'editor' => $version->editor?->name,
+                'change_note' => $version->change_note,
+                'review_status' => $version->review_status,
+                'submitted_by' => $version->submitted_by,
+                'can_review' => $version->review_status === 'pending'
+                    && (int) $version->submitted_by !== (int) auth()->id()
+                    && (int) $version->editor_id !== (int) auth()->id(),
+                'submitted_at' => $version->submitted_at?->toIso8601String(),
+                'reviewed_by' => $version->reviewed_by,
+                'reviewed_at' => $version->reviewed_at?->toIso8601String(),
+                'review_note' => $version->review_note,
+                'created_at' => $version->created_at?->toIso8601String(),
+            ]),
         ]);
     }
 
