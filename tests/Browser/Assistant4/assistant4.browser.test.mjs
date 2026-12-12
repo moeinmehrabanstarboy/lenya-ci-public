@@ -451,9 +451,8 @@ async function openFixture(options = {}) {
             );
 
             return {
-                composerCount: document.querySelectorAll(
-                    '#ai-message-composer',
-                ).length,
+                composerCount: document.querySelectorAll('#ai-message-composer')
+                    .length,
                 composerLabels: composer
                     ? Array.from(composer.labels ?? []).map((label) =>
                           label.textContent?.trim().replace(/\\s+/g, ' '),
