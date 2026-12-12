@@ -1,0 +1,236 @@
+.money-input-shell {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: 0.55rem;
+    min-width: 0;
+    padding: 0.7rem 0.75rem 0.65rem;
+    overflow: hidden;
+    border: 1px solid color-mix(in oklab, var(--border) 88%, var(--primary) 12%);
+    border-radius: 0.95rem;
+    background:
+        radial-gradient(ellipse at 100% 0%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 58%),
+        linear-gradient(135deg, color-mix(in oklab, var(--card) 96%, var(--primary) 4%), var(--background));
+    box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 4%, transparent);
+    transition:
+        border-color 220ms ease,
+        box-shadow 260ms ease,
+        transform 220ms ease,
+        background-color 220ms ease;
+}
+
+.money-input-shell::after {
+    position: absolute;
+    z-index: -1;
+    inset: -45% -30% auto auto;
+    width: 9rem;
+    height: 9rem;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--primary) 8%, transparent);
+    filter: blur(28px);
+    opacity: 0;
+    content: '';
+    pointer-events: none;
+    transition: opacity 260ms ease;
+}
+
+.money-input-shell[data-focused='true'] {
+    border-color: color-mix(in oklab, var(--primary) 72%, var(--border));
+    box-shadow:
+        0 0 0 3px color-mix(in oklab, var(--ring) 28%, transparent),
+        0 12px 30px -20px color-mix(in oklab, var(--primary) 42%, transparent);
+    transform: translateY(-1px);
+}
+
+.money-input-shell[data-focused='true']::after {
+    opacity: 1;
+}
+
+.money-input-shell[data-disabled='true'] {
+    opacity: 0.58;
+    cursor: not-allowed;
+}
+
+.money-input-heading,
+.money-input-currency,
+.money-input-hint,
+.money-input-toman,
+.money-input-toman-label {
+    display: flex;
+    align-items: center;
+}
+
+.money-input-heading {
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.money-input-currency {
+    gap: 0.35rem;
+    color: var(--foreground);
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.money-input-currency > svg {
+    color: var(--primary);
+}
+
+.money-input-currency-code {
+    padding: 0.12rem 0.38rem;
+    border: 1px solid color-mix(in oklab, var(--border) 72%, var(--primary) 28%);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--primary) 7%, var(--background));
+    color: var(--muted-foreground);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.money-input-hint {
+    gap: 0.25rem;
+    color: var(--muted-foreground);
+    font-size: 0.65rem;
+    white-space: nowrap;
+}
+
+.money-input-control {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+}
+
+.money-input-native {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 2.45rem;
+    padding: 0 0.1rem;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--foreground);
+    font: inherit;
+    font-size: 1.15rem;
+    font-weight: 750;
+    letter-spacing: 0.015em;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    direction: ltr;
+}
+
+.money-input-native::placeholder {
+    color: var(--muted-foreground);
+    opacity: 0.6;
+    font-size: 0.93rem;
+    font-weight: 500;
+}
+
+.money-input-native:focus-visible {
+    outline: 0;
+}
+
+.money-input-suffix {
+    flex: 0 0 auto;
+    padding: 0.32rem 0.56rem;
+    border-radius: 0.55rem;
+    background: color-mix(in oklab, var(--muted) 72%, transparent);
+    color: var(--muted-foreground);
+    font-size: 0.7rem;
+    font-weight: 650;
+}
+
+.money-input-toman {
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid color-mix(in oklab, var(--primary) 15%, var(--border));
+    border-radius: 0.7rem;
+    background: color-mix(in oklab, var(--primary) 5%, var(--background));
+    animation: money-toman-enter 260ms ease both;
+}
+
+.money-input-toman-label {
+    gap: 0.4rem;
+    color: var(--muted-foreground);
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+
+.money-input-toman-icon {
+    display: inline-flex;
+    width: 1.35rem;
+    height: 1.35rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--primary) 11%, transparent);
+    color: var(--primary);
+}
+
+.money-input-toman-value {
+    color: var(--primary);
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.money-input-toman-value span {
+    color: var(--muted-foreground);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.money-input-toman-empty {
+    color: var(--muted-foreground);
+    font-size: 0.68rem;
+    text-align: left;
+}
+
+.money-input-compact {
+    gap: 0.35rem;
+    padding: 0.45rem 0.55rem;
+    border-radius: 0.75rem;
+}
+
+.money-input-compact .money-input-native {
+    height: 1.85rem;
+    font-size: 0.95rem;
+}
+
+.money-input-compact .money-input-hint {
+    font-size: 0.6rem;
+}
+
+.money-input-compact .money-input-toman {
+    padding: 0.38rem 0.5rem;
+}
+
+.money-input-compact .money-input-toman-value {
+    font-size: 0.82rem;
+}
+
+@keyframes money-toman-enter {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .money-input-shell,
+    .money-input-shell::after,
+    .money-input-toman {
+        transition: none;
+        animation: none;
+        transform: none;
+    }
+}
