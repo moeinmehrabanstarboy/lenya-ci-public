@@ -1402,6 +1402,7 @@ class GamingCenterService
     ): void {
         DB::transaction(function () use ($workspaceId, $branchId, $stationId, $actor, $expectedRevision, $data): void {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $actor);
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
 
@@ -1804,6 +1805,7 @@ class GamingCenterService
     {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $actor);
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
 
