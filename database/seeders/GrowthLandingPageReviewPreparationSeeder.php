@@ -98,7 +98,7 @@ class GrowthLandingPageReviewPreparationSeeder extends Seeder
             }
         });
 
-        $this->command?->info("Growth review drafts prepared: {$prepared}; safely skipped: {$skipped}.");
+        $this->command?->info('Growth review drafts prepared: '.$prepared.'; safely skipped: '.$skipped.'.');
     }
 
     private function assertReviewReady(GrowthLandingPage $page): void
@@ -111,14 +111,14 @@ class GrowthLandingPageReviewPreparationSeeder extends Seeder
             || ! filled($page->meta_description)
             || mb_strlen($page->meta_description) > 320
         ) {
-            throw new \RuntimeException("اطلاعات عنوان یا SEO صفحه {$page->slug} کامل یا معتبر نیست.");
+            throw new \RuntimeException('اطلاعات عنوان یا SEO صفحه '.$page->slug.' کامل یا معتبر نیست.');
         }
 
         if (
             ! is_array($page->sections)
             || count($page->sections) !== 6
         ) {
-            throw new \RuntimeException("صفحه {$page->slug} باید دقیقاً شش بخش محتوایی معتبر داشته باشد.");
+            throw new \RuntimeException('صفحه '.$page->slug.' باید دقیقاً شش بخش محتوایی معتبر داشته باشد.');
         }
 
         foreach ($page->sections as $sectionIndex => $section) {
@@ -130,14 +130,14 @@ class GrowthLandingPageReviewPreparationSeeder extends Seeder
                 || mb_strlen((string) $section['body']) > 5000
             ) {
                 throw new \RuntimeException(
-                    'بخش '.($sectionIndex + 1)." صفحه {$page->slug} عنوان یا متن معتبر ندارد.",
+                    'بخش '.($sectionIndex + 1).' صفحه '.$page->slug.' عنوان یا متن معتبر ندارد.',
                 );
             }
 
             $items = $section['items'] ?? [];
 
             if (! is_array($items) || count($items) > 12) {
-                throw new \RuntimeException("فهرست آیتم‌های بخش ".($sectionIndex + 1)." صفحه {$page->slug} معتبر نیست.");
+                throw new \RuntimeException('فهرست آیتم‌های بخش '.($sectionIndex + 1).' صفحه '.$page->slug.' معتبر نیست.');
             }
 
             foreach ($items as $itemIndex => $item) {
@@ -149,7 +149,7 @@ class GrowthLandingPageReviewPreparationSeeder extends Seeder
                     || mb_strlen((string) $item['body']) > 1000
                 ) {
                     throw new \RuntimeException(
-                        'آیتم '.($itemIndex + 1).' از بخش '.($sectionIndex + 1)." صفحه {$page->slug} معتبر نیست.",
+                        'آیتم '.($itemIndex + 1).' از بخش '.($sectionIndex + 1).' صفحه '.$page->slug.' معتبر نیست.',
                     );
                 }
             }
@@ -161,7 +161,7 @@ class GrowthLandingPageReviewPreparationSeeder extends Seeder
             ->exists();
 
         if (! $activeIndustry) {
-            throw new \RuntimeException("صنعت فعال صفحه {$page->slug} پیدا نشد.");
+            throw new \RuntimeException('صنعت فعال صفحه '.$page->slug.' پیدا نشد.');
         }
     }
 }
