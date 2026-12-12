@@ -14,28 +14,40 @@
             <a href="#features" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">امکانات</a>
             <a href="#businesses" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">صنایع</a>
             @if ($solutions->isNotEmpty())
-                <details data-solution-menu class="group relative">
-                    <summary aria-label="نمایش کاربردهای لنیا" class="inline-flex cursor-pointer list-none items-center gap-2 transition-colors hover:text-[#168453] [&::-webkit-details-marker]:hidden dark:hover:text-[#9ce7b0]">
+                <details data-solution-menu class="solution-menu solution-menu--desktop group relative">
+                    <summary data-solution-menu-trigger aria-label="نمایش کاربردهای لنیا" aria-controls="desktop-solution-mega-menu" aria-expanded="false" class="solution-menu__trigger solution-menu__trigger--desktop inline-flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 transition-colors hover:text-[#168453] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#65a978] [&::-webkit-details-marker]:hidden dark:hover:text-[#9ce7b0]">
                         کاربردهای لنیا
-                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="size-3.5 transition-transform duration-200 group-open:rotate-180">
+                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="solution-menu__chevron size-3.5">
                             <path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </summary>
-                    <div class="absolute right-0 top-full z-[70] mt-4 w-80 max-w-[90vw] rounded-[1.4rem] border border-[#e1e9df] bg-white/95 p-3 shadow-[0_24px_70px_-28px_rgba(24,66,39,.32)] backdrop-blur-2xl dark:border-white/10 dark:bg-[#17251d]/[.98]">
-                        <div class="flex items-center justify-between gap-3 border-b border-[#edf1eb] px-2 pb-3 dark:border-white/10">
-                            <div>
-                                <p class="text-xs font-black text-[#263a2d] dark:text-white">راهکارهای تخصصی</p>
-                                <p class="mt-1 text-[10px] text-[#829087] dark:text-[#aebbb2]">متناسب با حوزه فعالیتت</p>
+                    <div id="desktop-solution-mega-menu" data-solution-menu-panel class="solution-menu__panel solution-menu__panel--desktop">
+                        <div class="solution-menu__panel-head">
+                            <div class="min-w-0">
+                                <span class="solution-menu__eyebrow">LENYA SOLUTIONS · {{ $solutions->count() }} راهکار تخصصی</span>
+                                <p class="solution-menu__headline">یک تجربه منسجم، متناسب با کار تو</p>
+                                <p class="solution-menu__subline">حوزه‌ات را انتخاب کن و با جزئیات راهکار لنیا آشنا شو.</p>
                             </div>
-                            <a href="#solutions" data-scroll-link class="shrink-0 rounded-full bg-[#eaf4eb] px-3 py-2 text-[10px] font-black text-[#34784d] transition-colors hover:bg-[#dcefe0] dark:bg-emerald-900/40 dark:text-[#a8e7b8] dark:hover:bg-emerald-900/65">همه راهکارها</a>
+                            <a href="#solutions" data-scroll-link class="solution-menu__all-link">
+                                همه راهکارها
+                                <span aria-hidden="true">←</span>
+                            </a>
                         </div>
-                        <div class="mt-2 max-h-[60vh] space-y-1 overflow-y-auto overscroll-contain pe-1">
+                        <div class="solution-menu__grid solution-menu__grid--desktop" role="list">
                             @foreach ($solutions as $solution)
-                                <a data-solution-menu-item href="{{ route('growth.landing.show', ['slug' => $solution->slug]) }}" class="group/item flex items-center justify-between gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-[#f1f7f0] focus-visible:bg-[#f1f7f0] dark:hover:bg-white/[.06] dark:focus-visible:bg-white/[.06]">
-                                    <span class="min-w-0 text-xs font-bold leading-6 text-[#304536] group-hover/item:text-[#26794a] dark:text-[#eaf2eb] dark:group-hover/item:text-[#a8e7b8]">{{ $solution->title }}</span>
-                                    <span class="shrink-0 rounded-full bg-[#f0f4ef] px-2 py-1 text-[9px] font-medium text-[#77877b] dark:bg-white/[.06] dark:text-[#aebbb2]">{{ $solution->industry?->name_fa ?? 'راهکار لنیا' }}</span>
+                                <a data-solution-menu-item role="listitem" title="{{ $solution->title }}" href="{{ route('growth.landing.show', ['slug' => $solution->slug]) }}" class="solution-menu__item">
+                                    <span class="solution-menu__item-index">{{ sprintf('%02d', $loop->iteration) }}</span>
+                                    <span class="solution-menu__item-copy">
+                                        <span class="solution-menu__item-industry">{{ $solution->industry?->name_fa ?? 'راهکار لنیا' }}</span>
+                                        <span class="solution-menu__item-title">{{ $solution->title }}</span>
+                                    </span>
+                                    <span aria-hidden="true" class="solution-menu__item-arrow">←</span>
                                 </a>
                             @endforeach
+                        </div>
+                        <div class="solution-menu__panel-foot">
+                            <span>از فروشگاه و رستوران تا مدیریت مالی شخصی و اتوماسیون</span>
+                            <span aria-hidden="true" class="solution-menu__foot-spark">✳</span>
                         </div>
                     </div>
                 </details>
@@ -67,8 +79,8 @@
     </nav>
 
     @if ($solutions->isNotEmpty())
-        <details data-solution-menu class="group border-t border-[#e9ece6] xl:hidden dark:border-white/10">
-            <summary aria-label="نمایش کاربردهای لنیا" class="mx-auto flex max-w-7xl cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-black text-[#34784d] [&::-webkit-details-marker]:hidden sm:px-6 dark:text-[#a8e7b8]">
+        <details data-solution-menu class="solution-menu solution-menu--mobile group border-t border-[#e9ece6] xl:hidden dark:border-white/10">
+            <summary data-solution-menu-trigger aria-label="باز کردن کاربردهای لنیا" aria-controls="mobile-solution-mega-menu" aria-expanded="false" class="solution-menu__trigger solution-menu__trigger--mobile mx-auto flex max-w-7xl cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-black text-[#34784d] [&::-webkit-details-marker]:hidden sm:px-6 dark:text-[#a8e7b8]">
                 <span class="inline-flex items-center gap-2">
                     <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="size-4">
                         <path d="M3 5.5h14M3 10h14M3 14.5h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -76,24 +88,36 @@
                     کاربردهای لنیا
                 </span>
                 <span class="inline-flex items-center gap-2 text-[10px] font-medium text-[#849187] dark:text-[#aebbb2]">
-                    {{ $solutions->count() }} صفحه منتشرشده
-                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="size-3.5 transition-transform duration-200 group-open:rotate-180">
+                    {{ $solutions->count() }} راهکار
+                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="solution-menu__chevron size-3.5">
                         <path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </span>
             </summary>
-            <div class="mx-auto max-w-7xl px-4 pb-4 sm:px-6">
-                <div class="grid gap-2 sm:grid-cols-2">
-                    <a href="#solutions" data-scroll-link class="flex items-center justify-between rounded-xl border border-[#dce9dc] bg-[#edf6ee] px-4 py-3 text-xs font-black text-[#34784d] transition-colors hover:bg-[#e2f0e4] dark:border-emerald-900/50 dark:bg-emerald-950/35 dark:text-[#a8e7b8]">
-                        مشاهده همه راهکارها <span aria-hidden="true">←</span>
-                    </a>
+            <div id="mobile-solution-mega-menu" data-solution-menu-panel class="solution-menu__panel solution-menu__panel--mobile">
+                <div class="solution-menu__panel-head solution-menu__panel-head--mobile">
+                    <div class="min-w-0">
+                        <span class="solution-menu__eyebrow">راهنمای انتخاب راهکار</span>
+                        <p class="solution-menu__headline">لنیا برای حوزه تو</p>
+                    </div>
+                    <span class="solution-menu__mobile-count">{{ $solutions->count() }} مسیر</span>
+                </div>
+                <div class="solution-menu__grid solution-menu__grid--mobile" role="list">
                     @foreach ($solutions as $solution)
-                        <a data-solution-menu-item href="{{ route('growth.landing.show', ['slug' => $solution->slug]) }}" class="flex items-center justify-between gap-3 rounded-xl border border-[#e5ebe3] bg-white/80 px-4 py-3 transition-colors hover:border-[#c5ddc8] hover:bg-[#f5f9f4] dark:border-white/10 dark:bg-white/[.035] dark:hover:bg-white/[.07]">
-                            <span class="min-w-0 text-xs font-bold leading-6 text-[#304536] dark:text-[#eaf2eb]">{{ $solution->title }}</span>
-                            <span class="shrink-0 text-[9px] text-[#829087] dark:text-[#aebbb2]">{{ $solution->industry?->name_fa ?? 'راهکار لنیا' }}</span>
+                        <a data-solution-menu-item role="listitem" title="{{ $solution->title }}" href="{{ route('growth.landing.show', ['slug' => $solution->slug]) }}" class="solution-menu__item">
+                            <span class="solution-menu__item-index">{{ sprintf('%02d', $loop->iteration) }}</span>
+                            <span class="solution-menu__item-copy">
+                                <span class="solution-menu__item-industry">{{ $solution->industry?->name_fa ?? 'راهکار لنیا' }}</span>
+                                <span class="solution-menu__item-title">{{ $solution->title }}</span>
+                            </span>
+                            <span aria-hidden="true" class="solution-menu__item-arrow">←</span>
                         </a>
                     @endforeach
                 </div>
+                <a href="#solutions" data-scroll-link class="solution-menu__all-link solution-menu__all-link--mobile">
+                    مشاهده همه راهکارها
+                    <span aria-hidden="true">←</span>
+                </a>
             </div>
         </details>
     @endif

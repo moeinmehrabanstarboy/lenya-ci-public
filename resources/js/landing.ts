@@ -339,3 +339,84 @@ faqItems.forEach((item) => {
         });
     });
 });
+
+// Click-controlled solutions mega menu. Keep the page behind the panel stationary.
+const solutionMenus = Array.from(
+    document.querySelectorAll<HTMLDetailsElement>('[data-solution-menu]'),
+);
+
+const syncSolutionMenuState = () => {
+    const activeMenu = solutionMenus.find((menu) => menu.open);
+    const isOpen = Boolean(activeMenu);
+
+    document.documentElement.classList.toggle('solution-menu-open', isOpen);
+    document.body.classList.toggle('solution-menu-open', isOpen);
+
+    solutionMenus.forEach((menu) => {
+        const trigger = menu.querySelector<HTMLElement>(
+            '[data-solution-menu-trigger]',
+        );
+        const panel = menu.querySelector<HTMLElement>(
+            '[data-solution-menu-panel]',
+        );
+
+        trigger?.setAttribute('aria-expanded', String(menu.open));
+
+        if (!menu.open || !menu.classList.contains('solution-menu--mobile')) {
+            return;
+        }
+
+        const triggerBottom = trigger?.getBoundingClientRect().bottom ?? 0;
+        const panelTop = Math.max(8, Math.ceil(triggerBottom + 8));
+
+        panel?.style.setProperty('--solution-menu-top', panelTop + 'px');
+    });
+};
+
+solutionMenus.forEach((menu) => {
+    menu.addEventListener('toggle', () => {
+        if (menu.open) {
+            solutionMenus.forEach((otherMenu) => {
+                if (otherMenu !== menu) otherMenu.open = false;
+            });
+        }
+
+        syncSolutionMenuState();
+    });
+
+    menu.querySelectorAll<HTMLAnchorElement>('a').forEach((link) => {
+        link.addEventListener('click', () => {
+            menu.open = false;
+            syncSolutionMenuState();
+        });
+    });
+});
+
+document.addEventListener('click', (event) => {
+    const target = event.target;
+
+    if (target instanceof Element && target.closest('[data-solution-menu]')) {
+        return;
+    }
+
+    solutionMenus.forEach((menu) => {
+        menu.open = false;
+    });
+    syncSolutionMenuState();
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+
+    const activeMenu = solutionMenus.find((menu) => menu.open);
+    if (!activeMenu) return;
+
+    event.preventDefault();
+    activeMenu.open = false;
+    syncSolutionMenuState();
+    activeMenu
+        .querySelector<HTMLElement>('[data-solution-menu-trigger]')
+        ?.focus();
+});
+
+window.addEventListener('resize', syncSolutionMenuState, { passive: true });
