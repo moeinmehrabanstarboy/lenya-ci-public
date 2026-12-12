@@ -120,6 +120,7 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertSame('medium', $preview['action']->preview['risk']);
         $this->assertSame('شعبه قدیمی', $preview['action']->preview['branch_name']);
         $this->assertSame('AI-BRANCH-UPDATE-001', $preview['action']->preview['branch_code']);
+        $this->assertStringContainsString('شعبه «شعبه قدیمی» با کد «AI-BRANCH-UPDATE-001»', $preview['action']->preview['summary']);
         $this->assertArrayNotHasKey('branch_id', $preview['action']->preview);
         $this->assertCount(3, $preview['action']->preview['changes']);
 
