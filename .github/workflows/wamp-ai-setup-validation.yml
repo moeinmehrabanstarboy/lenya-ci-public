@@ -7,8 +7,11 @@ on:
     paths:
       - scripts/setup-wamp-ai.ps1
       - scripts/start-local-ai-voice.ps1
+      - scripts/fix-wamp-ai-voice-config.ps1
       - scripts/download-whisper-model.py
       - tests/Support/LiveSpeechService/test_whisper_download.py
+      - tests/Support/LiveSpeechService/audio_media.py
+      - tests/Support/LiveSpeechService/test_audio_media.py
       - tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
       - docs/ai-execution/WAMP-LOCAL-AI-SETUP.md
       - .env.example
@@ -20,8 +23,11 @@ on:
     paths:
       - scripts/setup-wamp-ai.ps1
       - scripts/start-local-ai-voice.ps1
+      - scripts/fix-wamp-ai-voice-config.ps1
       - scripts/download-whisper-model.py
       - tests/Support/LiveSpeechService/test_whisper_download.py
+      - tests/Support/LiveSpeechService/audio_media.py
+      - tests/Support/LiveSpeechService/test_audio_media.py
       - tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
       - docs/ai-execution/WAMP-LOCAL-AI-SETUP.md
       - .env.example
@@ -53,7 +59,8 @@ jobs:
         run: |
           $files = @(
             'scripts/setup-wamp-ai.ps1',
-            'scripts/start-local-ai-voice.ps1'
+            'scripts/start-local-ai-voice.ps1',
+            'scripts/fix-wamp-ai-voice-config.ps1'
           )
           foreach ($file in $files) {
             $tokens = $null
@@ -140,6 +147,11 @@ jobs:
           & $python tests\Support\LiveSpeechService\test_whisper_download.py
           if ($LASTEXITCODE -ne 0) {
             throw 'Whisper model download retry tests failed.'
+          }
+
+          & $python tests\Support\LiveSpeechService\test_audio_media.py
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Browser audio media type tests failed.'
           }
 
       - name: Smoke-test safe text setup without touching the database
