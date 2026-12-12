@@ -9,7 +9,7 @@ The manual workflow `.github/workflows/ai-staging-load-test.yml` runs the authen
 Before dispatching it:
 
 1. On the staging application host, configure the same strong `AI_LOAD_TEST_PASSWORD` that will be stored as a GitHub Environment secret, set `AI_LOAD_TEST_SEED_ENABLED=true` and `AI_LOAD_TEST_USER_COUNT=1000`, then run `php scripts/qa/seed-ai-load-users.php`. The app must be in `APP_ENV=staging`. This creates only the isolated test identities.
-2. In GitHub repository Settings → Environments → `staging`, set the variable `AI_LOAD_TEST_BASE_URL` to the HTTPS staging origin and the secret `AI_LOAD_TEST_PASSWORD` to the same seed password. Do not put credentials in workflow inputs or repository files.
+2. In GitHub repository Settings → Environments → `staging`, set `AI_LOAD_TEST_BASE_URL` to the HTTPS staging origin, set `AI_LOAD_TEST_ALLOWED_HOST` to that exact hostname (without scheme or port), and set the secret `AI_LOAD_TEST_PASSWORD` to the same seed password. Do not put credentials in workflow inputs or repository files.
 3. Dispatch **AI staging load validation** from the `development` branch. Start with 10 VUs, then 25, 50, 100, 150, 200, 300, 500, 750 and finally 1,000 only after the previous stage has passed and infrastructure telemetry has been checked.
 
 The workflow uses one global concurrency group so two stress runs cannot overlap. It refuses production-like hostnames, requires HTTPS and staging confirmation, requires all sessions to authenticate against the AI bootstrap endpoint, and removes the session file at job end. It uploads only the sanitized latency report as a short-lived artifact. A failed stage is not capacity approval.
@@ -39,9 +39,9 @@ On the isolated Lenya staging host, set `APP_ENV=staging`, a unique secret of at
 php scripts/qa/seed-ai-load-users.php
 ```
 
-The seeder refuses production and any environment without the explicit opt-in. It creates or refreshes only `lenya-ai-load-0001@example.test` through `lenya-ai-load-1000@example.test`, uses a distinct derived password per account, and creates no Tenant, Workspace, or business records. It refuses to overwrite an existing account whose name is not the expected test identity.
+The seeder refuses production and any environment without the explicit opt-in. It creates only `lenya-ai-load-0001@example.test` through `lenya-ai-load-1000@example.test`, uses a distinct derived password per account, and creates no Tenant, Workspace, or business records. It refuses to overwrite any existing account, including an account with the same display name; remove only previously verified synthetic load-test identities before reseeding.
 
-On the separate load-generator host, set the same `AI_LOAD_TEST_PASSWORD`, `AI_LOAD_TEST_BASE_URL=https://your-staging-host`, `AI_LOAD_TEST_TARGET_ENV=staging`, `AI_LOAD_TEST_ALLOW_REMOTE=true`, `AI_LOAD_TEST_TARGET_VUS=1000`, and `AI_LOAD_TEST_SESSIONS_FILE` to a protected path outside the repository. Generate distinct logged-in sessions and verify each against the authenticated AI bootstrap endpoint:
+On the separate load-generator host, set the same `AI_LOAD_TEST_PASSWORD`, `AI_LOAD_TEST_BASE_URL=https://your-staging-host`, `AI_LOAD_TEST_ALLOWED_HOST=your-staging-host` (exact hostname match), `AI_LOAD_TEST_TARGET_ENV=staging`, `AI_LOAD_TEST_ALLOW_REMOTE=true`, `AI_LOAD_TEST_TARGET_VUS=1000`, and `AI_LOAD_TEST_SESSIONS_FILE` to a protected path outside the repository. Generate distinct logged-in sessions and verify each against the authenticated AI bootstrap endpoint:
 
 ```bash
 node tests/Load/Ai/create-sessions.mjs
@@ -59,6 +59,7 @@ The load runner refuses a stage above Lenya's configured concurrency limit. Do n
 
 Required inputs:
 - `AI_LOAD_TEST_BASE_URL`: staging origin (HTTPS required except localhost);
+- `AI_LOAD_TEST_ALLOWED_HOST`: exact remote staging hostname allowlist; required for all remote runs;
 - `AI_LOAD_TEST_SESSIONS_FILE`: JSON array of unique cookie/CSRF session pairs;
 - `AI_LOAD_TEST_REPORT_FILE`: secure path for the JSON run report; required for remote staging runs and stores generated time, throughput, and P50/P95/P99 TTFT/completion metrics.
 - `AI_LOAD_TEST_TARGET_VUS`: stage size from 1 to 1,000;
