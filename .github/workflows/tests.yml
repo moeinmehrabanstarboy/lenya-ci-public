@@ -292,6 +292,15 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+      - name: Validate AI load-test tooling on development
+        run: |
+          php -l scripts/qa/seed-ai-load-users.php
+          node --check tests/Load/Ai/create-sessions.mjs
+          node --check tests/Load/Ai/load.js
+          node --check tests/Load/Ai/load.test.mjs
+          node --check tests/Load/Ai/create-sessions.test.mjs
+          node --test tests/Load/Ai/create-sessions.test.mjs tests/Load/Ai/load.test.mjs
+
       - name: Run full SQLite PHPUnit suite
         run: php -d memory_limit=512M vendor/bin/phpunit
 
