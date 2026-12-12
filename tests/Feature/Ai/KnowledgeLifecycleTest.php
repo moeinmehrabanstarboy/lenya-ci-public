@@ -331,6 +331,69 @@ class KnowledgeLifecycleTest extends TestCase
         $this->assertSame([], $context);
     }
 
+    public function test_workspace_knowledge_is_not_retrieved_from_another_workspace_for_same_member(): void
+    {
+        [$owner, $tenant, $sourceWorkspace] = $this->createWorkspaceContext();
+        Storage::fake('local');
+
+        $file = UploadedFile::fake()->createWithContent(
+            'cross-workspace.txt',
+            'Workspace Alpha receiving requires a signed delivery note and a verified quantity count.',
+        );
+        $source = app(KnowledgeSourceManager::class)->ingest(
+            $owner,
+            $file,
+            'Workspace Alpha receiving procedure',
+            true,
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        $otherWorkspace = Workspace::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'Workspace Beta',
+            'slug' => 'ai-knowledge-workspace-beta',
+            'personal_tenant_id' => null,
+        ]);
+        app(CurrentTenant::class)->set(null);
+
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $otherWorkspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->assertDatabaseHas('ai_knowledge_sources', [
+            'id' => $source->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $sourceWorkspace->getKey(),
+            'status' => 'ready',
+        ]);
+
+        // The same authenticated user is a member of both Workspaces. Switching
+        // the trusted active Workspace must never expose the source from Alpha.
+        app(CurrentTenant::class)->set($tenant);
+        app(CurrentWorkspace::class)->set($otherWorkspace);
+
+        $context = app(KnowledgeContextProvider::class)->buildContext([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $otherWorkspace->getKey(),
+            'conversation_scope' => 'workspace',
+            'user_message' => 'How does receiving require a signed delivery note?',
+        ]);
+
+        $this->assertSame([], $context);
+        $this->assertSame(
+            [],
+            app(KnowledgeRetrievalService::class)->query($owner, 'signed delivery note'),
+        );
+    }
+
     public function test_expired_sources_are_not_retrieved(): void
     {
         [$owner] = $this->createWorkspaceContext();
