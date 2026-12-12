@@ -647,3 +647,100 @@ jobs:
         if: failure()
         run: |
           if [ -f /tmp/lenya-live-speech.log ]; then tail -n 200 /tmp/lenya-live-speech.log; fi
+
+  ai-staging-load:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/development' && contains(github.event.head_commit.message, '[ai-staging-load]') }}
+    name: Gated authenticated AI staging load
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 90
+    concurrency:
+      group: lenya-ai-staging-load
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    env:
+      AI_LOAD_TEST_BASE_URL: ${{ vars.AI_LOAD_TEST_BASE_URL }}
+      AI_LOAD_TEST_ALLOWED_HOST: ${{ vars.AI_LOAD_TEST_ALLOWED_HOST }}
+      AI_LOAD_TEST_PASSWORD: ${{ secrets.AI_LOAD_TEST_PASSWORD }}
+      AI_LOAD_TEST_APPROVED_MAX_VUS: ${{ vars.AI_LOAD_TEST_APPROVED_MAX_VUS || '10' }}
+      AI_LOAD_TEST_TARGET_VUS: ${{ vars.AI_LOAD_TEST_TARGET_VUS || '10' }}
+      AI_LOAD_TEST_DURATION_SECONDS: ${{ vars.AI_LOAD_TEST_DURATION_SECONDS || '900' }}
+      AI_LOAD_TEST_RAMP_UP_SECONDS: ${{ vars.AI_LOAD_TEST_RAMP_UP_SECONDS || '120' }}
+      AI_LOAD_TEST_TARGET_ENV: staging
+      AI_LOAD_TEST_ALLOW_REMOTE: 'true'
+      AI_LOAD_TEST_THINK_TIME_MS: '30000'
+      AI_LOAD_TEST_MAX_ERRORS: '0'
+      AI_LOAD_TEST_MESSAGE: 'این درخواست صرفاً برای آزمون ظرفیت staging است؛ یک پاسخ فارسی کوتاه بده.'
+      AI_LOAD_TEST_SESSIONS_FILE: ${{ runner.temp }}/lenya-ai-load-sessions-${{ github.run_id }}.json
+      AI_LOAD_TEST_REPORT_FILE: ${{ runner.temp }}/lenya-ai-load-report-${{ github.run_id }}.json
+
+    steps:
+      - name: Checkout the requested development commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: development
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+
+      - name: Validate approved staging target and stage size
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${AI_LOAD_TEST_BASE_URL}" || -z "${AI_LOAD_TEST_ALLOWED_HOST}" || -z "${AI_LOAD_TEST_PASSWORD}" ]]; then
+            echo "::error::Configure AI_LOAD_TEST_BASE_URL, AI_LOAD_TEST_ALLOWED_HOST and AI_LOAD_TEST_PASSWORD in the staging Environment."
+            exit 1
+          fi
+          node --input-type=module - <<'NODE'
+          const url = new URL(process.env.AI_LOAD_TEST_BASE_URL);
+          const target = Number(process.env.AI_LOAD_TEST_TARGET_VUS);
+          const approvedMax = Number(process.env.AI_LOAD_TEST_APPROVED_MAX_VUS);
+          const duration = Number(process.env.AI_LOAD_TEST_DURATION_SECONDS);
+          const ramp = Number(process.env.AI_LOAD_TEST_RAMP_UP_SECONDS);
+          const allowedHost = process.env.AI_LOAD_TEST_ALLOWED_HOST.trim().toLowerCase();
+
+          if (url.protocol !== 'https:' ||
+              /(^|[.-])(prod|production)([.-]|$)/i.test(url.hostname)) {
+              throw new Error('The load target must be an HTTPS non-production staging host.');
+          }
+          if (url.hostname.toLowerCase() !== allowedHost) {
+              throw new Error('The load target must exactly match AI_LOAD_TEST_ALLOWED_HOST.');
+          }
+          if (!Number.isInteger(approvedMax) || approvedMax < 1 || approvedMax > 1000 ||
+              !Number.isInteger(target) || target < 1 || target > approvedMax) {
+              throw new Error('Requested stage exceeds the staging-approved VU limit.');
+          }
+          if (!Number.isInteger(duration) || duration < 60 || duration > 3600 ||
+              !Number.isInteger(ramp) || ramp < 0 || ramp > 600) {
+              throw new Error('Invalid load-stage duration or ramp-up.');
+          }
+          if (process.env.AI_LOAD_TEST_PASSWORD.length < 24) {
+              throw new Error('AI_LOAD_TEST_PASSWORD must contain at least 24 characters.');
+          }
+          console.log('Confirmed staging origin:', url.origin);
+          console.log('Approved load stage:', target, 'of', approvedMax, 'virtual users.');
+          NODE
+
+      - name: Create unique authenticated sessions
+        run: node tests/Load/Ai/create-sessions.mjs
+
+      - name: Run authenticated AI load stage
+        run: node tests/Load/Ai/load.js
+
+      - name: Upload sanitized latency report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lenya-ai-staging-load-report-${{ github.run_id }}
+          path: ${{ runner.temp }}/lenya-ai-load-report-${{ github.run_id }}.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Remove authenticated session material
+        if: always()
+        shell: bash
+        run: rm -f -- "${AI_LOAD_TEST_SESSIONS_FILE}"
