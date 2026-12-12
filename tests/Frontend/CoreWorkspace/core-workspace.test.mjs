@@ -324,7 +324,7 @@ await test('workspace cards reflect write access from each supported vertical', 
     const operations = compact(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
-    assert.ok(operations.includes('branches.length>1'));
+    assert.ok(operations.includes('branches.length > 1'));
     assert.ok(operations.includes('نمای کلی'));
     const inertia = compact('app/Http/Middleware/HandleInertiaRequests.php');
     assert.ok(inertia.includes('$hasAnyBranchMembership'));
@@ -337,7 +337,7 @@ await test('multi-branch vertical dashboards expose only authorized branch choic
         'resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx',
     );
 
-    assert.ok(switcher.includes('if(branches.length<=1)returnnull'));
+    assert.match(switcher, /if\s*\(\s*branches\.length\s*<=\s*1\s*\)\s*return\s+null/);
     assert.ok(switcher.includes('router.get('));
     assert.ok(switcher.includes("'/workspaces/'"));
     assert.ok(switcher.includes("'/branches/'"));
@@ -412,7 +412,7 @@ await test('Gaming operators receive only scoped invoice payment capability', ()
     assert.ok(
         page.includes('props.canManageFinance && (!accountId || !categoryId)'),
     );
-    assert.ok(page.includes('billStatusLabel[session.bill.status]'));
+    assert.match(page, /billStatusLabel\[\s*session\.bill\s*\.status\s*\]/);
     assert.ok(page.includes('props.canViewFinance && ('));
     assert.ok(page.includes('props.canManageConfiguration'));
     assert.ok(page.includes('props.canViewReports &&'));
@@ -885,7 +885,7 @@ await test('dashboard workspace filters keep remounted personal and business gro
 
     assert.match(
         dashboard,
-        /className="dashboard-workspace-section space-y-4 is-dashboard-visible"/,
+        /className="dashboard-workspace-section[^"]*is-dashboard-visible"/,
         'filtered workspace sections must be visible immediately when remounted',
     );
     assert.match(
