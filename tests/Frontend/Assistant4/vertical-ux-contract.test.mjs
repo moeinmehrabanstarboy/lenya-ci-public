@@ -2491,3 +2491,16 @@ void test('Live ASR appends analysis-only trailing silence for VAD without mutat
     );
     assert.ok(service.includes('beam_size=2 if partial else 5'));
 });
+
+
+void test('Live WebSocket onset VAD preserves a bounded pre-roll before declaring speech started', () => {
+    const service = read('tests/Support/LiveSpeechService/app.py');
+
+    assert.ok(service.includes('pre_roll_frame_limit = 16'));
+    assert.ok(service.includes('consecutive_speech_frames_required = 6'));
+    assert.ok(service.includes('candidate_frames.append(frame)'));
+    assert.ok(service.includes('if len(candidate_frames) > pre_roll_frame_limit:'));
+    assert.ok(service.includes('candidate_speech_frames += 1'));
+    assert.ok(service.includes('audio_buffer.extend(b"".join(candidate_frames))'));
+    assert.ok(service.includes('speech_threshold = 0.02'));
+});

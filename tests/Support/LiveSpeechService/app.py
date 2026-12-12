@@ -262,6 +262,8 @@ async def live_voice(websocket: WebSocket) -> None:
         max_frame_bytes = 4096
         max_utterance_bytes = 16000 * 2 * 15
         speech_threshold = 0.02
+        pre_roll_frame_limit = 16
+        consecutive_speech_frames_required = 6
 
         async def send_json_safely(payload: dict[str, object]) -> None:
             async with send_lock:
@@ -334,6 +336,7 @@ async def live_voice(websocket: WebSocket) -> None:
 
         audio_buffer = bytearray()
         candidate_frames: list[bytes] = []
+        candidate_speech_frames = 0
         speech_started = False
         current_utterance_id: str | None = None
         last_partial_at = 0.0
@@ -346,9 +349,10 @@ async def live_voice(websocket: WebSocket) -> None:
 
         def reset_utterance() -> None:
             nonlocal speech_started, current_utterance_id
-            nonlocal last_partial_at
+            nonlocal last_partial_at, candidate_speech_frames
             audio_buffer.clear()
             candidate_frames.clear()
+            candidate_speech_frames = 0
             speech_started = False
             current_utterance_id = None
             last_partial_at = 0.0
@@ -515,21 +519,29 @@ async def live_voice(websocket: WebSocket) -> None:
                         await finish_utterance()
 
                     if not speech_started:
+                        # Keep a short rolling pre-roll so low-energy opening
+                        # syllables are not discarded while VAD confirms speech.
+                        candidate_frames.append(frame)
+                        if len(candidate_frames) > pre_roll_frame_limit:
+                            candidate_frames.pop(0)
+
                         if rms >= speech_threshold:
-                            candidate_frames.append(frame)
-                            if len(candidate_frames) >= 6:
-                                speech_started = True
-                                current_utterance_id = str(uuid.uuid4())
-                                last_partial_at = 0.0
-                                audio_buffer.extend(b"".join(candidate_frames))
-                                candidate_frames.clear()
-                                await send_json_safely({
-                                    "type": "speech.started",
-                                    "session_id": session_id,
-                                    "utterance_id": current_utterance_id,
-                                })
+                            candidate_speech_frames += 1
                         else:
+                            candidate_speech_frames = 0
+
+                        if candidate_speech_frames >= consecutive_speech_frames_required:
+                            speech_started = True
+                            current_utterance_id = str(uuid.uuid4())
+                            last_partial_at = 0.0
+                            audio_buffer.extend(b"".join(candidate_frames))
                             candidate_frames.clear()
+                            candidate_speech_frames = 0
+                            await send_json_safely({
+                                "type": "speech.started",
+                                "session_id": session_id,
+                                "utterance_id": current_utterance_id,
+                            })
                     else:
                         audio_buffer.extend(frame)
 
