@@ -141,16 +141,18 @@ class HandleInertiaRequests extends Middleware
                 $canWriteManufacturing = $permissions->allows($workspace['role'], 'manufacturing.manage', (int) $workspace['id']);
                 $canReadProjects = $permissions->allows($workspace['role'], 'projects.view', (int) $workspace['id']);
                 $canWriteProjects = $permissions->allows($workspace['role'], 'projects.manage', (int) $workspace['id']);
-                $hasGamingBranchManagement = $isGaming
-                    && $activeTenantId !== null
-                    && $activeUserId !== null
-                    && DB::table('branch_memberships')
+                $branchMembershipRoles = $activeTenantId !== null && $activeUserId !== null
+                    ? DB::table('branch_memberships')
                         ->where('tenant_id', $activeTenantId)
                         ->where('workspace_id', $workspace['id'])
                         ->where('user_id', $activeUserId)
-                        ->whereIn('role', ['branch_manager', 'organization_manager'])
                         ->where('status', 'active')
-                        ->exists();
+                        ->pluck('role')
+                    : collect();
+                $hasAnyBranchMembership = $branchMembershipRoles->isNotEmpty();
+                $hasScopedBranchManagement = $branchMembershipRoles->contains(
+                    fn ($role): bool => in_array($role, ['branch_manager', 'organization_manager'], true),
+                );
 
                 $workspace['isArchived'] = $isArchived;
                 $workspace['canRestore'] = $isArchived
@@ -189,10 +191,12 @@ class HandleInertiaRequests extends Middleware
                 $workspace['canWriteProjects'] = $isBusiness && ! $isArchived && $canWriteProjects && ! $isReadOnly;
                 $workspace['canReadRestaurant'] = ! $isArchived
                     && $isRestaurant
-                    && $permissions->allows($workspace['role'], 'restaurant.view', (int) $workspace['id']);
+                    && ($permissions->allows($workspace['role'], 'restaurant.view', (int) $workspace['id'])
+                        || $hasAnyBranchMembership);
                 $workspace['canWriteRestaurant'] = ! $isArchived
                     && $isRestaurant
-                    && $permissions->allows($workspace['role'], 'restaurant.manage', (int) $workspace['id'])
+                    && ($permissions->allows($workspace['role'], 'restaurant.manage', (int) $workspace['id'])
+                        || $hasScopedBranchManagement)
                     && ! $isReadOnly;
                 $workspace['canReadStore'] = ! $isArchived
                     && $isStore
@@ -204,18 +208,21 @@ class HandleInertiaRequests extends Middleware
                     && ! $isReadOnly;
                 $workspace['canReadGaming'] = ! $isArchived
                     && $isGaming
-                    && $permissions->allows($workspace['role'], 'gaming.view', (int) $workspace['id']);
+                    && ($permissions->allows($workspace['role'], 'gaming.view', (int) $workspace['id'])
+                        || $hasAnyBranchMembership);
                 $workspace['canWriteGaming'] = ! $isArchived
                     && $isGaming
                     && ($permissions->allows($workspace['role'], 'gaming.manage', (int) $workspace['id'])
-                        || $hasGamingBranchManagement)
+                        || $hasScopedBranchManagement)
                     && ! $isReadOnly;
                 $workspace['canReadHospitality'] = ! $isArchived
                     && $isHospitality
-                    && $permissions->allows($workspace['role'], 'hospitality.view', (int) $workspace['id']);
+                    && ($permissions->allows($workspace['role'], 'hospitality.view', (int) $workspace['id'])
+                        || $hasAnyBranchMembership);
                 $workspace['canWriteHospitality'] = ! $isArchived
                     && $isHospitality
-                    && $permissions->allows($workspace['role'], 'hospitality.manage', (int) $workspace['id'])
+                    && ($permissions->allows($workspace['role'], 'hospitality.manage', (int) $workspace['id'])
+                        || $hasScopedBranchManagement)
                     && ! $isReadOnly;
                 $workspace['canViewReports'] = ! $isArchived
                     && $permissions->allows($workspace['role'], 'reports.view', (int) $workspace['id']);
