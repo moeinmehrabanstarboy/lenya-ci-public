@@ -5,6 +5,7 @@ import path from 'node:path';
 
 const baseUrl = process.env.AI_LOAD_TEST_BASE_URL;
 const sessionsFile = process.env.AI_LOAD_TEST_SESSIONS_FILE;
+const allowedHostValue = process.env.AI_LOAD_TEST_ALLOWED_HOST;
 const targetVus = Number(process.env.AI_LOAD_TEST_TARGET_VUS ?? 1);
 const durationSeconds = Number(
     process.env.AI_LOAD_TEST_DURATION_SECONDS ?? 900,
@@ -43,6 +44,16 @@ function assertConfiguration() {
     ) {
         throw new Error(
             'Remote load tests require an explicitly confirmed non-production staging target.',
+        );
+    }
+
+    if (
+        !local &&
+        (!allowedHostValue ||
+            parsed.hostname.toLowerCase() !== allowedHostValue.trim().toLowerCase())
+    ) {
+        throw new Error(
+            'Remote AI load-test host must exactly match AI_LOAD_TEST_ALLOWED_HOST.',
         );
     }
 
