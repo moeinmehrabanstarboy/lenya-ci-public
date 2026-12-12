@@ -49,6 +49,7 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
             'operations.inventory.read',
             'workspace.tax.submissions.read',
             'workspace.payroll.runs.read',
+            'workspace.branch.staff.read',
         ] as $key) {
             $this->assertContains($key, $available);
         }
@@ -75,6 +76,82 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->assertSame(0, $payrollRuns['total']);
         $this->assertSame([], $payrollRuns['status_counts']);
         $this->assertSame([], $payrollRuns['recent_runs']);
+    }
+
+    public function test_branch_staff_read_uses_existing_branch_authorization_and_excludes_private_fields(): void
+    {
+        [$owner, $tenant, $workspace, $ownerContext] = $this->createBusinessContext();
+
+        $firstBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه کارکنان مجاز',
+            'code' => 'AISTAFF1',
+        ]);
+        $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خارج از دسترس',
+            'code' => 'AISTAFF2',
+        ]);
+
+        $staff = User::factory()->create(['name' => 'کارمند آزمایشی']);
+        $tenant->users()->attach($staff->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($staff->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $firstBranch->getKey(),
+            'user_id' => $staff->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $registry = app(ToolRegistry::class);
+        $ownerResult = $registry->preview(
+            'workspace.branch.staff.read',
+            ['branch_id' => (int) $firstBranch->getKey()],
+            $ownerContext,
+        );
+
+        $this->assertSame($workspace->name, $ownerResult['workspace_name']);
+        $this->assertSame($firstBranch->name, $ownerResult['branch_name']);
+        $this->assertSame(1, $ownerResult['total']);
+        $this->assertFalse($ownerResult['truncated']);
+        $this->assertSame([
+            'name' => 'کارمند آزمایشی',
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+        ], $ownerResult['members'][0]);
+        $this->assertArrayNotHasKey('email', $ownerResult['members'][0]);
+        $this->assertArrayNotHasKey('user_id', $ownerResult['members'][0]);
+
+        $staffContext = $ownerContext;
+        $staffContext['user'] = $staff;
+        $staffContext['request_id'] = 'test-branch-staff-member-scope';
+
+        $ownBranchResult = $registry->preview(
+            'workspace.branch.staff.read',
+            ['branch_id' => (int) $firstBranch->getKey()],
+            $staffContext,
+        );
+        $this->assertSame(1, $ownBranchResult['total']);
+
+        try {
+            $registry->preview(
+                'workspace.branch.staff.read',
+                ['branch_id' => (int) $secondBranch->getKey()],
+                $staffContext,
+            );
+            $this->fail('A branch employee must not read another branch roster.');
+        } catch (AuthorizationException) {
+            $this->assertTrue(true);
+        }
     }
 
     public function test_provider_fails_closed_without_trusted_workspace_conversation_scope(): void
