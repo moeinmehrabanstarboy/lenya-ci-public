@@ -84,6 +84,36 @@ function Get-Origin {
     return $parsed.GetLeftPart([UriPartial]::Authority).TrimEnd('/')
 }
 
+function Get-LocalOriginAliases {
+    param([Parameter(Mandatory)][string] $Url)
+
+    $origin = Get-Origin -Url $Url
+    $parsed = $null
+    if (-not [uri]::TryCreate($Url, [UriKind]::Absolute, [ref] $parsed)) {
+        throw 'BrowserOrigin is not a valid absolute URL.'
+    }
+
+    $origins = New-Object System.Collections.Generic.List[string]
+    [void]$origins.Add($origin)
+
+    $aliasHost = switch ($parsed.Host.ToLowerInvariant()) {
+        'localhost' { '127.0.0.1' }
+        '127.0.0.1' { 'localhost' }
+        default { '' }
+    }
+
+    if ($aliasHost -ne '') {
+        $alias = New-Object System.UriBuilder($parsed)
+        $alias.Host = $aliasHost
+        $aliasOrigin = $alias.Uri.GetLeftPart([UriPartial]::Authority).TrimEnd('/')
+        if (-not $origins.Contains($aliasOrigin)) {
+            [void]$origins.Add($aliasOrigin)
+        }
+    }
+
+    return $origins.ToArray()
+}
+
 function Invoke-ResilientDownload {
     param(
         [Parameter(Mandatory)][string] $Uri,
@@ -161,7 +191,8 @@ if (-not $SkipVoice) {
     }
 
     Set-EnvDefault -Name 'AI_VOICE_ALLOWED_HOSTS' -Value 'localhost,127.0.0.1'
-    Set-EnvValue -Name 'AI_VOICE_ALLOWED_ORIGINS' -Value $BrowserOrigin
+    $BrowserOrigins = @(Get-LocalOriginAliases -Url $BrowserOrigin)
+    Set-EnvValue -Name 'AI_VOICE_ALLOWED_ORIGINS' -Value ($BrowserOrigins -join ',')
     Set-EnvValue -Name 'AI_VOICE_ASR_URL' -Value 'http://127.0.0.1:8090/asr/transcribe'
     Set-EnvValue -Name 'AI_VOICE_TTS_URL' -Value 'http://127.0.0.1:8090/tts/synthesize'
     Set-EnvValue -Name 'AI_VOICE_WS_URL' -Value 'ws://127.0.0.1:8090/live'
