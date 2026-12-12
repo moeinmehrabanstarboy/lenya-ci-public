@@ -90,7 +90,7 @@ class OllamaChatRuntimeTest extends TestCase
         $this->assertSame(
             135,
             $requestOptions['read_timeout'] ?? null,
-            'A streamed response must not silently fall back to PHP's 60-second socket read timeout.',
+            "A streamed response must not silently fall back to PHP's 60-second socket read timeout.",
         );
     }
 
