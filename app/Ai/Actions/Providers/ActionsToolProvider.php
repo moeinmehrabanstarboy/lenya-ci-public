@@ -1029,7 +1029,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'version' => '1.0.0',
                 'title' => 'ویرایش مشخصات شعبه',
                 'risk' => 'medium',
-                'description' => 'Update only the branch display name, city or province in the active workspace. A user must review and approve the exact preview. Branch code, status, main-branch state and contact details are not editable through this tool.',
+                'description' => 'Before editing, call workspace.branches.read and resolve the user's exact branch name within the active Workspace. Pass branch_name and, only when names are duplicated, the matching branch_code from that authorized directory. The server resolves the branch inside the current Tenant, Workspace and Organization. Then update only its display name, city or province after explicit preview approval. Never ask the user for or invent a numeric branch ID. Branch code, status, main-branch state and contact details are not editable.',
                 'operation' => 'write',
                 'permissions' => ['branches.manage'],
                 'scope' => 'workspace',
@@ -1041,9 +1041,10 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'input_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['branch_id'],
+                    'required' => ['branch_name'],
                     'properties' => [
-                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                        'branch_code' => ['type' => 'string', 'maxLength' => 50],
                         'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
                         'province' => ['type' => 'string', 'maxLength' => 100],
                         'city' => ['type' => 'string', 'maxLength' => 100],
@@ -1052,12 +1053,12 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'preview_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['summary', 'workspace_name', 'branch_id', 'branch_name', 'changes', 'impact'],
+                    'required' => ['summary', 'workspace_name', 'branch_name', 'branch_code', 'changes', 'impact'],
                     'properties' => [
                         'summary' => ['type' => 'string', 'maxLength' => 250],
                         'workspace_name' => ['type' => 'string', 'maxLength' => 180],
-                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
                         'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                        'branch_code' => ['type' => 'string', 'maxLength' => 50],
                         'changes' => [
                             'type' => 'array',
                             'minItems' => 1,
@@ -1093,9 +1094,10 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'output_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['branch_id', 'name', 'province', 'city'],
+                    'required' => ['branch_name', 'branch_code', 'name', 'province', 'city'],
                     'properties' => [
-                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                        'branch_code' => ['type' => 'string', 'maxLength' => 50],
                         'name' => ['type' => 'string', 'maxLength' => 150],
                         'province' => ['type' => 'string', 'maxLength' => 100],
                         'city' => ['type' => 'string', 'maxLength' => 100],
@@ -1285,6 +1287,47 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
      * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
+    /** @param array<string, mixed> $arguments */
+    private function resolveWorkspaceBranchForUpdate(
+        array $arguments,
+        int $tenantId,
+        int $workspaceId,
+        int $organizationId,
+    ): Branch {
+        $branchName = trim((string) ($arguments['branch_name'] ?? ''));
+        $branchCode = trim((string) ($arguments['branch_code'] ?? ''));
+
+        if ($branchName === '') {
+            throw ValidationException::withMessages([
+                'branch_name' => 'نام شعبه را از فهرست شعب مجاز انتخاب کنید.',
+            ]);
+        }
+
+        $query = Branch::query()
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('organization_id', $organizationId)
+            ->where('name', $branchName);
+
+        if ($branchCode !== '') {
+            $query->where('code', $branchCode);
+        }
+
+        $matches = $query->limit(2)->get();
+
+        if ($matches->isEmpty()) {
+            throw (new ModelNotFoundException)->setModel(Branch::class, [$branchName]);
+        }
+
+        if ($matches->count() > 1) {
+            throw ValidationException::withMessages([
+                'branch_code' => 'چند شعبه با این نام وجود دارد؛ کد شعبه را از فهرست مجاز مشخص کنید.',
+            ]);
+        }
+
+        return $matches->first();
+    }
+
     private function previewWorkspaceBranchUpdate(array $arguments, array $trustedContext): array
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
@@ -1313,11 +1356,12 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ]);
         }
 
-        $branch = Branch::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereKey((int) $arguments['branch_id'])
-            ->firstOrFail();
+        $branch = $this->resolveWorkspaceBranchForUpdate(
+            $arguments,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $organization->getKey(),
+        );
 
         $updates = $this->normalizeBranchTextUpdates($arguments);
         if ($updates === []) {
@@ -1361,8 +1405,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         return [
             'summary' => 'پس از تأیید شما، فقط نام و موقعیت شعبه ویرایش می‌شود؛ کد، وضعیت و شعبه اصلی تغییر نمی‌کنند.',
             'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
-            'branch_id' => (int) $branch->getKey(),
             'branch_name' => mb_substr((string) $branch->name, 0, 150, 'UTF-8'),
+            'branch_code' => mb_substr((string) $branch->code, 0, 50, 'UTF-8'),
             'changes' => $changes,
             'impact' => $impact,
         ];
@@ -1413,11 +1457,19 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             throw (new ModelNotFoundException)->setModel(Workspace::class, [$workspace->getKey()]);
         }
 
-        $branch = Branch::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereKey((int) $arguments['branch_id'])
-            ->firstOrFail();
+        $organization = $workspace->organization()->first();
+        if (! $organization || ! $organization->isActive()) {
+            throw ValidationException::withMessages([
+                'workspace' => 'برای ویرایش شعبه، سازمان فعال لازم است.',
+            ]);
+        }
+
+        $branch = $this->resolveWorkspaceBranchForUpdate(
+            $arguments,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $organization->getKey(),
+        );
 
         $updates = $this->normalizeBranchTextUpdates($arguments);
         if ($updates === []) {
@@ -1438,7 +1490,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         }
 
         return [
-            'branch_id' => (int) $updated->getKey(),
+            'branch_name' => mb_substr((string) $updated->name, 0, 150, 'UTF-8'),
+            'branch_code' => mb_substr((string) $updated->code, 0, 50, 'UTF-8'),
             'name' => mb_substr((string) $updated->name, 0, 150, 'UTF-8'),
             'province' => mb_substr((string) ($updated->province ?? ''), 0, 100, 'UTF-8'),
             'city' => mb_substr((string) ($updated->city ?? ''), 0, 100, 'UTF-8'),
