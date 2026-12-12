@@ -118,6 +118,8 @@ export default function PersonalFinanceTransactions({
     const categoryForm = useForm({
         type: 'expense' as 'income' | 'expense',
         name: '',
+        icon: 'shapes',
+        color: financialCategoryColors[0],
     });
 
     const selectedSource = useMemo(

@@ -201,7 +201,6 @@ export function FinancialCategoryPicker({
                     </p>
                 )}
             </div>
-}
         </div>
     );
 }
