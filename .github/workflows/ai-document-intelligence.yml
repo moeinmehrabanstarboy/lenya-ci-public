@@ -6,12 +6,28 @@ on:
       - development
     paths:
       - 'workers/document-intelligence/**'
+      - 'app/Ai/Knowledge/**'
+      - 'app/Jobs/ProcessAiKnowledgeSourceJob.php'
+      - 'app/Console/Commands/RecoverStaleAiKnowledge.php'
+      - 'app/Http/Controllers/Ai/Knowledge/**'
+      - 'database/migrations/*ai_knowledge*'
+      - 'tests/Feature/Ai/KnowledgeLifecycleTest.php'
+      - 'routes/console.php'
+      - 'docs/ai-execution/DOCUMENT-INTELLIGENCE.md'
       - '.github/workflows/ai-document-intelligence.yml'
   pull_request:
     branches:
       - development
     paths:
       - 'workers/document-intelligence/**'
+      - 'app/Ai/Knowledge/**'
+      - 'app/Jobs/ProcessAiKnowledgeSourceJob.php'
+      - 'app/Console/Commands/RecoverStaleAiKnowledge.php'
+      - 'app/Http/Controllers/Ai/Knowledge/**'
+      - 'database/migrations/*ai_knowledge*'
+      - 'tests/Feature/Ai/KnowledgeLifecycleTest.php'
+      - 'routes/console.php'
+      - 'docs/ai-execution/DOCUMENT-INTELLIGENCE.md'
       - '.github/workflows/ai-document-intelligence.yml'
   workflow_dispatch:
 
@@ -102,3 +118,63 @@ jobs:
               raise SystemExit("The isolated worker returned an unexpected response.")
           print("Isolated worker stdin/stdout, non-root, read-only and no-network smoke test passed.")
           PY
+
+  laravel-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: sqlite
+      DB_DATABASE: database/database.sqlite
+      QUEUE_CONNECTION: sync
+      AI_DOCUMENT_SANDBOX_REQUIRED: 'false'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare isolated SQLite database
+        run: |
+          cp .env.example .env
+          mkdir -p database
+          touch database/database.sqlite
+          php artisan key:generate --force
+          php artisan config:clear
+          php artisan migrate --force
+
+      - name: Validate PHP syntax
+        run: |
+          php -l app/Ai/Knowledge/KnowledgeSourceManager.php
+          php -l app/Ai/Knowledge/KnowledgeDocumentProcessor.php
+          php -l app/Jobs/ProcessAiKnowledgeSourceJob.php
+          php -l app/Console/Commands/RecoverStaleAiKnowledge.php
+          php -l app/Http/Controllers/Ai/Knowledge/KnowledgeController.php
+          php -l database/migrations/2026_12_11_000013_add_ai_knowledge_processing_lifecycle.php
+
+      - name: Test private Workspace knowledge lifecycle and queued documents
+        run: |
+          php artisan test tests/Feature/Ai/KnowledgeLifecycleTest.php --no-coverage
+          php artisan test tests/Feature/Ai/PruneExpiredAiKnowledgeTest.php --no-coverage
+
+      - name: Check changed AI PHP formatting
+        run: |
+          vendor/bin/pint --test \
+            app/Ai/Knowledge/KnowledgeSourceManager.php \
+            app/Ai/Knowledge/KnowledgeDocumentProcessor.php \
+            app/Ai/Knowledge/Models/AiKnowledgeSource.php \
+            app/Jobs/ProcessAiKnowledgeSourceJob.php \
+            app/Console/Commands/RecoverStaleAiKnowledge.php \
+            app/Http/Controllers/Ai/Knowledge/KnowledgeController.php \
+            database/migrations/2026_12_11_000013_add_ai_knowledge_processing_lifecycle.php \
+            tests/Feature/Ai/KnowledgeLifecycleTest.php
