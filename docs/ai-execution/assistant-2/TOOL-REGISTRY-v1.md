@@ -62,7 +62,9 @@ Writeهای ثبت‌شده در این نسخه:
 - `workspace.branch.create` از `CreateBranch` عبور می‌کند؛ Preview سازمان و Workspace فعال، داده‌های شعبه و شعبه اصلی‌ای را که ممکن است demote شود نمایش می‌دهد.
 - `projects.project.create` از `ProjectAccountingService` عبور می‌کند؛ مقدار مالی یا بودجه از مدل دریافت نمی‌کند و بعد از Approval به‌صورت مقدار پیش‌فرض امن ثبت می‌شود.
 
-هر دو Write نیازمند Approval صریح Snapshot هستند. Execute مجوز را دوباره بررسی می‌کند، Preview را مجدداً می‌سازد و اگر اثر مؤثر تغییر کرده باشد Approval قبلی را باطل می‌کند. مدل یا کلاینت نمی‌تواند SQL، Shell، URL یا Route دلخواه اجرا کند.
+تمام Writeهای فعلی نیازمند Approval صریح Snapshot هستند. Execute مجوز را دوباره بررسی می‌کند، Preview را مجدداً می‌سازد و اگر اثر مؤثر تغییر کرده باشد Approval قبلی را باطل می‌کند. مدل یا کلاینت نمی‌تواند SQL، Shell، URL یا Route دلخواه اجرا کند.
+
+سیاست ریسک در Backend fail-closed است: فقط `low` و `medium` از مرز Approval/Execute عبور می‌کنند. `high`، `critical`، ریسک ناشناخته/نامعتبر و تعریف فاقد `risk` به‌صورت High رد می‌شوند. این کنترل در `ActionLifecycleService::approve/execute` و نیز `ToolRegistry::execute` تکرار شده است؛ بنابراین اتکا به UI نیست. برای High/Critical فعلاً step-up authorization وجود ندارد و این عملیات تا طراحی مسیر قوی‌تر غیرفعال می‌ماند.
 
 ## Timeout و عملیات طولانی
 - `timeout_ms` برای هر Tool اجباری و در محدوده ۱۰۰ تا ۳۰٬۰۰۰ میلی‌ثانیه اعتبارسنجی می‌شود.
