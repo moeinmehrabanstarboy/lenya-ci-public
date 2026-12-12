@@ -31,7 +31,7 @@ void test('solution lead form keeps all existing lead fields and anti-spam metad
     assert.ok(view.includes('data-growth-field'));
     assert.ok(view.includes('data-error-for="email"'));
     assert.ok(view.includes('data-error-for="phone"'));
-    assert.ok(view.includes('رعایت حریم خصوصی'));
+    assert.ok(view.includes('اطلاعات تماس شما فقط برای پیگیری همین درخواست استفاده می‌شود.'));
 });
 
 void test('successful submission uses an accessible thank-you dialog instead of an inline-only notice', () => {
