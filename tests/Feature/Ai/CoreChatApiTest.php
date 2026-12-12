@@ -313,7 +313,7 @@ class CoreChatApiTest extends TestCase
         $this->assertStringContainsString('low_stock_items', $thirdCallPrompt);
         $this->assertDatabaseHas('ai_requests', [
             'conversation_id' => $conversation->getKey(),
-            'status' => 'completed',
+            'status' => 'succeeded',
         ]);
     }
 
