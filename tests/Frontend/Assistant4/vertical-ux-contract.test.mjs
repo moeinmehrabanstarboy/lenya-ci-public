@@ -2450,10 +2450,12 @@ void test('Live ASR uses analysis-only VAD padding and separate partial/final de
     assert.ok(
         service.includes('"min_silence_duration_ms": 400 if partial else 600'),
     );
+    assert.ok(service.includes('"speech_pad_ms": 120 if partial else 200'));
     assert.ok(
-        service.includes('"speech_pad_ms": 120 if partial else 200'),
+        service.includes(
+            'samples = np.concatenate((samples, trailing_silence))',
+        ),
     );
-    assert.ok(service.includes('samples = np.concatenate((samples, trailing_silence))'));
     assert.ok(service.includes('beam_size=2 if partial else 5'));
     assert.ok(service.includes('transcribe_pcm, pcm, partial=True'));
     assert.ok(service.includes('await transcribe_and_send(utterance_id, pcm)'));
