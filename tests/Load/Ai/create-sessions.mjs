@@ -80,7 +80,7 @@ function cookieHeader(jar) {
         .join('; ');
 }
 
-function csrfFrom(jar) {
+function xsrfHeaderFrom(jar) {
     const token = jar.get('XSRF-TOKEN');
 
     if (!token) {
@@ -111,15 +111,14 @@ async function createSession(baseUrl, index) {
     absorbCookies(jar, loginPage);
     await loginPage.body?.cancel();
 
-    const initialCsrf = csrfFrom(jar);
+    const xsrfHeaderToken = xsrfHeaderFrom(jar);
     const login = await request(new URL('/login', baseUrl), {
         method: 'POST',
         headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
             'X-Requested-With': 'XMLHttpRequest',
-            'X-CSRF-TOKEN': initialCsrf,
-            'X-XSRF-TOKEN': initialCsrf,
+            'X-XSRF-TOKEN': xsrfHeaderToken,
             Cookie: cookieHeader(jar),
         },
         body: JSON.stringify({ email, password }),
@@ -138,7 +137,7 @@ async function createSession(baseUrl, index) {
     }
     await login.body?.cancel();
 
-    const csrfToken = csrfFrom(jar);
+    const csrfToken = xsrfHeaderFrom(jar);
     const sessionCookieName = process.env.AI_LOAD_TEST_SESSION_COOKIE_NAME ?? 'laravel_session';
 
     if (!jar.has(sessionCookieName)) {
