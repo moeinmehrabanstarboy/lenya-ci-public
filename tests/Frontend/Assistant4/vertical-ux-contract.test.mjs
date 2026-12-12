@@ -2466,13 +2466,20 @@ void test('Live WebSocket keeps partial ASR fast and uses the standard beam size
     assert.ok(websocketTest.includes('REFERENCE_TEXT'));
 });
 
-
 void test('Live ASR appends analysis-only trailing silence for VAD without mutating recorded PCM', () => {
     const service = read('tests/Support/LiveSpeechService/app.py');
 
-    assert.ok(service.includes('trailing_silence_seconds = 0.8 if partial else 1.0'));
-    assert.ok(service.includes('"min_silence_duration_ms": 400 if partial else 600'));
+    assert.ok(
+        service.includes('trailing_silence_seconds = 0.8 if partial else 1.0'),
+    );
+    assert.ok(
+        service.includes('"min_silence_duration_ms": 400 if partial else 600'),
+    );
     assert.ok(service.includes('"speech_pad_ms": 120 if partial else 200'));
-    assert.ok(service.includes('samples = np.concatenate((samples, trailing_silence))'));
+    assert.ok(
+        service.includes(
+            'samples = np.concatenate((samples, trailing_silence))',
+        ),
+    );
     assert.ok(service.includes('beam_size=2 if partial else 5'));
 });
