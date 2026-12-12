@@ -34,6 +34,17 @@ function assertConfiguration() {
         );
     }
 
+    if (
+        !local &&
+        (process.env.AI_LOAD_TEST_TARGET_ENV !== 'staging' ||
+            process.env.AI_LOAD_TEST_ALLOW_REMOTE !== 'true' ||
+            /(^|[.-])(prod|production)([.-]|$)/i.test(parsed.hostname))
+    ) {
+        throw new Error(
+            'Remote load tests require an explicitly confirmed non-production staging target.',
+        );
+    }
+
     if (!Number.isInteger(targetVus) || targetVus < 1 || targetVus > 1000) {
         throw new Error(
             'AI_LOAD_TEST_TARGET_VUS must be an integer from 1 to 1000.',
