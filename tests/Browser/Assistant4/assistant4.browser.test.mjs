@@ -408,9 +408,14 @@ async function openFixture(options = {}) {
             return {
                 title: document.title,
                 bodyText: document.body.innerText.slice(0, 4000),
-                composerCount: document.querySelectorAll('#ai-message-composer').length,
-                composerDisplay: composer ? getComputedStyle(composer).display : null,
-                composerVisibility: composer ? getComputedStyle(composer).visibility : null,
+                composerCount: document.querySelectorAll('#ai-message-composer')
+                    .length,
+                composerDisplay: composer
+                    ? getComputedStyle(composer).display
+                    : null,
+                composerVisibility: composer
+                    ? getComputedStyle(composer).visibility
+                    : null,
                 composerRect: rect
                     ? {
                           x: rect.x,
@@ -419,7 +424,9 @@ async function openFixture(options = {}) {
                           height: rect.height,
                       }
                     : null,
-                appMarkup: document.getElementById('app')?.innerHTML.slice(0, 3000) ?? null,
+                appMarkup:
+                    document.getElementById('app')?.innerHTML.slice(0, 3000) ??
+                    null,
             };
         });
 

@@ -50,7 +50,8 @@ function assertConfiguration() {
     if (
         !local &&
         (!allowedHostValue ||
-            parsed.hostname.toLowerCase() !== allowedHostValue.trim().toLowerCase())
+            parsed.hostname.toLowerCase() !==
+                allowedHostValue.trim().toLowerCase())
     ) {
         throw new Error(
             'Remote AI load-test host must exactly match AI_LOAD_TEST_ALLOWED_HOST.',
@@ -58,7 +59,9 @@ function assertConfiguration() {
     }
 
     if (!local && !process.env.AI_LOAD_TEST_REPORT_FILE) {
-        throw new Error('Remote load tests must set AI_LOAD_TEST_REPORT_FILE to persist the P95/P99 report.');
+        throw new Error(
+            'Remote load tests must set AI_LOAD_TEST_REPORT_FILE to persist the P95/P99 report.',
+        );
     }
 
     if (!Number.isInteger(targetVus) || targetVus < 1 || targetVus > 1000) {

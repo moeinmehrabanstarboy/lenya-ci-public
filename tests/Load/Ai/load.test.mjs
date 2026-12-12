@@ -53,7 +53,9 @@ async function createFixture(maxConcurrency = 2, options = {}) {
                 request.headers['x-csrf-token'] !== undefined
             ) {
                 state.csrfFailures += 1;
-                writeJson(response, 419, { errors: [{ code: 'csrf_mismatch' }] });
+                writeJson(response, 419, {
+                    errors: [{ code: 'csrf_mismatch' }],
+                });
                 return;
             }
 
