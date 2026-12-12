@@ -89,3 +89,12 @@ Only Assistant 4-owned STATUS documentation is being refreshed at this checkpoin
 ## NEXT ACTION
 
 Integrate the verified UI/Voice source into the isolated Integration candidate after A1 and A3, then resolve the Assistant 2 endpoint/contract gaps and run browser/API/security QA. Do not mark the module 100% until those gates are executed.
+
+
+### پایدارسازی تشخیص گفتار فارسی — 2026-12-12
+
+- پروفایل decoding در ASR مستقیم و WebSocket یکسان شد: `temperature=0.0`، `condition_on_previous_text=False` و یک prompt کوتاهِ عمومی برای واژگان کسب‌وکاری فارسی.
+- ASR نهایی با beam size 5 باقی می‌ماند؛ partial با beam size 1 سبک‌تر شده تا فقط پیش‌نمایش بماند و هزینهٔ پردازش موازی کاهش یابد.
+- pre-roll آغاز گفتار از ۳۲۰ به ۸۰۰ میلی‌ثانیه افزایش یافت تا هجاهای کم‌انرژی ابتدای جمله حذف نشوند. آستانهٔ انرژی و شرط شش فریم آغاز گفتار تغییر نکرده‌اند.
+- تولید partial به حداقل ۳٫۵ ثانیه صوت و فاصلهٔ ۴ ثانیه‌ای محدود شد تا قفل مدل ASR کمتر بین پردازش‌های تکراری جابه‌جا شود.
+- benchmark قبلی WebSocket نوسان WER بین ۰٫۵۰۰ تا ۰٫۷۰۸ و latency نهایی حدود ۹٫۶ تا ۲۰٫۷ ثانیه نشان داد؛ بنابراین کیفیت/سرعت نهایی هنوز تأییدشده نیست و باید با CI جدید سنجیده شود.

@@ -24,6 +24,10 @@ from audio_media import is_supported_audio_media_type
 from model_concurrency import ASR_MODEL_LOCK, TTS_MODEL_LOCK
 
 ASR_MODEL_NAME = os.getenv("AI_ASR_MODEL", "small")
+ASR_INITIAL_PROMPT = (
+    "گفت‌وگو به زبان فارسی دربارهٔ فعالیت‌های روزمرهٔ کسب‌وکار است. "
+    "واژه‌های رایج: لنیا، گزارش فروش، موجودی انبار، شعبه، مشتری، سفارش و پرداخت."
+)
 TTS_MODEL_PATH = Path(
     os.getenv(
         "AI_TTS_MODEL_PATH",
@@ -83,6 +87,9 @@ async def transcribe(file: Annotated[UploadFile, File()]) -> dict[str, object]:
                 temp_path,
                 language="fa",
                 beam_size=5,
+                temperature=0.0,
+                condition_on_previous_text=False,
+                initial_prompt=ASR_INITIAL_PROMPT,
                 vad_filter=True,
             )
             transcript = " ".join(segment.text.strip() for segment in segments).strip()
@@ -136,7 +143,11 @@ def transcribe_pcm(pcm: bytes, *, partial: bool = False) -> str:
         return ""
 
     samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
-    transcribe_options: dict[str, object] = {}
+    transcribe_options: dict[str, object] = {
+        "temperature": 0.0,
+        "condition_on_previous_text": False,
+        "initial_prompt": ASR_INITIAL_PROMPT,
+    }
 
     # A live capture can end exactly at the user's button press, without
     # the natural trailing silence that VAD expects. Add silence only to the
@@ -158,7 +169,7 @@ def transcribe_pcm(pcm: bytes, *, partial: bool = False) -> str:
             language="fa",
             # Keep partials responsive; use the standard higher-accuracy
             # decoding profile for the final user-confirmed transcript.
-            beam_size=2 if partial else 5,
+            beam_size=1 if partial else 5,
             vad_filter=True,
             **transcribe_options,
         )
@@ -262,7 +273,7 @@ async def live_voice(websocket: WebSocket) -> None:
         max_frame_bytes = 4096
         max_utterance_bytes = 16000 * 2 * 15
         speech_threshold = 0.02
-        pre_roll_frame_limit = 16
+        pre_roll_frame_limit = 40
         consecutive_speech_frames_required = 6
 
         async def send_json_safely(payload: dict[str, object]) -> None:
@@ -550,8 +561,8 @@ async def live_voice(websocket: WebSocket) -> None:
                         now = time.monotonic()
 
                         if (
-                            elapsed_audio_ms >= 2500
-                            and now - last_partial_at >= 2.0
+                            elapsed_audio_ms >= 3500
+                            and now - last_partial_at >= 4.0
                             and (partial_task is None or partial_task.done())
                         ):
                             partial_utterance_id = current_utterance_id
