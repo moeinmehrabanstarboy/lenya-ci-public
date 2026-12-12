@@ -533,8 +533,8 @@ class GamingCenterController extends Controller
     public function paySessionBill(Request $request, int $workspace, int $branch, int $session, int $bill, GamingCenterService $gaming): RedirectResponse
     {
         $data = $request->validate([
-            'financial_account_id' => ['required', 'integer', 'min:1'],
-            'category_id' => ['required', 'integer', 'min:1'],
+            'financial_account_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'category_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
@@ -544,8 +544,8 @@ class GamingCenterController extends Controller
             $session,
             $bill,
             $request->user(),
-            (int) $data['financial_account_id'],
-            (int) $data['category_id'],
+            isset($data['financial_account_id']) ? (int) $data['financial_account_id'] : null,
+            isset($data['category_id']) ? (int) $data['category_id'] : null,
             (string) $data['amount'],
             $data['idempotency_key'],
         );
