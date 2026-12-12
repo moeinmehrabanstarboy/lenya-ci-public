@@ -944,13 +944,13 @@ export default function HospitalityLiveOperations() {
                             asChild
                         >
                             <Link href="/dashboard">خانه Lenya</Link>
+                        </Button>
                         <WorkspaceBranchSwitcher
                             workspaceId={workspace.id}
                             currentBranchId={branch.id}
                             vertical="hospitality"
                             branches={props.availableBranches}
                         />
-                        </Button>
                         <Button
                             size="sm"
                             type="button"
