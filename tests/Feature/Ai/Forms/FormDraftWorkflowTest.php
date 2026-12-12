@@ -5,6 +5,7 @@ namespace Tests\Feature\Ai\Forms;
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\ActionsToolProvider;
+use App\Ai\Actions\ToolRegistry;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Forms\FormCatalogContextProvider;
@@ -203,7 +204,7 @@ class FormDraftWorkflowTest extends TestCase
         ]);
 
         try {
-            app(\App\Ai\Actions\ToolRegistry::class)->preview(
+            app(ToolRegistry::class)->preview(
                 'workspace.branch.update',
                 [
                     'branch_name' => 'شعبه هم‌نام',
@@ -216,7 +217,7 @@ class FormDraftWorkflowTest extends TestCase
             $this->assertArrayHasKey('branch_code', $exception->errors());
         }
 
-        $preview = app(\App\Ai\Actions\ToolRegistry::class)->preview(
+        $preview = app(ToolRegistry::class)->preview(
             'workspace.branch.update',
             [
                 'branch_name' => 'شعبه هم‌نام',
