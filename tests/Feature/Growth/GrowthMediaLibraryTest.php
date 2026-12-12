@@ -51,6 +51,17 @@ class GrowthMediaLibraryTest extends TestCase
             'subject_id' => $asset->id,
         ]);
 
+        $this->get('/admin/growth/media/'.$asset->id.'/preview')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('Cache-Control', 'private, no-store, max-age=0')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->assertDatabaseHas('growth_audit_logs', [
+            'action' => 'media.asset_previewed',
+            'subject_id' => $asset->id,
+        ]);
+
         $this->patch('/admin/growth/media/'.$asset->id, [
             'alt_text' => 'متن جایگزین اصلاح‌شده',
             'caption' => 'توضیح جدید',
