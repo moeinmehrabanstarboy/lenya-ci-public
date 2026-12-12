@@ -18,6 +18,7 @@ use App\Services\Payroll\PayrollAuthorization;
 use App\Services\Projects\ProjectAccountingService;
 use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -43,6 +44,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly PayrollAuthorization $payrollAuthorization,
         private readonly ProjectAccountingService $projects,
         private readonly CreateBranch $createBranch,
+        private readonly ManageBranchMembers $branchMembers,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
         private readonly WorkspaceAuthorization $workspaceAuthorization,
@@ -960,6 +962,54 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     ],
                 ],
             ],
+
+            [
+                'key' => 'workspace.branch.staff.read',
+                'version' => '1.0.0',
+                'description' => 'Read the active staff roster for one authorized branch. The existing branch-members service enforces membership scope; account identifiers and email addresses are excluded.',
+                'operation' => 'read',
+                'permissions' => ['branches.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'workspace_member_directory',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 10,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['branch_id'],
+                    'properties' => [
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'branch_name', 'total', 'truncated', 'members'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'branch_name' => ['type' => 'string', 'maxLength' => 180],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'members' => [
+                            'type' => 'array',
+                            'maxItems' => 20,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['name', 'role', 'status', 'is_default'],
+                                'properties' => [
+                                    'name' => ['type' => 'string', 'maxLength' => 150],
+                                    'role' => ['type' => 'string', 'maxLength' => 80],
+                                    'status' => ['type' => 'string', 'maxLength' => 20],
+                                    'is_default' => ['type' => 'boolean'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ];
 
         return $trustedContext === []
@@ -982,6 +1032,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'store.inventory.read', 'operations.inventory.read' => $this->previewWorkspaceInventory($trustedContext),
             'workspace.tax.submissions.read' => $this->previewWorkspaceTaxSubmissions($trustedContext),
             'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
+            'workspace.branch.staff.read' => $this->previewWorkspaceBranchStaff($arguments, $trustedContext),
             default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
         };
     }
@@ -1273,6 +1324,42 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
+    /** @param array<string, mixed> $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewWorkspaceBranchStaff(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $branch = Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $arguments['branch_id'])
+            ->where('status', 'active')
+            ->firstOrFail();
+
+        $paginator = $this->branchMembers->listing($branch, $actor, ['status' => 'active']);
+        $members = $paginator->getCollection()
+            ->map(static fn (object $member): array => [
+                'name' => (string) $member->name,
+                'role' => (string) $member->role,
+                'status' => (string) $member->status,
+                'is_default' => (bool) $member->is_default,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'workspace_name' => (string) $workspace->name,
+            'branch_name' => (string) $branch->name,
+            'total' => (int) $paginator->total(),
+            'truncated' => (int) $paginator->total() > count($members),
+            'members' => $members,
+        ];
+    }
+
     private function previewWorkspacePayrollRuns(array $trustedContext): array
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
