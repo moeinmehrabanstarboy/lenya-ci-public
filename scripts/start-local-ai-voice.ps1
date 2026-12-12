@@ -128,6 +128,19 @@ $env:HF_HUB_ETAG_TIMEOUT = '30'
 $env:HF_HUB_VERBOSITY = 'info'
 
 Set-Location -LiteralPath $ProjectRoot
+
+$whisperDownloader = Join-Path $ProjectRoot 'scripts\download-whisper-model.py'
+if (-not (Test-Path -LiteralPath $whisperDownloader -PathType Leaf)) {
+    throw "Whisper model download helper is missing: $whisperDownloader"
+}
+
+Write-Host 'Preparing the Whisper small model before starting Voice. Download progress will be visible.' -ForegroundColor Cyan
+& $python $whisperDownloader
+$downloadExitCode = $LASTEXITCODE
+if ($downloadExitCode -ne 0) {
+    throw "Whisper model preparation failed (exit code: $downloadExitCode). Review the download error above and retry."
+}
+
 Write-Host "Starting local Persian speech service on 127.0.0.1:8090 for $BrowserOrigin" -ForegroundColor Green
 Write-Host 'Keep this PowerShell window open while using Voice. The stream secret is not displayed.' -ForegroundColor DarkGray
 
