@@ -111,7 +111,7 @@ class AiConversationController extends Controller
         return AiApiResponse::success($request, [
             'conversation' => $this->present($record),
             'messages' => [
-                'items' => collect($messages->items())->map(function ($message) use ($request): array {
+                'items' => collect($messages->items())->map(function ($message) use ($request, $record): array {
                     $metadata = is_array($message->metadata) ? $message->metadata : [];
                     $citations = is_array($metadata['citations'] ?? null)
                         ? array_values($metadata['citations'])
