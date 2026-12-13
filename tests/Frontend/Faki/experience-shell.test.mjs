@@ -203,6 +203,10 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
     );
     assert.ok(experience.includes('<nav'));
     assert.ok(experience.includes('navigationItems.map'));
+    assert.ok(experience.includes('icon: Bot'));
+    assert.ok(experience.includes('icon: Grid2X2'));
+    assert.ok(experience.includes('icon: Layers'));
+    assert.ok(experience.includes('icon: Scissors'));
     assert.ok(experience.includes('aria-pressed={isActive}'));
     assert.ok(experience.includes('setNavigationSection(item.key)'));
     assert.ok(experience.includes('navigationSection={navigationSection}'));
