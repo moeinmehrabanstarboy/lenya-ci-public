@@ -88,8 +88,8 @@ class ProjectCreateToolTest extends TestCase
         ]);
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
-            ['name' => 'فضای پروژه اکشن AI'],
-            ['name' => 'سازمان پروژه اکشن AI', 'business_type' => 'retail'],
+            ['name' => 'فضای پروژه اکشن AI', 'workspace_profile' => 'contracting.company'],
+            ['name' => 'سازمان پروژه اکشن AI', 'contracting_type' => 'company'],
         );
         $this->workspaceContext->set($workspace);
 
