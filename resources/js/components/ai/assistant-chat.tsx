@@ -248,11 +248,11 @@ export default function AssistantChat({
 
     return (
         <>
-            {variant === 'page' ? <Head title="دستیار هوشمند Lenya" /> : null}
+            {variant === 'page' ? <Head title="فاکی | دستیار هوشمند Lenya" /> : null}
             <section
                 className={shellClass}
                 dir="rtl"
-                aria-label="گفتگوی Lenya AI"
+                aria-label="گفتگوی فاکی، دستیار هوشمند Lenya"
                 data-chat-active={
                     experienceMode === 'live-voice'
                         ? liveVoiceActive || Boolean(chat.error)
@@ -273,7 +273,7 @@ export default function AssistantChat({
                             <Sparkles aria-hidden="true" className="size-5" />
                         </div>
                         <div className="min-w-0">
-                            <h1 className="truncate font-bold">Lenya AI</h1>
+                            <h1 className="truncate font-bold">فاکی</h1>
                             <p className="text-xs text-muted-foreground">
                                 {currentWorkspace?.name || 'فضای شخصی'}
                             </p>
@@ -660,7 +660,7 @@ export default function AssistantChat({
                                                     <>
                                                         <p className="font-bold">
                                                             سلام، خوش اومدی به
-                                                            لنیا!
+                                                            فاکی!
                                                         </p>
                                                         <p className="mt-2">
                                                             من اینجا هستم تا

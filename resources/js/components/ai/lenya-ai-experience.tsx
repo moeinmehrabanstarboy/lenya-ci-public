@@ -32,7 +32,7 @@ export default function LenyaAiExperience() {
 
     return (
         <>
-            <Head title="دستیار هوشمند Lenya" />
+            <Head title="فاکی | دستیار هوشمند Lenya" />
 
             <main
                 className="lenya-ai-experience dark"
@@ -132,7 +132,7 @@ export default function LenyaAiExperience() {
 
                     <section
                         className="lenya-ai-experience__stage"
-                        aria-label="شخصیت دیجیتال Lenya"
+                        aria-label="شخصیت دیجیتال فاکی، دستیار هوشمند Lenya"
                         data-speaking={audioLevel > 0.06 ? 'true' : 'false'}
                     >
                         <svg
