@@ -4,7 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
-use App\Support\Workspaces\WorkspaceProfileCatalog;
+use App\Support\Workspaces\WorkspaceProfileAccess;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
@@ -53,14 +53,7 @@ final class EnsureWorkspaceProfileFamily
             throw new AuthorizationException('An active workspace membership is required.');
         }
 
-        $businessType = $workspace->organization()->value('business_type');
-        $profileId = $workspace->workspace_profile
-            ?? WorkspaceProfileCatalog::profileForBusinessType($businessType);
-        $family = WorkspaceProfileCatalog::familyOf($profileId);
-
-        if ($family !== $requiredFamily) {
-            throw new AuthorizationException('The selected workspace profile does not support this module.');
-        }
+        $this->profileAccess->assertFamily($workspace, $requiredFamily);
 
         return $next($request);
     }
