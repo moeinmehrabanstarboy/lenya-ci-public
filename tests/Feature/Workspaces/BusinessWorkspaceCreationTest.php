@@ -151,7 +151,7 @@ class BusinessWorkspaceCreationTest extends TestCase
             'name' => 'پلن بدون فضای کسب‌وکار',
             'tagline' => 'Test-only restricted plan',
             'description' => null,
-            'level' => 4,
+            'level' => ((int) Plan::query()->max('level')) + 1,
             'is_active' => true,
             'sort_order' => 99,
         ]);
