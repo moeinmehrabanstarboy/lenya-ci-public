@@ -3,10 +3,18 @@
 namespace App\Support\Workspaces;
 
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 
 final class WorkspaceProfileAccess
 {
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly EntitlementService $entitlements,
+    ) {
+    }
+
     /**
      * Resolve the profile from the persisted Workspace profile, falling back
      * only to the six canonical commercial business types for legacy rows.
@@ -55,6 +63,35 @@ final class WorkspaceProfileAccess
         if (! in_array($module, $profile['modules'] ?? [], true)) {
             throw new AuthorizationException(
                 'The selected workspace profile does not support this module.'
+            );
+        }
+
+        if ($this->currentTenant->id() !== (int) $workspace->tenant_id) {
+            throw new AuthorizationException(
+                'The active Tenant does not match the module workspace.'
+            );
+        }
+
+        $snapshot = $this->entitlements->snapshotForTenant(
+            $this->currentTenant->require(),
+        );
+        $moduleEntitlement = $snapshot['features']['workspace_modules'] ?? null;
+
+        // Existing legacy plans predate module entitlements. Their established
+        // access remains compatible; all new published plans carry an explicit
+        // module allow-list and fail closed when it is malformed or excludes
+        // the requested module.
+        if ($moduleEntitlement === null) {
+            return;
+        }
+
+        $licensedModules = $moduleEntitlement['modules'] ?? null;
+
+        if (! is_array($licensedModules)
+            || ! array_is_list($licensedModules)
+            || ! in_array($module, $licensedModules, true)) {
+            throw new AuthorizationException(
+                'The active subscription does not include this workspace module.'
             );
         }
     }
