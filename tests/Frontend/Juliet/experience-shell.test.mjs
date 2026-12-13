@@ -183,3 +183,21 @@ void test('the empty mobile conversation keeps its history controls reachable', 
         /lenya-ai-experience__chat-panel\s*> section\[data-chat-active='false'\]\s*> header\s*\{\s*display: flex/s,
     );
 });
+
+
+void test('text and voice-message push-to-talk survive their active mode lifecycle', () => {
+    const composer = read(
+        '../../../resources/js/components/ai/assistant-composer.tsx',
+    );
+
+    assert.match(
+        composer,
+        /!\['text', 'voice-message'\]\.includes\(experienceMode\)/,
+    );
+    assert.match(
+        composer,
+        /\['requesting', 'recording', 'transcribing'\]\.includes\(voice\.status\)/,
+    );
+    assert.match(composer, /voice\.cancelRecording\(\)/);
+    assert.match(composer, /if \(experienceMode === 'voice-message'\)/);
+});
