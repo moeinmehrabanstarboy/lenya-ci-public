@@ -235,6 +235,11 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
     assert.ok(chat.includes('currentWorkspaceIdRef.current'));
     assert.ok(chat.includes('chat.resetForms()'));
     assert.ok(
+        chat.includes(
+            'useLayoutEffect(() => {\n        toolsRequestVersionRef.current += 1;',
+        ),
+    );
+    assert.ok(
         chat.includes('requestVersion !== toolsRequestVersionRef.current'),
     );
     assert.ok(chat.includes('currentWorkspace?.id'));
