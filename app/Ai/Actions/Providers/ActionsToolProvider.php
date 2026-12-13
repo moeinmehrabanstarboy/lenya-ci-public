@@ -692,10 +692,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'input_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['name', 'code'],
+                    'required' => ['name'],
                     'properties' => [
                         'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
-                        'code' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 50, 'pattern' => '/^[A-Za-z0-9._-]+$/'],
                         'phone' => ['type' => 'string', 'maxLength' => 30],
                         'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 150],
                         'country_code' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 2, 'pattern' => '/^[A-Za-z]{2}$/'],
@@ -2272,19 +2271,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ]);
         }
 
-        $duplicateCode = DB::table('branches')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('organization_id', $organization->getKey())
-            ->where('code', $arguments['code'])
-            ->exists();
-
-        if ($duplicateCode) {
-            throw ValidationException::withMessages([
-                'code' => 'کد این شعبه قبلاً در سازمان استفاده شده است.',
-            ]);
-        }
-
         $previousMainBranch = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -2308,7 +2294,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'organization_name' => (string) $organization->name,
             'branch' => [
                 'name' => (string) $arguments['name'],
-                'code' => (string) $arguments['code'],
+                'code' => 'تولید خودکار پس از تأیید',
                 'status' => $status,
                 'is_main' => $willBeMain,
                 'phone' => (string) ($arguments['phone'] ?? ''),
