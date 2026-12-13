@@ -123,6 +123,8 @@ return new class extends Migration
             'project_accounting',
             'finance',
             'branches',
+            'members',
+            'reports',
         ];
 
         foreach (['start', 'growth_3', 'professional'] as $planCode) {
