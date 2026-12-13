@@ -512,6 +512,13 @@ class EntitlementTest extends TestCase
                 ->all(),
         );
 
+        $selectedWorkspaceSelectionBeforeUpgrade = DB::table('subscription_workspace_selections')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('subscription_id', $subscription->getKey())
+            ->where('workspace_id', $workspaces[3]->getKey())
+            ->first(['selected_by_user_id', 'selected_at']);
+        $this->assertNotNull($selectedWorkspaceSelectionBeforeUpgrade);
+
         app(ApplySubscriptionProviderTransition::class)->execute(
             $subscription->fresh(),
             ['plan_id' => $growthPlan->getKey()],
@@ -543,6 +550,21 @@ class EntitlementTest extends TestCase
             'is_writable' => true,
             'selected_by_user_id' => $user->getKey(),
         ]);
+
+        $selectedWorkspaceSelectionAfterUpgrade = DB::table('subscription_workspace_selections')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('subscription_id', $subscription->getKey())
+            ->where('workspace_id', $workspaces[3]->getKey())
+            ->first(['selected_by_user_id', 'selected_at']);
+        $this->assertNotNull($selectedWorkspaceSelectionAfterUpgrade);
+        $this->assertSame(
+            (int) $selectedWorkspaceSelectionBeforeUpgrade->selected_by_user_id,
+            (int) $selectedWorkspaceSelectionAfterUpgrade->selected_by_user_id,
+        );
+        $this->assertSame(
+            (string) $selectedWorkspaceSelectionBeforeUpgrade->selected_at,
+            (string) $selectedWorkspaceSelectionAfterUpgrade->selected_at,
+        );
     }
 
     public function test_downgrade_rejects_a_workspace_owned_by_another_tenant(): void
