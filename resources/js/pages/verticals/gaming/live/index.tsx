@@ -635,16 +635,23 @@ export default function GamingLiveOperations() {
     }
 
     function selectedPaymentAccountId(session: GamingSession): string {
-        const selected = paymentAccounts[session.id] ?? '';
-        if (selected) return selected;
-
         const accounts = paymentAccountOptions(session);
+        const selected = paymentAccounts[session.id] ?? '';
+        if (selected && accounts.some((account) => String(account.id) === selected)) {
+            return selected;
+        }
+
         return accounts.length === 1 ? String(accounts[0].id) : '';
     }
 
     function selectedPaymentCategoryId(session: GamingSession): string {
         const selected = paymentCategories[session.id] ?? '';
-        if (selected) return selected;
+        if (
+            selected &&
+            props.incomeCategories.some((category) => String(category.id) === selected)
+        ) {
+            return selected;
+        }
 
         return props.incomeCategories.length === 1
             ? String(props.incomeCategories[0].id)
@@ -679,7 +686,7 @@ export default function GamingLiveOperations() {
         const bill = session.bill;
         const accountId = selectedPaymentAccountId(session);
         const categoryId = selectedPaymentCategoryId(session);
-        const amount = paymentAmounts[session.id] ?? '';
+        const amount = paymentAmounts[session.id] ?? bill?.remainingAmount ?? '';
         const amountComparedToZero = compareDecimalAmounts(amount, '0');
         const amountComparedToRemaining = bill
             ? compareDecimalAmounts(amount, bill.remainingAmount)
