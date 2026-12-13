@@ -27,7 +27,7 @@ type Props = {
     workspace: { id: number; name: string; organization: string };
     branches: BranchPage;
     replacementBranches: Pick<Branch, 'id' | 'name' | 'code'>[];
-    branchQuota: { limit: number; used: number; remaining: number };
+    branchQuota: { limit: number | null; used: number; remaining: number | null };
     isReadOnly: boolean;
     canManageBranches: boolean;
     filters: {
@@ -302,9 +302,11 @@ export default function WorkspaceBranches({
                     className="rounded-lg border bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
                     aria-live="polite"
                 >
-                    ظرفیت شعب: {branchQuota.used.toLocaleString('fa-IR')} از{' '}
-                    {branchQuota.limit.toLocaleString('fa-IR')} · باقی‌مانده:{' '}
-                    {branchQuota.remaining.toLocaleString('fa-IR')}
+                    {branchQuota.limit === null
+                        ? 'سقف تعداد شعب در پلن فعلی تعیین نشده است.'
+                        : 'ظرفیت شعب: ' + branchQuota.used.toLocaleString('fa-IR') + ' از '
+                            + branchQuota.limit.toLocaleString('fa-IR') + ' · باقی‌مانده: '
+                            + (branchQuota.remaining ?? 0).toLocaleString('fa-IR')}
                     {branchQuota.remaining === 0
                         ? ' · ظرفیت تکمیل شده است؛ برای ایجاد شعبه جدید ابتدا یک شعبه را حذف کنید یا پلن را ارتقا دهید.'
                         : ''}
