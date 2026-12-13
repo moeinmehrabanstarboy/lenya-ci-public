@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import {
     AudioLines,
-    BrainCircuit,
+    Bot,
     Command,
+    Grid2X2,
+    Layers,
+    Scissors,
     Settings,
-    Sparkles,
     Mic,
     MessageCircle,
     UserRound,
-    Workflow,
-    Wrench,
     type LucideIcon,
 } from 'lucide-react';
 
@@ -32,10 +32,10 @@ const navigationItems: Array<{
     icon: LucideIcon;
     href?: string;
 }> = [
-    { key: 'assistant', label: 'دستیار هوشمند', icon: Sparkles },
-    { key: 'tools', label: 'ابزارها و دستورات', icon: Wrench },
-    { key: 'memory', label: 'حافظه و دانش', icon: BrainCircuit },
-    { key: 'automation', label: 'اتوماسیون و گردش کار', icon: Workflow },
+    { key: 'assistant', label: 'دستیار هوشمند', icon: Bot },
+    { key: 'tools', label: 'ابزارها و دستورات', icon: Grid2X2 },
+    { key: 'memory', label: 'حافظه و دانش', icon: Layers },
+    { key: 'automation', label: 'اتوماسیون و گردش کار', icon: Scissors },
     {
         key: 'settings',
         label: 'تنظیمات و شخصی‌سازی',
