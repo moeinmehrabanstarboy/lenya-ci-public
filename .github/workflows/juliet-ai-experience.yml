@@ -43,10 +43,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: read
+      contents: write
     steps:
       - name: Checkout Juliet branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
@@ -63,7 +65,27 @@ jobs:
           php artisan key:generate --force
           php artisan config:clear
 
-      - name: Check changed voice PHP files with Pint
+      - name: Format Juliet-owned PHP files
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            app/Http/Controllers/Ai/Voice/VoiceController.php
+            app/Http/Controllers/Ai/Core/AiConversationController.php
+            routes/ai/voice.php
+            tests/Feature/Ai/Voice/VoiceMessageAudioTest.php
+          )
+          vendor/bin/pint "${files[@]}"
+          git diff --check
+          if ! git diff --quiet -- "${files[@]}"; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- "${files[@]}"
+            git commit -m "style(juliet): format private voice persistence"
+            git push origin "HEAD:feature/lenya-ai-experience-juliet"
+          fi
+
+      - name: Verify PHP formatting
         run: >-
           vendor/bin/pint --test
           app/Http/Controllers/Ai/Voice/VoiceController.php
@@ -82,6 +104,21 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Setup PHP for Wayfinder generation
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Prepare Laravel and generate Wayfinder definitions
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan wayfinder:generate --with-form
 
       - name: Setup Node
         uses: actions/setup-node@v4
