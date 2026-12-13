@@ -638,6 +638,7 @@ export default function AssistantChat({
                             ref={scrollRef}
                             onScroll={handleScroll}
                             className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5 sm:px-5"
+                            data-chat-messages
                             aria-live="polite"
                             aria-relevant="additions text"
                         >
