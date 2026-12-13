@@ -51,6 +51,7 @@ class HandleInertiaRequests extends Middleware
             && (int) $personalTenant->personal_owner_id === (int) $user->getKey()
         ) {
             $candidatePersonalWorkspace = $personalTenant->personalWorkspace()
+                ->withoutGlobalScopes()
                 ->where('personal_tenant_id', $personalTenant->getKey())
                 ->whereNull('archived_at')
                 ->withCount(['branches', 'branches as active_branches_count' => fn ($query) => $query->where('status', 'active')])
