@@ -17,8 +17,7 @@ class EnsurePersonalFinanceEntitlement
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
         private readonly EntitlementService $entitlements,
-    ) {
-    }
+    ) {}
 
     public function handle(Request $request, Closure $next): Response
     {
