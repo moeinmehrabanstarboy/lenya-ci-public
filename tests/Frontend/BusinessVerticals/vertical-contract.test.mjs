@@ -1144,6 +1144,16 @@ void test(
             /function paymentConfigurationNotice\(\s*session: GamingSession,\s*\): string \| null/,
         );
         assert.ok(page.includes('paymentConfigurationNotice(session)'));
+        assert.ok(
+            page.includes(
+                'برای ثبت پرداخت، ابتدا یک حساب فعال با ارز صورتحساب برای این شعبه در تنظیمات مالی ایجاد کنید.',
+            ),
+        );
+        assert.ok(
+            page.includes(
+                'برای ثبت پرداخت، ابتدا یک دسته درآمد فعال در تنظیمات مالی ایجاد کنید.',
+            ),
+        );
         assert.ok(page.includes('!selectedPaymentAccountId(session)'));
         assert.ok(page.includes('!selectedPaymentCategoryId(session)'));
         assert.ok(
