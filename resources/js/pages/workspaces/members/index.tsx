@@ -457,7 +457,7 @@ export default function WorkspaceMembers({
                         اعضای فعال: {memberQuota.used.toLocaleString('fa-IR')}{' '}
                         از{' '}
                         {memberQuota.limit === null
-                            ? 'نامحدود'
+                            ? 'سقف در پلن تعیین نشده'
                             : memberQuota.limit.toLocaleString('fa-IR')}
                         {memberQuota.remaining === 0 &&
                             ' · ظرفیت تکمیل شده است'}
@@ -497,7 +497,7 @@ export default function WorkspaceMembers({
                             پذیرش فقط با حساب دارای همان ایمیل امکان‌پذیر است.
                             {memberQuota.limit === null ||
                             memberQuota.remaining === null
-                                ? ' سهمیه اعضای این فضا هنوز مشخص نیست؛ دعوت عضو تا دریافت مقدار معتبر از سرور غیرفعال است.'
+                                ? ' برای این پلن سقف جداگانه‌ای برای تعداد اعضا تعریف نشده است.'
                                 : memberQuota.remaining === 0
                                   ? ' ظرفیت اعضای این فضا تکمیل شده است؛ برای دعوت عضو جدید، ابتدا یک عضویت را غیرفعال کنید یا پلن را تغییر دهید.'
                                   : ' ظرفیت باقی‌مانده: ' +
