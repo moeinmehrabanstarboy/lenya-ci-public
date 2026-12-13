@@ -345,7 +345,7 @@ class StoreCatalogExtensionService
     /**
      * Return a bounded, workspace-scoped product catalogue for read-only consumers.
      *
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
     public function listCatalogProducts(int $workspaceId, User $actor, array $filters = []): array

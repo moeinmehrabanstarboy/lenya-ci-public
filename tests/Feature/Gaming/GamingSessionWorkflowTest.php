@@ -1836,7 +1836,6 @@ class GamingSessionWorkflowTest extends TestCase
         ]);
     }
 
-
     private function createTariff(User $owner, Tenant $tenant, int $workspaceId, int $branchId): int
     {
         app(CurrentTenant::class)->set($tenant);

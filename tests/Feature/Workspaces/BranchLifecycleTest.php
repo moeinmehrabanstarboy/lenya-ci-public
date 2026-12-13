@@ -512,7 +512,7 @@ class BranchLifecycleTest extends TestCase
             );
 
             $this->fail('A branch from another tenant must not be updated.');
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (ModelNotFoundException) {
             $this->assertDatabaseHas('branches', [
                 'id' => $branch->getKey(),
                 'name' => 'شعبه امن',
@@ -665,7 +665,7 @@ class BranchLifecycleTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: Workspace, 2: \App\Models\Tenant}
+     * @return array{0: User, 1: Workspace, 2: Tenant}
      */
     private function createBusinessWorkspaceWithTenant(): array
     {

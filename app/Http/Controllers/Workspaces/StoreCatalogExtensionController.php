@@ -240,5 +240,4 @@ class StoreCatalogExtensionController extends Controller
 
         return response()->json(['released' => true]);
     }
-
 }
