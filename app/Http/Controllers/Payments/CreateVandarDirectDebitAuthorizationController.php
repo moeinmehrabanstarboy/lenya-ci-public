@@ -41,6 +41,7 @@ class CreateVandarDirectDebitAuthorizationController extends Controller
         $plan = Plan::query()
             ->where('code', $data['plan'])
             ->where('is_active', true)
+            ->where('is_published', true)
             ->firstOrFail();
 
         return redirect()->away(
