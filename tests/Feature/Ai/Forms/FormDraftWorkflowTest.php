@@ -89,7 +89,6 @@ class FormDraftWorkflowTest extends TestCase
 
         $branch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه قدیمی',
-            'code' => 'AI-BRANCH-UPDATE-001',
             'province' => 'استان قبلی',
             'city' => 'شهر قبلی',
         ]);
