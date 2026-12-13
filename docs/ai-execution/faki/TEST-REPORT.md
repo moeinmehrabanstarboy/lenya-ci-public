@@ -115,3 +115,15 @@ The fix enables VAD in final WebSocket decoding while keeping a 600 ms silence b
 ## Shared frontend VAD contract update
 
 The general frontend-contract suite reported 293/295 because two Assistant 4 tests still asserted the previous `vad_filter=partial` policy. Both tests are retained and updated to assert VAD is enabled for both partial and final decoding, with separate 400/120 ms partial and 600/400 ms final settings. The full SQLite and frontend suite must be rerun before sign-off.
+
+
+## Exact-head formatter and regression checkpoint — 2026-12-13
+
+- Shared Assistant 4 VAD assertions now check final VAD enabled, final silence/padding settings 600/400 ms, partial settings 400/120 ms, standard beam size 5 for final and beam size 1 for partial.
+- GitHub Actions applied canonical Oxfmt changes in commit `baed7fd32bd08329b2ca62c55e5d373fae81923c`; its only changed file was `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs` and the patch was two line-wrap changes.
+- PR checks for the bot-authored formatting commit returned `action_required`, so a new normal manual synchronization commit is required to re-run checks.
+- No tests or quality thresholds were removed. The VAD contract's WER acceptance remains 0.55.
+- Latest proven real Persian test: HTTP WER 0.316, WebSocket WER 0.250, ASR/TTS overlap true, replay rejected, disconnect/reconnect true.
+- Latest proven browser path: 11/11 accessibility scenarios, SSE/API response and real action/form preview→approval→execute passed.
+- Full SQLite run 49165304125 reported 293/295 on the older contract source; the only two failures were the now-updated VAD assertions. A full rerun against the post-format manual-sync head is pending.
+- A skipped security audit is not a pass; run it after PR #137 is marked ready and all required jobs pass.

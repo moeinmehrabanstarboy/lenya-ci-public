@@ -52,9 +52,9 @@
 - [x] FAKI visual SSIM target passed at 0.99014.
 - [x] FAKI MySQL 8.4 voice persistence/ownership tests passed.
 - [x] FAKI private voice reply access isolation tests passed.
-- [ ] Reconfirm formatter, lint, TypeScript, contracts and build after the current shared VAD contract update.
-- [ ] Complete broad full-suite SQLite/MySQL and AI browser checks; attribute failures to their owning workstream.
-- [ ] Complete relevant security and dependency audit; the security job is skipped until PR #137 leaves Draft.
+- [ ] Reconfirm formatter, lint, TypeScript, contracts and build on the manual post-Oxfmt synchronization commit.
+- [ ] Complete broad full-suite SQLite/MySQL and AI browser checks on exact current head; attribute failures to their owning workstream.
+- [ ] Complete relevant security and dependency audit after PR #137 leaves Draft; the skipped job is not a pass.
 - [ ] Record all latest workflow IDs and outcomes at the final PR head.
 
 ## Phase 6 — Integration

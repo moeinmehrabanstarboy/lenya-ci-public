@@ -62,3 +62,18 @@ Read `STATUS.md`, `CHECKPOINT.md`, `TASKS.md`, `TEST-REPORT.md` and `RESUME-GUID
 - Shared Assistant 4 Frontend VAD assertions still need a full rerun after aligning them with the final-decode VAD behavior.
 - Security audit is skipped while PR #137 remains Draft; run it after marking PR ready once other checks pass.
 - `main` SHA remains `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+
+
+## 2026-12-13 — Exact-head validation and formatter synchronization checkpoint
+
+- Current FAKI branch HEAD: `baed7fd32bd08329b2ca62c55e5d373fae81923c`.
+- Development HEAD: `d61a14b97975001745cdbad1e0c01b19c4c4ac47`; FAKI compares 32 ahead / 0 behind.
+- Main HEAD: `e8a458e96ed9d49595469aaa0a87c5961a044729`; unchanged.
+- Development business-code generator integration was preserved by normal merge commit `7857c8828253cec08050caefa201a9f2b186df3c`; real action browser expectations now verify automatic `BR-<digits>` codes and no longer provide a manual code.
+- WebSocket ASR fix was proven by real Piper/Faster-Whisper: HTTP aggregate WER 0.316; WebSocket WER 0.250, overlap=true, replay_rejected=true and disconnect/reconnect passed.
+- Real AI browser job passed 11/11 accessibility scenarios, SSE/API and action/form approval.
+- Shared Assistant 4 VAD tests were aligned to final VAD enabled (partial 400/120 ms; final 600/400 ms). Oxfmt then made canonical line wraps in `baed7fd3`.
+- All PR workflows for `baed7fd3` were marked `action_required` because the head moved via the GitHub Actions bot. Add a regular manual docs checkpoint commit after `baed7fd3`, then validate the exact new PR head.
+- The full SQLite suite's previous 293/295 result came solely from the now-updated VAD expectations. Fresh SQLite/MySQL/Faki/Browser/Persian runs remain required.
+- Security audit remains skipped while PR #137 is Draft. Convert it to ready only after required test suites pass; then wait for the real audit result.
+- Do not merge until exact-head checks and the security audit pass. Keep `main` untouched and all branches preserved.

@@ -99,3 +99,11 @@
 - Verified ASR/TTS overlap, one-use replay rejection and disconnect/reconnect cleanup.
 - Updated both shared frontend VAD contracts to match final VAD enabled with wider speech padding; no tests removed or weakened.
 - Development business-code generator integration was merged into the FAKI branch without force-push; real action tests now check auto-generated `BR-<digits>` values.
+
+
+## 2026-12-13 — Formatter synchronization after VAD contract fix
+
+- Oxfmt's canonical output was applied to the two VAD contract assertions in `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`.
+- The formatter-only commit `baed7fd3` contains no runtime code changes.
+- GitHub marked the checks on the Bot-authored head as `action_required`; a normal follow-up commit is being prepared to trigger fresh checks.
+- The successful live Persian and browser results are retained in TEST-REPORT; the full SQLite suite must be revalidated after the two stale assertions were corrected.

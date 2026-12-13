@@ -105,3 +105,13 @@
 - Fixed the real action browser test to expect generated `BR-<digits>` codes, removed manual code input in its form flow and preserved the FAKI accessible region.
 - The broad frontend suite then failed two contracts that still required the old VAD-only-partial policy. Both assertions are updated to the validated final VAD policy; the next full suite run must verify the shared contracts and MySQL.
 - Security audit remains skipped because the PR is Draft; mark ready only after required test suites are green.
+
+
+## 2026-12-13 — Session continuation: final Oxfmt and CI synchronization
+
+- Confirmed current head `baed7fd32bd08329b2ca62c55e5d373fae81923c` was produced by the FAKI push formatter from `e6f96aee`.
+- Audited its only changed file: two canonical Oxfmt line wraps in the Assistant 4 VAD contract tests.
+- Confirmed earlier shared-contract failure was exactly 293/295 with only those two stale VAD-policy expectations; tests are now updated and formatted.
+- Confirmed latest real Persian Piper/Whisper WebSocket WER 0.250, overlap/replay/disconnect checks passed, and real browser accessibility 11/11 plus SSE/API/action/form flow passed on the preceding validation head.
+- PR check runs on bot head are `action_required`; next step is a standard manual follow-up commit, then full SQLite/MySQL/browser/Persian check refresh.
+- Security audit must run after PR leaves Draft. Do not merge until audit and fresh suite pass.

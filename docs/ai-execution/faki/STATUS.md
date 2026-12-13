@@ -6,12 +6,12 @@
 - **Release branch:** `main` (must remain untouched until local acceptance and separate release approval)
 - **Branch base:** `15092388a9464a4b58dc6d9e97e67c75087ace08`
 - **Development sync:** Merge commit `7857c8828253cec08050caefa201a9f2b186df3c` incorporates `development` commit `d61a14b97975001745cdbad1e0c01b19c4c4ac47`.
-- **Current audited HEAD before this shared-contract commit:** `851f09724a219e54a685fbaa52feb7238fd98bdd`
+- **Current audited HEAD:** `baed7fd32bd08329b2ca62c55e5d373fae81923c` (canonical Oxfmt commit; manual validation-sync commit follows this checkpoint).
 - **PR:** #137 → `development` (currently Draft; mark ready only after required checks pass)
 
 ## Current status
 
-- **Progress: 90% (FAKI implementation, reference matching, API/browser/approval lifecycle, MySQL voice persistence and live Persian WebSocket validation completed; latest full-suite rerun, independent security audit, PR readiness and owner-machine acceptance remain).**
+- **Progress: 92% (implementation, reference match, API/browser/action lifecycle and live Persian WebSocket correction are complete; exact-head full-suite/security validation and owner-machine acceptance remain).**
 - **Current phase:** final regression validation and integration review.
 - The previous Juliet experience was merged to `development` through PR #132. FAKI reuses the existing architecture and does not recreate a parallel AI system.
 - Lenya remains the product/brand name; FAKI is the assistant persona.
@@ -22,9 +22,9 @@
 - The real AI browser workflow passed all 11 accessibility/UI scenarios, the Laravel SSE/API conversation flow and the real action/form preview→approval→execute lifecycle on the latest validation head.
 - FAKI frontend formatting, lint, TypeScript, six FAKI contracts and production build passed. MySQL 8.4 CoreChat/voice persistence and private voice ownership passed in the dedicated FAKI validation.
 - Full Persian voice validation now passes: HTTP Piper→Whisper aggregate WER **0.316**; live WebSocket WER **0.250** (threshold ≤0.55); ASR/TTS overlap, one-use ticket replay rejection, disconnect cleanup and reconnect all passed.
-- The SQLite full quality job reported **293/295** shared frontend contracts on the previous validation head. Its two failures were stale assertions that required WebSocket VAD only for partial ASR. Those assertions are now updated to the validated final-decode policy (VAD always enabled; partial 400/120 ms, final 600/400 ms) and a fresh full-suite result is pending.
+- The SQLite full quality job reported **293/295** shared frontend contracts on the previous validation head. Its two failures were stale assertions requiring WebSocket VAD only for partial ASR. Both assertions now require VAD for partial and final decode (partial 400/120 ms, final 600/400 ms). Oxfmt has now canonically formatted the changed contract file in commit `baed7fd3`; a manual synchronization commit is being added to re-trigger the PR workflows after the bot-created commit caused `action_required` checks.
 - The full repository MySQL 8.4 suite and the independent SQLite suite are being re-run after the shared contract correction.
-- The independent `security-audit` job is **Skipped**, not Passed, because PR #137 is still Draft. It must run after the PR is marked ready for review.
+- The independent `security-audit` job is **Skipped**, not Passed, because PR #137 is still Draft. It must run after the PR is marked ready for review, once the refreshed required checks are green.
 - The new business-resource-code work from `development` is included in the FAKI branch via a normal two-parent merge commit. The shared real-actions browser test now expects generated `BR-<digits>` codes and no longer supplies a manual branch code.
 - Local Windows/WAMP, microphone permissions, Ollama/Qwen, RAG/citations and laptop CPU/memory profiling still require owner-machine acceptance.
 - `main` remains unchanged.
@@ -41,7 +41,7 @@
 | Real Laravel SSE/API and action/form lifecycle | AI browser run 49165304122, job 151243336316 | Passed |
 | Persian HTTP Piper→Whisper | Voice run 49165304146, job 151242755011 | Passed; aggregate WER 0.316 |
 | Persian WebSocket ASR/TTS, overlap, replay and disconnect | Voice run 49165304146, job 151242755011 | Passed; WER 0.250 ≤0.55 |
-| Shared frontend contracts | General tests run 49165304125, job 151243429573 | 293/295 on old VAD contract; assertions updated, rerun pending |
+| Shared frontend contracts | General tests run 49165304125, job 151243429573 | 293/295 on old VAD contract; assertions updated and formatted; exact-head rerun pending |
 | Full SQLite / MySQL | Tests run 49165304125; operations MySQL run 49165304109 | In progress at last inspection |
 | Independent dependency audit | Security job on PR #137 | Skipped while PR is Draft; not a pass |
 | Local WAMP / microphone / Ollama / RAG | Owner machine | Not run here |
@@ -59,5 +59,16 @@
 ## Git safeguards
 
 - No force-push, history rewrite, branch deletion or direct change to `main`.
-- FAKI branch includes a normal merge commit from current `development`; it is 30 commits ahead and 0 behind at the audited head before this update.
+- FAKI branch includes a normal merge commit from current `development`; it is 32 commits ahead and 0 behind at this checkpoint.
 - Historical Juliet/other feature branches remain preserved.
+
+
+## Latest checkpoint — 2026-12-13
+
+- Latest FAKI branch HEAD after auto-format: `baed7fd32bd08329b2ca62c55e5d373fae81923c`.
+- Canonical formatter commit `baed7fd3` changed only `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, applying two Oxfmt line wraps to the final VAD assertions.
+- GitHub PR checks associated with that Bot-authored formatter commit show `action_required`; the feature branch needs a normal manual follow-up commit so GitHub re-runs checks against the canonical tree.
+- The previous exact-head real Persian run passed: HTTP aggregate WER 0.316; WebSocket WER 0.250; ASR/TTS overlap, replay rejection and disconnect/reconnect passed.
+- The previous real browser job passed 11/11 accessibility scenarios, real SSE/API response and action/form approval lifecycle.
+- The previous full SQLite suite had 293/295 because of the VAD assertions now corrected. Do not report the latest full SQLite or full MySQL suite as green until fresh runs finish.
+- `development` is `d61a14b97975001745cdbad1e0c01b19c4c4ac47`; FAKI is 32 ahead / 0 behind. `main` remains `e8a458e96ed9d49595469aaa0a87c5961a044729`.
