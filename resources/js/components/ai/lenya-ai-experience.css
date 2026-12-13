@@ -75,20 +75,6 @@ body:has(.lenya-ai-experience) {
     box-shadow: none;
 }
 
-.lenya-ai-experience__reference {
-    position: absolute;
-    z-index: 0;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    object-fit: fill;
-    user-select: none;
-    pointer-events: none;
-    -webkit-user-drag: none;
-}
-
 .lenya-ai-experience__sidebar {
     position: relative;
     z-index: 1;
@@ -300,10 +286,6 @@ body:has(.lenya-ai-experience) {
     line-height: 1.5;
 }
 
-.lenya-ai-experience__sidebar > * {
-    opacity: 0.01;
-}
-
 .lenya-ai-experience__mouth {
     position: absolute;
     z-index: 2;
@@ -409,27 +391,6 @@ body:has(.lenya-ai-experience) {
     gap: 12px;
 }
 
-.lenya-ai-experience__mode-button {
-    display: inline-flex;
-    width: 120px;
-    min-width: 120px;
-    min-height: 70px;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 8px 10px;
-    border: 0;
-    border-radius: 16px;
-    background: transparent;
-    box-shadow: none;
-    color: transparent;
-    font-size: 11px;
-    font-weight: 700;
-    opacity: 0.01;
-    cursor: pointer;
-    transition: opacity 160ms ease;
-}
-
 .lenya-ai-experience__mode-button svg {
     width: 18px;
     height: 18px;
@@ -502,485 +463,343 @@ body:has(.lenya-ai-experience) {
     box-shadow: none;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] {
-    background: transparent !important;
-    color: var(--foreground);
+/* The interface is rendered by React. The reference image is test-only. */
+.lenya-ai-experience__frame {
+    background:
+        radial-gradient(ellipse at 50% 45%, rgba(52, 74, 160, 0.13), transparent 58%),
+        #030817;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] > header {
-    display: none;
+.lenya-ai-experience__sidebar {
+    z-index: 4;
+    border-left: 1px solid rgba(112, 137, 207, 0.16);
+    background:
+        radial-gradient(ellipse at 100% 0%, rgba(46, 69, 150, 0.18), transparent 55%),
+        linear-gradient(180deg, #050d20 0%, #07132b 100%);
 }
 
-@media (min-width: 761px) {
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        > header {
-        position: absolute;
-        z-index: 11;
-        top: 12px;
-        right: 12px;
-        display: flex;
-        width: auto;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        pointer-events: none;
-    }
-
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        > header
-        > div:first-child {
-        display: none;
-    }
-
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        > header
-        > div:last-child {
-        display: flex;
-        gap: 0;
-        pointer-events: none;
-    }
-
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        > header
-        > div:last-child
-        > button:not([aria-label='نمایش فرم‌های قابل استفاده']) {
-        display: none;
-    }
-
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        > header
-        > div:last-child
-        > button[aria-label='نمایش فرم‌های قابل استفاده'] {
-        display: flex;
-        width: 34px;
-        min-width: 34px;
-        height: 34px;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid rgba(126, 145, 211, 0.32);
-        border-radius: 10px;
-        background: rgba(7, 16, 43, 0.92);
-        color: #e8edff;
-        pointer-events: auto;
-        backdrop-filter: blur(14px);
-    }
-
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        > header
-        > div:last-child
-        > select[aria-label='محدوده گفتگو'] {
-        display: block;
-        width: 140px;
-        max-width: 140px;
-        min-height: 34px;
-        padding: 6px 9px;
-        border: 1px solid rgba(126, 145, 211, 0.32);
-        border-radius: 10px;
-        background: rgba(7, 16, 43, 0.92);
-        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
-        color: #e8edff;
-        font-size: 11px;
-        pointer-events: auto;
-        backdrop-filter: blur(14px);
-    }
-}
-
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    > div.flex.min-h-0 {
-    background: transparent;
-}
-
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    [data-chat-messages] {
-    visibility: hidden;
-    pointer-events: none;
-}
-
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    .lenya-ai-experience__welcome {
-    display: none;
-}
-
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] form {
-    position: static;
-    height: 0;
-    min-height: 0;
-    padding: 0;
-    overflow: visible;
-    border: 0;
-    background: transparent;
-}
-
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    > .flex.items-end {
-    position: static;
-    padding: 0;
-    overflow: visible;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-}
-
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    textarea {
-    position: fixed;
-    z-index: 8;
-    right: 116px;
-    bottom: 153px;
-    width: 260px;
-    min-width: 0;
-    height: 44px;
-    min-height: 44px;
-    max-height: 44px;
-    padding: 10px 12px;
-    resize: none;
-    border: 0;
-    border-radius: 0;
-    background: transparent !important;
-    box-shadow: none;
-    color: #f0f4ff;
-    font-size: 12px;
-    line-height: 1.7;
-}
-
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    textarea::placeholder {
-    color: transparent;
-}
-
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    button[aria-label='ارسال پیام'],
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    button[aria-label='توقف پاسخ'] {
-    position: fixed;
-    z-index: 9;
-    right: 52px;
-    bottom: 137px;
-    width: 56px;
-    height: 56px;
-    opacity: 0.01;
-}
-
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    button[aria-label='شروع گفت‌وگوی زنده'] {
-    position: fixed;
-    z-index: 10;
-    top: calc(50% + 219px);
-    left: calc(50% - 96px);
-    width: 128px;
-    height: 128px;
-    opacity: 0.01;
-}
-
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    button[aria-label='برای تبدیل گفتار به متن، دکمه را نگه دارید'],
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    button[aria-label='پایان ضبط و تبدیل گفتار'],
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    button[aria-label*='برای ضبط پیام صوتی'],
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    button[aria-label='لغو تبدیل گفتار'] {
-    position: fixed;
-    z-index: 10;
-    top: calc(50% + 219px);
-    left: calc(50% - 96px);
-    width: 128px;
-    height: 128px;
-    opacity: 0.01;
-}
-
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    > div.mt-2[data-voice-status-active='false'] {
-    display: none;
-}
-
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    > div.mt-2[data-voice-status-active='true'] {
-    position: fixed;
-    z-index: 12;
-    top: calc(50% + 174px);
-    left: 50%;
-    display: flex;
-    width: min(420px, calc(100vw - 32px));
-    justify-content: center;
-    transform: translateX(-50%);
-    border: 1px solid rgba(115, 137, 206, 0.22);
-    border-radius: 999px;
-    background: rgba(7, 15, 34, 0.92);
-    padding: 7px 12px;
-    color: #f0f4ff;
-    text-align: center;
-    pointer-events: none;
-}
-
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    button:focus-visible,
-.lenya-ai-experience__chat-panel
-    > section[data-chat-active='false']
-    form
-    textarea:focus-visible {
-    outline: 2px solid #a99bff;
-    outline-offset: 3px;
+.lenya-ai-experience__sidebar > * {
     opacity: 1;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='true'] {
-    background: var(--background);
+.lenya-ai-experience__brand {
+    align-items: center;
+    min-height: 82px;
 }
 
-.lenya-ai-experience__chat-panel header {
-    border-color: var(--border);
-    background: var(--card);
-    color: var(--foreground);
+.lenya-ai-experience__navigation {
+    gap: 9px;
 }
 
-.lenya-ai-experience__chat-panel header p {
-    display: none;
+.lenya-ai-experience__nav-item {
+    width: 100%;
+    min-height: 58px;
+    justify-content: flex-start;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #e4e9f8;
+    font-family: inherit;
+    text-align: right;
+    cursor: pointer;
+    opacity: 1;
+    transition:
+        background 160ms ease,
+        border-color 160ms ease,
+        box-shadow 160ms ease,
+        transform 160ms ease;
 }
 
-.lenya-ai-experience__chat-panel [class*='bg-card'] {
-    background-color: var(--card);
-    color: var(--card-foreground);
+.lenya-ai-experience__nav-item:hover:not(.is-active) {
+    border-color: rgba(130, 157, 224, 0.22);
+    background: rgba(31, 48, 91, 0.42);
+    transform: translateX(-2px);
 }
 
-.lenya-ai-experience__chat-panel [class*='bg-background'] {
-    background-color: var(--background);
-    color: var(--foreground);
-}
-
-.lenya-ai-experience__chat-panel [class*='bg-muted'] {
-    background-color: var(--muted);
-}
-
-.lenya-ai-experience__chat-panel [class*='text-muted-foreground'] {
-    color: var(--muted-foreground);
-}
-
-.lenya-ai-experience__chat-panel [class*='border'] {
-    border-color: var(--border);
-}
-
-.lenya-ai-experience__chat-panel input,
-.lenya-ai-experience__chat-panel textarea,
-.lenya-ai-experience__chat-panel select {
-    border-color: var(--input);
-    background-color: #08142b;
-    color: var(--foreground);
-}
-
-.lenya-ai-experience__chat-panel input::placeholder,
-.lenya-ai-experience__chat-panel textarea::placeholder {
-    color: #8493b4;
-}
-
-.lenya-ai-experience__chat-panel button:focus-visible,
-.lenya-ai-experience__sidebar a:focus-visible {
-    outline: 2px solid var(--ring);
+.lenya-ai-experience__nav-item:focus-visible {
+    outline: 2px solid #8e7aff;
     outline-offset: 3px;
+}
+
+.lenya-ai-experience__nav-item.is-active {
+    border-color: rgba(132, 118, 255, 0.78);
+    background: linear-gradient(105deg, #7118ef 0%, #3348ef 72%, #078de9 100%);
+    box-shadow:
+        0 8px 26px rgba(56, 38, 207, 0.34),
+        0 0 22px rgba(63, 105, 255, 0.18),
+        inset 0 0 22px rgba(255, 255, 255, 0.08);
+}
+
+.lenya-ai-experience__nav-icon {
+    width: 40px;
+    height: 40px;
+    background: rgba(31, 48, 91, 0.76);
+}
+
+.lenya-ai-experience__profile {
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 160ms ease, background 160ms ease;
+}
+
+.lenya-ai-experience__profile:hover {
+    border-color: rgba(117, 127, 250, 0.56);
+}
+
+.lenya-ai-experience__stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+        radial-gradient(ellipse at 50% 38%, rgba(50, 81, 194, 0.28), transparent 42%),
+        radial-gradient(ellipse at 50% 82%, rgba(79, 43, 177, 0.16), transparent 45%),
+        linear-gradient(155deg, #050b1e 0%, #091737 53%, #050b1c 100%);
+}
+
+.lenya-ai-experience__stage::before,
+.lenya-ai-experience__stage::after {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    content: "";
+}
+
+.lenya-ai-experience__stage::before {
+    background-image:
+        linear-gradient(rgba(117, 145, 224, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(117, 145, 224, 0.035) 1px, transparent 1px);
+    background-size: 46px 46px;
+    mask-image: radial-gradient(ellipse at center, #000 12%, transparent 76%);
+}
+
+.lenya-ai-experience__stage::after {
+    background: linear-gradient(90deg, rgba(4, 9, 24, 0.2), transparent 18%, transparent 82%, rgba(4, 9, 24, 0.2));
+}
+
+.lenya-ai-experience__character {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    width: min(74%, 570px);
+    aspect-ratio: 420 / 540;
+    place-items: center;
+    transform: translate(-50%, -51%);
+    isolation: isolate;
+}
+
+.lenya-ai-experience__character-orbit {
+    position: absolute;
+    inset: 10%;
+    border: 1px solid rgba(106, 133, 255, 0.23);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.lenya-ai-experience__character-orbit--outer {
+    transform: rotate(-15deg) scaleX(0.82);
+    box-shadow: 0 0 46px rgba(55, 87, 255, 0.13);
+}
+
+.lenya-ai-experience__character-orbit--inner {
+    inset: 18%;
+    border-color: rgba(174, 123, 255, 0.22);
+    transform: rotate(26deg) scaleX(0.88);
+}
+
+.lenya-ai-experience__character-art {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 22px 50px rgba(22, 38, 112, 0.42));
+}
+
+.lenya-ai-experience__character-mouth-open {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scaleY(0.12);
+    transition: transform 110ms ease;
+}
+
+.lenya-ai-experience__character[data-speaking='true'] .lenya-ai-experience__character-mouth-open {
+    transform: scaleY(2.4);
+}
+
+.lenya-ai-experience__assistant-bubble {
+    top: 8%;
+    left: 50%;
+    width: min(390px, 74%);
+    height: auto;
+    min-height: 66px;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 18px;
+    border: 1px solid rgba(97, 128, 226, 0.34);
+    border-radius: 18px;
+    background: rgba(7, 17, 47, 0.78);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.24), inset 0 0 18px rgba(79, 110, 255, 0.08);
+    backdrop-filter: blur(18px);
+    transform: translateX(-50%);
+}
+
+.lenya-ai-experience__assistant-bubble p {
+    max-height: none;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1.9;
+    text-align: center;
+    -webkit-line-clamp: 3;
+}
+
+.lenya-ai-experience__mode-dock {
+    bottom: 34px;
+    left: 50%;
+    width: min(420px, calc(100% - 48px));
+    height: auto;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid rgba(109, 133, 205, 0.2);
+    border-radius: 22px;
+    background: rgba(5, 14, 36, 0.82);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(18px);
+    transform: translateX(-50%);
+}
+
+.lenya-ai-experience__mode-button {
+    display: inline-flex;
+    width: auto;
+    min-width: 0;
+    min-height: 54px;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 15px;
+    background: rgba(24, 42, 83, 0.58);
+    color: #eaf0ff;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 1;
+    cursor: pointer;
+    transition:
+        background 160ms ease,
+        border-color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.lenya-ai-experience__mode-button:hover {
+    background: rgba(48, 67, 125, 0.78);
+}
+
+.lenya-ai-experience__mode-button.is-active {
+    border-color: rgba(142, 122, 255, 0.68);
+    background: linear-gradient(110deg, #5e23d8, #254ce3 72%, #0879c9);
+    box-shadow: 0 0 22px rgba(87, 83, 255, 0.26);
+    color: #ffffff;
+}
+
+.lenya-ai-experience__mode-button:focus-visible {
+    outline: 2px solid #a99bff;
+    outline-offset: 3px;
+}
+
+.lenya-ai-experience__chat-panel {
+    border-left: 1px solid rgba(112, 137, 207, 0.18);
+    background: linear-gradient(180deg, #08132d 0%, #050d20 100%);
+}
+
+.lenya-ai-experience__chat-panel > section {
+    background: rgba(5, 13, 31, 0.96);
+    color: var(--foreground);
 }
 
 @media (max-width: 1100px) {
     .lenya-ai-experience__frame {
-        grid-template-columns: 72px minmax(0, 1fr) 320px;
+        grid-template-columns: 248px minmax(0, 1fr) 340px;
     }
 
-    .lenya-ai-experience__reference {
-        object-fit: cover;
-        object-position: center;
+    .lenya-ai-experience__character {
+        width: min(82%, 500px);
+    }
+
+    .lenya-ai-experience__assistant-bubble {
+        top: 7%;
+        width: min(340px, 82%);
     }
 
     .lenya-ai-experience__mode-dock {
-        bottom: 12px;
-        left: 50%;
-        width: auto;
-        height: auto;
-        max-width: calc(100% - 20px);
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
-        transform: translateX(-50%);
-    }
-
-    .lenya-ai-experience__mode-button {
-        opacity: 1;
-        width: auto;
-        min-width: 74px;
-        min-height: 36px;
-        height: 36px;
-        padding: 5px 8px;
-        border: 1px solid rgba(126, 145, 211, 0.3);
-        border-radius: 12px;
-        background: rgba(7, 16, 43, 0.91);
-        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
-        color: #e8edff;
-        opacity: 1;
-        backdrop-filter: blur(14px);
-    }
-
-    .lenya-ai-experience__mode-button.is-active {
-        border-color: rgba(133, 100, 255, 0.95);
-        background: linear-gradient(
-            115deg,
-            rgba(91, 37, 227, 0.96),
-            rgba(15, 118, 223, 0.96)
-        );
-        box-shadow: 0 0 20px rgba(103, 72, 255, 0.42);
-        color: #ffffff;
-    }
-
-    .lenya-ai-experience__sidebar {
-        align-items: center;
-        padding-inline: 8px;
-    }
-
-    .lenya-ai-experience__brand {
-        min-height: 64px;
-        justify-content: center;
-        padding-inline: 0;
-    }
-
-    .lenya-ai-experience__brand-mark {
-        width: 42px;
-        height: 42px;
-        font-size: 26px;
-    }
-
-    .lenya-ai-experience__brand-copy,
-    .lenya-ai-experience__nav-label,
-    .lenya-ai-experience__profile-copy,
-    .lenya-ai-experience__profile-action,
-    .lenya-ai-experience__connection > span:last-child {
-        display: none;
-    }
-
-    .lenya-ai-experience__navigation {
-        width: 100%;
-        align-items: center;
-        margin-top: 18px;
-    }
-
-    .lenya-ai-experience__nav-item {
-        width: 52px;
-        min-height: 52px;
-        justify-content: center;
-        padding: 4px;
-    }
-
-    .lenya-ai-experience__nav-icon {
-        width: 38px;
-        height: 38px;
-    }
-
-    .lenya-ai-experience__profile,
-    .lenya-ai-experience__connection {
-        width: 50px;
-        min-height: 50px;
-        justify-content: center;
-        padding: 4px;
-    }
-
-    .lenya-ai-experience__profile-avatar {
-        width: 38px;
-        height: 38px;
-    }
-
-    .lenya-ai-experience__connection-indicator {
-        width: 9px;
-        height: 9px;
+        bottom: 22px;
+        width: min(390px, calc(100% - 28px));
     }
 }
 
 @media (max-width: 760px) {
-    .lenya-ai-experience {
-        padding: 0;
+    body:has(.lenya-ai-experience) {
+        overflow: hidden;
     }
 
     .lenya-ai-experience__frame {
-        width: 100%;
-        margin-right: 0;
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: 54px minmax(225px, 1fr) minmax(285px, 45dvh);
-        border: 0;
-        border-radius: 0;
+        grid-template-rows: auto minmax(245px, 34dvh) minmax(0, 1fr);
+        overflow: hidden;
     }
 
     .lenya-ai-experience__sidebar {
         grid-row: 1;
-        display: flex;
-        flex-direction: row;
-        justify-content: space-between;
-        padding: 5px 12px;
+        min-height: 0;
+        padding: 9px 12px;
         border-right: 0;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid rgba(112, 137, 207, 0.16);
     }
 
     .lenya-ai-experience__brand {
-        min-height: 0;
+        min-height: 43px;
         align-items: center;
-        padding: 0;
+        padding: 0 3px 6px;
     }
 
     .lenya-ai-experience__brand-mark {
-        width: 36px;
-        height: 36px;
-        border-radius: 11px 4px 11px 4px;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px 4px 10px 4px;
         font-size: 22px;
     }
 
+    .lenya-ai-experience__brand-copy strong {
+        font-size: 19px;
+    }
+
+    .lenya-ai-experience__brand-copy small {
+        font-size: 9px;
+    }
+
     .lenya-ai-experience__navigation {
-        width: auto;
         flex-direction: row;
-        gap: 5px;
-        margin: 0;
+        gap: 6px;
+        margin-top: 5px;
+        padding-bottom: 3px;
+        overflow-x: auto;
+        scrollbar-width: thin;
     }
 
     .lenya-ai-experience__nav-item {
-        width: 38px;
-        min-height: 38px;
-    }
-
-    .lenya-ai-experience__nav-item:not(.is-active) {
-        display: none;
+        width: auto;
+        min-width: max-content;
+        min-height: 44px;
+        gap: 7px;
+        padding: 5px 9px;
+        border-radius: 13px;
+        font-size: 11px;
     }
 
     .lenya-ai-experience__nav-icon {
-        width: 32px;
-        height: 32px;
+        width: 31px;
+        height: 31px;
     }
 
     .lenya-ai-experience__sidebar-spacer,
@@ -991,129 +810,60 @@ body:has(.lenya-ai-experience) {
 
     .lenya-ai-experience__stage {
         grid-row: 2;
+        min-height: 0;
+    }
+
+    .lenya-ai-experience__character {
+        width: min(42%, 235px);
+        top: 48%;
+    }
+
+    .lenya-ai-experience__assistant-bubble {
+        top: 8px;
+        width: min(320px, calc(100% - 28px));
+        min-height: 48px;
+        padding: 7px 12px;
+        border-radius: 14px;
+    }
+
+    .lenya-ai-experience__assistant-bubble p {
+        font-size: 12px;
     }
 
     .lenya-ai-experience__mode-dock {
-        bottom: 7px;
+        bottom: 9px;
+        width: min(420px, calc(100% - 20px));
         gap: 5px;
+        padding: 5px;
+        border-radius: 16px;
     }
 
     .lenya-ai-experience__mode-button {
-        min-width: 0;
-        min-height: 38px;
-        height: 38px;
+        min-height: 42px;
         gap: 5px;
-        padding: 6px 9px;
-        border-radius: 12px;
+        padding: 5px 7px;
+        border-radius: 11px;
         font-size: 10px;
     }
 
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        form
-        textarea {
-        right: 16px;
-        bottom: 120px;
-        width: calc(100vw - 130px);
-    }
-
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        form
-        button[aria-label='ارسال پیام'],
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        form
-        button[aria-label='توقف پاسخ'] {
-        right: 12px;
-        bottom: 108px;
-        width: 46px;
-        height: 46px;
-    }
-
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        form
-        button[aria-label='برای تبدیل گفتار به متن، دکمه را نگه دارید'],
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        form
-        button[aria-label='پایان ضبط و تبدیل گفتار'],
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        form
-        button[aria-label*='برای ضبط پیام صوتی'],
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        form
-        button[aria-label='لغو تبدیل گفتار'] {
-        top: auto;
-        bottom: calc(45dvh + 70px);
-        left: calc(50% - 36px);
-        width: 72px;
-        height: 72px;
+    .lenya-ai-experience__mode-button svg {
+        width: 16px;
+        height: 16px;
     }
 
     .lenya-ai-experience__chat-panel {
         grid-row: 3;
-        border-top: 1px solid var(--border);
+        min-height: 0;
+        border-top: 1px solid rgba(112, 137, 207, 0.18);
         border-left: 0;
-    }
-
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        > header {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        padding: 8px 10px;
-    }
-
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        > header
-        > div:last-child {
-        min-width: 0;
-        max-width: 100%;
-        flex: 1 1 100%;
-        justify-content: flex-start;
-        overflow-x: auto;
-        scrollbar-width: thin;
-    }
-
-    .lenya-ai-experience__chat-panel
-        > section[data-chat-active='false']
-        form
-        > div.mt-2[data-voice-status-active='true'] {
-        top: auto;
-        bottom: calc(45dvh + 148px);
-        left: 50%;
-        width: min(340px, calc(100vw - 24px));
-    }
-}
-
-@media (max-width: 420px) {
-    .lenya-ai-experience__frame {
-        grid-template-rows: 50px minmax(205px, 1fr) minmax(275px, 46dvh);
-    }
-
-    .lenya-ai-experience__chat-panel header {
-        gap: 6px;
-        padding-inline: 10px;
-    }
-
-    .lenya-ai-experience__chat-panel header select {
-        max-width: 104px;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lenya-ai-experience *,
-    .lenya-ai-experience *::before,
-    .lenya-ai-experience *::after {
-        scroll-behavior: auto !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+    .lenya-ai-experience__nav-item,
+    .lenya-ai-experience__mode-button,
+    .lenya-ai-experience__character-mouth-open {
+        transition: none;
     }
 }
+
