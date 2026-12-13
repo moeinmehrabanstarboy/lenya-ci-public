@@ -677,7 +677,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
     }
 
     function handleShortcutClick(
-        event: MouseEvent<HTMLAnchorElement>,
+        event: MouseEvent,
         item: ShortcutItem,
     ) {
         const needsBranchSetup =
