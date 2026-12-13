@@ -204,7 +204,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
             afterDirectExecution.branches.some(
                 (branch) =>
                     branch.name === 'شعبه آزمون ابزار مرورگر' &&
-                    /^BR-\\d+$/.test(branch.code),
+                    /^BR-\d+$/.test(branch.code),
             ),
             `The approved tool action must persist the actual branch. Records: ${JSON.stringify(afterDirectExecution)}; execution: ${JSON.stringify(directExecution)}`,
         );
@@ -263,7 +263,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
             afterFormExecution.branches.some(
                 (branch) =>
                     branch.name === 'شعبه ایجادشده از فرم مرورگر' &&
-                    /^BR-\\d+$/.test(branch.code),
+                    /^BR-\d+$/.test(branch.code),
             ),
             'The approved form action must persist the actual branch in the workspace database.',
         );
