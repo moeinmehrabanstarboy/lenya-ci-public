@@ -373,6 +373,7 @@ jobs:
             resources/js/lib/ai/types.ts
             resources/js/pages/ai/index.tsx
             tests/Frontend/Faki/experience-shell.test.mjs
+            tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
             tests/Browser/Faki/ai-experience.visual.mjs
           )
           ./node_modules/.bin/vp fmt "${files[@]}"
@@ -406,6 +407,7 @@ jobs:
           resources/js/lib/ai/types.ts
           resources/js/pages/ai/index.tsx
           tests/Frontend/Faki/experience-shell.test.mjs
+          tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
           tests/Browser/Faki/ai-experience.visual.mjs
 
       - name: Run frontend checks

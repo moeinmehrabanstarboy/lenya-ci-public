@@ -2443,7 +2443,7 @@ void test('Live Voice requires explicit turn boundaries and keeps audio drafts u
     assert.ok(browser.includes('The microphone must stay muted'));
     assert.ok(
         browser.includes(
-            'The finalized Live Voice transcript must remain hidden while Lenya replies.',
+            'The finalized Live Voice transcript must remain hidden while FAKI replies.',
         ),
     );
 });
@@ -2572,10 +2572,10 @@ void test('Live Voice stage makes turn ownership, microphone state and the next 
 
     for (const required of [
         'id="lenya-live-voice-stage"',
-        'LENYA / LIVE VOICE',
+        'FAKI / LIVE VOICE',
         'const liveStepLabels = isLiveVoiceMode',
-        "? ['اتصال', 'نوبت شما', 'پردازش', 'نوبت لنیا']",
-        ": ['اتصال', 'نوبت شما', 'بازبینی', 'نوبت لنیا'];",
+        "? ['اتصال', 'نوبت شما', 'پردازش', 'نوبت فاکی']",
+        ": ['اتصال', 'نوبت شما', 'بازبینی', 'نوبت فاکی'];",
         'میکروفون فعال',
         'میکروفون خاموش',
         'شروع صحبت',

@@ -25,6 +25,15 @@ void test('FAKI is the assistant identity while Lenya remains the product brand'
     assert.ok(chat.includes('گفتگوی فاکی، دستیار هوشمند Lenya'));
     assert.ok(composer.includes('FAKI / LIVE VOICE'));
     assert.ok(composer.includes('گفت‌وگوی زنده با فاکی'));
+    const sharedLiveVoiceContract = read(
+        '../../../tests/Frontend/Assistant4/vertical-ux-contract.test.mjs',
+    );
+    assert.ok(sharedLiveVoiceContract.includes('FAKI / LIVE VOICE'));
+    assert.ok(sharedLiveVoiceContract.includes('نوبت فاکی'));
+    assert.equal(
+        sharedLiveVoiceContract.includes('LENYA / LIVE VOICE'),
+        false,
+    );
     assert.ok(message.includes('پاسخ صوتی فاکی'));
 
     for (const [name, source] of [
