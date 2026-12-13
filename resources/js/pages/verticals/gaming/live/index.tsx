@@ -138,7 +138,7 @@ type FinancialAccount = {
 type PageProps = {
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
-    availableBranches: {
+    branches: {
         id: number;
         name: string;
         code: string;
@@ -754,7 +754,7 @@ export default function GamingLiveOperations() {
                             workspaceId={workspace.id}
                             currentBranchId={branch.id}
                             vertical="gaming"
-                            branches={props.availableBranches}
+                            branches={props.branches}
                         />
                         <Button
                             size="sm"
