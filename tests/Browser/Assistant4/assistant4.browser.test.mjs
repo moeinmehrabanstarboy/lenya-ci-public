@@ -1041,13 +1041,13 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         await page.waitForFunction(
             () =>
-                apiState.messages === 1 &&
                 window.__assistant4LiveVoice.audioPlays === 1 &&
                 window.__assistant4LiveVoice.ttsRequests === 1 &&
                 window.__assistant4LiveVoice.socket.readyState === 1,
             null,
             { timeout: 30000 },
         );
+        assert.equal(apiState.messages, 1);
         assert.equal(
             await page.getByText('سلام', { exact: true }).count(),
             0,
@@ -1109,12 +1109,19 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         await page.waitForFunction(
             () =>
-                apiState.messages === 2 &&
                 window.__assistant4LiveVoice.ttsRequests >= 2 &&
                 window.__assistant4LiveVoice.audioPlays >= 2,
             null,
             { timeout: 30000 },
         );
+        for (
+            let attempt = 0;
+            attempt < 100 && apiState.messages < 2;
+            attempt += 1
+        ) {
+            await page.waitForTimeout(100);
+        }
+        assert.equal(apiState.messages, 2);
         assert.equal(
             await page.getByText('گزارش فروش', { exact: true }).count(),
             0,
