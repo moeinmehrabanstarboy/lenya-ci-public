@@ -1,55 +1,61 @@
 # Fakap — Test and Validation Report
 
 Report date: 2026-12-13
-Feature branch base: 15092388a9464a4b58dc6d9e97e67c75087ace08
-Feature head at initial checkpoint: c0d1e986988e48d0619a59ce84390e01f73c1a6
 
-| Validation | Status | Evidence |
+## Exact-head PR validation
+
+- Repository: moeinmehrabanstarboy/lenya-ci-public
+- Feature head: 52fae35bb98de506bb8ee0b6d01b8349999c1d54
+- PR: #141 — feature branch to development
+- PR base: 1ac086a63dce1778ef6fe0be3124e0c0b5501a88
+- PR state: open; not merged.
+- Main SHA: e8a458e96ed9d49595469aaa0a87c5961a044729 (unchanged).
+
+| Workflow / validation | Latest observed status | Evidence |
 |---|---|---|
-| Repository access | PASS | GitHub repository metadata and push permission verified |
-| Branch base | PASS | Feature ref created from exact development SHA |
-| Main preservation | PASS | Main SHA recorded; no write to main |
-| Source review | PARTIAL | Core models, services, migrations and dashboard prop assembly inspected |
-| Local clone | BLOCKED | DNS/network resolution for github.com failed |
-| PHPUnit | NOT RUN | No local checkout/runtime |
-| SQLite migration suite | NOT RUN | No local checkout/runtime |
-| MySQL 8.4 suite | NOT RUN | No database connection in this execution environment |
-| TypeScript | NOT RUN | No local checkout/runtime |
-| Frontend contracts | NOT RUN | No local checkout/runtime |
-| Lint/format | NOT RUN | No local checkout/runtime |
-| Production build | NOT RUN | No local checkout/runtime |
-| Browser/responsive | NOT RUN | No local browser app/runtime |
-| Security suite | NOT RUN | Static architecture inspection only; no dynamic tests |
-| GitHub Actions exact-head | NOT STARTED | No implementation PR/CI trigger yet |
+| Security dependency audit | PASS | Run 49170140122 completed successfully |
+| Assistant 3 memory/RAG | PASS | Run 49170140089 completed successfully |
+| Assistant 2 security sub-job | PASS | Run 49170140102, security job completed successfully |
+| Assistant 2 full validation | IN_PROGRESS | Run 49170140102; quality, MySQL and payment jobs were running |
+| Assistant 1 non-Moadian suites | IN_PROGRESS | Run 49170140059 |
+| Main tests / full SQLite suite | PENDING | Run 49170140144 had not started a job when last checked |
+| Vandar payment suite | IN_PROGRESS | Run 49170140113 |
+| Operations MySQL 8.4 | IN_PROGRESS | Run 49170140097 |
+| Jack frontend format | SKIPPED | Workflow condition; not a failure |
+| Browser/responsive suite | NOT RUN | No browser workflow for this feature was observed yet |
 
-## Local environment blocker
+Earlier failed exact-head runs exposed and prompted fixes for:
+- Missing explicit workspace retention in an old DataExchange downgrade fixture.
+- Outdated plan-page expectations for the old personal/business/growth catalogue.
+- Missing Audit metadata allowlist entries for retained/read-only workspace IDs and quota details.
+- Shared Operations rejecting the project domain's party primitive.
+- AI project form tests using a commercial fixture instead of a contracting profile.
 
-A local clone was attempted but failed with:
+Those failures were corrected in later commits. Their historical results are not counted as passes. The latest exact-head workflows above are the source of truth.
 
-    fatal: unable to access 'https://github.com/moeinmehrabanstarboy/lenya-ci-public/':
-    Could not resolve host: github.com
+## Additional targeted coverage added
 
-This means no local command was run successfully. Do not interpret existing historical CI results on other branch heads as validation of Fakap changes.
+- Permanent owner-specific personal Workspace and Personal Finance access across Tenant switching.
+- Idempotent personal Tenant/Workspace provisioning.
+- Business Workspace count/selection including archived spaces.
+- Explicit downgrade selection, invalid foreign Tenant IDs and owner-only downgrade route.
+- Paid upgrade reconciliation preserving the prior owner selection and filling additional capacity.
+- Profile-family enforcement at route and service layers, including manufacturing, contracting and AI actions/forms.
+- Published-plan checkout checks at controller and payment-adapter layers.
 
-## Existing relevant regression suites discovered
+## Local validation limitation
 
-- tests/Feature/Subscriptions/PlanQuotaTest.php
-- tests/Feature/Subscriptions/ConcurrentPlanQuotaTest.php
-- tests/Feature/Subscriptions/EntitlementTest.php
-- tests/Feature/Subscriptions/SubscriptionLifecycleTest.php
-- tests/Feature/Workspaces/BusinessWorkspaceCreationTest.php
-- tests/Feature/Workspaces/WorkspaceArchiveLifecycleTest.php
-- tests/Feature/Security/TenantIsolationTest.php
-- tests/Feature/Security/TenantSwitchTest.php
-- tests/Feature/Security/WorkspaceModulePermissionEnforcementTest.php
-- tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+A local checkout could not be established because the execution environment could not resolve github.com from its shell. Consequently:
+- Local PHPUnit, MySQL, TypeScript, ESLint/Oxfmt, frontend build and browser tests are not claimed as run.
+- GitHub Actions are being used for exact-head remote validation.
+- Do not copy PASS results from older SHAs to the current feature head.
 
-## Required next validation
+## Acceptance criteria before merge
 
-After the first source implementation slice:
-1. Run targeted feature tests and PHP formatting.
-2. Run frontend contract checks and TypeScript.
-3. Run full SQLite suite and supported MySQL 8.4 migrations/tests.
-4. Run production build, browser/responsive and accessibility checks.
-5. Trigger GitHub Actions for the exact feature-head SHA through a review PR and inspect each check.
-6. Re-run all affected tests after every fix; never claim an unexecuted check passed.
+1. All required exact-head GitHub Actions checks complete successfully.
+2. Inspect every failed job log and rerun after fixes.
+3. Run MySQL migrations and full tests on the final merge candidate.
+4. Confirm payment signatures/idempotency and tenant/workspace selection tests.
+5. Review the final PR diff for unrelated files and regressions.
+6. Merge PR #141 to development only after green checks.
+7. Do not update main until owner local acceptance.
