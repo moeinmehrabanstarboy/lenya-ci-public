@@ -158,6 +158,18 @@ class CreateBusinessWorkspace
         $family = $profile['family'] ?? null;
 
         if ($family === 'commercial') {
+            if (filled($organizationData['industry_type'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'organization.industry_type' => 'پروفایل تجاری نمی‌تواند نوع فعالیت صنعتی داشته باشد.',
+                ]);
+            }
+
+            if (filled($organizationData['contracting_type'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'organization.contracting_type' => 'پروفایل تجاری نمی‌تواند نوع فعالیت پیمانکاری داشته باشد.',
+                ]);
+            }
+
             $expectedBusinessType = $profile['business_type'] ?? null;
             $submittedBusinessType = $organizationData['business_type'] ?? $expectedBusinessType;
 
@@ -190,6 +202,18 @@ class CreateBusinessWorkspace
         }
 
         if ($family === 'industrial') {
+            if (filled($organizationData['business_type'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'organization.business_type' => 'پروفایل صنعتی نمی‌تواند نوع فعالیت تجاری داشته باشد.',
+                ]);
+            }
+
+            if (filled($organizationData['contracting_type'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'organization.contracting_type' => 'پروفایل صنعتی نمی‌تواند نوع فعالیت پیمانکاری داشته باشد.',
+                ]);
+            }
+
             $expectedIndustryType = $profile['industry_type'] ?? null;
             $submittedIndustryType = $organizationData['industry_type'] ?? $expectedIndustryType;
 
@@ -211,6 +235,18 @@ class CreateBusinessWorkspace
         }
 
         if ($family === 'contracting') {
+            if (filled($organizationData['business_type'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'organization.business_type' => 'پروفایل پیمانکاری نمی‌تواند نوع فعالیت تجاری داشته باشد.',
+                ]);
+            }
+
+            if (filled($organizationData['industry_type'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'organization.industry_type' => 'پروفایل پیمانکاری نمی‌تواند نوع فعالیت صنعتی داشته باشد.',
+                ]);
+            }
+
             $expectedContractingType = $profile['contracting_type'] ?? null;
             $submittedContractingType = $organizationData['contracting_type'] ?? $expectedContractingType;
 
