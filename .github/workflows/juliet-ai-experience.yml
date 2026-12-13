@@ -38,7 +38,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: juliet-ai-experience-${{ github.ref }}
@@ -252,20 +252,6 @@ jobs:
           path: docs/ai-execution/juliet/visual-regression/
           if-no-files-found: error
           retention-days: 30
-
-      - name: Commit visual regression evidence to Juliet branch
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin feature/lenya-ai-experience-juliet
-          git rebase FETCH_HEAD
-          git add docs/ai-execution/juliet/visual-regression/
-          if ! git diff --cached --quiet; then
-            git commit -m "test(juliet): store visual regression evidence"
-            git push origin "HEAD:feature/lenya-ai-experience-juliet"
-          fi
 
       - name: Show Laravel logs on failure
         if: failure()
