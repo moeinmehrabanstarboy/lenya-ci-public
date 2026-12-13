@@ -1,50 +1,61 @@
 # FAKI — Test Report
 
-## FAKI branch validation status
+## Latest confirmed FAKI workflow evidence
 
-No FAKI implementation commit has yet been validated at this checkpoint. Exact-head test results must be added after FAKI naming, browser tests and workflow are committed.
+### Dedicated push workflow — run 49152974949
 
-## Inherited baseline evidence from merged PR #132
+The push workflow executed from commit `62cf715cdeb396359f8e8eb6a949d8cc9ef9b2ed`. All four dedicated FAKI jobs passed:
 
-The following results were reported for the previous Juliet source branch before its merge to development. They are useful baseline evidence, not proof that the FAKI branch or future FAKI commits pass:
+- Frontend formatter and verification.
+- Frontend checks/lint.
+- TypeScript.
+- FAKI UI contracts.
+- Production asset build.
+- MySQL 8.4 voice persistence and ownership.
+- Private voice reply persistence/access isolation.
+- Authenticated Playwright desktop, mode switching, tablet/mobile checks.
+- SSIM visual regression and evidence upload.
 
-- Tested code HEAD: `5cf34b62c245776b22a713f6181d057ff26307a`.
-- Documentation follow-up HEAD: `e4c8d2dde4dc94ca218c4adea8d3be257e552757`.
-- PR #132: merged into `development` at `df0bf1158ffca5f848de782b65c7e256fe200f73`.
-- Visual regression: SSIM 0.99945 at 1680×936, DPR 1.
-- Previous UI contracts: 18/18 passed.
-- Legacy frontend contracts: 294/294 passed.
-- SQLite suite: 1,176 tests, 9,795 assertions, 13 skipped.
-- MySQL 8.4 suite: 1,175 tests, 9,265 assertions, 1 skipped; rollback/reapply passed.
-- Private voice access/persistence and authenticated browser workflows passed.
-- Composer and npm audits reported zero vulnerabilities.
-- A real Piper/Faster-Whisper WebSocket test reported WER 0.333 against the then-stated ≤0.55 threshold.
+The formatter step applied canonical formatting and pushed commit `d45aac1aa044f415ad4fe67cabb4275725d0aab1` to the FAKI branch. That commit is a formatting-only follow-up; no behavior or contracts were intentionally changed.
 
-Historical workflow IDs associated with the previous validation: 49116308037, 49116308092, 49116308103, 49116308110, 49116308125, 49116789281, 49116308171, 49116308086, 49117789096 and 49117789195.
+### PR visual and backend evidence — run 49152979556
 
-## FAKI exact-head test matrix
+- MySQL 8.4 voice persistence/ownership: passed.
+- Private voice reply persistence/access isolation: passed.
+- Authenticated browser screenshot and visual comparison: passed.
+- SSIM: **0.99014** at 1680×936, DPR 1 (required ≥0.98).
+- Visual artifact included reference/current/overlay/difference/report and geometry/browser evidence.
 
-| Area | Required command/workflow | Result |
+### Formatter race and recovery
+
+- PR frontend job `151203895737` and broad quality job `151203896831` reported two FAKI formatting differences while the push workflow was creating the canonical formatter commit `d45aac1...`.
+- The PR frontend failure was a branch-update timing race: its formatter diff matched the exact CSS and browser-test formatting later recorded in `d45aac1...`.
+- A rerun of the failed PR frontend job was requested as `151204973385`; confirm its final state after the latest synchronization commit.
+- No formatter or test has been disabled or weakened.
+
+## FAKI-specific test coverage
+
+| Area | Coverage | Latest evidence |
 |---|---|---|
-| Frontend formatter / static checks | FAKI workflow | NOT RUN |
-| TypeScript | FAKI workflow | NOT RUN |
-| FAKI identity and mode contracts | `node --test tests/Frontend/Faki/experience-shell.test.mjs` | NOT RUN |
-| Production build | `npm run build` | NOT RUN |
-| Browser / responsive | FAKI Playwright workflow | NOT RUN |
-| Visual SSIM | 1680×936, DPR 1, target ≥0.98 | NOT RUN |
-| Voice persistence / private access | MySQL 8.4 | NOT RUN |
-| Tenant / workspace / ticket security | Relevant existing test suites | NOT RUN |
-| Dependency audit | Composer and npm | NOT RUN |
-| Local WAMP / microphone / Ollama / RAG | Owner's machine | NOT RUN |
+| Assistant identity vs Lenya brand | React source contract | Passed in dedicated workflow before autoformat |
+| Text Chat / Voice Message / Live Voice | Mode wiring + browser switching | Passed |
+| Hidden voice transcript and message body | Component contract + audio UI/access checks | Passed |
+| Central speech bubble | Real assistant text binding; generic audio guidance in voice modes; full greeting visibility | Passed in browser visual workflow |
+| Reference integrity | Exact source SHA-256 | Passed |
+| Desktop geometry | 1680×936 / DPR 1; frame, sidebar, stage, chat panel | Passed |
+| Responsive | 1024×768 and 390×844, no horizontal overflow | Passed |
+| Frontend | formatter, lint/check, TypeScript, contracts, production build | Passed on pre-autoformat commit; fresh PR rerun required |
+| Voice persistence | MySQL 8.4 | Passed |
+| Private voice reply | Ownership/access isolation | Passed |
+| Visual similarity | SSIM ≥0.98 | **0.99014 — passed** |
 
-## Limitations
+## Broader repository CI status
 
-GitHub-hosted tests cannot certify the owner's local WAMP service, microphone permissions, Ollama Qwen model, local RAG/citations or physical-device CPU/memory. These must be checked locally and must remain marked as unverified until the owner runs the acceptance procedure.
+- Full SQLite/quality workflow `49152979522` reached the changed-file formatting check and failed on the same pre-autoformat FAKI CSS/browser diff during the branch update. The run is not an overall pass.
+- Other PR workstreams are independently validating the full MySQL suite, AI browser lifecycle and payment integration. Their results must be inspected separately before claiming whole-repository CI is green.
+- The security-audit job was skipped by workflow conditions; this is not a successful dependency or penetration audit.
+- Automated checks do not certify local WAMP, microphone, Ollama/Qwen, RAG/citations or the owner's hardware performance.
 
+## Historical inherited evidence
 
-## FAKI-specific regression sources added (execution pending)
-
-- `tests/Frontend/Faki/experience-shell.test.mjs`: asserts FAKI persona/Lenya brand distinction, three modes, transcript-hidden audio behavior, responsive CSS and the exact reference-image SHA-256.
-- `tests/Browser/Faki/ai-experience.visual.mjs`: preserves the 1680×936 DPR 1 geometry assertions and 1024×768 / 390×844 no-horizontal-overflow checks; verifies the FAKI welcome greeting.
-- `.github/workflows/faki-ai-experience.yml`: adds FAKI branch-specific frontend, TypeScript/build, Playwright, private voice persistence/access, and MySQL tests, plus SSIM generation.
-- These files have been committed at `5987c62f195792c7a57b17e80cfb88590d929b82`; tests have **not yet run** on that SHA.
+PR #132 previously reported the Juliet baseline results (SSIM 0.99945, 294 legacy frontend contracts, MySQL/SQLite suite results, private voice access checks and WER 0.333). These remain historical baseline evidence and are not represented as a new FAKI exact-HEAD run.

@@ -23,3 +23,14 @@
 - Source implementation commit: `5987c62f195792c7a57b17e80cfb88590d929b82`.
 - Checkpoint commit: `d696f448488b1a2a55ff39d94166ca13c5505edb`.
 - Next: verify workflow structure, inspect exact branch diff, run exact-head Actions and correct any failures.
+
+
+## 2026-12-13 — Session 2: visual and CI hardening
+
+- Audited current branch head `d45aac1aa044f415ad4fe67cabb4275725d0aab1`, PR #137, development and main refs.
+- Confirmed branch is ahead of development and has no divergence behind it.
+- Confirmed FAKI visual run generated SSIM 0.99014 and uploaded the visual artifact.
+- Confirmed FAKI MySQL 8.4 and private audio access jobs passed.
+- Investigated broad formatter failures; the reported diffs matched formatter changes committed by FAKI push workflow during a concurrent PR run.
+- Re-ran the failed PR frontend job and added a dedicated assertion for the Live Voice waveform icon.
+- Updated the exact remaining work: fresh PR synchronization checks, broad full-suite/security review and eventual merge to development.

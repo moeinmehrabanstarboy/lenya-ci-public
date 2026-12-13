@@ -51,6 +51,8 @@ void test('Text Chat, Voice Message and Live Voice remain connected to the exist
     assert.ok(experience.includes("setMode('text')"));
     assert.ok(experience.includes("setMode('voice-message')"));
     assert.ok(experience.includes("setMode('live-voice')"));
+    assert.ok(experience.includes('AudioLines,'));
+    assert.ok(experience.includes('<AudioLines aria-hidden="true" />'));
     assert.ok(experience.includes('<AssistantChat'));
     assert.ok(experience.includes('experienceMode={mode}'));
     assert.ok(experience.includes('lenya-ai-experience__assistant-bubble'));

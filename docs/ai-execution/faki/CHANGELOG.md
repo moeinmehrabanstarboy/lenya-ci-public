@@ -21,3 +21,16 @@
 - Added a FAKI-specific Actions workflow based on the integrated Juliet validation pipeline with FAKI-specific branch, reference and output paths.
 - Implementation commit: `5987c62f195792c7a57b17e80cfb88590d929b82`.
 - Exact-head test execution remains pending.
+
+
+## 2026-12-13 — Visual validation, formatter recovery and PR review
+
+- Connected the central speech bubble to the latest assistant text reply; voice modes continue to show generic guidance only.
+- Preserved the original reference title and waveform and limited dynamic overlay to the inner text area.
+- Refined the two-line FAKI greeting and added browser assertions against clipping/overflow.
+- Recorded SSIM 0.99014 at 1680×936, above the 0.98 threshold.
+- Dedicated MySQL 8.4, private audio access, frontend/TypeScript/build and browser jobs passed.
+- GitHub Actions applied canonical frontend formatting in commit `d45aac1aa044f415ad4fe67cabb4275725d0aab1`.
+- Opened PR #137 as Draft to `development`; `main` remains untouched.
+- A PR formatter run overlapped the auto-format commit and reported the pre-format tree; the frontend job was re-run and fresh commit-level checks are being started.
+- Added a regression assertion that the Live Voice waveform icon remains imported and rendered.
