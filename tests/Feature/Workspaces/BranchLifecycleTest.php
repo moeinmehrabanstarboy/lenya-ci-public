@@ -40,9 +40,7 @@ class BranchLifecycleTest extends TestCase
         $this->assertSame('BR-01', $first->code);
         $this->assertSame('BR-02', $second->code);
 
-        app(\App\Services\Workspaces\DeleteBranch::class)->execute($second, $owner, [
-            'confirmation' => $second->name,
-        ]);
+        app(DeleteBranch::class)->execute($second, $owner);
 
         $third = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه خودکار سوم',
