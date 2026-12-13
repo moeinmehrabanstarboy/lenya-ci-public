@@ -1,0 +1,68 @@
+name: Juliet AI Experience Validation
+
+on:
+  push:
+    branches:
+      - feature/lenya-ai-experience-juliet
+    paths:
+      - 'resources/js/app.tsx'
+      - 'resources/js/components/ai/lenya-ai-experience.*'
+      - 'resources/js/pages/ai/**'
+      - 'tests/Frontend/Juliet/**'
+      - '.github/workflows/juliet-ai-experience.yml'
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'resources/js/app.tsx'
+      - 'resources/js/components/ai/lenya-ai-experience.*'
+      - 'resources/js/pages/ai/**'
+      - 'tests/Frontend/Juliet/**'
+      - '.github/workflows/juliet-ai-experience.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: juliet-ai-experience-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Juliet branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting of changed experience files
+        run: >-
+          ./node_modules/.bin/vp fmt --check
+          resources/js/app.tsx
+          resources/js/components/ai/lenya-ai-experience.tsx
+          resources/js/pages/ai/index.tsx
+          tests/Frontend/Juliet/experience-shell.test.mjs
+
+      - name: Run frontend checks
+        run: npm run check -- --no-fmt
+
+      - name: Run TypeScript checks
+        run: npm run types:check
+
+      - name: Run Juliet UI contracts
+        run: node --test tests/Frontend/Juliet/experience-shell.test.mjs
+
+      - name: Build production assets
+        run: npm run build
