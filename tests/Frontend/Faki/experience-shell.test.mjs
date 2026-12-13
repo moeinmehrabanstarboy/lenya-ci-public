@@ -221,5 +221,11 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
     assert.ok(chat.includes("navigationSection === 'memory'"));
     assert.ok(chat.includes("navigationSection === 'tools'"));
     assert.ok(chat.includes("navigationSection === 'automation'"));
+    assert.ok(chat.includes('aiClient.listTools<unknown>()'));
+    assert.ok(chat.includes("tool.operation === 'write'"));
+    assert.ok(chat.includes('tool.requiresApproval'));
+    assert.ok(chat.includes('toolsLoadedRef'));
+    assert.ok(chat.includes('قالب‌های عملیاتی مجاز'));
+    assert.ok(chat.includes('عملیات نوشتنی و تأییدشده'));
     assert.ok(chat.includes('data-chat-active="true"'));
 });
