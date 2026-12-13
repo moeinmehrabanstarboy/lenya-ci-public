@@ -2488,7 +2488,9 @@ void test('Live ASR uses analysis-only VAD padding and separate partial/final VA
     assert.ok(
         service.includes('trailing_silence_seconds = 0.8 if partial else 1.0'),
     );
-    assert.ok(service.includes('"min_silence_duration_ms": 400 if partial else 600'));
+    assert.ok(
+        service.includes('"min_silence_duration_ms": 400 if partial else 600'),
+    );
     assert.ok(service.includes('"speech_pad_ms": 120 if partial else 400'));
     assert.ok(service.includes('vad_filter=True'));
     assert.equal(service.includes('vad_filter=partial'), false);
@@ -2524,7 +2526,9 @@ void test('Live ASR enables final-turn VAD with wider speech padding', () => {
     assert.ok(
         service.includes('trailing_silence_seconds = 0.8 if partial else 1.0'),
     );
-    assert.ok(service.includes('"min_silence_duration_ms": 400 if partial else 600'));
+    assert.ok(
+        service.includes('"min_silence_duration_ms": 400 if partial else 600'),
+    );
     assert.ok(service.includes('"speech_pad_ms": 120 if partial else 400'));
     assert.ok(service.includes('vad_filter=True'));
     assert.equal(service.includes('vad_filter=partial'), false);
