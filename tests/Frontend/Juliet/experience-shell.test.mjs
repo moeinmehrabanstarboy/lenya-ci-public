@@ -122,3 +122,19 @@ void test('switching away from an audio mode releases its active capture session
     assert.match(composer, /liveVoice\.stopSession\(\)/);
     assert.match(composer, /voice\.cancelRecording\(\)/);
 });
+
+void test('the live voice message body is not mounted and stored voice playback drives the avatar audio level', () => {
+    const message = read(
+        '../../../resources/js/components/ai/assistant-message.tsx',
+    );
+    const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
+    const experience = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.tsx',
+    );
+
+    assert.match(message, /displayMode === 'hidden'/);
+    assert.match(message, /createMediaElementSource\(audio\)/);
+    assert.match(message, /onAudioLevel\?\.\(nextLevel\)/);
+    assert.match(chat, /onAudioLevel=\{onAudioLevel\}/);
+    assert.match(experience, /onAudioLevel=\{setAudioLevel\}/);
+});

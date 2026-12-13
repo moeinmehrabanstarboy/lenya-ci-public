@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Bot, FileText, LoaderCircle, UserRound, Volume2 } from 'lucide-react';
 
@@ -12,11 +12,13 @@ export default function AssistantMessage({
     navigationTargets = [],
     displayMode = 'text',
     conversationId,
+    onAudioLevel,
 }: {
     message: AiChatMessage;
     navigationTargets?: AiNavigationTarget[];
     displayMode?: 'text' | 'audio' | 'hidden';
     conversationId?: string | null;
+    onAudioLevel?: (level: number) => void;
 }) {
     const isUser = message.role === 'user';
     const navigationTarget = message.navigationTargetId
@@ -30,6 +32,15 @@ export default function AssistantMessage({
     const [savedAudioUrl, setSavedAudioUrl] = useState<string | null>(null);
     const [savedAudioLoading, setSavedAudioLoading] = useState(false);
     const [savedAudioError, setSavedAudioError] = useState<string | null>(null);
+    const outputAudioElementRef = useRef<HTMLAudioElement | null>(null);
+    const outputAudioContextRef = useRef<AudioContext | null>(null);
+    const outputAudioSourceRef = useRef<MediaElementAudioSourceNode | null>(
+        null,
+    );
+    const outputAudioAnalyserRef = useRef<AnalyserNode | null>(null);
+    const outputAudioFrameRef = useRef<number | null>(null);
+    const outputAudioLevelRef = useRef(0);
+
 
     useEffect(() => {
         if (
@@ -103,6 +114,13 @@ export default function AssistantMessage({
         };
     }, [speechUrl]);
 
+    useEffect(
+        () => () => {
+            disposeOutputAudioAnalysis();
+        },
+        [onAudioLevel],
+    );
+
     async function prepareSpeech() {
         if (speechBusy || !message.content.trim()) {
             return;
@@ -128,6 +146,128 @@ export default function AssistantMessage({
             );
         } finally {
             setSpeechBusy(false);
+        }
+    }
+
+    function disposeOutputAudioAnalysis() {
+        if (outputAudioFrameRef.current !== null) {
+            window.cancelAnimationFrame(outputAudioFrameRef.current);
+            outputAudioFrameRef.current = null;
+        }
+
+        try {
+            outputAudioSourceRef.current?.disconnect();
+            outputAudioAnalyserRef.current?.disconnect();
+        } catch {
+            // Continue releasing the previous audio graph.
+        }
+
+        const context = outputAudioContextRef.current;
+        outputAudioSourceRef.current = null;
+        outputAudioAnalyserRef.current = null;
+        outputAudioContextRef.current = null;
+        outputAudioElementRef.current = null;
+        outputAudioLevelRef.current = 0;
+
+        if (context && context.state !== 'closed') {
+            void context.close().catch(() => undefined);
+        }
+        onAudioLevel?.(0);
+    }
+
+    function stopOutputAudioAnalysis() {
+        if (outputAudioFrameRef.current !== null) {
+            window.cancelAnimationFrame(outputAudioFrameRef.current);
+            outputAudioFrameRef.current = null;
+        }
+
+        outputAudioLevelRef.current = 0;
+        onAudioLevel?.(0);
+
+        const context = outputAudioContextRef.current;
+        if (context && context.state === 'running') {
+            void context.suspend().catch(() => undefined);
+        }
+    }
+
+    async function startOutputAudioAnalysis(audio: HTMLAudioElement) {
+        if (typeof window === 'undefined' || !window.AudioContext) {
+            return;
+        }
+
+        if (outputAudioElementRef.current !== audio) {
+            disposeOutputAudioAnalysis();
+
+            try {
+                const context = new window.AudioContext();
+                const source = context.createMediaElementSource(audio);
+                const analyser = context.createAnalyser();
+                analyser.fftSize = 256;
+                analyser.smoothingTimeConstant = 0.78;
+                source.connect(analyser);
+                analyser.connect(context.destination);
+
+                outputAudioElementRef.current = audio;
+                outputAudioContextRef.current = context;
+                outputAudioSourceRef.current = source;
+                outputAudioAnalyserRef.current = analyser;
+            } catch {
+                onAudioLevel?.(0);
+                return;
+            }
+        }
+
+        const context = outputAudioContextRef.current;
+        const analyser = outputAudioAnalyserRef.current;
+        if (!context || !analyser) {
+            return;
+        }
+
+        try {
+            await context.resume();
+        } catch {
+            return;
+        }
+
+        if (audio.paused || audio.ended) {
+            return;
+        }
+
+        const samples = new Uint8Array(analyser.fftSize);
+        const sampleOutputLevel = () => {
+            if (
+                outputAudioElementRef.current !== audio ||
+                audio.paused ||
+                audio.ended ||
+                outputAudioAnalyserRef.current !== analyser
+            ) {
+                outputAudioFrameRef.current = null;
+                outputAudioLevelRef.current = 0;
+                onAudioLevel?.(0);
+                return;
+            }
+
+            analyser.getByteTimeDomainData(samples);
+            let energy = 0;
+            for (const sample of samples) {
+                const normalized = (sample - 128) / 128;
+                energy += normalized * normalized;
+            }
+
+            const rms = Math.sqrt(energy / samples.length);
+            const nextLevel = Math.min(1, Math.max(0, (rms - 0.012) * 11));
+            if (Math.abs(nextLevel - outputAudioLevelRef.current) >= 0.035) {
+                outputAudioLevelRef.current = nextLevel;
+                onAudioLevel?.(nextLevel);
+            }
+
+            outputAudioFrameRef.current =
+                window.requestAnimationFrame(sampleOutputLevel);
+        };
+
+        if (outputAudioFrameRef.current === null) {
+            outputAudioFrameRef.current =
+                window.requestAnimationFrame(sampleOutputLevel);
         }
     }
 
@@ -181,6 +321,13 @@ export default function AssistantMessage({
                                 src={savedAudioUrl}
                                 className="h-10 w-full min-w-48"
                                 aria-label="پخش مجدد پاسخ صوتی لنیا"
+                                onPlay={(event) =>
+                                    void startOutputAudioAnalysis(
+                                        event.currentTarget,
+                                    )
+                                }
+                                onPause={stopOutputAudioAnalysis}
+                                onEnded={stopOutputAudioAnalysis}
                             />
                         ) : (
                             <p

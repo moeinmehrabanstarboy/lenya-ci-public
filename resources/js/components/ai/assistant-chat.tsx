@@ -748,6 +748,7 @@ export default function AssistantChat({
                                             conversationId={
                                                 chat.activeConversationId
                                             }
+                                            onAudioLevel={onAudioLevel}
                                         />
                                     ))
                                 )}
