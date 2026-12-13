@@ -49,3 +49,23 @@ void test('the experience keeps a responsive compact layout and reduced-motion s
     assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
     assert.match(styles, /overflow: hidden/);
 });
+
+void test('audio experiences never render the live transcript review form', () => {
+    const composer = read('../../../resources/js/components/ai/assistant-composer.tsx');
+    const liveVoice = read('../../../resources/js/hooks/ai/use-live-voice.ts');
+    const message = read('../../../resources/js/components/ai/assistant-message.tsx');
+
+    assert.match(composer, /isTextMode && liveVoice\.status === 'reviewing'/);
+    assert.match(composer, /experienceMode === 'live-voice'/);
+    assert.match(liveVoice, /autoSubmitTranscripts/);
+    assert.match(message, /displayMode === 'audio'/);
+});
+
+void test('the dashboard uses transparent keyboard-accessible hotspots over the reference controls', () => {
+    const styles = read('../../../resources/js/components/ai/lenya-ai-experience.css');
+
+    assert.match(styles, /grid-template-columns: 278px minmax\(0, 1fr\) 385px/);
+    assert.match(styles, /opacity: 0\.01/);
+    assert.match(styles, /focus-visible/);
+    assert.match(styles, /lenya-ai-experience__welcome-bubble/);
+});

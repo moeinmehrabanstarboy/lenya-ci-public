@@ -568,7 +568,7 @@ export default function AssistantComposer({
                             </div>
                         </div>
 
-                        {liveVoice.status === 'reviewing' ? (
+                        {isTextMode && liveVoice.status === 'reviewing' ? (
                             <div className="mt-3 rounded-3xl border border-primary/20 bg-background/90 p-3 sm:p-4">
                                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                                     <div>
