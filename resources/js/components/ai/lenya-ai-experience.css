@@ -43,7 +43,11 @@ body:has(.lenya-ai-experience) {
     padding: 0;
     overflow: hidden;
     background:
-        radial-gradient(ellipse at 48% 45%, rgba(52, 74, 160, 0.13), transparent 58%),
+        radial-gradient(
+            ellipse at 48% 45%,
+            rgba(52, 74, 160, 0.13),
+            transparent 58%
+        ),
         #030817;
     color: var(--foreground);
     font-family: inherit;
@@ -218,7 +222,11 @@ body:has(.lenya-ai-experience) {
     padding: 10px;
     border: 1px solid rgba(117, 127, 250, 0.28);
     border-radius: 17px;
-    background: linear-gradient(110deg, rgba(42, 37, 127, 0.72), rgba(16, 29, 82, 0.72));
+    background: linear-gradient(
+        110deg,
+        rgba(42, 37, 127, 0.72),
+        rgba(16, 29, 82, 0.72)
+    );
 }
 
 .lenya-ai-experience__profile-avatar {
@@ -264,7 +272,11 @@ body:has(.lenya-ai-experience) {
     padding: 10px 12px;
     border: 1px solid rgba(49, 221, 152, 0.24);
     border-radius: 17px;
-    background: linear-gradient(110deg, rgba(12, 72, 81, 0.48), rgba(13, 30, 75, 0.82));
+    background: linear-gradient(
+        110deg,
+        rgba(12, 72, 81, 0.48),
+        rgba(13, 30, 75, 0.82)
+    );
 }
 
 .lenya-ai-experience__connection-indicator {
@@ -427,16 +439,22 @@ body:has(.lenya-ai-experience) {
     display: none;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] > div.flex.min-h-0 {
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    > div.flex.min-h-0 {
     background: transparent;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] [aria-live='polite'] {
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    [aria-live='polite'] {
     visibility: hidden;
     pointer-events: none;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] .lenya-ai-experience__welcome {
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    .lenya-ai-experience__welcome {
     display: none;
 }
 
@@ -450,7 +468,10 @@ body:has(.lenya-ai-experience) {
     background: transparent;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] form > .flex.items-end {
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    form
+    > .flex.items-end {
     position: static;
     padding: 0;
     overflow: visible;
@@ -459,7 +480,10 @@ body:has(.lenya-ai-experience) {
     box-shadow: none;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] form textarea {
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    form
+    textarea {
     position: fixed;
     z-index: 8;
     right: 116px;
@@ -480,12 +504,21 @@ body:has(.lenya-ai-experience) {
     line-height: 1.7;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] form textarea::placeholder {
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    form
+    textarea::placeholder {
     color: transparent;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] form button[aria-label='ارسال پیام'],
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] form button[aria-label='توقف پاسخ'] {
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    form
+    button[aria-label='ارسال پیام'],
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    form
+    button[aria-label='توقف پاسخ'] {
     position: fixed;
     z-index: 9;
     right: 52px;
@@ -495,7 +528,10 @@ body:has(.lenya-ai-experience) {
     opacity: 0.01;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] form button[aria-label='شروع گفت‌وگوی زنده'] {
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    form
+    button[aria-label='شروع گفت‌وگوی زنده'] {
     position: fixed;
     z-index: 10;
     top: calc(50% + 219px);
@@ -505,8 +541,14 @@ body:has(.lenya-ai-experience) {
     opacity: 0.01;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] form button[aria-label*='برای ضبط پیام صوتی'],
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] form button[aria-label='لغو تبدیل گفتار'] {
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    form
+    button[aria-label*='برای ضبط پیام صوتی'],
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    form
+    button[aria-label='لغو تبدیل گفتار'] {
     position: fixed;
     z-index: 10;
     top: calc(50% + 219px);
@@ -516,12 +558,21 @@ body:has(.lenya-ai-experience) {
     opacity: 0.01;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] form > div.mt-2 {
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    form
+    > div.mt-2 {
     display: none;
 }
 
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] form button:focus-visible,
-.lenya-ai-experience__chat-panel > section[data-chat-active='false'] form textarea:focus-visible {
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    form
+    button:focus-visible,
+.lenya-ai-experience__chat-panel
+    > section[data-chat-active='false']
+    form
+    textarea:focus-visible {
     outline: 2px solid #a99bff;
     outline-offset: 3px;
     opacity: 1;
@@ -622,7 +673,11 @@ body:has(.lenya-ai-experience) {
 
     .lenya-ai-experience__mode-button.is-active {
         border-color: rgba(133, 100, 255, 0.95);
-        background: linear-gradient(115deg, rgba(91, 37, 227, 0.96), rgba(15, 118, 223, 0.96));
+        background: linear-gradient(
+            115deg,
+            rgba(91, 37, 227, 0.96),
+            rgba(15, 118, 223, 0.96)
+        );
         box-shadow: 0 0 20px rgba(103, 72, 255, 0.42);
         color: #ffffff;
     }
@@ -772,22 +827,37 @@ body:has(.lenya-ai-experience) {
         font-size: 10px;
     }
 
-    .lenya-ai-experience__chat-panel > section[data-chat-active='false'] form textarea {
+    .lenya-ai-experience__chat-panel
+        > section[data-chat-active='false']
+        form
+        textarea {
         right: 16px;
         bottom: 120px;
         width: calc(100vw - 130px);
     }
 
-    .lenya-ai-experience__chat-panel > section[data-chat-active='false'] form button[aria-label='ارسال پیام'],
-    .lenya-ai-experience__chat-panel > section[data-chat-active='false'] form button[aria-label='توقف پاسخ'] {
+    .lenya-ai-experience__chat-panel
+        > section[data-chat-active='false']
+        form
+        button[aria-label='ارسال پیام'],
+    .lenya-ai-experience__chat-panel
+        > section[data-chat-active='false']
+        form
+        button[aria-label='توقف پاسخ'] {
         right: 12px;
         bottom: 108px;
         width: 46px;
         height: 46px;
     }
 
-    .lenya-ai-experience__chat-panel > section[data-chat-active='false'] form button[aria-label*='برای ضبط پیام صوتی'],
-    .lenya-ai-experience__chat-panel > section[data-chat-active='false'] form button[aria-label='لغو تبدیل گفتار'] {
+    .lenya-ai-experience__chat-panel
+        > section[data-chat-active='false']
+        form
+        button[aria-label*='برای ضبط پیام صوتی'],
+    .lenya-ai-experience__chat-panel
+        > section[data-chat-active='false']
+        form
+        button[aria-label='لغو تبدیل گفتار'] {
         top: auto;
         bottom: calc(45dvh + 70px);
         left: calc(50% - 36px);
