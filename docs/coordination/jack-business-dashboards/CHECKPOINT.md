@@ -6,10 +6,10 @@
 - Active work branch: `feature/lenya-business-dashboards-jack`
 - Integration target: `development`
 - Original merge base: `ad7fb51ea3d10cae8d208f21e28a356953de8ec8`
-- Latest reviewed implementation snapshot: `df09e30869740dbc6c2f7a03844150cb37ee0669`; latest branch HEAD before checkpoint refresh: `24fe2772106a4c4faf78f134724c3ee707527697`
+- Latest reviewed implementation snapshot: `df09e30869740dbc6c2f7a03844150cb37ee0669`; latest reviewed branch HEAD before this checkpoint refresh: `983b4c3751bbb78493d0333aa04e1e752d6ef236`
 - Development HEAD at review: `30ecb392fbb3384ad350b978b29e423bfb5bd5cd`
 - Main HEAD at review: `e8a458e96ed9d49595469aaa0a87c5961a044729`
-- Feature vs development: 133 commits ahead / 0 behind; current development HEAD is the merge-base. No rebase required.
+- Feature vs development: 137 commits ahead / 0 behind; current development HEAD is the merge-base. No rebase required.
 - Estimated overall progress: 75%; implementation approximately 85%; current-HEAD validation remains pending.
 - The prior checkpoint referenced implementation HEAD `2bd75eede7c29540ab6f82ababa6e7698d5667ec`; 38 commits have since accumulated on the Jack branch.
 
@@ -60,8 +60,8 @@ The existing Lenya Home and business dashboard entry foundation is implemented. 
 ## Validation status
 
 - 17 Gaming feature test methods and 9 Workspace permission unit test methods are present, along with expanded frontend contract assertions.
-- Parent HEAD `df09e308` CI: SQLite/full test suite, static quality (PHP/ESLint/TypeScript/Oxfmt), production build, dependency security audit, and Payment Gateway passed. MySQL 8.4 and Assistant 2 MySQL validation each failed on one assertion at `GamingSessionWorkflowTest.php:996` (`'0'` vs `'0.0000'`); fixed in `24fe277` by asserting against `$bill->paid_amount`. Current-head rerun is still pending.
-- AI Browser Validation at parent HEAD `df09e308` failed one unrelated Assistant 4 disclosure assertion (expected disclosure count 1, actual 0). The test file is byte-identical on `development` and this feature branch and is outside Jack's diff. Current commit `24fe277` has no associated CI checks yet.
+- Parent HEAD `df09e308` CI: SQLite/full tests, static quality (PHP/ESLint/TypeScript/Oxfmt), production build, dependency security audit, and Payment Gateway passed. MySQL 8.4 and Assistant 2 MySQL validation both failed on one driver-format assertion at `GamingSessionWorkflowTest.php:996` (`'0'` vs `'0.0000'`); fixed in `24fe277` using `(string) $bill->paid_amount`. Exact-head CI on `983b4c3` has been triggered and was queued/in progress at the last poll; no final result is claimed.
+- AI Browser Validation at parent HEAD `df09e308` failed one unrelated Assistant 4 disclosure assertion (expected disclosure count 1, actual 0). The test file is byte-identical on `development` and this feature branch and is outside Jack's diff. Exact-head CI for `983b4c3751bbb78493d0333aa04e1e752d6ef236` is currently queued/running; its fresh AI-browser check will determine whether the inherited Assistant 4 disclosure failure remains.
 - Gaming source-level security review is partial; dynamic and cross-vertical security testing remains.
 
 ## Next exact work
@@ -84,3 +84,14 @@ The existing Lenya Home and business dashboard entry foundation is implemented. 
 6. Parent-HEAD CI was green for SQLite, static quality, TypeScript, frontend contracts/build, dependency security and payment gateway. MySQL suite failure was the one cross-driver assertion fixed above; rerun required.
 7. Independent blocker: Assistant 4 AI-browser disclosure test failed on parent HEAD, while its test source is unchanged in development and Jack's diff. Do not alter that AI scope on Jack's branch; request its owning workstream to resolve it.
 8. Next: obtain new exact-head CI results, finish runtime branch/role matrix checks, refresh PR #131 description, and only merge after the owner's explicit approval. Preserve branch history; no force push; do not touch `main`.
+
+
+## 2026-12-13 final preparation update
+
+1. Exact feature head reviewed before this checkpoint refresh: `983b4c3751bbb78493d0333aa04e1e752d6ef236`; `development` HEAD / merge-base: `30ecb392fbb3384ad350b978b29e423bfb5bd5cd`; feature ahead 137 / behind 0.
+2. PR #131 remains open, targets `development`, and GitHub reports mergeable without conflicts. No merge has been done.
+3. Cross-driver assertion fix is in commit `24fe2772106a4c4faf78f134724c3ee707527697`; it reads back the persisted zero amount rather than hardcoding SQLite's representation.
+4. CI hardening commits `6ab4557` and `983b4c3` reduce formatter workflow permissions to `contents: read`, disable credential persistence, use `vp fmt --check`, and remove push/dispatch capabilities.
+5. Exact-head tests and security runs for `983b4c3` were triggered; at last poll, full tests, MySQL 8.4, dependency audit, AI Browser, payment, Assistant 2, and other workstreams were queued/in progress. No final all-green status is claimed.
+6. The prior AI Browser failure is in an unchanged Assistant 4 test outside Jack's changed-file set; the new exact-head run remains the authoritative disposition.
+7. `main` is still `e8a458e96ed9d49595469aaa0a87c5961a044729`, untouched. Merge only after required checks pass and the owner explicitly approves.
