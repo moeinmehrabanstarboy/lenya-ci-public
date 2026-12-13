@@ -36,7 +36,16 @@ class SharedOperationsService
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
 
-    private function context(int $workspaceId, User $actor, bool $write = true, array $requiredBranchIds = [], bool $allowInactiveOrganizationWrite = false, bool $allowManufacturingPermission = false, bool $allowRestaurantPermission = false): array
+    private function context(
+        int $workspaceId,
+        User $actor,
+        bool $write = true,
+        array $requiredBranchIds = [],
+        bool $allowInactiveOrganizationWrite = false,
+        bool $allowManufacturingPermission = false,
+        bool $allowRestaurantPermission = false,
+        array $requiredProfileModules = ['operations', 'inventory'],
+    ): array
     {
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()->where('tenant_id', $tenant->id)->whereKey($workspaceId);
@@ -45,16 +54,7 @@ class SharedOperationsService
         }
         $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
-        $this->profileAccess->assertSupportsAnyModule($workspace, [
-            'operations',
-            'inventory',
-            // These are shared primitives also used by the project and
-            // manufacturing domains for parties, catalog items and stock.
-            // Their external routes remain guarded by their exact module.
-            'projects',
-            'project_accounting',
-            'manufacturing',
-        ]);
+        $this->profileAccess->assertSupportsAnyModule($workspace, $requiredProfileModules);
         $tenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $actor->id)
@@ -872,7 +872,16 @@ class SharedOperationsService
     public function storeParty(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace] = $this->context(
+                $workspaceId,
+                $actor,
+                true,
+                [],
+                false,
+                false,
+                false,
+                ['operations', 'projects', 'project_accounting'],
+            );
             if (DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('name', trim($data['name']))->exists()) {
                 throw ValidationException::withMessages(['name' => 'این طرف تجاری قبلاً در فضای کاری ثبت شده است.']);
             }
