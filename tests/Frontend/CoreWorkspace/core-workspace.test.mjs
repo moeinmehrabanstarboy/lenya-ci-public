@@ -926,13 +926,23 @@ await test('dashboard workspace family filters keep the personal entry pinned an
         'every filter option must remain interactive',
     );
     assert.match(dashboard, /personal: true/);
-    for (const family of ['commercial', 'industrial', 'contracting', 'shared']) {
+    for (const family of [
+        'commercial',
+        'industrial',
+        'contracting',
+        'shared',
+    ]) {
         assert.match(
             dashboard,
             new RegExp(
-                family + ": workspaceFilter === 'all' \\|\\| workspaceFilter === '" + family + "'",
+                family +
+                    ": workspaceFilter === 'all' \\|\\| workspaceFilter === '" +
+                    family +
+                    "'",
             ),
-            'filter must retain the ' + family + ' group for all/family selections',
+            'filter must retain the ' +
+                family +
+                ' group for all/family selections',
         );
     }
     assert.match(dashboard, /workspace\.workspaceProfileFamily/);
