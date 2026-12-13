@@ -1691,6 +1691,7 @@ class GamingCenterService
                 }
             }
 
+            $code = (string) $tariff->code;
             $name = trim((string) $data['name']);
             $deviceType = strtolower(trim((string) $data['device_type']));
             $rateAmount = trim((string) $data['rate_amount']);
@@ -1719,6 +1720,7 @@ class GamingCenterService
                 'actor_id' => $actor->getKey(),
                 'tariff_id' => $tariffId,
                 'expected_revision' => $expectedRevision,
+                'code' => $code,
                 'name' => $name,
                 'device_type' => $deviceType,
                 'rate_amount' => $rateAmount,
@@ -1740,8 +1742,6 @@ class GamingCenterService
             if ((int) $tariff->revision !== $expectedRevision) {
                 abort(409, 'تعرفه توسط کاربر دیگری تغییر کرده است.');
             }
-
-            $code = (string) $tariff->code;
 
             $duplicateCode = DB::table('gaming_tariffs')
                 ->where('tenant_id', $tenant->getKey())
