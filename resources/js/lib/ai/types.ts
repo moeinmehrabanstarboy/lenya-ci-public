@@ -1,5 +1,7 @@
 export type AiScope = 'private' | 'workspace';
 
+export type AiExperienceMode = 'text' | 'voice-message' | 'live-voice';
+
 export type AiMessageRole = 'user' | 'assistant' | 'system';
 
 export type AiCitation = {
@@ -117,8 +119,10 @@ export type AiFormDraft = {
 
 export type AiChatMessage = {
     id: string;
+    serverId?: string;
     role: AiMessageRole;
     content: string;
+    voiceAudioAvailable?: boolean;
     status?: 'streaming' | 'complete' | 'error' | 'cancelled';
     citations?: AiCitation[];
     timeline?: AiTimelineItem[];

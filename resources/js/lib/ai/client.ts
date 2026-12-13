@@ -564,6 +564,71 @@ class AiClient {
         return response.blob();
     }
 
+    storeVoiceMessageAudio(
+        conversationId: string,
+        messageId: string,
+        audio: Blob,
+    ): Promise<{ message_id: string; audio_available: boolean }> {
+        const form = new FormData();
+        form.append('audio', audio, 'assistant-response.wav');
+
+        return this.request(
+            `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/voice-audio`,
+            {
+                method: 'POST',
+                body: form,
+            },
+        );
+    }
+
+    async getVoiceMessageAudio(
+        conversationId: string,
+        messageId: string,
+        signal?: AbortSignal,
+    ): Promise<Blob> {
+        const headers = csrfHeaders();
+        headers.set('Accept', 'audio/wav');
+
+        let response: Response;
+        try {
+            response = await fetch(
+                `${this.basePath}/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/voice-audio`,
+                {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers,
+                    signal,
+                },
+            );
+        } catch (reason) {
+            if (reason instanceof DOMException && reason.name === 'AbortError') {
+                throw reason;
+            }
+            throw new AiApiError(
+                'به فایل صوتی ذخیره‌شده دسترسی برقرار نشد.',
+                0,
+                'network_unavailable',
+            );
+        }
+
+        if (!response.ok) {
+            const payload = await response.json().catch(() => null);
+            readEnvelopeData(payload, response.status);
+            throw new AiApiError('پخش صدای ذخیره‌شده انجام نشد.', response.status);
+        }
+
+        const audio = await response.blob();
+        if (audio.size === 0 || !audio.type.toLowerCase().includes('audio/wav')) {
+            throw new AiApiError(
+                'فایل صوتی ذخیره‌شده معتبر نیست.',
+                response.status,
+                'invalid_voice_audio',
+            );
+        }
+
+        return audio;
+    }
+
     approveAction<T = unknown>(id: string, snapshotHash: string): Promise<T> {
         this.assertSnapshotHash(snapshotHash);
 
