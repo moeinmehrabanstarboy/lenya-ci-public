@@ -12,6 +12,8 @@ import {
 
 import { useLiveVoice, type LiveVoiceStatus } from '@/hooks/ai/use-live-voice';
 import { usePushToTalk } from '@/hooks/ai/use-push-to-talk';
+import { aiClient } from '@/lib/ai/client';
+import type { AiExperienceMode } from '@/lib/ai/types';
 
 const liveStatusText: Record<LiveVoiceStatus, string> = {
     idle: 'جلسه صوتی متوقف است.',
@@ -32,6 +34,8 @@ export default function AssistantComposer({
     sending,
     onSubmit,
     onVoiceSubmit,
+    onVoiceAudioReady,
+    experienceMode = 'text',
     onStop,
 }: {
     disabled?: boolean;
@@ -40,11 +44,67 @@ export default function AssistantComposer({
     onVoiceSubmit: (
         content: string,
         onDelta?: (delta: string) => void,
+        onComplete?: (serverMessageId: string) => void,
     ) => Promise<string | null>;
+    onVoiceAudioReady?: (serverMessageId: string, audio: Blob) => Promise<void>;
+    experienceMode?: AiExperienceMode;
     onStop: () => void;
 }) {
     const [draft, setDraft] = useState('');
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const [voiceMessageStatus, setVoiceMessageStatus] = useState<
+        'idle' | 'sending' | 'synthesizing' | 'saving' | 'complete' | 'error'
+    >('idle');
+    const [voiceMessageError, setVoiceMessageError] = useState<string | null>(null);
+
+    const submitRecordedVoiceMessage = useCallback(
+        async (transcript: string) => {
+            const cleanTranscript = transcript.trim();
+            if (!cleanTranscript) {
+                return;
+            }
+
+            setVoiceMessageStatus('sending');
+            setVoiceMessageError(null);
+            let serverMessageId: string | null = null;
+
+            try {
+                const answer = await onVoiceSubmit(
+                    cleanTranscript,
+                    undefined,
+                    (id) => {
+                        serverMessageId = id;
+                    },
+                );
+
+                if (!answer?.trim() || !serverMessageId) {
+                    throw new Error('پاسخ صوتی کامل دریافت نشد.');
+                }
+
+                setVoiceMessageStatus('synthesizing');
+                const audio = await aiClient.synthesizeSpeech(answer);
+                if (audio.size === 0) {
+                    throw new Error('فایل صوتی پاسخ خالی است.');
+                }
+
+                if (!onVoiceAudioReady) {
+                    throw new Error('ذخیره صدای پاسخ در این صفحه فعال نیست.');
+                }
+
+                setVoiceMessageStatus('saving');
+                await onVoiceAudioReady(serverMessageId, audio);
+                setVoiceMessageStatus('complete');
+            } catch (reason) {
+                setVoiceMessageStatus('error');
+                setVoiceMessageError(
+                    reason instanceof Error
+                        ? reason.message
+                        : 'ارسال پیام صوتی انجام نشد.',
+                );
+            }
+        },
+        [onVoiceAudioReady, onVoiceSubmit],
+    );
 
     const addTranscript = useCallback((transcript: string) => {
         setDraft((current) =>
@@ -53,8 +113,24 @@ export default function AssistantComposer({
         window.requestAnimationFrame(() => textareaRef.current?.focus());
     }, []);
 
-    const voice = usePushToTalk(addTranscript);
-    const liveVoice = useLiveVoice(onVoiceSubmit, onStop);
+    const handleTranscript = useCallback(
+        (transcript: string) => {
+            if (experienceMode === 'voice-message') {
+                void submitRecordedVoiceMessage(transcript);
+                return;
+            }
+
+            addTranscript(transcript);
+        },
+        [addTranscript, experienceMode, submitRecordedVoiceMessage],
+    );
+
+    const voice = usePushToTalk(handleTranscript);
+    const liveVoice = useLiveVoice(
+        onVoiceSubmit,
+        onStop,
+        experienceMode === 'live-voice',
+    );
 
     function handleMicPointerDown(
         event: React.PointerEvent<HTMLButtonElement>,
@@ -105,6 +181,9 @@ export default function AssistantComposer({
         }
     }
 
+    const isTextMode = experienceMode === 'text';
+    const isVoiceMessageMode = experienceMode === 'voice-message';
+    const isLiveVoiceMode = experienceMode === 'live-voice';
     const liveModeLabel = liveVoice.active
         ? liveStatusText[liveVoice.status]
         : '';
@@ -114,7 +193,9 @@ export default function AssistantComposer({
         'transcribing',
         'thinking',
     ].includes(liveVoice.status);
-    const liveStepLabels = ['اتصال', 'نوبت شما', 'بازبینی', 'نوبت لنیا'];
+    const liveStepLabels = isLiveVoiceMode
+        ? ['اتصال', 'نوبت شما', 'پردازش', 'نوبت لنیا']
+        : ['اتصال', 'نوبت شما', 'بازبینی', 'نوبت لنیا'];
     const liveStep = ['requesting', 'connecting'].includes(liveVoice.status)
         ? 0
         : ['listening', 'recording'].includes(liveVoice.status)
@@ -132,7 +213,9 @@ export default function AssistantComposer({
                 : liveVoice.status === 'recording'
                   ? 'حالا شما صحبت می‌کنید؛ وقتی تمام شد، «پایان صحبت» را انتخاب کنید.'
                   : liveVoice.status === 'transcribing'
-                    ? 'گفتار در حال تبدیل به متن است؛ پس از آماده‌شدن، آن را بازبینی می‌کنید.'
+                    ? isLiveVoiceMode
+                        ? 'در حال پردازش گفتار و آماده‌سازی پاسخ صوتی…'
+                        : 'گفتار در حال تبدیل به متن است؛ پس از آماده‌شدن، آن را بازبینی می‌کنید.'
                     : liveVoice.status === 'reviewing'
                       ? 'متن هنوز ارسال نشده؛ آن را اصلاح کنید و بعد «ارسال به دستیار» را بزنید.'
                       : liveVoice.status === 'thinking'
@@ -347,7 +430,8 @@ export default function AssistantComposer({
                                         ))}
                                     </div>
 
-                                    {liveVoice.status === 'recording' &&
+                                    {isTextMode &&
+                                    liveVoice.status === 'recording' &&
                                     liveVoice.partialTranscript ? (
                                         <p className="mt-3 w-full max-w-xl rounded-xl bg-muted/55 px-3 py-2 text-right text-xs leading-6 text-muted-foreground">
                                             <span className="mb-1 block font-semibold text-foreground">
@@ -358,7 +442,8 @@ export default function AssistantComposer({
                                             </span>
                                         </p>
                                     ) : null}
-                                    {liveVoice.pendingTranscript &&
+                                    {isTextMode &&
+                                    liveVoice.pendingTranscript &&
                                     liveVoice.status !== 'reviewing' ? (
                                         <p className="mt-2 w-full max-w-xl truncate rounded-lg bg-muted/40 px-3 py-2 text-right text-[11px] text-muted-foreground">
                                             متن ثبت‌شده برای بازبینی:{' '}
@@ -427,11 +512,11 @@ export default function AssistantComposer({
                                             aria-hidden="true"
                                             className="size-4 animate-spin motion-reduce:animate-none"
                                         />
-                                        در حال آماده‌سازی متن برای بازبینی
+                                        {isLiveVoiceMode ? 'در حال پردازش گفتار…' : 'در حال آماده‌سازی متن برای بازبینی'}
                                     </div>
                                 ) : null}
 
-                                {liveVoice.status === 'reviewing' ? (
+                                {isTextMode && liveVoice.status === 'reviewing' ? (
                                     <p className="mt-4 rounded-2xl bg-primary/5 px-3 py-3 text-xs leading-6 text-primary">
                                         متن شما آماده است. در بخش بازبینی پایین
                                         می‌توانید آن را اصلاح و ارسال کنید.
@@ -601,13 +686,16 @@ export default function AssistantComposer({
                 </section>
             ) : null}
 
-            <label htmlFor="ai-message-composer" className="sr-only">
-                پیام خود را بنویسید
-            </label>
+            {isTextMode ? (
+                <label htmlFor="ai-message-composer" className="sr-only">
+                    پیام خود را بنویسید
+                </label>
+            ) : null}
             <div className="flex items-end gap-2 rounded-2xl border bg-card p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring/50">
-                <textarea
-                    ref={textareaRef}
-                    id="ai-message-composer"
+                {isTextMode ? (
+                    <textarea
+                        ref={textareaRef}
+                        id="ai-message-composer"
                     value={draft}
                     onChange={(event) => {
                         setDraft(event.target.value);
@@ -643,12 +731,14 @@ export default function AssistantComposer({
                     maxLength={12000}
                     placeholder="پیام خود را بنویسید…"
                     disabled={disabled || liveVoice.active}
-                    className="max-h-44 min-h-11 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-60"
-                />
+                        className="max-h-44 min-h-11 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-60"
+                    />
+                ) : null}
 
+                {experienceMode !== 'live-voice' ? (
                 <button
                     type="button"
-                    disabled={disabled || sending || liveVoice.active}
+                    disabled={disabled || sending || liveVoice.active || voiceMessageStatus === 'sending' || voiceMessageStatus === 'synthesizing' || voiceMessageStatus === 'saving'}
                     onPointerDown={handleMicPointerDown}
                     onPointerUp={voice.stopRecording}
                     onPointerCancel={voice.cancelRecording}
@@ -664,13 +754,17 @@ export default function AssistantComposer({
                             ? 'پایان ضبط و تبدیل گفتار'
                             : voice.status === 'transcribing'
                               ? 'لغو تبدیل گفتار'
-                              : 'برای تبدیل گفتار به متن، دکمه را نگه دارید'
+                              : isVoiceMessageMode
+                                ? 'برای ضبط پیام صوتی، دکمه را نگه دارید'
+                                : 'برای تبدیل گفتار به متن، دکمه را نگه دارید'
                     }
                     aria-pressed={voice.status === 'recording'}
                     title={
                         voice.status === 'transcribing'
                             ? 'برای لغو تبدیل گفتار لمس کنید'
-                            : 'برای گفتار متنی، دکمه را نگه دارید و با رهاکردن آن ضبط تمام می‌شود.'
+                            : isVoiceMessageMode
+                              ? 'برای ارسال پیام صوتی، دکمه را نگه دارید و با رهاکردن آن ضبط تمام می‌شود.'
+                              : 'برای گفتار متنی، دکمه را نگه دارید و با رهاکردن آن ضبط تمام می‌شود.'
                     }
                     className={
                         'flex size-10 shrink-0 touch-none items-center justify-center rounded-xl border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ' +
@@ -694,8 +788,9 @@ export default function AssistantComposer({
                         <Mic aria-hidden="true" className="size-4" />
                     )}
                 </button>
+                ) : null}
 
-                {!liveVoice.active ? (
+                {isLiveVoiceMode && !liveVoice.active ? (
                     <button
                         type="button"
                         onClick={() => void liveVoice.startSession()}
@@ -723,6 +818,7 @@ export default function AssistantComposer({
                     </button>
                 ) : null}
 
+                {isTextMode ? (
                 <button
                     type="button"
                     onClick={() => void submit()}
@@ -742,22 +838,41 @@ export default function AssistantComposer({
                         <ArrowUp aria-hidden="true" className="size-5" />
                     )}
                 </button>
+                ) : null}
             </div>
 
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
-                <span>Enter برای ارسال · Shift + Enter برای خط جدید</span>
-                {!liveVoice.active ? (
-                    <span>
-                        {voice.status === 'requesting'
-                            ? 'در انتظار اجازه میکروفون…'
-                            : voice.status === 'recording'
-                              ? 'در حال ضبط؛ برای پایان، دکمه میکروفون را رها کنید.'
-                              : voice.status === 'transcribing'
-                                ? 'در حال تبدیل گفتار؛ برای لغو، دکمه میکروفون را لمس کنید.'
-                                : 'گفتار متنی: میکروفون را نگه دارید. مکالمه زنده: شروع جلسه ← شروع صحبت ← پایان صحبت ← بازبینی و ارسال.'}
+                {isTextMode ? (
+                    <>
+                        <span>Enter برای ارسال · Shift + Enter برای خط جدید</span>
+                        <span>
+                            {voice.status === 'requesting'
+                                ? 'در انتظار اجازه میکروفون…'
+                                : voice.status === 'recording'
+                                  ? 'در حال ضبط؛ برای پایان، دکمه میکروفون را رها کنید.'
+                                  : voice.status === 'transcribing'
+                                    ? 'در حال تبدیل گفتار؛ برای لغو، دکمه میکروفون را لمس کنید.'
+                                    : 'برای گفتار متنی، میکروفون را نگه دارید و رها کنید.'}
+                        </span>
+                    </>
+                ) : isVoiceMessageMode ? (
+                    <span role="status" aria-live="polite">
+                        {voiceMessageStatus === 'sending'
+                            ? 'در حال ارسال پیام صوتی…'
+                            : voiceMessageStatus === 'synthesizing'
+                              ? 'در حال تولید صدای پاسخ لنیا…'
+                              : voiceMessageStatus === 'saving'
+                                ? 'در حال ذخیره پاسخ صوتی در تاریخچه…'
+                                : voiceMessageStatus === 'complete'
+                                  ? 'پاسخ صوتی ذخیره شد و در تاریخچه قابل پخش است.'
+                                  : voiceMessageStatus === 'error'
+                                    ? voiceMessageError
+                                    : voice.status === 'recording'
+                                      ? 'در حال ضبط پیام صوتی… رها کنید تا ارسال شود.'
+                                      : 'برای ضبط پیام صوتی، میکروفون را نگه دارید.'}
                     </span>
                 ) : (
-                    <span>{liveModeLabel}</span>
+                    <span>{liveVoice.active ? liveModeLabel : 'برای شروع مکالمه زنده، جلسه صوتی را آغاز کنید.'}</span>
                 )}
             </div>
 
@@ -767,6 +882,12 @@ export default function AssistantComposer({
                     role="alert"
                 >
                     {liveVoice.error}
+                </div>
+            ) : null}
+
+            {voiceMessageError ? (
+                <div className="mt-2 rounded-lg bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">
+                    {voiceMessageError}
                 </div>
             ) : null}
 
