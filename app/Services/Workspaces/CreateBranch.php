@@ -129,15 +129,15 @@ class CreateBranch
             }
 
             $branchCode = $this->resourceCodes->next(
-                    (int) $tenant->getKey(),
-                    (int) $lockedWorkspace->getKey(),
-                    'organization:'.$organization->getKey(),
-                    'workspace.branch',
-                    'BR',
-                    'branches',
-                    'code',
-                    ['organization_id' => (int) $organization->getKey()],
-                );
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                'organization:'.$organization->getKey(),
+                'workspace.branch',
+                'BR',
+                'branches',
+                'code',
+                ['organization_id' => (int) $organization->getKey()],
+            );
 
             $branch = Branch::create([
                 'tenant_id' => $tenant->getKey(),
