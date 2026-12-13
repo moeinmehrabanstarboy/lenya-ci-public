@@ -1470,10 +1470,7 @@ export default function StoreVariants() {
                                 <div className="flex flex-wrap gap-2">
                                     <Button
                                         type="submit"
-                                        disabled={
-                                            busy ||
-                                            !editName.trim() ||
-                                        }
+                                        disabled={busy || !editName.trim()}
                                     >
                                         ذخیره تغییرات
                                     </Button>
