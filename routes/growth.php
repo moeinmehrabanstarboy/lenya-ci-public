@@ -12,6 +12,7 @@ use App\Http\Controllers\Growth\GrowthLeadController;
 use App\Http\Controllers\Growth\GrowthLeadConversionController;
 use App\Http\Controllers\Growth\GrowthLeadSubmissionController;
 use App\Http\Controllers\Growth\GrowthMarketingAgentController;
+use App\Http\Controllers\Growth\GrowthPlanCatalogController;
 use App\Http\Controllers\Growth\GrowthMediaController;
 use App\Http\Controllers\Growth\GrowthTrackingController;
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
@@ -45,6 +46,11 @@ Route::prefix('admin/growth')
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
     ->group(function (): void {
         Route::get('/', GrowthDashboardController::class)->name('dashboard');
+        Route::get('/plans', [GrowthPlanCatalogController::class, 'index'])->name('plans.index');
+        Route::patch('/plans/{plan}/quotas', [GrowthPlanCatalogController::class, 'update'])
+            ->whereNumber('plan')
+            ->middleware('throttle:10,1')
+            ->name('plans.update');
         Route::get('/leads', [GrowthLeadController::class, 'index'])->name('leads.index');
         Route::get('/experiments', [GrowthExperimentController::class, 'index'])->name('experiments.index');
         Route::post('/experiments', [GrowthExperimentController::class, 'store'])->middleware('throttle:10,1')->name('experiments.store');

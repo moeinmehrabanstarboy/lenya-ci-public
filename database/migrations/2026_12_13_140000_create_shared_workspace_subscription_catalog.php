@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 
 return new class extends Migration
 {
@@ -111,21 +112,7 @@ return new class extends Migration
         // Keep module activation independent from the workspace profile and
         // the workspace capacity quota. The profile declares compatibility;
         // this entitlement controls whether a module is licensed for the plan.
-        $baseModules = [
-            'operations',
-            'store',
-            'restaurant',
-            'gaming',
-            'hospitality',
-            'manufacturing',
-            'inventory',
-            'projects',
-            'project_accounting',
-            'finance',
-            'branches',
-            'members',
-            'reports',
-        ];
+        $baseModules = WorkspaceProfileCatalog::moduleIds();
 
         foreach (['start', 'growth_3', 'professional'] as $planCode) {
             DB::table('plan_entitlements')->updateOrInsert(

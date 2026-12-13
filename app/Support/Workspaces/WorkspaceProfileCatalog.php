@@ -198,6 +198,22 @@ final class WorkspaceProfileCatalog
         ],
     ];
 
+    private const MODULE_LABELS = [
+        'operations' => 'عملیات مشترک',
+        'store' => 'فروشگاه',
+        'restaurant' => 'رستوران و کافه',
+        'gaming' => 'گیم‌نت',
+        'hospitality' => 'هتل و اقامتگاه',
+        'manufacturing' => 'تولید و ساخت',
+        'inventory' => 'انبار',
+        'projects' => 'مدیریت پروژه',
+        'project_accounting' => 'حسابداری پروژه',
+        'finance' => 'امور مالی',
+        'branches' => 'شعب',
+        'members' => 'اعضای تیم',
+        'reports' => 'گزارش‌ها',
+    ];
+
     /** @return array<string, array<string, mixed>> */
     public static function all(): array
     {
@@ -246,6 +262,27 @@ final class WorkspaceProfileCatalog
         $profileId = 'commercial.'.$canonical;
 
         return isset(self::PROFILES[$profileId]) ? $profileId : 'commercial.legacy';
+    }
+
+    /** @return list<string> */
+    public static function moduleIds(): array
+    {
+        return array_keys(self::MODULE_LABELS);
+    }
+
+    /** @return list<array{key: string, label: string}> */
+    public static function moduleOptions(): array
+    {
+        $options = [];
+
+        foreach (self::MODULE_LABELS as $key => $label) {
+            $options[] = [
+                'key' => $key,
+                'label' => $label,
+            ];
+        }
+
+        return $options;
     }
 
     /** @return list<string> */
