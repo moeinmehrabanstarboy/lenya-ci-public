@@ -75,6 +75,12 @@ void test('FAKI is the assistant identity while Lenya remains the product brand'
     }
     assert.ok(realApiBrowserTest.includes('پاسخ آزمایشی فاکی'));
     assert.equal(realApiBrowserTest.includes('پاسخ آزمایشی لنیا'), false);
+    assert.ok(
+        realApiBrowserTest.includes(
+            "getByRole('article', { name: 'پاسخ فاکی' })",
+        ),
+        'Real API response assertions must target the chat article, not the mirrored stage bubble.',
+    );
     assert.ok(fakeRuntime.includes("RuntimeChunk::text('آزمایشی فاکی')"));
     assert.ok(coreChatApiTest.includes("'content' => 'پاسخ آزمایشی فاکی'"));
     assert.equal(

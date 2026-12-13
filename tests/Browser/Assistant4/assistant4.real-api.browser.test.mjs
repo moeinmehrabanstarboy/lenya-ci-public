@@ -111,6 +111,7 @@ void test('authenticated browser chat reaches the real Laravel AI API and persis
         );
 
         await page
+            .getByRole('article', { name: 'پاسخ فاکی' })
             .getByText('پاسخ آزمایشی فاکی', { exact: false })
             .waitFor({ state: 'visible', timeout: 30000 });
 

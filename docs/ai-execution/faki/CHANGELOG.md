@@ -75,3 +75,10 @@
 - Added FAKI cross-contract assertions for the real API/actions browser selectors and deterministic FAKI response.
 - Added the shared browser files and fake runtime/CoreChatApiTest to FAKI workflow event filters and formatter/Pint verification.
 - Added a CoreChatApiTest run to the FAKI MySQL 8.4 backend job.
+
+
+## 2026-12-13 — Real API browser message scoping
+
+- Scoped the real API SSE response visibility assertion to the semantic `article: پاسخ فاکی` message container to avoid duplicate central-bubble matches.
+- Kept the authenticated API response status, SSE content-type, conversation list, detail/history persistence and stored-content assertions unchanged.
+- Added a FAKI contract protecting the scoped API browser selector.

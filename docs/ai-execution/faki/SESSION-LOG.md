@@ -78,3 +78,11 @@
 - Aligned the deterministic FakeAiRuntime response and CoreChatApiTest stored message assertion to `پاسخ آزمایشی فاکی`.
 - Extended FAKI CI paths/formatter/Pint and MySQL backend test coverage to include the real API/actions browser tests and CoreChatApiTest/FakeAiRuntime.
 - Next: rerun FAKI push/PR checks; verify real API SSE, persistent history, real actions and approval lifecycle. If all pass, review the final diff and resolve PR #137 into development, keeping main untouched.
+
+
+## 2026-12-13 — Session 2 continuation: real API response duplicate locator
+
+- The real browser-to-Laravel API request succeeded: the conversation endpoint returned 201, the message endpoint returned 200 with `text/event-stream`, and the controller logged a completed request.
+- The API browser assertion failed only because the assistant answer appears in both the central stage bubble and the chat message article.
+- Scoped that visibility assertion to the `پاسخ فاکی` article; preserved the direct API detail/history storage verification.
+- Next: rerun browser API and real actions/form approval lifecycle; verify full SQLite and MySQL jobs; then review PR #137.
