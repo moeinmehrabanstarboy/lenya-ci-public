@@ -422,6 +422,99 @@ class EntitlementTest extends TestCase
         $this->assertDatabaseCount('workspaces', 3);
     }
 
+    public function test_downgrade_requires_owner_selection_and_persists_the_exact_writable_set(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('growth');
+        $olderWorkspace = $this->createBusinessWorkspace($user, 'فضای قدیمی');
+        $newerWorkspace = $this->createBusinessWorkspace($user, 'فضای انتخاب‌شده');
+        $subscription = $tenant->subscription()->firstOrFail();
+        $startPlan = Plan::query()->where('code', 'start')->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ChangeSubscriptionPlan::class)->execute(
+                $tenant,
+                $startPlan->getKey(),
+                $user,
+            );
+
+            $this->fail('A capacity downgrade must require explicit retained workspace selection.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('retained_workspace_ids', $exception->errors());
+        }
+
+        $this->assertSame(
+            'growth',
+            $subscription->fresh()->plan->code,
+        );
+        $this->assertDatabaseCount('subscription_workspace_selections', 0);
+        $this->assertSame(
+            0,
+            DB::table('subscription_events')
+                ->where('subscription_id', $subscription->getKey())
+                ->where('event_type', 'plan_changed')
+                ->count(),
+        );
+
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $startPlan->getKey(),
+            $user,
+            [$newerWorkspace->getKey()],
+        );
+
+        $this->assertSame('start', $subscription->fresh()->plan->code);
+        $this->assertDatabaseHas('subscription_workspace_selections', [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'workspace_id' => $olderWorkspace->getKey(),
+            'is_writable' => false,
+        ]);
+        $this->assertDatabaseHas('subscription_workspace_selections', [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'workspace_id' => $newerWorkspace->getKey(),
+            'is_writable' => true,
+        ]);
+        $this->assertSame(
+            [$newerWorkspace->getKey()],
+            app(\App\Services\Subscriptions\EntitlementService::class)
+                ->writableBusinessWorkspaceIds($tenant)
+                ->all(),
+        );
+    }
+
+    public function test_downgrade_rejects_a_workspace_owned_by_another_tenant(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+        $this->createBusinessWorkspace($owner, 'فضای متعلق به حساب اول');
+        [$foreignOwner, $foreignTenant] = $this->provisionTenantWithPlan('growth');
+        app(CurrentTenant::class)->set($foreignTenant);
+        $foreignWorkspace = $this->createBusinessWorkspace($foreignOwner, 'فضای متعلق به حساب دوم');
+
+        app(CurrentTenant::class)->set($tenant);
+        $startPlan = Plan::query()->where('code', 'start')->firstOrFail();
+
+        try {
+            app(ChangeSubscriptionPlan::class)->execute(
+                $tenant,
+                $startPlan->getKey(),
+                $owner,
+                [$foreignWorkspace->getKey()],
+            );
+            $this->fail('A tenant must not select a foreign workspace as retained.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('retained_workspace_ids', $exception->errors());
+        }
+
+        $this->assertSame(
+            'growth',
+            $tenant->subscription()->firstOrFail()->fresh()->plan->code,
+        );
+        $this->assertDatabaseCount('subscription_workspace_selections', 0);
+    }
+
     public function test_plan_change_rejects_malformed_target_entitlement_without_changing_subscription(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
