@@ -916,7 +916,6 @@ await test('dashboard workspace filters keep remounted personal and business gro
     );
 });
 
-
 await test('branchless business dashboard shortcuts open a shared setup guide without navigating or prefetching', () => {
     const navigation = read('resources/js/components/app-top-navigation.tsx');
     const card = read(
