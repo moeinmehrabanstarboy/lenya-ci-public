@@ -36,6 +36,9 @@ export type WorkspaceSummary = {
     id: number;
     type: 'personal' | 'business';
     role: string;
+    ownerName?: string | null;
+    isCollaborative?: boolean;
+    workspaceProfileFamily?: 'commercial' | 'industrial' | 'contracting' | null;
     workspaceProfile?: WorkspaceProfileOption | null;
     name: string;
     slug: string;
