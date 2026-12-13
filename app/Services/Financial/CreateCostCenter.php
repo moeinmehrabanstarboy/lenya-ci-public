@@ -29,13 +29,13 @@ class CreateCostCenter
         string|int|null $branchIdOrLegacyName = null,
         ?int $legacyBranchId = null,
     ): CostCenter {
-        if (is_string($branchIdOrLegacyName)) {
+        if (is_string($branchIdOrLegacyName) && ! ctype_digit($branchIdOrLegacyName)) {
             // Legacy internal callers may still pass (code, name, branchId).
             // The caller-supplied code is intentionally discarded.
             $name = $branchIdOrLegacyName;
             $branchId = $legacyBranchId;
         } else {
-            $branchId = $branchIdOrLegacyName;
+            $branchId = $branchIdOrLegacyName === null ? null : (int) $branchIdOrLegacyName;
         }
 
         $tenant = $this->currentTenant->require();
