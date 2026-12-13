@@ -64,7 +64,11 @@ async function assertNoSeriousAccessibilityViolations() {
             id: violation.id,
             impact: violation.impact,
             description: violation.description,
-            nodes: violation.nodes.length,
+            nodes: violation.nodes.map((node) => ({
+                target: node.target,
+                html: node.html,
+                failureSummary: node.failureSummary,
+            })),
         })),
         [],
         'Serious or critical WCAG violations were found.',
@@ -128,7 +132,7 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
         });
 
         await filters.getByRole('button', { name: /مشارکتی/ }).click();
-        await page.getByText('فروشگاه مشارکتی', { exact: true }).waitFor();
+        await page.locator('[data-slot="card-title"]').filter({ hasText: 'فروشگاه مشارکتی' }).waitFor();
         await page
             .getByText('مالک: مالک مجموعه دیگر', { exact: true })
             .waitFor();
@@ -141,7 +145,7 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
             name: 'جست‌وجوی فضای کاری',
         });
         await search.fill('کارخانه سپهر');
-        await page.getByText('کارخانه سپهر', { exact: true }).waitFor();
+        await page.locator('[data-slot="card-title"]').filter({ hasText: 'کارخانه سپهر' }).waitFor();
         await search.fill('');
 
         await filters
@@ -198,7 +202,7 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
             window.scrollTo(0, document.body.scrollHeight),
         );
         await page
-            .getByText('فروشگاه بایگانی‌شده', { exact: true })
+            .locator('[data-slot="card-title"]').filter({ hasText: 'فروشگاه بایگانی‌شده' })
             .waitFor({ state: 'visible' });
         await assertNoHorizontalOverflow();
     });
