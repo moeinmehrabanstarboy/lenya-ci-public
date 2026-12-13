@@ -648,7 +648,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             .waitFor({ state: 'visible' });
 
         const scrollRegion = page.locator(
-            '[aria-label="گفتگوی Lenya AI"] [aria-live="polite"]',
+            '[aria-label="گفتگوی Lenya AI"] [data-chat-messages]',
         );
         const scrollState = await scrollRegion.evaluate((element) => ({
             scrollHeight: element.scrollHeight,
