@@ -1,13 +1,18 @@
 # Juliet — Changelog
 
-## Mission activation
-- Confirmed repository: `moeinmehrabanstarboy/lenya-ci-public`.
-- Verified `development` baseline at `1a055fb3b576d4f8981b8d3f47810f20e152dc8a`.
-- Resumed the existing `feature/lenya-ai-experience-juliet` branch; verified it is 12 commits ahead and 0 behind development.
-- Confirmed branch authorization and mission governance records.
-- Identified `resources/js/pages/ai/index.tsx` as a small wrapper over `AssistantChat` and `routes/ai/ui.php` as the `GET /ai` route.
-- Verified the canonical WebP reference asset exists at `docs/ai-execution/juliet/lenya-ai-reference.webp`, is 1680×936 and 274,366 bytes, and matches SHA-256 `58be93d7027d515690a7dc1d6c64fd6f3ea4afcbe5e3b8713837b40015c9d77e`.
-- Performed an initial source review of the page, chat/composer, push-to-talk, live-voice and voice-controller contracts. No application source files have been modified.
-- Confirmed `main` was not modified; current observed HEAD remains `e8a458e96ed9d49595469aaa0a87c5961a044729`.
-- No Juliet PR or branch-specific Actions run was found at inspection time.
-- Local Git access is currently blocked because this execution environment cannot resolve `github.com`; local tests, Build and browser screenshots have not been run.
+## Mission resume and implementation validation
+
+- Recovered the current Juliet branch head and compared it with development before continuing.
+- Confirmed the branch already contained the dashboard shell, Text Chat, Voice Message, Live Voice integration, persisted private assistant audio, SVG mouth animation and browser regression coverage; preserved that implementation.
+- Inspected the latest failed workflow run (49059115620). Frontend, TypeScript, production build, MySQL 8.4 voice persistence and private voice access checks had passed; the browser test failed because the Voice Message mode locator matched both the mode switch and microphone button.
+- Corrected the Playwright selectors with exact accessible-name matching in tests/Browser/Juliet/ai-experience.visual.mjs.
+- Fix commit: 20acd12f92c4146965ed62c42989f2449fa5fcad (test(juliet): disambiguate voice mode locator).
+- Successful validation run: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49074131668.
+- All four jobs passed: private voice persistence/access isolation, MySQL 8.4 voice persistence/ownership, frontend quality/TypeScript/UI contracts/production build, and the authenticated 1680×936 browser/visual regression.
+- Browser interaction tests passed for Text, Voice Message and Live Voice; responsive assertions passed at 1024×768 and 390×844.
+- Visual regression evidence reports SSIM 0.99945 against the ≥0.98 target; no browser runtime errors were collected.
+- Captured reference/current screenshots, overlay, difference image, geometry and comparison report; uploaded artifact 16659487322 and committed the evidence in bb19001703bf0d6e6730d49122a7fcb32a84893b.
+- Source-level review confirmed API session authentication/throttling, conversation-scoped access checks, completed-assistant-message restriction, private-disk storage, hidden storage metadata and private/no-store replay headers.
+- Reconciled STATUS, TASKS, ROADMAP, TEST-REPORT and VISUAL-REGRESSION-REPORT with the verified implementation and CI results.
+- development remains at 1a055fb3b576d4f8981b8d3f47810f20e152dc8a; main remains at e8a458e96ed9d49595469aaa0a87c5961a044729. Neither branch was changed.
+- Remaining: real local ASR/TTS/WebSocket/Ollama runtime verification, broader workspace/tenant and live-session security audit, real-device performance profiling, and preparation of the owner-reviewed PR. No merge has been performed.
