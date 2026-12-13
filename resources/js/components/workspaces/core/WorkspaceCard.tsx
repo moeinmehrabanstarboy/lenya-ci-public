@@ -55,6 +55,15 @@ export default function WorkspaceCard({ workspace }: Props) {
     }
 
     const isPersonal = workspace.type === 'personal';
+    const roleLabel = (() => {
+        switch (workspace.role) {
+            case 'owner': return 'مالک';
+            case 'admin': return 'مدیر ارشد';
+            case 'manager': return 'مدیر';
+            case 'member': return 'همکار';
+            default: return workspace.role;
+        }
+    })();
     const hasManagementLinks =
         workspace.canViewWorkspaceSettings ||
         workspace.canViewBranches ||
@@ -261,6 +270,21 @@ export default function WorkspaceCard({ workspace }: Props) {
                         : (workspace.organization?.name ??
                           'فضای مدیریت کسب‌وکار')}
                 </CardDescription>
+                {!isPersonal && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <span className="rounded-full border px-2.5 py-1">
+                            {workspace.isCollaborative ? 'فضای مشارکتی' : 'فضای متعلق به شما'}
+                        </span>
+                        {workspace.isCollaborative && (
+                            <>
+                                <span>نقش شما: {roleLabel}</span>
+                                {workspace.ownerName && (
+                                    <span>مالک: {workspace.ownerName}</span>
+                                )}
+                            </>
+                        )}
+                    </div>
+                )}
             </CardHeader>
             <CardContent className="mt-auto space-y-3">
                 {!isPersonal && workspace.isArchived && (
