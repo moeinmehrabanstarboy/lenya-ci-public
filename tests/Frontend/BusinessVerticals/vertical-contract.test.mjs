@@ -1118,48 +1118,47 @@ void test('gaming dashboard supplies the branch collection expected by the branc
     assert.ok(switcher.includes('branches.map('));
 });
 
-void test(
-    'gaming bill payments default only unambiguous destinations and explain missing finance setup',
-    () => {
-        const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+void test('gaming bill payments default only unambiguous destinations and explain missing finance setup', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
 
-        assert.match(
-            page,
-            /function paymentAccountOptions\(\s*session: GamingSession,\s*\): FinancialAccount\[\]/,
-        );
-        assert.ok(page.includes('account.currency === session.bill?.currency'));
-        assert.ok(
-            page.includes(
-                'account.branch_id === null || account.branch_id === branch.id',
-            ),
-        );
-        assert.ok(
-            page.includes(
-                "return accounts.length === 1 ? String(accounts[0].id) : '';",
-            ),
-        );
-        assert.ok(page.includes('props.incomeCategories.length === 1'));
-        assert.match(
-            page,
-            /function paymentConfigurationNotice\(\s*session: GamingSession,\s*\): string \| null/,
-        );
-        assert.ok(page.includes('paymentConfigurationNotice(session)'));
-        assert.ok(
-            page.includes(
-                'برای ثبت پرداخت، ابتدا یک حساب فعال با ارز صورتحساب برای این شعبه در تنظیمات مالی ایجاد کنید.',
-            ),
-        );
-        assert.ok(
-            page.includes(
-                'برای ثبت پرداخت، ابتدا یک دسته درآمد فعال در تنظیمات مالی ایجاد کنید.',
-            ),
-        );
-        assert.ok(page.includes('!selectedPaymentAccountId(session)'));
-        assert.ok(page.includes('!selectedPaymentCategoryId(session)'));
-        assert.ok(
-            page.includes("paymentAmounts[session.id] ?? bill?.remainingAmount ?? ''"),
-        );
-        assert.ok(page.includes('value={selectedPaymentAccountId(session)}'));
-        assert.ok(page.includes('value={selectedPaymentCategoryId(session)}'));
-    },
-);
+    assert.match(
+        page,
+        /function paymentAccountOptions\(\s*session: GamingSession,\s*\): FinancialAccount\[\]/,
+    );
+    assert.ok(page.includes('account.currency === session.bill?.currency'));
+    assert.ok(
+        page.includes(
+            'account.branch_id === null || account.branch_id === branch.id',
+        ),
+    );
+    assert.ok(
+        page.includes(
+            "return accounts.length === 1 ? String(accounts[0].id) : '';",
+        ),
+    );
+    assert.ok(page.includes('props.incomeCategories.length === 1'));
+    assert.match(
+        page,
+        /function paymentConfigurationNotice\(\s*session: GamingSession,\s*\): string \| null/,
+    );
+    assert.ok(page.includes('paymentConfigurationNotice(session)'));
+    assert.ok(
+        page.includes(
+            'برای ثبت پرداخت، ابتدا یک حساب فعال با ارز صورتحساب برای این شعبه در تنظیمات مالی ایجاد کنید.',
+        ),
+    );
+    assert.ok(
+        page.includes(
+            'برای ثبت پرداخت، ابتدا یک دسته درآمد فعال در تنظیمات مالی ایجاد کنید.',
+        ),
+    );
+    assert.ok(page.includes('!selectedPaymentAccountId(session)'));
+    assert.ok(page.includes('!selectedPaymentCategoryId(session)'));
+    assert.ok(
+        page.includes(
+            "paymentAmounts[session.id] ?? bill?.remainingAmount ?? ''",
+        ),
+    );
+    assert.ok(page.includes('value={selectedPaymentAccountId(session)}'));
+    assert.ok(page.includes('value={selectedPaymentCategoryId(session)}'));
+});

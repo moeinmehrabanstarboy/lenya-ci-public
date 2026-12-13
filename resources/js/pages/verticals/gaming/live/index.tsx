@@ -626,9 +626,7 @@ export default function GamingLiveOperations() {
         );
     }
 
-    function paymentAccountOptions(
-        session: GamingSession,
-    ): FinancialAccount[] {
+    function paymentAccountOptions(session: GamingSession): FinancialAccount[] {
         return props.financialAccounts.filter(
             (account) =>
                 account.currency === session.bill?.currency &&
@@ -665,9 +663,7 @@ export default function GamingLiveOperations() {
             : '';
     }
 
-    function paymentConfigurationNotice(
-        session: GamingSession,
-    ): string | null {
+    function paymentConfigurationNotice(session: GamingSession): string | null {
         if (!props.canManageFinance) return null;
 
         const accountCount = paymentAccountOptions(session).length;
@@ -2770,12 +2766,16 @@ export default function GamingLiveOperations() {
                                                                 : 'grid gap-2 sm:grid-cols-2'
                                                         }
                                                     >
-                                                        {paymentConfigurationNotice(session) && (
+                                                        {paymentConfigurationNotice(
+                                                            session,
+                                                        ) && (
                                                             <p
                                                                 role="status"
                                                                 className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground sm:col-span-2 xl:col-span-4"
                                                             >
-                                                                {paymentConfigurationNotice(session)}
+                                                                {paymentConfigurationNotice(
+                                                                    session,
+                                                                )}
                                                             </p>
                                                         )}
                                                         {props.canManageFinance && (
@@ -2785,7 +2785,9 @@ export default function GamingLiveOperations() {
                                                                         'حساب دریافت وجه نشست ' +
                                                                         session.id
                                                                     }
-                                                                    value={selectedPaymentAccountId(session)}
+                                                                    value={selectedPaymentAccountId(
+                                                                        session,
+                                                                    )}
                                                                     onChange={(
                                                                         event,
                                                                     ) =>
@@ -2846,7 +2848,9 @@ export default function GamingLiveOperations() {
                                                                         'دسته درآمد نشست ' +
                                                                         session.id
                                                                     }
-                                                                    value={selectedPaymentCategoryId(session)}
+                                                                    value={selectedPaymentCategoryId(
+                                                                        session,
+                                                                    )}
                                                                     onChange={(
                                                                         event,
                                                                     ) =>
@@ -2930,8 +2934,12 @@ export default function GamingLiveOperations() {
                                                             disabled={
                                                                 submitting ||
                                                                 (props.canManageFinance &&
-                                                                    (!selectedPaymentAccountId(session) ||
-                                                                        !selectedPaymentCategoryId(session)))
+                                                                    (!selectedPaymentAccountId(
+                                                                        session,
+                                                                    ) ||
+                                                                        !selectedPaymentCategoryId(
+                                                                            session,
+                                                                        )))
                                                             }
                                                             onClick={() =>
                                                                 payBill(session)
