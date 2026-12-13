@@ -182,7 +182,7 @@ class TenantSwitchTest extends TestCase
 
         $this->actingAs($user)
             ->withSession(['current_tenant_id' => $otherTenant->getKey()])
-            ->get(route('personal-finance.index'))
+            ->get(route('workspaces.business.create'))
             ->assertForbidden()
             ->assertSessionMissing('current_tenant_id');
 
