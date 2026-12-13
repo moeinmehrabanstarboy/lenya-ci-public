@@ -10,8 +10,7 @@ on:
       - reopened
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 jobs:
   format:
@@ -23,7 +22,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.head.ref }}
-          persist-credentials: true
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -49,37 +48,3 @@ jobs:
             resources/js/components/verticals/personal-finance/financial-category-picker.tsx \
             tests/Frontend/CoreWorkspace/core-workspace.test.mjs \
             tests/Frontend/PersonalFinance/contract.test.mjs
-
-      - name: Commit formatting and rerun validation
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          JACK_BRANCH: ${{ github.event.pull_request.head.ref }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$JACK_BRANCH" = "feature/lenya-business-dashboards-jack"
-          if git diff --quiet; then
-            echo "Jack frontend files already satisfy the formatter."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- \
-              resources/js/components/verticals/reports/operational-reports-page.tsx \
-              resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx \
-              resources/js/components/workspaces/core/WorkspaceCard.tsx \
-              resources/js/components/workspaces/operations/operations-live-page.tsx \
-              resources/js/pages/dashboard.tsx \
-              resources/js/pages/verticals/gaming/live/index.tsx \
-              resources/js/pages/verticals/hospitality/live/index.tsx \
-              resources/js/pages/verticals/restaurant/live/index.tsx \
-              resources/js/components/verticals/personal-finance/financial-category-picker.tsx \
-              tests/Frontend/CoreWorkspace/core-workspace.test.mjs \
-              tests/Frontend/PersonalFinance/contract.test.mjs
-            git commit -m "style(jack): format workspace dashboard frontend"
-            git push origin "HEAD:refs/heads/$JACK_BRANCH"
-          fi
-
-          for workflow in tests.yml operations-mysql.yml security-audit.yml payment-gateway.yml assistant2-validation.yml assistant1-non-moadian-review.yml; do
-            gh workflow run "$workflow" --ref "$JACK_BRANCH" --repo "$GITHUB_REPOSITORY"
-          done
