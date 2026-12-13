@@ -191,6 +191,7 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
         '../../../resources/js/components/ai/lenya-ai-experience.css',
     );
     const aiChatHook = read('../../../resources/js/hooks/ai/use-ai-chat.ts');
+    const aiClient = read('../../../resources/js/lib/ai/client.ts');
 
     assert.equal(
         experience.includes('lenya-ai-experience__reference'),
@@ -223,7 +224,8 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
     assert.ok(chat.includes("navigationSection === 'tools'"));
     assert.ok(chat.includes("navigationSection === 'automation'"));
     assert.ok(chat.includes('aiClient.listTools<unknown>()'));
-    assert.ok(chat.includes('Array.isArray(response.data)'));
+    assert.ok(chat.includes('Array.isArray(response)'));
+    assert.ok(aiClient.includes('return envelope.data'));
     assert.ok(chat.includes('setAvailableTools([])'));
     assert.ok(chat.includes("tool.operation === 'write'"));
     assert.ok(chat.includes('tool.requiresApproval'));
