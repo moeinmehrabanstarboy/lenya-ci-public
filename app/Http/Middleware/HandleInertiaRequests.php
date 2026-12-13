@@ -120,7 +120,7 @@ class HandleInertiaRequests extends Middleware
                 ->groupBy('workspace_id')
             : collect();
 
-        $workspaces = collect($workspaces)
+        $workspaceSummaries = collect($workspaces)
             ->map(function (array $workspace) use (
                 $writableBusinessWorkspaceIds,
                 $personalFinanceEnabled,
@@ -245,6 +245,18 @@ class HandleInertiaRequests extends Middleware
             })
             ->values();
 
+        $workspaces = $workspaceSummaries
+            ->reject(fn (array $workspace): bool => $workspace['isArchived'])
+            ->values();
+
+        // Archived workspaces are kept out of the active workspace list and
+        // shown only to their owners in the dedicated archive section.
+        $archivedWorkspaces = $workspaceSummaries
+            ->filter(fn (array $workspace): bool => $workspace['isArchived']
+                && $workspace['type'] === 'business'
+                && $workspace['role'] === 'owner')
+            ->values();
+
         $currentWorkspaceId = app(CurrentWorkspace::class)->id();
         $currentWorkspace = $currentWorkspaceId === null
             ? null
@@ -297,6 +309,7 @@ class HandleInertiaRequests extends Middleware
                     : null,
                 'tenants' => $tenants,
                 'workspaces' => $workspaces,
+                'archivedWorkspaces' => $archivedWorkspaces,
                 'currentWorkspaceId' => $currentWorkspaceId,
                 'currentWorkspace' => $currentWorkspace ? [
                     'id' => $currentWorkspace['id'],

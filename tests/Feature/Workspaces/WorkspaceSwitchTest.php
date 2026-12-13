@@ -102,6 +102,53 @@ class WorkspaceSwitchTest extends TestCase
             );
     }
 
+    public function test_archived_workspace_cannot_be_selected_and_a_stale_session_falls_back_to_an_active_workspace(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای بایگانی‌شونده'],
+            ['name' => 'سازمان بایگانی‌شونده', 'business_type' => 'retail'],
+        );
+        $personalWorkspaceId = $tenant->workspaces()->where('type', 'personal')->value('id');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.archive', $workspace))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($owner)
+            ->withSession([
+                'current_tenant_id' => $tenant->getKey(),
+                'current_workspace_id' => $workspace->getKey(),
+            ])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSessionHas('current_workspace_id', $personalWorkspaceId)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.currentWorkspaceId', $personalWorkspaceId)
+                ->where('tenancy.workspaces', function ($workspaces) use ($workspace): bool {
+                    return ! collect($workspaces)->contains(
+                        fn (array $item): bool => (int) $item['id'] === (int) $workspace->getKey(),
+                    );
+                })
+                ->where('tenancy.archivedWorkspaces', function ($workspaces) use ($workspace): bool {
+                    return collect($workspaces)->contains(
+                        fn (array $item): bool => (int) $item['id'] === (int) $workspace->getKey(),
+                    );
+                }),
+            );
+
+        $this->post(route('workspace.switch'), ['workspace_id' => $workspace->getKey()])
+            ->assertForbidden()
+            ->assertSessionHas('current_workspace_id', $personalWorkspaceId);
+    }
+
     public function test_switching_tenant_clears_the_previous_active_workspace_selection(): void
     {
         $user = User::factory()->create();
