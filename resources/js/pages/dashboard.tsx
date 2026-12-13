@@ -134,7 +134,7 @@ function WorkspaceGroup({
                 </span>
             </div>
 
-            {totalWorkspaceCount === 0 ? (
+            {workspaces.length === 0 ? (
                 <div className="dashboard-group-empty">
                     <p className="text-sm text-muted-foreground">
                         هنوز {title.toLocaleLowerCase('fa-IR')} ثبت نشده است.
