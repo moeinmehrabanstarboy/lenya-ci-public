@@ -2441,7 +2441,11 @@ void test('Live Voice requires explicit turn boundaries and keeps audio drafts u
     assert.ok(composer.includes('ارسال به دستیار'));
     assert.ok(composer.includes('قطع پاسخ و صحبت جدید'));
     assert.ok(browser.includes('The microphone must stay muted'));
-    assert.ok(browser.includes('The finalized Live Voice transcript must remain hidden while Lenya replies.'));
+    assert.ok(
+        browser.includes(
+            'The finalized Live Voice transcript must remain hidden while Lenya replies.',
+        ),
+    );
 });
 
 void test('Voice composer exposes push-to-talk progress and matching accessible control names', () => {
