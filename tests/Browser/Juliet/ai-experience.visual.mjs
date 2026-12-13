@@ -54,7 +54,7 @@ try {
     assert.equal(
         await page.locator('.lenya-ai-experience__reference').count(),
         0,
-        'The canonical reference must not be rendered as the runtime page shell.',
+        'The reference must not render as the runtime page shell.',
     );
     await page.waitForTimeout(700);
 
@@ -171,14 +171,20 @@ try {
         '/settings/appearance',
     );
 
-    await navigation.getByRole('button', { name: 'ابزارها و دستورات' }).click();
-    await page.getByRole('heading', { name: 'ابزارهای مجاز این حساب' }).waitFor();
+    await navigation
+        .getByRole('button', { name: 'ابزارها و دستورات' })
+        .click();
+    await page
+        .getByRole('heading', { name: 'ابزارهای مجاز این حساب' })
+        .waitFor();
     await navigation.getByRole('button', { name: 'حافظه و دانش' }).click();
     await page.getByRole('heading', { name: 'حافظه و دانش' }).waitFor();
     await navigation
         .getByRole('button', { name: 'اتوماسیون و گردش کار' })
         .click();
-    await page.getByRole('heading', { name: 'عملیات نوشتنی و تأییدشده' }).waitFor();
+    await page
+        .getByRole('heading', { name: 'عملیات نوشتنی و تأییدشده' })
+        .waitFor();
     await page
         .getByText(
             'عملیات تغییردهنده فقط پس از پیش‌نمایش و تأیید صریح اجرا می‌شوند.',
@@ -211,7 +217,9 @@ try {
     await liveMode.click();
     assert.equal(await liveMode.getAttribute('aria-pressed'), 'true');
     assert.equal(
-        await page.getByRole('button', { name: 'شروع گفت‌وگوی زنده' }).count(),
+        await page
+            .getByRole('button', { name: 'شروع گفت‌وگوی زنده' })
+            .count(),
         1,
     );
 
