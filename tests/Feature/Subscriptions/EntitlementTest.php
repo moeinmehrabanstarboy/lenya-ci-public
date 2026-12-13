@@ -397,7 +397,8 @@ class EntitlementTest extends TestCase
         app(ChangeSubscriptionPlan::class)->execute(
             $tenant,
             $personalPlan->id,
-            $user
+            $user,
+            [],
         );
 
         $this->assertDatabaseHas('workspaces', [
@@ -603,6 +604,7 @@ class EntitlementTest extends TestCase
             $tenant,
             $businessPlan->getKey(),
             $user,
+            [$oldestWorkspace->getKey()],
         );
 
         $this->actingAs($user)
@@ -717,7 +719,7 @@ class EntitlementTest extends TestCase
     public function test_downgraded_vertical_pages_hide_all_workspace_mutations(): void
     {
         [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
-        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
+        $retainedWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
 
         $fixtures = [];
         foreach ([
@@ -744,7 +746,7 @@ class EntitlementTest extends TestCase
 
         app(CurrentTenant::class)->set($tenant);
         $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
-        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner, [$retainedWorkspace->getKey()]);
         app(CurrentTenant::class)->set($tenant);
 
         [$restaurantWorkspace, $restaurantBranch] = $fixtures['restaurant'];
@@ -809,7 +811,7 @@ class EntitlementTest extends TestCase
     public function test_pending_workspace_ownership_transfer_cannot_be_accepted_after_downgrade(): void
     {
         [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
-        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
+        $retainedWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
         $readOnlyWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار فقط‌خواندنی');
 
         $recipient = User::factory()->create();
@@ -829,7 +831,7 @@ class EntitlementTest extends TestCase
         );
 
         $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
-        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner, [$retainedWorkspace->getKey()]);
         app(CurrentTenant::class)->set($tenant);
 
         try {
@@ -878,11 +880,11 @@ class EntitlementTest extends TestCase
     public function test_read_only_workspace_allows_membership_reduction_but_blocks_access_increases(): void
     {
         [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
-        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
+        $retainedWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
         $readOnlyWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار فقط‌خواندنی');
 
         $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
-        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner, [$retainedWorkspace->getKey()]);
         app(CurrentTenant::class)->set($tenant);
 
         $existingMember = User::factory()->create();
@@ -1042,7 +1044,7 @@ class EntitlementTest extends TestCase
     {
         Notification::fake();
         [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
-        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
+        $retainedWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
         $workspace = $this->createBusinessWorkspace($owner, 'دعوت‌نامه مازاد');
 
         app(CurrentTenant::class)->set($tenant);
@@ -1067,6 +1069,7 @@ class EntitlementTest extends TestCase
             $tenant,
             $businessPlan->getKey(),
             $owner,
+            [$retainedWorkspace->getKey()],
         );
 
         try {
@@ -1148,6 +1151,7 @@ class EntitlementTest extends TestCase
             $tenant,
             $businessPlan->getKey(),
             $user,
+            [$writableWorkspace->getKey()],
         );
 
         app(CurrentTenant::class)->set($tenant);
