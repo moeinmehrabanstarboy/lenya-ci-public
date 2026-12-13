@@ -117,51 +117,54 @@ class ChangeSubscriptionPlan
                 ? 0
                 : max(0, $businessWorkspaceCount - $targetLimit);
 
-            $retainedIds = $businessWorkspaceIds->all();
+            $normalizedRetainedIds = null;
 
-            if ($overQuotaCount > 0) {
-                if ($retainedWorkspaceIds === null) {
-                    // A downgrade cannot silently choose which of the owner's
-                    // workspaces becomes read-only.
-                    if ($isDowngrade) {
-                        throw ValidationException::withMessages([
-                            'retained_workspace_ids' => 'ظرفیت پلن مقصد کمتر از فضاهای کسب‌وکاری موجود است؛ ابتدا فضاهایی را که باید فعال بمانند انتخاب کنید.',
-                        ]);
-                    }
+            if ($retainedWorkspaceIds !== null) {
+                $normalizedRetainedIds = array_map(
+                    static fn (mixed $id): int => filter_var($id, FILTER_VALIDATE_INT) !== false
+                        ? (int) $id
+                        : 0,
+                    $retainedWorkspaceIds,
+                );
 
-                    // For a capacity increase that is still below the current
-                    // usage, preserve the current writable set, then fill the
-                    // additional seats in stable creation order.
-                    $currentWritableIds = app(EntitlementService::class)
-                        ->writableBusinessWorkspaceIds($tenant, false)
-                        ->all();
-                    $retainedIds = $businessWorkspaceIds
-                        ->filter(fn (int $id): bool => in_array($id, $currentWritableIds, true))
-                        ->merge($businessWorkspaceIds->reject(
-                            fn (int $id): bool => in_array($id, $currentWritableIds, true),
-                        ))
-                        ->take($targetLimit ?? 0)
-                        ->values()
-                        ->all();
-                } else {
-                    $normalizedIds = array_map(
-                        static fn (mixed $id): int => filter_var($id, FILTER_VALIDATE_INT) !== false
-                            ? (int) $id
-                            : 0,
-                        $retainedWorkspaceIds,
-                    );
+                $selectionLimit = $targetLimit ?? $businessWorkspaceCount;
 
-                    if (count($normalizedIds) !== count(array_unique($normalizedIds))
-                        || in_array(0, $normalizedIds, true)
-                        || count($normalizedIds) > ($targetLimit ?? 0)
-                        || array_diff($normalizedIds, $businessWorkspaceIds->all()) !== []) {
-                        throw ValidationException::withMessages([
-                            'retained_workspace_ids' => 'فهرست فضاهای انتخاب‌شده معتبر نیست؛ فقط فضاهای کسب‌وکاری همین حساب را تا سقف پلن مقصد انتخاب کنید.',
-                        ]);
-                    }
-
-                    $retainedIds = array_values($normalizedIds);
+                if (count($normalizedRetainedIds) !== count(array_unique($normalizedRetainedIds))
+                    || in_array(0, $normalizedRetainedIds, true)
+                    || count($normalizedRetainedIds) > $selectionLimit
+                    || array_diff($normalizedRetainedIds, $businessWorkspaceIds->all()) !== []
+                    || ($overQuotaCount === 0 && count($normalizedRetainedIds) !== $businessWorkspaceCount)) {
+                    throw ValidationException::withMessages([
+                        'retained_workspace_ids' => 'فهرست فضاهای انتخاب‌شده معتبر نیست؛ فقط فضاهای کسب‌وکاری همین حساب را تا سقف پلن مقصد انتخاب کنید.',
+                    ]);
                 }
+            }
+
+            $retainedIds = $normalizedRetainedIds ?? $businessWorkspaceIds->all();
+
+            if ($overQuotaCount > 0 && $normalizedRetainedIds === null) {
+                // A downgrade cannot silently choose which of the owner's
+                // workspaces becomes read-only.
+                if ($isDowngrade) {
+                    throw ValidationException::withMessages([
+                        'retained_workspace_ids' => 'ظرفیت پلن مقصد کمتر از فضاهای کسب‌وکاری موجود است؛ ابتدا فضاهایی را که باید فعال بمانند انتخاب کنید.',
+                    ]);
+                }
+
+                // For an internal capacity increase that is still below current
+                // usage, preserve the current writable set, then fill seats in
+                // stable creation order.
+                $currentWritableIds = app(EntitlementService::class)
+                    ->writableBusinessWorkspaceIds($tenant, false)
+                    ->all();
+                $retainedIds = $businessWorkspaceIds
+                    ->filter(fn (int $id): bool => in_array($id, $currentWritableIds, true))
+                    ->merge($businessWorkspaceIds->reject(
+                        fn (int $id): bool => in_array($id, $currentWritableIds, true),
+                    ))
+                    ->take($targetLimit ?? 0)
+                    ->values()
+                    ->all();
             }
 
             $readOnlyIds = array_values(array_diff($businessWorkspaceIds->all(), $retainedIds));
