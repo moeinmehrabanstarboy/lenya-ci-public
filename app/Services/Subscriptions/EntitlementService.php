@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\Workspace;
+use App\Models\User;
 use App\Support\Plans\PlanPresentation;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -426,42 +427,49 @@ class EntitlementService
     public function assertCanUsePersonalFinance(
         Tenant $tenant,
         Workspace $workspace,
+        User $actor,
         bool $forWrite = false,
     ): void {
         $this->assertActiveTenant($tenant);
 
         if (
-            (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            (int) $tenant->personal_owner_id !== (int) $actor->getKey()
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || (int) $workspace->personal_tenant_id !== (int) $tenant->getKey()
             || ! $workspace->isPersonal()
+            || $workspace->isArchived()
         ) {
             throw new AuthorizationException(
-                'Personal finance is only available in the active tenant personal workspace.'
+                'Personal finance is only available to the verified owner of their own personal workspace.'
             );
         }
 
-        $subscriptionQuery = Subscription::withoutGlobalScopes()
-            ->with(['plan.entitlements'])
+        $tenantOwner = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
-            ->where('status', Subscription::STATUS_ACTIVE)
-            ->where('starts_at', '<=', now())
-            ->where(function ($query): void {
-                $query->whereNull('ends_at')
-                    ->orWhere('ends_at', '>', now());
-            });
+            ->where('user_id', $actor->getKey())
+            ->where('role', 'owner');
+
+        $workspaceOwner = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('role', 'owner')
+            ->where('status', 'active');
 
         if ($forWrite) {
-            $subscriptionQuery->lockForUpdate();
+            $tenantOwner->lockForUpdate();
+            $workspaceOwner->lockForUpdate();
         }
 
-        $subscription = $subscriptionQuery->first();
-        $value = $subscription?->plan?->entitlements
-            ->firstWhere('feature_key', self::FEATURE_PERSONAL_FINANCE)?->value;
-
-        if (! is_array($value) || ($value['enabled'] ?? false) !== true) {
+        if (! $tenantOwner->exists() || ! $workspaceOwner->exists()) {
             throw new AuthorizationException(
-                'Personal finance is not included in the active subscription.'
+                'Verified personal Tenant and Workspace ownership is required.'
             );
         }
+
+        // Personal finance is a permanent base capability of the verified
+        // personal workspace. It must not depend on the paid business plan
+        // attached to the same payer Tenant.
     }
 
     /**
