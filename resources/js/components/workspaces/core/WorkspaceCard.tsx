@@ -61,6 +61,7 @@ export default function WorkspaceCard({ workspace }: Props) {
         workspace.canViewMembers;
     const businessType =
         workspace.organization?.business_type?.trim().toLowerCase() ?? '';
+    const profileFamily = workspace.workspaceProfile?.family ?? 'commercial';
     const canReadAnyBusinessModule =
         workspace.canReadOperations ||
         workspace.canReadManufacturing ||
@@ -94,6 +95,28 @@ export default function WorkspaceCard({ workspace }: Props) {
                 requiresBranchSetup: true,
                 icon: <Building2 aria-hidden="true" className="ml-2 size-4" />,
             };
+        }
+
+        if (profileFamily === 'industrial') {
+            return workspace.canReadManufacturing
+                ? {
+                      href: '/workspaces/' + workspace.id + '/manufacturing',
+                      requiresBranchSetup: false,
+                      label: 'ورود به پنل مدیریت تولید',
+                      icon: <Factory aria-hidden="true" className="ml-2 size-4" />,
+                  }
+                : null;
+        }
+
+        if (profileFamily === 'contracting') {
+            return workspace.canReadProjects
+                ? {
+                      href: '/workspaces/' + workspace.id + '/projects',
+                      requiresBranchSetup: false,
+                      label: 'ورود به مدیریت پروژه‌ها',
+                      icon: <FolderKanban aria-hidden="true" className="ml-2 size-4" />,
+                  }
+                : null;
         }
 
         if (['retail', 'store', 'shop', 'market'].includes(businessType)) {
@@ -203,13 +226,19 @@ export default function WorkspaceCard({ workspace }: Props) {
                                 aria-hidden="true"
                                 className="size-5"
                             />
+                        ) : profileFamily === 'industrial' ? (
+                            <Factory aria-hidden="true" className="size-5" />
+                        ) : profileFamily === 'contracting' ? (
+                            <FolderKanban aria-hidden="true" className="size-5" />
                         ) : (
                             <Store aria-hidden="true" className="size-5" />
                         )}
                     </span>
                     <div className="flex flex-wrap justify-end gap-2">
                         <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
-                            {isPersonal ? 'شخصی' : 'کسب‌وکار'}
+                            {isPersonal
+                                ? 'شخصی'
+                                : (workspace.workspaceProfile?.name ?? 'کسب‌وکار')}
                         </span>
                         {!isPersonal && workspace.isArchived && (
                             <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">
@@ -370,7 +399,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                         </Link>
                     </Button>
                 )}
-                {!isPersonal && workspace.canReadManufacturing && (
+                {!isPersonal && profileFamily !== 'industrial' && workspace.canReadManufacturing && (
                     <Button asChild variant="outline" className="w-full">
                         <Link
                             href={
@@ -389,7 +418,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                         </Link>
                     </Button>
                 )}
-                {!isPersonal && workspace.canReadProjects && (
+                {!isPersonal && profileFamily !== 'contracting' && workspace.canReadProjects && (
                     <Button asChild variant="outline" className="w-full">
                         <Link
                             href={'/workspaces/' + workspace.id + '/projects'}
