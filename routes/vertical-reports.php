@@ -3,7 +3,7 @@
 use App\Http\Controllers\Workspaces\VerticalOperationalReportController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,store'])
     ->get('/workspaces/{workspace}/store/reports', [VerticalOperationalReportController::class, 'store'])
     ->name('workspaces.store.reports');
 
