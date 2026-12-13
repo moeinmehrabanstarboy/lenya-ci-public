@@ -541,10 +541,10 @@ class FormDraftWorkflowTest extends TestCase
                 $context,
             );
 
-            $this->fail('An invalid branch code must be rejected.');
+            $this->fail('A user-supplied branch code must be rejected.');
         } catch (ValidationException $exception) {
             $this->assertSame(
-                'مقدار فیلد «کد شعبه» نامعتبر است؛ باید با قالب مجاز وارد شود.',
+                'این فیلد در فرم تعریف نشده است.',
                 $exception->errors()['fields.code'][0],
             );
         }
@@ -573,7 +573,7 @@ class FormDraftWorkflowTest extends TestCase
             'form-idempotency-0003',
             $context,
         );
-        $drafts->update($created->public_id, ['code' => 'AI-FORM-003'], $context);
+        $drafts->update($created->public_id, ['city' => 'تهران'], $context);
 
         $replayed = $drafts->create(
             'workspace.branch.create',
@@ -583,7 +583,7 @@ class FormDraftWorkflowTest extends TestCase
         );
 
         $this->assertSame($created->public_id, $replayed->public_id);
-        $this->assertSame('AI-FORM-003', $replayed->draft_data['code']);
+        $this->assertSame('تهران', $replayed->draft_data['city']);
     }
 
     private function createBusinessContext(): array
