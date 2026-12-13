@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('the AI route renders the dedicated experience instead of the generic page shell', () => {
+void test('the AI route renders the dedicated experience instead of the generic page shell', () => {
     const page = read('../../../resources/js/pages/ai/index.tsx');
     const experience = read(
         '../../../resources/js/components/ai/lenya-ai-experience.tsx',
@@ -15,13 +15,13 @@ test('the AI route renders the dedicated experience instead of the generic page 
     assert.match(experience, /lenya-ai-experience-reference\.webp/);
 });
 
-test('the full-screen AI route bypasses the generic app header and layout', () => {
+void test('the full-screen AI route bypasses the generic app header and layout', () => {
     const app = read('../../../resources/js/app.tsx');
 
     assert.match(app, /case name === 'ai\/index':\s*return null;/);
 });
 
-test('the dashboard preserves its three-panel structure and Persian direction', () => {
+void test('the dashboard preserves its three-panel structure and Persian direction', () => {
     const experience = read(
         '../../../resources/js/components/ai/lenya-ai-experience.tsx',
     );
@@ -39,7 +39,7 @@ test('the dashboard preserves its three-panel structure and Persian direction', 
     );
 });
 
-test('the experience keeps a responsive compact layout and reduced-motion support', () => {
+void test('the experience keeps a responsive compact layout and reduced-motion support', () => {
     const styles = read(
         '../../../resources/js/components/ai/lenya-ai-experience.css',
     );
