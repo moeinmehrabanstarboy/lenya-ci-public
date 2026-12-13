@@ -1,66 +1,144 @@
 # Fakap — Dashboard Design Research
 
-Research date: 2026-12-13
-Purpose: Extract interaction and information-architecture patterns for Lenya's Persian, RTL, multi-workspace control center. No reference UI is copied directly; the selected principles will be adapted to Lenya's identity and current component system.
+**Research date:** 2026-12-13  
+**Scope:** Official product documentation and changelogs were checked for workspace navigation, team/shared-space information architecture, dashboard metrics, responsive navigation and subscription self-service. This is a pattern study, not a visual clone.
 
-## Reviewed products and patterns
+## 1. Linear
 
-### 1. Linear — https://linear.app/
-- Reference: https://linear.app/
-- Related product update: https://linear.app/now/2026-03-12-linear-ui-refresh
-- Observed pattern: consistent application navigation, compact controls, disciplined typography and icon use, lower visual noise in side navigation.
-- Lenya adaptation: keep global navigation stable across workspace contexts; use a clear pinned personal area and grouped business families; use restrained borders and concise labels.
-- Avoid: copying Linear's issue-centric information model, keyboard-first assumptions as the only navigation method, or its exact visual treatment.
+**Primary sources**
+- https://linear.app/docs/workspaces
+- https://linear.app/docs/teams
+- https://linear.app/docs/projects
+- https://linear.app/changelog/2024-12-18-personalized-sidebar
 
-### 2. Notion — https://www.notion.com/
-- Reference: https://www.notion.com/
-- Related help: https://www.notion.com/help/customize-and-style-your-sidebar
-- Observed pattern: workspace switcher and distinct sidebar groups for shared spaces and private/personal content; users can organize and hide sections.
-- Lenya adaptation: separate personal, owned business, collaborative and archived spaces; keep the personal entry persistent and visually distinct from paid business capacity.
-- Avoid: allowing user customization to hide mandatory personal access, security labels or important system states.
+**Verified patterns**
+- Linear describes a workspace as the organization-level home and exposes a workspace switcher.
+- Teams appear as expandable sidebar groups. Team pages bring together resources, members and common destinations.
+- Projects can be shared across teams; a lead team clarifies ownership while other teams contribute.
+- Sidebar entries can be reordered or hidden to fit frequent workflows.
 
-### 3. Vercel — https://vercel.com/
-- Reference: https://vercel.com/
-- Related dashboard redesign: https://vercel.com/changelog/dashboard-redesign
-- Observed pattern: resizable side navigation, shared team/project navigation, filters and compact workspace context; responsive navigation changes for smaller screens.
-- Lenya adaptation: make payer/account context and current workspace context explicit; keep search and family filters close to the list; use a responsive drawer/mobile navigation without nested-scroll traps.
-- Avoid: showing platform-only technical controls to ordinary business users.
+**Lenya adaptation**
+- Keep account context distinct from the currently selected Workspace.
+- Group workspaces by their activity family and separate collaborative membership from owned spaces.
+- Make the owner and the member's role visible on collaborative cards.
+- Use concise section navigation and keep the personal workspace pinned independently from custom filters.
 
-### 4. Ramp — https://ramp.com/
-- Reference: https://ramp.com/
-- Related navigation update: https://ramp.com/blog/product-updates
-- Observed pattern: global search and navigation sections are organized around products/capabilities, with separate access-sensitive areas.
-- Lenya adaptation: display a module only when its profile family, subscription entitlement and actor permission all permit it; group navigation by user task rather than exposing every route.
-- Avoid: assuming a visually hidden navigation entry is a sufficient backend authorization check.
+**Do not copy**
+- Linear's issue-centric team hierarchy or keyboard-first interaction as the only navigation mode.
 
-### 5. Shopify — https://www.shopify.com/
-- Reference: https://www.shopify.com/
-- Related dashboard metrics release: https://changelog.shopify.com/posts/more-customization-for-your-metrics-cards
-- Observed pattern: readable metric cards with clear numeric hierarchy, short labels, adequate spacing and separable report actions.
-- Lenya adaptation: use a small number of useful stats; emphasize consumed/remaining workspace capacity, active owned/shared workspace counts and current plan without creating a dense admin wall.
-- Avoid: turning the workspace home into an analytics-heavy dashboard before users have created any business workspace.
+## 2. Notion
 
-### 6. Stripe — https://stripe.com/
-- Reference: https://stripe.com/
-- Customer portal: https://docs.stripe.com/customer-management
-- Pricing tables: https://docs.stripe.com/payments/checkout/pricing-table
-- Observed pattern: plan and payment management is centrally configured; customers can manage eligible plan changes, invoices and payment methods; checkout/webhooks drive subscription fulfillment.
-- Lenya adaptation: read plan descriptions, prices, billing interval and entitlements from one server-managed catalog; never activate a paid plan from a client-side selection or unverified callback.
-- Avoid: assuming Stripe is the selected provider for all deployments; Lenya must continue to support the existing Vandar adapter and must not fabricate a payment method.
+**Primary sources**
+- https://www.notion.com/help/intro-to-workspaces
+- https://www.notion.com/help/navigate-with-the-sidebar
+- https://www.notion.com/help/create-delete-and-switch-workspaces
 
-## Consolidated design direction
+**Verified patterns**
+- The sidebar includes a workspace switcher, search, shared and private sections.
+- Shared content is distinguished from content visible only to the current user.
+- Sidebar sections can collapse, reorder and resize; search can jump to content.
+- Workspace switching is exposed from the global navigation rather than being buried in a content page.
 
-- Navigation: stable account switcher, pinned personal workspace, family groups, collaborative list and owner-only archive.
-- Dashboard information hierarchy: (1) personal workspace, (2) current payer/plan and quota, (3) search and family filters, (4) owned/shared workspaces grouped by profile, (5) archive in a separate section.
-- Workspace card: clear family/profile identity, owned or collaborative role, active/read-only/archive status and exactly one valid primary entry action.
-- Subscription usage: show used/limit/remaining values from the backend entitlement snapshot; explain a missing/unconfigured quota rather than inventing a numeric cap.
-- Responsive behavior: desktop sidebar and workspace cards; tablet collapsible navigation; mobile drawer/bottom-level navigation with accessible controls and no nested scrolling.
-- States: purpose-built empty, loading, error, over-capacity and read-only states; avoid repetitive popups and intrusive upgrade banners.
-- RTL: test icon placement, directional arrows, numeric formatting, mixed Persian/Latin profile names and keyboard focus order.
+**Lenya adaptation**
+- Show the user's own personal workspace in a permanent section.
+- Keep collaborative memberships in a separate group and label role/owner.
+- Keep the archive separate from active spaces and do not let a UI filter change tenant ownership.
+- Support fast search and collapsible groups without allowing users to hide mandatory personal access.
+
+**Do not copy**
+- Notion's flexible page hierarchy or its arbitrary movement between private and shared sections; Lenya's tenant and workspace security boundaries must remain server-enforced.
+
+## 3. Vercel
+
+**Primary source**
+- https://vercel.com/changelog/dashboard-navigation-redesign-rollout
+- https://vercel.com/changelog/new-dashboard-navigation-available
+
+**Verified patterns**
+- Vercel's 26 February 2026 rollout made its redesigned navigation the default.
+- The redesign moved horizontal tabs into a resizable/collapsible sidebar, unified team and project navigation, prioritized common workflows and introduced a floating bottom navigation bar for mobile.
+- Project filters make it easier to switch between team-level and project-level context.
+
+**Lenya adaptation**
+- Use a compact account/workspace sidebar on desktop and a mobile navigation that avoids nested scrolling.
+- Keep the current account and current workspace context visible.
+- Keep common actions and frequently used workspace destinations near the top.
+- Use filters as view controls only; they must never change permission or tenant scope.
+
+**Do not copy**
+- Vercel's technical project/deployment-specific navigation model.
+
+## 4. Ramp
+
+**Primary source**
+- https://support.ramp.com/ramp-navigation-for-admins/
+
+**Verified patterns**
+- Ramp's navigation guide (updated 5 November 2026) explains that visible navigation depends on the actor's permissions and the products enabled for the business.
+- The guide describes distinct navigation areas for product functions such as AI spend and Procurement.
+
+**Lenya adaptation**
+- Navigation entries should be projected from profile eligibility, active module entitlement, role permission, workspace/branch scope and active/read-only state.
+- Keep unrelated modules out of a workspace card, even when the actor has a broad generic permission.
+- Display business functions in groups that match the actual task and profile.
+
+**Do not copy**
+- Ramp-specific product names, financial workflows or role taxonomy.
+
+## 5. Shopify
+
+**Primary source**
+- https://help.shopify.com/en/manual/reports-and-analytics/shopify-reports/overview-dashboard
+
+**Verified patterns**
+- Shopify's analytics overview uses metric cards that can be added, removed, rearranged and resized.
+- Dashboards support labeled sections and date-range comparisons; the overview is designed for store performance monitoring.
+
+**Lenya adaptation**
+- Keep the workspace home focused on a small number of useful signals: workspace capacity, active/shared counts and plan status.
+- Preserve the ability to add task-specific summaries later without hard-coding prices or unapproved quota values.
+- Use clear metric labels and avoid overloading the home screen with finance analytics before the user has configured a business.
+
+**Do not copy**
+- Shopify-specific sales metrics or retail-centric assumptions across industrial and contracting spaces.
+
+## 6. Stripe
+
+**Primary sources**
+- https://docs.stripe.com/payments/checkout/pricing-table
+- https://docs.stripe.com/customer-management/configure-portal
+- https://docs.stripe.com/api/subscriptions/update
+
+**Verified patterns**
+- Stripe's pricing table is a configurable presentation layer and supports passing a non-sensitive client reference to Checkout.
+- The customer portal's configuration controls which subscription, payment-method, cancellation and invoice-history actions customers can use.
+- Subscription price updates can produce prorations; timing and billing-cycle behavior need explicit configuration.
+
+**Lenya adaptation**
+- Keep plan definitions and prices in Lenya's central server-side catalog.
+- Treat checkout, payment confirmation and subscription state transitions as separate server-authoritative steps.
+- Reconcile retained workspaces in Lenya before a capacity downgrade; a generic provider portal cannot decide which workspaces should remain writable.
+- Reuse the existing Vandar/Stripe adapters and payment ledger rather than creating duplicate billing infrastructure.
+
+**Do not copy**
+- Do not assume Stripe is the only provider, expose a client-side plan selection as an active subscription or adopt provider defaults without a billing policy decision.
+
+## Consolidated Lenya design direction
+
+1. **Permanent personal area:** A clearly separated personal workspace stays visible and free, regardless of account switcher or business filters.
+2. **Business families:** Commercial, industrial and contracting groups use profile-specific identity, labels and single primary entry actions.
+3. **Collaborative spaces:** Separate owned and joined workspaces; show the member role and actual workspace owner.
+4. **Archive:** Keep archived spaces in a distinct owner-authorized section; archive remains part of capacity usage.
+5. **Search and sorting:** Search only the server-authorized workspace list; filters and sorting are presentation state, not authorization.
+6. **Capacity UX:** Show used, limit and remaining from the central entitlement snapshot; an unset optional quota is described as unconfigured rather than a numeric zero.
+7. **Subscription UX:** Display published plans only; show the current grandfathered plan read-only if it is unpublished; prices are absent until an authorized price is configured.
+8. **Responsive/RTL:** Keep one primary CTA per card, readable Persian typography, logical focus order and mobile navigation without nested-scroll traps.
+9. **State design:** Explicit loading, empty, error, read-only, archive and over-capacity states; avoid repetitive popups and intrusive upgrade banners.
 
 ## Implementation guardrails
 
-- Retain the current Lenya visual language and shared UI primitives; do not copy any cited product wholesale.
-- Record screenshots before visual changes and avoid broad rewrites outside the dashboard, plans and onboarding scope.
-- Do not modify the /ai page or Juliet's visual assets.
-- Preserve scroll, drawers, filters, workspace switching and all existing business-specific operations.
+- Retain the Lenya visual language and shared UI primitives; no product UI is copied.
+- Use the profile catalog and entitlement snapshot as the server-owned source of truth.
+- Record screenshots before visual changes; avoid broad rewrites outside the dashboard, plans and onboarding scope.
+- Do not change the `/ai` page or Juliet's visual assets.
+- Preserve scroll, workspace switching, drawers, branch setup, existing business verticals and all existing financial capabilities.
