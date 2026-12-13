@@ -418,9 +418,11 @@ export default function PlansIndex({
                                           ? 'ظرفیت چندفضایی'
                                           : workspaceQuota.remaining === 0
                                             ? 'ظرفیت تکمیل شده'
-                                            : workspaceQuota.remaining?.toLocaleString(
-                                                  'fa-IR',
-                                              ) + ' فضای باقی‌مانده'}
+                                            : workspaceQuota.remaining === null
+                                              ? 'ظرفیت تعریف نشده'
+                                              : workspaceQuota.remaining.toLocaleString(
+                                                    'fa-IR',
+                                                ) + ' فضای باقی‌مانده'}
                                 </span>
                             </div>
                             {workspaceQuota.limit !== null &&
