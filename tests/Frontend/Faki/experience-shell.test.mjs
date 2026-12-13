@@ -16,7 +16,6 @@ void test('FAKI is the assistant identity while Lenya remains the product brand'
     const message = read(
         '../../../resources/js/components/ai/assistant-message.tsx',
     );
-    const aiChatHook = read('../../../resources/js/hooks/ai/use-ai-chat.ts');
 
     assert.ok(experience.includes('فاکی | دستیار هوشمند Lenya'));
     assert.ok(experience.includes('شخصیت دیجیتال فاکی، دستیار هوشمند Lenya'));
@@ -191,6 +190,7 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
     const styles = read(
         '../../../resources/js/components/ai/lenya-ai-experience.css',
     );
+    const aiChatHook = read('../../../resources/js/hooks/ai/use-ai-chat.ts');
 
     assert.equal(
         experience.includes('lenya-ai-experience__reference'),
