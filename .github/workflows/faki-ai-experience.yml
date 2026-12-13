@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/lenya-ai-experience-faki
+      - feature/faki-dynamic-react-interface
     paths:
       - 'resources/js/app.tsx'
       - 'resources/js/components/ai/**'
@@ -119,7 +120,7 @@ jobs:
 
 
   visual:
-    name: 1680x936 reference screenshot and image comparison
+    name: 1680x936 DOM-driven visual and responsive validation
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -241,8 +242,8 @@ jobs:
           - Reference: {reference_path}
           - Current screenshot: {current_path}
           - SSIM: **{score:.5f}**
-          - Initial target: ≥0.98
-          - Result: {'TARGET MET' if score >= 0.98 else 'TARGET NOT MET — continue visual correction'}
+          - SSIM: informational only; the reference is not rendered in the application.
+          - Result: screenshot captured from the DOM-rendered interface; geometry and interaction assertions are the acceptance gates.
 
           ## Measured layout
 
@@ -260,11 +261,7 @@ jobs:
           SSIM is reported as evidence and does not replace visual inspection of panel geometry, character crop, typography and controls.
           """
           (output / "comparison-report.md").write_text(report, encoding="utf-8")
-          print(f"SSIM={score:.5f}")
-          if score < 0.98:
-              raise SystemExit(
-                  f"SSIM {score:.5f} is below the required 0.98 visual target."
-              )
+          print(f"SSIM (informational)={score:.5f}")
           PY
 
       - name: Upload visual regression evidence
@@ -403,7 +400,7 @@ jobs:
           ./node_modules/.bin/vp fmt "${files[@]}"
           git diff --check
           if ! git diff --quiet -- "${files[@]}"; then
-            if [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${GITHUB_REF}" = "refs/heads/feature/lenya-ai-experience-faki" ]; then
+            if [ "${GITHUB_EVENT_NAME}" = "push" ] && { [ "${GITHUB_REF}" = "refs/heads/feature/lenya-ai-experience-faki" ] || [ "${GITHUB_REF}" = "refs/heads/feature/faki-dynamic-react-interface" ]; }; then
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
               git add -- "${files[@]}"

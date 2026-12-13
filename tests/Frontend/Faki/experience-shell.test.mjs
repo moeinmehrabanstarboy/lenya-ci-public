@@ -126,7 +126,6 @@ void test('Text Chat, Voice Message and Live Voice remain connected to the exist
 });
 
 void test('audio modes retain the hidden-transcript and hidden-message-body contract', () => {
-    const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
     const composer = read(
         '../../../resources/js/components/ai/assistant-composer.tsx',
     );
@@ -134,7 +133,7 @@ void test('audio modes retain the hidden-transcript and hidden-message-body cont
         '../../../resources/js/components/ai/assistant-message.tsx',
     );
 
-    assert.ok(chat.includes("experienceMode === 'live-voice'"));
+    assert.ok(composer.includes("experienceMode === 'live-voice'"));
     assert.ok(composer.includes("experienceMode !== 'live-voice'"));
     assert.ok(message.includes("displayMode === 'hidden'"));
     assert.ok(message.includes("displayMode === 'audio'"));
@@ -180,4 +179,95 @@ void test('the central assistant bubble follows real text replies and uses gener
     assert.ok(chat.includes('onAssistantTextChange(latestAssistantText)'));
     assert.ok(chat.includes("if (experienceMode !== 'text')"));
     assert.ok(chat.includes("onAssistantTextChange('')"));
+});
+
+void test('the FAKI shell uses interactive React elements instead of a full-page reference image', () => {
+    const experience = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.tsx',
+    );
+    const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
+    const styles = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.css',
+    );
+    const aiChatHook = read('../../../resources/js/hooks/ai/use-ai-chat.ts');
+    const aiClient = read('../../../resources/js/lib/ai/client.ts');
+
+    assert.equal(
+        experience.includes('lenya-ai-experience__reference'),
+        false,
+        'The approved image must not be rendered as the application shell.',
+    );
+    assert.equal(
+        experience.includes('/images/lenya-ai-experience-reference.webp'),
+        false,
+    );
+    assert.ok(experience.includes('<nav'));
+    assert.ok(experience.includes('navigationItems.map'));
+    assert.ok(experience.includes('icon: Bot'));
+    assert.ok(experience.includes('icon: Grid2X2'));
+    assert.ok(experience.includes('icon: Layers'));
+    assert.ok(experience.includes('icon: Scissors'));
+    assert.ok(experience.includes('aria-pressed={isActive}'));
+    assert.ok(experience.includes('setNavigationSection(item.key)'));
+    assert.ok(experience.includes('navigationSection={navigationSection}'));
+    assert.ok(experience.includes('lenya-ai-experience__character-art'));
+    assert.equal(
+        styles.includes('opacity: 0.01'),
+        false,
+        'Interactive sidebar and mode controls must not be hidden beneath an image.',
+    );
+    assert.equal(
+        /(^|\n)\s*color:\s*transparent\s*;/m.test(styles),
+        false,
+        'Interactive labels must remain visible.',
+    );
+    assert.ok(styles.includes('.lenya-ai-experience__sidebar > *'));
+    assert.ok(styles.includes('opacity: 1'));
+    assert.ok(chat.includes("navigationSection === 'memory'"));
+    assert.ok(chat.includes("navigationSection === 'tools'"));
+    assert.ok(chat.includes("navigationSection === 'automation'"));
+    assert.ok(chat.includes('aiClient.listTools<unknown>()'));
+    assert.ok(chat.includes('Array.isArray(response)'));
+    assert.ok(aiClient.includes('return envelope.data'));
+    assert.ok(chat.includes('setAvailableTools([])'));
+    assert.ok(chat.includes("tool.operation === 'write'"));
+    assert.ok(chat.includes('tool.requiresApproval'));
+    assert.ok(chat.includes('toolsLoadedRef'));
+    assert.ok(chat.includes('formsLoadedRef'));
+    assert.ok(
+        chat.includes(
+            'opening &&\n            chat.forms.length === 0 &&\n            !chat.formsLoading &&\n            !formsLoadedRef.current',
+        ),
+    );
+    assert.ok(
+        chat.includes(
+            'chat.loadForms,\n        loadAvailableTools,\n        navigationSection,',
+        ),
+    );
+    assert.equal(
+        chat.includes('chat.forms.length,\n        chat.formsLoading,'),
+        false,
+    );
+    assert.ok(chat.includes('toolsRequestVersionRef'));
+    assert.ok(chat.includes('currentWorkspaceIdRef.current'));
+    assert.ok(chat.includes('chat.resetForms()'));
+    assert.ok(
+        chat.includes(
+            'useLayoutEffect(() => {\n        toolsRequestVersionRef.current += 1;',
+        ),
+    );
+    assert.ok(
+        chat.includes('requestVersion !== toolsRequestVersionRef.current'),
+    );
+    assert.ok(chat.includes('currentWorkspace?.id'));
+    assert.ok(aiChatHook.includes('formsRequestSequenceRef'));
+    assert.ok(
+        aiChatHook.includes(
+            'requestSequence !== formsRequestSequenceRef.current',
+        ),
+    );
+    assert.ok(aiChatHook.includes('const resetForms = useCallback'));
+    assert.ok(chat.includes('قالب‌های عملیاتی مجاز'));
+    assert.ok(chat.includes('عملیات نوشتنی و تأییدشده'));
+    assert.ok(chat.includes('data-chat-active="true"'));
 });

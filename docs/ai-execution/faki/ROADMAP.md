@@ -64,3 +64,36 @@
 - [ ] Merge to development only after required checks are green.
 - [x] Keep the FAKI source branch and all historical branches.
 - [x] Keep main untouched pending local acceptance and separate release approval.
+
+## Phase 7 — DOM-driven interactive interface (follow-up PR #145)
+
+- [x] Remove the full-page reference image from the runtime `/ai` DOM; preserve the approved source image for comparison/documentation only.
+- [x] Remove screenshot-overlay CSS and opacity-hidden navigation/mode controls.
+- [x] Render the sidebar menu as visible React buttons/links with selected state, keyboard focus and real navigation behavior.
+- [x] Connect Tools and Automation panels to the permission-filtered `/api/ai/v1/tools` catalogue.
+- [x] Keep existing authorized form templates, memory/knowledge operations, and Text Chat / Voice Message / Live Voice behavior.
+- [x] Show write operations separately and communicate the preview → explicit approval → execute safety lifecycle.
+- [x] Add a per-Workspace catalogue-load guard to prevent repeated requests on empty catalogues.
+- [x] Add frontend and Playwright coverage proving no runtime reference image, visible controls and navigation panel changes.
+- [ ] Complete fresh exact-head formatter, lint, TypeScript, FAKI contracts and production build.
+- [ ] Complete fresh exact-head authenticated Playwright, MySQL 8.4 and broad repository SQLite/MySQL checks.
+- [ ] Run the independent dependency/security audit after PR #145 is marked ready; the current Draft skip is not a pass.
+- [ ] Merge PR #145 into `development` only after all required checks and security review pass.
+- [x] Keep `main` untouched and preserve the original FAKI branch.
+
+
+## Phase 8 — Final exact-head validation and integration (2026-12-13)
+
+- [x] Exact-head FAKI frontend formatter/lint, TypeScript, contracts and production build.
+- [x] Exact-head FAKI authenticated Playwright desktop geometry, real menu actions, responsive layout and browser-error checks.
+- [x] Exact-head MySQL 8.4 voice persistence and private-audio access isolation.
+- [x] Exact-head Juliet compatibility suite.
+- [x] Full repository SQLite quality, migration, frontend contract, OpenAPI and production build suite.
+- [x] Full repository MySQL 8.4 suite and migration rollback/reapply.
+- [x] Real Laravel AI browser API/SSE and write-tool/form preview → approval → execute lifecycle.
+- [x] Persian voice validation.
+- [x] Push-triggered dependency/security audit.
+- [ ] Mark PR #145 Ready and confirm the PR-level security audit succeeds.
+- [ ] Final review and merge PR #145 into `development`.
+- [x] Keep `main` unchanged.
+- [ ] Owner-machine WAMP/microphone/Ollama/RAG/performance acceptance.

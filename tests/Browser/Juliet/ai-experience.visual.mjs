@@ -48,17 +48,14 @@ try {
         state: 'visible',
         timeout: 30000,
     });
-    await page
-        .locator('.lenya-ai-experience__reference')
-        .evaluate(async (image) => {
-            if (image instanceof HTMLImageElement && !image.complete) {
-                await new Promise((resolve, reject) => {
-                    image.addEventListener('load', resolve, { once: true });
-                    image.addEventListener('error', reject, { once: true });
-                });
-            }
-            await document.fonts.ready;
-        });
+    await page.evaluate(async () => {
+        await document.fonts.ready;
+    });
+    assert.equal(
+        await page.locator('.lenya-ai-experience__reference').count(),
+        0,
+        'The reference must not render as the runtime page shell.',
+    );
     await page.waitForTimeout(700);
 
     await mkdir(outputDir, { recursive: true });
@@ -76,7 +73,6 @@ try {
         stage: '.lenya-ai-experience__stage',
         chatPanel: '.lenya-ai-experience__chat-panel',
         modeDock: '.lenya-ai-experience__mode-dock',
-        reference: '.lenya-ai-experience__reference',
     };
     const geometry = await page.evaluate((entries) => {
         const output = {};
@@ -153,17 +149,46 @@ try {
         width: 395,
         height: 936,
     });
-    assert.deepEqual(geometry.elements.reference, {
-        x: 0,
-        y: 0,
-        width: 1680,
-        height: 936,
-    });
     assert.equal(
         pageErrors.length,
         0,
         'The page must not throw browser runtime errors.',
     );
+
+    const navigation = page.locator('.lenya-ai-experience__navigation');
+    assert.equal(await navigation.locator('button').count(), 4);
+    assert.equal(await navigation.locator('a').count(), 1);
+    const menuOpacity = await navigation
+        .locator('button')
+        .evaluateAll((buttons) =>
+            buttons.map((button) => Number(getComputedStyle(button).opacity)),
+        );
+    assert.ok(menuOpacity.every((opacity) => opacity >= 1));
+    assert.equal(
+        await navigation
+            .getByRole('link', { name: 'تنظیمات و شخصی‌سازی' })
+            .getAttribute('href'),
+        '/settings/appearance',
+    );
+
+    await navigation.getByRole('button', { name: 'ابزارها و دستورات' }).click();
+    await page
+        .getByRole('heading', { name: 'ابزارهای مجاز این حساب' })
+        .waitFor();
+    await navigation.getByRole('button', { name: 'حافظه و دانش' }).click();
+    await page.getByRole('heading', { name: 'حافظه و دانش' }).waitFor();
+    await navigation
+        .getByRole('button', { name: 'اتوماسیون و گردش کار' })
+        .click();
+    await page
+        .getByRole('heading', { name: 'عملیات نوشتنی و تأییدشده' })
+        .waitFor();
+    await page
+        .getByText(
+            'عملیات تغییردهنده فقط پس از پیش‌نمایش و تأیید صریح اجرا می‌شوند.',
+        )
+        .waitFor();
+    await navigation.getByRole('button', { name: 'دستیار هوشمند' }).click();
 
     const voiceMessageMode = page.getByRole('button', {
         name: 'پیام صوتی',

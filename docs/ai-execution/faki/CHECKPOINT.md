@@ -77,3 +77,46 @@ Read `STATUS.md`, `CHECKPOINT.md`, `TASKS.md`, `TEST-REPORT.md` and `RESUME-GUID
 - The full SQLite suite's previous 293/295 result came solely from the now-updated VAD expectations. Fresh SQLite/MySQL/Faki/Browser/Persian runs remain required.
 - Security audit remains skipped while PR #137 is Draft. Convert it to ready only after required test suites pass; then wait for the real audit result.
 - Do not merge until exact-head checks and the security audit pass. Keep `main` untouched and all branches preserved.
+
+## 2026-12-13 — DOM-driven React interface follow-up (PR #145)
+
+- Active repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `feature/faki-dynamic-react-interface`.
+- Integration PR: #145 → `development` (Draft, open).
+- Feature HEAD at checkpoint: `3b6ec447f45cc9868ba664ea63cf891f1ef1ccd6`.
+- Development HEAD: `b449e2a968fca404c2b336e6453143e465cd4b78`; comparison 22 ahead / 0 behind.
+- Main HEAD: `e8a458e96ed9d49595469aaa0a87c5961a044729`; unchanged.
+- Removed the full-page reference image from runtime rendering and removed the hidden/transparent overlays. The reference asset remains only in the documentation and regression inputs.
+- Sidebar options are React buttons/links. Tools use the permission-filtered tools API; Memory opens the existing memory/knowledge manager; Automation filters write tools and preserves preview/explicit approval; settings route to existing settings.
+- Existing conversation modes, composer, history, messages, audio privacy and action/form lifecycle are retained.
+- A per-Workspace ref guard prevents repeated tool/form catalogue requests when the catalogue is empty or unavailable.
+- Latest exact-head CI run at this checkpoint: FAKI push workflow 49174743548 and PR FAKI run 49174750035 are queued; AI browser 49174750094 and general tests 49174750058 are queued/pending; operations MySQL 49174750036 is queued. Security audit 49174750062 is skipped because PR #145 is Draft.
+- Do not report the code as validated or merge-ready until those exact-head checks finish. Convert PR #145 to Ready only after other required checks pass so that the independent security audit executes.
+- No force-push, history rewrite, branch deletion or change to `main`.
+
+### Resume procedure for PR #145
+
+1. Read this section plus `STATUS.md`, `ROADMAP.md` and `TEST-REPORT.md`.
+2. Fetch the latest branch ref and PR #145 head; do not assume the SHA above is still current.
+3. Compare `feature/faki-dynamic-react-interface` against `development`; require behind_by = 0.
+4. Inspect the latest exact-head FAKI workflow, AI browser, tests, MySQL, Persian voice and formatter jobs.
+5. Fix only failures shown by those logs, preserve all previous capabilities, and re-run.
+6. Mark PR #145 ready only after required checks pass; then verify the actual dependency/security audit result.
+7. Merge to `development` only after all gates pass. Keep `main` unchanged pending owner-machine acceptance.
+
+
+## Authoritative checkpoint — 2026-12-13, exact head `b6706777aada6572628d6b031bbe6724c7533491`
+
+- Branch: `feature/faki-dynamic-react-interface`; PR #145 → `development`, Open/Draft.
+- `development`: `b9a4b3f635aa04f77ce4ef4f700ce9f7ab8b3738`; branch is 53 ahead / 0 behind.
+- `main`: `e8a458e96ed9d49595469aaa0a87c5961a044729`; unchanged.
+- Exact-head FAKI run 49179006153: all jobs passed (frontend, DOM browser, MySQL 8.4 and private voice isolation).
+- Exact-head Juliet run 49179006122: all jobs passed.
+- Exact-head general tests 49179006129: full SQLite/static/frontend/build suite passed.
+- Exact-head AI browser 49179006155: real authenticated browser/API/SSE and action/form approval lifecycle passed.
+- Exact-head operations MySQL 49179006231: full MySQL 8.4 suite and migration rollback/reapply passed.
+- Assistant 2 49179006193, Assistant 4 49179006163, Assistant 1 review 49179006208, payment 49179006119 and Persian voice 49179006142 passed.
+- Push-triggered dependency/security audit 49179002636 passed. PR-level audit remained skipped because the PR is Draft.
+- Runtime reference screenshot is comparison-only; navigation, tools, memory, automation, chat modes and chat panel are real React/HTML/CSS/SVG.
+- Fixed the form catalogue loading race: catalogue state updates no longer trigger navigation-effect reruns that close the forms panel.
+- Next: mark PR Ready, wait for the PR-level security audit, review exact diff and merge to development only. Do not touch main.

@@ -35,15 +35,18 @@ This is inherited geometry evidence. FAKI must recapture and verify it on its ow
 
 ## Acceptance
 
-- SSIM target: ≥0.98.
+- SSIM is recorded as informational comparison evidence only; it must not reward a baked-in screenshot or be used as the UI acceptance gate.
+- Acceptance is based on actual DOM controls, keyboard focus, functional navigation, exact panel geometry, responsive behavior and runtime errors.
 - Primary viewport: 1680×936, DPR 1.
 - Main element position tolerance: ≤3px.
 - Main frame/border tolerance: ≤2px.
 - Generate reference.png, current.png, overlay.png, difference.png and comparison-report.md under `docs/ai-execution/faki/visual-regression/`.
-- Do not mark the visual target passed until the FAKI workflow records an actual score.
+- Do not mark visual acceptance passed solely from an SSIM score. The workflow must prove the live React DOM structure and navigation interactions.
 
 ## Color and layout notes
 
 - The three panels must remain in their physical reference order; RTL text alignment must not reorder the panels.
-- Use the reference image as the visual source and retain the existing interactive overlays.
+- The reference image is comparison-only. Never render it inside the runtime application, as an image element, CSS background, or visual overlay.
+- Build the sidebar, menu labels, icons, cards, assistant speech bubble, mode controls and conversation panel as real React/HTML/SVG elements styled with CSS.
+- Use React state for selected navigation, active conversation mode and panel visibility. Keep the approved reference asset unchanged in this documentation directory.
 - Responsive reflow is permitted below desktop sizes, but it must not replace the character or introduce horizontal scrolling.

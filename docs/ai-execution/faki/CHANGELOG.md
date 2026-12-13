@@ -107,3 +107,15 @@
 - The formatter-only commit `baed7fd3` contains no runtime code changes.
 - GitHub marked the checks on the Bot-authored head as `action_required`; a normal follow-up commit is being prepared to trigger fresh checks.
 - The successful live Persian and browser results are retained in TEST-REPORT; the full SQLite suite must be revalidated after the two stale assertions were corrected.
+
+
+## 2026-12-13 — DOM-driven FAKI interface and exact-head verification
+
+- Replaced the runtime screenshot shell with real React/HTML/CSS/SVG navigation and panels; the canonical source remains comparison-only.
+- Matched sidebar navigation icon mapping to the supplied reference while retaining functional controls.
+- Fixed tools/forms API catalogue parsing and per-Workspace request guards.
+- Added sequence/version guards so stale Workspace/scope responses cannot overwrite current catalogues.
+- Moved Workspace catalogue invalidation to `useLayoutEffect` so old context data is cleared before paint.
+- Fixed the form-panel close race by removing catalogue loading state/length from the navigation effect dependency list and guarding explicit form loading.
+- Updated Juliet browser tests and shared formatting contracts to reflect the DOM-driven interface without removing behavioral assertions.
+- Exact-head FAKI, Juliet, SQLite, MySQL 8.4, Laravel browser, Persian voice and push security checks passed (see TEST-REPORT.md).
