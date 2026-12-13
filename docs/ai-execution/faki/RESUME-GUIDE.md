@@ -1,30 +1,31 @@
 # FAKI — Resume Guide
 
-## Repository and branch
+## Current state
 
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
-- Active branch: `feature/lenya-ai-experience-faki`
-- Integration target: `development`
-- Never push to or merge into `main`.
-- Do not switch to or continue on the historical Juliet branch.
+- Integration branch: `development`
+- Integrated commit: `e6ec2f60c19c7546f17c016b5f8a0eec0c640281`
+- Merged PR: [#137](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/137)
+- Preserved source branch: `feature/lenya-ai-experience-faki`
+- Historical source branch: `feature/lenya-ai-experience-juliet` (do not delete)
+- Release branch: `main` — leave untouched until local acceptance and explicit approval.
+- Post-merge CI: full tests, security, format, Persian voice, browser and full MySQL all passed on the merge commit.
 
-## Required recovery sequence
+## Remaining acceptance
 
-1. Read `STATUS.md`, `CHECKPOINT.md`, `TASKS.md`, `DECISIONS.md` and `TEST-REPORT.md`.
-2. Verify the repository remote is the official URL.
-3. Fetch current remote refs and inspect the actual FAKI branch HEAD.
-4. Compare FAKI with `origin/development`; do not assume the checkpoint is current.
-5. Inspect working-tree changes and preserve all user-created/untracked files.
-6. Confirm the FAKI reference asset hash matches `reference/REFERENCE-CHECKSUM.txt`.
-7. Inspect the remaining FAKI TODO/IN_PROGRESS tasks and verify code before trusting previous completion notes.
-8. Continue from the first genuinely incomplete task.
-9. After each implementation slice, run its tests and update STATUS, CHECKPOINT, TASKS, CHANGELOG, TEST-REPORT and SESSION-LOG.
-10. Before PR/merge, check exact-head CI, security results, diff scope and development movement.
+The only remaining FAKI mission items are local-environment checks that hosted CI cannot perform:
 
-## Safe stop protocol
+1. Windows/WAMP application startup and local database behavior.
+2. Actual browser microphone permission and physical input/output devices.
+3. Local Ollama/Qwen inference and Persian latency on the owner's laptop.
+4. RAG citation behavior and workspace/tenant isolation against local configured data.
+5. Device CPU/memory and longer-running audio-resource profiling.
 
-Before stopping: finish or safely cancel active operations; inspect changed files; do not commit incomplete unrelated changes; write the exact branch HEAD and working-tree state; list completed/incomplete work; record the last test and next command/action; do not force-push or delete any branch.
+Do not state that these local checks passed until the owner runs them and records the result.
 
-## Exact next task at bootstrap
+## Continuing development
 
-Complete the initial governance/reference checkpoint, then update FAKI assistant identity in the existing React experience without changing Lenya product branding or the screenshot composition. Add tests proving FAKI identity and preserved three-mode behavior, then run the FAKI-specific GitHub Actions workflow on the exact branch commit.
+- The FAKI implementation is already merged. Do not add more commits to the merged branch for unrelated scope.
+- For any new application work, create a new scoped feature branch from the latest `development`, update its recovery docs, test it, and open a PR to `development`.
+- Keep `main` untouched. Do not force-push, rewrite history or delete old branches.
+- Read `STATUS.md`, `CHECKPOINT.md`, `TASKS.md`, `TEST-REPORT.md` and `ROADMAP.md` before resuming.

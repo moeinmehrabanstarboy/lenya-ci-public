@@ -115,3 +115,16 @@
 - Confirmed latest real Persian Piper/Whisper WebSocket WER 0.250, overlap/replay/disconnect checks passed, and real browser accessibility 11/11 plus SSE/API/action/form flow passed on the preceding validation head.
 - PR check runs on bot head are `action_required`; next step is a standard manual follow-up commit, then full SQLite/MySQL/browser/Persian check refresh.
 - Security audit must run after PR leaves Draft. Do not merge until audit and fresh suite pass.
+
+
+## 2026-12-13 — Mission merge and post-merge closeout
+
+- PR #137 merged into `development` at commit `e6ec2f60c19c7546f17c016b5f8a0eec0c640281`.
+- Confirmed `development` points at the merge SHA; `main` remains `e8a458e96ed9d49595469aaa0a87c5961a044729`; the FAKI source branch remains preserved at `4c0894c2b18d066634be7ac4460530fa8a56a2e8`.
+- Rechecked post-merge CI on the merge SHA: full tests, dependency security audit, context-panel format, Persian voice, AI browser and full MySQL 8.4 all returned success.
+- MySQL 8.4 post-merge validation completed the full Laravel suite and migration rollback/reapply successfully.
+- Exact PR-head voice evidence: HTTP Piper→Whisper WER 0.105; WebSocket WER 0.333; ASR/TTS overlap, one-use ticket replay rejection and disconnect/reconnect passed.
+- Exact PR-head visual score remains SSIM 0.99014 at 1680×936/DPR 1.
+- Exact PR-head real browser evidence: 11/11 UI/accessibility scenarios, SSE/API and action/form Preview→Approval→Execute passed.
+- Remaining work is owner-machine acceptance only: Windows/WAMP, real microphone/audio, Ollama/Qwen, RAG citations and laptop performance. Do not claim these have passed.
+- Release branch `main` remains untouched pending local acceptance and separate approval.
