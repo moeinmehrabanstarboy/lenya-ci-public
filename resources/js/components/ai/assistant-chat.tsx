@@ -572,6 +572,11 @@ export default function AssistantChat({
                                 تازه‌سازی
                             </button>
                         </div>
+                        {navigationSection === 'automation' ? (
+                            <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+                                عملیات تغییردهنده فقط پس از پیش‌نمایش و تأیید صریح اجرا می‌شوند.
+                            </p>
+                        ) : null}
                         {toolsLoading ? (
                             <p
                                 className="mt-2 text-xs text-muted-foreground"
