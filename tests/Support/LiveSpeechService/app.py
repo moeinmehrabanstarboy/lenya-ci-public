@@ -159,8 +159,11 @@ def transcribe_pcm(pcm: bytes, *, partial: bool = False) -> str:
     )
     samples = np.concatenate((samples, trailing_silence))
     transcribe_options["vad_parameters"] = {
-        "min_silence_duration_ms": 400 if partial else 600,
-        "speech_pad_ms": 120 if partial else 200,
+        # Keep final segmentation aligned with the full-file ASR endpoint's
+        # conservative defaults so normal pauses between Persian clauses are
+        # not mistaken for the end of the user's utterance.
+        "min_silence_duration_ms": 400 if partial else 2000,
+        "speech_pad_ms": 120 if partial else 400,
     }
 
     with ASR_MODEL_LOCK:
