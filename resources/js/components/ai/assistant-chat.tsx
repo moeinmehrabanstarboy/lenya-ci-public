@@ -104,9 +104,7 @@ export default function AssistantChat({
     const [runtimeDriver, setRuntimeDriver] = useState('');
     const [externalProcessingApproved, setExternalProcessingApproved] =
         useState(false);
-    const [availableTools, setAvailableTools] = useState<
-        AvailableAiTool[]
-    >([]);
+    const [availableTools, setAvailableTools] = useState<AvailableAiTool[]>([]);
     const [toolsLoading, setToolsLoading] = useState(false);
     const [toolsError, setToolsError] = useState<string | null>(null);
     const toolsLoadedRef = useRef(false);
@@ -151,8 +149,7 @@ export default function AssistantChat({
                                     ? item.description.slice(0, 1200)
                                     : '',
                             operation,
-                            requiresApproval:
-                                item.requires_approval === true,
+                            requiresApproval: item.requires_approval === true,
                             scope:
                                 typeof item.scope === 'string'
                                     ? item.scope
@@ -587,7 +584,8 @@ export default function AssistantChat({
                         </div>
                         {navigationSection === 'automation' ? (
                             <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
-                                عملیات تغییردهنده فقط پس از پیش‌نمایش و تأیید صریح اجرا می‌شوند.
+                                عملیات تغییردهنده فقط پس از پیش‌نمایش و تأیید
+                                صریح اجرا می‌شوند.
                             </p>
                         ) : null}
                         {toolsLoading ? (
@@ -599,7 +597,10 @@ export default function AssistantChat({
                             </p>
                         ) : null}
                         {toolsError ? (
-                            <p className="mt-2 text-xs text-destructive" role="alert">
+                            <p
+                                className="mt-2 text-xs text-destructive"
+                                role="alert"
+                            >
                                 {toolsError}
                             </p>
                         ) : null}
@@ -611,11 +612,13 @@ export default function AssistantChat({
                                         : 'ابزارهای مجاز این حساب'}
                                 </h3>
                                 <span className="text-[10px] text-muted-foreground">
-                                    {availableTools.filter((tool) =>
-                                        navigationSection === 'automation'
-                                            ? tool.operation === 'write'
-                                            : true,
-                                    ).length.toLocaleString('fa-IR')}
+                                    {availableTools
+                                        .filter((tool) =>
+                                            navigationSection === 'automation'
+                                                ? tool.operation === 'write'
+                                                : true,
+                                        )
+                                        .length.toLocaleString('fa-IR')}
                                     {' ابزار'}
                                 </span>
                             </div>
@@ -631,7 +634,10 @@ export default function AssistantChat({
                                         className="rounded-xl border bg-background p-3"
                                     >
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <h4 className="text-xs font-semibold" dir="ltr">
+                                            <h4
+                                                className="text-xs font-semibold"
+                                                dir="ltr"
+                                            >
                                                 {tool.key}
                                             </h4>
                                             <span className="rounded-md bg-muted px-2 py-1 text-[10px] text-muted-foreground">
@@ -695,33 +701,34 @@ export default function AssistantChat({
                                 </p>
                             ) : null}
                             <div className="mt-2 flex flex-wrap gap-2">
-                            {chat.forms.map((form) => (
-                                <button
-                                    key={form.key}
-                                    type="button"
-                                    onClick={() => {
-                                        void chat
-                                            .createFormDraft(form.key)
-                                            .then((created) => {
-                                                if (created) {
-                                                    setFormsOpen(false);
-                                                }
-                                            });
-                                    }}
-                                    disabled={chat.formsLoading}
-                                    title={form.description}
-                                    className="rounded-lg border bg-background px-3 py-2 text-right text-xs hover:bg-muted disabled:opacity-50"
-                                >
-                                    {form.title}
-                                </button>
-                            ))}
-                            {!chat.formsLoading &&
-                            !chat.formsError &&
-                            chat.forms.length === 0 ? (
-                                <p className="py-2 text-xs text-muted-foreground">
-                                    فعلاً قالب عملیاتی برای این حساب/فضای کاری ارائه نشده است.
-                                </p>
-                            ) : null}
+                                {chat.forms.map((form) => (
+                                    <button
+                                        key={form.key}
+                                        type="button"
+                                        onClick={() => {
+                                            void chat
+                                                .createFormDraft(form.key)
+                                                .then((created) => {
+                                                    if (created) {
+                                                        setFormsOpen(false);
+                                                    }
+                                                });
+                                        }}
+                                        disabled={chat.formsLoading}
+                                        title={form.description}
+                                        className="rounded-lg border bg-background px-3 py-2 text-right text-xs hover:bg-muted disabled:opacity-50"
+                                    >
+                                        {form.title}
+                                    </button>
+                                ))}
+                                {!chat.formsLoading &&
+                                !chat.formsError &&
+                                chat.forms.length === 0 ? (
+                                    <p className="py-2 text-xs text-muted-foreground">
+                                        فعلاً قالب عملیاتی برای این حساب/فضای کاری
+                                        ارائه نشده است.
+                                    </p>
+                                ) : null}
                             </div>
                         </div>
                     </section>
