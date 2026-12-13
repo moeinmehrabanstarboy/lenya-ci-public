@@ -119,12 +119,10 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertDatabaseHas('project_accounting_stages', [
             'id' => $stageOne,
             'project_id' => $projectOne,
-            'code' => 'WBS-01',
         ]);
         $this->assertDatabaseHas('project_accounting_stages', [
             'id' => $stageTwo,
             'project_id' => $projectOne,
-            'code' => 'WBS-02',
         ]);
         $this->assertDatabaseHas('project_accounting_stages', [
             'id' => $stageOtherProject,
@@ -660,7 +658,6 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
 
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-TEST-01',
             'title' => 'ساخت سالن تولید',
             'client_party_id' => $clientId,
             'contractor_party_id' => $contractorId,
@@ -725,7 +722,6 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
 
         $parentStage = $projects->createStage($workspace->getKey(), $projectId, $owner, [
-            'code' => 'WBS-ROOT',
             'title' => 'اجرای کل پروژه',
             'weight_percent' => '0.0000',
             'budget_amount' => '100000.0000',
@@ -832,21 +828,21 @@ class ProjectAccountingWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('project_id', $projectId)
             ->where('wbs_revision_id', $wbsRevisionId)
-            ->where('code', 'WBS-ROOT')
+            ->where('title', 'اجرای کل پروژه')
             ->firstOrFail();
         $clonedStageA = DB::table('project_accounting_stages')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('project_id', $projectId)
             ->where('wbs_revision_id', $wbsRevisionId)
-            ->where('code', 'WBS-01')
+            ->where('title', 'زیرسازی')
             ->firstOrFail();
         $clonedStageB = DB::table('project_accounting_stages')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('project_id', $projectId)
             ->where('wbs_revision_id', $wbsRevisionId)
-            ->where('code', 'WBS-02')
+            ->where('title', 'اجرای سازه')
             ->firstOrFail();
 
         $this->assertNotSame($stageA, (int) $clonedStageA->id);
