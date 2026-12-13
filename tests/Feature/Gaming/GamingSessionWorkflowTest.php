@@ -880,17 +880,222 @@ class GamingSessionWorkflowTest extends TestCase
             $branch->id,
             'from' => now()->subDay()->toDateString(),
             'to' => now()->addDay()->toDateString(),
-        ]))
-            ->assertOk()
-            ->assertJsonPath('canViewFinance', false)
-            ->assertJsonPath('financial', null)
-            ->assertJsonPath('summary.completedSessions', 1);
+        ]))->assertForbidden();
 
         $this->assertDatabaseHas('gaming_session_bills', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'session_id' => $session->id,
         ]);
+    }
+
+    public function test_operator_can_receive_a_gaming_invoice_without_finance_visibility_or_management(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $station, $session] = $this->activeSessionFixture();
+        $tenantSession = ['current_tenant_id' => $tenant->getKey()];
+
+        $this->actingAs($owner)->withSession($tenantSession)
+            ->patch(route('workspaces.gaming.sessions.end', [
+                $workspace->getKey(),
+                $branch->id,
+                $session->id,
+            ]), [
+                'expected_revision' => 1,
+                'idempotency_key' => 'gaming-operator-invoice-end-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $bill = DB::table('gaming_session_bills')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('session_id', $session->id)
+            ->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenant);
+        DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['is_active' => false]);
+        DB::table('financial_categories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'income')
+            ->update(['is_active' => false]);
+
+        app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق شعبه اصلی',
+            'type' => 'cash',
+            'currency' => (string) $bill->currency,
+            'branch_id' => $branch->id,
+        ]);
+        app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد نشست گیم‌نت',
+        );
+        app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق دوم شعبه اصلی',
+            'type' => 'cash',
+            'currency' => (string) $bill->currency,
+            'branch_id' => $branch->id,
+        ]);
+        app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'سایر درآمدهای گیم‌نت',
+        );
+
+        $operator = User::factory()->create();
+        $tenant->users()->attach($operator->getKey(), ['role' => 'member']);
+        $roleKey = 'gaming-payment-operator-test';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'اپراتور دریافت وجه',
+            'permissions' => json_encode([
+                'gaming.view',
+                'gaming.manage',
+                'gaming.payments.receive',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $workspace->users()->attach($operator->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $roleKey,
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->id,
+            'user_id' => $operator->getKey(),
+            'role' => 'operator',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($operator)->withSession($tenantSession)
+            ->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
+            ->assertOk()
+            ->assertJsonPath('canViewFinance', false)
+            ->assertJsonPath('canManageFinance', false)
+            ->assertJsonPath('canReceivePayments', true)
+            ->assertJsonPath('canManageConfiguration', false)
+            ->assertJsonPath('canViewReports', false)
+            ->assertJsonPath('canSettle', true)
+            ->assertJsonPath('sessions.0.chargeAmount', null)
+            ->assertJsonPath('sessions.0.currency', null)
+            ->assertJsonPath('sessions.0.bill.totalAmount', (string) $bill->total_amount)
+            ->assertJsonPath('sessions.0.bill.paidAmount', (string) $bill->paid_amount)
+            ->assertJsonPath('sessions.0.bill.remainingAmount', '10.0000')
+            ->assertJsonMissingPath('sessions.0.bill.items')
+            ->assertJsonPath('sessions.0.payment', null)
+            ->assertJsonPath('sessions.0.payments', [])
+            ->assertJsonPath('financialAccounts', [])
+            ->assertJsonPath('incomeCategories', []);
+
+        $this->post(route('workspaces.gaming.tariffs.store', [
+            $workspace->getKey(),
+            $branch->id,
+        ]), [
+            'code' => 'OPERATOR-RATE',
+            'name' => 'تعرفه غیرمجاز اپراتور',
+            'device_type' => 'pc',
+            'rate_amount' => '12.0000',
+            'currency' => (string) $bill->currency,
+            'billing_unit_minutes' => 60,
+            'minimum_units' => 1,
+            'idempotency_key' => 'gaming-operator-tariff-denied-01',
+        ])->assertForbidden();
+
+        $this->post(route('workspaces.gaming.stations.store', [
+            $workspace->getKey(),
+            $branch->id,
+        ]), [
+            'idempotency_key' => 'gaming-operator-station-denied-01',
+            'code' => 'OPERATOR-PC',
+            'name' => 'ایستگاه غیرمجاز اپراتور',
+            'device_type' => 'pc',
+            'capacity' => 1,
+        ])->assertForbidden();
+        $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+            $bill->id,
+        ]), [
+            'amount' => (string) $bill->total_amount,
+            'idempotency_key' => 'gaming-operator-payment-ambiguous-01',
+        ])->assertSessionHasErrors('payment_configuration');
+
+        $this->assertDatabaseCount('gaming_session_payments', 0);
+        $this->assertDatabaseCount('ledger_entries', 0);
+
+        DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('name', 'صندوق دوم شعبه اصلی')
+            ->update(['is_active' => false]);
+        DB::table('financial_categories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'سایر درآمدهای گیم‌نت')
+            ->update(['is_active' => false]);
+
+        $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+            $bill->id,
+        ]), [
+            'amount' => (string) $bill->total_amount,
+            'idempotency_key' => 'gaming-operator-payment-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
+
+        $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+            $bill->id,
+        ]), [
+            'amount' => (string) $bill->total_amount,
+            'idempotency_key' => 'gaming-operator-payment-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
+
+        $this->assertDatabaseHas('gaming_session_bills', [
+            'id' => $bill->id,
+            'paid_amount' => (string) $bill->total_amount,
+            'status' => 'settled',
+        ]);
+        $this->assertDatabaseCount('gaming_session_payments', 1);
+        $this->assertDatabaseCount('ledger_entries', 1);
+        $this->assertAuditEventBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->id,
+            'gaming.session.bill_paid',
+            $bill->id,
+        );
+
+        $this->get(route('workspaces.gaming.reports.data', [
+            $workspace->getKey(),
+            $branch->id,
+            'from' => now()->subDay()->toDateString(),
+            'to' => now()->addDay()->toDateString(),
+        ]))->assertForbidden();
+
+        $this->get(route('workspaces.gaming.reports', [
+            $workspace->getKey(),
+            $branch->id,
+        ]))->assertForbidden();
     }
 
     public function test_billiard_and_playstation_sessions_require_and_persist_winner_and_loser(): void

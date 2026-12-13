@@ -4,7 +4,8 @@ namespace Tests\Unit\Workspaces;
 
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
-use PHPUnit\Framework\TestCase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
 
 class WorkspacePermissionTest extends TestCase
 {
@@ -20,6 +21,8 @@ class WorkspacePermissionTest extends TestCase
             'operations.manage',
             'restaurant.manage',
             'gaming.manage',
+            'gaming.configuration.manage',
+            'gaming.payments.receive',
             'audit.view',
             'subscription.manage',
         ] as $permission) {
@@ -31,7 +34,7 @@ class WorkspacePermissionTest extends TestCase
     {
         $permissions = new WorkspacePermission;
 
-        foreach (['finance.manage', 'operations.manage', 'restaurant.manage', 'gaming.manage', 'reports.view'] as $permission) {
+        foreach (['finance.manage', 'operations.manage', 'restaurant.manage', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'reports.view'] as $permission) {
             $this->assertTrue($permissions->allows('manager', $permission), $permission);
         }
 
@@ -50,7 +53,7 @@ class WorkspacePermissionTest extends TestCase
         $this->assertTrue($permissions->allows('member', 'restaurant.view'));
         $this->assertTrue($permissions->allows('member', 'gaming.view'));
 
-        foreach (['finance.view', 'finance.manage', 'operations.manage', 'restaurant.manage', 'gaming.manage', 'reports.view'] as $permission) {
+        foreach (['finance.view', 'finance.manage', 'operations.manage', 'restaurant.manage', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'reports.view'] as $permission) {
             $this->assertFalse($permissions->allows('member', $permission), $permission);
         }
     }
@@ -84,6 +87,8 @@ class WorkspacePermissionTest extends TestCase
             'hospitality.manage',
             'restaurant.manage',
             'gaming.manage',
+            'gaming.configuration.manage',
+            'gaming.payments.receive',
             'finance.manage',
             'operations.manage',
         ] as $permission) {
@@ -114,6 +119,24 @@ class WorkspacePermissionTest extends TestCase
         ] as $readPermission) {
             $this->assertContains($readPermission, $normalized);
         }
+    }
+
+    public function test_gaming_invoice_receipt_permission_requires_day_to_day_gaming_access(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        (new WorkspacePermissionCatalog)->normalize([
+            'gaming.payments.receive',
+        ]);
+    }
+
+    public function test_gaming_configuration_permission_requires_day_to_day_gaming_access(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        (new WorkspacePermissionCatalog)->normalize([
+            'gaming.configuration.manage',
+        ]);
     }
 
     public function test_unknown_roles_fail_closed(): void

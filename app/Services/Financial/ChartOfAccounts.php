@@ -3,6 +3,7 @@
 namespace App\Services\Financial;
 
 use App\Models\FinancialAccount;
+use App\Models\FinancialCategory;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Financial\FinancialAccountAuthorization;
@@ -110,6 +111,70 @@ class ChartOfAccounts
                 ->orderBy('code')
                 ->get()
                 ->all();
+        });
+    }
+
+    /**
+     * Prepare only the two internal chart mappings required for a branch-scoped
+     * Gaming payment. The operator never receives workspace-wide chart data.
+     */
+    public function ensureForGamingPayment(
+        Workspace $workspace,
+        User $actor,
+        int $branchId,
+        int $financialAccountId,
+        int $financialCategoryId,
+    ): void {
+        $tenant = $this->currentTenant->require();
+        $this->authorization->assertCanReceiveGamingPayment($workspace, $tenant, $actor, $branchId);
+
+        $account = FinancialAccount::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('is_active', true)
+            ->whereKey($financialAccountId)
+            ->firstOrFail();
+
+        $category = FinancialCategory::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'income')
+            ->where('is_active', true)
+            ->whereKey($financialCategoryId)
+            ->firstOrFail();
+
+        DB::transaction(function () use ($tenant, $workspace, $account, $category): void {
+            DB::table('financial_chart_accounts')->insertOrIgnore([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'financial_account_id' => $account->getKey(),
+                'parent_account_id' => null,
+                'code' => '10'.str_pad((string) $account->getKey(), 8, '0', STR_PAD_LEFT),
+                'name' => $account->name,
+                'account_type' => 'asset',
+                'normal_side' => 'debit',
+                'is_system' => false,
+                'is_active' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('financial_chart_accounts')->insertOrIgnore([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'financial_account_id' => null,
+                'financial_category_id' => $category->getKey(),
+                'parent_account_id' => null,
+                'code' => 'I-'.$category->getKey(),
+                'name' => $category->name,
+                'account_type' => 'income',
+                'normal_side' => 'credit',
+                'is_system' => false,
+                'is_active' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
         });
     }
 

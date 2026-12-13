@@ -30,16 +30,48 @@ class RecordFinancialTransaction
 
     public function execute(Workspace $workspace, User $actor, array $data): LedgerEntry
     {
+        return $this->record($workspace, $actor, $data, false);
+    }
+
+    /**
+     * Record only the income leg of a Gaming bill payment for a user with the
+     * narrow gaming.payments.receive capability. This does not grant access to
+     * general finance mutations or workspace-wide financial references.
+     */
+    public function executeForGamingPayment(Workspace $workspace, User $actor, array $data): LedgerEntry
+    {
+        if (($data['type'] ?? null) !== 'income' || empty($data['branch_id'])) {
+            throw new \InvalidArgumentException('Gaming payment entries must be branch-scoped income transactions.');
+        }
+
+        return $this->record($workspace, $actor, $data, true);
+    }
+
+    private function record(
+        Workspace $workspace,
+        User $actor,
+        array $data,
+        bool $gamingPayment,
+    ): LedgerEntry {
         $tenant = $this->currentTenant->require();
 
-        return DB::transaction(function () use ($tenant, $workspace, $actor, $data): LedgerEntry {
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $gamingPayment): LedgerEntry {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            if ($gamingPayment) {
+                $this->authorization->assertCanReceiveGamingPayment(
+                    $lockedWorkspace,
+                    $tenant,
+                    $actor,
+                    (int) ($data['branch_id'] ?? 0),
+                );
+            } else {
+                $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            }
 
             $currency = $this->currencyPolicy->assertCurrency((string) ($data['currency'] ?? ''));
             $organization = DB::table('organizations')
@@ -215,7 +247,16 @@ class RecordFinancialTransaction
                 ]);
             }
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            if ($gamingPayment) {
+                $this->authorization->assertCanReceiveGamingPayment(
+                    $lockedWorkspace,
+                    $tenant,
+                    $actor,
+                    (int) ($branchId ?? 0),
+                );
+            } else {
+                $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            }
             if ($branchId !== null) {
                 $branchExists = Branch::query()
                     ->where('workspace_id', $lockedWorkspace->getKey())
@@ -341,7 +382,17 @@ class RecordFinancialTransaction
                 }
             }
 
-            $this->chart->ensure($lockedWorkspace, $actor);
+            if ($gamingPayment) {
+                $this->chart->ensureForGamingPayment(
+                    $lockedWorkspace,
+                    $actor,
+                    (int) $branchId,
+                    (int) $sourceId,
+                    (int) $categoryId,
+                );
+            } else {
+                $this->chart->ensure($lockedWorkspace, $actor);
+            }
 
             $chartAccountIds = [];
             foreach ($accountIds as $accountId) {

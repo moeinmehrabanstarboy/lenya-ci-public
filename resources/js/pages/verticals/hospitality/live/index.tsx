@@ -15,6 +15,7 @@ import {
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import WorkspaceBranchSwitcher from '@/components/workspaces/core/WorkspaceBranchSwitcher';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import {
@@ -203,6 +204,13 @@ type FinancialAccount = {
 type Props = {
     workspace: { id: number; name: string; currency: string; timezone: string };
     branch: { id: number; name: string };
+    availableBranches: {
+        id: number;
+        name: string;
+        code: string;
+        isMain: boolean;
+        isActive: boolean;
+    }[];
     canManage: boolean;
     canSettle: boolean;
     canViewFinance: boolean;
@@ -935,6 +943,20 @@ export default function HospitalityLiveOperations() {
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            asChild
+                        >
+                            <Link href="/dashboard">خانه Lenya</Link>
+                        </Button>
+                        <WorkspaceBranchSwitcher
+                            workspaceId={workspace.id}
+                            currentBranchId={branch.id}
+                            vertical="hospitality"
+                            branches={props.availableBranches}
+                        />
                         <Button
                             size="sm"
                             type="button"
@@ -2126,7 +2148,6 @@ export default function HospitalityLiveOperations() {
                                                                     )
                                                                 }
                                                                 placeholder="دلیل لغو"
-                                                                className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs"
                                                             />
                                                             <input
                                                                 aria-label={
@@ -2239,7 +2260,6 @@ export default function HospitalityLiveOperations() {
                                                                     reservation.deposit_refundable_amount ??
                                                                     '0'
                                                                 }
-                                                                className="w-full min-w-0"
                                                             />
                                                         </label>
                                                         <label className="grid gap-1 text-xs">
@@ -2543,7 +2563,6 @@ export default function HospitalityLiveOperations() {
                                                                 )
                                                             }
                                                             placeholder="شرح خدمت"
-                                                            className="h-9 rounded-md border bg-background px-3 text-sm"
                                                         />
                                                         <input
                                                             required
@@ -2603,7 +2622,6 @@ export default function HospitalityLiveOperations() {
                                                                 'قیمت واحد ' +
                                                                 workspace.currency
                                                             }
-                                                            className="w-full min-w-0"
                                                         />
                                                         <input
                                                             type="number"

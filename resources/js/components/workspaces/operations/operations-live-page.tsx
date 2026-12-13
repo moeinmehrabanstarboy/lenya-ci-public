@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Boxes,
     Layers,
@@ -4906,7 +4906,22 @@ export default function OperationsLivePage({
                             </p>
                         </div>
                         <div className="operations-page-status flex flex-wrap items-center gap-2">
+                            <Button
+                                size="sm"
+                                type="button"
+                                variant="outline"
+                                asChild
+                            >
+                                <Link href="/dashboard">خانه Lenya</Link>
+                            </Button>
                             <Badge variant="outline">اطلاعات فضای کاری</Badge>
+                            {branches.length > 1 && (
+                                <Badge variant="secondary">
+                                    نمای کلی{' '}
+                                    {branches.length.toLocaleString('fa-IR')}{' '}
+                                    شعبه مجاز
+                                </Badge>
+                            )}
                             <Badge
                                 variant={
                                     canManage ||

@@ -11,6 +11,7 @@ import {
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import WorkspaceBranchSwitcher from '@/components/workspaces/core/WorkspaceBranchSwitcher';
 import { MoneyInput } from '@/components/ui/money-input';
 import {
     Card,
@@ -218,6 +219,13 @@ type RestaurantOrder = {
 type PageProps = {
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
+    availableBranches: {
+        id: number;
+        name: string;
+        code: string;
+        isMain: boolean;
+        isActive: boolean;
+    }[];
     menuCategories: MenuCategory[];
     menuItems: MenuItem[];
     modifierGroups: {
@@ -1144,6 +1152,20 @@ export default function RestaurantLiveOperations() {
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            asChild
+                        >
+                            <Link href="/dashboard">خانه Lenya</Link>
+                        </Button>
+                        <WorkspaceBranchSwitcher
+                            workspaceId={workspace.id}
+                            currentBranchId={branch.id}
+                            vertical="restaurant"
+                            branches={props.availableBranches}
+                        />
                         <Button
                             type="button"
                             size="sm"

@@ -94,7 +94,9 @@ final class WorkspacePermissionCatalog
             'label' => 'گیمینگ',
             'permissions' => [
                 'gaming.view' => 'مشاهده مرکز بازی',
-                'gaming.manage' => 'مدیریت ایستگاه‌ها و نشست‌ها',
+                'gaming.manage' => 'مدیریت عملیات روزانه گیم‌نت',
+                'gaming.configuration.manage' => 'مدیریت تعرفه‌ها، بسته‌ها و تنظیمات گیم‌نت',
+                'gaming.payments.receive' => 'دریافت وجه و ثبت پرداخت صورتحساب نشست',
             ],
         ],
         'store' => [
@@ -172,6 +174,20 @@ final class WorkspacePermissionCatalog
                     $normalized[] = $readPermission;
                 }
             }
+        }
+
+        if (in_array('gaming.payments.receive', $normalized, true)
+            && ! in_array('gaming.manage', $normalized, true)) {
+            throw ValidationException::withMessages([
+                'permissions' => 'برای دریافت وجه صورتحساب گیم‌نت، مجوز عملیات روزانه گیم‌نت نیز لازم است.',
+            ]);
+        }
+
+        if (in_array('gaming.configuration.manage', $normalized, true)
+            && ! in_array('gaming.manage', $normalized, true)) {
+            throw ValidationException::withMessages([
+                'permissions' => 'برای مدیریت پیکربندی گیم‌نت، مجوز عملیات روزانه گیم‌نت نیز لازم است.',
+            ]);
         }
 
         if (in_array('cheques.manage', $normalized, true)

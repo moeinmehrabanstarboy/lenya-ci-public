@@ -69,7 +69,7 @@ function WorkspaceGroup({
 }) {
     return (
         <section
-            className="dashboard-workspace-section space-y-4 is-dashboard-visible"
+            className="dashboard-workspace-section is-dashboard-visible space-y-4"
             data-dashboard-reveal
             aria-labelledby={kind + '-workspaces-title'}
         >
@@ -430,7 +430,7 @@ export default function Dashboard() {
 
     return (
         <>
-            <Head title="داشبورد" />
+            <Head title="خانه Lenya" />
             <main
                 dir="rtl"
                 className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"
@@ -653,5 +653,5 @@ export default function Dashboard() {
 }
 
 Dashboard.layout = {
-    breadcrumbs: [{ title: 'داشبورد' }],
+    breadcrumbs: [{ title: 'خانه Lenya' }],
 };

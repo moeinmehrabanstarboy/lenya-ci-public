@@ -14,6 +14,7 @@ export type WorkspaceSummary = {
     name: string;
     slug: string;
     branches_count: number;
+    active_branches_count: number;
     isReadOnly: boolean;
     isArchived: boolean;
     canRestore: boolean;
@@ -30,7 +31,9 @@ export type WorkspaceSummary = {
     canReadRestaurant: boolean;
     canWriteRestaurant: boolean;
     canReadGaming: boolean;
+    canWriteGaming?: boolean;
     canReadHospitality: boolean;
+    canWriteHospitality?: boolean;
     canReadStore: boolean;
     canAccessStore: boolean;
     canWriteStore: boolean;

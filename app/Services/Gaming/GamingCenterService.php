@@ -333,6 +333,7 @@ class GamingCenterService
     ): int {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
 
@@ -463,6 +464,43 @@ class GamingCenterService
         });
     }
 
+    private function assertGamingConfigurationPermission(
+        int $workspaceId,
+        int $tenantId,
+        int $branchId,
+        User $actor,
+    ): void {
+        $role = DB::table('workspace_user')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        $hasWorkspaceConfigurationPermission = $this->permissions->allows(
+            $role,
+            'gaming.configuration.manage',
+            $workspaceId,
+        );
+        $hasScopedBranchManagement = DB::table('branch_memberships')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->where(function ($query) use ($branchId): void {
+                $query->where('role', 'organization_manager')
+                    ->orWhere(function ($branchQuery) use ($branchId): void {
+                        $branchQuery->where('role', 'branch_manager')
+                            ->where('branch_id', $branchId);
+                    });
+            })
+            ->exists();
+
+        if (! $hasWorkspaceConfigurationPermission && ! $hasScopedBranchManagement) {
+            throw new AuthorizationException('برای تغییر تعرفه‌ها و تنظیمات گیم‌نت، مجوز مدیریت پیکربندی لازم است.');
+        }
+    }
+
     private function assertFinancePermission(int $workspaceId, int $tenantId, User $actor): void
     {
         $role = DB::table('workspace_user')
@@ -475,6 +513,65 @@ class GamingCenterService
         if (! $this->permissions->allows($role, 'finance.manage', $workspaceId)) {
             throw new AuthorizationException('برای تسویه نشست، مجوز مدیریت مالی فضای کاری لازم است.');
         }
+    }
+
+    private function assertGamingPaymentPermission(int $workspaceId, int $tenantId, User $actor): string
+    {
+        $role = (string) DB::table('workspace_user')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        if (! $this->permissions->allows($role, 'gaming.manage', $workspaceId)
+            || ! $this->permissions->allows($role, 'gaming.payments.receive', $workspaceId)) {
+            throw new AuthorizationException('برای دریافت وجه صورتحساب گیم‌نت، مجوز عملیات و دریافت وجه لازم است.');
+        }
+
+        return $role;
+    }
+
+    /**
+     * Operators may use only an unambiguous, already configured branch cash
+     * account and income category. Never choose arbitrarily when configuration
+     * contains multiple candidates, and never expose finance references to them.
+     *
+     * @return array{account_id: int, category_id: int}
+     */
+    private function resolveOperatorPaymentDestination(
+        int $tenantId,
+        int $workspaceId,
+        int $branchId,
+        string $currency,
+    ): array {
+        $accounts = DB::table('financial_accounts')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('branch_id', $branchId)
+            ->where('currency', $currency)
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->pluck('id');
+
+        $categories = DB::table('financial_categories')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('type', 'income')
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->pluck('id');
+
+        if ($accounts->count() !== 1 || $categories->count() !== 1) {
+            throw ValidationException::withMessages([
+                'payment_configuration' => 'برای دریافت وجه اپراتور، مالک باید دقیقاً یک حساب فعال مختص این شعبه و یک دسته درآمد فعال در تنظیمات مالی موجود داشته باشد.',
+            ]);
+        }
+
+        return [
+            'account_id' => (int) $accounts->first(),
+            'category_id' => (int) $categories->first(),
+        ];
     }
 
     private function accessibleBranches(int $workspaceId, User $actor)
@@ -599,10 +696,30 @@ class GamingCenterService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->value('role');
-        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey())
-            || $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
-        $canSettle = $isWorkspaceWritable
-            && $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
+        $canManageFinance = $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
+        $canViewFinance = $canManageFinance
+            || $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey());
+        $canReceivePayments = $canManage
+            && $this->permissions->allows($workspaceRole, 'gaming.payments.receive', (int) $workspace->getKey());
+        $hasScopedBranchConfigurationAccess = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->where(function ($query) use ($branch): void {
+                $query->where('role', 'organization_manager')
+                    ->orWhere(function ($branchQuery) use ($branch): void {
+                        $branchQuery->where('role', 'branch_manager')
+                            ->where('branch_id', $branch->id);
+                    });
+            })
+            ->exists();
+        $canManageConfiguration = $canManage
+            && ($this->permissions->allows($workspaceRole, 'gaming.configuration.manage', (int) $workspace->getKey())
+                || $hasScopedBranchConfigurationAccess);
+        $canViewReports = $this->permissions->allows($workspaceRole, 'reports.view', (int) $workspace->getKey());
+        $canSettle = $canReceivePayments;
+        $canReadSessionInvoices = $canViewFinance || $canReceivePayments;
 
         $stations = DB::table('gaming_stations')
             ->where('tenant_id', $tenant->getKey())
@@ -782,9 +899,8 @@ class GamingCenterService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->value('role');
-        $canManageWorkspaceTariffs = $isWorkspaceWritable
-            && $this->permissions->allows((string) $workspaceRole, 'gaming.manage', (int) $workspace->getKey());
-        $managedTariffs = $canManage
+        $canManageWorkspaceTariffs = $canManageConfiguration;
+        $managedTariffs = $canManageConfiguration
             ? DB::table('gaming_tariffs')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -827,7 +943,7 @@ class GamingCenterService
                 ->groupBy('session_id')
             : collect();
 
-        $sessionBills = $canViewFinance
+        $sessionBills = $canReadSessionInvoices
             ? DB::table('gaming_session_bills')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -888,6 +1004,10 @@ class GamingCenterService
             'timePackages' => $timePackages,
             'catalogServices' => $catalogServices,
             'canViewFinance' => $canViewFinance,
+            'canManageFinance' => $canManageFinance,
+            'canReceivePayments' => $canReceivePayments,
+            'canManageConfiguration' => $canManageConfiguration,
+            'canViewReports' => $canViewReports,
             'canSettle' => $canSettle,
             'financialAccounts' => $accounts,
             'incomeCategories' => $incomeCategories,
@@ -905,7 +1025,7 @@ class GamingCenterService
                     ? $this->sessionPayload($activeByStation[$station->id], $now, $canViewFinance)
                     : null,
             ])->values(),
-            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems, $sessionResults, $sessionResultCorrections, $canViewFinance): array {
+            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems, $sessionResults, $sessionResultCorrections, $canViewFinance, $canReadSessionInvoices): array {
                 $payload = $this->sessionPayload($session, $now, $canViewFinance);
 
                 if ($canViewFinance) {
@@ -918,7 +1038,12 @@ class GamingCenterService
                     ])->values();
                     $payload['payments'] = $payments;
                     $payload['payment'] = $payments->first();
+                } else {
+                    $payload['payments'] = collect();
+                    $payload['payment'] = null;
+                }
 
+                if ($canReadSessionInvoices) {
                     $bill = $sessionBills->get($session->id);
                     $payload['bill'] = $bill ? [
                         'id' => (int) $bill->id,
@@ -927,18 +1052,18 @@ class GamingCenterService
                         'remainingAmount' => Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount),
                         'currency' => $bill->currency,
                         'status' => $bill->status,
-                        'items' => $billItems->get($bill->id, collect())->map(fn (object $item): array => [
-                            'id' => (int) $item->id,
-                            'type' => $item->line_type,
-                            'description' => $item->description,
-                            'quantity' => (string) $item->quantity,
-                            'unitPrice' => (string) $item->unit_price,
-                            'totalAmount' => (string) $item->total_amount,
-                        ])->values(),
+                        ...($canViewFinance ? [
+                            'items' => $billItems->get($bill->id, collect())->map(fn (object $item): array => [
+                                'id' => (int) $item->id,
+                                'type' => $item->line_type,
+                                'description' => $item->description,
+                                'quantity' => (string) $item->quantity,
+                                'unitPrice' => (string) $item->unit_price,
+                                'totalAmount' => (string) $item->total_amount,
+                            ])->values(),
+                        ] : []),
                     ] : null;
                 } else {
-                    $payload['payments'] = collect();
-                    $payload['payment'] = null;
                     $payload['bill'] = null;
                 }
 
@@ -1166,6 +1291,16 @@ class GamingCenterService
             ? $organization->timezone
             : config('app.timezone');
 
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        if (! $this->permissions->allows($workspaceRole, 'reports.view', (int) $workspace->getKey())) {
+            throw new AuthorizationException('برای مشاهده گزارش‌های مدیریتی گیم‌نت، مجوز گزارش لازم است.');
+        }
+
         $fromAt = CarbonImmutable::parse($from, $timezone)->startOfDay()->utc();
         $toAt = CarbonImmutable::parse($to, $timezone)->endOfDay()->utc();
 
@@ -1195,12 +1330,6 @@ class GamingCenterService
             ->whereBetween('sessions.ended_at', [$fromAt, $toAt])
             ->count();
 
-        $workspaceRole = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->value('role');
         $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey())
             || $this->permissions->allows((string) $workspaceRole, 'finance.manage', (int) $workspace->getKey());
 
@@ -1327,6 +1456,7 @@ class GamingCenterService
     ): void {
         DB::transaction(function () use ($workspaceId, $branchId, $stationId, $actor, $expectedRevision, $data): void {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
 
@@ -1485,6 +1615,7 @@ class GamingCenterService
     ): void {
         DB::transaction(function () use ($workspaceId, $branchId, $tariffId, $actor, $expectedRevision, $data): void {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
 
@@ -1637,6 +1768,7 @@ class GamingCenterService
     ): void {
         DB::transaction(function () use ($workspaceId, $branchId, $tariffId, $actor, $expectedRevision, $isActive, $idempotencyKey): void {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
             $this->assertIdempotencyKey($idempotencyKey);
 
             $tariff = DB::table('gaming_tariffs')
@@ -1727,6 +1859,7 @@ class GamingCenterService
     {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
 
@@ -1993,6 +2126,7 @@ class GamingCenterService
     ): int {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             $this->assertIdempotencyKey($idempotencyKey);
@@ -2114,6 +2248,7 @@ class GamingCenterService
     ): int {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertGamingConfigurationPermission($workspace->getKey(), $tenant->getKey(), $branch->id, $actor);
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             $this->assertIdempotencyKey($idempotencyKey);
@@ -3313,8 +3448,8 @@ class GamingCenterService
         int $sessionId,
         int $billId,
         User $actor,
-        int $financialAccountId,
-        int $incomeCategoryId,
+        ?int $financialAccountId,
+        ?int $incomeCategoryId,
         string $amount,
         string $idempotencyKey,
     ): int {
@@ -3330,7 +3465,8 @@ class GamingCenterService
             $idempotencyKey,
         ): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
-            $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $role = $this->assertGamingPaymentPermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $canManageFinance = $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey());
             $this->assertIdempotencyKey($idempotencyKey);
 
             if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $amount)) {
@@ -3372,15 +3508,23 @@ class GamingCenterService
                 ]);
             }
 
-            $payloadHash = hash('sha256', json_encode([
+            $paymentPayload = [
                 'actor_id' => $actor->getKey(),
                 'session_id' => $sessionId,
                 'bill_id' => $billId,
                 'amount' => $amount,
                 'currency' => $bill->currency,
-                'financial_account_id' => $financialAccountId,
-                'category_id' => $incomeCategoryId,
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            ];
+            if ($canManageFinance) {
+                $paymentPayload['financial_account_id'] = $financialAccountId;
+                $paymentPayload['category_id'] = $incomeCategoryId;
+            } else {
+                $paymentPayload['payment_mode'] = 'operator-configured-destination';
+            }
+            $payloadHash = hash('sha256', json_encode(
+                $paymentPayload,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+            ));
 
             $existing = DB::table('gaming_session_payments')
                 ->where('tenant_id', $tenant->getKey())
@@ -3401,6 +3545,23 @@ class GamingCenterService
                 return (int) $existing->ledger_entry_id;
             }
 
+            if (! $canManageFinance) {
+                $destination = $this->resolveOperatorPaymentDestination(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $branch->id,
+                    (string) $bill->currency,
+                );
+                $financialAccountId = $destination['account_id'];
+                $incomeCategoryId = $destination['category_id'];
+            }
+
+            if (! $financialAccountId || ! $incomeCategoryId) {
+                throw ValidationException::withMessages([
+                    'payment_configuration' => 'حساب دریافت وجه و دسته درآمد باید توسط مالک پیکربندی شوند.',
+                ]);
+            }
+
             if (! in_array($bill->status, ['open', 'partial'], true)) {
                 throw ValidationException::withMessages([
                     'bill' => 'این فاکتور مانده قابل پرداخت ندارد.',
@@ -3414,7 +3575,7 @@ class GamingCenterService
                 ]);
             }
 
-            $entry = $this->financialTransactions->execute($workspace, $actor, [
+            $transactionData = [
                 'type' => 'income',
                 'amount' => $amount,
                 'currency' => $bill->currency,
@@ -3424,7 +3585,10 @@ class GamingCenterService
                 'description' => 'پرداخت فاکتور گیم‌نت '.$bill->bill_number,
                 'occurred_at' => now(),
                 'idempotency_key' => hash('sha256', 'gaming.session.bill.payment:'.$tenant->getKey().':'.$workspace->getKey().':'.$idempotencyKey),
-            ]);
+            ];
+            $entry = $canManageFinance
+                ? $this->financialTransactions->execute($workspace, $actor, $transactionData)
+                : $this->financialTransactions->executeForGamingPayment($workspace, $actor, $transactionData);
 
             DB::table('gaming_session_payments')->insert([
                 'tenant_id' => $tenant->getKey(),

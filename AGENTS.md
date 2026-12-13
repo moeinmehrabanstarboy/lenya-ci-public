@@ -11,6 +11,7 @@ The following exact branches are currently authorized for active assistant devel
 - Assistant 3 — subscriptions, billing, loyalty, messaging, APIs and integrations: `assistant-3-billing-customer-ux`
 - Assistant 3 — Lenya Growth platform acquisition, CRM, campaigns, analytics, experiments and content: `feature/lenya-growth-platform` (owner-assigned 2026-12-11; exact branch and scope only)
 - Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux-2026-12-10`
+- Jack — Lenya Home and business-specific dashboards (Gaming, Hospitality, Restaurant/Cafe, Store), owner/operator experience, and scoped Gaming customer-payment permission: `feature/lenya-business-dashboards-jack` (owner-assigned 2026-12-12; exact branch and scope only)
 
 The previous Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and preserved for audit/recovery. The project owner reassigned the Assistant 4 workstream to `assistant-4-operations-vertical-ux-2026-12-10` on 2026-12-10. This branch was initially based on `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37`; two ordinary merge commits brought in development through `8a470512270bf07a3f3308b44fc75bd38865e4c0`, and PR #105 integrated the work into `development` at merge commit `64c64926935b51bbe4928724ed3ee0f4deb4f3af` on 2026-12-10. Continue Assistant 4 work only on this authorized branch; the former branch remains frozen and preserved.
 
@@ -60,3 +61,8 @@ The project owner explicitly instructed the coordinator to continue the original
 - Do not change or merge into main. The owner will perform local acceptance before any release decision.
 - Keep external AI APIs out of the production inference path; local Ollama remains the default runtime.
 - Record meaningful progress in docs/ai-execution/OLLAMA-COMPLETION-CHECKPOINT.md.
+
+
+## Owner-assigned Jack business dashboards workstream (2026-12-12)
+
+The project owner explicitly assigned Jack to `feature/lenya-business-dashboards-jack` for the unified Lenya Home and business-specific dashboards mission. This is a narrow exception to the frozen `feature/*` rule for that exact branch and scope only. Keep all work on that branch, preserve existing branch and PR histories, do not commit directly to `development` or `main`, and do not merge without explicit owner approval. Maintain `docs/coordination/jack-business-dashboards/STATUS.md` and `CHECKPOINT.md` as durable recovery records.

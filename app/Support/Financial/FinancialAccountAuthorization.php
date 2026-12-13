@@ -131,6 +131,26 @@ class FinancialAccountAuthorization
             ->contains((int) $workspace->getKey());
     }
 
+    public function assertCanReceiveGamingPayment(
+        Workspace $workspace,
+        Tenant $tenant,
+        User $user,
+        int $branchId,
+    ): void {
+        $role = $this->membershipRole($workspace, $tenant, $user);
+
+        if (! $workspace->isBusiness()
+            || ! $this->permissions->allows($role, 'gaming.manage', (int) $workspace->getKey())
+            || ! $this->permissions->allows($role, 'gaming.payments.receive', (int) $workspace->getKey())) {
+            throw new AuthorizationException(
+                'You are not authorized to receive Gaming customer payments in this workspace.'
+            );
+        }
+
+        $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+        $this->assertCanAccessBranch($workspace, $tenant, $user, $branchId);
+    }
+
     public function assertCanManage(
         Workspace $workspace,
         Tenant $tenant,
