@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Plans;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Models\SubscriptionEvent;
 use App\Models\Workspace;
 use App\Services\Payments\VandarDirectDebitService;
 use App\Services\Subscriptions\EntitlementService;
@@ -68,6 +69,133 @@ class ShowPlansController extends Controller
                 ->values()
                 ->all()
             : [];
+
+        $subscriptionSnapshot = $snapshot['subscription'] ?? null;
+        $businessWorkspaceQuota = $snapshot['quotas'][EntitlementService::QUOTA_BUSINESS_WORKSPACES] ?? [
+            'mode' => 'none',
+            'limit' => 0,
+            'used' => 0,
+            'remaining' => 0,
+            'exceeded' => false,
+        ];
+
+        $currentSubscription = [
+            'status' => $subscriptionSnapshot['status'] ?? null,
+            'isEffective' => (bool) ($subscriptionSnapshot['is_effective'] ?? false),
+            'startsAt' => $subscriptionSnapshot['starts_at'] ?? null,
+            'endsAt' => $subscriptionSnapshot['ends_at'] ?? null,
+            'cancelAtPeriodEnd' => (bool) ($subscriptionSnapshot['cancel_at_period_end'] ?? false),
+            'plan' => $subscriptionSnapshot['plan'] ? [
+                'code' => $subscriptionSnapshot['plan']['code'],
+                'name' => $subscriptionSnapshot['plan']['name'],
+                'tagline' => $subscriptionSnapshot['plan']['tagline'] ?? null,
+            ] : null,
+            'businessWorkspaceQuota' => [
+                'mode' => $businessWorkspaceQuota['mode'],
+                'limit' => $businessWorkspaceQuota['limit'],
+                'used' => (int) $businessWorkspaceQuota['used'],
+                'remaining' => $businessWorkspaceQuota['remaining'],
+                'exceeded' => (bool) $businessWorkspaceQuota['exceeded'],
+            ],
+        ];
+
+        $subscriptionRecord = $tenant->subscription()->first();
+        $subscriptionHistory = [];
+        $paymentHistory = [];
+
+        if ($canManageSubscription && $subscriptionRecord !== null) {
+            $subscriptionHistory = $subscriptionRecord->events()
+                ->with(['fromPlan', 'toPlan'])
+                ->orderByDesc('occurred_at')
+                ->orderByDesc('id')
+                ->limit(20)
+                ->get()
+                ->map(static function (SubscriptionEvent $event): array {
+                    $fromPlan = $event->fromPlan
+                        ? PlanPresentation::resolve($event->fromPlan)['name']
+                        : null;
+                    $toPlan = $event->toPlan
+                        ? PlanPresentation::resolve($event->toPlan)['name']
+                        : null;
+
+                    $label = match ($event->event_type) {
+                        'provisioned' => 'اشتراک اولیه ایجاد شد',
+                        'plan_changed' => 'پلن اشتراک تغییر کرد',
+                        'cancellation_scheduled' => 'لغو اشتراک برای پایان دوره زمان‌بندی شد',
+                        'cancellation_resumed' => 'درخواست لغو اشتراک لغو شد',
+                        default => 'رویداد اشتراک',
+                    };
+
+                    return [
+                        'id' => (int) $event->getKey(),
+                        'eventType' => $event->event_type,
+                        'label' => $label,
+                        'fromPlanName' => $fromPlan,
+                        'toPlanName' => $toPlan,
+                        'occurredAt' => $event->occurred_at?->toIso8601String(),
+                    ];
+                })
+                ->values()
+                ->all();
+
+            $paymentHistory = $tenant->payments()
+                ->with('plan')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(20)
+                ->get([
+                    'id',
+                    'plan_id',
+                    'provider',
+                    'status',
+                    'amount',
+                    'currency',
+                    'billing_interval',
+                    'invoice_number',
+                    'provider_invoice_number',
+                    'paid_at',
+                    'refunded_at',
+                    'created_at',
+                ])
+                ->map(static function ($payment): array {
+                    $planName = $payment->plan
+                        ? PlanPresentation::resolve($payment->plan)['name']
+                        : null;
+
+                    return [
+                        'id' => (int) $payment->getKey(),
+                        'planName' => $planName,
+                        'providerName' => match ($payment->provider) {
+                            'vandar' => 'ونداد',
+                            'stripe' => 'Stripe',
+                            'vandar_direct_debit' => 'برداشت مستقیم وندار',
+                            default => 'درگاه پرداخت',
+                        },
+                        'status' => $payment->status,
+                        'statusLabel' => match ($payment->status) {
+                            'paid' => 'پرداخت موفق',
+                            'pending' => 'در انتظار پرداخت',
+                            'processing' => 'در حال پردازش',
+                            'failed' => 'ناموفق',
+                            'cancelled', 'canceled' => 'لغوشده',
+                            'refunded' => 'بازپرداخت‌شده',
+                            default => 'وضعیت نامشخص',
+                        },
+                        'amount' => (int) $payment->amount,
+                        'currency' => strtoupper((string) $payment->currency),
+                        'billingInterval' => $payment->billing_interval === 'year'
+                            ? 'سالانه'
+                            : 'ماهانه',
+                        'invoiceNumber' => $payment->invoice_number
+                            ?: $payment->provider_invoice_number,
+                        'paidAt' => $payment->paid_at?->toIso8601String(),
+                        'refundedAt' => $payment->refunded_at?->toIso8601String(),
+                        'createdAt' => $payment->created_at?->toIso8601String(),
+                    ];
+                })
+                ->values()
+                ->all();
+        }
 
         $directDebitEnabled = config('services.vandar.direct_debit_enabled') === true
             && config('services.vandar.tax_policy_confirmed') === true;
@@ -168,6 +296,9 @@ class ShowPlansController extends Controller
         return Inertia::render('plans/index', [
             'plans' => $plans,
             'currentPlanCode' => $currentPlanCode,
+            'currentSubscription' => $currentSubscription,
+            'subscriptionHistory' => $subscriptionHistory,
+            'paymentHistory' => $paymentHistory,
             'canManageSubscription' => $canManageSubscription,
             'downgradeWorkspaces' => $downgradeWorkspaces,
             'vandarCheckoutEnabled' => $vandarCheckoutEnabled,
