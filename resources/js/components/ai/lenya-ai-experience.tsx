@@ -137,7 +137,6 @@ export default function LenyaAiExperience() {
                         className="lenya-ai-experience__stage"
                         aria-label="شخصیت دیجیتال Lenya"
                     >
-
                         <div
                             className="lenya-ai-experience__mode-dock"
                             role="group"
