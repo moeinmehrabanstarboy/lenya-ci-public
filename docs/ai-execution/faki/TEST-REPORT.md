@@ -40,3 +40,11 @@ Historical workflow IDs associated with the previous validation: 49116308037, 49
 ## Limitations
 
 GitHub-hosted tests cannot certify the owner's local WAMP service, microphone permissions, Ollama Qwen model, local RAG/citations or physical-device CPU/memory. These must be checked locally and must remain marked as unverified until the owner runs the acceptance procedure.
+
+
+## FAKI-specific regression sources added (execution pending)
+
+- `tests/Frontend/Faki/experience-shell.test.mjs`: asserts FAKI persona/Lenya brand distinction, three modes, transcript-hidden audio behavior, responsive CSS and the exact reference-image SHA-256.
+- `tests/Browser/Faki/ai-experience.visual.mjs`: preserves the 1680×936 DPR 1 geometry assertions and 1024×768 / 390×844 no-horizontal-overflow checks; verifies the FAKI welcome greeting.
+- `.github/workflows/faki-ai-experience.yml`: adds FAKI branch-specific frontend, TypeScript/build, Playwright, private voice persistence/access, and MySQL tests, plus SSIM generation.
+- These files have been committed at `5987c62f195792c7a57b17e80cfb88590d929b82`; tests have **not yet run** on that SHA.

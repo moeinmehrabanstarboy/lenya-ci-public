@@ -7,20 +7,20 @@
 - [x] Verify the old Juliet PR state and compare Juliet with development.
 - [x] Create the FAKI branch from the exact current development commit.
 - [x] Review the existing /ai implementation and previous visual/test evidence.
-- [ ] Register FAKI in AGENTS.md and branch-governance.md (this bootstrap commit).
+- [x] Register FAKI in AGENTS.md and branch-governance.md.
 
 ## Phase 1 — Reference preservation and specification
 
 - [ ] Preserve the source reference at its Juliet path without modification.
-- [ ] Add a byte-identical reference asset under `docs/ai-execution/faki/reference/`.
-- [ ] Record its dimensions, exact SHA-256 and color/geometry contract.
+- [x] Add a byte-identical reference asset under `docs/ai-execution/faki/reference/`.
+- [x] Record its dimensions, exact SHA-256 and color/geometry contract.
 - [ ] Establish FAKI visual-regression output paths.
 - [ ] Capture exact-head FAKI idle screenshot, overlay, difference map and SSIM report.
 
 ## Phase 2 — Assistant identity and visual behavior
 
-- [ ] Keep Lenya as the product/brand name.
-- [ ] Name the assistant FAKI in visible greeting, active-chat header, spoken-status labels and accessible descriptions.
+- [x] Keep Lenya as the product/brand name.
+- [x] Name the assistant FAKI in visible greeting, active-chat header, spoken-status labels and accessible descriptions.
 - [ ] Preserve the reference image, face, composition, colors, panel positions and hit areas.
 - [ ] Preserve the existing SVG mouth motion synchronized to actual assistant output audio.
 - [ ] Preserve the sidebar, five navigation items, profile/status cards, three panel layout and controls.
@@ -45,9 +45,9 @@
 
 ## Phase 5 — FAKI test and security evidence
 
-- [ ] Add FAKI frontend contract tests.
-- [ ] Add FAKI Playwright browser/visual regression.
-- [ ] Add a FAKI-specific GitHub Actions workflow for frontend, browser, private voice persistence and MySQL.
+- [x] Add FAKI frontend contract tests.
+- [x] Add FAKI Playwright browser/visual regression.
+- [x] Add a FAKI-specific GitHub Actions workflow for frontend, browser, private voice persistence and MySQL.
 - [ ] Run frontend format/check and TypeScript.
 - [ ] Run Laravel feature and voice ownership/access tests.
 - [ ] Run MySQL 8.4 voice tests and migration checks.
