@@ -261,7 +261,7 @@ class ActionLifecycleTest extends TestCase
         $actions = app(ActionLifecycleService::class);
         $preview = $actions->createPreview(
             'workspace.branch.create',
-            ['name' => 'شعبه تست', 'code' => 'AI-BRANCH-002'],
+            ['name' => 'شعبه تست'],
             'action-idempotency-0002',
             $context,
         );
@@ -278,7 +278,7 @@ class ActionLifecycleTest extends TestCase
     {
         [, , , $context] = $this->createBusinessContext();
         $actions = app(ActionLifecycleService::class);
-        $arguments = ['name' => 'شعبه یکسان', 'code' => 'AI-SNAPSHOT-BIND'];
+        $arguments = ['name' => 'شعبه یکسان'];
 
         $first = $actions->createPreview(
             'workspace.branch.create',
@@ -313,7 +313,7 @@ class ActionLifecycleTest extends TestCase
         $actions = app(ActionLifecycleService::class);
         $preview = $actions->createPreview(
             'workspace.branch.create',
-            ['name' => 'شعبه خصوصی', 'code' => 'AI-BRANCH-003'],
+            ['name' => 'شعبه خصوصی'],
             'action-idempotency-0003',
             $context,
         );
@@ -336,7 +336,7 @@ class ActionLifecycleTest extends TestCase
         app(CreateBranch::class)->execute(
             $workspace,
             $owner,
-            ['name' => 'شعبه اصلی فعلی', 'code' => 'AI-MAIN-001'],
+            ['name' => 'شعبه اصلی فعلی'],
         );
 
         $preview = app(ActionLifecycleService::class)->createPreview(
@@ -361,7 +361,7 @@ class ActionLifecycleTest extends TestCase
         $actions = app(ActionLifecycleService::class);
         $preview = $actions->createPreview(
             'workspace.branch.create',
-            ['name' => 'شعبه لغو دسترسی', 'code' => 'AI-REVOKED-001'],
+            ['name' => 'شعبه لغو دسترسی'],
             'action-idempotency-0005',
             $context,
         );
@@ -379,7 +379,7 @@ class ActionLifecycleTest extends TestCase
         $actions = app(ActionLifecycleService::class);
         $preview = $actions->createPreview(
             'workspace.branch.create',
-            ['name' => 'شعبه لغو شده', 'code' => 'AI-CANCEL-001'],
+            ['name' => 'شعبه لغو شده'],
             'action-idempotency-0006',
             $context,
         );
@@ -414,7 +414,7 @@ class ActionLifecycleTest extends TestCase
 
         $preview = $actions->createPreview(
             'workspace.branch.create',
-            ['name' => 'شعبه پنجم', 'code' => 'AI-RATE-005'],
+            ['name' => 'شعبه پنجم'],
             'action-rate-limit-key-0005',
             $context,
         );
@@ -444,7 +444,7 @@ class ActionLifecycleTest extends TestCase
         app(CreateBranch::class)->execute(
             $workspace,
             $owner,
-            ['name' => 'شعبه اصلی رقیب', 'code' => 'AI-SNAPSHOT-EXTERNAL'],
+            ['name' => 'شعبه اصلی رقیب'],
         );
 
         $revalidated = $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
