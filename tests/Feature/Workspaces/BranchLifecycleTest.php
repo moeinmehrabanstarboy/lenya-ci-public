@@ -4,21 +4,24 @@ namespace Tests\Feature\Workspaces;
 
 use App\Models\AuditEvent;
 use App\Models\Branch;
-use App\Models\Plan;
 use App\Models\Organization;
+use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
-use App\Services\Tenancy\ProvisionPersonalTenant;
-use App\Services\Financial\CreateFinancialAccount;
+use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
-use App\Support\Tenancy\CurrentTenant;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\DeleteBranch;
 use App\Services\Workspaces\UpdateBranch;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -48,7 +51,6 @@ class BranchLifecycleTest extends TestCase
 
         $this->assertSame('BR-03', $third->code);
     }
-
 
     public function test_first_branch_is_automatically_main_when_no_main_branch_exists(): void
     {
@@ -519,7 +521,7 @@ class BranchLifecycleTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Workspace}
+     * @return array{0: User, 1: Workspace}
      */
     public function test_database_allows_multiple_secondary_branches_but_rejects_a_second_main_branch(): void
     {
@@ -663,7 +665,7 @@ class BranchLifecycleTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Workspace, 2: \App\Models\Tenant}
+     * @return array{0: User, 1: Workspace, 2: \App\Models\Tenant}
      */
     private function createBusinessWorkspaceWithTenant(): array
     {
@@ -688,7 +690,7 @@ class BranchLifecycleTest extends TestCase
     }
 
     private function createBranch(
-        \App\Models\Workspace $workspace,
+        Workspace $workspace,
         User $user,
         string $name,
         string $code,

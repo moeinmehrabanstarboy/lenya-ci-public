@@ -31,7 +31,7 @@ final class AutomaticBusinessResourceCodeGenerator
     /**
      * Generate the next identifier inside the caller's existing transaction.
      *
-     * @param array<string, int|null> $filters
+     * @param  array<string, int|null>  $filters
      */
     public function next(
         int $tenantId,
@@ -144,7 +144,7 @@ final class AutomaticBusinessResourceCodeGenerator
     }
 
     /**
-     * @param array<string, int|null> $filters
+     * @param  array<string, int|null>  $filters
      */
     private function highestExistingNumber(
         int $tenantId,
@@ -177,7 +177,7 @@ final class AutomaticBusinessResourceCodeGenerator
     }
 
     /**
-     * @param array<string, int|null> $filters
+     * @param  array<string, int|null>  $filters
      */
     private function scopedResourceQuery(
         int $tenantId,

@@ -138,7 +138,6 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
-
     public function test_operations_records_are_restricted_to_active_tenant_and_workspace(): void
     {
         [$owner, $tenantA, $workspaceA] = $this->business('فضای الف');

@@ -727,7 +727,6 @@ class HospitalityReservationWorkflowTest extends TestCase
         }
     }
 
-
     private function hospitalityFixture(string $name): array
     {
         Carbon::setTestNow('2026-12-03 13:00:00');

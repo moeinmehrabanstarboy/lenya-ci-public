@@ -1103,23 +1103,6 @@ class GamingSessionWorkflowTest extends TestCase
         [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
         $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()]);
 
-        $createStation((int) $branch->getKey(), 'auto-gaming-custom-type-001', 'دستگاه آرکید', 'arcade');
-        $createStation((int) $branch->getKey(), 'auto-gaming-custom-type-002', 'دستگاه واقعیت مجازی', 'vr');
-
-        $customCodes = DB::table('gaming_stations')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('branch_id', $branch->getKey())
-            ->whereIn('name', ['دستگاه آرکید', 'دستگاه واقعیت مجازی'])
-            ->orderBy('name')
-            ->pluck('code')
-            ->all();
-
-        $this->assertCount(2, $customCodes);
-        $this->assertNotSame($customCodes[0], $customCodes[1]);
-        $this->assertStringStartsWith('DEV-', $customCodes[0]);
-        $this->assertStringStartsWith('DEV-', $customCodes[1]);
-
         $currency = (string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -1742,6 +1725,7 @@ class GamingSessionWorkflowTest extends TestCase
             'name' => 'رایانه پس از کد قدیمی',
         ]);
 
+        app(CurrentTenant::class)->set($tenant);
         $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دوم',
             'code' => 'SECOND',

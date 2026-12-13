@@ -150,7 +150,6 @@ class ManufacturingWorkflowTest extends TestCase
         ]);
     }
 
-
     public function test_intraday_scheduler_splits_operations_across_shifts_without_overlapping_reservations(): void
     {
         [$owner, $tenant, $workspace] = $this->business('زمان‌بندی چندشیفته');
