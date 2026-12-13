@@ -39,8 +39,8 @@ class ManufacturingWorkflowTest extends TestCase
         $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
-            ['name' => $name],
-            ['name' => $name.' سازمان', 'business_type' => 'retail'],
+            ['name' => $name, 'workspace_profile' => 'industrial.factory'],
+            ['name' => $name.' سازمان', 'industry_type' => 'factory'],
         );
         app(CurrentTenant::class)->set($tenant);
 
