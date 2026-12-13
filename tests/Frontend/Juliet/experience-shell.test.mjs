@@ -244,4 +244,13 @@ void test('workspace conversation scope stays reachable on the empty desktop das
         styles,
         /select\[aria-label='محدوده گفتگو'\][\s\S]*?pointer-events: auto/,
     );
+    assert.match(chat, /aria-label="نمایش فرم‌های قابل استفاده"/);
+    assert.match(
+        styles,
+        /button:not\(\[aria-label='نمایش فرم‌های قابل استفاده'\]\)[\s\S]*?display: none/,
+    );
+    assert.match(
+        styles,
+        /button\[aria-label='نمایش فرم‌های قابل استفاده'\][\s\S]*?pointer-events: auto/,
+    );
 });
