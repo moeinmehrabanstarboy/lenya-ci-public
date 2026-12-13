@@ -6,11 +6,36 @@ export type TenantSummary = {
 export type WorkspaceOrganization = {
     name: string;
     business_type: string | null;
+    industry_type?: string | null;
+    contracting_type?: string | null;
+};
+
+export type WorkspaceProfileOption = {
+    id: string;
+    family: 'commercial' | 'industrial' | 'contracting';
+    name: string;
+    name_en: string;
+    icon: string;
+    description: string;
+    primary_module: string;
+    modules: string[];
+    dashboard_path: string;
+    business_type?: string | null;
+    industry_type?: string;
+    contracting_type?: string;
+};
+
+export type WorkspaceFamilyOption = {
+    id: 'commercial' | 'industrial' | 'contracting';
+    name: string;
+    name_en: string;
+    description: string;
 };
 
 export type WorkspaceSummary = {
     id: number;
     type: 'personal' | 'business';
+    workspaceProfile?: WorkspaceProfileOption | null;
     name: string;
     slug: string;
     branches_count: number;
