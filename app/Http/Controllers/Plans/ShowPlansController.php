@@ -25,6 +25,9 @@ class ShowPlansController extends Controller
         $currentPlanCode = ($snapshot['subscription']['is_effective'] ?? false)
             ? ($snapshot['subscription']['plan']['code'] ?? null)
             : null;
+        $currentPlanId = ($snapshot['subscription']['is_effective'] ?? false)
+            ? ($snapshot['subscription']['plan']['id'] ?? null)
+            : null;
 
         $directDebitEnabled = config('services.vandar.direct_debit_enabled') === true
             && config('services.vandar.tax_policy_confirmed') === true;
@@ -45,6 +48,13 @@ class ShowPlansController extends Controller
 
         $planRecords = Plan::query()
             ->where('is_active', true)
+            ->where(function ($query) use ($currentPlanId): void {
+                $query->where('is_published', true);
+
+                if ($currentPlanId !== null) {
+                    $query->orWhereKey($currentPlanId);
+                }
+            })
             ->with('entitlements')
             ->orderBy('level')
             ->get();
@@ -94,17 +104,17 @@ class ShowPlansController extends Controller
                         && filled(config('services.stripe.secret'))
                         && filled($plan->stripe_yearly_price_id)
                         && (int) $plan->yearly_price_amount > 0,
-                    'personalFinanceEnabled' => (bool) ($personalFinanceEntitlement['enabled'] ?? false),
+                    'personalFinanceEnabled' => true,
                     'businessWorkspaceMode' => $businessWorkspaceMode,
                     'businessWorkspaceLimit' => isset($businessEntitlement['limit'])
                         ? (int) $businessEntitlement['limit']
                         : null,
-                    'memberLimit' => $businessWorkspaceMode === 'none'
-                        ? null
-                        : (int) ($quotas->get('workspace_members')?->quota_limit ?? 0),
-                    'branchLimit' => $businessWorkspaceMode === 'none'
-                        ? null
-                        : (int) ($quotas->get('workspace_branches')?->quota_limit ?? 0),
+                    'memberLimit' => $quotas->has('workspace_members')
+                        ? (int) $quotas->get('workspace_members')->quota_limit
+                        : null,
+                    'branchLimit' => $quotas->has('workspace_branches')
+                        ? (int) $quotas->get('workspace_branches')->quota_limit
+                        : null,
                 ];
             })
             ->values();
