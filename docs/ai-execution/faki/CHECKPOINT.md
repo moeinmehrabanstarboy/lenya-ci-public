@@ -120,3 +120,20 @@ Read `STATUS.md`, `CHECKPOINT.md`, `TASKS.md`, `TEST-REPORT.md` and `RESUME-GUID
 - Runtime reference screenshot is comparison-only; navigation, tools, memory, automation, chat modes and chat panel are real React/HTML/CSS/SVG.
 - Fixed the form catalogue loading race: catalogue state updates no longer trigger navigation-effect reruns that close the forms panel.
 - Next: mark PR Ready, wait for the PR-level security audit, review exact diff and merge to development only. Do not touch main.
+
+
+## Final integration checkpoint — 2026-12-13
+
+- PR #145 was merged into `development` with normal merge commit `bf685de07c0391f3892194845e40644ecc6695ce`.
+- PR feature head: `a89266ea52d6cfa180e050edc9de14e048966de4`.
+- Feature branch `feature/faki-dynamic-react-interface` remains preserved.
+- Post-merge workflows on development all passed:
+  - Security audit: 49181100633.
+  - AI context-panel formatter: 49181100617.
+  - MySQL 8.4 full Laravel suite + rollback/reapply: 49181100616.
+  - Real AI browser, SSE/API and approval lifecycle: 49181100590.
+  - Persian voice HTTP/WebSocket/replay protection: 49181100602.
+  - SQLite, frontend contracts, static quality, build and Qwen3.5: 49181100583.
+- `main` remains unchanged at `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+- Runtime `/ai` is DOM-driven React/HTML/CSS/SVG; no screenshot overlay is rendered.
+- The remaining gate is owner-machine WAMP/microphone/Ollama/RAG/performance acceptance before any release to main.

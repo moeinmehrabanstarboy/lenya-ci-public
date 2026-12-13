@@ -193,3 +193,19 @@ Security note:
 - PR-level security job was skipped because PR #145 was Draft. Marking the PR Ready is still required to obtain the PR-level result; a skipped job must not be reported as a pass.
 
 Owner-machine release gates not covered by GitHub Actions: local WAMP, microphone permissions, local Ollama/Qwen model behavior, real laptop resource usage and owner acceptance of RAG/citations.
+
+
+## Post-merge development verification — 2026-12-13
+
+Merge commit: `bf685de07c0391f3892194845e40644ecc6695ce`; feature source head: `a89266ea52d6cfa180e050edc9de14e048966de4`.
+
+| Workflow | Run | Post-merge result |
+|---|---:|---|
+| Dependency/security audit | 49181100633 | **PASS** |
+| AI context-panel format | 49181100617 | **PASS** |
+| Operations MySQL 8.4 | 49181100616 | **PASS** — complete Laravel suite and migration rollback/reapply |
+| Real AI browser | 49181100590 | **PASS** — authenticated accessibility, API/SSE and action/form approval lifecycle |
+| Persian voice validation | 49181100602 | **PASS** — Piper/Whisper and WebSocket ASR/TTS/replay-protection |
+| General tests | 49181100583 | **PASS** — full SQLite, workflow/receipt regression, static checks, OpenAPI, frontend contracts/build, Qwen3.5 and Assistant 4 browser |
+
+The PR #145 pre-merge audit and all feature-specific workflows also passed on `a89266ea52d6cfa180e050edc9de14e048966de4`. Automated validation on development is complete. Local WAMP, microphone, Ollama/Qwen performance and RAG/citation acceptance remain owner-machine release gates.
