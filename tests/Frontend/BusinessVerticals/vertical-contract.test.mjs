@@ -1142,7 +1142,7 @@ void test('gaming bill payments default only unambiguous destinations and explai
     assert.ok(page.includes('paymentConfigurationNotice('));
     assert.ok(
         page.includes(
-            'function paymentConfigurationNotice(session: GamingSession): PaymentConfigurationGuide | null',
+            'function paymentConfigurationNotice( session: GamingSession, ): PaymentConfigurationGuide | null',
         ),
     );
     assert.ok(page.includes('const paymentGuide = paymentConfigurationNotice(session);'));
