@@ -54,7 +54,7 @@ export default function LenyaAiExperience() {
                         <a
                             href="/ai"
                             className="lenya-ai-experience__brand"
-                            aria-label="Lenya Smart Assistant"
+                            aria-label="L Lenya Smart Assistant"
                         >
                             <span
                                 className="lenya-ai-experience__brand-mark"
