@@ -769,7 +769,7 @@ export default function AssistantComposer({
                     />
                 ) : null}
 
-                {(isTextMode || isVoiceMessageMode) ? (
+                {isTextMode || isVoiceMessageMode ? (
                     <button
                         type="button"
                         disabled={
