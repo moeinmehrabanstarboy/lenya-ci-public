@@ -454,36 +454,31 @@ class EntitlementTest extends TestCase
         ]);
     }
 
-    public function test_plan_change_rejects_malformed_personal_finance_entitlement_without_changing_subscription(): void
+    public function test_plan_change_to_a_plan_without_legacy_personal_finance_entitlement_succeeds(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
         $subscription = $tenant->subscription()->firstOrFail();
-        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        $startPlan = Plan::query()->where('code', 'start')->firstOrFail();
 
-        $businessPlan->entitlements()
-            ->where('feature_key', 'personal_finance')
-            ->firstOrFail()
-            ->update(['value' => ['enabled' => 'yes']]);
+        $this->assertDatabaseMissing('plan_entitlements', [
+            'plan_id' => $startPlan->getKey(),
+            'feature_key' => 'personal_finance',
+        ]);
 
-        try {
-            app(ChangeSubscriptionPlan::class)->execute(
-                $tenant,
-                $businessPlan->getKey(),
-                $user,
-            );
-
-            $this->fail('A malformed personal finance entitlement must reject the plan change.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('plan', $exception->errors());
-        }
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $startPlan->getKey(),
+            $user,
+        );
 
         $this->assertSame(
-            Plan::query()->where('code', 'personal')->value('id'),
+            $startPlan->getKey(),
             $subscription->fresh()->plan_id,
         );
-        $this->assertDatabaseMissing('subscription_events', [
+        $this->assertDatabaseHas('subscription_events', [
             'subscription_id' => $subscription->getKey(),
             'event_type' => 'plan_changed',
+            'to_plan_id' => $startPlan->getKey(),
         ]);
     }
 
