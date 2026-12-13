@@ -49,9 +49,52 @@ type DowngradeWorkspace = {
     organizationName: string | null;
 };
 
+type CurrentSubscription = {
+    status: string | null;
+    isEffective: boolean;
+    startsAt: string | null;
+    endsAt: string | null;
+    cancelAtPeriodEnd: boolean;
+    plan: { code: string; name: string; tagline: string | null } | null;
+    businessWorkspaceQuota: {
+        mode: 'none' | 'limited' | 'multi';
+        limit: number | null;
+        used: number;
+        remaining: number | null;
+        exceeded: boolean;
+    };
+};
+
+type SubscriptionHistoryItem = {
+    id: number;
+    eventType: string;
+    label: string;
+    fromPlanName: string | null;
+    toPlanName: string | null;
+    occurredAt: string | null;
+};
+
+type PaymentHistoryItem = {
+    id: number;
+    planName: string | null;
+    providerName: string;
+    status: string;
+    statusLabel: string;
+    amount: number;
+    currency: string;
+    billingInterval: string;
+    invoiceNumber: string | null;
+    paidAt: string | null;
+    refundedAt: string | null;
+    createdAt: string | null;
+};
+
 type Props = {
     plans: Plan[];
     currentPlanCode: string | null;
+    currentSubscription: CurrentSubscription;
+    subscriptionHistory: SubscriptionHistoryItem[];
+    paymentHistory: PaymentHistoryItem[];
     canManageSubscription: boolean;
     downgradeWorkspaces: DowngradeWorkspace[];
     vandarCheckoutEnabled: boolean;
@@ -71,6 +114,35 @@ function formatPlanPrice(amount: number | null, currency: string): string {
     }).format(amount / 100);
 }
 
+function formatHistoryDate(value: string | null): string {
+    if (!value) return 'ثبت نشده';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'ثبت نشده';
+
+    return new Intl.DateTimeFormat('fa-IR', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    }).format(date);
+}
+
+function subscriptionStatusLabel(
+    status: string | null,
+    isEffective: boolean,
+): string {
+    if (!status) return 'بدون اشتراک';
+    if (status === 'active' && isEffective) return 'فعال';
+    return (
+        {
+            active: 'فعال‌سازی نشده',
+            canceled: 'لغوشده',
+            cancelled: 'لغوشده',
+            expired: 'منقضی‌شده',
+            past_due: 'نیازمند پیگیری پرداخت',
+            suspended: 'متوقف‌شده',
+        }[status] ?? 'وضعیت نامشخص'
+    );
+}
+
 function businessWorkspaceText(plan: Plan): string {
     switch (plan.businessWorkspaceMode) {
         case 'none':
@@ -85,6 +157,9 @@ function businessWorkspaceText(plan: Plan): string {
 export default function PlansIndex({
     plans,
     currentPlanCode,
+    currentSubscription,
+    subscriptionHistory,
+    paymentHistory,
     canManageSubscription,
     downgradeWorkspaces,
     vandarCheckoutEnabled,
@@ -133,6 +208,16 @@ export default function PlansIndex({
     const retainedCount = downgradeForm.data.retained_workspace_ids.length;
     const needsRetentionSelection = downgradeWorkspaces.length > retainedLimit;
     const retainedSelectionValid = retainedCount <= retainedLimit;
+    const workspaceQuota = currentSubscription.businessWorkspaceQuota;
+    const workspaceUsagePercent =
+        workspaceQuota.limit !== null && workspaceQuota.limit > 0
+            ? Math.min(
+                  100,
+                  Math.round(
+                      (workspaceQuota.used / workspaceQuota.limit) * 100,
+                  ),
+              )
+            : 0;
 
     const chooseDowngrade = (planCode: string) => {
         const plan = plans.find((item) => item.code === planCode);
@@ -225,6 +310,286 @@ export default function PlansIndex({
                         </p>
                     </div>
                 </header>
+
+                <section
+                    className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
+                    aria-label="وضعیت اشتراک و مصرف ظرفیت"
+                >
+                    <Card className="h-full">
+                        <CardHeader>
+                            <CardTitle>وضعیت اشتراک</CardTitle>
+                            <CardDescription>
+                                وضعیت فعلی حساب و بازه اعتبار پلن
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <p className="text-xs text-muted-foreground">
+                                        پلن ثبت‌شده
+                                    </p>
+                                    <p className="mt-1 text-lg font-bold">
+                                        {currentSubscription.plan?.name ??
+                                            'اشتراکی ثبت نشده است'}
+                                    </p>
+                                    {currentSubscription.plan?.tagline && (
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            {currentSubscription.plan.tagline}
+                                        </p>
+                                    )}
+                                </div>
+                                <span
+                                    className={
+                                        currentSubscription.isEffective
+                                            ? 'rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300'
+                                            : 'rounded-full border px-3 py-1 text-xs text-muted-foreground'
+                                    }
+                                >
+                                    {subscriptionStatusLabel(
+                                        currentSubscription.status,
+                                        currentSubscription.isEffective,
+                                    )}
+                                </span>
+                            </div>
+                            <div className="grid gap-3 border-t pt-4 sm:grid-cols-2">
+                                <div>
+                                    <p className="text-xs text-muted-foreground">
+                                        شروع اعتبار
+                                    </p>
+                                    <p className="mt-1 text-sm font-medium">
+                                        {formatHistoryDate(
+                                            currentSubscription.startsAt,
+                                        )}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-muted-foreground">
+                                        پایان اعتبار
+                                    </p>
+                                    <p className="mt-1 text-sm font-medium">
+                                        {currentSubscription.endsAt
+                                            ? formatHistoryDate(
+                                                  currentSubscription.endsAt,
+                                              )
+                                            : 'بدون تاریخ پایان ثبت‌شده'}
+                                    </p>
+                                </div>
+                            </div>
+                            {currentSubscription.cancelAtPeriodEnd && (
+                                <p
+                                    className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200"
+                                    role="status"
+                                >
+                                    لغو اشتراک برای پایان دوره فعلی زمان‌بندی
+                                    شده است؛ تا آن زمان وضعیت و دسترسی مطابق
+                                    اعتبار فعلی باقی می‌ماند.
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card className="h-full">
+                        <CardHeader>
+                            <CardTitle>مصرف فضاهای کسب‌وکاری</CardTitle>
+                            <CardDescription>
+                                فضای شخصی شما رایگان است و در این سهمیه محاسبه
+                                نمی‌شود.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="flex items-end justify-between gap-3">
+                                <p className="text-2xl font-bold tabular-nums">
+                                    {workspaceQuota.used.toLocaleString('fa-IR')}
+                                    <span className="mr-1 text-sm font-normal text-muted-foreground">
+                                        {workspaceQuota.limit === null
+                                            ? 'فضا'
+                                            : 'از ' +
+                                              workspaceQuota.limit.toLocaleString(
+                                                  'fa-IR',
+                                              )}
+                                    </span>
+                                </p>
+                                <span className="text-xs text-muted-foreground">
+                                    {workspaceQuota.mode === 'none'
+                                        ? 'ظرفیت در این پلن فعال نیست'
+                                        : workspaceQuota.limit === null
+                                          ? 'ظرفیت چندفضایی'
+                                          : workspaceQuota.remaining === 0
+                                            ? 'ظرفیت تکمیل شده'
+                                            : workspaceQuota.remaining?.toLocaleString(
+                                                  'fa-IR',
+                                              ) + ' فضای باقی‌مانده'}
+                                </span>
+                            </div>
+                            {workspaceQuota.limit !== null &&
+                                workspaceQuota.limit > 0 && (
+                                    <div
+                                        className="h-2.5 overflow-hidden rounded-full bg-muted"
+                                        role="progressbar"
+                                        aria-label="درصد مصرف ظرفیت فضاهای کسب‌وکاری"
+                                        aria-valuemin={0}
+                                        aria-valuemax={workspaceQuota.limit}
+                                        aria-valuenow={Math.min(
+                                            workspaceQuota.used,
+                                            workspaceQuota.limit,
+                                        )}
+                                    >
+                                        <div
+                                            className="h-full rounded-full bg-primary transition-[width]"
+                                            style={{
+                                                width:
+                                                    workspaceUsagePercent +
+                                                    '%',
+                                            }}
+                                        />
+                                    </div>
+                                )}
+                            {workspaceQuota.exceeded && (
+                                <p
+                                    className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200"
+                                    role="status"
+                                >
+                                    تعداد فضاهای موجود از ظرفیت پلن بیشتر است.
+                                    فضاهای انتخاب‌نشده فقط‌خواندنی هستند و هیچ
+                                    داده‌ای حذف نشده است.
+                                </p>
+                            )}
+                            {workspaceQuota.mode === 'none' && (
+                                <p className="text-xs leading-6 text-muted-foreground">
+                                    برای ایجاد یا فعال‌سازی فضای کسب‌وکاری،
+                                    یکی از پلن‌های دارای ظرفیت را انتخاب کنید.
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
+                </section>
+
+                {canManageSubscription && (
+                    <section
+                        className="grid gap-4 xl:grid-cols-2"
+                        aria-label="تاریخچه اشتراک و پرداخت"
+                    >
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>تاریخچه اشتراک</CardTitle>
+                                <CardDescription>
+                                    تغییرات ثبت‌شده و غیرقابل‌حذف اشتراک حساب
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {subscriptionHistory.length === 0 ? (
+                                    <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                                        هنوز رویدادی برای اشتراک ثبت نشده است.
+                                    </p>
+                                ) : (
+                                    <ol className="space-y-3">
+                                        {subscriptionHistory.map((event) => (
+                                            <li
+                                                key={event.id}
+                                                className="rounded-xl border p-3"
+                                            >
+                                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                                    <p className="text-sm font-semibold">
+                                                        {event.label}
+                                                    </p>
+                                                    <time className="text-xs text-muted-foreground">
+                                                        {formatHistoryDate(
+                                                            event.occurredAt,
+                                                        )}
+                                                    </time>
+                                                </div>
+                                                {(event.fromPlanName ||
+                                                    event.toPlanName) && (
+                                                    <p className="mt-2 text-xs text-muted-foreground">
+                                                        {event.fromPlanName ??
+                                                            'بدون پلن قبلی'}
+                                                        {' ← '}
+                                                        {event.toPlanName ??
+                                                            'بدون پلن مقصد'}
+                                                    </p>
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ol>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>تاریخچه پرداخت‌ها</CardTitle>
+                                <CardDescription>
+                                    حداکثر ۲۰ سند اخیر این حساب؛ شناسه‌های
+                                    داخلی و اطلاعات اتصال درگاه نمایش داده
+                                    نمی‌شوند.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {paymentHistory.length === 0 ? (
+                                    <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                                        هنوز سند پرداختی برای این حساب ثبت نشده
+                                        است.
+                                    </p>
+                                ) : (
+                                    <ol className="space-y-3">
+                                        {paymentHistory.map((payment) => (
+                                            <li
+                                                key={payment.id}
+                                                className="rounded-xl border p-3"
+                                            >
+                                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                                    <div>
+                                                        <p className="text-sm font-semibold">
+                                                            {payment.planName ??
+                                                                'پلن اشتراک'}
+                                                        </p>
+                                                        <p className="mt-1 text-xs text-muted-foreground">
+                                                            {payment.providerName}
+                                                            {' · '}
+                                                            {payment.billingInterval}
+                                                            {payment.invoiceNumber
+                                                                ? ' · فاکتور ' +
+                                                                  payment.invoiceNumber
+                                                                : ''}
+                                                        </p>
+                                                    </div>
+                                                    <span
+                                                        className="rounded-full border px-2.5 py-1 text-xs"
+                                                        data-payment-status={payment.status}
+                                                    >
+                                                        {payment.statusLabel}
+                                                    </span>
+                                                </div>
+                                                <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
+                                                    <p className="font-bold tabular-nums">
+                                                        {formatPlanPrice(
+                                                            payment.amount,
+                                                            payment.currency,
+                                                        )}
+                                                    </p>
+                                                    <time className="text-xs text-muted-foreground">
+                                                        {formatHistoryDate(
+                                                            payment.paidAt ??
+                                                                payment.createdAt,
+                                                        )}
+                                                    </time>
+                                                </div>
+                                                {payment.refundedAt && (
+                                                    <p className="mt-2 text-xs text-muted-foreground">
+                                                        بازپرداخت:{' '}
+                                                        {formatHistoryDate(
+                                                            payment.refundedAt,
+                                                        )}
+                                                    </p>
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ol>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </section>
+                )}
 
                 {plans.length > 0 ? (
                     <>
