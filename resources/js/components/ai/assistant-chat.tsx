@@ -109,13 +109,20 @@ export default function AssistantChat({
     const [toolsError, setToolsError] = useState<string | null>(null);
     const toolsLoadedRef = useRef(false);
     const formsLoadedRef = useRef(false);
+    const toolsRequestVersionRef = useRef(0);
+    const currentWorkspaceIdRef = useRef<number | null>(
+        currentWorkspace?.id ?? null,
+    );
+    currentWorkspaceIdRef.current = currentWorkspace?.id ?? null;
 
     useEffect(() => {
+        toolsRequestVersionRef.current += 1;
         toolsLoadedRef.current = false;
         formsLoadedRef.current = false;
         setAvailableTools([]);
         setToolsError(null);
-    }, [currentWorkspace?.id]);
+        chat.resetForms();
+    }, [chat.resetForms, currentWorkspace?.id]);
 
     const loadAvailableTools = useCallback(async (force = false) => {
         if (toolsLoadedRef.current && !force) {
@@ -123,11 +130,20 @@ export default function AssistantChat({
         }
 
         toolsLoadedRef.current = true;
+        const requestVersion = ++toolsRequestVersionRef.current;
+        const requestedWorkspaceId = currentWorkspaceIdRef.current;
         setToolsLoading(true);
         setToolsError(null);
 
         try {
             const response = await aiClient.listTools<unknown>();
+            if (
+                requestVersion !== toolsRequestVersionRef.current ||
+                requestedWorkspaceId !== currentWorkspaceIdRef.current
+            ) {
+                return;
+            }
+
             const items = Array.isArray(response)
                 ? response
                 : isRecord(response) && Array.isArray(response.data)
@@ -167,14 +183,21 @@ export default function AssistantChat({
                 }),
             );
         } catch (reason) {
-            toolsLoadedRef.current = false;
-            setToolsError(
-                reason instanceof Error
-                    ? reason.message
-                    : 'فهرست ابزارهای مجاز دریافت نشد.',
-            );
+            if (
+                requestVersion === toolsRequestVersionRef.current &&
+                requestedWorkspaceId === currentWorkspaceIdRef.current
+            ) {
+                toolsLoadedRef.current = false;
+                setToolsError(
+                    reason instanceof Error
+                        ? reason.message
+                        : 'فهرست ابزارهای مجاز دریافت نشد.',
+                );
+            }
         } finally {
-            setToolsLoading(false);
+            if (requestVersion === toolsRequestVersionRef.current) {
+                setToolsLoading(false);
+            }
         }
     }, []);
 
@@ -213,6 +236,7 @@ export default function AssistantChat({
         loadAvailableTools,
         navigationSection,
         currentWorkspace?.id,
+        chat.scope,
     ]);
 
     const refreshRuntimeStatus = useCallback(async () => {
@@ -374,9 +398,16 @@ export default function AssistantChat({
     }
 
     function changeScope(value: AiScope) {
+        toolsRequestVersionRef.current += 1;
+        toolsLoadedRef.current = false;
+        formsLoadedRef.current = false;
+        setAvailableTools([]);
+        setToolsError(null);
+        chat.resetForms();
         chat.newConversation();
         chat.setScope(value);
         setContextOpen(false);
+        setFormsOpen(false);
         setScopeChanged(true);
     }
 
