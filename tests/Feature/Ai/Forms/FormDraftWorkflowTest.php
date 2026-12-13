@@ -58,14 +58,8 @@ class FormDraftWorkflowTest extends TestCase
         );
 
         $missing = $drafts->missingFieldsFor($draft, $context);
-        $this->assertSame('code', $missing[0]['key']);
-
-        $updated = $drafts->update(
-            $draft->public_id,
-            ['code' => 'AI-FORM-001'],
-            $context,
-        );
-        $this->assertSame('draft', $updated->status);
+        $this->assertSame([], $missing);
+        $this->assertSame('draft', $draft->status);
 
         $preview = $drafts->preview($draft->public_id, $context);
         $this->assertSame('previewed', $preview['draft']->status);
@@ -120,8 +114,8 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertSame('ویرایش مشخصات شعبه', $preview['action']->preview['title']);
         $this->assertSame('medium', $preview['action']->preview['risk']);
         $this->assertSame('شعبه قدیمی', $preview['action']->preview['branch_name']);
-        $this->assertSame('AI-BRANCH-UPDATE-001', $preview['action']->preview['branch_code']);
-        $this->assertStringContainsString('شعبه «شعبه قدیمی» با کد «AI-BRANCH-UPDATE-001»', $preview['action']->preview['summary']);
+        $this->assertSame($branch->code, $preview['action']->preview['branch_code']);
+        $this->assertStringContainsString('شعبه «شعبه قدیمی» با کد «'.$branch->code.'»', $preview['action']->preview['summary']);
         $this->assertArrayNotHasKey('branch_id', $preview['action']->preview);
         $this->assertCount(3, $preview['action']->preview['changes']);
 
@@ -132,7 +126,7 @@ class FormDraftWorkflowTest extends TestCase
             'name' => 'شعبه قدیمی',
             'province' => 'استان قبلی',
             'city' => 'شهر قبلی',
-            'code' => 'AI-BRANCH-UPDATE-001',
+            'code' => $branch->code,
             'status' => 'active',
             'is_main' => true,
         ]);
@@ -172,7 +166,7 @@ class FormDraftWorkflowTest extends TestCase
             'name' => 'شعبه جدید',
             'province' => 'استان جدید',
             'city' => 'شهر جدید',
-            'code' => 'AI-BRANCH-UPDATE-001',
+            'code' => $branch->code,
             'status' => 'active',
             'is_main' => true,
         ]);
@@ -193,13 +187,11 @@ class FormDraftWorkflowTest extends TestCase
         $this->workspaceContext->set($workspace);
 
         $branchName = str_repeat('ش', 150);
-        $branchCode = str_repeat('A', 50);
-
-        app(CreateBranch::class)->execute($workspace, $owner, [
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => $branchName,
-            'code' => $branchCode,
             'city' => 'تهران',
         ]);
+        $branchCode = $branch->code;
 
         $draft = app(FormDraftService::class)->create(
             'workspace.branch.update',
@@ -230,12 +222,10 @@ class FormDraftWorkflowTest extends TestCase
 
         $first = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه هم‌نام',
-            'code' => 'AI-DUPLICATE-001',
             'city' => 'تهران',
         ]);
         app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه هم‌نام',
-            'code' => 'AI-DUPLICATE-002',
             'city' => 'کرج',
         ]);
 
@@ -257,14 +247,14 @@ class FormDraftWorkflowTest extends TestCase
             'workspace.branch.update',
             [
                 'branch_name' => 'شعبه هم‌نام',
-                'branch_code' => 'AI-DUPLICATE-001',
+                'branch_code' => $first->code,
                 'city' => 'اصفهان',
             ],
             $context,
         );
 
         $this->assertSame('شعبه هم‌نام', $preview['branch_name']);
-        $this->assertSame('AI-DUPLICATE-001', $preview['branch_code']);
+        $this->assertSame($first->code, $preview['branch_code']);
         $this->assertArrayNotHasKey('branch_id', $preview);
         $this->assertSame('تهران', $preview['changes'][0]['before']);
         $this->assertSame('اصفهان', $preview['changes'][0]['after']);
@@ -280,7 +270,7 @@ class FormDraftWorkflowTest extends TestCase
         $drafts = app(FormDraftService::class);
         $draft = $drafts->create(
             'projects.project.create',
-            ['code' => 'AI-FORM-PRJ-001'],
+            [],
             'form-project-create-idempotency-0001',
             $context,
         );
@@ -295,11 +285,7 @@ class FormDraftWorkflowTest extends TestCase
 
         $this->assertSame('previewed', $preview['draft']->status);
         $this->assertSame('pending_approval', $preview['action']->status);
-        $this->assertDatabaseMissing('project_accounting_projects', [
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspace->getKey(),
-            'code' => 'AI-FORM-PRJ-001',
-        ]);
+        $this->assertDatabaseCount('project_accounting_projects', 0);
 
         app(ActionLifecycleService::class)->approve(
             $preview['action']->public_id,
@@ -316,7 +302,7 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertDatabaseHas('project_accounting_projects', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'code' => 'AI-FORM-PRJ-001',
+            'code' => 'PRJ-01',
         ]);
     }
 
