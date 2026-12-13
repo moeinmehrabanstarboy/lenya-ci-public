@@ -119,12 +119,10 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertDatabaseHas('project_accounting_stages', [
             'id' => $stageOne,
             'project_id' => $projectOne,
-            'code' => 'WBS-01',
         ]);
         $this->assertDatabaseHas('project_accounting_stages', [
             'id' => $stageTwo,
             'project_id' => $projectOne,
-            'code' => 'WBS-02',
         ]);
         $this->assertDatabaseHas('project_accounting_stages', [
             'id' => $stageOtherProject,
@@ -164,7 +162,6 @@ class ProjectAccountingWorkflowTest extends TestCase
             'type' => 'customer',
         ]);
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-ADVANCE-CARRY',
             'title' => 'آزمون انتقال مانده پیش‌پرداخت',
             'client_party_id' => $clientId,
             'budget_amount' => '5000.0000',
@@ -322,7 +319,6 @@ class ProjectAccountingWorkflowTest extends TestCase
             'type' => 'customer',
         ]);
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-CONTRACT-CAPS',
             'title' => 'کنترل سقف تجمعی قرارداد',
             'client_party_id' => $clientId,
             'budget_amount' => '2000.0000',
@@ -480,7 +476,6 @@ class ProjectAccountingWorkflowTest extends TestCase
             'type' => 'customer',
         ]);
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-RETENTION-CLAMP',
             'title' => 'کنترل پیشنهاد سپرده در اصلاحیه',
             'client_party_id' => $clientId,
             'budget_amount' => '1500.0000',
@@ -568,7 +563,6 @@ class ProjectAccountingWorkflowTest extends TestCase
             'type' => 'customer',
         ]);
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-ADVANCE-CLAMP',
             'title' => 'کنترل پیشنهاد پیش‌پرداخت پس از اصلاحیه',
             'client_party_id' => $clientId,
             'budget_amount' => '2000.0000',
@@ -660,7 +654,6 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
 
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-TEST-01',
             'title' => 'ساخت سالن تولید',
             'client_party_id' => $clientId,
             'contractor_party_id' => $contractorId,
@@ -725,7 +718,6 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
 
         $parentStage = $projects->createStage($workspace->getKey(), $projectId, $owner, [
-            'code' => 'WBS-ROOT',
             'title' => 'اجرای کل پروژه',
             'weight_percent' => '0.0000',
             'budget_amount' => '100000.0000',
@@ -735,7 +727,6 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
         $stageA = $projects->createStage($workspace->getKey(), $projectId, $owner, [
             'parent_stage_id' => $parentStage,
-            'code' => 'WBS-01',
             'title' => 'زیرسازی',
             'weight_percent' => '60.0000',
             'budget_amount' => '60000.0000',
@@ -745,7 +736,6 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
         $stageB = $projects->createStage($workspace->getKey(), $projectId, $owner, [
             'parent_stage_id' => $parentStage,
-            'code' => 'WBS-02',
             'title' => 'اجرای سازه',
             'weight_percent' => '40.0000',
             'budget_amount' => '40000.0000',
@@ -832,21 +822,21 @@ class ProjectAccountingWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('project_id', $projectId)
             ->where('wbs_revision_id', $wbsRevisionId)
-            ->where('code', 'WBS-ROOT')
+            ->where('title', 'اجرای کل پروژه')
             ->firstOrFail();
         $clonedStageA = DB::table('project_accounting_stages')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('project_id', $projectId)
             ->where('wbs_revision_id', $wbsRevisionId)
-            ->where('code', 'WBS-01')
+            ->where('title', 'زیرسازی')
             ->firstOrFail();
         $clonedStageB = DB::table('project_accounting_stages')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('project_id', $projectId)
             ->where('wbs_revision_id', $wbsRevisionId)
-            ->where('code', 'WBS-02')
+            ->where('title', 'اجرای سازه')
             ->firstOrFail();
 
         $this->assertNotSame($stageA, (int) $clonedStageA->id);
@@ -873,7 +863,6 @@ class ProjectAccountingWorkflowTest extends TestCase
         try {
             $projects->updateStage($workspace->getKey(), $projectId, $stageA, $owner, [
                 'parent_stage_id' => (string) $parentStage,
-                'code' => 'WBS-01',
                 'title' => 'ویرایش غیرمجاز نسخه مصوب',
                 'weight_percent' => '60.0000',
                 'budget_amount' => '60000.0000',
@@ -888,7 +877,6 @@ class ProjectAccountingWorkflowTest extends TestCase
 
         $stageAUpdate = [
             'parent_stage_id' => (string) $clonedRoot->id,
-            'code' => 'WBS-01',
             'title' => 'زیرسازی بازنگری‌شده',
             'weight_percent' => '50.0000',
             'budget_amount' => '55000.0000',
@@ -933,7 +921,6 @@ class ProjectAccountingWorkflowTest extends TestCase
         try {
             $projects->updateStage($workspace->getKey(), $projectId, (int) $clonedRoot->id, $owner, [
                 'parent_stage_id' => (string) $clonedStageA->id,
-                'code' => 'WBS-ROOT',
                 'title' => 'اجرای کل پروژه',
                 'weight_percent' => '0.0000',
                 'budget_amount' => '100000.0000',
@@ -948,7 +935,6 @@ class ProjectAccountingWorkflowTest extends TestCase
 
         $stageC = $projects->createStage($workspace->getKey(), $projectId, $owner, [
             'parent_stage_id' => (int) $clonedRoot->id,
-            'code' => 'WBS-03',
             'title' => 'نصب تجهیزات',
             'weight_percent' => '10.0000',
             'budget_amount' => '10000.0000',
@@ -1069,7 +1055,6 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
 
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-VALUATION-01',
             'title' => 'پروژه آزمایش صورت‌وضعیت',
             'client_party_id' => $clientId,
             'budget_amount' => '150.0000',
@@ -1600,7 +1585,6 @@ class ProjectAccountingWorkflowTest extends TestCase
             'type' => 'customer',
         ]);
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-MILESTONE-RECON',
             'title' => 'تطبیق چند مرحله پرداخت',
             'client_party_id' => $clientId,
             'budget_amount' => '100.0000',
@@ -2673,13 +2657,11 @@ class ProjectAccountingWorkflowTest extends TestCase
         $branchService = app(CreateBranch::class);
         $sourceBranch = $branchService->execute($workspace, $owner, [
             'name' => 'شعبه مبدأ مدیر پروژه',
-            'code' => 'PROJECT-ORG-SOURCE-A',
             'is_main' => false,
             'status' => 'active',
         ]);
         $targetBranch = $branchService->execute($workspace, $owner, [
             'name' => 'شعبه مقصد مدیر پروژه',
-            'code' => 'PROJECT-ORG-TARGET-B',
             'is_main' => false,
             'status' => 'active',
         ]);
@@ -2718,7 +2700,6 @@ class ProjectAccountingWorkflowTest extends TestCase
             ->value('currency'));
         $projects = app(ProjectAccountingService::class);
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'ORG-MANAGER-SOURCE-STATUS',
             'title' => 'پروژه شعبه مقصد',
             'branch_id' => $targetBranch->getKey(),
             'budget_amount' => '0.0000',
@@ -2784,7 +2765,6 @@ class ProjectAccountingWorkflowTest extends TestCase
 
         try {
             app(ProjectAccountingService::class)->createProject($workspace->getKey(), $member, [
-                'code' => 'PROJECT-MANAGEMENT-DENIED',
                 'title' => 'پروژه بدون مجوز مدیریت',
                 'budget_amount' => '0.0000',
                 'currency' => $currency,
@@ -2795,7 +2775,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             $this->assertDatabaseMissing('project_accounting_projects', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
-                'code' => 'PROJECT-MANAGEMENT-DENIED',
+                'title' => 'پروژه بدون مجوز مدیریت',
             ]);
         }
     }
@@ -2816,7 +2796,6 @@ class ProjectAccountingWorkflowTest extends TestCase
 
         try {
             $projects->createProject($workspace->getKey(), $owner, [
-                'code' => 'DATE-INVALID-PROJECT',
                 'title' => 'پروژه با تاریخ نامعتبر',
                 'client_party_id' => $clientId,
                 'budget_amount' => '100.0000',
@@ -2831,7 +2810,6 @@ class ProjectAccountingWorkflowTest extends TestCase
         }
 
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'DATE-STRICT-01',
             'title' => 'پروژه برای آزمون تاریخ',
             'client_party_id' => $clientId,
             'budget_amount' => '100.0000',
@@ -2931,7 +2909,6 @@ class ProjectAccountingWorkflowTest extends TestCase
 
         try {
             $projects->createStage($workspace->getKey(), $projectId, $owner, [
-                'code' => 'DATE-STAGE-INVALID',
                 'title' => 'مرحله با تاریخ نامعتبر',
                 'weight_percent' => '100',
                 'budget_amount' => '0.0000',

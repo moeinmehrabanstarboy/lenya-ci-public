@@ -159,7 +159,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
-            ->where('code', 'WL-01')
+            ->where('name', 'ایستگاه صف انتظار')
             ->firstOrFail();
 
         $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
@@ -517,7 +517,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
-            ->where('code', 'PC-PACK')
+            ->where('name', 'ایستگاه بسته زمانی')
             ->firstOrFail();
         $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
 
@@ -1124,7 +1124,7 @@ class GamingSessionWorkflowTest extends TestCase
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)
-                ->where('code', $case['code'])
+                ->where('name', $case['type'] === 'billiard' ? 'میز بیلیارد شماره یک' : 'پلی‌استیشن شماره یک')
                 ->firstOrFail();
 
             $this->post(route('workspaces.gaming.tariffs.store', [$workspace->getKey(), $branch->id]), [
@@ -1142,7 +1142,7 @@ class GamingSessionWorkflowTest extends TestCase
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)
-                ->where('code', 'RATE-'.strtoupper($case['type']))
+                ->where('name', 'تعرفه '.$case['type'])
                 ->value('id');
 
             $this->post(route('workspaces.gaming.sessions.start', [
@@ -1297,7 +1297,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
-            ->where('code', 'PS-CORRECT-01')
+            ->where('name', 'پلی‌استیشن اصلاح نتیجه')
             ->firstOrFail();
 
         $this->post(route('workspaces.gaming.tariffs.store', [$workspace->getKey(), $branch->id]), [
@@ -1315,7 +1315,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
-            ->where('code', 'RATE-PS-CORRECT')
+            ->where('name', 'تعرفه اصلاح نتیجه')
             ->value('id');
 
         $this->post(route('workspaces.gaming.sessions.start', [

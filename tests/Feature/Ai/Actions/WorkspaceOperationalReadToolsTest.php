@@ -115,7 +115,7 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->assertContains('store.catalog.products.read', $available);
 
         $result = $registry->preview('store.catalog.products.read', [
-            'q' => 'AICAT-',
+            'q' => 'چای',
             'per_page' => 2,
             'sort' => 'sku',
         ], $context);
@@ -135,13 +135,13 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->assertSame([
             'id', 'name', 'sku', 'barcode', 'type', 'unit', 'tracks_inventory', 'status',
         ], array_keys($result['products'][0]));
-        $this->assertSame('AICAT-001', $result['products'][0]['sku']);
+        $this->assertSame('SKU-01', $result['products'][0]['sku']);
         $this->assertArrayNotHasKey('attributes', $result['products'][0]);
         $this->assertArrayNotHasKey('unit_price', $result['products'][0]);
         $this->assertArrayNotHasKey('cost', $result['products'][0]);
 
         $inactiveResult = $registry->preview('store.catalog.products.read', [
-            'q' => 'AICAT-003',
+            'q' => 'محصول غیرفعال',
             'status' => 'inactive',
         ], $context);
 
@@ -183,7 +183,6 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
 
         $mainBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه اصلی دایرکتوری',
-            'code' => 'AIDIR001',
             'province' => 'تهران',
             'city' => 'تهران',
             'phone' => '+982100000000',
@@ -192,7 +191,6 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         ]);
         $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دوم دایرکتوری',
-            'code' => 'AIDIR002',
             'province' => 'البرز',
             'city' => 'کرج',
         ]);
@@ -205,7 +203,6 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->workspaceContext->set($otherWorkspace);
         $otherBranch = app(CreateBranch::class)->execute($otherWorkspace, $owner, [
             'name' => 'شعبه محرمانه فضای دیگر',
-            'code' => 'AIDIR003',
         ]);
         $this->workspaceContext->set($workspace);
 
@@ -228,7 +225,7 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
             array_column($result['branches'], 'id'),
         );
         $this->assertTrue($result['branches'][0]['is_main']);
-        $this->assertSame('AIDIR001', $result['branches'][0]['code']);
+        $this->assertSame($mainBranch->code, $result['branches'][0]['code']);
 
         foreach ($result['branches'] as $branch) {
             $this->assertArrayNotHasKey('phone', $branch);
@@ -251,11 +248,9 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
 
         $firstBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه کارکنان مجاز',
-            'code' => 'AISTAFF1',
         ]);
         $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه خارج از دسترس',
-            'code' => 'AISTAFF2',
         ]);
 
         $staff = User::factory()->create(['name' => 'کارمند آزمایشی']);
@@ -351,11 +346,9 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
 
         $firstBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه مالیاتی یک',
-            'code' => 'AITAX1',
         ]);
         $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه مالیاتی دو',
-            'code' => 'AITAX2',
         ]);
 
         $firstSubmissionId = $this->insertTaxSubmission(
@@ -436,7 +429,6 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
             $owner,
             [
                 'idempotency_key' => 'ai-catalog-products-'.$sku,
-                'sku' => $sku,
                 'name' => $name,
                 'type' => 'product',
                 'unit' => 'عدد',

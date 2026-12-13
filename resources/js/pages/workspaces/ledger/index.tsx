@@ -331,7 +331,7 @@ export default function WorkspaceLedger({
         type: 'expense' as 'income' | 'expense',
         name: '',
     });
-    const costCenter = useForm({ code: '', name: '', branch_id: '' });
+    const costCenter = useForm({ name: '', branch_id: '' });
 
     const visibleCategories = categories.filter(
         (item) => item.is_active && item.type === transaction.data.type,
@@ -1071,24 +1071,10 @@ export default function WorkspaceLedger({
                                     onSubmit={submitCostCenter}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
-                                    <div className="space-y-2">
-                                        <Label htmlFor="cost_code">کد</Label>
-                                        <Input
-                                            id="cost_code"
-                                            value={costCenter.data.code}
-                                            onChange={(event) =>
-                                                costCenter.setData(
-                                                    'code',
-                                                    event.target.value.toUpperCase(),
-                                                )
-                                            }
-                                            maxLength={40}
-                                            required
-                                        />
-                                        <InputError
-                                            message={costCenter.errors.code}
-                                        />
-                                    </div>
+                                    <p className="text-sm text-muted-foreground">
+                                        شناسه مرکز هزینه پس از ثبت به‌صورت خودکار
+                                        تولید می‌شود.
+                                    </p>
                                     <div className="space-y-2">
                                         <Label htmlFor="cost_name">
                                             نام مرکز هزینه

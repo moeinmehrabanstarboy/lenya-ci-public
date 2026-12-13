@@ -675,7 +675,7 @@ class StoreVerticalRoutesTest extends TestCase
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
             'name' => 'مشتری به‌روزشده',
-            'code' => 'CUST-002',
+            'code' => 'PTY-01',
             'type' => 'both',
             'phone' => '09121111111',
             'email' => 'new@example.test',
@@ -709,7 +709,7 @@ class StoreVerticalRoutesTest extends TestCase
         $this->assertDatabaseHas('operations_parties', [
             'id' => $partyId,
             'name' => 'مشتری به‌روزشده',
-            'code' => 'CUST-002',
+            'code' => 'PTY-01',
             'revision' => 2,
         ]);
 
@@ -845,7 +845,7 @@ class StoreVerticalRoutesTest extends TestCase
         $this->assertDatabaseHas('operations_products', [
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
-            'sku' => 'FIRST-UNIT-001',
+            'sku' => 'SKU-01',
             'name' => 'اولین کالای فروشگاه',
             'unit_id' => $unit->id,
             'type' => 'product',

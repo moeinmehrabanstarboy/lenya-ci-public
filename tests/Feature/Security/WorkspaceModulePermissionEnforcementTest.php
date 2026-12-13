@@ -105,7 +105,6 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
                 $branch->getKey(),
                 $viewer,
                 [
-                    'code' => 'VIEW-ONLY',
                     'name' => 'نباید ایجاد شود',
                     'capacity' => 2,
                 ],
@@ -116,7 +115,7 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
             $this->assertDatabaseMissing('hospitality_room_types', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
-                'code' => 'VIEW-ONLY',
+                'name' => 'نباید ایجاد شود',
             ]);
         }
 
@@ -128,7 +127,6 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
             $branch->getKey(),
             $manager,
             [
-                'code' => 'MANAGED-ROOM',
                 'name' => 'اتاق مدیریتی',
                 'capacity' => 2,
             ],
@@ -137,7 +135,8 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
         $this->assertDatabaseHas('hospitality_room_types', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'code' => 'MANAGED-ROOM',
+            'code' => 'RT-01',
+            'name' => 'اتاق مدیریتی',
         ]);
     }
 

@@ -46,7 +46,6 @@ class ProjectListReadToolTest extends TestCase
             'type' => 'customer',
         ]);
         $projectId = app(ProjectAccountingService::class)->createProject($workspace->getKey(), $owner, [
-            'code' => 'AI-READ-PRJ-001',
             'title' => 'پروژه آزمایشی خواندن دستیار',
             'client_party_id' => $clientId,
             'budget_amount' => '2500.0000',
@@ -61,7 +60,7 @@ class ProjectListReadToolTest extends TestCase
         $this->assertSame(1, $result['total']);
         $this->assertFalse($result['truncated']);
         $this->assertSame($projectId, $project['id']);
-        $this->assertSame('AI-READ-PRJ-001', $project['code']);
+        $this->assertSame('PRJ-01', $project['code']);
         $this->assertSame('پروژه آزمایشی خواندن دستیار', $project['title']);
         $this->assertSame('کارفرمای تست ابزار پروژه', $project['client_name']);
         $this->assertArrayNotHasKey('budget_amount', $project);

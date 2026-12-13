@@ -24,6 +24,7 @@ final class AutomaticBusinessResourceCodeGenerator
         'operations_products' => ['column' => 'sku', 'filters' => []],
         'operations_warehouses' => ['column' => 'code', 'filters' => []],
         'operations_price_lists' => ['column' => 'code', 'filters' => []],
+        'cost_centers' => ['column' => 'code', 'filters' => []],
         'manufacturing_work_centers' => ['column' => 'code', 'filters' => []],
         'manufacturing_work_stations' => ['column' => 'code', 'filters' => ['work_center_id']],
         'project_accounting_projects' => ['column' => 'code', 'filters' => []],
