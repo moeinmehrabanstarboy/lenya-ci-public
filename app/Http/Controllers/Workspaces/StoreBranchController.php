@@ -19,8 +19,7 @@ class StoreBranchController extends Controller
         CurrentTenant $currentTenant,
         WorkspaceAuthorization $authorization,
     ): RedirectResponse {
-        // Authorize before the database-backed unique-code validator to avoid
-        // exposing branch-code existence to users outside this workspace.
+        // Authorize before validating or mutating branch data.
         $authorization->assertCanManage(
             $workspace,
             $currentTenant->require(),

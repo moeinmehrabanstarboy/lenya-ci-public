@@ -9,7 +9,6 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class UpdateBranchController extends Controller
 {
@@ -24,8 +23,7 @@ class UpdateBranchController extends Controller
 
         abort_unless($workspace, 404);
 
-        // Authorize before the database-backed unique-code validator to avoid
-        // exposing branch-code existence to users outside this workspace.
+        // Authorize before validating or mutating branch data.
         $authorization->assertCanManage(
             $workspace,
             $currentTenant->require(),
