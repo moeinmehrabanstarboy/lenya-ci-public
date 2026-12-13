@@ -411,7 +411,33 @@ class EntitlementService
         }
 
         $subscription = $subscriptionQuery->first();
-        $entitlement = $subscription?->plan?->entitlements
+
+        if (! $subscription) {
+            return collect();
+        }
+
+        $hasExplicitSelection = DB::table('subscription_workspace_selections')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('subscription_id', $subscription->getKey())
+            ->exists();
+
+        if ($hasExplicitSelection) {
+            return DB::table('subscription_workspace_selections as selection')
+                ->join('workspaces', function ($join): void {
+                    $join->on('workspaces.id', '=', 'selection.workspace_id')
+                        ->on('workspaces.tenant_id', '=', 'selection.tenant_id');
+                })
+                ->where('selection.tenant_id', $tenant->getKey())
+                ->where('selection.subscription_id', $subscription->getKey())
+                ->where('selection.is_writable', true)
+                ->where('workspaces.type', 'business')
+                ->orderBy('workspaces.created_at')
+                ->orderBy('workspaces.id')
+                ->pluck('selection.workspace_id')
+                ->map(static fn ($id): int => (int) $id);
+        }
+
+        $entitlement = $subscription->plan?->entitlements
             ->firstWhere('feature_key', self::QUOTA_BUSINESS_WORKSPACES)?->value;
 
         if (! is_array($entitlement)) {
