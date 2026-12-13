@@ -187,6 +187,101 @@ class BusinessWorkspaceCreationTest extends TestCase
         ]);
     }
 
+    public function test_industrial_profile_is_persisted_without_a_commercial_business_type(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.business.store'), [
+                'name' => 'کارخانه مرکزی',
+                'workspace_profile' => 'industrial.factory',
+                'organization' => [
+                    'name' => 'سازمان کارخانه مرکزی',
+                    'industry_type' => 'factory',
+                ],
+            ])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('status', 'workspace-created')
+            ->assertSessionHasNoErrors();
+
+        $workspaceId = session('created_workspace_id');
+
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $workspaceId,
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'workspace_profile' => 'industrial.factory',
+        ]);
+        $this->assertDatabaseHas('organizations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'business_type' => null,
+            'industry_type' => 'factory',
+            'contracting_type' => null,
+        ]);
+    }
+
+    public function test_contracting_profile_is_persisted_separately_from_commercial_types(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.business.store'), [
+                'name' => 'شرکت پیمانکاری نمونه',
+                'workspace_profile' => 'contracting.company',
+                'organization' => [
+                    'name' => 'شرکت پیمانکاری نمونه',
+                    'contracting_type' => 'company',
+                ],
+            ])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('status', 'workspace-created')
+            ->assertSessionHasNoErrors();
+
+        $workspaceId = session('created_workspace_id');
+
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $workspaceId,
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'workspace_profile' => 'contracting.company',
+        ]);
+        $this->assertDatabaseHas('organizations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'business_type' => null,
+            'industry_type' => null,
+            'contracting_type' => 'company',
+        ]);
+    }
+
+    public function test_profile_family_mismatch_is_rejected_before_workspace_creation(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->from(route('workspaces.business.create'))
+            ->post(route('workspaces.business.store'), [
+                'name' => 'پروفایل ناسازگار',
+                'workspace_profile' => 'industrial.factory',
+                'organization' => [
+                    'name' => 'پروفایل ناسازگار',
+                    'business_type' => 'retail',
+                    'industry_type' => 'factory',
+                ],
+            ])
+            ->assertRedirect(route('workspaces.business.create'))
+            ->assertSessionHasErrors('organization.business_type');
+
+        $this->assertDatabaseMissing('workspaces', [
+            'tenant_id' => $tenant->getKey(),
+            'name' => 'پروفایل ناسازگار',
+        ]);
+    }
+
     /**
      * @return array{0: User, 1: Tenant}
      */
