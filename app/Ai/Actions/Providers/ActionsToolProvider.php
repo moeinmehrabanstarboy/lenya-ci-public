@@ -1087,7 +1087,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'version' => '1.0.0',
                 'title' => 'ویرایش مشخصات شعبه',
                 'risk' => 'medium',
-                'description' => 'Before editing, call workspace.branches.read and resolve the requested exact branch name within the active Workspace. Pass branch_name and, only when names are duplicated, the matching branch_code from that authorized directory. The server resolves the branch inside the current Tenant, Workspace and Organization. Then update only its display name, city or province after explicit preview approval. Never ask the user for or invent a numeric branch ID. Branch code, status, main-branch state and contact details are not editable.',
+                'description' => 'Before editing, call workspace.branches.read and resolve the requested branch in the active Workspace. Use the directory's internal branch id when available; the assistant must never ask the user for a code or numeric ID. When the user selects among duplicate names by current city or province, match those visible attributes as well. The server rechecks Tenant, Workspace and Organization scope. Then update only the display name, city or province after explicit preview approval. Branch code, status, main-branch state and contact details are not editable.',
                 'operation' => 'write',
                 'permissions' => ['branches.manage'],
                 'scope' => 'workspace',
@@ -1102,7 +1102,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     'required' => ['branch_name'],
                     'properties' => [
                         'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
-                        'branch_code' => ['type' => 'string', 'maxLength' => 50],
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'branch_city' => ['type' => 'string', 'maxLength' => 100],
+                        'branch_province' => ['type' => 'string', 'maxLength' => 100],
                         'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
                         'province' => ['type' => 'string', 'maxLength' => 100],
                         'city' => ['type' => 'string', 'maxLength' => 100],
@@ -1354,7 +1356,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         int $organizationId,
     ): Branch {
         $branchName = trim((string) ($arguments['branch_name'] ?? ''));
-        $branchCode = trim((string) ($arguments['branch_code'] ?? ''));
+        $branchId = isset($arguments['branch_id']) ? (int) $arguments['branch_id'] : null;
+        $branchCity = trim((string) ($arguments['branch_city'] ?? ''));
+        $branchProvince = trim((string) ($arguments['branch_province'] ?? ''));
 
         if ($branchName === '') {
             throw ValidationException::withMessages([
@@ -1368,8 +1372,14 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ->where('organization_id', $organizationId)
             ->where('name', $branchName);
 
-        if (strlen($branchCode) > 0) {
-            $query->where('code', $branchCode);
+        if ($branchId !== null) {
+            $query->whereKey($branchId);
+        }
+        if ($branchCity !== '') {
+            $query->where('city', $branchCity);
+        }
+        if ($branchProvince !== '') {
+            $query->where('province', $branchProvince);
         }
 
         $matches = $query->limit(2)->get();
@@ -1380,7 +1390,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
 
         if ($matches->count() > 1) {
             throw ValidationException::withMessages([
-                'branch_code' => 'چند شعبه با این نام وجود دارد؛ کد شعبه را از فهرست مجاز مشخص کنید.',
+                'branch_name' => 'چند شعبه با این نام وجود دارد؛ شهر یا استان فعلی شعبه را از فهرست مجاز مشخص کنید.',
             ]);
         }
 
