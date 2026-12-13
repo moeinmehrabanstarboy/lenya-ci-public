@@ -580,7 +580,6 @@ export default function ManufacturingIndex() {
     }
 
     const centerForm = useForm<CenterForm>({
-        code: '',
         name: '',
         branch_id: '',
         minutes_per_shift: '480',
@@ -588,7 +587,6 @@ export default function ManufacturingIndex() {
         idempotency_key: key('mfg-center'),
     });
     const stationForm = useForm({
-        code: '',
         name: '',
         idempotency_key: key('mfg-station'),
     });
@@ -820,7 +818,6 @@ export default function ManufacturingIndex() {
             preserveScroll: true,
             onSuccess: () => {
                 centerForm.reset(
-                    'code',
                     'name',
                     'branch_id',
                     'minutes_per_shift',
@@ -2911,14 +2908,7 @@ export default function ManufacturingIndex() {
                                         onSubmit={submitCenter}
                                         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6"
                                     >
-                                        <Field
-                                            label="کد خط"
-                                            value={centerForm.data.code}
-                                            onChange={(v) =>
-                                                centerForm.setData('code', v)
-                                            }
-                                            required
-                                        />
+                                        <p className="text-xs text-muted-foreground">شناسه خط تولید پس از ثبت به‌صورت خودکار تولید می‌شود.</p>
                                         <Field
                                             label="عنوان خط"
                                             value={centerForm.data.name}
@@ -4131,7 +4121,6 @@ export default function ManufacturingIndex() {
                                                                 onSuccess:
                                                                     () => {
                                                                         stationForm.reset(
-                                                                            'code',
                                                                             'name',
                                                                         );
                                                                         stationForm.setData(
@@ -4146,28 +4135,7 @@ export default function ManufacturingIndex() {
                                                     }}
                                                     className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
                                                 >
-                                                    <Field
-                                                        label="کد ایستگاه جدید"
-                                                        value={
-                                                            selectedCenter ===
-                                                            String(center.id)
-                                                                ? stationForm
-                                                                      .data.code
-                                                                : ''
-                                                        }
-                                                        onChange={(v) => {
-                                                            setSelectedCenter(
-                                                                String(
-                                                                    center.id,
-                                                                ),
-                                                            );
-                                                            stationForm.setData(
-                                                                'code',
-                                                                v,
-                                                            );
-                                                        }}
-                                                        required
-                                                    />
+                                                    <p className="text-xs text-muted-foreground">شناسه ایستگاه کاری تولید به‌صورت خودکار تولید می‌شود.</p>
                                                     <Field
                                                         label="عنوان ایستگاه جدید"
                                                         value={
