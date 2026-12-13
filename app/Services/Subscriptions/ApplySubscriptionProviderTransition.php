@@ -232,12 +232,9 @@ final class ApplySubscriptionProviderTransition
         // A provider callback must not silently decide which spaces become
         // read-only. Checkout routes already reject downgrades; this additional
         // server-side guard protects old pending payments and forged callbacks.
-        $isCapacityDowngrade = $currentQuota['mode'] === 'multi'
-            ? $targetQuota['mode'] !== 'multi'
-            : ($targetQuota['mode'] !== 'multi'
-                && ($targetLimit ?? 0) < ($currentQuota['limit'] ?? 0));
+        $isPlanDowngrade = $entitlements->isPlanDowngrade($currentPlan, $targetPlan);
 
-        if ($isCapacityDowngrade || (
+        if ($isPlanDowngrade || (
             $targetLimit !== null && $previousWritableIds->count() > $targetLimit
         )) {
             throw ValidationException::withMessages([
