@@ -84,7 +84,7 @@ export default function AssistantChat({
     const [formsOpen, setFormsOpen] = useState(false);
     const [contextOpen, setContextOpen] = useState(false);
     const [scopeChanged, setScopeChanged] = useState(false);
-    const [liveVoiceActive, setLiveVoiceActive] = useState(false);
+    const [, setLiveVoiceActive] = useState(false);
     const [navigationTargets, setNavigationTargets] = useState<
         AiNavigationTarget[]
     >([]);
@@ -399,7 +399,7 @@ export default function AssistantChat({
                             onChange={(event) =>
                                 changeScope(event.target.value as AiScope)
                             }
-                            className="max-w-36 rounded-lg border bg-background px-2 py-2 text-xs"
+                            className="max-w-36 rounded-lg border bg-slate-950 px-2 py-2 text-xs text-slate-100"
                         >
                             <option value="private">گفتگوی خصوصی</option>
                             <option
