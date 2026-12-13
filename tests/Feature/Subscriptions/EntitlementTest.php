@@ -102,7 +102,7 @@ class EntitlementTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('verticals/personal-finance/index')
-                ->where('workspace.id', $tenant->personalWorkspace()->value('id'))
+                ->where('workspace.id', DB::table('workspaces')->where('tenant_id', $tenant->getKey())->where('type', 'personal')->value('id'))
             );
 
         $this->from(route('personal-finance.accounts.index'))
@@ -210,7 +210,7 @@ class EntitlementTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('verticals/personal-finance/index')
-                ->where('workspace.id', $personalTenant->personalWorkspace()->value('id'))
+                ->where('workspace.id', DB::table('workspaces')->where('tenant_id', $personalTenant->getKey())->where('type', 'personal')->value('id'))
             );
 
         $this->assertDatabaseMissing('workspaces', [
