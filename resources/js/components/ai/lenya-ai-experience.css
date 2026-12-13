@@ -447,7 +447,7 @@ body:has(.lenya-ai-experience) {
 
 .lenya-ai-experience__chat-panel
     > section[data-chat-active='false']
-    [aria-live='polite'] {
+    [data-chat-messages] {
     visibility: hidden;
     pointer-events: none;
 }
