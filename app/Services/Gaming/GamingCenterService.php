@@ -351,7 +351,6 @@ class GamingCenterService
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
 
-            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) $data['name']);
             $deviceType = strtolower(trim((string) $data['device_type']));
             $rateAmount = trim((string) $data['rate_amount']);
@@ -363,8 +362,7 @@ class GamingCenterService
                 ->where('workspace_id', $workspace->getKey())
                 ->value('currency'));
 
-            if (($requestedCode !== null && preg_match('/^[A-Z0-9._-]{2,40}$/', $requestedCode) !== 1)
-                || $name === ''
+            if ($name === ''
                 || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1
                 || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $rateAmount)
                 || ! preg_match('/[1-9]/', $rateAmount)
@@ -390,7 +388,6 @@ class GamingCenterService
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'branch_id' => (int) $branch->id,
-                'code' => $requestedCode,
                 'name' => $name,
                 'device_type' => $deviceType,
                 'rate_amount' => $rateAmount,
@@ -415,7 +412,7 @@ class GamingCenterService
                 return (int) $existingEvent->subject_id;
             }
 
-            $code = $requestedCode ?? $this->resourceCodes->next(
+            $code = $this->resourceCodes->next(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
                 'branch:'.$branch->id,
@@ -1521,13 +1518,11 @@ class GamingCenterService
 
             abort_unless($station, 404);
 
-            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) $data['name']);
             $deviceType = strtolower(trim((string) $data['device_type']));
             $capacity = (int) $data['capacity'];
 
-            if (($requestedCode !== null && preg_match('/^[A-Z0-9._-]{2,32}$/', $requestedCode) !== 1)
-                || $name === ''
+            if ($name === ''
                 || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1
                 || $capacity < 1
                 || $capacity > 50) {
@@ -1540,7 +1535,6 @@ class GamingCenterService
                 'actor_id' => $actor->getKey(),
                 'station_id' => $stationId,
                 'expected_revision' => $expectedRevision,
-                'code' => $requestedCode,
                 'name' => $name,
                 'device_type' => $deviceType,
                 'capacity' => $capacity,
@@ -1560,7 +1554,7 @@ class GamingCenterService
                 abort(409, 'مشخصات ایستگاه توسط کاربر دیگری تغییر کرده است.');
             }
 
-            $code = $requestedCode ?? (string) $station->code;
+            $code = (string) $station->code;
 
             if (! in_array($station->status, ['available', 'needs_review', 'out_of_service'], true)) {
                 throw ValidationException::withMessages([
@@ -1697,7 +1691,6 @@ class GamingCenterService
                 }
             }
 
-            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) $data['name']);
             $deviceType = strtolower(trim((string) $data['device_type']));
             $rateAmount = trim((string) $data['rate_amount']);
@@ -1709,8 +1702,7 @@ class GamingCenterService
                 ->where('workspace_id', $workspace->getKey())
                 ->value('currency'));
 
-            if (($requestedCode !== null && preg_match('/^[A-Z0-9._-]{2,40}$/', $requestedCode) !== 1)
-                || $name === ''
+            if ($name === ''
                 || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1
                 || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $rateAmount)
                 || ! preg_match('/[1-9]/', $rateAmount)
@@ -1750,7 +1742,7 @@ class GamingCenterService
                 abort(409, 'تعرفه توسط کاربر دیگری تغییر کرده است.');
             }
 
-            $code = $requestedCode ?? (string) $tariff->code;
+            $code = (string) $tariff->code;
 
             $duplicateCode = DB::table('gaming_tariffs')
                 ->where('tenant_id', $tenant->getKey())
@@ -1918,13 +1910,11 @@ class GamingCenterService
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
 
-            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) $data['name']);
             $deviceType = strtolower(trim((string) $data['device_type']));
             $capacity = (int) $data['capacity'];
 
-            if (($requestedCode !== null && preg_match('/^[A-Z0-9._-]{2,32}$/', $requestedCode) !== 1)
-                || $name === ''
+            if ($name === ''
                 || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1
                 || $capacity < 1
                 || $capacity > 50) {
@@ -1936,7 +1926,6 @@ class GamingCenterService
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'branch_id' => (int) $branch->id,
-                'code' => $requestedCode,
                 'name' => $name,
                 'device_type' => $deviceType,
                 'capacity' => $capacity,
@@ -1958,7 +1947,7 @@ class GamingCenterService
                 return (int) $existingEvent->subject_id;
             }
 
-            $code = $requestedCode ?? $this->resourceCodes->next(
+            $code = $this->resourceCodes->next(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
                 'branch:'.$branch->id,
@@ -2197,7 +2186,6 @@ class GamingCenterService
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             $this->assertIdempotencyKey($idempotencyKey);
 
-            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) ($data['name'] ?? ''));
             $category = strtolower(trim((string) ($data['category'] ?? 'other')));
             $unitName = trim((string) ($data['unit_name'] ?? 'عدد'));
@@ -2207,8 +2195,7 @@ class GamingCenterService
                 ->where('workspace_id', $workspace->getKey())
                 ->value('currency'));
 
-            if (($requestedCode !== null && preg_match('/^[A-Z0-9._-]{2,40}$/', $requestedCode) !== 1)
-                || $name === '' || mb_strlen($name) > 120
+            if ($name === '' || mb_strlen($name) > 120
                 || ! in_array($category, ['food', 'drink', 'accessory', 'rental', 'other'], true)
                 || $unitName === '' || mb_strlen($unitName) > 24
                 || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $unitPrice)
@@ -2229,7 +2216,6 @@ class GamingCenterService
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'branch_id' => (int) $branch->id,
-                'code' => $requestedCode,
                 'name' => $name,
                 'category' => $category,
                 'unit_name' => $unitName,
@@ -2252,7 +2238,7 @@ class GamingCenterService
                 return (int) $existing->subject_id;
             }
 
-            $code = $requestedCode ?? $this->resourceCodes->next(
+            $code = $this->resourceCodes->next(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
                 'branch:'.$branch->id,
@@ -2330,13 +2316,11 @@ class GamingCenterService
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             $this->assertIdempotencyKey($idempotencyKey);
             $tariffId = (int) ($data['tariff_id'] ?? 0);
-            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) ($data['name'] ?? ''));
             $includedMinutes = (int) ($data['included_minutes'] ?? 0);
             $packagePrice = trim((string) ($data['package_price'] ?? ''));
 
-            if (($requestedCode !== null && preg_match('/^[A-Z0-9._-]{2,40}$/', $requestedCode) !== 1)
-                || $name === '' || mb_strlen($name) > 120
+            if ($name === '' || mb_strlen($name) > 120
                 || $includedMinutes < 1 || $includedMinutes > 1440
                 || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $packagePrice)
                 || Decimal::compare($packagePrice, '0') <= 0) {
@@ -2379,7 +2363,6 @@ class GamingCenterService
                 'actor_id' => $actor->getKey(),
                 'branch_id' => (int) $branch->id,
                 'tariff_id' => $tariffId,
-                'code' => $requestedCode,
                 'name' => $name,
                 'included_minutes' => $includedMinutes,
                 'package_price' => $packagePrice,
@@ -2403,7 +2386,7 @@ class GamingCenterService
             }
 
             $packageDeviceType = strtolower((string) $tariff->device_type);
-            $code = $requestedCode ?? $this->resourceCodes->next(
+            $code = $this->resourceCodes->next(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
                 'branch:'.$branch->id,
