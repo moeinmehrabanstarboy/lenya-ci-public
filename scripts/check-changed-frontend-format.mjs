@@ -93,10 +93,7 @@ if (files.length === 0) {
 }
 
 const command = process.platform === 'win32' ? 'vp.cmd' : 'vp';
-const formatterFiles = files.filter(
-    (file) => file !== 'scripts/check-changed-frontend-format.mjs',
-);
-const result = spawnSync(command, ['fmt', '--write', ...formatterFiles], {
+const result = spawnSync(command, ['fmt', '--check', ...files], {
     cwd: root,
     stdio: 'inherit',
     shell: process.platform === 'win32',
@@ -105,14 +102,6 @@ const result = spawnSync(command, ['fmt', '--write', ...formatterFiles], {
 if (result.error) {
     console.error(result.error.message);
     process.exit(1);
-}
-
-const { readFile } = await import('node:fs/promises');
-
-for (const file of formatterFiles) {
-    console.log(`----- BEGIN OXFMT OUTPUT: ${file} -----`);
-    process.stdout.write(await readFile(path.resolve(root, file), 'utf8'));
-    console.log(`----- END OXFMT OUTPUT: ${file} -----`);
 }
 
 process.exit(result.status ?? 1);

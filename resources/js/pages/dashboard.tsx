@@ -86,7 +86,10 @@ function WorkspaceGroup({
                             ) : kind === 'business' ? (
                                 <Store aria-hidden="true" className="size-4" />
                             ) : (
-                                <Archive aria-hidden="true" className="size-4" />
+                                <Archive
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             )}
                         </span>
                         <h2

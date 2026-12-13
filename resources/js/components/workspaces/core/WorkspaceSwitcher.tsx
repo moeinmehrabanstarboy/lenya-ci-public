@@ -44,10 +44,7 @@ export default function WorkspaceSwitcher({
 
     return (
         <div className="flex min-w-0 items-center gap-2">
-            <label
-                htmlFor="active-workspace"
-                className="sr-only"
-            >
+            <label htmlFor="active-workspace" className="sr-only">
                 فضای کاری فعال
             </label>
             <div className="relative min-w-0">
@@ -60,10 +57,7 @@ export default function WorkspaceSwitcher({
                     className="h-9 max-w-52 appearance-none rounded-md border bg-background py-1 pr-3 pl-8 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70 sm:max-w-64"
                 >
                     {workspaces.map((workspace) => (
-                        <option
-                            key={workspace.id}
-                            value={String(workspace.id)}
-                        >
+                        <option key={workspace.id} value={String(workspace.id)}>
                             {workspace.type === 'personal'
                                 ? 'شخصی · '
                                 : 'کسب‌وکار · '}
@@ -73,7 +67,7 @@ export default function WorkspaceSwitcher({
                 </select>
                 <ChevronDown
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-2 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground"
                 />
             </div>
             <span
