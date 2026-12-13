@@ -101,6 +101,7 @@ export type WorkspaceOwnershipTransferSummary = {
 export type Tenancy = {
     currentTenant: TenantSummary | null;
     tenants: TenantSummary[];
+    personalWorkspace?: WorkspaceSummary | null;
     workspaces: WorkspaceSummary[];
     archivedWorkspaces?: WorkspaceSummary[];
     currentWorkspaceId: number | null;
