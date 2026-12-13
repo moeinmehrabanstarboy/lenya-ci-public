@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-void test('the AI route renders the dedicated experience instead of the generic page shell', () => {
+void test('the AI route renders the dedicated experience with a DOM-driven shell', () => {
     const page = read('../../../resources/js/pages/ai/index.tsx');
     const experience = read(
         '../../../resources/js/components/ai/lenya-ai-experience.tsx',
@@ -15,7 +15,11 @@ void test('the AI route renders the dedicated experience instead of the generic 
         experience.includes('<AssistantChat') &&
             experience.includes('variant="panel"'),
     );
-    assert.match(experience, /lenya-ai-experience-reference\.webp/);
+    assert.match(experience, /<nav/);
+    assert.match(experience, /navigationItems\.map/);
+    assert.doesNotMatch(experience, /<img/);
+    assert.doesNotMatch(experience, /lenya-ai-experience-reference\.webp/);
+    assert.doesNotMatch(experience, /lenya-ai-experience__reference/);
 });
 
 void test('the full-screen AI route bypasses the generic app header and layout', () => {
@@ -68,40 +72,53 @@ void test('audio experiences never render the live transcript review form', () =
     assert.match(message, /displayMode === 'audio'/);
 });
 
-void test('the dashboard uses transparent keyboard-accessible hotspots over the reference controls', () => {
+void test('the sidebar uses visible React controls with keyboard-accessible focus', () => {
+    const experience = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.tsx',
+    );
     const styles = read(
         '../../../resources/js/components/ai/lenya-ai-experience.css',
     );
 
-    assert.match(styles, /grid-template-columns: 286px minmax\(0, 1fr\) 395px/);
-    assert.match(styles, /opacity: 0\.01/);
+    assert.match(experience, /navigationItems\.map/);
+    assert.match(experience, /aria-pressed=\{isActive\}/);
+    assert.match(experience, /setNavigationSection\(item\.key\)/);
+    assert.match(experience, /href="\/settings\/appearance"/);
     assert.match(styles, /focus-visible/);
-    assert.match(styles, /lenya-ai-experience__welcome-bubble/);
+    assert.match(styles, /lenya-ai-experience__nav-item\.is-active/);
+    assert.doesNotMatch(styles, /opacity:\s*0\.01/);
 });
 
-void test('the original reference fills the idle frame and chat controls overlay its matching hit areas', () => {
+void test('the reference is comparison-only and the real chat header and controls remain rendered', () => {
+    const experience = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.tsx',
+    );
     const styles = read(
         '../../../resources/js/components/ai/lenya-ai-experience.css',
     );
     const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
 
-    assert.match(styles, /object-fit: fill/);
-    assert.match(styles, /data-chat-active='false'/);
-    assert.match(styles, /right: 116px/);
-    assert.match(styles, /top: calc\(50% \+ 219px\)/);
-    assert.match(chat, /data-chat-active=/);
+    assert.doesNotMatch(experience, /lenya-ai-experience-reference\.webp/);
+    assert.doesNotMatch(experience, /lenya-ai-experience__reference/);
+    assert.doesNotMatch(styles, /object-fit:\s*fill/);
+    assert.doesNotMatch(styles, /right:\s*116px/);
+    assert.doesNotMatch(styles, /top:\s*calc\(50%\s*\+\s*219px\)/);
+    assert.doesNotMatch(styles, /data-chat-active='false'/);
+    assert.match(chat, /data-chat-active="true"/);
+    assert.match(chat, /aria-label="نمایش گفتگوهای قبلی"/);
+    assert.match(chat, /aria-label="محدوده گفتگو"/);
 });
 
-void test('voice-message capture uses the central microphone control while text mode keeps the composer input', () => {
+void test('voice-message capture and text mode keep their respective composer controls', () => {
     const composer = read(
         '../../../resources/js/components/ai/assistant-composer.tsx',
     );
 
-    assert.match(composer, /isVoiceMessageMode \\?/);
+    assert.match(composer, /isVoiceMessageMode\s*\?/);
     assert.match(composer, /id="ai-message-composer"/);
 });
 
-void test('Live Voice hides every message body and only exposes the session state panel', () => {
+void test('Live Voice hides every message body while preserving the explicit session controls', () => {
     const message = read(
         '../../../resources/js/components/ai/assistant-message.tsx',
     );
@@ -111,8 +128,11 @@ void test('Live Voice hides every message body and only exposes the session stat
     );
 
     assert.match(message, /displayMode === 'hidden'/);
-    assert.match(chat, /experienceMode === 'live-voice'/);
-    assert.match(chat, /onLiveVoiceActiveChange=\{setLiveVoiceActive\}/);
+    assert.match(
+        chat,
+        /displayMode=\{[\s\S]*?experienceMode === 'text'[\s\S]*?experienceMode === 'voice-message'[\s\S]*?:\s*'hidden'/,
+    );
+    assert.match(composer, /experienceMode === 'live-voice'/);
     assert.match(composer, /onLiveVoiceActiveChange\?\.\(liveVoice\.active\)/);
     assert.match(composer, /experienceMode !== 'live-voice'/);
 });
@@ -140,6 +160,7 @@ void test('the live voice message body is not mounted and stored voice playback 
     assert.match(message, /onAudioLevel\?\.\(nextLevel\)/);
     assert.match(chat, /onAudioLevel=\{onAudioLevel\}/);
     assert.match(experience, /onAudioLevel=\{setAudioLevel\}/);
+    assert.match(experience, /data-speaking=\{audioLevel > 0\.06/);
 });
 
 void test('the interaction mode dock is a named group and the brand uses its visible name', () => {
@@ -165,22 +186,22 @@ void test('text and voice-message push-to-talk expose an active microphone statu
     );
 
     assert.match(composer, /isTextMode\s*\|\|\s*isVoiceMessageMode/);
-    assert.match(composer, /data-voice-status-active=/);
-    assert.match(styles, /data-voice-status-active='true'/);
-    assert.match(
-        styles,
-        /button\[aria-label='برای تبدیل گفتار به متن، دکمه را نگه دارید'\]/,
-    );
+    assert.match(composer, /data-voice-status-active=\{/);
+    assert.match(composer, /role="status" aria-live="polite"/);
+    assert.match(styles, /\.lenya-ai-experience__chat-panel/);
+    assert.doesNotMatch(styles, /opacity:\s*0\.01/);
 });
 
-void test('the empty mobile conversation keeps its history controls reachable', () => {
+void test('mobile navigation and history controls remain reachable in the real chat panel', () => {
+    const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
     const styles = read(
         '../../../resources/js/components/ai/lenya-ai-experience.css',
     );
 
+    assert.match(chat, /aria-label="نمایش گفتگوهای قبلی"/);
     assert.match(
         styles,
-        /lenya-ai-experience__chat-panel\s*> section\[data-chat-active='false'\]\s*> header\s*\{\s*display: flex/s,
+        /@media \(max-width: 760px\)[\s\S]*?\.lenya-ai-experience__chat-panel\s*\{[\s\S]*?grid-row: 3;/,
     );
 });
 
@@ -201,18 +222,16 @@ void test('text and voice-message push-to-talk survive their active mode lifecyc
     assert.match(composer, /if \(experienceMode === 'voice-message'\)/);
 });
 
-void test('the empty-chat visibility rule hides messages without hiding live status regions', () => {
+void test('the empty conversation keeps message and live status regions visible in the React layout', () => {
     const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
     const styles = read(
         '../../../resources/js/components/ai/lenya-ai-experience.css',
     );
 
-    assert.match(chat, /data-chat-messages\s+aria-live="polite"/);
-    assert.match(styles, /\[data-chat-messages\]\s*\{\s*visibility: hidden/s);
-    assert.doesNotMatch(
-        styles,
-        /section\[data-chat-active='false'\]\s*\[aria-live='polite'\]/,
-    );
+    assert.match(chat, /data-chat-messages/);
+    assert.match(chat, /data-chat-active="true"/);
+    assert.doesNotMatch(styles, /visibility:\s*hidden/);
+    assert.doesNotMatch(styles, /data-chat-active='false'/);
 });
 
 void test('Live Voice auto-submits completed utterances using the active mode configuration', () => {
@@ -228,28 +247,15 @@ void test('Live Voice auto-submits completed utterances using the active mode co
     );
 });
 
-void test('workspace conversation scope stays reachable on the empty desktop dashboard', () => {
+void test('workspace conversation scope stays reachable in the real desktop chat header', () => {
     const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
     const styles = read(
         '../../../resources/js/components/ai/lenya-ai-experience.css',
     );
 
     assert.match(chat, /aria-label="محدوده گفتگو"/);
-    assert.match(
-        styles,
-        /@media \(min-width: 761px\)[\s\S]*?select\[aria-label='محدوده گفتگو'\]/,
-    );
-    assert.match(
-        styles,
-        /select\[aria-label='محدوده گفتگو'\][\s\S]*?pointer-events: auto/,
-    );
+    assert.match(chat, /value=\{chat\.scope\}/);
     assert.match(chat, /aria-label="نمایش فرم‌های قابل استفاده"/);
-    assert.match(
-        styles,
-        /button:not\(\[aria-label='نمایش فرم‌های قابل استفاده'\]\)[\s\S]*?display: none/,
-    );
-    assert.match(
-        styles,
-        /button\[aria-label='نمایش فرم‌های قابل استفاده'\][\s\S]*?pointer-events: auto/,
-    );
+    assert.match(styles, /\.lenya-ai-experience__chat-panel\s*>\s*section/);
+    assert.doesNotMatch(styles, /section\[data-chat-active='false'\]/);
 });
