@@ -85,7 +85,7 @@ class ShowPlansController extends Controller
             'startsAt' => $subscriptionSnapshot['starts_at'] ?? null,
             'endsAt' => $subscriptionSnapshot['ends_at'] ?? null,
             'cancelAtPeriodEnd' => (bool) ($subscriptionSnapshot['cancel_at_period_end'] ?? false),
-            'plan' => $subscriptionSnapshot['plan'] ? [
+            'plan' => ($subscriptionSnapshot['plan'] ?? null) ? [
                 'code' => $subscriptionSnapshot['plan']['code'],
                 'name' => $subscriptionSnapshot['plan']['name'],
                 'tagline' => $subscriptionSnapshot['plan']['tagline'] ?? null,
