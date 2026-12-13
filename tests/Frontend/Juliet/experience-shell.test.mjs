@@ -142,6 +142,7 @@ void test('the live voice message body is not mounted and stored voice playback 
     assert.match(experience, /onAudioLevel=\{setAudioLevel\}/);
 });
 
+
 void test('the interaction mode dock is a named group and the brand uses its visible name', () => {
     const experience = read(
         '../../../resources/js/components/ai/lenya-ai-experience.tsx',
@@ -184,7 +185,6 @@ void test('the empty mobile conversation keeps its history controls reachable', 
     );
 });
 
-
 void test('text and voice-message push-to-talk survive their active mode lifecycle', () => {
     const composer = read(
         '../../../resources/js/components/ai/assistant-composer.tsx',
@@ -202,11 +202,8 @@ void test('text and voice-message push-to-talk survive their active mode lifecyc
     assert.match(composer, /if \(experienceMode === 'voice-message'\)/);
 });
 
-
 void test('the empty-chat visibility rule hides messages without hiding live status regions', () => {
-    const chat = read(
-        '../../../resources/js/components/ai/assistant-chat.tsx',
-    );
+    const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
     const styles = read(
         '../../../resources/js/components/ai/lenya-ai-experience.css',
     );
@@ -220,33 +217,31 @@ void test('the empty-chat visibility rule hides messages without hiding live sta
 });
 
 void test('Live Voice auto-submits completed utterances using the active mode configuration', () => {
-    const liveVoice = read(
-        '../../../resources/js/hooks/ai/use-live-voice.ts',
-    );
+    const liveVoice = read('../../../resources/js/hooks/ai/use-live-voice.ts');
 
-    assert.match(liveVoice, /if \(autoSubmitTranscripts\)\s*\{\s*submitPendingTranscript\(\)/);
-    assert.match(liveVoice, /\[\s*appendPendingTranscript,\s*autoSubmitTranscripts,/);
+    assert.match(
+        liveVoice,
+        /if \(autoSubmitTranscripts\)\s*\{\s*submitPendingTranscript\(\)/,
+    );
+    assert.match(
+        liveVoice,
+        /\[\s*appendPendingTranscript,\s*autoSubmitTranscripts,/,
+    );
 });
 
+void test('workspace conversation scope stays reachable on the empty desktop dashboard', () => {
+    const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
+    const styles = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.css',
+    );
 
-void test(
-    'workspace conversation scope stays reachable on the empty desktop dashboard',
-    () => {
-        const chat = read(
-            '../../../resources/js/components/ai/assistant-chat.tsx',
-        );
-        const styles = read(
-            '../../../resources/js/components/ai/lenya-ai-experience.css',
-        );
-
-        assert.match(chat, /aria-label="محدوده گفتگو"/);
-        assert.match(
-            styles,
-            /@media \(min-width: 761px\)[\s\S]*?select\[aria-label='محدوده گفتگو'\]/,
-        );
-        assert.match(
-            styles,
-            /select\[aria-label='محدوده گفتگو'\][\s\S]*?pointer-events: auto/,
-        );
-    },
-);
+    assert.match(chat, /aria-label="محدوده گفتگو"/);
+    assert.match(
+        styles,
+        /@media \(min-width: 761px\)[\s\S]*?select\[aria-label='محدوده گفتگو'\]/,
+    );
+    assert.match(
+        styles,
+        /select\[aria-label='محدوده گفتگو'\][\s\S]*?pointer-events: auto/,
+    );
+});
