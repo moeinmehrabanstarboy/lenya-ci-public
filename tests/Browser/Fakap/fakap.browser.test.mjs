@@ -132,7 +132,10 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
         });
 
         await filters.getByRole('button', { name: /مشارکتی/ }).click();
-        await page.locator('[data-slot="card-title"]').filter({ hasText: 'فروشگاه مشارکتی' }).waitFor();
+        await page
+            .locator('[data-slot="card-title"]')
+            .filter({ hasText: 'فروشگاه مشارکتی' })
+            .waitFor();
         await page
             .getByText('مالک: مالک مجموعه دیگر', { exact: true })
             .waitFor();
@@ -145,7 +148,10 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
             name: 'جست‌وجوی فضای کاری',
         });
         await search.fill('کارخانه سپهر');
-        await page.locator('[data-slot="card-title"]').filter({ hasText: 'کارخانه سپهر' }).waitFor();
+        await page
+            .locator('[data-slot="card-title"]')
+            .filter({ hasText: 'کارخانه سپهر' })
+            .waitFor();
         await search.fill('');
 
         await filters
@@ -202,7 +208,8 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
             window.scrollTo(0, document.body.scrollHeight),
         );
         await page
-            .locator('[data-slot="card-title"]').filter({ hasText: 'فروشگاه بایگانی‌شده' })
+            .locator('[data-slot="card-title"]')
+            .filter({ hasText: 'فروشگاه بایگانی‌شده' })
             .waitFor({ state: 'visible' });
         await assertNoHorizontalOverflow();
     });
