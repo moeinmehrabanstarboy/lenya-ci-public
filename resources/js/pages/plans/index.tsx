@@ -380,9 +380,9 @@ export default function PlansIndex({
                                     className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200"
                                     role="status"
                                 >
-                                    لغو اشتراک برای پایان دوره فعلی زمان‌بندی
-                                    شده است؛ تا آن زمان وضعیت و دسترسی مطابق
-                                    اعتبار فعلی باقی می‌ماند.
+                                    لغو اشتراک برای پایان دوره فعلی زمان‌بندی شده
+                                    است؛ تا آن زمان وضعیت و دسترسی مطابق اعتبار
+                                    فعلی باقی می‌ماند.
                                 </p>
                             )}
                         </CardContent>
@@ -399,7 +399,9 @@ export default function PlansIndex({
                         <CardContent className="space-y-4">
                             <div className="flex items-end justify-between gap-3">
                                 <p className="text-2xl font-bold tabular-nums">
-                                    {workspaceQuota.used.toLocaleString('fa-IR')}
+                                    {workspaceQuota.used.toLocaleString(
+                                        'fa-IR',
+                                    )}
                                     <span className="mr-1 text-sm font-normal text-muted-foreground">
                                         {workspaceQuota.limit === null
                                             ? 'فضا'
@@ -438,8 +440,7 @@ export default function PlansIndex({
                                             className="h-full rounded-full bg-primary transition-[width]"
                                             style={{
                                                 width:
-                                                    workspaceUsagePercent +
-                                                    '%',
+                                                    workspaceUsagePercent + '%',
                                             }}
                                         />
                                     </div>
@@ -456,8 +457,8 @@ export default function PlansIndex({
                             )}
                             {workspaceQuota.mode === 'none' && (
                                 <p className="text-xs leading-6 text-muted-foreground">
-                                    برای ایجاد یا فعال‌سازی فضای کسب‌وکاری،
-                                    یکی از پلن‌های دارای ظرفیت را انتخاب کنید.
+                                    برای ایجاد یا فعال‌سازی فضای کسب‌وکاری، یکی از
+                                    پلن‌های دارای ظرفیت را انتخاب کنید.
                                 </p>
                             )}
                         </CardContent>
@@ -519,9 +520,8 @@ export default function PlansIndex({
                             <CardHeader>
                                 <CardTitle>تاریخچه پرداخت‌ها</CardTitle>
                                 <CardDescription>
-                                    حداکثر ۲۰ سند اخیر این حساب؛ شناسه‌های
-                                    داخلی و اطلاعات اتصال درگاه نمایش داده
-                                    نمی‌شوند.
+                                    حداکثر ۲۰ سند اخیر این حساب؛ شناسه‌های داخلی
+                                    و اطلاعات اتصال درگاه نمایش داده نمی‌شوند.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
@@ -544,9 +544,13 @@ export default function PlansIndex({
                                                                 'پلن اشتراک'}
                                                         </p>
                                                         <p className="mt-1 text-xs text-muted-foreground">
-                                                            {payment.providerName}
+                                                            {
+                                                                payment.providerName
+                                                            }
                                                             {' · '}
-                                                            {payment.billingInterval}
+                                                            {
+                                                                payment.billingInterval
+                                                            }
                                                             {payment.invoiceNumber
                                                                 ? ' · فاکتور ' +
                                                                   payment.invoiceNumber
@@ -555,7 +559,9 @@ export default function PlansIndex({
                                                     </div>
                                                     <span
                                                         className="rounded-full border px-2.5 py-1 text-xs"
-                                                        data-payment-status={payment.status}
+                                                        data-payment-status={
+                                                            payment.status
+                                                        }
                                                     >
                                                         {payment.statusLabel}
                                                     </span>
