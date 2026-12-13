@@ -235,7 +235,6 @@ type BomItem = {
     notes: string;
 };
 type CenterForm = {
-    code: string;
     name: string;
     branch_id: string;
     minutes_per_shift: string;
@@ -2987,7 +2986,6 @@ export default function ManufacturingIndex() {
                                         </div>
                                         <InputError
                                             message={
-                                                centerForm.errors.code ||
                                                 centerForm.errors.name ||
                                                 centerForm.errors.branch_id ||
                                                 centerForm.errors
