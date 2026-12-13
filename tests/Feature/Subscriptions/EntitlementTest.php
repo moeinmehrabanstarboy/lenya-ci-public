@@ -485,6 +485,68 @@ class EntitlementTest extends TestCase
         );
     }
 
+    public function test_paid_upgrade_preserves_owner_selection_and_fills_new_workspace_capacity(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('growth');
+        $workspaces = collect([
+            $this->createBusinessWorkspace($user, 'فضای اول'),
+            $this->createBusinessWorkspace($user, 'فضای دوم'),
+            $this->createBusinessWorkspace($user, 'فضای سوم'),
+            $this->createBusinessWorkspace($user, 'فضای چهارم'),
+        ])->values();
+
+        $subscription = $tenant->subscription()->firstOrFail();
+        $startPlan = Plan::query()->where('code', 'start')->firstOrFail();
+        $growthPlan = Plan::query()->where('code', 'growth_3')->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenant);
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $startPlan->getKey(),
+            $user,
+            [$workspaces[3]->getKey()],
+        );
+
+        $this->assertSame(
+            [$workspaces[3]->getKey()],
+            app(\App\Services\Subscriptions\EntitlementService::class)
+                ->writableBusinessWorkspaceIds($tenant)
+                ->all(),
+        );
+
+        app(\App\Services\Subscriptions\ApplySubscriptionProviderTransition::class)->execute(
+            $subscription->fresh(),
+            ['plan_id' => $growthPlan->getKey()],
+            'activated',
+            [
+                'provider' => 'stripe',
+                'payment_id' => 999001,
+                'provider_transaction_id' => 'upgrade-test-transaction',
+            ],
+        );
+
+        $this->assertSame($growthPlan->getKey(), $subscription->fresh()->plan_id);
+        $this->assertSame(
+            [$workspaces[0]->getKey(), $workspaces[1]->getKey(), $workspaces[3]->getKey()],
+            app(\App\Services\Subscriptions\EntitlementService::class)
+                ->writableBusinessWorkspaceIds($tenant)
+                ->all(),
+        );
+        $this->assertDatabaseHas('subscription_workspace_selections', [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'workspace_id' => $workspaces[2]->getKey(),
+            'is_writable' => false,
+        ]);
+        $this->assertDatabaseHas('subscription_workspace_selections', [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'workspace_id' => $workspaces[3]->getKey(),
+            'is_writable' => true,
+            'selected_by_user_id' => $user->getKey(),
+        ]);
+    }
+
     public function test_downgrade_rejects_a_workspace_owned_by_another_tenant(): void
     {
         [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
