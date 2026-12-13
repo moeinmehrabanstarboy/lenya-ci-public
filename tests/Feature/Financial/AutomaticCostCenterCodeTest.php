@@ -5,6 +5,7 @@ namespace Tests\Feature\Financial;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,11 +32,15 @@ class AutomaticCostCenterCodeTest extends TestCase
         );
 
         app(CurrentTenant::class)->set($tenant);
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مرکز هزینه',
+        ]);
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.cost-centers.store', $workspace), [
                 'name' => 'مرکز هزینه اول',
+                'branch_id' => (string) $branch->getKey(),
                 'code' => 'CLIENT-SUPPLIED-CODE',
             ])
             ->assertRedirect();
@@ -45,6 +50,7 @@ class AutomaticCostCenterCodeTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'name' => 'مرکز هزینه اول',
             'code' => 'CC-01',
+            'branch_id' => $branch->getKey(),
         ]);
         $this->assertDatabaseMissing('cost_centers', [
             'workspace_id' => $workspace->getKey(),
