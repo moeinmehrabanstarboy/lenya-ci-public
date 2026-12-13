@@ -31,7 +31,7 @@ class VandarCheckoutService
 
         if (config('services.vandar.checkout_enabled') !== true
             || $apiKey === '' || config('services.vandar.tax_policy_confirmed') !== true
-            || $plan->is_active !== true || $amount < 1000
+            || $plan->is_active !== true || $plan->is_published !== true || $amount < 1000
             || strtoupper((string) $plan->price_currency) !== 'IRR'
             || in_array($billingInterval, ['month', 'year'], true) === false) {
             throw ValidationException::withMessages([
