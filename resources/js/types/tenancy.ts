@@ -35,6 +35,7 @@ export type WorkspaceFamilyOption = {
 export type WorkspaceSummary = {
     id: number;
     type: 'personal' | 'business';
+    role: string;
     workspaceProfile?: WorkspaceProfileOption | null;
     name: string;
     slug: string;
