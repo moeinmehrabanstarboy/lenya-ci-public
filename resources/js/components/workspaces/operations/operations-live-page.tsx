@@ -1544,10 +1544,6 @@ export default function OperationsLivePage({
                                                                     scalarString(
                                                                         row.name,
                                                                     ),
-                                                                edit_party_code:
-                                                                    scalarString(
-                                                                        row.code,
-                                                                    ),
                                                                 edit_party_type:
                                                                     scalarString(
                                                                         row.type,
@@ -1864,7 +1860,6 @@ export default function OperationsLivePage({
                                               ),
                                           }
                                         : {}),
-                                    sku: val('sku'),
                                     barcode: val('barcode') || null,
                                     name: val('name'),
                                     idempotency_key: key(),

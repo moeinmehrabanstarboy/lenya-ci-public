@@ -526,7 +526,7 @@ export default function StoreVariants() {
         if (
             (editingProduct.parent_product_id === null && !editUnit.trim())
         ) {
-            setNotice('نام، SKU و واحد اندازه‌گیری کالای پایه الزامی است.');
+            setNotice('نام و واحد اندازه‌گیری کالای پایه الزامی است.');
             return;
         }
 
