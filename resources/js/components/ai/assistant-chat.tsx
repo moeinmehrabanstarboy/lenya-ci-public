@@ -115,7 +115,7 @@ export default function AssistantChat({
     );
     currentWorkspaceIdRef.current = currentWorkspace?.id ?? null;
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         toolsRequestVersionRef.current += 1;
         toolsLoadedRef.current = false;
         formsLoadedRef.current = false;
