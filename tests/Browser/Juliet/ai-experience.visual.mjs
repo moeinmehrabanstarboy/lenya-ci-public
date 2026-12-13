@@ -179,7 +179,11 @@ try {
         .getByRole('button', { name: 'اتوماسیون و گردش کار' })
         .click();
     await page.getByRole('heading', { name: 'عملیات نوشتنی و تأییدشده' }).waitFor();
-    await page.getByText('عملیات تغییردهنده فقط پس از پیش‌نمایش و تأیید صریح اجرا می‌شوند.').waitFor();
+    await page
+        .getByText(
+            'عملیات تغییردهنده فقط پس از پیش‌نمایش و تأیید صریح اجرا می‌شوند.',
+        )
+        .waitFor();
     await navigation.getByRole('button', { name: 'دستیار هوشمند' }).click();
 
     const voiceMessageMode = page.getByRole('button', {
