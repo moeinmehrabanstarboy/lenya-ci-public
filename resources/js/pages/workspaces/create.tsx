@@ -11,14 +11,17 @@ import OrganizationSection from '@/components/workspaces/core/OrganizationSectio
 import WorkspaceOnboardingStepper from '@/components/workspaces/core/WorkspaceOnboardingStepper';
 import WorkspaceQuotaNotice from '@/components/workspaces/core/WorkspaceQuotaNotice';
 import { dashboard } from '@/routes';
-import type { Tenancy } from '@/types';
+import type { Tenancy, WorkspaceFamilyOption, WorkspaceProfileOption } from '@/types';
 
 type BusinessForm = {
     name: string;
+    workspace_profile: string;
     organization: {
         name: string;
         legal_name: string;
         business_type: string;
+        industry_type: string;
+        contracting_type: string;
         registration_number: string;
         tax_id: string;
         email: string;
@@ -34,7 +37,11 @@ type BusinessForm = {
     };
 };
 
-type CreatePageProps = { tenancy: Tenancy };
+type CreatePageProps = {
+    tenancy: Tenancy;
+    workspaceProfiles: WorkspaceProfileOption[];
+    workspaceFamilies: WorkspaceFamilyOption[];
+};
 
 const steps = [
     'فضای کاری',
@@ -44,42 +51,12 @@ const steps = [
     'تنظیمات محلی',
     'بازبینی',
 ];
-const businessTypeOptions = [
-    { value: 'retail', label: 'فروشگاه' },
-    { value: 'restaurant', label: 'رستوران' },
-    { value: 'cafe', label: 'کافه' },
-    { value: 'gaming_center', label: 'گیم‌نت' },
-    { value: 'hotel', label: 'هتل' },
-    { value: 'guest_house', label: 'اقامتگاه' },
-];
-const legacyBusinessTypeAliases: Record<string, string> = {
-    gaming: 'gaming_center',
-    game_net: 'gaming_center',
-    'game-net': 'gaming_center',
-    'گیم نت': 'gaming_center',
-    گیم‌نت: 'gaming_center',
-    hospitality: 'hotel',
-    accommodation: 'hotel',
-    lodging: 'hotel',
-    resort: 'hotel',
-    hotel_guesthouse: 'hotel',
-    guesthouse: 'guest_house',
-    هتل: 'hotel',
-    اقامتگاه: 'guest_house',
-    'هتل و اقامتگاه': 'hotel',
-};
-
-function businessTypeLabel(value: string): string {
-    const canonical = legacyBusinessTypeAliases[value] ?? value;
-    return (
-        businessTypeOptions.find((option) => option.value === canonical)
-            ?.label ?? value
-    );
-}
 const emptyOrganization: BusinessForm['organization'] = {
     name: '',
     legal_name: '',
     business_type: '',
+    industry_type: '',
+    contracting_type: '',
     registration_number: '',
     tax_id: '',
     email: '',
@@ -137,22 +114,29 @@ function Field({
 }
 
 export default function CreateBusinessWorkspace() {
-    const { tenancy } = usePage<CreatePageProps>().props;
+    const { tenancy, workspaceProfiles, workspaceFamilies } = usePage<CreatePageProps>().props;
     const subscription = tenancy.subscription;
     const quota = subscription?.businessWorkspace;
     const canCreate = quota?.canCreate ?? false;
     const { data, setData, post, processing, errors } = useForm<BusinessForm>({
         name: '',
+        workspace_profile: '',
         organization: { ...emptyOrganization },
     });
+    const selectedProfile = workspaceProfiles.find(
+        (profile) => profile.id === data.workspace_profile,
+    ) ?? null;
+    const selectedFamily = selectedProfile?.family ?? 'commercial';
+    const familyProfiles = workspaceProfiles.filter(
+        (profile) => profile.family === selectedFamily && profile.id !== 'commercial.legacy',
+    );
     const [activeStep, setActiveStep] = useState(0);
     const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
 
     function goToStep(targetStep: number) {
-        const firstMissingStep = !data.name.trim()
+        const firstMissingStep = !data.name.trim() || !data.workspace_profile
             ? 0
-            : !data.organization.name.trim() ||
-                !data.organization.business_type.trim()
+            : !data.organization.name.trim()
               ? 1
               : null;
 
@@ -163,18 +147,14 @@ export default function CreateBusinessWorkspace() {
         ) {
             setLocalErrors((current) => ({
                 ...current,
-                ...(firstMissingStep === 0
+                ...(firstMissingStep === 0 && !data.name.trim()
                     ? { name: 'نام فضای کاری را وارد کنید.' }
+                    : {}),
+                ...(firstMissingStep === 0 && !data.workspace_profile
+                    ? { workspace_profile: 'خانواده و نوع فعالیت را انتخاب کنید.' }
                     : {}),
                 ...(firstMissingStep === 1 && !data.organization.name.trim()
                     ? { 'organization.name': 'نام سازمان را وارد کنید.' }
-                    : {}),
-                ...(firstMissingStep === 1 &&
-                !data.organization.business_type.trim()
-                    ? {
-                          'organization.business_type':
-                              'نوع فعالیت سازمان را وارد کنید.',
-                      }
                     : {}),
             }));
             setActiveStep(firstMissingStep);
@@ -191,6 +171,36 @@ export default function CreateBusinessWorkspace() {
         setData('organization', { ...data.organization, [field]: value });
     }
 
+    function selectProfile(profileId: string) {
+        const profile = workspaceProfiles.find((item) => item.id === profileId);
+        if (!profile) return;
+
+        setData({
+            ...data,
+            workspace_profile: profile.id,
+            organization: {
+                ...data.organization,
+                business_type: profile.business_type ?? '',
+                industry_type: profile.industry_type ?? '',
+                contracting_type: profile.contracting_type ?? '',
+            },
+        });
+        setLocalErrors((current) => ({
+            ...current,
+            workspace_profile: '',
+            'organization.business_type': '',
+            'organization.industry_type': '',
+            'organization.contracting_type': '',
+        }));
+    }
+
+    function selectFamily(familyId: string) {
+        const firstProfile = workspaceProfiles.find(
+            (profile) => profile.family === familyId && profile.id !== 'commercial.legacy',
+        );
+        if (firstProfile) selectProfile(firstProfile.id);
+    }
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!processing && canCreate) {
@@ -198,12 +208,14 @@ export default function CreateBusinessWorkspace() {
                 preserveScroll: true,
                 onError: (serverErrors) => {
                     const first = Object.keys(serverErrors)[0] ?? '';
-                    if (first === 'name') setActiveStep(0);
+                    if (first === 'name' || first === 'workspace_profile'
+                        || first.includes('business_type')
+                        || first.includes('industry_type')
+                        || first.includes('contracting_type')) setActiveStep(0);
                     else if (
                         [
                             'organization.name',
-                            'legal_name',
-                            'business_type',
+                            'organization.legal_name',
                             'registration_number',
                             'tax_id',
                         ].some((key) => first.includes(key))
@@ -306,7 +318,7 @@ export default function CreateBusinessWorkspace() {
                         {activeStep === 0 && (
                             <OrganizationSection
                                 title="اطلاعات پایه فضای کاری"
-                                description="این نام برای شناسایی فضای کسب‌وکار در لنیا استفاده می‌شود."
+                                description="ابتدا خانواده فعالیت و سپس نوع مجموعه را انتخاب کنید."
                             >
                                 <Field
                                     id="workspace-name"
@@ -324,6 +336,47 @@ export default function CreateBusinessWorkspace() {
                                     error={errors.name ?? localErrors.name}
                                     placeholder="نام قابل نمایش فضای کاری"
                                 />
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="workspace-family">خانواده فعالیت *</Label>
+                                        <select
+                                            id="workspace-family"
+                                            value={selectedFamily}
+                                            onChange={(event) => selectFamily(event.target.value)}
+                                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                        >
+                                            {workspaceFamilies.map((family) => (
+                                                <option key={family.id} value={family.id}>
+                                                    {family.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="workspace-profile">نوع فعالیت *</Label>
+                                        <select
+                                            id="workspace-profile"
+                                            required
+                                            value={data.workspace_profile}
+                                            onChange={(event) => selectProfile(event.target.value)}
+                                            aria-invalid={Boolean(errors.workspace_profile ?? localErrors.workspace_profile)}
+                                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                        >
+                                            <option value="">نوع فعالیت را انتخاب کنید</option>
+                                            {familyProfiles.map((profile) => (
+                                                <option key={profile.id} value={profile.id}>
+                                                    {profile.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <InputError message={errors.workspace_profile ?? localErrors.workspace_profile} />
+                                    </div>
+                                </div>
+                                {selectedProfile && (
+                                    <p className="rounded-lg border border-dashed bg-muted/40 px-3 py-3 text-sm leading-6 text-muted-foreground">
+                                        {selectedProfile.description}
+                                    </p>
+                                )}
                             </OrganizationSection>
                         )}
 
@@ -367,60 +420,11 @@ export default function CreateBusinessWorkspace() {
                                         }
                                     />
                                     <div className="space-y-2">
-                                        <Label htmlFor="business-type">
-                                            نوع کسب‌وکار *
-                                        </Label>
-                                        <select
-                                            id="business-type"
-                                            required
-                                            value={
-                                                data.organization.business_type
-                                            }
-                                            onChange={(event) => {
-                                                updateOrganization(
-                                                    'business_type',
-                                                    event.target.value,
-                                                );
-                                                setLocalErrors((current) => ({
-                                                    ...current,
-                                                    'organization.business_type':
-                                                        '',
-                                                }));
-                                            }}
-                                            aria-invalid={Boolean(
-                                                errors[
-                                                    'organization.business_type'
-                                                ] ??
-                                                localErrors[
-                                                    'organization.business_type'
-                                                ],
-                                            )}
-                                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                                        >
-                                            <option value="">
-                                                نوع فعالیت را انتخاب کنید
-                                            </option>
-                                            {businessTypeOptions.map(
-                                                (option) => (
-                                                    <option
-                                                        key={option.value}
-                                                        value={option.value}
-                                                    >
-                                                        {option.label}
-                                                    </option>
-                                                ),
-                                            )}
-                                        </select>
-                                        <InputError
-                                            message={
-                                                errors[
-                                                    'organization.business_type'
-                                                ] ??
-                                                localErrors[
-                                                    'organization.business_type'
-                                                ]
-                                            }
-                                        />
+                                        <Label>نوع فعالیت</Label>
+                                        <div className="flex min-h-10 items-center rounded-md border border-input bg-muted/40 px-3 text-sm">
+                                            {selectedProfile?.name ?? 'ابتدا نوع فعالیت را انتخاب کنید'}
+                                        </div>
+                                        <InputError message={errors['organization.business_type'] ?? errors['organization.industry_type'] ?? errors['organization.contracting_type']} />
                                     </div>
                                     <Field
                                         id="registration-number"
@@ -638,10 +642,12 @@ export default function CreateBusinessWorkspace() {
                                             data.organization.legal_name,
                                         ],
                                         [
+                                            'خانواده فعالیت',
+                                            workspaceFamilies.find((family) => family.id === selectedProfile?.family)?.name ?? '',
+                                        ],
+                                        [
                                             'نوع فعالیت',
-                                            businessTypeLabel(
-                                                data.organization.business_type,
-                                            ),
+                                            selectedProfile?.name ?? '',
                                         ],
                                         [
                                             'شماره ثبت',
