@@ -349,6 +349,10 @@ class AiClient {
         return this.request<T>('/forms');
     }
 
+    listTools<T = unknown>(): Promise<T> {
+        return this.request<T>('/tools');
+    }
+
     getFormDefinition<T = unknown>(formKey: string): Promise<T> {
         return this.request<T>(`/forms/${encodeURIComponent(formKey)}`);
     }
