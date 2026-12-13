@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Plans;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Models\Workspace;
 use App\Services\Payments\VandarDirectDebitService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Plans\PlanPresentation;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,6 +30,44 @@ class ShowPlansController extends Controller
         $currentPlanId = ($snapshot['subscription']['is_effective'] ?? false)
             ? ($snapshot['subscription']['plan']['id'] ?? null)
             : null;
+        $currentPlan = $currentPlanId !== null
+            ? Plan::query()->with('entitlements')->find($currentPlanId)
+            : null;
+        $user = request()->user();
+        $canManageSubscription = $user !== null
+            && $tenant->users()
+                ->whereKey($user->getKey())
+                ->wherePivot('role', 'owner')
+                ->exists();
+
+        $downgradeWorkspaces = $canManageSubscription
+            ? Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('type', 'business')
+                ->with(['organization:id,workspace_id,name,business_type'])
+                ->orderBy('created_at')
+                ->orderBy('id')
+                ->get(['id', 'tenant_id', 'type', 'name', 'workspace_profile', 'archived_at'])
+                ->map(function (Workspace $workspace): array {
+                    $profile = WorkspaceProfileCatalog::find((string) $workspace->workspace_profile)
+                        ?? WorkspaceProfileCatalog::find(
+                            WorkspaceProfileCatalog::profileForBusinessType(
+                                $workspace->organization?->business_type,
+                            ),
+                        );
+
+                    return [
+                        'id' => (int) $workspace->getKey(),
+                        'name' => $workspace->name,
+                        'profileName' => $profile['name'] ?? 'فضای کسب‌وکاری قدیمی',
+                        'family' => $profile['family'] ?? 'commercial',
+                        'isArchived' => $workspace->archived_at !== null,
+                        'organizationName' => $workspace->organization?->name,
+                    ];
+                })
+                ->values()
+                ->all()
+            : [];
 
         $directDebitEnabled = config('services.vandar.direct_debit_enabled') === true
             && config('services.vandar.tax_policy_confirmed') === true;
@@ -65,7 +105,13 @@ class ShowPlansController extends Controller
             ->groupBy('plan_id');
 
         $plans = $planRecords
-            ->map(function (Plan $plan) use ($quotaDefinitions, $vandarCheckoutEnabled, $directDebitEnabled): array {
+            ->map(function (Plan $plan) use (
+                $quotaDefinitions,
+                $vandarCheckoutEnabled,
+                $directDebitEnabled,
+                $currentPlan,
+                $entitlements,
+            ): array {
                 $presentation = PlanPresentation::resolve($plan);
                 $quotas = $quotaDefinitions->get($plan->getKey(), collect())->keyBy('quota_key');
                 $businessEntitlement = $plan->entitlements
@@ -86,6 +132,8 @@ class ShowPlansController extends Controller
 
                 return [
                     'code' => $plan->code,
+                    'isDowngrade' => $currentPlan !== null
+                        && $entitlements->isPlanDowngrade($currentPlan, $plan),
                     'name' => $presentation['name'],
                     'tagline' => $presentation['tagline'],
                     'description' => $presentation['description'],
@@ -120,6 +168,8 @@ class ShowPlansController extends Controller
         return Inertia::render('plans/index', [
             'plans' => $plans,
             'currentPlanCode' => $currentPlanCode,
+            'canManageSubscription' => $canManageSubscription,
+            'downgradeWorkspaces' => $downgradeWorkspaces,
             'vandarCheckoutEnabled' => $vandarCheckoutEnabled,
             'directDebitEnabled' => $directDebitEnabled,
             'directDebitBanks' => $directDebitBanks,
