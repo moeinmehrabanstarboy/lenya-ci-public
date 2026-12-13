@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Payments;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Services\Subscriptions\EntitlementService;
 use App\Services\Payments\StripeCheckoutService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,7 @@ class CreateStripeCheckoutController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         StripeCheckoutService $checkout,
+        EntitlementService $entitlements,
     ): RedirectResponse {
         $data = $request->validate([
             'plan' => ['required', 'string', 'exists:plans,code'],
@@ -34,6 +36,17 @@ class CreateStripeCheckoutController extends Controller
             ->where('is_active', true)
             ->where('is_published', true)
             ->firstOrFail();
+
+        $currentSubscription = $tenant->subscription()->with('plan')->first();
+
+        if (
+            $currentSubscription?->plan
+            && $entitlements->isPlanDowngrade($currentSubscription->plan, $plan)
+        ) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'plan' => 'برای تنزل پلن، از مسیر انتخاب فضاهای باقی‌مانده استفاده کنید.',
+            ]);
+        }
 
         return redirect()->away($checkout->create(
             $tenant,
