@@ -1892,12 +1892,12 @@ class GamingCenterService
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
 
-            $code = strtoupper(trim((string) $data['code']));
+            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) $data['name']);
             $deviceType = strtolower(trim((string) $data['device_type']));
             $capacity = (int) $data['capacity'];
 
-            if (preg_match('/^[A-Z0-9._-]{2,32}$/', $code) !== 1
+            if (($requestedCode !== null && preg_match('/^[A-Z0-9._-]{2,32}$/', $requestedCode) !== 1)
                 || $name === ''
                 || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1
                 || $capacity < 1
@@ -1910,7 +1910,7 @@ class GamingCenterService
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'branch_id' => (int) $branch->id,
-                'code' => $code,
+                'code' => $requestedCode,
                 'name' => $name,
                 'device_type' => $deviceType,
                 'capacity' => $capacity,
@@ -2309,7 +2309,7 @@ class GamingCenterService
             $includedMinutes = (int) ($data['included_minutes'] ?? 0);
             $packagePrice = trim((string) ($data['package_price'] ?? ''));
 
-            if (preg_match('/^[A-Z0-9._-]{2,40}$/', $code) !== 1
+            if (($requestedCode !== null && preg_match('/^[A-Z0-9._-]{2,40}$/', $requestedCode) !== 1)
                 || $name === '' || mb_strlen($name) > 120
                 || $includedMinutes < 1 || $includedMinutes > 1440
                 || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $packagePrice)
