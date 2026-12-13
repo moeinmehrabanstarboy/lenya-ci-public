@@ -23,7 +23,7 @@ Status values: `TODO`, `IN_PROGRESS`, `BLOCKED`, `DONE`, `VERIFIED`.
 | F-017 | MySQL and private voice persistence/access | VERIFIED | FAKI run 49179006153 and operations MySQL 49179006231 passed on MySQL 8.4. |
 | F-018 | Full SQLite/MySQL, browser, Persian voice and security regression | VERIFIED | Runs 49179006129, 49179006231, 49179006155, 49179006142 and push audit 49179002636 all passed. PR-level security audit remains pending after Ready. |
 | F-019 | Review changes and open PR to development | VERIFIED | Follow-up PR #145 is open against `development`, Draft, mergeable; branch is 53 ahead / 0 behind. |
-| F-020 | Merge PR into development after acceptance criteria pass | IN_PROGRESS | Exact-head checks and push audit passed; mark PR #145 Ready, confirm PR-level audit, then merge to development. |
-| F-021 | Retain FAKI source branch and main boundary | VERIFIED | Feature and historical branches retained; `main` SHA e8a458e96ed9d49595469aaa0a87c5961a044729 unchanged. |
+| F-020 | Merge PR into development after acceptance criteria pass | VERIFIED | PR #145 merged with `bf685de07c0391f3892194845e40644ecc6695ce`; post-merge development CI passed. |
+| F-021 | Retain FAKI source branch and main boundary | VERIFIED | Feature branch preserved; `main` SHA e8a458e96ed9d49595469aaa0a87c5961a044729 unchanged. |
 | F-022 | Real Persian WebSocket ASR/TTS overlap and replay safety | VERIFIED | WER 0.250 ≤0.55; overlap=true; replay_rejected=true; disconnect/reconnect passed |
 | F-023 | Preserve automatic business-resource code generation after development sync | VERIFIED | Real actions browser contract expects generated BR-numeric code; manual code field removed |
