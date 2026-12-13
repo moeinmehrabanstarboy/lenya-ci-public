@@ -1113,7 +1113,6 @@ final class ManufacturingService
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
-            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) $data['name']);
             $branchId = isset($data['branch_id']) && $data['branch_id'] !== '' ? (int) $data['branch_id'] : null;
             $minutesPerShift = filter_var($data['minutes_per_shift'] ?? 480, FILTER_VALIDATE_INT);
@@ -1125,7 +1124,7 @@ final class ManufacturingService
                 throw ValidationException::withMessages(['minutes_per_shift' => 'ظرفیت شیفت‌ها باید معتبر باشد و مجموع ظرفیت روزانه از ۱۴۴۰ دقیقه بیشتر نشود.']);
             }
 
-            if (($requestedCode !== null && mb_strlen($requestedCode) > 64) || $name === '' || mb_strlen($name) > 160) {
+            if ($name === '' || mb_strlen($name) > 160) {
                 throw ValidationException::withMessages(['name' => 'عنوان مرکز تولید معتبر الزامی است.']);
             }
 
@@ -1153,7 +1152,6 @@ final class ManufacturingService
 
             $hash = hash('sha256', json_encode([
                 'branch_id' => $branchId,
-                'code' => $requestedCode,
                 'name' => $name,
                 'minutes_per_shift' => $minutesPerShift,
                 'shifts_per_day' => $shiftsPerDay,
@@ -1174,7 +1172,7 @@ final class ManufacturingService
                 return (int) $existing->id;
             }
 
-            $code = $requestedCode ?? $this->resourceCodes->next(
+            $code = $this->resourceCodes->next(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
                 'workspace',
@@ -2302,10 +2300,9 @@ final class ManufacturingService
         return DB::transaction(function () use ($workspaceId, $centerId, $actor, $data): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
-            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) ($data['name'] ?? ''));
 
-            if (($requestedCode !== null && mb_strlen($requestedCode) > 64) || $name === '' || mb_strlen($name) > 160) {
+            if ($name === '' || mb_strlen($name) > 160) {
                 throw ValidationException::withMessages(['name' => 'عنوان ایستگاه کاری معتبر الزامی است.']);
             }
 
@@ -2332,7 +2329,6 @@ final class ManufacturingService
 
             $hash = hash('sha256', json_encode([
                 'center_id' => $centerId,
-                'code' => $requestedCode,
                 'name' => $name,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
@@ -2351,7 +2347,7 @@ final class ManufacturingService
                 return (int) $existing->id;
             }
 
-            $code = $requestedCode ?? $this->resourceCodes->next(
+            $code = $this->resourceCodes->next(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
                 'work-center:'.$center->id,

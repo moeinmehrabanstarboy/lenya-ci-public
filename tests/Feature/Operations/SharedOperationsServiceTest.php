@@ -2113,7 +2113,7 @@ class SharedOperationsServiceTest extends TestCase
         $unitId = (int) DB::table('operations_units')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
-            ->where('code', 'PKG')
+            ->where('name', 'بسته')
             ->value('id');
         $this->assertGreaterThan(0, $unitId);
 
@@ -2133,7 +2133,7 @@ class SharedOperationsServiceTest extends TestCase
         $productId = (int) DB::table('operations_products')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
-            ->where('sku', 'CATALOG-HTTP-1')
+            ->where('barcode', '900000000001')
             ->value('id');
         $this->assertGreaterThan(0, $productId);
 
@@ -2706,13 +2706,11 @@ class SharedOperationsServiceTest extends TestCase
         [$owner, $tenant, $workspace] = $this->business('مدیریت قیمت‌نامه سازمان');
         $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه مدیر سازمان',
-            'code' => 'ORG-PRICE-A',
             'is_main' => true,
             'status' => 'active',
         ]);
         $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دوم سازمان',
-            'code' => 'ORG-PRICE-B',
             'is_main' => false,
             'status' => 'active',
         ]);
@@ -2733,7 +2731,6 @@ class SharedOperationsServiceTest extends TestCase
 
         $catalog = app(StoreCatalogExtensionService::class);
         $priceListId = $catalog->createPriceList($workspace->id, $organizationManager, [
-            'code' => 'ORG-PRICE-B',
             'name' => 'قیمت‌نامه شعبه دوم',
             'currency' => 'USD',
             'branch_id' => $branchB->id,
@@ -2750,7 +2747,7 @@ class SharedOperationsServiceTest extends TestCase
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
             'branch_id' => $branchB->id,
-            'code' => 'ORG-PRICE-B',
+            'code' => 'PL-01',
         ]);
     }
 
@@ -2837,7 +2834,6 @@ class SharedOperationsServiceTest extends TestCase
         $catalog = app(StoreCatalogExtensionService::class);
         $baseProductId = $operations->storeProduct($workspace->id, $owner, [
             'idempotency_key' => 'variant-history-base-product',
-            'sku' => 'VARIANT-HISTORY-BASE',
             'name' => 'کالای پایه تاریخی',
             'type' => 'product',
             'unit' => 'عدد',
@@ -2845,7 +2841,6 @@ class SharedOperationsServiceTest extends TestCase
         ]);
         $variantId = $catalog->createVariant($workspace->id, $baseProductId, $owner, [
             'name' => 'قرمز',
-            'sku' => 'VARIANT-HISTORY-RED',
             'barcode' => null,
             'attributes' => ['color' => 'red'],
             'idempotency_key' => 'variant-history-create-red',
@@ -2892,7 +2887,7 @@ class SharedOperationsServiceTest extends TestCase
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
             'name' => 'کالای پایه تاریخی',
-            'sku' => 'VARIANT-HISTORY-BASE',
+            'sku' => 'SKU-01',
             'revision' => 1,
         ]);
         $this->assertDatabaseHas('operations_products', [
@@ -2900,7 +2895,7 @@ class SharedOperationsServiceTest extends TestCase
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
             'name' => 'کالای پایه تاریخی — قرمز',
-            'sku' => 'VARIANT-HISTORY-RED',
+            'sku' => 'SKU-02',
             'revision' => 1,
         ]);
     }

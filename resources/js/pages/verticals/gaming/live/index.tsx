@@ -394,7 +394,7 @@ export default function GamingLiveOperations() {
                 },
                 onError: () =>
                     setNotice(
-                        'ثبت خدمت جانبی انجام نشد؛ کد و قیمت را بررسی کنید.',
+                        'ثبت خدمت جانبی انجام نشد؛ نام، دسته‌بندی و قیمت را بررسی کنید.',
                     ),
                 onFinish: () => setSubmitting(false),
             },

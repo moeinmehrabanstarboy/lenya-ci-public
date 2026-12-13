@@ -34,7 +34,6 @@ class ProjectCreateToolTest extends TestCase
     {
         [$tenant, $workspace, $context] = $this->createBusinessContext();
         $arguments = [
-            'code' => 'AI-ACTION-PRJ-001',
             'title' => 'پروژه آزمایشی از مسیر اکشن',
         ];
         $actions = app(ActionLifecycleService::class);
@@ -47,11 +46,11 @@ class ProjectCreateToolTest extends TestCase
         );
 
         $this->assertSame('pending_approval', $preview->status);
-        $this->assertSame($arguments['code'], $preview->preview['project']['code']);
+        $this->assertSame('تولید خودکار پس از تأیید', $preview->preview['project']['code']);
         $this->assertDatabaseMissing('project_accounting_projects', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'code' => $arguments['code'],
+            'code' => 'PRJ-01',
         ]);
 
         $approved = $actions->approve($preview->public_id, $preview->snapshot_hash, $context);
@@ -60,13 +59,14 @@ class ProjectCreateToolTest extends TestCase
         $completed = $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
         $this->assertSame('completed', $completed->status);
         $this->assertSame('active', $completed->result['status']);
+        $this->assertSame('PRJ-01', $completed->result['code']);
         $this->assertGreaterThan(0, $completed->result['project_id']);
 
         $this->assertDatabaseHas('project_accounting_projects', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'id' => $completed->result['project_id'],
-            'code' => $arguments['code'],
+            'code' => 'PRJ-01',
             'budget_amount' => '0.0000',
         ]);
 
@@ -75,7 +75,7 @@ class ProjectCreateToolTest extends TestCase
         $this->assertSame(1, DB::table('project_accounting_projects')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('code', $arguments['code'])
+            ->where('code', 'PRJ-01')
             ->count());
     }
 

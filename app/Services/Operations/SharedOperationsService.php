@@ -864,17 +864,15 @@ class SharedOperationsService
             if (DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('name', trim($data['name']))->exists()) {
                 throw ValidationException::withMessages(['name' => 'این طرف تجاری قبلاً در فضای کاری ثبت شده است.']);
             }
-            $partyCode = filled($data['code'] ?? null)
-                ? trim((string) $data['code'])
-                : $this->resourceCodes->next(
-                    (int) $tenant->getKey(),
-                    (int) $workspace->getKey(),
-                    'workspace',
-                    'operations.party',
-                    'PTY',
-                    'operations_parties',
-                    'code',
-                );
+            $partyCode = $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'workspace',
+                'operations.party',
+                'PTY',
+                'operations_parties',
+                'code',
+            );
             $id = DB::table('operations_parties')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id,
                 'code' => $partyCode,
@@ -902,7 +900,7 @@ class SharedOperationsService
             abort_unless($party, 404);
 
             $name = trim($data['name']);
-            $code = filled($data['code'] ?? null) ? trim((string) $data['code']) : $party->code;
+            $code = (string) $party->code;
             $phone = array_key_exists('phone', $data) ? $data['phone'] : $party->phone;
             $email = array_key_exists('email', $data) ? $data['email'] : $party->email;
             $expectedRevision = (int) $data['expected_revision'];
@@ -1126,17 +1124,15 @@ class SharedOperationsService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
-            $code = filled($data['code'] ?? null)
-                ? strtoupper(trim((string) $data['code']))
-                : $this->resourceCodes->next(
-                    (int) $tenant->getKey(),
-                    (int) $workspace->getKey(),
-                    'workspace',
-                    'operations.unit',
-                    'UNIT',
-                    'operations_units',
-                    'code',
-                );
+            $code = $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'workspace',
+                'operations.unit',
+                'UNIT',
+                'operations_units',
+                'code',
+            );
             if (DB::table('operations_units')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('code', $code)->exists()) {
                 throw ValidationException::withMessages(['code' => 'کد واحد اندازه‌گیری قبلاً ثبت شده است.']);
             }
@@ -1164,7 +1160,7 @@ class SharedOperationsService
                 ->where('workspace_id', $workspace->id)->where('id', $unitId)->lockForUpdate()->first();
             abort_unless($unit, 404);
 
-            $code = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : (string) $unit->code;
+            $code = (string) $unit->code;
             $name = trim($data['name']);
             $isUsed = DB::table('operations_products')->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)->where('unit_id', $unitId)->exists();
@@ -1384,7 +1380,6 @@ class SharedOperationsService
             ksort($attributes);
 
             $name = trim((string) $data['name']);
-            $requestedSku = filled($data['sku'] ?? null) ? strtoupper(trim((string) $data['sku'])) : null;
             if ($existingEvent && ! $existingProduct) {
                 throw ValidationException::withMessages([
                     'idempotency_key' => 'رکورد اصلی درخواست قبلی پیدا نشد؛ از کلید جدید استفاده کنید.',
@@ -1407,7 +1402,6 @@ class SharedOperationsService
                 'actor_id' => $actor->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'name' => $name,
-                'sku' => $requestedSku,
                 'type' => (string) $data['type'],
                 'unit' => $unit,
                 'barcode' => $barcode,
@@ -1434,7 +1428,7 @@ class SharedOperationsService
 
                 return (int) $existingEvent->product_id;
             }
-            $sku = $requestedSku ?? $this->resourceCodes->next(
+            $sku = $this->resourceCodes->next(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
                 'workspace',
@@ -1601,7 +1595,7 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['category_id' => 'دسته‌بندی فعال و متعلق به همین فضای کاری انتخاب کنید.']);
             }
 
-            $sku = filled($data['sku'] ?? null) ? strtoupper(trim((string) $data['sku'])) : (string) $product->sku;
+            $sku = (string) $product->sku;
             $name = trim((string) $data['name']);
             $barcode = filled($data['barcode'] ?? null) ? trim((string) $data['barcode']) : null;
             $description = filled($data['description'] ?? null) ? trim((string) $data['description']) : null;
@@ -1778,17 +1772,15 @@ class SharedOperationsService
             if (! empty($data['branch_id']) && ! DB::table('branches')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) {
                 throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر نیست.']);
             }
-            $warehouseCode = filled($data['code'] ?? null)
-                ? strtoupper(trim((string) $data['code']))
-                : $this->resourceCodes->next(
-                    (int) $tenant->getKey(),
-                    (int) $workspace->getKey(),
-                    'workspace',
-                    'operations.warehouse',
-                    'WH',
-                    'operations_warehouses',
-                    'code',
-                );
+            $warehouseCode = $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'workspace',
+                'operations.warehouse',
+                'WH',
+                'operations_warehouses',
+                'code',
+            );
             if (DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('code', $warehouseCode)->exists()) {
                 throw ValidationException::withMessages(['code' => 'کد انبار تکراری است.']);
             }
@@ -1850,7 +1842,7 @@ class SharedOperationsService
                 ->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) {
                 throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر نیست.']);
             }
-            $code = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : (string) $warehouse->code;
+            $code = (string) $warehouse->code;
             if (DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
                 ->where('code', $code)->where('id', '!=', $warehouseId)->exists()) {
                 throw ValidationException::withMessages(['code' => 'کد انبار تکراری است.']);

@@ -47,11 +47,9 @@ class ProjectPeriodReportReadToolTest extends TestCase
 
         $firstBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه پروژه اول',
-            'code' => 'AI-PERIOD-ONE',
         ]);
         $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه پروژه دوم',
-            'code' => 'AI-PERIOD-TWO',
         ]);
         $currency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -74,8 +72,8 @@ class ProjectPeriodReportReadToolTest extends TestCase
         $incomeCategory = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'درآمد پروژه');
         $expenseCategory = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'expense', 'هزینه پروژه');
 
-        $firstProjectId = $this->createProject($workspace, $owner, $firstBranch->getKey(), 'AI-PERIOD-FIRST', 'پروژه اول', $currency);
-        $secondProjectId = $this->createProject($workspace, $owner, $secondBranch->getKey(), 'AI-PERIOD-SECOND', 'پروژه دوم', $currency);
+        $firstProjectId = $this->createProject($workspace, $owner, $firstBranch->getKey(), 'پروژه اول', $currency);
+        $secondProjectId = $this->createProject($workspace, $owner, $secondBranch->getKey(), 'پروژه دوم', $currency);
 
         $this->recordProjectAmount($workspace, $owner, $firstProjectId, $firstAccount, $incomeCategory, 'income', '100.0000', 'ai-project-period-first-income');
         $this->recordProjectAmount($workspace, $owner, $firstProjectId, $firstAccount, $expenseCategory, 'expense', '25.0000', 'ai-project-period-first-expense');
@@ -132,7 +130,7 @@ class ProjectPeriodReportReadToolTest extends TestCase
 
         $this->assertSame(1, $readerResult['total']);
         $this->assertFalse($readerResult['truncated']);
-        $this->assertSame('AI-PERIOD-FIRST', $readerResult['projects'][0]['code']);
+        $this->assertSame('PRJ-01', $readerResult['projects'][0]['code']);
         $this->assertSame($currency, $readerResult['projects'][0]['currency']);
         $this->assertSame('100.0000', $readerResult['projects'][0]['income']);
         $this->assertSame('25.0000', $readerResult['projects'][0]['expenses']);
@@ -205,7 +203,6 @@ class ProjectPeriodReportReadToolTest extends TestCase
         Workspace $workspace,
         User $owner,
         int $branchId,
-        string $code,
         string $title,
         string $currency,
     ): int {
@@ -213,12 +210,11 @@ class ProjectPeriodReportReadToolTest extends TestCase
             (int) $workspace->getKey(),
             $owner,
             [
-                'code' => $code,
                 'title' => $title,
                 'branch_id' => $branchId,
                 'budget_amount' => '0.0000',
                 'currency' => $currency,
-                'idempotency_key' => 'ai-project-period-create-'.strtolower($code),
+                'idempotency_key' => 'ai-project-period-create-'.sha1($title),
             ],
         );
     }

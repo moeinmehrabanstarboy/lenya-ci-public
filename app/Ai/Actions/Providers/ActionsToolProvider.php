@@ -578,9 +578,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'input_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['code', 'title'],
+                    'required' => ['title'],
                     'properties' => [
-                        'code' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64, 'pattern' => '/^[A-Za-z0-9._-]+$/'],
                         'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
                         'branch_id' => ['type' => 'integer', 'minimum' => 1],
                         'client_party_id' => ['type' => 'integer', 'minimum' => 1],
@@ -692,10 +691,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'input_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['name', 'code'],
+                    'required' => ['name'],
                     'properties' => [
                         'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
-                        'code' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 50, 'pattern' => '/^[A-Za-z0-9._-]+$/'],
                         'phone' => ['type' => 'string', 'maxLength' => 30],
                         'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 150],
                         'country_code' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 2, 'pattern' => '/^[A-Za-z]{2}$/'],
@@ -1089,7 +1087,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'version' => '1.0.0',
                 'title' => 'ویرایش مشخصات شعبه',
                 'risk' => 'medium',
-                'description' => 'Before editing, call workspace.branches.read and resolve the requested exact branch name within the active Workspace. Pass branch_name and, only when names are duplicated, the matching branch_code from that authorized directory. The server resolves the branch inside the current Tenant, Workspace and Organization. Then update only its display name, city or province after explicit preview approval. Never ask the user for or invent a numeric branch ID. Branch code, status, main-branch state and contact details are not editable.',
+                'description' => 'Before editing, call workspace.branches.read and resolve the requested branch in the active Workspace. Use the directory internal branch id when available; the assistant must never ask for a code or numeric ID. When the user selects among duplicate names by current city or province, match those visible attributes as well. The server rechecks Tenant, Workspace and Organization scope. Then update only the display name, city or province after explicit preview approval. Branch code, status, main-branch state and contact details are not editable.',
                 'operation' => 'write',
                 'permissions' => ['branches.manage'],
                 'scope' => 'workspace',
@@ -1104,7 +1102,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     'required' => ['branch_name'],
                     'properties' => [
                         'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
-                        'branch_code' => ['type' => 'string', 'maxLength' => 50],
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'branch_city' => ['type' => 'string', 'maxLength' => 100],
+                        'branch_province' => ['type' => 'string', 'maxLength' => 100],
                         'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
                         'province' => ['type' => 'string', 'maxLength' => 100],
                         'city' => ['type' => 'string', 'maxLength' => 100],
@@ -1356,7 +1356,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         int $organizationId,
     ): Branch {
         $branchName = trim((string) ($arguments['branch_name'] ?? ''));
-        $branchCode = trim((string) ($arguments['branch_code'] ?? ''));
+        $branchId = isset($arguments['branch_id']) ? (int) $arguments['branch_id'] : null;
+        $branchCity = trim((string) ($arguments['branch_city'] ?? ''));
+        $branchProvince = trim((string) ($arguments['branch_province'] ?? ''));
 
         if ($branchName === '') {
             throw ValidationException::withMessages([
@@ -1370,8 +1372,14 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ->where('organization_id', $organizationId)
             ->where('name', $branchName);
 
-        if (strlen($branchCode) > 0) {
-            $query->where('code', $branchCode);
+        if ($branchId !== null) {
+            $query->whereKey($branchId);
+        }
+        if ($branchCity !== '') {
+            $query->where('city', $branchCity);
+        }
+        if ($branchProvince !== '') {
+            $query->where('province', $branchProvince);
         }
 
         $matches = $query->limit(2)->get();
@@ -1382,7 +1390,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
 
         if ($matches->count() > 1) {
             throw ValidationException::withMessages([
-                'branch_code' => 'چند شعبه با این نام وجود دارد؛ کد شعبه را از فهرست مجاز مشخص کنید.',
+                'branch_name' => 'چند شعبه با این نام وجود دارد؛ شهر یا استان فعلی شعبه را از فهرست مجاز مشخص کنید.',
             ]);
         }
 
@@ -2272,19 +2280,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ]);
         }
 
-        $duplicateCode = DB::table('branches')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('organization_id', $organization->getKey())
-            ->where('code', $arguments['code'])
-            ->exists();
-
-        if ($duplicateCode) {
-            throw ValidationException::withMessages([
-                'code' => 'کد این شعبه قبلاً در سازمان استفاده شده است.',
-            ]);
-        }
-
         $previousMainBranch = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -2308,7 +2303,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'organization_name' => (string) $organization->name,
             'branch' => [
                 'name' => (string) $arguments['name'],
-                'code' => (string) $arguments['code'],
+                'code' => 'تولید خودکار پس از تأیید',
                 'status' => $status,
                 'is_main' => $willBeMain,
                 'phone' => (string) ($arguments['phone'] ?? ''),
@@ -2343,18 +2338,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         }
 
         $data = $this->projects->pageData((int) $workspace->getKey(), $actor);
-        $code = strtoupper(trim((string) $arguments['code']));
         $title = trim((string) $arguments['title']);
-
-        if (DB::table('project_accounting_projects')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('code', $code)
-            ->exists()) {
-            throw ValidationException::withMessages([
-                'code' => 'کد این پروژه قبلاً در فضای کاری استفاده شده است.',
-            ]);
-        }
 
         $branch = null;
         if (isset($arguments['branch_id'])) {
@@ -2406,7 +2390,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'summary' => 'ثبت پروژه پس از تأیید صریح شما انجام خواهد شد.',
             'workspace_name' => (string) $workspace->name,
             'project' => [
-                'code' => $code,
+                'code' => 'تولید خودکار پس از تأیید',
                 'title' => $title,
                 'branch_name' => (string) ($branch->name ?? ''),
                 'client_name' => (string) ($client->name ?? ''),
@@ -2430,7 +2414,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         $data = $this->projects->pageData((int) $workspace->getKey(), $actor);
 
         $projectId = $this->projects->createProject((int) $workspace->getKey(), $actor, [
-            'code' => $arguments['code'],
             'title' => $arguments['title'],
             'branch_id' => $arguments['branch_id'] ?? null,
             'client_party_id' => $arguments['client_party_id'] ?? null,
@@ -2443,9 +2426,15 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'idempotency_key' => $actionKey,
         ]);
 
+        $generatedCode = (string) DB::table('project_accounting_projects')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $projectId)
+            ->value('code');
+
         return [
             'project_id' => $projectId,
-            'code' => strtoupper(trim((string) $arguments['code'])),
+            'code' => $generatedCode,
             'title' => trim((string) $arguments['title']),
             'status' => 'active',
         ];

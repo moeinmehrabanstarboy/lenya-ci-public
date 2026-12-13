@@ -706,8 +706,8 @@ class HospitalityReservationWorkflowTest extends TestCase
 
         $base = [$workspace->getKey(), $branch->getKey()];
         foreach ([
-            ['اتاق خانوادگی', 'RT-01'],
-            ['اتاق ویژه', 'RT-02'],
+            ['اتاق خانوادگی', 'RT-02'],
+            ['اتاق ویژه', 'RT-03'],
         ] as [$name, $expectedCode]) {
             $this->actingAs($owner)
                 ->withSession($fixture['session'])
@@ -764,7 +764,7 @@ class HospitalityReservationWorkflowTest extends TestCase
         $roomTypeId = (int) DB::table('hospitality_room_types')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('code', 'STD')
+            ->where('name', 'اتاق استاندارد')
             ->value('id');
 
         foreach (['101', '102'] as $roomNumber) {

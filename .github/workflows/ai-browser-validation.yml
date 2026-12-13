@@ -44,7 +44,7 @@ permissions:
 jobs:
   browser:
     name: Real Laravel AI browser and approval lifecycle
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
       APP_ENV: testing
