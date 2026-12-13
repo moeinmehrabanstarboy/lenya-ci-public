@@ -1719,7 +1719,6 @@ class GamingCenterService
                 'actor_id' => $actor->getKey(),
                 'tariff_id' => $tariffId,
                 'expected_revision' => $expectedRevision,
-                'code' => $code,
                 'name' => $name,
                 'device_type' => $deviceType,
                 'rate_amount' => $rateAmount,
