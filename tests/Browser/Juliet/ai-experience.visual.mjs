@@ -173,7 +173,11 @@ try {
     assert.equal(await voiceMessageMode.getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('#ai-message-composer').count(), 0);
     assert.equal(
-        await page.getByRole('button', { name: 'برای ضبط پیام صوتی، دکمه را نگه دارید' }).count(),
+        await page
+            .getByRole('button', {
+                name: 'برای ضبط پیام صوتی، دکمه را نگه دارید',
+            })
+            .count(),
         1,
     );
 
@@ -192,25 +196,47 @@ try {
     const tabletLayout = await page.evaluate(() => ({
         width: document.documentElement.scrollWidth,
         viewport: window.innerWidth,
-        sidebar: Boolean(document.querySelector('.lenya-ai-experience__sidebar')),
+        sidebar: Boolean(
+            document.querySelector('.lenya-ai-experience__sidebar'),
+        ),
         stage: Boolean(document.querySelector('.lenya-ai-experience__stage')),
-        chat: Boolean(document.querySelector('.lenya-ai-experience__chat-panel')),
-        modes: Boolean(document.querySelector('.lenya-ai-experience__mode-dock')),
+        chat: Boolean(
+            document.querySelector('.lenya-ai-experience__chat-panel'),
+        ),
+        modes: Boolean(
+            document.querySelector('.lenya-ai-experience__mode-dock'),
+        ),
     }));
     assert.ok(tabletLayout.width <= tabletLayout.viewport);
-    assert.ok(tabletLayout.sidebar && tabletLayout.stage && tabletLayout.chat && tabletLayout.modes);
+    assert.ok(
+        tabletLayout.sidebar &&
+            tabletLayout.stage &&
+            tabletLayout.chat &&
+            tabletLayout.modes,
+    );
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileLayout = await page.evaluate(() => ({
         width: document.documentElement.scrollWidth,
         viewport: window.innerWidth,
-        sidebar: Boolean(document.querySelector('.lenya-ai-experience__sidebar')),
+        sidebar: Boolean(
+            document.querySelector('.lenya-ai-experience__sidebar'),
+        ),
         stage: Boolean(document.querySelector('.lenya-ai-experience__stage')),
-        chat: Boolean(document.querySelector('.lenya-ai-experience__chat-panel')),
-        modes: Boolean(document.querySelector('.lenya-ai-experience__mode-dock')),
+        chat: Boolean(
+            document.querySelector('.lenya-ai-experience__chat-panel'),
+        ),
+        modes: Boolean(
+            document.querySelector('.lenya-ai-experience__mode-dock'),
+        ),
     }));
     assert.ok(mobileLayout.width <= mobileLayout.viewport);
-    assert.ok(mobileLayout.sidebar && mobileLayout.stage && mobileLayout.chat && mobileLayout.modes);
+    assert.ok(
+        mobileLayout.sidebar &&
+            mobileLayout.stage &&
+            mobileLayout.chat &&
+            mobileLayout.modes,
+    );
 
     await context.close();
     process.stdout.write(
