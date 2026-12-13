@@ -104,11 +104,11 @@ try {
 
     await writeFile(
         resolve(outputDir, 'geometry.json'),
-        JSON.stringify(geometry, null, 2),
+        `${JSON.stringify(geometry, null, 4)}\n`,
     );
     await writeFile(
         resolve(outputDir, 'browser-errors.json'),
-        JSON.stringify(pageErrors, null, 2),
+        `${JSON.stringify(pageErrors, null, 4)}\n`,
     );
 
     assert.deepEqual(geometry.viewport, {
