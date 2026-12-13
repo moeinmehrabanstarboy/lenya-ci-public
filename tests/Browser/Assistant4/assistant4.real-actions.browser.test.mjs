@@ -143,9 +143,11 @@ void test('browser completes real workspace tool and form preview-approval-execu
         await page
             .getByRole('region', { name: 'گفتگوی Lenya AI' })
             .waitFor({ state: 'visible' });
-        await page
-            .locator('select[aria-label="محدوده گفتگو"]')
-            .selectOption('workspace');
+        const conversationScope = page.locator(
+            'select[aria-label="محدوده گفتگو"]',
+        );
+        await conversationScope.waitFor({ state: 'visible' });
+        await conversationScope.selectOption('workspace');
 
         const bootstrap = await page.evaluate(async () => {
             const response = await fetch('/api/ai/v1/bootstrap', {
