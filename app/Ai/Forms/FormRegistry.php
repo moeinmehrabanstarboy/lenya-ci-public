@@ -12,15 +12,9 @@ final class FormRegistry
     private const FORMS = [
         'projects.project.create' => [
             'title' => 'ثبت پروژه',
-            'description' => 'اطلاعات پایه پروژه را وارد کنید؛ ثبت نهایی فقط پس از پیش‌نمایش و تأیید انجام می‌شود.',
+            'description' => 'اطلاعات پایه پروژه را وارد کنید؛ شناسه پروژه خودکار تولید می‌شود و ثبت نهایی فقط پس از پیش‌نمایش و تأیید انجام می‌شود.',
             'tool_key' => 'projects.project.create',
             'fields' => [
-                'code' => [
-                    'label' => 'کد پروژه',
-                    'type' => 'text',
-                    'required' => true,
-                    'placeholder' => 'مثلاً PRJ-002',
-                ],
                 'title' => [
                     'label' => 'عنوان پروژه',
                     'type' => 'text',
@@ -60,7 +54,7 @@ final class FormRegistry
         ],
         'workspace.branch.create' => [
             'title' => 'ایجاد شعبه',
-            'description' => 'اطلاعات شعبه جدید را تکمیل و پیش از ثبت، پیش‌نمایش آن را بررسی کنید.',
+            'description' => 'نام و مشخصات شعبه را تکمیل کنید؛ شناسه شعبه به‌صورت خودکار تولید می‌شود و ثبت نهایی فقط پس از پیش‌نمایش و تأیید انجام خواهد شد.',
             'tool_key' => 'workspace.branch.create',
             'fields' => [
                 'name' => [
@@ -68,12 +62,6 @@ final class FormRegistry
                     'type' => 'text',
                     'required' => true,
                     'placeholder' => 'مثلاً شعبه مرکزی',
-                ],
-                'code' => [
-                    'label' => 'کد شعبه',
-                    'type' => 'text',
-                    'required' => true,
-                    'placeholder' => 'مثلاً BR-002',
                 ],
                 'phone' => [
                     'label' => 'تلفن',
