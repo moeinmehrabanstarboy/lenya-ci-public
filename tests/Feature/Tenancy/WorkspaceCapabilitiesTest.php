@@ -169,7 +169,7 @@ class WorkspaceCapabilitiesTest extends TestCase
     /**
      * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace}
      */
-    public function test_personal_finance_capabilities_require_an_active_subscription(): void
+    public function test_personal_finance_capabilities_remain_available_without_an_active_subscription(): void
     {
         [$owner, $tenant] = $this->createBusinessWorkspace();
         $tenant->subscription()->firstOrFail()->update([
@@ -182,8 +182,8 @@ class WorkspaceCapabilitiesTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('tenancy.workspaces.0.type', 'personal')
-                ->where('tenancy.workspaces.0.canViewFinancialAccounts', false)
-                ->where('tenancy.workspaces.0.canManageFinancialAccounts', false));
+                ->where('tenancy.workspaces.0.canViewFinancialAccounts', true)
+                ->where('tenancy.workspaces.0.canManageFinancialAccounts', true));
     }
 
     private function createBusinessWorkspace(): array
