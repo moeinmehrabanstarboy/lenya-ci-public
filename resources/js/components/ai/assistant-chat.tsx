@@ -23,7 +23,7 @@ import AssistantMessage from '@/components/ai/assistant-message';
 import { useAiChat } from '@/hooks/ai/use-ai-chat';
 import { aiClient } from '@/lib/ai/client';
 import { normalizeNavigationTargets } from '@/lib/ai/navigation';
-import type { AiNavigationTarget, AiScope } from '@/lib/ai/types';
+import type { AiExperienceMode, AiNavigationTarget, AiScope } from '@/lib/ai/types';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -37,8 +37,10 @@ type SharedProps = {
 
 export default function AssistantChat({
     variant = 'page',
+    experienceMode = 'text',
 }: {
     variant?: 'page' | 'panel';
+    experienceMode?: AiExperienceMode;
 }) {
     const chat = useAiChat();
     const { tenancy } = usePage<SharedProps>().props;
@@ -46,6 +48,23 @@ export default function AssistantChat({
     const scrollRef = useRef<HTMLDivElement>(null);
     const scrollContentRef = useRef<HTMLDivElement>(null);
     const shouldFollowRef = useRef(true);
+    const saveVoiceReplyAudio = useCallback(
+        async (serverMessageId: string, audio: Blob) => {
+            const conversationId = chat.activeConversationId;
+            if (!conversationId) {
+                throw new Error('مکالمه فعال برای ذخیره صدای پاسخ پیدا نشد.');
+            }
+
+            await aiClient.storeVoiceMessageAudio(
+                conversationId,
+                serverMessageId,
+                audio,
+            );
+            chat.markVoiceAudioAvailable(serverMessageId);
+        },
+        [chat.activeConversationId, chat.markVoiceAudioAvailable],
+    );
+
     const [historyOpen, setHistoryOpen] = useState(false);
     const [formsOpen, setFormsOpen] = useState(false);
     const [contextOpen, setContextOpen] = useState(false);
@@ -615,14 +634,12 @@ export default function AssistantChat({
                                             />
                                         </div>
                                         <h2 className="mt-5 text-xl font-bold">
-                                            چطور کمکتان کنم؟
+                                            {experienceMode === 'text' ? 'چطور کمکتان کنم؟' : experienceMode === 'voice-message' ? 'پیام صوتی خود را ضبط کنید' : 'گفت‌وگوی زنده با لنیا'}
                                         </h2>
                                         <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                                            به فارسی بنویسید؛ می‌توانید درباره
-                                            اطلاعات مجاز، گزارش‌ها، فرم‌ها و عملیات
-                                            قابل تأیید گفتگو کنید.
+                                            {experienceMode === 'text' ? 'به فارسی بنویسید؛ درباره اطلاعات مجاز، گزارش‌ها و عملیات قابل تأیید گفتگو کنید.' : experienceMode === 'voice-message' ? 'برای ارسال پیام صوتی، دکمه میکروفون را نگه دارید و پس از پایان صحبت رها کنید.' : 'برای آغاز مکالمه صوتی، جلسه را شروع کنید و سپس صحبت کنید.'}
                                         </p>
-                                        <div className="mt-5 grid w-full gap-2 sm:grid-cols-2">
+                                        {experienceMode === 'text' ? <div className="mt-5 grid w-full gap-2 sm:grid-cols-2">
                                             {[
                                                 'خلاصه وضعیت فضای کاری را نشان بده',
                                                 'برای ثبت یک عملیات، اطلاعات لازم را بپرس',
@@ -641,7 +658,7 @@ export default function AssistantChat({
                                                     {suggestion}
                                                 </button>
                                             ))}
-                                        </div>
+                                        </div> : null}
                                     </div>
                                 ) : (
                                     chat.messages.map((message) => (
@@ -651,6 +668,8 @@ export default function AssistantChat({
                                             navigationTargets={
                                                 navigationTargets
                                             }
+                                            displayMode={experienceMode === 'text' ? 'text' : 'audio'}
+                                            conversationId={chat.activeConversationId}
                                         />
                                     ))
                                 )}
@@ -679,6 +698,8 @@ export default function AssistantChat({
                             disabled={chat.loading}
                             onSubmit={chat.sendMessage}
                             onVoiceSubmit={chat.sendVoiceMessage}
+                            onVoiceAudioReady={saveVoiceReplyAudio}
+                            experienceMode={experienceMode}
                             onStop={chat.stop}
                         />
                     </div>

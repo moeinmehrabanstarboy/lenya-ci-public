@@ -10,9 +10,13 @@ import type { AiChatMessage, AiNavigationTarget } from '@/lib/ai/types';
 export default function AssistantMessage({
     message,
     navigationTargets = [],
+    displayMode = 'text',
+    conversationId,
 }: {
     message: AiChatMessage;
     navigationTargets?: AiNavigationTarget[];
+    displayMode?: 'text' | 'audio';
+    conversationId?: string | null;
 }) {
     const isUser = message.role === 'user';
     const navigationTarget = message.navigationTargetId
@@ -23,6 +27,68 @@ export default function AssistantMessage({
     const [speechUrl, setSpeechUrl] = useState<string | null>(null);
     const [speechBusy, setSpeechBusy] = useState(false);
     const [speechError, setSpeechError] = useState<string | null>(null);
+    const [savedAudioUrl, setSavedAudioUrl] = useState<string | null>(null);
+    const [savedAudioLoading, setSavedAudioLoading] = useState(false);
+    const [savedAudioError, setSavedAudioError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (
+            displayMode !== 'audio' ||
+            isUser ||
+            !conversationId ||
+            !message.serverId ||
+            !message.voiceAudioAvailable
+        ) {
+            setSavedAudioUrl(null);
+            setSavedAudioError(null);
+            setSavedAudioLoading(false);
+            return;
+        }
+
+        let active = true;
+        let objectUrl: string | null = null;
+        const controller = new AbortController();
+        setSavedAudioLoading(true);
+        setSavedAudioError(null);
+
+        void aiClient
+            .getVoiceMessageAudio(conversationId, message.serverId, controller.signal)
+            .then((audio) => {
+                if (!active) {
+                    return;
+                }
+                objectUrl = URL.createObjectURL(audio);
+                setSavedAudioUrl(objectUrl);
+            })
+            .catch((reason: unknown) => {
+                if (
+                    !active ||
+                    (reason instanceof DOMException && reason.name === 'AbortError')
+                ) {
+                    return;
+                }
+                setSavedAudioError('پخش صدای ذخیره‌شده در دسترس نیست.');
+            })
+            .finally(() => {
+                if (active) {
+                    setSavedAudioLoading(false);
+                }
+            });
+
+        return () => {
+            active = false;
+            controller.abort();
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+            }
+        };
+    }, [
+        conversationId,
+        displayMode,
+        isUser,
+        message.serverId,
+        message.voiceAudioAvailable,
+    ]);
 
     useEffect(() => {
         return () => {
@@ -79,25 +145,58 @@ export default function AssistantMessage({
                         : 'rounded-tl-md border bg-card text-card-foreground'
                 }`}
             >
-                <div className="text-sm leading-7 break-words whitespace-pre-wrap">
-                    {message.content ||
-                        (message.status === 'streaming'
-                            ? 'در حال آماده‌سازی پاسخ…'
-                            : '')}
-                </div>
+                {displayMode === 'audio' ? (
+                    <div className="min-w-0" aria-label={isUser ? 'پیام صوتی شما' : 'پاسخ صوتی لنیا'}>
+                        {isUser ? (
+                            <p className="text-xs font-medium text-current/85">
+                                پیام صوتی شما
+                            </p>
+                        ) : message.status === 'streaming' ? (
+                            <p className="text-xs text-muted-foreground">
+                                لنیا در حال آماده‌سازی پاسخ صوتی است…
+                            </p>
+                        ) : savedAudioLoading ? (
+                            <p className="text-xs text-muted-foreground" role="status">
+                                در حال بارگذاری صدای پاسخ…
+                            </p>
+                        ) : savedAudioUrl ? (
+                            <audio
+                                controls
+                                preload="none"
+                                src={savedAudioUrl}
+                                className="h-10 w-full min-w-48"
+                                aria-label="پخش مجدد پاسخ صوتی لنیا"
+                            />
+                        ) : (
+                            <p className="text-xs text-muted-foreground" role="status">
+                                {savedAudioError || 'برای این پاسخ فایل صوتی ذخیره‌شده‌ای موجود نیست.'}
+                            </p>
+                        )}
+                    </div>
+                ) : (
+                    <>
+                        <div className="text-sm leading-7 break-words whitespace-pre-wrap">
+                            {message.content ||
+                                (message.status === 'streaming'
+                                    ? 'در حال آماده‌سازی پاسخ…'
+                                    : '')}
+                        </div>
 
-                {message.status === 'error' ? (
-                    <p className="mt-2 text-xs text-destructive">
-                        پاسخ کامل دریافت نشد. امکان تلاش دوباره وجود دارد.
-                    </p>
-                ) : null}
-                {message.status === 'cancelled' ? (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                        پاسخ متوقف شد.
-                    </p>
-                ) : null}
+                        {message.status === 'error' ? (
+                            <p className="mt-2 text-xs text-destructive">
+                                پاسخ کامل دریافت نشد. امکان تلاش دوباره وجود دارد.
+                            </p>
+                        ) : null}
+                        {message.status === 'cancelled' ? (
+                            <p className="mt-2 text-xs text-muted-foreground">
+                                پاسخ متوقف شد.
+                            </p>
+                        ) : null}
+                    </>
+                )}
 
-                {!isUser &&
+                {displayMode === 'text' &&
+                !isUser &&
                 message.status === 'complete' &&
                 message.content.trim() ? (
                     <div className="mt-3 border-t pt-3">
@@ -141,7 +240,7 @@ export default function AssistantMessage({
                     </div>
                 ) : null}
 
-                {message.timeline?.length ? (
+                {displayMode === 'text' && message.timeline?.length ? (
                     <div className="mt-3 space-y-2 border-t pt-3">
                         {message.timeline.map((item) => (
                             <div
@@ -160,14 +259,14 @@ export default function AssistantMessage({
                     </div>
                 ) : null}
 
-                {message.actionPreview ? (
+                {displayMode === 'text' && message.actionPreview ? (
                     <ActionPreviewCard preview={message.actionPreview} />
                 ) : null}
-                {message.formDraft ? (
+                {displayMode === 'text' && message.formDraft ? (
                     <FormDraftCard draft={message.formDraft} />
                 ) : null}
 
-                {navigationTarget ? (
+                {displayMode === 'text' && navigationTarget ? (
                     <section
                         className="mt-3 rounded-xl border bg-muted/30 p-3"
                         aria-label="پیوند صفحه مجاز"
@@ -184,7 +283,7 @@ export default function AssistantMessage({
                     </section>
                 ) : null}
 
-                {message.citations?.length ? (
+                {displayMode === 'text' && message.citations?.length ? (
                     <section
                         className="mt-3 border-t pt-3"
                         aria-label="منابع پاسخ"
