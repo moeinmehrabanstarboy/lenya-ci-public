@@ -20,6 +20,12 @@ class RestaurantController extends Controller
     ): RedirectResponse {
         $branchId = $restaurant->workspaceEntryBranchId($workspace, $request->user());
 
+        if ($branchId === null) {
+            return redirect()->route('workspaces.branches.index', [
+                'workspace' => $workspace,
+            ]);
+        }
+
         return redirect()->route('workspaces.restaurant.show', [
             'workspace' => $workspace,
             'branch' => $branchId,

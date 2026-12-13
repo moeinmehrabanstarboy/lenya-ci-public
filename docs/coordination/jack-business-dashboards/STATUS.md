@@ -89,3 +89,20 @@
 - CI workflow hardening committed as `6ab4557` and `983b4c3`: formatter workflow is now read-only (`contents: read`, `persist-credentials: false`, `vp fmt --check`) and no longer pushes commits or dispatches other workflows.
 - Current-head CI for `983b4c3` has been triggered; latest observed checks were queued/in progress. A previous Assistant 4 browser disclosure test failed on parent HEAD and is outside Jack's changed-file set; a fresh rerun is part of the current CI gate.
 - `main` remains at `e8a458e96ed9d49595469aaa0a87c5961a044729` and untouched. Do not merge until required checks are green and the owner explicitly approves.
+
+## 2026-12-13 — Branchless dashboard entry guidance
+
+- Root cause confirmed: Gaming, Hospitality and Restaurant workspace entry services previously returned 404 when no accessible active branch existed; the shared navigation could still expose those entry links.
+- Added a shared Persian branch-setup dialog to workspace cards and command-center shortcuts. It intercepts branch-bound navigation before Inertia requests and disables link prefetch while no active branch exists.
+- The guide links to branch management only when the current user has `branches.view`; otherwise it instructs the user to contact the workspace owner/manager.
+- Server entry routes for Gaming, Hospitality and Restaurant now redirect a genuinely branchless, authorized workspace to its existing branch-management page. If active branches exist but the current user has no branch access, the server continues to deny access (403).
+- Added frontend contract coverage, cross-vertical branchless-entry feature tests, and a Gaming branch-isolation regression test. Local execution and PR/CI validation remain pending; this environment cannot resolve GitHub for a local checkout, and repository coordination requires owner approval before opening a PR.
+
+## Current execution record
+
+- Implementation commit: `529fa617273b7eb7a54eb06f0c1e263179662315` on `feature/lenya-business-dashboards-jack`.
+- Branch delta after the implementation and documentation updates: 3 commits ahead, 0 behind; 14 implementation files changed.
+- `development` remains `df0bf1158ffca5f848de782b65c7e256fe200f73`.
+- `main` remains `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+- GitHub Actions has no run associated with this commit yet. A local checkout attempt failed because this environment could not resolve `github.com`; the tests are added but are not claimed as executed.
+- Pull request creation and merge remain pending explicit project-owner approval.

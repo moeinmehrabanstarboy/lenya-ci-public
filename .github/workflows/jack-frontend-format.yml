@@ -37,7 +37,9 @@ jobs:
         run: |
           set -euo pipefail
           ./node_modules/.bin/vp fmt --check \
+            resources/js/components/app-top-navigation.tsx \
             resources/js/components/verticals/reports/operational-reports-page.tsx \
+            resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx \
             resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx \
             resources/js/components/workspaces/core/WorkspaceCard.tsx \
             resources/js/components/workspaces/operations/operations-live-page.tsx \

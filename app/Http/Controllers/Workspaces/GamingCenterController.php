@@ -22,6 +22,12 @@ class GamingCenterController extends Controller
     ): RedirectResponse {
         $branchId = $gaming->workspaceEntryBranchId($workspace, $request->user());
 
+        if ($branchId === null) {
+            return redirect()->route('workspaces.branches.index', [
+                'workspace' => $workspace,
+            ]);
+        }
+
         return redirect()->route('workspaces.gaming.show', [
             'workspace' => $workspace,
             'branch' => $branchId,

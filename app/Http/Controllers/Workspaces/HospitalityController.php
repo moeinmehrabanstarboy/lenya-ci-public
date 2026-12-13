@@ -20,6 +20,12 @@ class HospitalityController extends Controller
     ): RedirectResponse {
         $branchId = $hospitality->workspaceEntryBranchId($workspace, $request->user());
 
+        if ($branchId === null) {
+            return redirect()->route('workspaces.branches.index', [
+                'workspace' => $workspace,
+            ]);
+        }
+
         return redirect()->route('workspaces.hospitality.show', [
             'workspace' => $workspace,
             'branch' => $branchId,
