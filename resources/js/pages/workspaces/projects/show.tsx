@@ -2616,7 +2616,10 @@ export default function ProjectShow() {
                                         onSubmit={submitStage}
                                         className="grid gap-3 sm:grid-cols-2"
                                     >
-                                        <p className="text-xs text-muted-foreground">شناسه مرحله پس از ثبت به‌صورت خودکار تولید می‌شود.</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            شناسه مرحله پس از ثبت به‌صورت خودکار
+                                            تولید می‌شود.
+                                        </p>
                                         <Field
                                             label="عنوان مرحله"
                                             required
@@ -2847,7 +2850,11 @@ export default function ProjectShow() {
                                                     onSubmit={submitStageEdit}
                                                     className="grid w-full gap-3 border-t pt-3 sm:grid-cols-2"
                                                 >
-                                                    <p className="text-xs text-muted-foreground">شناسه مرحله ثبت‌شده ثابت می‌ماند و قابل ویرایش نیست.</p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        شناسه مرحله ثبت‌شده ثابت
+                                                        می‌ماند و قابل ویرایش
+                                                        نیست.
+                                                    </p>
                                                     <Field
                                                         label="عنوان مرحله"
                                                         value={

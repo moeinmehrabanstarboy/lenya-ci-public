@@ -261,7 +261,10 @@ export default function ProjectsIndex() {
                                 onSubmit={submit}
                                 className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                             >
-                                <p className="text-xs text-muted-foreground">شناسه پروژه پس از ثبت به‌صورت خودکار تولید می‌شود.</p>
+                                <p className="text-xs text-muted-foreground">
+                                    شناسه پروژه پس از ثبت به‌صورت خودکار تولید
+                                    می‌شود.
+                                </p>
                                 <Field
                                     label="عنوان پروژه"
                                     value={form.data.title}

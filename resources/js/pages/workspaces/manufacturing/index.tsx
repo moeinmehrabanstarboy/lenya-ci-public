@@ -15,7 +15,10 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
-import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
+import {
+    formatPersianDate,
+    formatPersianDateTime,
+} from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 
 type Product = {
@@ -2907,7 +2910,10 @@ export default function ManufacturingIndex() {
                                         onSubmit={submitCenter}
                                         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6"
                                     >
-                                        <p className="text-xs text-muted-foreground">شناسه خط تولید پس از ثبت به‌صورت خودکار تولید می‌شود.</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            شناسه خط تولید پس از ثبت به‌صورت
+                                            خودکار تولید می‌شود.
+                                        </p>
                                         <Field
                                             label="عنوان خط"
                                             value={centerForm.data.name}
@@ -4054,7 +4060,9 @@ export default function ManufacturingIndex() {
                                                                         className="flex flex-wrap items-center justify-between gap-2"
                                                                     >
                                                                         <p className="text-muted-foreground">
-                                                                            {formatPersianDate(item.calendar_date)}{' '}
+                                                                            {formatPersianDate(
+                                                                                item.calendar_date,
+                                                                            )}{' '}
                                                                             ·{' '}
                                                                             {item.is_working_day
                                                                                 ? item.capacity_minutes.toLocaleString(
@@ -4133,7 +4141,11 @@ export default function ManufacturingIndex() {
                                                     }}
                                                     className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
                                                 >
-                                                    <p className="text-xs text-muted-foreground">شناسه ایستگاه کاری تولید به‌صورت خودکار تولید می‌شود.</p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        شناسه ایستگاه کاری تولید
+                                                        به‌صورت خودکار تولید
+                                                        می‌شود.
+                                                    </p>
                                                     <Field
                                                         label="عنوان ایستگاه جدید"
                                                         value={

@@ -523,9 +523,7 @@ export default function StoreVariants() {
             setNotice('حداکثر ۲۰ ویژگی برای هر کالا قابل ثبت است.');
             return;
         }
-        if (
-            (editingProduct.parent_product_id === null && !editUnit.trim())
-        ) {
+        if (editingProduct.parent_product_id === null && !editUnit.trim()) {
             setNotice('نام و واحد اندازه‌گیری کالای پایه الزامی است.');
             return;
         }
@@ -572,8 +570,7 @@ export default function StoreVariants() {
 
     function submitVariant(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!props.canManageCatalog || busy || !parentId)
-            return;
+        if (!props.canManageCatalog || busy || !parentId) return;
         const attributes = Object.fromEntries(
             attributeRows
                 .filter((row) => row.key.trim() && row.value.trim())
@@ -593,7 +590,7 @@ export default function StoreVariants() {
                 onSuccess: () => {
                     setNotice('تنوع کالا در کاتالوگ ثبت شد.');
                     setVariantName('');
-                                setVariantBarcode('');
+                    setVariantBarcode('');
                     setAttributeRows([{ key: '', value: '' }]);
                 },
                 onError: () =>
@@ -634,7 +631,7 @@ export default function StoreVariants() {
                 preserveScroll: true,
                 onSuccess: () => {
                     setNotice('فهرست قیمت ثبت شد.');
-                                setPriceListName('');
+                    setPriceListName('');
                     setPriceCurrency('');
                     setPriceBranch('');
                     setValidFrom('');
@@ -1149,7 +1146,9 @@ export default function StoreVariants() {
                                                                           movement.referenceId
                                                                         : ''}{' '}
                                                                     ·{' '}
-                                                                    {formatPersianDateTime(movement.createdAt)}
+                                                                    {formatPersianDateTime(
+                                                                        movement.createdAt,
+                                                                    )}
                                                                 </p>
                                                             </div>
                                                             <span className="font-semibold tabular-nums">
@@ -1261,7 +1260,9 @@ export default function StoreVariants() {
                                                                 </Badge>
                                                             </div>
                                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                                {formatPersianDateTime(event.occurredAt)}{' '}
+                                                                {formatPersianDateTime(
+                                                                    event.occurredAt,
+                                                                )}{' '}
                                                                 ·{' '}
                                                                 {event.actorName ??
                                                                     'کاربر'}
@@ -1338,7 +1339,15 @@ export default function StoreVariants() {
                                             className="h-10 rounded-md border bg-background px-3"
                                         />
                                     </label>
-                                    <div className="space-y-1"><Label>شناسه خودکار (SKU)</Label><p dir="ltr" className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-left">{editingProduct.sku}</p></div>
+                                    <div className="space-y-1">
+                                        <Label>شناسه خودکار (SKU)</Label>
+                                        <p
+                                            dir="ltr"
+                                            className="rounded-md border bg-muted/40 px-3 py-2 text-left text-sm"
+                                        >
+                                            {editingProduct.sku}
+                                        </p>
+                                    </div>
                                     <label className="grid gap-1 text-sm">
                                         بارکد
                                         <input
@@ -1900,7 +1909,10 @@ export default function StoreVariants() {
                                                 className="h-10 rounded-md border bg-background px-3"
                                             />
                                         </label>
-                                        <p className="text-xs text-muted-foreground">SKU تنوع پس از ثبت به‌صورت خودکار تولید می‌شود.</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            SKU تنوع پس از ثبت به‌صورت خودکار
+                                            تولید می‌شود.
+                                        </p>
                                     </div>
                                     <label className="grid gap-1 text-sm">
                                         بارکد (اختیاری)
@@ -2022,7 +2034,10 @@ export default function StoreVariants() {
                                     className="space-y-3"
                                 >
                                     <div className="grid gap-3 sm:grid-cols-2">
-                                        <p className="text-xs text-muted-foreground">کد فهرست قیمت به‌صورت خودکار تولید می‌شود.</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            کد فهرست قیمت به‌صورت خودکار تولید
+                                            می‌شود.
+                                        </p>
                                         <label className="grid gap-1 text-sm">
                                             نام فهرست
                                             <input
@@ -2386,7 +2401,9 @@ export default function StoreVariants() {
                                                                                             ? 'مصرف شد'
                                                                                             : event.toStatus}{' '}
                                                                                     ·{' '}
-                                                                                    {formatPersianDateTime(event.occurredAt)}{' '}
+                                                                                    {formatPersianDateTime(
+                                                                                        event.occurredAt,
+                                                                                    )}{' '}
                                                                                     ·{' '}
                                                                                     {event.actorName ??
                                                                                         'کاربر'}

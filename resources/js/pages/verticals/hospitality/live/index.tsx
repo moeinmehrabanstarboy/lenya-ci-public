@@ -1080,7 +1080,10 @@ export default function HospitalityLiveOperations() {
                                     onSubmit={createRoomType}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
-                                    <p className="text-xs text-muted-foreground">شناسه نوع اتاق به‌صورت خودکار تولید می‌شود.</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        شناسه نوع اتاق به‌صورت خودکار تولید
+                                        می‌شود.
+                                    </p>
                                     <label className="grid gap-1 text-sm">
                                         نام نوع اتاق
                                         <input
