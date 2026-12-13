@@ -1772,7 +1772,7 @@ class SharedOperationsServiceTest extends TestCase
             ]);
             $this->fail('A warehouse with stock history cannot be renamed.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('code', $exception->errors());
+            $this->assertArrayHasKey('name', $exception->errors());
         }
 
         try {
