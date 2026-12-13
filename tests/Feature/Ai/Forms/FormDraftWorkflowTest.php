@@ -197,7 +197,7 @@ class FormDraftWorkflowTest extends TestCase
             'workspace.branch.update',
             [
                 'branch_name' => $branchName,
-                'branch_code' => $branchCode,
+                'branch_city' => 'تهران',
                 'city' => 'اصفهان',
             ],
             'branch-update-max-length-idempotency-0001',
@@ -214,7 +214,7 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertStringContainsString($branchCode, $summary);
     }
 
-    public function test_branch_update_requires_code_when_branch_name_is_ambiguous(): void
+    public function test_branch_update_uses_location_when_branch_name_is_ambiguous(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
         app(CurrentTenant::class)->set($tenant);
@@ -240,14 +240,14 @@ class FormDraftWorkflowTest extends TestCase
             );
             $this->fail('A duplicate branch name must require a disambiguating branch code.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('branch_code', $exception->errors());
+            $this->assertArrayHasKey('branch_name', $exception->errors());
         }
 
         $preview = app(ToolRegistry::class)->preview(
             'workspace.branch.update',
             [
                 'branch_name' => 'شعبه هم‌نام',
-                'branch_code' => $first->code,
+                'branch_city' => 'تهران',
                 'city' => 'اصفهان',
             ],
             $context,
