@@ -1139,15 +1139,14 @@ class HospitalityService
     ): int {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, , $branch] = $this->context($workspaceId, $branchId, $actor, true);
-            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) $data['name']);
             $capacity = (int) $data['capacity'];
 
-            if (($requestedCode !== null && preg_match('/^[A-Z0-9._-]{2,40}$/', $requestedCode) !== 1) || $name === '' || $capacity < 1 || $capacity > 300) {
+            if ($name === '' || $capacity < 1 || $capacity > 300) {
                 throw ValidationException::withMessages(['room_type' => 'مشخصات نوع اتاق معتبر نیست.']);
             }
 
-            $code = $requestedCode ?? $this->resourceCodes->next(
+            $code = $this->resourceCodes->next(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
                 'workspace',
