@@ -75,6 +75,21 @@ await test('business onboarding selects data-driven workspace profiles from the 
         );
     }
 
+    for (const profile of [
+        'industrial.factory',
+        'industrial.workshop',
+        'industrial.production_unit',
+        'industrial.assembly_unit',
+        'contracting.independent',
+        'contracting.company',
+        'contracting.project_team',
+    ]) {
+        assert.ok(
+            profileCatalog.includes("'" + profile + "'"),
+            'workspace profile catalog is missing ' + profile,
+        );
+    }
+
     assert.match(onboarding, /workspaceFamilies: WorkspaceFamilyOption\[\]/);
     assert.match(onboarding, /workspaceProfiles: WorkspaceProfileOption\[\]/);
     assert.match(onboarding, /id="workspace-family"/);
@@ -237,6 +252,14 @@ await test('business workspace cards expose the dedicated dashboard for every su
         'workspace.canReadRestaurant',
         'workspace.canReadGaming',
         'workspace.canReadHospitality',
+        "profileFamily === 'industrial'",
+        'workspace.canReadManufacturing',
+        "'/manufacturing'",
+        "profileFamily === 'contracting'",
+        'workspace.canReadProjects',
+        "'/projects'",
+        'ورود به پنل مدیریت تولید',
+        'ورود به مدیریت پروژه‌ها',
         'workspace.active_branches_count === 0',
         'ایجاد شعبه اول',
         'فعال‌سازی شعب',
@@ -282,6 +305,8 @@ await test('business workspace cards expose the dedicated dashboard for every su
         'canReadRestaurant',
         'canReadGaming',
         'canReadHospitality',
+        'canReadManufacturing',
+        'canReadProjects',
     ]) {
         assert.ok(
             inertia.includes(capability),
