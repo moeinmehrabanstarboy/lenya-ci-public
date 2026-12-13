@@ -7,6 +7,7 @@ on:
     branches:
       - assistant-2-manufacturing-project-accounting
       - assistant-2-manufacturing-costing
+      - feature/automatic-business-resource-codes
       - main
     paths:
       - 'resources/js/**'
