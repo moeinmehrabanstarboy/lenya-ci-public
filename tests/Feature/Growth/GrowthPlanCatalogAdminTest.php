@@ -151,7 +151,6 @@ class GrowthPlanCatalogAdminTest extends TestCase
         ]);
     }
 
-
     public function test_plan_with_an_uncertain_payment_cannot_be_reconfigured(): void
     {
         $owner = User::factory()->create();
@@ -203,7 +202,6 @@ class GrowthPlanCatalogAdminTest extends TestCase
                 ->value,
         );
     }
-
 
     public function test_plan_configuration_rejects_zero_capacity_and_unknown_modules(): void
     {
