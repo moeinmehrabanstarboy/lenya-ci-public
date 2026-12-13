@@ -578,9 +578,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'input_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['code', 'title'],
+                    'required' => ['title'],
                     'properties' => [
-                        'code' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64, 'pattern' => '/^[A-Za-z0-9._-]+$/'],
                         'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
                         'branch_id' => ['type' => 'integer', 'minimum' => 1],
                         'client_party_id' => ['type' => 'integer', 'minimum' => 1],
@@ -2329,18 +2328,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         }
 
         $data = $this->projects->pageData((int) $workspace->getKey(), $actor);
-        $code = strtoupper(trim((string) $arguments['code']));
         $title = trim((string) $arguments['title']);
-
-        if (DB::table('project_accounting_projects')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('code', $code)
-            ->exists()) {
-            throw ValidationException::withMessages([
-                'code' => 'کد این پروژه قبلاً در فضای کاری استفاده شده است.',
-            ]);
-        }
 
         $branch = null;
         if (isset($arguments['branch_id'])) {
@@ -2392,7 +2380,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'summary' => 'ثبت پروژه پس از تأیید صریح شما انجام خواهد شد.',
             'workspace_name' => (string) $workspace->name,
             'project' => [
-                'code' => $code,
+                'code' => 'تولید خودکار پس از تأیید',
                 'title' => $title,
                 'branch_name' => (string) ($branch->name ?? ''),
                 'client_name' => (string) ($client->name ?? ''),
@@ -2416,7 +2404,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         $data = $this->projects->pageData((int) $workspace->getKey(), $actor);
 
         $projectId = $this->projects->createProject((int) $workspace->getKey(), $actor, [
-            'code' => $arguments['code'],
             'title' => $arguments['title'],
             'branch_id' => $arguments['branch_id'] ?? null,
             'client_party_id' => $arguments['client_party_id'] ?? null,
@@ -2429,9 +2416,15 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'idempotency_key' => $actionKey,
         ]);
 
+        $generatedCode = (string) DB::table('project_accounting_projects')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $projectId)
+            ->value('code');
+
         return [
             'project_id' => $projectId,
-            'code' => strtoupper(trim((string) $arguments['code'])),
+            'code' => $generatedCode,
             'title' => trim((string) $arguments['title']),
             'status' => 'active',
         ];
