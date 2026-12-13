@@ -222,14 +222,12 @@ export default function GamingLiveOperations() {
     const base =
         '/workspaces/' + workspace.id + '/branches/' + branch.id + '/gaming';
 
-    const [code, setCode] = useState('');
     const [name, setName] = useState('');
     const [deviceType, setDeviceType] = useState('pc');
     const [capacity, setCapacity] = useState('1');
     const [selectedStation, setSelectedStation] = useState('');
     const [nextStatus, setNextStatus] = useState('needs_review');
     const [reason, setReason] = useState('');
-    const [tariffCode, setTariffCode] = useState('');
     const [tariffName, setTariffName] = useState('');
     const [tariffDevice, setTariffDevice] = useState('pc');
     const [tariffRate, setTariffRate] = useState('');
@@ -242,11 +240,9 @@ export default function GamingLiveOperations() {
         Record<number, string>
     >({});
     const [packageTariff, setPackageTariff] = useState('');
-    const [packageCode, setPackageCode] = useState('');
     const [packageName, setPackageName] = useState('');
     const [packageMinutes, setPackageMinutes] = useState('120');
     const [packagePrice, setPackagePrice] = useState('');
-    const [serviceCode, setServiceCode] = useState('');
     const [serviceName, setServiceName] = useState('');
     const [serviceCategory, setServiceCategory] = useState('drink');
     const [serviceCatalogSearch, setServiceCatalogSearch] = useState('');
@@ -321,7 +317,6 @@ export default function GamingLiveOperations() {
         router.post(
             base + '/tariffs',
             {
-                code: tariffCode,
                 name: tariffName,
                 device_type: tariffDevice,
                 rate_amount: tariffRate,
@@ -334,13 +329,12 @@ export default function GamingLiveOperations() {
                 preserveScroll: true,
                 onSuccess: () => {
                     setNotice('تعرفه در سرور ثبت شد.');
-                    setTariffCode('');
                     setTariffName('');
                     setTariffRate('');
                 },
                 onError: () =>
                     setNotice(
-                        'ثبت تعرفه انجام نشد؛ کد، نرخ و ارز سازمان را بررسی کنید.',
+                        'ثبت تعرفه انجام نشد؛ نوع دستگاه، نرخ و ارز سازمان را بررسی کنید.',
                     ),
                 onFinish: () => setSubmitting(false),
             },
@@ -355,7 +349,6 @@ export default function GamingLiveOperations() {
             base + '/time-packages',
             {
                 tariff_id: Number(packageTariff),
-                code: packageCode,
                 name: packageName,
                 included_minutes: Number(packageMinutes),
                 package_price: packagePrice,
@@ -365,7 +358,6 @@ export default function GamingLiveOperations() {
                 preserveScroll: true,
                 onSuccess: () => {
                     setNotice('بسته زمانی برای این شعبه ثبت شد.');
-                    setPackageCode('');
                     setPackageName('');
                     setPackagePrice('');
                 },
@@ -385,7 +377,6 @@ export default function GamingLiveOperations() {
         router.post(
             base + '/services',
             {
-                code: serviceCode,
                 name: serviceName,
                 category: serviceCategory,
                 unit_name: serviceUnitName,
@@ -398,7 +389,6 @@ export default function GamingLiveOperations() {
                     setNotice(
                         'خدمت جانبی ثبت شد و برای نشست‌های بعدی قابل افزودن است.',
                     );
-                    setServiceCode('');
                     setServiceName('');
                     setServicePrice('');
                 },
@@ -445,7 +435,6 @@ export default function GamingLiveOperations() {
         router.post(
             base + '/stations',
             {
-                code,
                 name,
                 device_type: deviceType,
                 capacity: Number(capacity),
@@ -455,7 +444,6 @@ export default function GamingLiveOperations() {
                 preserveScroll: true,
                 onSuccess: () => {
                     setNotice('ایستگاه پس از تأیید سرور ثبت شد.');
-                    setCode('');
                     setName('');
                     setCapacity('1');
                 },
@@ -1135,7 +1123,8 @@ export default function GamingLiveOperations() {
                             <CardHeader>
                                 <CardTitle>ثبت ایستگاه جدید</CardTitle>
                                 <CardDescription>
-                                    کد در محدوده همین شعبه یکتا است.
+                                    کد هر نوع ایستگاه به‌صورت خودکار و یکتا در
+                                    همین شعبه تولید می‌شود.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
@@ -1144,21 +1133,10 @@ export default function GamingLiveOperations() {
                                         onSubmit={createStation}
                                         className="space-y-3"
                                     >
-                                        <label className="grid gap-1 text-sm">
-                                            کد ایستگاه
-                                            <input
-                                                required
-                                                minLength={2}
-                                                maxLength={32}
-                                                pattern="[A-Za-z0-9._-]+"
-                                                value={code}
-                                                onChange={(event) =>
-                                                    setCode(event.target.value)
-                                                }
-                                                dir="ltr"
-                                                className="h-10 rounded-md border bg-background px-3 text-left"
-                                            />
-                                        </label>
+                                        <p className="text-xs text-muted-foreground">
+                                            شناسه ایستگاه پس از ثبت به‌صورت
+                                            خودکار تولید می‌شود.
+                                        </p>
                                         <label className="grid gap-1 text-sm">
                                             نام ایستگاه
                                             <input
@@ -1249,23 +1227,10 @@ export default function GamingLiveOperations() {
                                     onSubmit={createTariff}
                                     className="space-y-3"
                                 >
-                                    <label className="grid gap-1 text-sm">
-                                        کد تعرفه
-                                        <input
-                                            required
-                                            minLength={2}
-                                            maxLength={40}
-                                            pattern="[A-Za-z0-9._-]+"
-                                            dir="ltr"
-                                            value={tariffCode}
-                                            onChange={(event) =>
-                                                setTariffCode(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3 text-left"
-                                        />
-                                    </label>
+                                    <p className="text-xs text-muted-foreground">
+                                        شناسه تعرفه متناسب با نوع دستگاه به‌صورت
+                                        خودکار تولید می‌شود.
+                                    </p>
                                     <label className="grid gap-1 text-sm">
                                         نام تعرفه
                                         <input
@@ -1449,23 +1414,10 @@ export default function GamingLiveOperations() {
                                                 ))}
                                             </select>
                                         </label>
-                                        <label className="grid gap-1 text-sm">
-                                            کد بسته
-                                            <input
-                                                required
-                                                minLength={2}
-                                                maxLength={40}
-                                                pattern="[A-Za-z0-9._-]+"
-                                                dir="ltr"
-                                                value={packageCode}
-                                                onChange={(event) =>
-                                                    setPackageCode(
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className="h-10 rounded-md border bg-background px-3 text-left"
-                                            />
-                                        </label>
+                                        <p className="text-xs text-muted-foreground">
+                                            شناسه بسته زمانی به‌صورت خودکار تولید
+                                            می‌شود.
+                                        </p>
                                         <label className="grid gap-1 text-sm">
                                             نام بسته
                                             <input
@@ -1573,23 +1525,10 @@ export default function GamingLiveOperations() {
                                         onSubmit={createCatalogService}
                                         className="space-y-3"
                                     >
-                                        <label className="grid gap-1 text-sm">
-                                            کد خدمت
-                                            <input
-                                                required
-                                                minLength={2}
-                                                maxLength={40}
-                                                pattern="[A-Za-z0-9._-]+"
-                                                dir="ltr"
-                                                value={serviceCode}
-                                                onChange={(event) =>
-                                                    setServiceCode(
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className="h-10 rounded-md border bg-background px-3 text-left"
-                                            />
-                                        </label>
+                                        <p className="text-xs text-muted-foreground">
+                                            شناسه خدمت جانبی به‌صورت خودکار تولید
+                                            می‌شود.
+                                        </p>
                                         <label className="grid gap-1 text-sm">
                                             نام خدمت
                                             <input

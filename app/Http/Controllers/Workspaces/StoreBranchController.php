@@ -20,8 +20,7 @@ class StoreBranchController extends Controller
         CurrentTenant $currentTenant,
         WorkspaceAuthorization $authorization,
     ): RedirectResponse {
-        // Authorize before the database-backed unique-code validator to avoid
-        // exposing branch-code existence to users outside this workspace.
+        // Authorize before validating or mutating branch data.
         $authorization->assertCanManage(
             $workspace,
             $currentTenant->require(),
@@ -37,11 +36,10 @@ class StoreBranchController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'code' => [
-                'required',
+                'nullable',
                 'string',
                 'max:50',
-                Rule::unique('branches', 'code')
-                    ->where('organization_id', $organization->id),
+                Rule::unique('branches', 'code')->where('organization_id', $organization->id),
             ],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:150'],

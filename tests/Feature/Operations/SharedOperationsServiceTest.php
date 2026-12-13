@@ -59,6 +59,85 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_shared_operations_generate_party_unit_sku_variant_warehouse_and_price_list_codes(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('شناسه‌های خودکار عملیات');
+        app(CurrentTenant::class)->set($tenant);
+
+        $service = app(SharedOperationsService::class);
+        $unitId = $service->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+        $partyId = $service->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری با شناسه خودکار',
+            'type' => 'customer',
+        ]);
+        $productId = $service->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'auto-generated-product-sku-0001',
+            'name' => 'کالای پایه با شناسه خودکار',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $variantId = app(StoreCatalogExtensionService::class)->createVariant(
+            $workspace->getKey(),
+            $productId,
+            $owner,
+            [
+                'name' => 'رنگ قرمز',
+                'attributes' => ['رنگ' => 'قرمز'],
+                'idempotency_key' => 'auto-generated-variant-sku-0001',
+            ],
+        );
+        $warehouseId = $service->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار با شناسه خودکار',
+        ]);
+        $priceListId = app(StoreCatalogExtensionService::class)->createPriceList(
+            $workspace->getKey(),
+            $owner,
+            [
+                'name' => 'فهرست قیمت خودکار',
+                'currency' => 'IRR',
+                'idempotency_key' => 'auto-generated-price-list-0001',
+            ],
+        );
+
+        $this->assertDatabaseHas('operations_units', [
+            'id' => $unitId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'UNIT-01',
+        ]);
+        $this->assertDatabaseHas('operations_parties', [
+            'id' => $partyId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'PTY-01',
+        ]);
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sku' => 'SKU-01',
+        ]);
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $variantId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sku' => 'SKU-02',
+        ]);
+        $this->assertDatabaseHas('operations_warehouses', [
+            'id' => $warehouseId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'WH-01',
+        ]);
+        $this->assertDatabaseHas('operations_price_lists', [
+            'id' => $priceListId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'PL-01',
+        ]);
+    }
+
     public function test_operations_records_are_restricted_to_active_tenant_and_workspace(): void
     {
         [$owner, $tenantA, $workspaceA] = $this->business('فضای الف');

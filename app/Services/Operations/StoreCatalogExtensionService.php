@@ -6,6 +6,7 @@ use App\Models\AuditEvent;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
+use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -19,6 +20,7 @@ class StoreCatalogExtensionService
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
+        private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
 
     private function context(
@@ -343,7 +345,7 @@ class StoreCatalogExtensionService
     /**
      * Return a bounded, workspace-scoped product catalogue for read-only consumers.
      *
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
     public function listCatalogProducts(int $workspaceId, User $actor, array $filters = []): array
@@ -996,10 +998,10 @@ class StoreCatalogExtensionService
 
             abort_unless($parent, 404);
             $name = trim((string) $data['name']);
-            $sku = trim((string) $data['sku']);
+            $requestedSku = filled($data['sku'] ?? null) ? strtoupper(trim((string) $data['sku'])) : null;
             $barcode = trim((string) ($data['barcode'] ?? ''));
             $attributes = $data['attributes'] ?? [];
-            if ($name === '' || $sku === '' || ! is_array($attributes) || count($attributes) > 20) {
+            if ($name === '' || ! is_array($attributes) || count($attributes) > 20) {
                 throw ValidationException::withMessages(['variant' => 'مشخصات تنوع کالا معتبر نیست.']);
             }
             foreach ($attributes as $attribute => $value) {
@@ -1011,7 +1013,7 @@ class StoreCatalogExtensionService
 
             $hash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(), 'parent_product_id' => $parentProductId,
-                'name' => $name, 'sku' => $sku, 'barcode' => $barcode,
+                'name' => $name, 'sku' => $requestedSku, 'barcode' => $barcode,
                 'attributes' => $attributes,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $existing = DB::table('operations_products')
@@ -1027,6 +1029,16 @@ class StoreCatalogExtensionService
 
                 return (int) $existing->id;
             }
+
+            $sku = $requestedSku ?? $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'workspace',
+                'operations.product.sku',
+                'SKU',
+                'operations_products',
+                'sku',
+            );
 
             if (DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())
@@ -1133,7 +1145,7 @@ class StoreCatalogExtensionService
                 : (int) ($product->unit_id ?? 0);
 
             $name = trim((string) $data['name']);
-            $sku = trim((string) $data['sku']);
+            $sku = filled($data['sku'] ?? null) ? strtoupper(trim((string) $data['sku'])) : (string) $product->sku;
             $barcode = trim((string) ($data['barcode'] ?? ''));
             $unit = trim((string) $data['unit']);
             $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
@@ -1491,7 +1503,7 @@ class StoreCatalogExtensionService
             abort_unless($variant, 404);
 
             $label = trim((string) $data['name']);
-            $sku = trim((string) $data['sku']);
+            $sku = filled($data['sku'] ?? null) ? strtoupper(trim((string) $data['sku'])) : (string) $variant->sku;
             $barcode = trim((string) ($data['barcode'] ?? ''));
             $attributes = $data['attributes'] ?? [];
 
@@ -1733,13 +1745,13 @@ class StoreCatalogExtensionService
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchId);
             $key = (string) $data['idempotency_key'];
             $this->key($key);
-            $code = strtoupper(trim((string) $data['code']));
+            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) $data['name']);
             $currency = strtoupper(trim((string) $data['currency']));
             $validFrom = isset($data['valid_from']) ? (string) $data['valid_from'] : null;
             $validUntil = isset($data['valid_until']) ? (string) $data['valid_until'] : null;
 
-            if ($code === '' || $name === '' || preg_match('/^[A-Z]{3}$/', $currency) !== 1
+            if ($name === '' || preg_match('/^[A-Z]{3}$/', $currency) !== 1
                 || ($validFrom !== null && $validUntil !== null && $validUntil < $validFrom)) {
                 throw ValidationException::withMessages(['price_list' => 'مشخصات فهرست قیمت معتبر نیست.']);
             }
@@ -1748,7 +1760,7 @@ class StoreCatalogExtensionService
             }
 
             $hash = hash('sha256', json_encode([
-                'actor_id' => $actor->getKey(), 'code' => $code, 'name' => $name, 'currency' => $currency,
+                'actor_id' => $actor->getKey(), 'code' => $requestedCode, 'name' => $name, 'currency' => $currency,
                 'branch_id' => $branchId, 'valid_from' => $validFrom, 'valid_until' => $validUntil,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $existing = DB::table('operations_price_lists')
@@ -1761,6 +1773,16 @@ class StoreCatalogExtensionService
 
                 return (int) $existing->id;
             }
+
+            $code = $requestedCode ?? $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'workspace',
+                'operations.price_list',
+                'PL',
+                'operations_price_lists',
+                'code',
+            );
 
             $id = (int) DB::table('operations_price_lists')->insertGetId([
                 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),

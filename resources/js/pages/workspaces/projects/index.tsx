@@ -54,7 +54,6 @@ type PageProps = {
     flash?: { success?: string };
 };
 type ProjectForm = {
-    code: string;
     title: string;
     branch_id: string;
     client_party_id: string;
@@ -149,7 +148,6 @@ export default function ProjectsIndex() {
     const { workspace } = props;
     const base = '/workspaces/' + workspace.id + '/projects';
     const form = useForm<ProjectForm>({
-        code: '',
         title: '',
         branch_id: '',
         client_party_id: '',
@@ -169,7 +167,6 @@ export default function ProjectsIndex() {
             preserveScroll: true,
             onSuccess: () => {
                 form.reset(
-                    'code',
                     'title',
                     'branch_id',
                     'client_party_id',
@@ -264,12 +261,10 @@ export default function ProjectsIndex() {
                                 onSubmit={submit}
                                 className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                             >
-                                <Field
-                                    label="کد پروژه"
-                                    value={form.data.code}
-                                    onChange={(v) => form.setData('code', v)}
-                                    required
-                                />
+                                <p className="text-xs text-muted-foreground">
+                                    شناسه پروژه پس از ثبت به‌صورت خودکار تولید
+                                    می‌شود.
+                                </p>
                                 <Field
                                     label="عنوان پروژه"
                                     value={form.data.title}
@@ -388,7 +383,6 @@ export default function ProjectsIndex() {
                                 )}
                                 <InputError
                                     message={
-                                        form.errors.code ||
                                         form.errors.title ||
                                         form.errors.branch_id ||
                                         form.errors.cost_center_id ||

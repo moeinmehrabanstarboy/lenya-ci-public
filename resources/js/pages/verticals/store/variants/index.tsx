@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Layers3, Plus, Search, Tag, Warehouse } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Input } from '@/components/ui/input';
@@ -210,14 +211,12 @@ export default function StoreVariants() {
     const [filtering, setFiltering] = useState(false);
     const [parentId, setParentId] = useState('');
     const [variantName, setVariantName] = useState('');
-    const [variantSku, setVariantSku] = useState('');
     const [variantBarcode, setVariantBarcode] = useState('');
     const [attributeRows, setAttributeRows] = useState([
         { key: '', value: '' },
     ]);
     const [editingProduct, setEditingProduct] = useState<Product | null>(null);
     const [editName, setEditName] = useState('');
-    const [editSku, setEditSku] = useState('');
     const [editBarcode, setEditBarcode] = useState('');
     const [editUnit, setEditUnit] = useState('');
     const [editAttributeRows, setEditAttributeRows] = useState([
@@ -228,7 +227,6 @@ export default function StoreVariants() {
         null,
     );
     const [detailLoading, setDetailLoading] = useState(false);
-    const [priceListCode, setPriceListCode] = useState('');
     const [priceListName, setPriceListName] = useState('');
     const [priceCurrency, setPriceCurrency] = useState('');
     const [priceBranch, setPriceBranch] = useState('');
@@ -490,7 +488,6 @@ export default function StoreVariants() {
         setEditName(
             product.parent_product_id === null ? product.name : variantLabel,
         );
-        setEditSku(product.sku);
         setEditBarcode(product.barcode ?? '');
         setEditUnit(product.unit);
         const rows = Object.entries(decoded).map(([key, value]) => ({
@@ -503,7 +500,6 @@ export default function StoreVariants() {
     function cancelEditProduct() {
         setEditingProduct(null);
         setEditName('');
-        setEditSku('');
         setEditBarcode('');
         setEditUnit('');
         setEditAttributeRows([{ key: '', value: '' }]);
@@ -528,12 +524,8 @@ export default function StoreVariants() {
             setNotice('حداکثر ۲۰ ویژگی برای هر کالا قابل ثبت است.');
             return;
         }
-        if (
-            !editName.trim() ||
-            !editSku.trim() ||
-            (editingProduct.parent_product_id === null && !editUnit.trim())
-        ) {
-            setNotice('نام، SKU و واحد اندازه‌گیری کالای پایه الزامی است.');
+        if (editingProduct.parent_product_id === null && !editUnit.trim()) {
+            setNotice('نام و واحد اندازه‌گیری کالای پایه الزامی است.');
             return;
         }
 
@@ -541,7 +533,6 @@ export default function StoreVariants() {
         const payload: Record<string, FormDataConvertible> = {
             expected_revision: editingProduct.revision,
             name: editName.trim(),
-            sku: editSku.trim(),
             barcode: editBarcode.trim() || null,
             attributes,
             idempotency_key: requestKey(),
@@ -580,14 +571,7 @@ export default function StoreVariants() {
 
     function submitVariant(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (
-            !props.canManageCatalog ||
-            busy ||
-            !parentId ||
-            !variantName.trim() ||
-            !variantSku.trim()
-        )
-            return;
+        if (!props.canManageCatalog || busy || !parentId) return;
         const attributes = Object.fromEntries(
             attributeRows
                 .filter((row) => row.key.trim() && row.value.trim())
@@ -598,7 +582,6 @@ export default function StoreVariants() {
             base + '/products/' + parentId + '/variants',
             {
                 name: variantName.trim(),
-                sku: variantSku.trim(),
                 barcode: variantBarcode.trim() || null,
                 attributes,
                 idempotency_key: requestKey(),
@@ -608,7 +591,6 @@ export default function StoreVariants() {
                 onSuccess: () => {
                     setNotice('تنوع کالا در کاتالوگ ثبت شد.');
                     setVariantName('');
-                    setVariantSku('');
                     setVariantBarcode('');
                     setAttributeRows([{ key: '', value: '' }]);
                 },
@@ -623,7 +605,7 @@ export default function StoreVariants() {
 
     function submitPriceList(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (busy || !priceListCode.trim() || !priceListName.trim()) return;
+
         if (
             !props.canManageCatalog &&
             (!props.canManagePriceLists ||
@@ -639,7 +621,6 @@ export default function StoreVariants() {
         router.post(
             base + '/price-lists',
             {
-                code: priceListCode.trim(),
                 name: priceListName.trim(),
                 currency: priceCurrency.trim().toUpperCase(),
                 branch_id: priceBranch ? Number(priceBranch) : null,
@@ -651,7 +632,6 @@ export default function StoreVariants() {
                 preserveScroll: true,
                 onSuccess: () => {
                     setNotice('فهرست قیمت ثبت شد.');
-                    setPriceListCode('');
                     setPriceListName('');
                     setPriceCurrency('');
                     setPriceBranch('');
@@ -660,7 +640,7 @@ export default function StoreVariants() {
                 },
                 onError: () =>
                     setNotice(
-                        'ثبت فهرست قیمت انجام نشد؛ کد، ارز و بازه اعتبار را بررسی کنید.',
+                        'ثبت فهرست قیمت انجام نشد؛ ارز و بازه اعتبار را بررسی کنید.',
                     ),
                 onFinish: () => setBusy(false),
             },
@@ -1167,7 +1147,9 @@ export default function StoreVariants() {
                                                                           movement.referenceId
                                                                         : ''}{' '}
                                                                     ·{' '}
-                                                                    {formatPersianDateTime(movement.createdAt)}
+                                                                    {formatPersianDateTime(
+                                                                        movement.createdAt,
+                                                                    )}
                                                                 </p>
                                                             </div>
                                                             <span className="font-semibold tabular-nums">
@@ -1279,7 +1261,9 @@ export default function StoreVariants() {
                                                                 </Badge>
                                                             </div>
                                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                                {formatPersianDateTime(event.occurredAt)}{' '}
+                                                                {formatPersianDateTime(
+                                                                    event.occurredAt,
+                                                                )}{' '}
                                                                 ·{' '}
                                                                 {event.actorName ??
                                                                     'کاربر'}
@@ -1356,19 +1340,15 @@ export default function StoreVariants() {
                                             className="h-10 rounded-md border bg-background px-3"
                                         />
                                     </label>
-                                    <label className="grid gap-1 text-sm">
-                                        SKU
-                                        <input
-                                            required
-                                            maxLength={80}
+                                    <div className="space-y-1">
+                                        <Label>شناسه خودکار (SKU)</Label>
+                                        <p
                                             dir="ltr"
-                                            value={editSku}
-                                            onChange={(event) =>
-                                                setEditSku(event.target.value)
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3 text-left"
-                                        />
-                                    </label>
+                                            className="rounded-md border bg-muted/40 px-3 py-2 text-left text-sm"
+                                        >
+                                            {editingProduct.sku}
+                                        </p>
+                                    </div>
                                     <label className="grid gap-1 text-sm">
                                         بارکد
                                         <input
@@ -1500,11 +1480,7 @@ export default function StoreVariants() {
                                 <div className="flex flex-wrap gap-2">
                                     <Button
                                         type="submit"
-                                        disabled={
-                                            busy ||
-                                            !editName.trim() ||
-                                            !editSku.trim()
-                                        }
+                                        disabled={busy || !editName.trim()}
                                     >
                                         ذخیره تغییرات
                                     </Button>
@@ -1934,20 +1910,10 @@ export default function StoreVariants() {
                                                 className="h-10 rounded-md border bg-background px-3"
                                             />
                                         </label>
-                                        <label className="grid gap-1 text-sm">
-                                            SKU یکتا
-                                            <input
-                                                required
-                                                maxLength={100}
-                                                value={variantSku}
-                                                onChange={(event) =>
-                                                    setVariantSku(
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className="h-10 rounded-md border bg-background px-3"
-                                            />
-                                        </label>
+                                        <p className="text-xs text-muted-foreground">
+                                            SKU تنوع پس از ثبت به‌صورت خودکار
+                                            تولید می‌شود.
+                                        </p>
                                     </div>
                                     <label className="grid gap-1 text-sm">
                                         بارکد (اختیاری)
@@ -2043,8 +2009,7 @@ export default function StoreVariants() {
                                             busy ||
                                             !props.canManageCatalog ||
                                             !parentId ||
-                                            !variantName.trim() ||
-                                            !variantSku.trim()
+                                            !variantName.trim()
                                         }
                                     >
                                         ثبت تنوع
@@ -2070,20 +2035,10 @@ export default function StoreVariants() {
                                     className="space-y-3"
                                 >
                                     <div className="grid gap-3 sm:grid-cols-2">
-                                        <label className="grid gap-1 text-sm">
-                                            کد فهرست
-                                            <input
-                                                required
-                                                maxLength={64}
-                                                value={priceListCode}
-                                                onChange={(event) =>
-                                                    setPriceListCode(
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className="h-10 rounded-md border bg-background px-3"
-                                            />
-                                        </label>
+                                        <p className="text-xs text-muted-foreground">
+                                            کد فهرست قیمت به‌صورت خودکار تولید
+                                            می‌شود.
+                                        </p>
                                         <label className="grid gap-1 text-sm">
                                             نام فهرست
                                             <input
@@ -2178,7 +2133,6 @@ export default function StoreVariants() {
                                         disabled={
                                             busy ||
                                             !props.canManagePriceLists ||
-                                            !priceListCode.trim() ||
                                             !priceListName.trim() ||
                                             (!props.canManageCatalog &&
                                                 !priceBranch)
@@ -2448,7 +2402,9 @@ export default function StoreVariants() {
                                                                                             ? 'مصرف شد'
                                                                                             : event.toStatus}{' '}
                                                                                     ·{' '}
-                                                                                    {formatPersianDateTime(event.occurredAt)}{' '}
+                                                                                    {formatPersianDateTime(
+                                                                                        event.occurredAt,
+                                                                                    )}{' '}
                                                                                     ·{' '}
                                                                                     {event.actorName ??
                                                                                         'کاربر'}

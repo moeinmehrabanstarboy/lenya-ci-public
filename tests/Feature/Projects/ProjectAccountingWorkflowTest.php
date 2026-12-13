@@ -44,6 +44,111 @@ class ProjectAccountingWorkflowTest extends TestCase
         return [$owner, $tenant, $workspace];
     }
 
+    public function test_project_and_wbs_stage_codes_are_generated_automatically_per_project(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('شناسه خودکار پروژه‌ها');
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        $projectOne = $projects->createProject($workspace->getKey(), $owner, [
+            'title' => 'پروژه خودکار اول',
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'auto-project-code-create-0001',
+        ]);
+        $projectTwo = $projects->createProject($workspace->getKey(), $owner, [
+            'title' => 'پروژه خودکار دوم',
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'auto-project-code-create-0002',
+        ]);
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای پروژه مستقل'],
+            ['name' => 'سازمان پروژه مستقل', 'business_type' => 'retail', 'currency' => $currency],
+        );
+        app(CurrentTenant::class)->set($tenant);
+        $projectOtherWorkspace = app(ProjectAccountingService::class)->createProject($otherWorkspace->getKey(), $owner, [
+            'title' => 'پروژه در فضای مستقل',
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'auto-project-code-other-workspace',
+        ]);
+
+        $this->assertDatabaseHas('project_accounting_projects', [
+            'id' => $projectOne,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'PRJ-01',
+        ]);
+        $this->assertDatabaseHas('project_accounting_projects', [
+            'id' => $projectTwo,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'PRJ-02',
+        ]);
+        $this->assertDatabaseHas('project_accounting_projects', [
+            'id' => $projectOtherWorkspace,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $otherWorkspace->getKey(),
+            'code' => 'PRJ-01',
+        ]);
+
+        $stageOne = $projects->createStage($workspace->getKey(), $projectOne, $owner, [
+            'title' => 'مرحله اول',
+            'weight_percent' => '0.0000',
+            'budget_amount' => '0.0000',
+            'idempotency_key' => 'auto-project-stage-code-0001',
+        ]);
+        $stageTwo = $projects->createStage($workspace->getKey(), $projectOne, $owner, [
+            'title' => 'مرحله دوم',
+            'weight_percent' => '0.0000',
+            'budget_amount' => '0.0000',
+            'idempotency_key' => 'auto-project-stage-code-0002',
+        ]);
+        $stageOtherProject = $projects->createStage($workspace->getKey(), $projectTwo, $owner, [
+            'title' => 'مرحله پروژه دوم',
+            'weight_percent' => '0.0000',
+            'budget_amount' => '0.0000',
+            'idempotency_key' => 'auto-project-stage-code-other-project',
+        ]);
+
+        $this->assertDatabaseHas('project_accounting_stages', [
+            'id' => $stageOne,
+            'project_id' => $projectOne,
+            'code' => 'WBS-01',
+        ]);
+        $this->assertDatabaseHas('project_accounting_stages', [
+            'id' => $stageTwo,
+            'project_id' => $projectOne,
+            'code' => 'WBS-02',
+        ]);
+        $this->assertDatabaseHas('project_accounting_stages', [
+            'id' => $stageOtherProject,
+            'project_id' => $projectTwo,
+            'code' => 'WBS-01',
+        ]);
+
+        $revision = (int) DB::table('project_accounting_stages')
+            ->where('id', $stageOne)
+            ->value('wbs_revision_id');
+        $projects->updateStage($workspace->getKey(), $projectOne, $stageOne, $owner, [
+            'title' => 'مرحله اول ویرایش‌شده',
+            'weight_percent' => '0.0000',
+            'budget_amount' => '0.0000',
+            'idempotency_key' => 'auto-project-stage-update-0001',
+        ]);
+        $this->assertDatabaseHas('project_accounting_stages', [
+            'id' => $stageOne,
+            'wbs_revision_id' => $revision,
+            'code' => 'WBS-01',
+            'title' => 'مرحله اول ویرایش‌شده',
+        ]);
+    }
+
     public function test_unused_advance_allowance_carries_forward_to_the_next_approved_contract_revision(): void
     {
         [$owner, $tenant, $workspace] = $this->business('انتقال مانده پیش‌پرداخت');
