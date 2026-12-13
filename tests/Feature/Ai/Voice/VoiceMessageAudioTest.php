@@ -110,6 +110,8 @@ class VoiceMessageAudioTest extends TestCase
             ]);
         }
 
+        app(CurrentTenant::class)->set($tenant);
+
         $workspace = Workspace::query()->create([
             'tenant_id' => $tenant->getKey(),
             'type' => 'business',
@@ -130,7 +132,6 @@ class VoiceMessageAudioTest extends TestCase
             ]);
         }
 
-        app(CurrentTenant::class)->set($tenant);
         app(CurrentWorkspace::class)->set($workspace);
 
         $conversation = AiConversation::query()->create([
