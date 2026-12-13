@@ -113,6 +113,8 @@ export default function AssistantChat({
     useEffect(() => {
         toolsLoadedRef.current = false;
         formsLoadedRef.current = false;
+        setAvailableTools([]);
+        setToolsError(null);
     }, [currentWorkspace?.id]);
 
     const loadAvailableTools = useCallback(async (force = false) => {
@@ -128,9 +130,11 @@ export default function AssistantChat({
             const response = await aiClient.listTools<unknown>();
             const items = Array.isArray(response)
                 ? response
-                : isRecord(response) && Array.isArray(response.items)
-                  ? response.items
-                  : [];
+                : isRecord(response) && Array.isArray(response.data)
+                  ? response.data
+                  : isRecord(response) && Array.isArray(response.items)
+                    ? response.items
+                    : [];
 
             setAvailableTools(
                 items.flatMap((item) => {
