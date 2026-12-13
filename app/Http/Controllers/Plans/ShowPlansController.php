@@ -70,19 +70,17 @@ class ShowPlansController extends Controller
                 $quotas = $quotaDefinitions->get($plan->getKey(), collect())->keyBy('quota_key');
                 $businessEntitlement = $plan->entitlements
                     ->firstWhere('feature_key', EntitlementService::QUOTA_BUSINESS_WORKSPACES)?->value ?? [];
-                $personalFinanceEntitlement = $plan->entitlements
-                    ->firstWhere('feature_key', EntitlementService::FEATURE_PERSONAL_FINANCE)?->value ?? [];
                 $businessWorkspaceMode = ($businessEntitlement['mode'] ?? null) === 'multi'
                     ? 'multi'
                     : (((int) ($businessEntitlement['limit'] ?? 0)) > 0 ? 'limited' : 'none');
                 $isRialPlan = strtoupper((string) $plan->price_currency) === 'IRR';
-                $vandarMonthlyPurchasable = $vandarCheckoutEnabled
+                $vandarMonthlyPurchasable = $plan->is_published && $vandarCheckoutEnabled
                     && $isRialPlan
                     && (int) $plan->price_amount >= 1000;
-                $vandarYearlyPurchasable = $vandarCheckoutEnabled
+                $vandarYearlyPurchasable = $plan->is_published && $vandarCheckoutEnabled
                     && $isRialPlan
                     && (int) $plan->yearly_price_amount >= 1000;
-                $directDebitPurchasable = $directDebitEnabled
+                $directDebitPurchasable = $plan->is_published && $directDebitEnabled
                     && $isRialPlan
                     && (int) $plan->price_amount >= 1;
 
@@ -98,9 +96,9 @@ class ShowPlansController extends Controller
                     'purchasable' => $vandarMonthlyPurchasable,
                     'yearlyPurchasable' => $vandarYearlyPurchasable,
                     'directDebitPurchasable' => $directDebitPurchasable,
-                    'stripeMonthlyPurchasable' => config('services.stripe.checkout_enabled') === true
+                    'stripeMonthlyPurchasable' => $plan->is_published && config('services.stripe.checkout_enabled') === true
                         && filled(config('services.stripe.secret')) && filled($plan->stripe_price_id),
-                    'stripeYearlyPurchasable' => config('services.stripe.checkout_enabled') === true
+                    'stripeYearlyPurchasable' => $plan->is_published && config('services.stripe.checkout_enabled') === true
                         && filled(config('services.stripe.secret'))
                         && filled($plan->stripe_yearly_price_id)
                         && (int) $plan->yearly_price_amount > 0,
