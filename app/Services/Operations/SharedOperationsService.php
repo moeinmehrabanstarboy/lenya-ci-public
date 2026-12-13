@@ -860,7 +860,7 @@ class SharedOperationsService
     public function storeParty(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
             if (DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('name', trim($data['name']))->exists()) {
                 throw ValidationException::withMessages(['name' => 'این طرف تجاری قبلاً در فضای کاری ثبت شده است.']);
             }
@@ -1125,7 +1125,7 @@ class SharedOperationsService
     public function storeUnit(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
             $code = filled($data['code'] ?? null)
                 ? strtoupper(trim((string) $data['code']))
                 : $this->resourceCodes->next(
