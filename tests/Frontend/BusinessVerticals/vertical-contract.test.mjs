@@ -1142,10 +1142,10 @@ void test('gaming bill payments default only unambiguous destinations and explai
     assert.ok(page.includes('paymentConfigurationNotice('));
     assert.ok(
         page.includes(
-            'function paymentConfigurationNotice(session: GamingSession): string | null',
+            'function paymentConfigurationNotice(session: GamingSession): PaymentConfigurationGuide | null',
         ),
     );
-    assert.ok(page.includes('paymentConfigurationNotice( session, )'));
+    assert.ok(page.includes('const paymentGuide = paymentConfigurationNotice(session);'));
     assert.ok(
         page.includes(
             "title: 'حساب دریافت وجه برای این صورتحساب آماده نیست'",
