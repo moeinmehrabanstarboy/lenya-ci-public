@@ -235,10 +235,16 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
     assert.ok(chat.includes('toolsRequestVersionRef'));
     assert.ok(chat.includes('currentWorkspaceIdRef.current'));
     assert.ok(chat.includes('chat.resetForms()'));
-    assert.ok(chat.includes('requestVersion !== toolsRequestVersionRef.current'));
+    assert.ok(
+        chat.includes('requestVersion !== toolsRequestVersionRef.current'),
+    );
     assert.ok(chat.includes('currentWorkspace?.id'));
     assert.ok(aiChatHook.includes('formsRequestSequenceRef'));
-    assert.ok(aiChatHook.includes('requestSequence !== formsRequestSequenceRef.current'));
+    assert.ok(
+        aiChatHook.includes(
+            'requestSequence !== formsRequestSequenceRef.current',
+        ),
+    );
     assert.ok(aiChatHook.includes('const resetForms = useCallback'));
     assert.ok(chat.includes('قالب‌های عملیاتی مجاز'));
     assert.ok(chat.includes('عملیات نوشتنی و تأییدشده'));
