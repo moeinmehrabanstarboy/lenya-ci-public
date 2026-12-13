@@ -26,6 +26,32 @@ class BranchLifecycleTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_branch_codes_are_generated_sequentially_without_reusing_deleted_numbers(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $first = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خودکار اول',
+        ]);
+        $second = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خودکار دوم',
+        ]);
+
+        $this->assertSame('BR-01', $first->code);
+        $this->assertSame('BR-02', $second->code);
+
+        app(\App\Services\Workspaces\DeleteBranch::class)->execute($second, $owner, [
+            'confirmation' => $second->name,
+        ]);
+
+        $third = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خودکار سوم',
+        ]);
+
+        $this->assertSame('BR-03', $third->code);
+    }
+
+
     public function test_first_branch_is_automatically_main_when_no_main_branch_exists(): void
     {
         [$owner, $workspace] = $this->createBusinessWorkspace();
