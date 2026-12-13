@@ -48,7 +48,6 @@ class ActionLifecycleTest extends TestCase
         $actions = app(ActionLifecycleService::class);
         $arguments = [
             'name' => 'شعبه هوشمند',
-            'code' => 'AI-BRANCH-001',
             'city' => 'تهران',
         ];
 
@@ -92,7 +91,7 @@ class ActionLifecycleTest extends TestCase
         $this->assertDatabaseHas('branches', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'code' => 'AI-BRANCH-001',
+            'code' => 'BR-01',
             'name' => 'شعبه هوشمند',
         ]);
         $this->assertDatabaseHas('audit_events', [
@@ -114,7 +113,6 @@ class ActionLifecycleTest extends TestCase
         $runtime->chunks = [
             RuntimeChunk::toolCall('workspace.branch.create', [
                 'name' => 'شعبه ایجادشده توسط دستیار',
-                'code' => 'AI-CHAT-BRANCH-001',
             ]),
         ];
         $this->app->instance(LocalModelRuntime::class, $runtime);
@@ -217,7 +215,7 @@ class ActionLifecycleTest extends TestCase
         $this->assertDatabaseHas('branches', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'code' => 'AI-CHAT-BRANCH-001',
+            'code' => 'BR-01',
             'name' => 'شعبه ایجادشده توسط دستیار',
         ]);
         $this->assertDatabaseHas('ai_action_runs', [
@@ -345,7 +343,6 @@ class ActionLifecycleTest extends TestCase
             'workspace.branch.create',
             [
                 'name' => 'شعبه اصلی جدید',
-                'code' => 'AI-MAIN-002',
                 'is_main' => true,
             ],
             'action-idempotency-0004',
@@ -353,7 +350,7 @@ class ActionLifecycleTest extends TestCase
         );
 
         $this->assertCount(1, $preview->preview['previous_main_branch']);
-        $this->assertSame('AI-MAIN-001', $preview->preview['previous_main_branch'][0]['code']);
+        $this->assertSame('BR-01', $preview->preview['previous_main_branch'][0]['code']);
         $this->assertTrue($preview->preview['branch']['is_main']);
     }
 
@@ -409,7 +406,6 @@ class ActionLifecycleTest extends TestCase
                 'workspace.branch.create',
                 [
                     'name' => 'شعبه محدودیت '.$index,
-                    'code' => 'AI-RATE-'.$index,
                 ],
                 'action-rate-limit-key-'.$index,
                 $context,
@@ -438,7 +434,6 @@ class ActionLifecycleTest extends TestCase
             'workspace.branch.create',
             [
                 'name' => 'شعبه اصلی هوشمند',
-                'code' => 'AI-SNAPSHOT-001',
                 'is_main' => true,
             ],
             'action-snapshot-change-0001',
