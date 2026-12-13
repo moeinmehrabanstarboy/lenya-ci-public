@@ -91,3 +91,11 @@
 - Added FAKI as an ASR prompt/reference name while retaining Lenya as the product/brand term.
 - Kept the WER acceptance threshold at 0.55; no test threshold was relaxed.
 - Re-run real WebSocket ASR/TTS overlap and ticket replay-protection validation.
+
+
+## 2026-12-13 — Final VAD contract and live voice result
+
+- Real WebSocket Persian ASR now passes at WER 0.250 (threshold ≤0.55); HTTP Piper→Whisper aggregate WER 0.316.
+- Verified ASR/TTS overlap, one-use replay rejection and disconnect/reconnect cleanup.
+- Updated both shared frontend VAD contracts to match final VAD enabled with wider speech padding; no tests removed or weakened.
+- Development business-code generator integration was merged into the FAKI branch without force-push; real action tests now check auto-generated `BR-<digits>` values.

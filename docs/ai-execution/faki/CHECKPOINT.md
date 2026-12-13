@@ -51,3 +51,14 @@ Finish the current FAKI test/checkpoint documentation commit. Verify the resulti
 ## Resume procedure
 
 Read `STATUS.md`, `CHECKPOINT.md`, `TASKS.md`, `TEST-REPORT.md` and `RESUME-GUIDE.md`. Fetch current branch and development refs, compare exact heads, inspect the latest FAKI Actions run and PR jobs, then continue from the first genuinely incomplete task.
+
+
+## 2026-12-13 — Final validation checkpoint
+
+- Current audited FAKI HEAD before the shared VAD-contract update: `851f09724a219e54a685fbaa52feb7238fd98bdd`.
+- Development synchronization: merge commit `7857c8828253cec08050caefa201a9f2b186df3c`; current development head `d61a14b97975001745cdbad1e0c01b19c4c4ac47`; FAKI was 30 ahead / 0 behind.
+- Live Persian HTTP aggregate WER 0.316; WebSocket WER 0.250; overlap, replay rejection and disconnect/reconnect passed.
+- Real AI browser UI/accessibility, SSE/API, action/form lifecycle passed.
+- Shared Assistant 4 Frontend VAD assertions still need a full rerun after aligning them with the final-decode VAD behavior.
+- Security audit is skipped while PR #137 remains Draft; run it after marking PR ready once other checks pass.
+- `main` SHA remains `e8a458e96ed9d49595469aaa0a87c5961a044729`.

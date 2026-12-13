@@ -96,3 +96,22 @@ The real API browser test reached the real Laravel conversation endpoint, receiv
 ## Live WebSocket Persian ASR regression
 
 The real HTTP Piper→Faster-Whisper round-trip passed with aggregate WER 0.158, while the WebSocket path repeatedly returned truncated/hallucinated final text (latest WER 1.000; an earlier attempt reached 4.667). The inspected difference was the decode policy: the HTTP endpoint uses VAD for final ASR, while `transcribe_pcm(partial=False)` disabled VAD and decoded trailing silence as speech. The WebSocket final decode now also uses VAD, with a 600 ms silence boundary and 400 ms speech padding to retain final Persian syllables. Partial decoding keeps its lower-latency 400/120 ms profile. The ASR prompt and reference utterance now include the FAKI persona while retaining Lenya as the product name. WER threshold remains 0.55 and has not been relaxed. Fresh real Piper/Whisper and WebSocket overlap/replay validation is pending.
+
+
+## 2026-12-13 — Verified WebSocket Persian ASR correction
+
+Latest real Piper/Faster-Whisper run on FAKI validation head `851f09724a219e54a685fbaa52feb7238fd98bdd`:
+
+- HTTP Piper→Whisper aggregate WER: **0.316** (acceptance ≤0.55).
+- Live WebSocket WER: **0.250** (acceptance ≤0.55).
+- Final ASR latency: **12,789 ms** for the measured 9.39-second audio.
+- Partial transcript emitted before final ASR.
+- `asr_tts_overlap=true`.
+- `replay_rejected=true`.
+- Disconnect during concurrent ASR/TTS and subsequent session reconnect passed.
+
+The fix enables VAD in final WebSocket decoding while keeping a 600 ms silence boundary and 400 ms speech padding. Partial decoding keeps the 400/120 ms profile. The WER threshold remains 0.55.
+
+## Shared frontend VAD contract update
+
+The general frontend-contract suite reported 293/295 because two Assistant 4 tests still asserted the previous `vad_filter=partial` policy. Both tests are retained and updated to assert VAD is enabled for both partial and final decoding, with separate 400/120 ms partial and 600/400 ms final settings. The full SQLite and frontend suite must be rerun before sign-off.

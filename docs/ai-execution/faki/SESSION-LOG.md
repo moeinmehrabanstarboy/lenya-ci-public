@@ -95,3 +95,13 @@
 - Re-enabled VAD on final WebSocket decode and gave final utterances 400 ms speech padding with a 600 ms silence boundary; partial ASR remains lower-latency at 400/120 ms.
 - Aligned the ASR prompt and generated WebSocket reference text to the FAKI assistant persona without removing the Lenya brand term.
 - The WER threshold remains 0.55. Next action is to verify the real round-trip, concurrency, overlap, disconnect cleanup and ticket replay rejection on the new PR head.
+
+
+## 2026-12-13 — Session continuation: final voice fix and shared contracts
+
+- Re-enabled VAD for final WebSocket decode with 600 ms silence boundary / 400 ms speech padding; partial remains 400/120 ms.
+- Live voice validation passed: HTTP aggregate WER 0.316, WebSocket WER 0.250, ASR/TTS overlap, replay rejection and disconnect/reconnect all passed.
+- Synced current development business-code generator into FAKI using a normal two-parent merge commit; no force push and no branch deletion.
+- Fixed the real action browser test to expect generated `BR-<digits>` codes, removed manual code input in its form flow and preserved the FAKI accessible region.
+- The broad frontend suite then failed two contracts that still required the old VAD-only-partial policy. Both assertions are updated to the validated final VAD policy; the next full suite run must verify the shared contracts and MySQL.
+- Security audit remains skipped because the PR is Draft; mark ready only after required test suites are green.

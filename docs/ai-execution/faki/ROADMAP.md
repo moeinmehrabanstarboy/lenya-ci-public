@@ -32,7 +32,7 @@
 - [x] Revalidate Voice Message and Live Voice mode switching.
 - [x] Verify audio-mode transcript/body hiding and generic central guidance.
 - [x] Verify voice persistence and private audio access on MySQL 8.4.
-- [ ] Complete the broader signed WebSocket ticket, origin and replay-protection audit.
+- [x] Complete the broader signed WebSocket ticket, origin and replay-protection audit.
 - [ ] Complete broader workspace/tenant ownership and approval lifecycle regression across the full suite.
 - [x] Preserve local-first Ollama/ASR/TTS/RAG contracts; no paid AI provider added.
 
@@ -52,15 +52,15 @@
 - [x] FAKI visual SSIM target passed at 0.99014.
 - [x] FAKI MySQL 8.4 voice persistence/ownership tests passed.
 - [x] FAKI private voice reply access isolation tests passed.
-- [ ] Reconfirm formatter, lint, TypeScript, contracts and build on the latest synchronization commit.
+- [ ] Reconfirm formatter, lint, TypeScript, contracts and build after the current shared VAD contract update.
 - [ ] Complete broad full-suite SQLite/MySQL and AI browser checks; attribute failures to their owning workstream.
-- [ ] Complete relevant security and dependency audit; a skipped security job is not a pass.
+- [ ] Complete relevant security and dependency audit; the security job is skipped until PR #137 leaves Draft.
 - [ ] Record all latest workflow IDs and outcomes at the final PR head.
 
 ## Phase 6 — Integration
 
 - [x] Review the 22-file FAKI scope and open PR #137 to development.
-- [ ] Finish exact-head PR checks and final diff review.
+- [ ] Finish exact-head PR checks, shared contracts and final diff review.
 - [ ] Merge to development only after required checks are green.
 - [x] Keep the FAKI source branch and all historical branches.
 - [x] Keep main untouched pending local acceptance and separate release approval.
