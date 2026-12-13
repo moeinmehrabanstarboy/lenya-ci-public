@@ -413,7 +413,6 @@ class WorkspaceLedgerController extends Controller
         CreateCostCenter $createCostCenter,
     ): RedirectResponse {
         $validated = $request->validate([
-            'code' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'branch_id' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -421,7 +420,6 @@ class WorkspaceLedgerController extends Controller
         $createCostCenter->execute(
             $workspace,
             $request->user(),
-            $validated['code'],
             $validated['name'],
             isset($validated['branch_id']) ? (int) $validated['branch_id'] : null,
         );

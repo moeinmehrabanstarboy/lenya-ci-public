@@ -34,7 +34,6 @@ class UpdateBranchController extends Controller
 
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:150'],
-            'code' => ['sometimes', 'nullable', 'string', 'max:50'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
             'email' => ['sometimes', 'nullable', 'email', 'max:150'],
             'country_code' => ['sometimes', 'nullable', 'string', 'size:2'],

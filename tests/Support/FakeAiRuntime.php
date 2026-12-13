@@ -31,7 +31,6 @@ class FakeAiRuntime implements LocalModelRuntime
             if (str_contains($lastUserContent, '__AI_BROWSER_QA_CREATE_BRANCH__')) {
                 yield RuntimeChunk::toolCall('workspace.branch.create', [
                     'name' => 'شعبه آزمون ابزار مرورگر',
-                    'code' => 'AI-BROWSER-TOOL-001',
                 ]);
 
                 return;

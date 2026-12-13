@@ -190,7 +190,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
         assert.equal(beforeDirectApproval.status, 200);
         assert.equal(
             beforeDirectApproval.branches.some(
-                (branch) => branch.code === 'AI-BROWSER-TOOL-001',
+                (branch) => branch.name === 'شعبه آزمون ابزار مرورگر',
             ),
             false,
             'The write tool must not mutate the database before explicit approval.',
@@ -204,7 +204,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
             afterDirectExecution.branches.some(
                 (branch) =>
                     branch.name === 'شعبه آزمون ابزار مرورگر' &&
-                    branch.code === 'AI-BROWSER-TOOL-001',
+                    /^BR-\\d+$/.test(branch.code),
             ),
             `The approved tool action must persist the actual branch. Records: ${JSON.stringify(afterDirectExecution)}; execution: ${JSON.stringify(directExecution)}`,
         );
@@ -231,7 +231,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
         await formCard
             .getByLabel('نام شعبه')
             .fill('شعبه ایجادشده از فرم مرورگر');
-        await formCard.getByLabel('کد شعبه').fill('AI-BROWSER-FORM-001');
+        
         await formCard
             .getByRole('button', { name: 'بررسی و پیش‌نمایش' })
             .click();
@@ -249,7 +249,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
         assert.equal(beforeFormApproval.status, 200);
         assert.equal(
             beforeFormApproval.branches.some(
-                (branch) => branch.code === 'AI-BROWSER-FORM-001',
+                (branch) => branch.name === 'شعبه ایجادشده از فرم مرورگر',
             ),
             false,
             'A form draft and preview must not write to the business database.',
@@ -263,7 +263,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
             afterFormExecution.branches.some(
                 (branch) =>
                     branch.name === 'شعبه ایجادشده از فرم مرورگر' &&
-                    branch.code === 'AI-BROWSER-FORM-001',
+                    /^BR-\\d+$/.test(branch.code),
             ),
             'The approved form action must persist the actual branch in the workspace database.',
         );

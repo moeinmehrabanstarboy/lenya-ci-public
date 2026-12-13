@@ -1633,7 +1633,6 @@ export default function OperationsLivePage({
                                             ? '/catalog/units/' + editingUnitId
                                             : '/catalog/units',
                                         {
-                                            code: val('unit_code'),
                                             name: val('unit_name'),
                                         },
                                         editingUnitId ? 'patch' : 'post',
@@ -1693,10 +1692,6 @@ export default function OperationsLivePage({
                                                     onClick={() => {
                                                         setEditingUnitId(
                                                             Number(row.id),
-                                                        );
-                                                        set(
-                                                            'unit_code',
-                                                            display(row.code),
                                                         );
                                                         set(
                                                             'unit_name',
@@ -2137,10 +2132,6 @@ export default function OperationsLivePage({
                                                             Number(row.id),
                                                         );
                                                         set(
-                                                            'sku',
-                                                            display(row.sku),
-                                                        );
-                                                        set(
                                                             'barcode',
                                                             display(
                                                                 row.barcode,
@@ -2271,7 +2262,6 @@ export default function OperationsLivePage({
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 const data = {
-                                    code: val('warehouse_code'),
                                     name: val('warehouse_name'),
                                     branch_id: val('warehouse_branch_id')
                                         ? Number(val('warehouse_branch_id'))
@@ -2357,10 +2347,6 @@ export default function OperationsLivePage({
                                                 onClick={() => {
                                                     setEditingWarehouseId(
                                                         Number(row.id),
-                                                    );
-                                                    set(
-                                                        'warehouse_code',
-                                                        display(row.code),
                                                     );
                                                     set(
                                                         'warehouse_name',
