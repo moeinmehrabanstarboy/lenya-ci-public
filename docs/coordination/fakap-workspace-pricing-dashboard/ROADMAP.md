@@ -1,79 +1,71 @@
 # Fakap — Implementation Roadmap
 
-All work is restricted to feature/lenya-pricing-dashboard-fakap-2026-12-13. Integrate only through a reviewed PR into development. Never alter main; do not merge without explicit owner approval.
+All implementation is confined to `feature/lenya-pricing-dashboard-fakap-2026-12-13`. Integration target is `development`; `main` must stay unchanged until owner local acceptance.
 
 ## A — Repository discovery and baseline
-- [x] Verify repository, permissions, branches and exact development base.
-- [x] Create the assigned feature branch from the verified development SHA.
-- [x] Read governance instructions and register the owner-assigned exception.
-- [x] Inventory current workspace, tenant, plan, subscription, entitlement, payment and dashboard architecture.
-- [ ] Complete legacy ownership, migration, webhook and archive-flow discovery.
-- [ ] Record the initial test baseline and CI workflow ownership.
+- [x] Verify repository, branch, remote heads, permissions and PR ownership.
+- [x] Create and preserve the assigned feature branch.
+- [x] Review Workspace/Tenant/Organization/Subscription/Plan/Entitlement/Billing schema.
+- [x] Review personal provisioning, ownership backfill, memberships, roles and archive behavior.
+- [x] Review Stripe/Vandar checkout, callbacks, payment events and idempotency.
+- [x] Record design research and CI ownership.
 
 ## B — Architecture and migration design
-- [ ] Lock the distinction between Workspace Type, Workspace Profile Family and Module/Entitlement.
-- [ ] Define a single profile catalog consumed by server and client.
-- [ ] Define commercial compatibility mapping without extending OrganizationBusinessType with industrial/contracting values.
-- [ ] Define structured industrial and contracting metadata.
-- [ ] Define a deterministic, idempotent personal-workspace ownership model and ambiguous-data handling.
-- [ ] Define a safe legacy-plan grandfathering/catalog-publication strategy.
-- [ ] Define payer ownership from the existing Tenant/Subscription model.
-- [ ] Define enterprise capacity as a finite admin-configured integer; no unbounded plan mode.
-- [ ] Define downgrade selection, delayed application if needed, retained write set and read-only state.
+- [x] Keep Workspace.type, Workspace profile family and module/entitlement independent.
+- [x] Define a central WorkspaceProfileCatalog for commercial, industrial and contracting activity.
+- [x] Preserve OrganizationBusinessType's six commercial values.
+- [x] Define Tenant as payer account using the existing one-subscription-per-tenant architecture.
+- [x] Add deterministic personal owner relation and fail-closed migration behavior.
+- [x] Preserve legacy plan contracts; add a separate published catalogue.
+- [x] Define finite Enterprise capacity and separate optional member/branch entitlements.
+- [x] Define owner-selected downgrade retention and read-only over-capacity behavior.
 
 ## C — Backend domain and billing
-- [ ] Add profile family/schema and safe backfill.
-- [ ] Add the shared WorkspaceProfileCatalog.
-- [ ] Make personal provisioning idempotent and concurrency-safe.
-- [ ] Expose the owner's personal workspace independently from the currently selected Tenant.
-- [ ] Enforce payer-owned quota centrally across all business families.
-- [ ] Keep archived business workspaces in quota consumption.
-- [ ] Exclude joined/foreign workspaces from the current user's own payer quota.
-- [ ] Add admin-configurable plan catalog and entitlements for 1, 3, 10 and finite enterprise capacity.
-- [ ] Preserve historical plan definitions and subscriptions.
-- [ ] Add independent configurable member/branch/module entitlements without inventing commercial caps.
-- [ ] Reconcile downgrade and read-only workspace choices safely.
-- [ ] Audit checkout, callbacks, webhooks, idempotency and provider adapters; reuse existing payment infrastructure.
-- [ ] Ensure only verified payment events can activate/change paid subscription state.
+- [x] Add profile schema and compatible backfill.
+- [x] Make personal Tenant/Workspace provisioning idempotent and concurrency-safe.
+- [x] Expose personal workspace and personal finance independently from the selected business tenant.
+- [x] Centralize payer-owned shared business workspace capacity in EntitlementService.
+- [x] Count archived workspaces and exclude foreign joined memberships.
+- [x] Add Start/Growth/Professional (1/3/10) and an unpublished Enterprise placeholder.
+- [x] Add plan/module entitlements and profile-module compatibility enforcement.
+- [x] Preserve active legacy plan definitions and paid subscriber contracts.
+- [x] Add platform-admin controls for finite caps and modules on the new catalogue only.
+- [x] Protect plan changes during active subscriptions and uncertain payment states.
+- [x] Reuse current Vandar/Stripe adapter, Payment ledger and webhook models.
+- [x] Implement owner-selected downgrade and provider-driven upgrade reconciliation.
 
 ## D — Authorization and modular access
-- [ ] Apply profile-family eligibility.
-- [ ] Apply module activation and subscription entitlement.
-- [ ] Apply role/permission and Workspace/Branch scope.
-- [ ] Apply archived and read-only restrictions.
-- [ ] Enforce the same gates in controllers, services and navigation projection.
-- [ ] Add cross-tenant and foreign-membership isolation tests.
+- [x] Enforce profile family, module activation and subscription entitlement.
+- [x] Enforce permission, Workspace/Branch scope and active/read-only status.
+- [x] Apply checks in routes, services and navigation projection.
+- [x] Add cross-tenant, personal-owner, foreign-membership and profile-family tests.
 
 ## E — Unified dashboard and onboarding
-- [ ] Pin the user's single free personal workspace independently of filters/context.
-- [ ] Group commercial, industrial and contracting workspaces.
-- [ ] Separate owned and shared memberships and show owner/role.
-- [ ] Add a distinct archive section for authorized owners.
-- [ ] Add search, family filters, counts and sorting.
-- [ ] Build profile-specific Workspace cards with one valid primary entry action.
-- [ ] Add family/profile selection to business workspace onboarding.
-- [ ] Validate capacity before any persistent Workspace/Organization creation.
-- [ ] Preserve form state on plan-selection return and prevent duplicate submissions.
+- [x] Pin one personal workspace outside business filters.
+- [x] Group business workspaces into commercial, industrial and contracting families.
+- [x] Separate owned and collaborative memberships with owner/role labels.
+- [x] Separate archive view while retaining quota consumption.
+- [x] Add search, filtering, counts and sorting.
+- [x] Provide profile-specific Workspace cards with relevant entry actions.
+- [x] Implement family/profile selection, capacity validation and duplicate-safe creation.
 
 ## F — Subscription experience and design
-- [ ] Publish pricing only from the central backend catalog.
-- [ ] Display the current plan and consumed/remaining business workspace capacity.
-- [ ] Display member/branch quotas only when configured.
-- [ ] Add upgrade and downgrade journeys backed by server authorization.
-- [ ] Show payment history and plan transition history using existing models.
-- [ ] Provide respectful capacity guidance and non-intrusive upgrade prompts.
-- [ ] Validate RTL, responsive behavior, scrolling, drawers, loading, empty and error states.
-- [ ] Keep /ai and the owner-approved Juliet reference untouched.
+- [x] Read all plan and capacity details from the central backend catalogue.
+- [x] Display current plan, capacity use, remaining slots, payment and transition history.
+- [x] Keep optional member/branch caps visually unconfigured when no policy is approved.
+- [x] Add secure upgrade/downgrade journeys and non-intrusive capacity guidance.
+- [x] Add platform-admin plan quota/module control page.
+- [x] Record at least five current product design references and Lenya-specific adaptations.
+- [ ] Complete visual/responsive/accessibility review on desktop, tablet and mobile.
+- [x] Keep /ai and Juliet design/voice outside the mission.
 
 ## G — Quality and integration
-- [ ] Add backend/feature/unit tests.
-- [ ] Add frontend contract/component tests.
-- [ ] Run TypeScript, lint/format and production build.
-- [ ] Run SQLite migration/regression suite.
-- [ ] Run MySQL 8.4 migration/regression suite.
-- [ ] Run browser, responsive and accessibility checks.
-- [ ] Run security and tenant-isolation suite.
-- [ ] Trigger and review exact-head GitHub Actions.
-- [ ] Fix all failures in the assigned feature branch and rerun.
-- [ ] Update all mission records and prepare a review PR to development.
-- [ ] Merge only after explicit owner approval; leave main untouched.
+- [x] Add backend and frontend contract regression coverage for quota, isolation, downgrade and profiles.
+- [ ] Complete exact-head SQLite and static-quality workflow after formatting corrections.
+- [ ] Complete exact-head MySQL 8.4 migration/test/rollback workflow.
+- [ ] Complete exact-head payment, webhook, dependency-security and Assistant 1/2/3 workflows.
+- [ ] Complete exact-head TypeScript, frontend contracts, format and production build.
+- [ ] Perform browser/responsive/accessibility checks; the current Assistant 4 browser workflow excludes the Fakap branch.
+- [ ] Review the final PR #141 diff after development synchronization.
+- [ ] Merge only after exact-head checks pass and the owner explicitly approves.
+- [ ] Keep main unchanged until owner local acceptance.

@@ -5,62 +5,75 @@
 - Repository: moeinmehrabanstarboy/lenya-ci-public
 - Working branch: feature/lenya-pricing-dashboard-fakap-2026-12-13
 - Integration target: development
-- Latest development SHA: 1ac086a63dce1778ef6fe0be3124e0c0b5501a88
-- Latest feature SHA: 52fae35bb98de506bb8ee0b6d01b8349999c1d54
+- Feature source HEAD: 1167f8ccd57bb040970bd6517a8212b99c0c18f3
+- Latest development SHA: b9a4b3f635aa04f77ce4ef4f700ce9f7ab8b3738
 - Main SHA (unchanged): e8a458e96ed9d49595469aaa0a87c5961a044729
-- Last updated: 2026-12-13
-- Estimated implementation progress: **70%**
-- Current phase: **D — regression fixes and exact-head GitHub Actions validation**
-- PR: #141 (open; not merged)
+- Last updated: 2026-12-13 23:06 UTC
+- Estimated implementation progress: **82%**
+- Current phase: **G — exact-head regression, MySQL and CI verification**
+- PR #141: open, mergeable, not merged
+- Development synchronization PR #148: merged to the Fakap feature branch only
 - Merge to development: **not performed**
 - Main: **not modified**
 
 ## Completed implementation
 
-- Personal Tenant/Workspace ownership is explicit and idempotent. Migration preflight rejects ambiguous/missing historical personal workspaces rather than inventing ownership.
-- Personal finance authorization is owner-specific and independent from the selected business Tenant or business plan.
-- Published subscription catalog is seeded separately from legacy plans: Start (1 business Workspace), Growth (3), Professional (10); Enterprise remains unpublished pending a finite approved configuration.
-- Legacy plan definitions remain intact for existing subscribers. A current unpublished legacy plan is visible only to its existing subscriber.
-- Prices and provider price IDs remain unset; no commercial amount has been invented.
-- Member/branch quotas remain separately unconfigured; they are not silently coerced to numeric zero.
-- Workspace profile catalog separates commercial, industrial and contracting families while keeping OrganizationBusinessType limited to its existing commercial values.
-- Profile compatibility, subscription module entitlement and workspace role are enforced at both route and service boundaries for the protected verticals.
-- Downgrade flow requires an owner-selected retained set when capacity is exceeded. Unselected and archived business workspaces remain stored and become read-only; they are not deleted.
-- Paid upgrades reconcile the existing retained set and fill newly available capacity in stable Workspace order. Provider callbacks cannot initiate a downgrade.
-- Dashboard exposes a permanent owner-specific personal entry, business family groups, collaborative memberships with owner/role labels, search and sorting.
-- Design research has been refreshed from official product documentation and changelogs.
-- Latest development gaming branch-switcher regression fix was merged into this feature branch through regular Merge PR #143.
+- Every user has one owner-verified, idempotently provisioned personal Tenant/Workspace. Personal finance resolves the owner's personal boundary independently of business Tenant switching.
+- Business plans are centralized: Start (1), Growth (3), Professional (10); all count the shared business-workspace quota across commercial, industrial and contracting families.
+- Enterprise remains unpublished until finite limits and modules are configured; no unlimited quota, fake price or provider ID is created.
+- Historical plan definitions, subscriptions, payments and event records are preserved; existing subscribed legacy plans remain grandfathered.
+- Workspace Profile catalog separates activity family from workspace type and module entitlements. Existing six OrganizationBusinessType values remain unchanged.
+- Module eligibility is enforced across profile, subscription entitlement, role, workspace/branch scope and active/read-only state.
+- Downgrade requires owner-selected retained workspaces when over capacity. No business Workspace is deleted; excess and archived workspaces remain stored and read-only as required. Archived workspaces continue to count.
+- Provider-confirmed upgrades reconcile the retained set deterministically; callbacks cannot silently downgrade the subscription or remove writable access.
+- Dashboard provides a pinned personal entry, commercial/industrial/contracting groups, collaborative memberships with owner/role, archive separation, search and sorting.
+- Subscription page includes plan/usage/payment/transition context. Amounts and provider prices remain unset pending an authorized commercial decision.
+- Multi-step workspace creation validates payer quota before persistent creation; the existing form state is held in its Inertia form flow.
+- Added a Growth platform-admin plan-control page linked from the Growth control center. It edits only the new catalogue plans, finite workspace cap, optional member/branch caps and module list. It does not edit prices, provider identifiers, publication state or historical plans.
+- Plan administration is allowlist-only, logs changes and blocks changes while there is an active subscription or a pending/uncertain/refund-pending payment.
+- Plan seeding, UI and server validation share the module allow-list in WorkspaceProfileCatalog.
+- Design research is recorded in DESIGN-RESEARCH.md. /ai and Juliet assets were kept outside this workstream.
 
-## CI / validation at latest recorded feature head
+## Latest source commits
 
-PR #141: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/141
+- `6264773` — add secure plan quota configuration controls.
+- `570366e` — automatic Oxfmt formatting of the plan UI.
+- `092a56b` — protect plan configuration during uncertain payments and normalize migration imports.
+- `e62926a` — regular merge of the latest development commit into Fakap (PR #148).
+- `1167f8c` — normalize Growth route imports after the first Pint finding.
 
-- Exact PR head: 52fae35bb98de506bb8ee0b6d01b8349999c1d54
-- Exact PR base: 1ac086a63dce1778ef6fe0be3124e0c0b5501a88
-- Security/dependency audit: **PASS**
-- Assistant 3 memory/RAG isolation, ingestion, retrieval and citations: **PASS**
-- Assistant 1 non-Moadian feature suites: **IN_PROGRESS**
-- Assistant 2 validation: **IN_PROGRESS** (security sub-job passed; other jobs still running)
-- Vandar payment suite: **IN_PROGRESS**
-- Operations MySQL 8.4: **IN_PROGRESS**
-- Main tests / full SQLite suite: **PENDING**
-- Jack frontend format workflow: skipped by workflow configuration; not a failure.
+## Exact-head CI at 1167f8ccd57bb040970bd6517a8212b99c0c18f3
 
-Earlier exact-head CI findings were corrected: explicit downgrade fixture selection, outdated plan-catalog assertions, subscription audit metadata allowlist, and profile-compatible AI fixtures. These earlier failures are not represented as final passing results; the latest head must complete its own checks.
+New runs were observed for this PR head. No final result is claimed while they are pending/running:
+
+| Workflow | Run | Observed state |
+|---|---:|---|
+| Tests / SQLite / static quality / frontend build | 49176570443 | PENDING |
+| Operations MySQL 8.4 | 49176570490 | PENDING |
+| Security audit | 49176570441 | QUEUED |
+| Assistant 1 non-Moadian suites | 49176570483 | PENDING |
+| Assistant 2 validation | 49176570410 | PENDING |
+| Payment gateway / Vandar | 49176570390 | QUEUED |
+| Assistant 3 memory/RAG | 49176570414 | IN_PROGRESS |
+| Assistant 2 frontend format | 49176570412 | PENDING |
+| Jack frontend formatter | 49176570583 | SKIPPED by its branch condition |
+
+The earlier run on `6264773` failed only at the static PHP formatting gate because import ordering had not yet been normalized in the migration and Growth routes. Those two findings were corrected in `092a56b` and `1167f8c`. The current head's fresh run is the acceptance source; older PASS results are not carried forward.
 
 ## Remaining work
 
-- Finish the exact-head SQLite, MySQL 8.4, Vandar/payment and Assistant 1/2 checks; fix all failures and rerun.
-- Finish targeted tests for provider-upgrade workspace selection reconciliation and the full downgrade/controller flow.
-- Finish frontend TypeScript/format/build and browser/responsive validation via available CI.
-- Review owner onboarding form flow, draft preservation and subscription usage/history UX.
-- Verify latest development and re-sync with a normal merge if it advances again.
-- Update this report with final check-run IDs and conclusions before asking for integration approval.
+- Inspect every result for the exact current PR head; inspect logs and fix any new failures, then rerun.
+- Confirm MySQL 8.4 full migrations/tests and rollback/reapply.
+- Confirm SQLite full suite, static PHP checks, TypeScript, frontend contracts and production build.
+- Complete targeted browser/responsive/accessibility checks for the workspace dashboard and plan page; current browser workflow conditions do not include Fakap.
+- Perform final PR diff review and request owner approval before merging PR #141 into development.
+- Keep member/branch quotas unset until the commercial policy is approved; keep plan prices and gateway price IDs unset until authorized.
+- Owner's local acceptance remains required before any main release.
 
 ## Environment limitation
 
-The execution environment cannot resolve github.com from a local shell, so no local clone, local PHPUnit, local MySQL, TypeScript, build or browser command is claimed as executed. GitHub Actions are being used for remote exact-head validation.
+The execution environment could use repository-backed GitHub operations but could not establish a local checkout through its shell. Local PHPUnit, MySQL, TypeScript, build and browser execution are therefore not claimed. GitHub Actions provide the remote validation evidence; final local acceptance remains with the project owner.
 
 ## Release boundary
 
-PR #141 is not merged. development remains the integration target. main remains unchanged until the project owner completes local acceptance and approves a release.
+PR #141 is still open and unmerged. `development` is the integration target. `main` remains unchanged at `e8a458e96ed9d49595469aaa0a87c5961a044729`.

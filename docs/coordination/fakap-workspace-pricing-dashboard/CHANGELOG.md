@@ -4,42 +4,47 @@
 
 ### Governance and branch lifecycle
 - Created `feature/lenya-pricing-dashboard-fakap-2026-12-13` from the exact initial development SHA.
-- Registered the owner-assigned Fakap workstream and reconciled governance instructions with FAKI.
-- Synchronized the latest development code twice using ordinary merge commits; no force-push or history rewrite was used.
-- Preserved the latest development gaming branch-switcher fix and frontend regression coverage.
-- Opened PR #141 to development for exact-head validation; it remains open and unmerged.
-- Kept main unchanged.
+- Registered Fakap scope and branch ownership.
+- Used ordinary merges only; no force-push or history rewrite.
+- Preserved development gaming and FAKI changes through PR-based branch synchronization.
+- PR #141 remains open and unmerged to development.
+- PR #148 merged the latest development gaming payment setup guide into the Fakap feature branch with a regular merge commit e62926a.
+- Kept main unchanged at e8a458e.
 
 ### Personal workspace and finance
-- Added verified `personal_owner_id` ownership and a fail-closed migration preflight.
-- Made personal Tenant/Workspace provisioning idempotent and race-aware.
-- Made personal finance resolve the authenticated owner's personal Tenant independently from the currently selected business Tenant.
-- Kept personal finance as a permanent base capability, independent of paid business-plan features.
+- Added verified personal Tenant owner and guarded migration preflight.
+- Made personal Tenant/Workspace provisioning idempotent and concurrency-aware.
+- Made personal finance owner-specific and independent from current business Tenant context.
 - Added regression coverage for personal ownership, tenant switching and collaborative workspace privacy.
 
 ### Pricing and entitlements
-- Added published Start (1), Growth (3) and Professional (10) business-workspace plans.
-- Kept legacy plan rows available to existing subscribers without offering them for new checkout.
-- Kept prices and provider IDs unset; Enterprise remains unpublished pending finite configuration.
-- Added independent workspace-module entitlements and profile/module permission enforcement.
-- Kept optional member and branch quotas unconfigured pending a separately approved policy.
+- Added published Start (1), Growth (3) and Professional (10) shared business-workspace plans.
+- Added separate unpublished Enterprise catalogue placeholder with no unbounded capacity.
+- Preserved legacy plan rows and existing subscriber contracts.
+- Kept amounts and provider IDs unset.
+- Added profile/module entitlement checks and the unified WorkspaceProfileCatalog module allow-list.
+- Added platform-admin-only plan quota/module editor and Growth dashboard entry.
+- Protected plan changes when active subscribers or pending/uncertain/refund-pending payment records exist.
+- Added tests for admin allowlist, finite limits, optional quota behavior, legacy plan protection and uncertain payment protection.
 
 ### Downgrade, upgrade and audit
-- Added tenant-scoped retained-workspace selection records.
+- Added tenant-scoped retained-workspace selections.
 - Added owner-only downgrade endpoint and selection UI.
-- Preserved all Workspace records; excess/archived workspaces become read-only rather than being deleted.
-- Added exact owner-selection and cross-Tenant IDOR tests.
-- Reconciled provider-confirmed capacity upgrades while preserving the previous owner selection and filling newly available slots deterministically.
-- Added audit allowlist support for the retained/read-only workspace metadata.
+- Preserved Workspace records; over-capacity workspaces become read-only, not deleted.
+- Archived workspaces remain counted in quota.
+- Provider-confirmed upgrade reconciles the selected writable set deterministically.
+- Added audit support for retained/read-only workspace metadata.
 
-### Dashboard and research
-- Added permanent personal section, commercial/industrial/contracting groups and collaborative group.
-- Added owner/role display, search and sorting.
-- Refreshed DESIGN-RESEARCH.md from official product documentation and changelogs.
+### Dashboard and onboarding
+- Added permanent personal section and commercial/industrial/contracting groups.
+- Separated collaborative memberships, showing owner and role.
+- Added search, sorting, archive separation and profile-specific primary actions.
+- Added family/profile onboarding and server-side capacity checks before persistent creation.
+- Added subscription usage, payment and transition information driven by the central backend catalogue.
 
-### CI and regressions
-- Corrected old downgrade test fixtures to explicitly select retained workspaces.
-- Updated plan-page tests for the published 1/3/10 catalog and grandfathered legacy plans.
-- Corrected AI project/form fixtures to use contracting profiles.
-- Restricted shared operations profile access to only the methods that require project compatibility.
-- Current exact-head CI is still running; see TEST-REPORT.md. No local test result is claimed.
+### CI and regression correction
+- Corrected old downgrade and plan-page assertions and profile-compatible AI fixtures.
+- Added plan administration regression coverage.
+- Exact-head run 49176055987 initially failed at PHP formatting only: import ordering in the plan catalogue migration and routes/growth.php.
+- Fixed migration import ordering in 092a56b and Growth route ordering in 1167f8c.
+- Fresh exact-head workflows for 1167f8c are in progress/pending; see TEST-REPORT.md. No unrun test is marked as passed.

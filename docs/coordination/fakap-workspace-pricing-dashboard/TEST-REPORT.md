@@ -1,61 +1,75 @@
 # Fakap — Test and Validation Report
 
-Report date: 2026-12-13
+Report date: 2026-12-13 23:06 UTC
 
-## Exact-head PR validation
+## Validation target
 
 - Repository: moeinmehrabanstarboy/lenya-ci-public
-- Feature head: 52fae35bb98de506bb8ee0b6d01b8349999c1d54
-- PR: #141 — feature branch to development
-- PR base: 1ac086a63dce1778ef6fe0be3124e0c0b5501a88
-- PR state: open; not merged.
+- Feature source SHA: 1167f8ccd57bb040970bd6517a8212b99c0c18f3
+- PR #141: open; feature -> development; not merged.
+- PR base / development SHA: b9a4b3f635aa04f77ce4ef4f700ce9f7ab8b3738
 - Main SHA: e8a458e96ed9d49595469aaa0a87c5961a044729 (unchanged).
+- Latest development was synchronized through PR #148 (merge commit e62926a).
 
-| Workflow / validation | Latest observed status | Evidence |
-|---|---|---|
-| Security dependency audit | PASS | Run 49170140122 completed successfully |
-| Assistant 3 memory/RAG | PASS | Run 49170140089 completed successfully |
-| Assistant 2 security sub-job | PASS | Run 49170140102, security job completed successfully |
-| Assistant 2 full validation | IN_PROGRESS | Run 49170140102; quality, MySQL and payment jobs were running |
-| Assistant 1 non-Moadian suites | IN_PROGRESS | Run 49170140059 |
-| Main tests / full SQLite suite | PENDING | Run 49170140144 had not started a job when last checked |
-| Vandar payment suite | IN_PROGRESS | Run 49170140113 |
-| Operations MySQL 8.4 | IN_PROGRESS | Run 49170140097 |
-| Jack frontend format | SKIPPED | Workflow condition; not a failure |
-| Browser/responsive suite | NOT RUN | No browser workflow for this feature was observed yet |
+## Fresh workflow state for exact source SHA 1167f8ccd57bb040970bd6517a8212b99c0c18f3
 
-Earlier failed exact-head runs exposed and prompted fixes for:
-- Missing explicit workspace retention in an old DataExchange downgrade fixture.
-- Outdated plan-page expectations for the old personal/business/growth catalogue.
-- Missing Audit metadata allowlist entries for retained/read-only workspace IDs and quota details.
-- Shared Operations rejecting the project domain's party primitive.
-- AI project form tests using a commercial fixture instead of a contracting profile.
+| Workflow | Run ID | Latest observed state |
+|---|---:|---|
+| tests (SQLite/static/frontend) | 49176570443 | PENDING |
+| operations MySQL 8.4 | 49176570490 | PENDING |
+| security dependency audit | 49176570441 | QUEUED |
+| Assistant 1 non-Moadian suites | 49176570483 | PENDING |
+| Assistant 2 validation | 49176570410 | PENDING |
+| Vandar/payment gateway | 49176570390 | QUEUED |
+| Assistant 3 memory/RAG | 49176570414 | IN_PROGRESS |
+| Assistant 2 frontend format | 49176570412 | PENDING |
+| Jack frontend formatter | 49176570583 | SKIPPED by branch conditions, not a failure |
 
-Those failures were corrected in later commits. Their historical results are not counted as passes. The latest exact-head workflows above are the source of truth.
+## Failure found and corrected
 
-## Additional targeted coverage added
+Run 49176055987 on source SHA 6264773 completed with failure at the `Run static quality checks` step. The failure was specifically PHP Pint import ordering in:
+- database/migrations/2026_12_13_140000_create_shared_workspace_subscription_catalog.php
+- routes/growth.php
 
-- Permanent owner-specific personal Workspace and Personal Finance access across Tenant switching.
-- Idempotent personal Tenant/Workspace provisioning.
-- Business Workspace count/selection including archived spaces.
+No PHPUnit, MySQL or frontend build failure was reported by that run because static quality exited before those later steps. Corrective commits:
+- 092a56b: sorted the new migration's App/Illuminate imports.
+- 1167f8c: sorted GrowthPlanCatalogController among the Growth route imports.
+
+Fresh runs for 1167f8c are the current acceptance source. Do not reuse the previous SHA's PASS statuses for the new source head.
+
+## Earlier validations (historical only; not current-head acceptance)
+
+On SHA 6264773, the following separate workflows completed successfully:
+- security dependency audit, run 49176056013
+- Assistant 3 memory/RAG, run 49176055957
+- Assistant 1 non-Moadian feature suites, run 49176056048
+- Assistant 2 frontend format, run 49176055999
+- payment gateway, run 49176056047
+
+The tests run 49176055987 failed at static PHP formatting. Operations MySQL run 49176056033 was cancelled after the branch advanced. These results are not treated as exact-current-head acceptance.
+
+## Coverage added
+
+- Owner-specific personal Workspace and Personal Finance access across Tenant switching.
+- Idempotent personal Tenant/Workspace provisioning and ambiguous legacy-owner preflight.
+- Business Workspace count/selection including archived spaces and exclusion of foreign memberships.
 - Explicit downgrade selection, invalid foreign Tenant IDs and owner-only downgrade route.
-- Paid upgrade reconciliation preserving the prior owner selection and filling additional capacity.
-- Profile-family enforcement at route and service layers, including manufacturing, contracting and AI actions/forms.
-- Published-plan checkout checks at controller and payment-adapter layers.
+- Paid upgrade reconciliation preserving prior owner selection.
+- Profile-family enforcement at route/service level, including manufacturing, contracting and AI actions/forms.
+- Platform admin plan configuration allowlist, finite capacity, optional quotas, legacy plan exclusion, active subscriber lock and uncertain-payment lock.
 
-## Local validation limitation
+## Browser and local execution limits
 
-A local checkout could not be established because the execution environment could not resolve github.com from its shell. Consequently:
-- Local PHPUnit, MySQL, TypeScript, ESLint/Oxfmt, frontend build and browser tests are not claimed as run.
-- GitHub Actions are being used for exact-head remote validation.
-- Do not copy PASS results from older SHAs to the current feature head.
+The repository's Assistant 4 browser job is conditionally limited to Assistant 4 branches; for Fakap it is skipped by workflow condition. No Fakap-specific browser/responsive workflow has been observed. The exact responsive/RTL/scroll/accessibility review remains TODO.
 
-## Acceptance criteria before merge
+The shell environment could not establish a local repository checkout. Therefore local PHPUnit, MySQL, TypeScript, ESLint/Oxfmt, production build and browser test results are not claimed. GitHub Actions are used for remote validation; owner local acceptance is still required.
 
-1. All required exact-head GitHub Actions checks complete successfully.
-2. Inspect every failed job log and rerun after fixes.
-3. Run MySQL migrations and full tests on the final merge candidate.
+## Acceptance conditions before merge
+
+1. All required exact-head jobs pass on the final source candidate.
+2. Inspect every failed log and rerun after corrections.
+3. Confirm MySQL migrations, full tests and rollback/reapply.
 4. Confirm payment signatures/idempotency and tenant/workspace selection tests.
-5. Review the final PR diff for unrelated files and regressions.
-6. Merge PR #141 to development only after green checks.
-7. Do not update main until owner local acceptance.
+5. Review the final PR diff against current development.
+6. Merge PR #141 only after explicit owner approval.
+7. Leave main untouched until local acceptance.

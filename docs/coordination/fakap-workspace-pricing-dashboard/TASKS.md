@@ -3,55 +3,62 @@
 Legend: TODO, IN_PROGRESS, BLOCKED, DONE.
 
 ## Governance and discovery
-- [x] DONE Verify repository and write permissions.
-- [x] DONE Verify development and main SHAs.
-- [x] DONE Create the assigned feature branch from development.
-- [x] DONE Register Fakap scope and branch ownership in repository governance.
-- [x] DONE Inventory Tenant/Workspace/Subscription/Plan/Entitlement architecture.
-- [x] DONE Review personal ownership and provisioning migration assumptions.
-- [x] DONE Review Vandar/Stripe adapters, payment transitions and idempotency paths.
-- [x] DONE Review archive, restore, read-only and tenant/branch authorization paths.
-- [x] DONE Record design research from official product documentation.
+- [x] DONE Verify the official repository, branch ownership and write permissions.
+- [x] DONE Establish the assigned feature branch from development.
+- [x] DONE Preserve main and use regular merge commits only.
+- [x] DONE Inventory Workspace, Tenant, Organization, Subscription, Plan, Entitlement, Billing, Membership and Permissions.
+- [x] DONE Review personal ownership/backfill, archive/restore, read-only and concurrency paths.
+- [x] DONE Review Vandar/Stripe adapters, webhook transitions and idempotency paths.
+- [x] DONE Verify design patterns from official product documentation and record sources.
 
 ## Data model and migration
-- [x] DONE Reuse the persisted Workspace Profile field and central WorkspaceProfileCatalog.
-- [x] DONE Reuse structured Organization business/industry/contracting metadata without adding industrial/contracting values to OrganizationBusinessType.
-- [x] DONE Add explicit personal Tenant owner key with guarded migration preflight.
+- [x] DONE Keep personal/business Workspace type separate from commercial/industrial/contracting profile family.
+- [x] DONE Preserve the six existing OrganizationBusinessType values.
+- [x] DONE Add structured industrial and contracting metadata.
+- [x] DONE Add explicit personal Tenant owner and guarded, fail-closed migration preflight.
 - [x] DONE Make personal Tenant/Workspace provisioning idempotent and owner-verified.
-- [x] DONE Preserve legacy Plan, Subscription, Payment and event history.
-- [x] DONE Add tenant-scoped retained-workspace selection table with composite foreign keys.
+- [x] DONE Keep legacy Plan, Subscription, Payment and event history intact.
+- [x] DONE Add tenant-scoped retained-workspace selections with composite foreign keys.
 
-## Entitlement and plan catalog
-- [x] DONE Add published Start (1), Growth (3), Professional (10) shared business-workspace catalog.
-- [x] DONE Keep Enterprise unpublished until finite configurable limits and module set are approved.
-- [x] DONE Keep active legacy definitions grandfathered and do not mutate them.
-- [x] DONE Keep prices and provider price IDs unset pending authorized configuration.
-- [x] DONE Add independent profile-module and plan-module entitlement checks.
-- [ ] IN_PROGRESS Configure finite member/branch quotas after the commercial policy is approved; current values intentionally remain unconfigured.
-- [x] DONE Count all business workspaces, including archived ones, against the shared Tenant quota.
-- [x] DONE Make foreign workspace membership separate from the member's own payer quota.
-- [x] DONE Require owner-selected retained workspaces for capacity downgrade and make excess spaces read-only without deletion.
-- [x] DONE Preserve selected writable spaces and reconcile newly available capacity on provider-confirmed upgrades.
+## Entitlement and plan catalogue
+- [x] DONE Add Start (1), Growth (3), Professional (10) shared business-workspace plans.
+- [x] DONE Count all business families and archived spaces against one payer-owned quota.
+- [x] DONE Exclude personal Workspace and foreign memberships from the payer's business quota.
+- [x] DONE Keep existing subscribed legacy plan definitions grandfathered.
+- [x] DONE Add independent profile-module compatibility and plan-module entitlement checks.
+- [x] DONE Add platform-admin plan quota/module editor for the new plan catalogue only.
+- [x] DONE Protect active subscriptions and pending/gateway_unknown/refund_pending payments from live plan-definition changes.
+- [x] DONE Keep prices and provider price IDs unset; do not simulate payment.
+- [ ] BLOCKED Configure member/branch limits only after the owner approves the commercial policy; values intentionally remain unset.
+- [x] DONE Keep Enterprise unpublished until finite capacity and module configuration are available.
+
+## Upgrade, downgrade and workspace lifecycle
+- [x] DONE Require owner-selected retained workspaces for a downgrade beyond capacity.
+- [x] DONE Keep excess/archived records; make over-capacity workspaces read-only instead of deleting.
+- [x] DONE Reconcile paid upgrade capacity without removing the owner's prior selected workspaces.
+- [x] DONE Prevent provider callbacks from silently downgrading an account.
+- [x] DONE Keep archived workspaces out of the active dashboard while still counting them toward quota.
 
 ## Dashboard and onboarding
-- [x] DONE Keep the owner's personal workspace pinned across tenant switches and business-family filters.
+- [x] DONE Keep the owner's personal Workspace pinned and independent of tenant switching and business-family filters.
 - [x] DONE Group commercial, industrial and contracting workspaces.
-- [x] DONE Separate collaborative memberships from owned workspaces.
-- [x] DONE Show collaborative owner and member role.
-- [x] DONE Add search and sorting within the server-authorized workspace list.
-- [x] DONE Keep archive presentation separate and archive entries counted in quota.
-- [ ] IN_PROGRESS Review the full multi-step onboarding/profile selection UX and preservation of in-progress form data.
-- [ ] TODO Finish pricing/usage/history detail UX and admin-only quota configuration surfaces.
+- [x] DONE Separate collaborative workspaces and show owner/role.
+- [x] DONE Add authorized archive section, search, counts, filters and sorting.
+- [x] DONE Use profile-specific cards with one valid primary action.
+- [x] DONE Add family/profile selection and server-side quota validation before persistent creation.
+- [x] DONE Review multistep form flow and prevent partial/duplicate workspace creation.
+- [x] DONE Show subscription capacity, payment and plan history from central backend data.
+- [x] DONE Keep AI /ai and Juliet UI outside this mission.
 
 ## Security and verification
-- [x] DONE Add personal owner isolation and cross-Tenant workspace tests.
+- [x] DONE Add personal owner isolation and cross-Tenant tests.
 - [x] DONE Add downgrade selection, owner-only HTTP and foreign Tenant ID rejection tests.
-- [x] DONE Add profile-family service/route enforcement tests and AI fixture coverage.
-- [ ] IN_PROGRESS Run exact-head full SQLite and Assistant feature suites.
-- [ ] IN_PROGRESS Run exact-head MySQL 8.4 migrations and business workflow tests.
-- [ ] IN_PROGRESS Run exact-head Vandar/Stripe payment and webhook suites.
-- [ ] IN_PROGRESS Run exact-head TypeScript, lint/format and frontend checks.
-- [ ] IN_PROGRESS Run exact-head security, dependency and memory/RAG workflows.
-- [ ] TODO Finish browser, responsive and accessibility verification.
-- [ ] TODO Complete final PR review and owner-approved merge to development.
+- [x] DONE Add profile-family service/route tests and AI fixtures.
+- [x] DONE Add plan-admin allowlist, finite quota, protected-plan and uncertain-payment feature tests.
+- [ ] IN_PROGRESS Run current-head complete SQLite/static/frontend tests.
+- [ ] IN_PROGRESS Run current-head MySQL 8.4 migration, test and rollback/reapply suite.
+- [ ] IN_PROGRESS Run current-head payment, webhook, security and Assistant 1/2/3 workflows.
+- [ ] IN_PROGRESS Run current-head frontend format, TypeScript, contract tests and production build.
+- [ ] TODO Finish desktop/tablet/mobile browser, RTL, scrolling, accessibility and visual regression verification.
+- [ ] TODO Complete final PR #141 review and receive explicit owner approval before merge into development.
 - [ ] TODO Wait for project-owner local acceptance before any main release.
