@@ -142,7 +142,6 @@ void test('the live voice message body is not mounted and stored voice playback 
     assert.match(experience, /onAudioLevel=\{setAudioLevel\}/);
 });
 
-
 void test('the interaction mode dock is a named group and the brand uses its visible name', () => {
     const experience = read(
         '../../../resources/js/components/ai/lenya-ai-experience.tsx',
