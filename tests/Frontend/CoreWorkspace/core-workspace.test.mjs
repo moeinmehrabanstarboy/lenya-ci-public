@@ -919,7 +919,9 @@ await test('dashboard workspace filters keep remounted personal and business gro
 
 await test('branchless business dashboard shortcuts open a shared setup guide without navigating or prefetching', () => {
     const navigation = read('resources/js/components/app-top-navigation.tsx');
-    const card = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    const card = read(
+        'resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    );
     const guide = read(
         'resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx',
     );
@@ -937,7 +939,10 @@ await test('branchless business dashboard shortcuts open a shared setup guide wi
         );
     }
 
-    assert.match(navigation, /requiresActiveBranch: branchBoundGroups\.has\(group\.id\)/);
+    assert.match(
+        navigation,
+        /requiresActiveBranch: branchBoundGroups\.has\(group\.id\)/,
+    );
     assert.match(navigation, /activeWorkspace\?\.active_branches_count === 0/);
     assert.match(navigation, /event\.preventDefault\(\)/);
     assert.match(navigation, /setBranchGuideOpen\(true\)/);
