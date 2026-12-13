@@ -38,6 +38,7 @@ class ProvisionPersonalTenant
                 ->first();
 
             if ($tenant) {
+                $this->currentTenant->set($tenant);
                 $workspace = $tenant->personalWorkspace()->first();
 
                 if (
