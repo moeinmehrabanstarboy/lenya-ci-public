@@ -14,6 +14,7 @@ final class EnsureWorkspaceProfileFamily
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
+        private readonly WorkspaceProfileAccess $profileAccess,
     ) {
     }
 
