@@ -103,3 +103,20 @@ Read `STATUS.md`, `CHECKPOINT.md`, `TASKS.md`, `TEST-REPORT.md` and `RESUME-GUID
 5. Fix only failures shown by those logs, preserve all previous capabilities, and re-run.
 6. Mark PR #145 ready only after required checks pass; then verify the actual dependency/security audit result.
 7. Merge to `development` only after all gates pass. Keep `main` unchanged pending owner-machine acceptance.
+
+
+## Authoritative checkpoint — 2026-12-13, exact head `b6706777aada6572628d6b031bbe6724c7533491`
+
+- Branch: `feature/faki-dynamic-react-interface`; PR #145 → `development`, Open/Draft.
+- `development`: `b9a4b3f635aa04f77ce4ef4f700ce9f7ab8b3738`; branch is 53 ahead / 0 behind.
+- `main`: `e8a458e96ed9d49595469aaa0a87c5961a044729`; unchanged.
+- Exact-head FAKI run 49179006153: all jobs passed (frontend, DOM browser, MySQL 8.4 and private voice isolation).
+- Exact-head Juliet run 49179006122: all jobs passed.
+- Exact-head general tests 49179006129: full SQLite/static/frontend/build suite passed.
+- Exact-head AI browser 49179006155: real authenticated browser/API/SSE and action/form approval lifecycle passed.
+- Exact-head operations MySQL 49179006231: full MySQL 8.4 suite and migration rollback/reapply passed.
+- Assistant 2 49179006193, Assistant 4 49179006163, Assistant 1 review 49179006208, payment 49179006119 and Persian voice 49179006142 passed.
+- Push-triggered dependency/security audit 49179002636 passed. PR-level audit remained skipped because the PR is Draft.
+- Runtime reference screenshot is comparison-only; navigation, tools, memory, automation, chat modes and chat panel are real React/HTML/CSS/SVG.
+- Fixed the form catalogue loading race: catalogue state updates no longer trigger navigation-effect reruns that close the forms panel.
+- Next: mark PR Ready, wait for the PR-level security audit, review exact diff and merge to development only. Do not touch main.
