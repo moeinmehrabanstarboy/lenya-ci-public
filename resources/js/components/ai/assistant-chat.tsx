@@ -196,11 +196,7 @@ export default function AssistantChat({
 
             void loadAvailableTools();
 
-            if (
-                chat.forms.length === 0 &&
-                !chat.formsLoading &&
-                !formsLoadedRef.current
-            ) {
+            if (!chat.formsLoading && !formsLoadedRef.current) {
                 formsLoadedRef.current = true;
                 void chat.loadForms();
             }
