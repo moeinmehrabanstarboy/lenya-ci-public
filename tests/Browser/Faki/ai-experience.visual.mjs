@@ -51,12 +51,26 @@ try {
     const welcomeText = await page
         .locator('.lenya-ai-experience__welcome-bubble')
         .innerText();
-    assert.match(welcomeText, /فاکی/, 'The idle assistant greeting must identify FAKI.');
-    assert.doesNotMatch(welcomeText, /لنیا/, 'The assistant persona must not be mislabeled as Lenya.');
-    const centralBubble = page.locator('.lenya-ai-experience__assistant-bubble');
+    assert.match(
+        welcomeText,
+        /فاکی/,
+        'The idle assistant greeting must identify FAKI.',
+    );
+    assert.doesNotMatch(
+        welcomeText,
+        /لنیا/,
+        'The assistant persona must not be mislabeled as Lenya.',
+    );
+    const centralBubble = page.locator(
+        '.lenya-ai-experience__assistant-bubble',
+    );
     await centralBubble.waitFor({ state: 'visible', timeout: 10000 });
     const centralBubbleText = await centralBubble.innerText();
-    assert.match(centralBubbleText, /من فاکی/, 'The central greeting must identify FAKI.');
+    assert.match(
+        centralBubbleText,
+        /من فاکی/,
+        'The central greeting must identify FAKI.',
+    );
     await page
         .locator('.lenya-ai-experience__reference')
         .evaluate(async (image) => {

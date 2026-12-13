@@ -272,7 +272,9 @@ export default function AssistantChat({
 
     return (
         <>
-            {variant === 'page' ? <Head title="فاکی | دستیار هوشمند Lenya" /> : null}
+            {variant === 'page' ? (
+                <Head title="فاکی | دستیار هوشمند Lenya" />
+            ) : null}
             <section
                 className={shellClass}
                 dir="rtl"

@@ -6,10 +6,16 @@ import test from 'node:test';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 void test('FAKI is the assistant identity while Lenya remains the product brand', () => {
-    const experience = read('../../../resources/js/components/ai/lenya-ai-experience.tsx');
+    const experience = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.tsx',
+    );
     const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
-    const composer = read('../../../resources/js/components/ai/assistant-composer.tsx');
-    const message = read('../../../resources/js/components/ai/assistant-message.tsx');
+    const composer = read(
+        '../../../resources/js/components/ai/assistant-composer.tsx',
+    );
+    const message = read(
+        '../../../resources/js/components/ai/assistant-message.tsx',
+    );
 
     assert.ok(experience.includes('فاکی | دستیار هوشمند Lenya'));
     assert.ok(experience.includes('شخصیت دیجیتال فاکی، دستیار هوشمند Lenya'));
@@ -21,8 +27,16 @@ void test('FAKI is the assistant identity while Lenya remains the product brand'
     assert.ok(composer.includes('گفت‌وگوی زنده با فاکی'));
     assert.ok(message.includes('پاسخ صوتی فاکی'));
 
-    for (const [name, source] of [['chat', chat], ['composer', composer], ['message', message]]) {
-        assert.equal(source.includes('لنیا'), false, name + ' still uses the former assistant name.');
+    for (const [name, source] of [
+        ['chat', chat],
+        ['composer', composer],
+        ['message', message],
+    ]) {
+        assert.equal(
+            source.includes('لنیا'),
+            false,
+            name + ' still uses the former assistant name.',
+        );
     }
 });
 
@@ -36,7 +50,9 @@ void test('Text Chat, Voice Message and Live Voice remain connected to the exist
     assert.ok(experience.includes('<AssistantChat'));
     assert.ok(experience.includes('experienceMode={mode}'));
     assert.ok(experience.includes('lenya-ai-experience__assistant-bubble'));
-    assert.ok(experience.includes('onAssistantTextChange={setAssistantResponseText}'));
+    assert.ok(
+        experience.includes('onAssistantTextChange={setAssistantResponseText}'),
+    );
     assert.ok(composer.includes("experienceMode === 'live-voice'"));
     assert.ok(composer.includes("experienceMode === 'voice-message'"));
 });
@@ -53,17 +69,27 @@ void test('audio modes retain the hidden-transcript and hidden-message-body cont
 });
 
 void test('reference geometry, responsive breakpoints and reduced-motion behavior are retained', () => {
-    const styles = read('../../../resources/js/components/ai/lenya-ai-experience.css');
+    const styles = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.css',
+    );
 
-    assert.ok(styles.includes('grid-template-columns: 286px minmax(0, 1fr) 395px'));
+    assert.ok(
+        styles.includes('grid-template-columns: 286px minmax(0, 1fr) 395px'),
+    );
     assert.ok(styles.includes('@media (max-width: 1100px)'));
     assert.ok(styles.includes('@media (max-width: 760px)'));
     assert.ok(styles.includes('@media (prefers-reduced-motion: reduce)'));
 });
 
 void test('the FAKI reference file is byte-identical to the approved source image', () => {
-    const image = readFileSync(new URL('../../../docs/ai-execution/faki/reference/lenya-ai-reference.webp', import.meta.url));
-    const expected = '58be93d7027d515690a7dc1d6c64fd6f3ea4afcbe5e3b8713837b40015c9d77e';
+    const image = readFileSync(
+        new URL(
+            '../../../docs/ai-execution/faki/reference/lenya-ai-reference.webp',
+            import.meta.url,
+        ),
+    );
+    const expected =
+        '58be93d7027d515690a7dc1d6c64fd6f3ea4afcbe5e3b8713837b40015c9d77e';
 
     assert.equal(createHash('sha256').update(image).digest('hex'), expected);
 });
@@ -72,7 +98,7 @@ void test('the central assistant bubble follows real text replies and uses gener
     const experience = read('../../../resources/js/components/ai/lenya-ai-experience.tsx');
     const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
 
-    assert.ok(experience.includes("assistantResponseText.trim()"));
+    assert.ok(experience.includes('assistantResponseText.trim()'));
     assert.ok(experience.includes('من فاکی، دستیار هوشمند لنیا هستم'));
     assert.ok(experience.includes('پیام صوتی آماده است'));
     assert.ok(experience.includes('مکالمه زنده'));

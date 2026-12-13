@@ -361,6 +361,7 @@ jobs:
           files=(
             resources/js/app.tsx
             resources/js/components/ai/lenya-ai-experience.tsx
+            resources/js/components/ai/lenya-ai-experience.css
             resources/js/components/ai/assistant-chat.tsx
             resources/js/components/ai/assistant-composer.tsx
             resources/js/components/ai/assistant-message.tsx
@@ -384,6 +385,7 @@ jobs:
           ./node_modules/.bin/vp fmt --check
           resources/js/app.tsx
           resources/js/components/ai/lenya-ai-experience.tsx
+          resources/js/components/ai/lenya-ai-experience.css
           resources/js/components/ai/assistant-chat.tsx
           resources/js/components/ai/assistant-composer.tsx
           resources/js/components/ai/assistant-message.tsx
