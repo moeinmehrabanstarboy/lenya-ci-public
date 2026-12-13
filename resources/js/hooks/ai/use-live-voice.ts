@@ -83,7 +83,11 @@ function splitReadyText(value: string, force: boolean): [string, string] {
     return force ? [value.trim(), ''] : ['', value];
 }
 
-export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
+export function useLiveVoice(
+    onSubmit: SubmitVoiceMessage,
+    onStop: () => void,
+    autoSubmitTranscripts = false,
+) {
     const [status, setStatus] = useState<LiveVoiceStatus>('idle');
     const [error, setError] = useState<string | null>(null);
     const [active, setActive] = useState(false);
@@ -760,7 +764,11 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
 
                 if (pendingTranscriptRef.current.trim()) {
                     setError(null);
-                    updateStatus('reviewing');
+                    if (autoSubmitTranscripts) {
+                        submitPendingTranscript();
+                    } else {
+                        updateStatus('reviewing');
+                    }
                 } else {
                     setError(messages.empty);
                     updateStatus('listening');
@@ -846,6 +854,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             handleBinaryAudio,
             interruptTurn,
             updateStatus,
+            submitPendingTranscript,
         ],
     );
 
