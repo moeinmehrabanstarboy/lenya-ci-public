@@ -87,7 +87,8 @@ function PlanQuotaCard({
                     role="status"
                 >
                     این تعریف تا پایان اشتراک‌های فعال یا تعیین تکلیف پرداخت‌های
-                    در جریان قفل است تا شرایط مالی و ظرفیت کاربران فعلی تغییر نکند.
+                    در جریان قفل است تا شرایط مالی و ظرفیت کاربران فعلی تغییر
+                    نکند.
                 </div>
             )}
 
@@ -221,15 +222,17 @@ function PlanQuotaCard({
 
                 <footer className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                     <p className="text-xs leading-6 text-muted-foreground">
-                        قیمت‌گذاری، شناسه‌های درگاه و انتشار پلن در این بخش
-                        تغییر نمی‌کنند.
+                        قیمت‌گذاری، شناسه‌های درگاه و انتشار پلن در این بخش تغییر
+                        نمی‌کنند.
                     </p>
                     <button
                         type="submit"
                         disabled={plan.isProtected || form.processing}
                         className="rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        {form.processing ? 'در حال ذخیره…' : 'ذخیره ظرفیت و ماژول‌ها'}
+                        {form.processing
+                            ? 'در حال ذخیره…'
+                            : 'ذخیره ظرفیت و ماژول‌ها'}
                     </button>
                 </footer>
             </form>
