@@ -7,6 +7,7 @@ use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
@@ -44,12 +45,12 @@ class HandleInertiaRequests extends Middleware
                 ->wherePivot('tenant_id', $tenant->getKey())
                 ->wherePivot('status', 'active')
                 ->orderBy('workspaces.id')
-                ->with(['organization:id,workspace_id,name,business_type'])
+                ->with(['organization:id,workspace_id,name,business_type,industry_type,contracting_type'])
                 ->withCount([
                     'branches',
                     'branches as active_branches_count' => fn ($query) => $query->where('status', 'active'),
                 ])
-                ->get(['workspaces.id', 'workspaces.tenant_id', 'workspaces.type', 'workspaces.name', 'workspaces.slug', 'workspaces.archived_at'])
+                ->get(['workspaces.id', 'workspaces.tenant_id', 'workspaces.type', 'workspaces.name', 'workspaces.slug', 'workspaces.archived_at', 'workspaces.workspace_profile'])
                 ->map(fn ($workspace) => [
                     'id' => $workspace->id,
                     'type' => $workspace->type,
@@ -59,10 +60,22 @@ class HandleInertiaRequests extends Middleware
                     'archivedAt' => $workspace->archived_at?->toIso8601String(),
                     'branches_count' => $workspace->branches_count,
                     'active_branches_count' => $workspace->active_branches_count,
+                    'workspaceProfile' => $workspace->type === 'business'
+                        ? (
+                            WorkspaceProfileCatalog::find((string) $workspace->workspace_profile)
+                            ?? WorkspaceProfileCatalog::find(
+                                WorkspaceProfileCatalog::profileForBusinessType(
+                                    $workspace->organization?->business_type,
+                                ),
+                            )
+                        )
+                        : null,
                     'organization' => $workspace->organization
                         ? [
                             'name' => $workspace->organization->name,
                             'business_type' => $workspace->organization->business_type,
+                            'industry_type' => $workspace->organization->industry_type,
+                            'contracting_type' => $workspace->organization->contracting_type,
                         ]
                         : null,
                 ])->values()
@@ -129,6 +142,9 @@ class HandleInertiaRequests extends Middleware
             ): array {
                 $isBusiness = $workspace['type'] === 'business';
                 $isArchived = $workspace['archivedAt'] !== null;
+                $profileFamily = $workspace['workspaceProfile']['family']
+                    ?? ($isBusiness ? 'commercial' : null);
+                $profileModules = $workspace['workspaceProfile']['modules'] ?? [];
                 $isReadOnly = $isBusiness
                     && (
                         $isArchived
@@ -153,12 +169,18 @@ class HandleInertiaRequests extends Middleware
                 $canViewMembersRole = $permissions->allows($workspace['role'], 'members.view', (int) $workspace['id']);
                 $canManageMembersRole = $permissions->allows($workspace['role'], 'members.manage', (int) $workspace['id']);
                 $operationsPermission = $isStore ? 'store' : 'operations';
-                $canReadBusinessOperations = $permissions->allows($workspace['role'], $operationsPermission.'.view', (int) $workspace['id']);
-                $canWriteBusinessOperations = $permissions->allows($workspace['role'], $operationsPermission.'.manage', (int) $workspace['id']);
-                $canReadManufacturing = $permissions->allows($workspace['role'], 'manufacturing.view', (int) $workspace['id']);
-                $canWriteManufacturing = $permissions->allows($workspace['role'], 'manufacturing.manage', (int) $workspace['id']);
-                $canReadProjects = $permissions->allows($workspace['role'], 'projects.view', (int) $workspace['id']);
-                $canWriteProjects = $permissions->allows($workspace['role'], 'projects.manage', (int) $workspace['id']);
+                $canReadBusinessOperations = in_array('operations', $profileModules, true)
+                    && $permissions->allows($workspace['role'], $operationsPermission.'.view', (int) $workspace['id']);
+                $canWriteBusinessOperations = in_array('operations', $profileModules, true)
+                    && $permissions->allows($workspace['role'], $operationsPermission.'.manage', (int) $workspace['id']);
+                $canReadManufacturing = $profileFamily === 'industrial'
+                    && $permissions->allows($workspace['role'], 'manufacturing.view', (int) $workspace['id']);
+                $canWriteManufacturing = $profileFamily === 'industrial'
+                    && $permissions->allows($workspace['role'], 'manufacturing.manage', (int) $workspace['id']);
+                $canReadProjects = $profileFamily === 'contracting'
+                    && $permissions->allows($workspace['role'], 'projects.view', (int) $workspace['id']);
+                $canWriteProjects = $profileFamily === 'contracting'
+                    && $permissions->allows($workspace['role'], 'projects.manage', (int) $workspace['id']);
                 $branchMembershipRoles = $branchMembershipRolesByWorkspace
                     ->get($workspace['id'], collect())
                     ->pluck('role');
@@ -167,6 +189,7 @@ class HandleInertiaRequests extends Middleware
                     fn ($role): bool => in_array($role, ['branch_manager', 'organization_manager'], true),
                 );
 
+                $workspace['workspaceProfileFamily'] = $profileFamily;
                 $workspace['isArchived'] = $isArchived;
                 $workspace['canRestore'] = $isArchived
                     && $workspace['role'] === 'owner'
