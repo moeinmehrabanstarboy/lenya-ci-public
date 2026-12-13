@@ -1,63 +1,63 @@
 # Fakap — Recovery Checkpoint
 
-## Verified repository state
+## Exact repository state
 
 - Repository: moeinmehrabanstarboy/lenya-ci-public
 - Branch: feature/lenya-pricing-dashboard-fakap-2026-12-13
-- Base / origin development at start: 15092388a9464a4b58dc6d9e97e67c75087ace08
-- Main at start: e8a458e96ed9d49595469aaa0a87c5961a044729
-- Feature HEAD at checkpoint creation: c0d1e986988e48d0619a59ce84390e01f73c1a6
-- Updated: 2026-12-13 19:15:58 UTC
-- Progress estimate: 10%; this is a workstream estimate, not a test pass rate.
-- No source-code files changed yet.
+- Feature HEAD: 52fae35bb98de506bb8ee0b6d01b8349999c1d54
+- Latest development: 1ac086a63dce1778ef6fe0be3124e0c0b5501a88
+- Main: e8a458e96ed9d49595469aaa0a87c5961a044729 (unchanged)
+- PR #141: feature -> development; open, checks running; not merged.
+- PR #143: development -> feature; merged with regular merge commit 52fae35bb98de506bb8ee0b6d01b8349999c1d54.
+- Previous synchronization PR #139: merged with regular two-parent merge commit 1b9e43590136302c009424f26c10caf0d70595bb.
+- Progress estimate: 70% implementation; final verification and onboarding details remain.
 
-## Last completed work
+## Completed source areas
 
-1. Confirmed repo metadata and permission to push.
-2. Confirmed latest development SHA at task start and created the exact named branch directly from it.
-3. Verified main separately; no changes have been made there.
-4. Read AGENTS.md and docs/coordination/branch-governance.md.
-5. Registered the owner-authorized Fakap branch/scope in those governance files.
-6. Read the core Workspace, Tenant, Organization, Plan, PlanEntitlement and Subscription models; provisioning, workspace creation, entitlement and plan-change services; shared Inertia props, Dashboard and existing migrations/tests.
+1. Personal Tenant ownership/provisioning and personal-finance separation.
+2. Published Start/Growth/Professional pricing catalog (business-workspace capacity 1/3/10), legacy grandfathering and unpublished Enterprise placeholder.
+3. Independent workspace-module entitlements, profile catalog and route/service access guards.
+4. Owner-selected downgrade retention, immutable historical events/audit and read-only over-quota behavior.
+5. Provider-driven upgrade selection reconciliation; callbacks cannot downgrade capacity without owner selection.
+6. Dashboard personal/family/shared grouping, collaborative owner/role labels, search and sort.
+7. Design research and governance synchronization.
 
-## Files changed on this branch
+## Latest test and CI state
 
-- Modified: AGENTS.md — owner-assigned Fakap governance exception.
-- Modified: docs/coordination/branch-governance.md — exact branch, scope and release boundaries.
-- Added: this mission document set (STATUS, CHECKPOINT, ROADMAP, DECISIONS, TASKS, CHANGELOG, TEST-REPORT, DESIGN-RESEARCH).
+PR #141 is validating SHA 52fae35bb98de506bb8ee0b6d01b8349999c1d54 against development 1ac086a63dce1778ef6fe0be3124e0c0b5501a88.
 
-No application source has been modified at this checkpoint.
+- Security/dependency audit: passed.
+- Assistant 3 memory/RAG tests: passed.
+- Assistant 1 non-Moadian suite: running.
+- Assistant 2 validation: running; security sub-job passed.
+- Vandar payment suite: running.
+- Operations MySQL 8.4: running.
+- Full tests: pending.
 
-## Architecture facts to preserve
+No local runtime test is claimed because the execution environment cannot resolve github.com from a shell.
 
-- Tenant is currently the subscription owner and has exactly one Subscription row; keep this as the payer boundary unless an evidenced limitation requires an explicit Billing Account extension.
-- A personal Tenant currently provisions one personal Workspace and a personal Subscription.
-- Business workspaces have type=business; personal workspaces have type=personal.
-- The business_workspaces entitlement is enforced centrally by EntitlementService; the count includes archived workspaces.
-- Plan/entitlement definitions are protected by database triggers while the plan has active subscribers. Do not bypass these protections.
-- Payments, payment webhook event idempotency, Stripe and Vandar adapters already exist.
-- OrganizationBusinessType currently allows only retail, restaurant, cafe, gaming_center, hotel, guest_house. Keep it that way.
-- Current HandleInertiaRequests scopes workspace cards to the active Tenant; personal-workspace visibility across a foreign tenant context requires explicit owner-only projection and an authenticated return-to-personal context switch.
-- Current subscription downgrade service calculates over-quota count but doesn't collect a selected retained set or offer a complete reconciliation lifecycle.
-- AI /ai and Juliet's branch are outside scope. Jack's dashboard vertical implementation is also independently owned; coordinate by consuming its contracts and do not overwrite its work.
+## Important implementation decisions
 
-## Work in progress
+- Tenant remains the payer/account boundary and owns one Subscription.
+- Personal finance belongs only to the authenticated user’s verified personal Tenant/Workspace and is not a paid business-plan feature.
+- All business families consume the same Tenant-owned business-workspace quota.
+- Legacy plan rows and their protected definitions are not mutated.
+- A downgrade never deletes Workspace data; it requires explicit owner selection when current usage exceeds target capacity.
+- Archived business workspaces continue to count toward capacity.
+- A paid upgrade preserves current writable selection and fills additional slots in stable creation order.
+- A payment callback cannot silently downgrade the current plan or reduce writable access.
+- New published plans have no prices until centrally configured; Enterprise remains unpublished until finite limits and modules are approved.
+- Missing member/branch quotas remain visibly unconfigured rather than being represented as a hard-coded zero.
+- Profile module compatibility and subscription module entitlement are checked independently.
+- AI /ai and Juliet's visual assets are outside this mission; latest development changes from other workstreams are preserved by ordinary merges.
 
-- Complete discovery: tenant creation and migration/backfill assumptions; all plan seeds and legacy subscribers; current webhook signature verification and callback idempotency; branch and workspace archive/read-only protections; full dashboard and workspace switch paths.
-- Decide how current business and growth plan records with potentially active subscribers are grandfathered while new public plans are introduced.
-- Decide and document the deterministic ownership rule and repair process for personal workspace provisioning; do not arbitrarily pick a user/tenant in ambiguous legacy data.
+## Resume sequence
 
-## Test status
-
-- No local tests were run. The local clone attempt failed because the execution environment could not resolve github.com.
-- No PHPUnit, MySQL 8.4, SQLite, TypeScript, frontend contracts, browser, security or production build result is claimed.
-- Existing tests discovered include PlanQuotaTest, ConcurrentPlanQuotaTest, EntitlementTest, SubscriptionLifecycleTest, BusinessWorkspaceCreationTest, WorkspaceArchiveLifecycleTest, TenantIsolationTest, TenantSwitchTest and WorkspaceModulePermissionEnforcementTest.
-
-## Exact next step
-
-1. Continue reading migrations for Tenant/User ownership and current payment/webhook services.
-2. Read current dashboard component and WorkspaceCard in full, plus the tenant/workspace switch services.
-3. Review current open PR/branch state for Jack and Assistant 3; do not modify their refs.
-4. Add backwards-compatible workspace_profile and structured industrial/contracting metadata only after the backfill rule is proven.
-5. Implement a single server-side WorkspaceProfileCatalog, then update workspace creation and shared dashboard props.
-6. Add regression tests before moving to plan catalogue and safe downgrade UI.
+1. Fetch current feature, development and main SHAs.
+2. Fetch PR #141 latest check runs and inspect each failed job log.
+3. Fix the source or test contract on the feature branch only.
+4. Re-run checks on the latest feature head; never copy older PASS results to a new SHA.
+5. If development advances, inspect its exact changed files and merge it normally into this feature branch.
+6. Update STATUS, TASKS and TEST-REPORT with exact evidence.
+7. Do not merge PR #141 until all mandatory checks are green and review is complete.
+8. Keep main unchanged pending owner local acceptance.
