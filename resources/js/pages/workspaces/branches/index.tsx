@@ -32,7 +32,6 @@ type Props = {
 };
 type BranchForm = {
     name: string;
-    code: string;
     phone: string;
     email: string;
     country_code: string;
@@ -45,14 +44,12 @@ type BranchForm = {
 };
 
 const defaults: BranchForm = {
-    name: '', code: '', phone: '', email: '', country_code: '',
     province: '', city: '', address: '', postal_code: '',
     is_main: false, status: 'active',
 };
 
 const textFields: { key: keyof Omit<BranchForm, 'is_main' | 'status'>; label: string; type?: string; required?: boolean; maxLength?: number }[] = [
     { key: 'name', label: 'نام شعبه', required: true, maxLength: 150 },
-    { key: 'code', label: 'کد شعبه', required: true, maxLength: 50 },
     { key: 'phone', label: 'تلفن', maxLength: 30 },
     { key: 'email', label: 'ایمیل', type: 'email', maxLength: 150 },
     { key: 'country_code', label: 'کد کشور (دو حرفی)', maxLength: 2 },
@@ -120,7 +117,6 @@ export default function WorkspaceBranches({ workspace, branches, replacementBran
         setDeleteError('');
         form.setData({
             name: branch.name,
-            code: branch.code,
             phone: branch.phone ?? '',
             email: branch.email ?? '',
             country_code: branch.country_code ?? '',

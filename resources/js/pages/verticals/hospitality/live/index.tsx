@@ -286,7 +286,6 @@ export default function HospitalityLiveOperations() {
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const [busy, setBusy] = useState(false);
 
-    const [typeCode, setTypeCode] = useState('');
     const [typeName, setTypeName] = useState('');
     const [typeCapacity, setTypeCapacity] = useState('2');
     const [bedConfiguration, setBedConfiguration] = useState('');
@@ -476,7 +475,6 @@ export default function HospitalityLiveOperations() {
         post(
             '/room-types',
             {
-                code: typeCode,
                 name: typeName,
                 capacity: Number(typeCapacity),
                 bed_configuration: bedConfiguration,
@@ -488,7 +486,6 @@ export default function HospitalityLiveOperations() {
             },
             'نوع اتاق ثبت شد.',
             () => {
-                setTypeCode('');
                 setTypeName('');
                 setTypeDescription('');
                 setBedConfiguration('');
@@ -1083,21 +1080,7 @@ export default function HospitalityLiveOperations() {
                                     onSubmit={createRoomType}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
-                                    <label className="grid gap-1 text-sm">
-                                        کد نوع
-                                        <input
-                                            required
-                                            minLength={2}
-                                            maxLength={40}
-                                            pattern="[A-Za-z0-9._-]+"
-                                            dir="ltr"
-                                            value={typeCode}
-                                            onChange={(event) =>
-                                                setTypeCode(event.target.value)
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3 text-left"
-                                        />
-                                    </label>
+                                    <p className="text-xs text-muted-foreground">شناسه نوع اتاق به‌صورت خودکار تولید می‌شود.</p>
                                     <label className="grid gap-1 text-sm">
                                         نام نوع اتاق
                                         <input

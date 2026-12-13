@@ -1246,11 +1246,7 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('name', v)}
                                 required
                             />
-                            <Field
-                                label="کد / شناسه"
-                                value={val('code')}
-                                onChange={(v) => set('code', v)}
-                            />
+                            <p className="text-xs text-muted-foreground">شناسه طرف تجاری پس از ثبت به‌صورت خودکار تولید می‌شود.</p>
                             <SelectField
                                 label="نوع"
                                 value={val('type', defaultPartyType)}
@@ -1417,9 +1413,6 @@ export default function OperationsLivePage({
                                                       name: val(
                                                           'edit_party_name',
                                                       ),
-                                                      code: val(
-                                                          'edit_party_code',
-                                                      ),
                                                       type: val(
                                                           'edit_party_type',
                                                       ),
@@ -1456,13 +1449,7 @@ export default function OperationsLivePage({
                                               }
                                               required
                                           />
-                                          <Field
-                                              label="کد / شناسه"
-                                              value={val('edit_party_code')}
-                                              onChange={(value) =>
-                                                  set('edit_party_code', value)
-                                              }
-                                          />
+                                          
                                           <SelectField
                                               label="نوع"
                                               value={val(
@@ -1656,13 +1643,7 @@ export default function OperationsLivePage({
                                 }}
                                 className="grid gap-3 md:grid-cols-3"
                             >
-                                <Field
-                                    label="کد واحد"
-                                    value={val('unit_code')}
-                                    onChange={(v) => set('unit_code', v)}
-                                    required
-                                    placeholder="مثلاً pcs یا kg"
-                                />
+                                <p className="text-xs text-muted-foreground">شناسه واحد اندازه‌گیری به‌صورت خودکار تولید می‌شود.</p>
                                 <Field
                                     label="نام واحد"
                                     value={val('unit_name')}
@@ -1914,12 +1895,7 @@ export default function OperationsLivePage({
                             }}
                             className="grid gap-3 md:grid-cols-3"
                         >
-                            <Field
-                                label="کد کالا (SKU)"
-                                value={val('sku')}
-                                onChange={(v) => set('sku', v)}
-                                required
-                            />
+                            <p className="text-xs text-muted-foreground">SKU به‌صورت خودکار هنگام ثبت کالا یا خدمت تولید می‌شود.</p>
                             <Field
                                 label="بارکد"
                                 value={val('barcode')}
@@ -2309,12 +2285,7 @@ export default function OperationsLivePage({
                             }}
                             className="grid gap-3 md:grid-cols-3"
                         >
-                            <Field
-                                label="کد انبار"
-                                value={val('warehouse_code')}
-                                onChange={(v) => set('warehouse_code', v)}
-                                required
-                            />
+                            <p className="text-xs text-muted-foreground">شناسه انبار به‌صورت خودکار تولید می‌شود.</p>
                             <Field
                                 label="نام انبار"
                                 value={val('warehouse_name')}
