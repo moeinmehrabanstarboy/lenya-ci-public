@@ -228,6 +228,7 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
     assert.ok(chat.includes('tool.requiresApproval'));
     assert.ok(chat.includes('toolsLoadedRef'));
     assert.ok(chat.includes('formsLoadedRef'));
+    assert.ok(chat.includes('!chat.formsLoading && !formsLoadedRef.current'));
     assert.ok(chat.includes('currentWorkspace?.id'));
     assert.ok(chat.includes('قالب‌های عملیاتی مجاز'));
     assert.ok(chat.includes('عملیات نوشتنی و تأییدشده'));
