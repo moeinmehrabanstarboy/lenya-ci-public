@@ -227,3 +227,26 @@ void test('Live Voice auto-submits completed utterances using the active mode co
     assert.match(liveVoice, /if \(autoSubmitTranscripts\)\s*\{\s*submitPendingTranscript\(\)/);
     assert.match(liveVoice, /\[\s*appendPendingTranscript,\s*autoSubmitTranscripts,/);
 });
+
+
+void test(
+    'workspace conversation scope stays reachable on the empty desktop dashboard',
+    () => {
+        const chat = read(
+            '../../../resources/js/components/ai/assistant-chat.tsx',
+        );
+        const styles = read(
+            '../../../resources/js/components/ai/lenya-ai-experience.css',
+        );
+
+        assert.match(chat, /aria-label="محدوده گفتگو"/);
+        assert.match(
+            styles,
+            /@media \(min-width: 761px\)[\s\S]*?select\[aria-label='محدوده گفتگو'\]/,
+        );
+        assert.match(
+            styles,
+            /select\[aria-label='محدوده گفتگو'\][\s\S]*?pointer-events: auto/,
+        );
+    },
+);
