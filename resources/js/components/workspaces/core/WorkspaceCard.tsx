@@ -237,7 +237,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                     <div className="flex flex-wrap justify-end gap-2">
                         <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
                             {isPersonal
-                                ? 'شخصی'
+                                ? 'شخصی · رایگان و دائمی'
                                 : (workspace.workspaceProfile?.name ?? 'کسب‌وکار')}
                         </span>
                         {!isPersonal && workspace.isArchived && (
