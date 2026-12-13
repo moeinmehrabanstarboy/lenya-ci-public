@@ -113,7 +113,7 @@ class EntitlementTest extends TestCase
 
         $this->assertDatabaseHas('financial_accounts', [
             'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $tenant->personalWorkspace()->value('id'),
+            'workspace_id' => DB::table('workspaces')->where('tenant_id', $tenant->getKey())->where('type', 'personal')->value('id'),
             'name' => 'حساب شخصی مستقل',
         ]);
     }
