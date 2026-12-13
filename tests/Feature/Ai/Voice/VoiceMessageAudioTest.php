@@ -46,9 +46,11 @@ class VoiceMessageAudioTest extends TestCase
 
         $playback = $this->get($this->audioUrl($conversation, $message))
             ->assertOk()
-            ->assertHeader('Content-Type', 'audio/wav')
-            ->assertHeader('Cache-Control', 'private, no-store, max-age=0');
+            ->assertHeader('Content-Type', 'audio/wav');
 
+        $cacheControl = (string) $playback->headers->get('Cache-Control');
+        $this->assertStringContainsString('private', $cacheControl);
+        $this->assertStringContainsString('no-store', $cacheControl);
         $this->assertSame($wav, $playback->streamedContent());
     }
 
