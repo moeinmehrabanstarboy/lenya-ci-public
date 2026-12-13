@@ -63,6 +63,8 @@ jobs:
     steps:
       - name: Checkout Juliet branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
@@ -202,6 +204,8 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin feature/lenya-ai-experience-juliet
+          git rebase FETCH_HEAD
           git add docs/ai-execution/juliet/visual-regression/
           if ! git diff --cached --quiet; then
             git commit -m "test(juliet): store visual regression evidence"
