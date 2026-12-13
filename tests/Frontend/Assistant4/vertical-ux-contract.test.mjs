@@ -2441,6 +2441,14 @@ void test('Live Voice requires explicit turn boundaries and keeps audio drafts u
 void test('Voice composer exposes push-to-talk progress and matching accessible control names', () => {
     const composer = read('resources/js/components/ai/assistant-composer.tsx');
 
+    assert.ok(
+        composer.includes('{isTextMode || isVoiceMessageMode ? ('),
+        'Push-to-talk must remain available in text and voice-message modes.',
+    );
+    assert.ok(composer.includes('aria-label="برای تبدیل گفتار به متن، دکمه را نگه دارید"'));
+    assert.ok(
+        composer.includes('aria-label="برای ضبط پیام صوتی، دکمه را نگه دارید"'),
+    );
     assert.ok(composer.includes('در انتظار اجازه میکروفون…'));
     assert.ok(
         composer.includes('در حال ضبط؛ برای پایان، دکمه میکروفون را رها کنید.'),
