@@ -201,3 +201,29 @@ void test('text and voice-message push-to-talk survive their active mode lifecyc
     assert.match(composer, /voice\.cancelRecording\(\)/);
     assert.match(composer, /if \(experienceMode === 'voice-message'\)/);
 });
+
+
+void test('the empty-chat visibility rule hides messages without hiding live status regions', () => {
+    const chat = read(
+        '../../../resources/js/components/ai/assistant-chat.tsx',
+    );
+    const styles = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.css',
+    );
+
+    assert.match(chat, /data-chat-messages\s+aria-live="polite"/);
+    assert.match(styles, /\[data-chat-messages\]\s*\{\s*visibility: hidden/s);
+    assert.doesNotMatch(
+        styles,
+        /section\[data-chat-active='false'\]\s*\[aria-live='polite'\]/,
+    );
+});
+
+void test('Live Voice auto-submits completed utterances using the active mode configuration', () => {
+    const liveVoice = read(
+        '../../../resources/js/hooks/ai/use-live-voice.ts',
+    );
+
+    assert.match(liveVoice, /if \(autoSubmitTranscripts\)\s*\{\s*submitPendingTranscript\(\)/);
+    assert.match(liveVoice, /\[\s*appendPendingTranscript,\s*autoSubmitTranscripts,/);
+});
