@@ -3,7 +3,7 @@
 use App\Http\Controllers\Workspaces\BusinessFinancialIntegrationController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,store'])
     ->prefix('/workspaces/{workspace}/store')
     ->group(function (): void {
         Route::get('/purchase-payments', [BusinessFinancialIntegrationController::class, 'purchasePayments'])
