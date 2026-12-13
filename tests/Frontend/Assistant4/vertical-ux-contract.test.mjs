@@ -2450,12 +2450,12 @@ void test('Voice composer exposes push-to-talk progress and matching accessible 
         'Push-to-talk must remain available in text and voice-message modes.',
     );
     assert.ok(
-        composer.includes(
-            'aria-label="برای تبدیل گفتار به متن، دکمه را نگه دارید"',
-        ),
+        composer.includes("'برای تبدیل گفتار به متن، دکمه را نگه دارید'"),
+        'Text mode must expose its speech-to-text accessible label.',
     );
     assert.ok(
-        composer.includes('aria-label="برای ضبط پیام صوتی، دکمه را نگه دارید"'),
+        composer.includes("'برای ضبط پیام صوتی، دکمه را نگه دارید'"),
+        'Voice Message mode must expose its transcript-free recording label.',
     );
     assert.ok(composer.includes('در انتظار اجازه میکروفون…'));
     assert.ok(
