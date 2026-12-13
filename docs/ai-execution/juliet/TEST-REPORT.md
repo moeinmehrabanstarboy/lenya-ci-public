@@ -1,62 +1,63 @@
 # Juliet — Test Report
 
-## GitHub Actions validation
+## Tested code revision
 
-- Workflow run: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49074131668
-- Tested head: 20acd12f92c4146965ed62c42989f2449fa5fcad.
-- Overall result: **PASS**.
-- A later evidence-only commit, bb19001703bf0d6e6730d49122a7fcb32a84893b, added screenshot comparison outputs without changing application code.
+- Repository: moeinmehrabanstarboy/lenya-ci-public
+- Branch: feature/lenya-ai-experience-juliet
+- Exact tested HEAD: 5cf34b62c245776b22a713f6181d057ff26307a0
+- Date: 2026-12-13
+- PR: #132 → development
 
-| Job / check | Result | Evidence |
-|---|---|---|
-| Private voice reply persistence and access isolation | PASS | Completed job 150954153012; private-conversation owner isolation and replay coverage |
-| MySQL 8.4 voice persistence and ownership checks | PASS | Completed job 150954153249; VoiceMessageAudioTest.php on MySQL 8.4 |
-| Frontend formatting and quality checks | PASS | Completed frontend job 150954153230 |
-| TypeScript checks | PASS | Frontend job step: Run TypeScript checks |
-| Juliet UI contracts | PASS | Frontend job step: Run Juliet UI contracts |
-| Production asset build | PASS | Frontend job step: Build production assets |
-| Authenticated browser screenshot | PASS | Visual job 150954153187; 1680×936, DPR1 |
-| Mode switching | PASS | Text, Voice Message and Live Voice controls each selected with exact accessible names |
-| Voice-mode transcript visibility | PASS | Voice Message composer/transcript content hidden; Live Voice transcript blocks limited to text mode |
-| Desktop geometry assertions | PASS | Frame 1680×936; sidebar 286×936; stage 999×936; chat panel 395×936 |
-| Tablet responsive assertion | PASS | 1024×768; no horizontal document overflow; primary regions remain present |
-| Mobile responsive assertion | PASS | 390×844; no horizontal document overflow; primary regions remain present |
-| Browser runtime errors | PASS | browser-errors.json is an empty array |
-| Visual regression / SSIM | PASS | SSIM 0.99945; target ≥0.98 |
-| Overlay / difference / geometry evidence | PASS | Committed in docs/ai-execution/juliet/visual-regression/ and uploaded as workflow artifact |
+## Persian speech recognition
 
-## Visual evidence
+| Test | Result | Evidence |
+|---|---:|---|
+| Direct Piper → Faster-Whisper (3 Persian phrases) | PASS; WER 0.105 | Workflow 49116308037 |
+| Live WebSocket Piper/Faster-Whisper turn | PASS; WER 0.333, below ≤0.55 | Workflow 49116308037 |
+| Final ASR latency | ~6,465 ms for the 9.76-second WebSocket sample | Workflow log diagnostic |
+| ASR/TTS concurrency | PASS; TTS completed before final ASR | asr_tts_overlap=true |
+| Ticket replay protection | PASS | replay_rejected=true |
+| Disconnect/reconnect lifecycle | PASS | LIVE_WEBSOCKET_DISCONNECT overlap=true reconnect=true |
 
-- reference.png
-- current.png
-- overlay.png
-- difference.png
-- geometry.json
-- browser-errors.json
-- comparison-report.md
+The final live decode now transcribes the complete explicitly bounded PCM utterance without a second VAD trim. Partial decoding retains VAD and the faster beam profile. The ASR prompt was reduced to a concise Persian business vocabulary list. The reported WER comes from Piper-generated reference speech in GitHub Actions; it does not guarantee identical results for every real speaker, microphone or room.
 
-Workflow artifact: juliet-ai-visual-regression (artifact ID 16659487322; 4,642,787 bytes; retained until 2027-01-12).
+## Three-mode and frontend regression
 
-## Source-level security review
+- Legacy frontend contracts: **294 passed, 0 failed** in workflow 49116308092. The Live Voice contract test (subtest 95) passed after its assertion was aligned with transcript-hidden Live Voice behavior.
+- Juliet-specific UI contracts: **18 passed, 0 failed** in workflow 49116308110.
+- Production TypeScript/check/formatter/build steps: PASS in the Juliet frontend job.
+- Responsive browser checks: PASS at 1680×936, 1024×768 and 390×844; no horizontal overflow.
+- Authenticated browser/API and approval lifecycle: PASS in workflow 49116308125.
+- Audio modes preserve their contracts: Text Chat remains visible/editable; Voice Message does not expose recognized transcript text; Live Voice hides recognized transcript and assistant message text while audio is played.
 
-- API routes are grouped under AiApiSessionAuth and the ai-api throttle.
-- Voice upload and replay resolve the conversation through ConversationAccess for the authenticated user.
-- Only completed assistant messages are accepted for stored/replayed audio.
-- Audio is written to the private local disk under a conversation/message-scoped path.
-- Conversation history exposes only audio availability; storage path, MIME metadata, byte size and hash are withheld.
-- Playback validates the exact expected path and uses private/no-store and nosniff headers.
-- Automated tests reject cross-user access to private-conversation audio and verify persistence on SQLite and MySQL 8.4.
+## Laravel, database and security validation
 
-This is a scoped review, not a complete security certification. Workspace membership permutations, live voice ticket/session replay and origin behavior, broader secret/dependency audit and retention policy still require review.
+| Workflow | Result | Detail |
+|---|---:|---|
+| Full SQLite and frontend validation — 49116308092 | PASS | 1,176 PHP tests, 9,795 assertions, 13 skipped; 294 frontend contracts pass |
+| Operations MySQL 8.4 — 49116308103 | PASS | 1,175 tests, 9,265 assertions, 1 skipped; migrations rollback/reapply pass |
+| Juliet dedicated validation — 49116308110 | PASS | 4/4 jobs: frontend, private voice persistence/access, MySQL voice ownership, visual regression |
+| Dependency vulnerability audit — 49116789281 | PASS | Composer audit: 0 vulnerabilities; npm audit: 0 vulnerabilities |
+| Assistant 2 validation — 49116308171 | PASS | quality, security, payment and MySQL jobs all pass |
+| Memory/RAG validation — 49116308086 | PASS | memory/workspace isolation, knowledge retrieval/citations and expiry workflow pass |
 
-## Not verified in this environment
+The live ticket tests cover signature, expiry, allowed origin, tenant/workspace scope and replay rejection. Private voice tests cover conversation ownership and Workspace membership. This is the automated scope exercised by the listed workflows, not a complete external penetration certification.
 
-- Actual local Ollama model response and full RAG/citation path.
-- Real local ASR/TTS Python service reachability and Persian speech quality.
-- A live WebSocket turn with an actual microphone and speaker.
-- Full accessibility/axe audit, real-device matrix, CPU/memory profiling or 1000-user load testing.
-- Final local WAMP acceptance by the owner.
+## Visual regression
 
-## Reporting rule
+- Workflow: 49116308110.
+- Viewport: 1680×936, DPR 1.
+- SSIM: **0.99945** (target ≥0.98).
+- Measured layout: sidebar 286px; central stage 999px; chat panel 395px.
+- Evidence: reference.png, current.png, overlay.png, difference.png, geometry.json, browser-errors.json and comparison-report.md under docs/ai-execution/juliet/visual-regression/.
+- Tablet 1024×768 and mobile 390×844 overflow assertions passed.
 
-Every claim above is tied to the exact workflow run and files committed to the Juliet branch. Do not infer local-service success from browser UI tests or mocked/isolated backend tests.
+## Not verified here
+
+- The user's local WAMP microphone, local Python speech-service and real-device audio path.
+- Local Ollama/Qwen inference, full RAG retrieval and citation acceptance on the owner's machine.
+- CPU/memory profiling and repeated start/stop/interrupt testing on the actual laptop.
+- A separate broad manual penetration assessment or formal third-party accessibility certification.
+- Recognition performance for diverse real speakers, accents, microphones and noisy environments.
+
+Do not infer local acceptance from GitHub-hosted Piper/Whisper tests or mocked/isolated browser state.
