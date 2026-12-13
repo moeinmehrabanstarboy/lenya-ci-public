@@ -5,6 +5,11 @@ namespace Tests\Feature\Ai\Voice;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\User;
+use App\Models\Tenant;
+use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -80,6 +85,79 @@ class VoiceMessageAudioTest extends TestCase
             ->assertNotFound();
 
         Storage::disk('local')->assertMissing($this->audioPath($conversation, $message));
+    }
+
+    public function test_workspace_voice_audio_is_available_to_active_workspace_members_but_not_unassigned_tenant_members(): void
+    {
+        Storage::fake('local');
+
+        $owner = User::factory()->create();
+        $workspaceMember = User::factory()->create();
+        $unassignedTenantMember = User::factory()->create();
+
+        $tenant = Tenant::query()->create([
+            'name' => 'Private Voice Workspace Tenant',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        foreach ([$owner, $workspaceMember, $unassignedTenantMember] as $user) {
+            DB::table('tenant_user')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $user->getKey(),
+                'role' => $user->is($owner) ? 'owner' : 'member',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $workspace = Workspace::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'Private Voice Workspace',
+            'slug' => 'private-voice-workspace',
+            'personal_tenant_id' => null,
+        ]);
+
+        foreach ([[$owner, 'owner'], [$workspaceMember, 'member']] as [$user, $role]) {
+            DB::table('workspace_user')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $user->getKey(),
+                'role' => $role,
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        app(CurrentTenant::class)->set($tenant);
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+        ]);
+        $message = $this->createAssistantMessage($conversation, $owner);
+
+        $this->actingAs($owner)
+            ->post($this->audioUrl($conversation, $message), [
+                'audio' => UploadedFile::fake()->createWithContent(
+                    'answer.wav',
+                    $this->validWav(),
+                ),
+            ])
+            ->assertCreated();
+
+        $this->actingAs($workspaceMember)
+            ->get($this->audioUrl($conversation, $message))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'audio/wav');
+
+        $this->actingAs($unassignedTenantMember)
+            ->get($this->audioUrl($conversation, $message))
+            ->assertNotFound();
     }
 
     public function test_audio_is_rejected_for_user_messages_and_incomplete_assistant_messages(): void
