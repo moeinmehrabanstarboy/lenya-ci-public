@@ -424,7 +424,7 @@ async def run_live_websocket_round_trip() -> None:
         f"session={ready.get('session_id')} "
         f"asr_chars={len(transcript.get('text', ''))} "
         f"partial_events={partial_count} "
-        f"partial_wer={partial_wer:.3f} "
+        f"partial_chars={len(latest_partial_text)} "
         f"wer={final_wer:.3f} "
         f"final_asr_ms={final_asr_ms:.0f} "
         f"tts_bytes={len(audio_frame)} "
