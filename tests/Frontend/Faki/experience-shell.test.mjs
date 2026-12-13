@@ -134,7 +134,7 @@ void test('audio modes retain the hidden-transcript and hidden-message-body cont
         '../../../resources/js/components/ai/assistant-message.tsx',
     );
 
-    assert.ok(chat.includes("experienceMode === 'live-voice'"));
+    assert.ok(composer.includes("experienceMode === 'live-voice'"));
     assert.ok(composer.includes("experienceMode !== 'live-voice'"));
     assert.ok(message.includes("displayMode === 'hidden'"));
     assert.ok(message.includes("displayMode === 'audio'"));
