@@ -53,7 +53,8 @@ class WorkspaceArchiveLifecycleTest extends TestCase
         $this->assertDatabaseHas('branches', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'code' => 'ARCHIVE-BRANCH',
+            'name' => 'شعبه حفظ‌شده',
+            'code' => 'BR-01',
         ]);
         $this->assertDatabaseHas('financial_accounts', [
             'tenant_id' => $tenant->getKey(),
