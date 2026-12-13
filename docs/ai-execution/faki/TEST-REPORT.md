@@ -127,3 +127,69 @@ The general frontend-contract suite reported 293/295 because two Assistant 4 tes
 - Latest proven browser path: 11/11 accessibility scenarios, SSE/API response and real action/form preview→approval→execute passed.
 - Full SQLite run 49165304125 reported 293/295 on the older contract source; the only two failures were the now-updated VAD assertions. A full rerun against the post-format manual-sync head is pending.
 - A skipped security audit is not a pass; run it after PR #137 is marked ready and all required jobs pass.
+
+## 2026-12-13 — DOM-driven React interface follow-up (PR #145)
+
+### Scope implemented on the active feature branch
+
+- Runtime rendering of `/images/lenya-ai-experience-reference.webp` was removed from the React shell. The canonical reference stays in documentation and is not embedded as a page background.
+- Navigation controls are React buttons/links with active-state feedback, visible labels/icons and keyboard-focus styling.
+- The tools panel calls the existing authenticated `/api/ai/v1/tools` endpoint. The server-side ToolRegistry filters definitions through the current user, tenant, workspace and permission context before they are returned.
+- The automation panel lists only write operations, flags approval-required tools and states that mutations require preview and explicit approval. It does not execute actions just by displaying them.
+- The existing form-draft, preview, approval and execution lifecycle remains in AssistantChat; the existing memory/knowledge panel remains the data interface for memory.
+- A per-Workspace guard prevents repeated tool/form catalogue requests after empty results or errors.
+- The central stage is React/SVG/CSS, the mode controls are visible buttons, and the real chat header/composer/message region are no longer hidden under a screenshot overlay.
+
+### Exact-head validation state
+
+- Feature HEAD at this checkpoint: `3b6ec447f45cc9868ba664ea63cf891f1ef1ccd6`.
+- FAKI push workflow run 49174743548: queued at last inspection.
+- FAKI PR workflow run 49174750035: queued at last inspection.
+- AI browser workflow run 49174750094: queued at last inspection.
+- General tests run 49174750058: pending at last inspection.
+- Operations MySQL run 49174750036: queued at last inspection.
+- Security audit run 49174750062: **skipped because PR #145 remains Draft**; this is not a successful audit.
+- No exact-head completion claim is made from the previous PR #137 SSIM result. SSIM is informational for this DOM-driven build; live DOM structure, accessibility, interactions, geometry, responsive behavior and runtime errors are the acceptance gates.
+
+### Acceptance gates still open
+
+- [ ] FAKI formatter, frontend checks, TypeScript, FAKI contracts and production build on the final head.
+- [ ] FAKI DOM-driven Playwright desktop/tablet/mobile and navigation panel checks on the final head.
+- [ ] MySQL 8.4 persistence and private voice ownership/access isolation on the final head.
+- [ ] Broad repository quality/SQLite/MySQL and real AI browser/API/action approval lifecycle.
+- [ ] Mark PR ready only after the above required checks are green; then obtain a non-skipped dependency/security audit.
+- [ ] Merge PR #145 to `development` only after every required gate passes. Keep `main` unchanged.
+
+Hosted checks do not replace owner-machine verification of local WAMP, microphone permissions, Ollama/Qwen, Persian speech quality, RAG/citations and laptop resource usage.
+
+
+## Exact-head final validation — 2026-12-13
+
+Validated commit: `b6706777aada6572628d6b031bbe6724c7533491` on `feature/faki-dynamic-react-interface`.
+
+| Workflow | Run | Final result |
+|---|---:|---|
+| FAKI AI Experience Validation | 49179006153 | **PASS** — frontend, formatter/lint, TypeScript, FAKI contracts, production build, authenticated DOM-driven 1680×936 + responsive browser, MySQL 8.4 voice persistence/ownership and private voice isolation |
+| Juliet AI Experience Validation | 49179006122 | **PASS** — DOM-driven responsive browser, frontend checks, MySQL 8.4 and private audio isolation |
+| General repository tests | 49179006129 | **PASS** — complete SQLite PHPUnit, receipt/workflow/loyalty regressions, migration rollback/reapply, static quality, OpenAPI lint, frontend contracts and production build |
+| Real Laravel AI browser | 49179006155 | **PASS** — authenticated accessibility/UI, Laravel API/SSE, write tool preview/approval/execute and form draft/preview/approval/execute |
+| Operations MySQL | 49179006231 | **PASS** — migrations, complete Laravel suite on MySQL 8.4 and migration rollback/reapply |
+| Assistant 2 | 49179006193 | **PASS** |
+| Assistant 4 | 49179006163 | **PASS** |
+| Assistant 1 non-Moadian review | 49179006208 | **PASS** |
+| Payment gateway | 49179006119 | **PASS** |
+| Persian voice | 49179006142 | **PASS** |
+| Dependency/security audit (push event) | 49179002636 | **PASS** |
+
+Additional exact-head facts:
+- FAKI browser artifact: `faki-ai-visual-regression`, artifact ID `16703476016`.
+- Authenticated screenshot and geometry capture completed; the live page uses real React/DOM controls. The approved screenshot is not part of runtime rendering.
+- Sidebar/menu interaction, tools/memory/automation panels, settings link and all three conversation modes are covered by browser/contract tests.
+- The form-panel regression was fixed: asynchronous catalogue loading no longer retriggers the navigation effect and closes the panel.
+- Workspace/scope request invalidation is covered: old tools/forms results cannot overwrite the active context; reset occurs before paint.
+
+Security note:
+- Push-triggered dependency/security audit passed on the exact feature head.
+- PR-level security job was skipped because PR #145 was Draft. Marking the PR Ready is still required to obtain the PR-level result; a skipped job must not be reported as a pass.
+
+Owner-machine release gates not covered by GitHub Actions: local WAMP, microphone permissions, local Ollama/Qwen model behavior, real laptop resource usage and owner acceptance of RAG/citations.

@@ -115,3 +115,14 @@
 - Confirmed latest real Persian Piper/Whisper WebSocket WER 0.250, overlap/replay/disconnect checks passed, and real browser accessibility 11/11 plus SSE/API/action/form flow passed on the preceding validation head.
 - PR check runs on bot head are `action_required`; next step is a standard manual follow-up commit, then full SQLite/MySQL/browser/Persian check refresh.
 - Security audit must run after PR leaves Draft. Do not merge until audit and fresh suite pass.
+
+
+## 2026-12-13 — FAKI dynamic React follow-up completion
+
+- Continued only on `feature/faki-dynamic-react-interface`; no image output was generated or delivered.
+- Confirmed the source screenshot is not rendered by the runtime `/ai` page. The live menu, icons, settings link, cards, central SVG/React stage, conversation controls and panels are DOM-driven.
+- Fixed catalogue API parsing, stale-response rejection, pre-paint Workspace reset and the forms-panel close race.
+- Confirmed the form panel remains open while the Workspace forms catalogue loads; the shared real-browser approval lifecycle passes end-to-end.
+- Exact-head FAKI, Juliet, general SQLite, operations MySQL, authenticated AI browser, Persian voice and push security jobs passed on `b6706777aada6572628d6b031bbe6724c7533491`.
+- PR #145 remains Draft pending one final PR-level security audit. The successful push audit does not replace checking the PR-level audit after Ready.
+- Development is 0 commits behind the feature base; main remains untouched.

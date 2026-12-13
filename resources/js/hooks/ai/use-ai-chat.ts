@@ -367,6 +367,7 @@ export function useAiChat() {
     const pendingRef = useRef(false);
     const sendInProgressRef = useRef(false);
     const formDraftInProgressRef = useRef(false);
+    const formsRequestSequenceRef = useRef(0);
     const retryRef = useRef<PendingRequest | null>(null);
     const conversationLoadSequenceRef = useRef(0);
     const conversationSearchTimerRef = useRef<ReturnType<
@@ -514,11 +515,16 @@ export function useAiChat() {
     }, [scope, setActiveId]);
 
     const loadForms = useCallback(async () => {
+        const requestSequence = ++formsRequestSequenceRef.current;
         setFormsLoading(true);
         setFormsError(null);
 
         try {
             const result = await aiClient.listForms<unknown>();
+            if (requestSequence !== formsRequestSequenceRef.current) {
+                return;
+            }
+
             const root = isRecord(result) ? result : {};
             const items = Array.isArray(result)
                 ? result
@@ -534,14 +540,25 @@ export function useAiChat() {
                     .filter((item): item is AiFormCatalogItem => item !== null),
             );
         } catch (reason) {
-            setFormsError(
-                reason instanceof Error
-                    ? reason.message
-                    : 'فهرست فرم‌ها در دسترس نیست.',
-            );
+            if (requestSequence === formsRequestSequenceRef.current) {
+                setFormsError(
+                    reason instanceof Error
+                        ? reason.message
+                        : 'فهرست فرم‌ها در دسترس نیست.',
+                );
+            }
         } finally {
-            setFormsLoading(false);
+            if (requestSequence === formsRequestSequenceRef.current) {
+                setFormsLoading(false);
+            }
         }
+    }, []);
+
+    const resetForms = useCallback(() => {
+        formsRequestSequenceRef.current += 1;
+        setForms([]);
+        setFormsLoading(false);
+        setFormsError(null);
     }, []);
 
     const createFormDraft = useCallback(async (formKey: string) => {
@@ -1101,6 +1118,7 @@ export function useAiChat() {
         formsLoading,
         formsError,
         loadForms,
+        resetForms,
         createFormDraft,
         scope,
         setScope,
