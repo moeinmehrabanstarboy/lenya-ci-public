@@ -4,14 +4,14 @@ namespace Tests\Feature\Ai\Voice;
 
 use App\Models\AiConversation;
 use App\Models\AiMessage;
-use App\Models\User;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
