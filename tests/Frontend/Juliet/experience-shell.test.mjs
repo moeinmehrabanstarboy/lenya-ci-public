@@ -164,7 +164,7 @@ void test('text and voice-message push-to-talk expose an active microphone statu
         '../../../resources/js/components/ai/lenya-ai-experience.css',
     );
 
-    assert.match(composer, /\(isTextMode \|\| isVoiceMessageMode\) \?/);
+    assert.match(composer, /isTextMode\s*\|\|\s*isVoiceMessageMode/);
     assert.match(composer, /data-voice-status-active=/);
     assert.match(styles, /data-voice-status-active='true'/);
     assert.match(
