@@ -1137,13 +1137,14 @@ void test('gaming bill payments default only unambiguous destinations and explai
         ),
     );
     assert.ok(page.includes('props.incomeCategories.length === 1'));
+    assert.ok(page.includes('paymentConfigurationNotice('));
     assert.match(
         page,
         /function paymentConfigurationNotice\(\s*session: GamingSession,\s*\): string \| null/,
     );
     assert.match(
         page,
-        /paymentConfigurationNotice\\(\\s*session,\\s*\\)/,
+        /paymentConfigurationNotice\(\s*session,\s*\)/,
     );
     assert.ok(
         page.includes(
@@ -1164,10 +1165,10 @@ void test('gaming bill payments default only unambiguous destinations and explai
     );
     assert.match(
         page,
-        /value=\\{selectedPaymentAccountId\\(\\s*session,\\s*\\)\\}/,
+        /value=\{selectedPaymentAccountId\(\s*session,\s*\)\}/,
     );
     assert.match(
         page,
-        /value=\\{selectedPaymentCategoryId\\(\\s*session,\\s*\\)\\}/,
+        /value=\{selectedPaymentCategoryId\(\s*session,\s*\)\}/,
     );
 });
