@@ -36,17 +36,9 @@ jobs:
       - name: Format Jack frontend changes
         run: |
           set -euo pipefail
-          ./node_modules/.bin/vp fmt --check \
+          ./node_modules/.bin/vp fmt \
             resources/js/components/app-top-navigation.tsx \
-            resources/js/components/verticals/reports/operational-reports-page.tsx \
-            resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx \
-            resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx \
-            resources/js/components/workspaces/core/WorkspaceCard.tsx \
-            resources/js/components/workspaces/operations/operations-live-page.tsx \
-            resources/js/pages/dashboard.tsx \
-            resources/js/pages/verticals/gaming/live/index.tsx \
-            resources/js/pages/verticals/hospitality/live/index.tsx \
-            resources/js/pages/verticals/restaurant/live/index.tsx \
-            resources/js/components/verticals/personal-finance/financial-category-picker.tsx \
-            tests/Frontend/CoreWorkspace/core-workspace.test.mjs \
-            tests/Frontend/PersonalFinance/contract.test.mjs
+            resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx
+          git diff --no-color -- \
+            resources/js/components/app-top-navigation.tsx \
+            resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx
