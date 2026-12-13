@@ -144,6 +144,7 @@ class EntitlementService
                 'plan' => $subscription->plan ? [
                     'id' => (int) $subscription->plan->getKey(),
                     'code' => $subscription->plan->code,
+                    'is_published' => (bool) $subscription->plan->is_published,
                     'name' => $planPresentation['name'],
                     'tagline' => $planPresentation['tagline'],
                     'level' => (int) $subscription->plan->level,
