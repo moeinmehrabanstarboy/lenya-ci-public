@@ -902,9 +902,7 @@ class SharedOperationsService
             abort_unless($party, 404);
 
             $name = trim($data['name']);
-            $code = array_key_exists('code', $data)
-                ? (filled($data['code']) ? trim($data['code']) : null)
-                : $party->code;
+            $code = filled($data['code'] ?? null) ? trim((string) $data['code']) : $party->code;
             $phone = array_key_exists('phone', $data) ? $data['phone'] : $party->phone;
             $email = array_key_exists('email', $data) ? $data['email'] : $party->email;
             $expectedRevision = (int) $data['expected_revision'];

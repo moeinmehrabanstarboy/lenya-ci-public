@@ -443,7 +443,7 @@ class GamingCenterService
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'branch_id' => $branch->id,
-                'code' => $code,
+                'code' => $requestedCode,
                 'name' => $name,
                 'device_type' => $deviceType,
                 'rate_amount' => $rateAmount,
@@ -1534,6 +1534,8 @@ class GamingCenterService
                 abort(409, 'مشخصات ایستگاه توسط کاربر دیگری تغییر کرده است.');
             }
 
+            $code = $requestedCode ?? (string) $station->code;
+
             if (! in_array($station->status, ['available', 'needs_review', 'out_of_service'], true)) {
                 throw ValidationException::withMessages([
                     'station' => 'فقط ایستگاه بدون نشست فعال قابل ویرایش است.',
@@ -1669,7 +1671,7 @@ class GamingCenterService
                 }
             }
 
-            $code = strtoupper(trim((string) $data['code']));
+            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) $data['name']);
             $deviceType = strtolower(trim((string) $data['device_type']));
             $rateAmount = trim((string) $data['rate_amount']);
@@ -1721,6 +1723,8 @@ class GamingCenterService
             if ((int) $tariff->revision !== $expectedRevision) {
                 abort(409, 'تعرفه توسط کاربر دیگری تغییر کرده است.');
             }
+
+            $code = $requestedCode ?? (string) $tariff->code;
 
             $duplicateCode = DB::table('gaming_tariffs')
                 ->where('tenant_id', $tenant->getKey())
