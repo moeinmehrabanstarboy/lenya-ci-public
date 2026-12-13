@@ -4,10 +4,12 @@ namespace Tests\Feature\Plans;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -50,6 +52,95 @@ class PlansPageTest extends TestCase
                 ->where('plans.2.branchLimit', null)
                 ->where('plans.3.memberLimit', null)
                 ->where('plans.3.branchLimit', null)
+            );
+    }
+
+    public function test_plan_page_shows_safe_usage_and_owner_only_subscription_and_payment_history(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $subscription = $tenant->subscription()->firstOrFail();
+        $startPlan = Plan::query()->where('code', 'start')->firstOrFail();
+
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $startPlan->getKey(),
+            $owner,
+        );
+
+        $paymentColumns = Schema::getColumnListing('payments');
+        $payment = [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'plan_id' => $startPlan->getKey(),
+            'provider' => 'vandar',
+            'provider_checkout_id' => null,
+            'provider_payment_id' => null,
+            'provider_subscription_id' => null,
+            'billing_period_key' => 'fakap-plan-history-2026-12',
+            'billing_attempt' => 1,
+            'status' => 'paid',
+            'amount' => 120000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'invoice_number' => 'FAKAP-INV-2026-001',
+            'provider_invoice_id' => null,
+            'provider_invoice_number' => null,
+            'hosted_invoice_url' => null,
+            'invoice_pdf_url' => null,
+            'tax_amount' => 0,
+            'tax_snapshot' => null,
+            'paid_at' => now(),
+            'refunded_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+        DB::table('payments')->insert(
+            array_intersect_key($payment, array_flip($paymentColumns)),
+        );
+
+        $ownerResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('plans.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('plans/index')
+                ->where('currentSubscription.isEffective', true)
+                ->where('currentSubscription.plan.code', 'start')
+                ->where('currentSubscription.businessWorkspaceQuota.limit', 1)
+                ->where('currentSubscription.businessWorkspaceQuota.used', 0)
+                ->where('canManageSubscription', true)
+                ->has('subscriptionHistory', 2)
+                ->where('subscriptionHistory.0.eventType', 'plan_changed')
+                ->where('subscriptionHistory.0.toPlanName', 'شروع')
+                ->has('paymentHistory', 1)
+                ->where('paymentHistory.0.invoiceNumber', 'FAKAP-INV-2026-001')
+                ->where('paymentHistory.0.statusLabel', 'پرداخت موفق')
+                ->where('paymentHistory.0.amount', 120000)
+                ->missing('paymentHistory.0.providerPaymentId')
+                ->missing('paymentHistory.0.hostedInvoiceUrl')
+                ->missing('paymentHistory.0.taxSnapshot')
+                ->missing('subscriptionHistory.0.metadata')
+            );
+
+        $this->assertSame(
+            'پرداخت موفق',
+            $ownerResponse->inertiaPage()['props']['paymentHistory'][0]['statusLabel'],
+        );
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('plans.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('plans/index')
+                ->where('canManageSubscription', false)
+                ->where('currentSubscription.plan.code', 'start')
+                ->has('subscriptionHistory', 0)
+                ->has('paymentHistory', 0)
             );
     }
 
