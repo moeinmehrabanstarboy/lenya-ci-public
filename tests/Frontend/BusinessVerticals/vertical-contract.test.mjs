@@ -1125,6 +1125,7 @@ void test('gaming bill payments default only unambiguous destinations and explai
         page,
         /function paymentAccountOptions\(\s*session: GamingSession,\s*\): FinancialAccount\[\]/,
     );
+    // Never auto-select across currencies or unrelated branch destinations.
     assert.ok(page.includes('account.currency === session.bill?.currency'));
     assert.ok(
         page.includes(
