@@ -6,7 +6,9 @@ on:
       - feature/lenya-ai-experience-juliet
     paths:
       - 'resources/js/app.tsx'
-      - 'resources/js/components/ai/lenya-ai-experience.*'
+      - 'resources/js/components/ai/**'
+      - 'resources/js/hooks/ai/**'
+      - 'resources/js/lib/ai/**'
       - 'resources/js/pages/ai/**'
       - 'tests/Frontend/Juliet/**'
       - 'app/Http/Controllers/Ai/Voice/**'
@@ -19,7 +21,9 @@ on:
       - development
     paths:
       - 'resources/js/app.tsx'
-      - 'resources/js/components/ai/lenya-ai-experience.*'
+      - 'resources/js/components/ai/**'
+      - 'resources/js/hooks/ai/**'
+      - 'resources/js/lib/ai/**'
       - 'resources/js/pages/ai/**'
       - 'tests/Frontend/Juliet/**'
       - 'app/Http/Controllers/Ai/Voice/**'

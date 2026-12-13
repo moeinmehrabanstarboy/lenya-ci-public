@@ -1,15 +1,20 @@
+import { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import {
+    AudioLines,
     BrainCircuit,
     Command,
     Settings,
     Sparkles,
+    Mic,
+    MessageCircle,
     UserRound,
     Workflow,
     Wrench,
 } from 'lucide-react';
 
 import AssistantChat from '@/components/ai/assistant-chat';
+import type { AiExperienceMode } from '@/lib/ai/types';
 
 import './lenya-ai-experience.css';
 
@@ -22,6 +27,8 @@ const navigationItems = [
 ];
 
 export default function LenyaAiExperience() {
+    const [mode, setMode] = useState<AiExperienceMode>('text');
+
     return (
         <>
             <Head title="دستیار هوشمند Lenya" />
@@ -130,13 +137,47 @@ export default function LenyaAiExperience() {
                             aria-hidden="true"
                             draggable={false}
                         />
+
+                        <div
+                            className="lenya-ai-experience__mode-dock"
+                            role="group"
+                            aria-label="انتخاب روش گفتگو"
+                        >
+                            <button
+                                type="button"
+                                className={`lenya-ai-experience__mode-button ${mode === 'text' ? 'is-active' : ''}`}
+                                aria-pressed={mode === 'text'}
+                                onClick={() => setMode('text')}
+                            >
+                                <MessageCircle aria-hidden="true" />
+                                <span>متن</span>
+                            </button>
+                            <button
+                                type="button"
+                                className={`lenya-ai-experience__mode-button ${mode === 'voice-message' ? 'is-active' : ''}`}
+                                aria-pressed={mode === 'voice-message'}
+                                onClick={() => setMode('voice-message')}
+                            >
+                                <Mic aria-hidden="true" />
+                                <span>پیام صوتی</span>
+                            </button>
+                            <button
+                                type="button"
+                                className={`lenya-ai-experience__mode-button ${mode === 'live-voice' ? 'is-active' : ''}`}
+                                aria-pressed={mode === 'live-voice'}
+                                onClick={() => setMode('live-voice')}
+                            >
+                                <AudioLines aria-hidden="true" />
+                                <span>مکالمه زنده</span>
+                            </button>
+                        </div>
                     </section>
 
                     <aside
                         className="lenya-ai-experience__chat-panel"
                         aria-label="پنل گفتگو"
                     >
-                        <AssistantChat variant="panel" />
+                        <AssistantChat variant="panel" experienceMode={mode} />
                     </aside>
                 </div>
             </main>
