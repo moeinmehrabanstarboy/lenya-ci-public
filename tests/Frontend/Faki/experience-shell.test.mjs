@@ -30,10 +30,7 @@ void test('FAKI is the assistant identity while Lenya remains the product brand'
     );
     assert.ok(sharedLiveVoiceContract.includes('FAKI / LIVE VOICE'));
     assert.ok(sharedLiveVoiceContract.includes('نوبت فاکی'));
-    assert.equal(
-        sharedLiveVoiceContract.includes('LENYA / LIVE VOICE'),
-        false,
-    );
+    assert.equal(sharedLiveVoiceContract.includes('LENYA / LIVE VOICE'), false);
     assert.ok(message.includes('پاسخ صوتی فاکی'));
 
     for (const [name, source] of [
