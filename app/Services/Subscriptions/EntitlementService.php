@@ -3,6 +3,7 @@
 namespace App\Services\Subscriptions;
 
 use App\Models\Branch;
+use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\Workspace;
@@ -19,6 +20,69 @@ class EntitlementService
     public const FEATURE_PERSONAL_FINANCE = 'personal_finance';
 
     public const QUOTA_BUSINESS_WORKSPACES = 'business_workspaces';
+
+    /**
+     * Resolve the shared business workspace capacity from a central Plan record.
+     *
+     * @return array{mode: 'none'|'limited'|'multi', limit: int|null}
+     */
+    public function workspaceQuotaDefinition(Plan $plan): array
+    {
+        $entitlements = $plan->relationLoaded('entitlements')
+            ? $plan->entitlements
+            : $plan->entitlements()->get();
+
+        $value = $entitlements
+            ->firstWhere('feature_key', self::QUOTA_BUSINESS_WORKSPACES)?->value;
+
+        if (! is_array($value)) {
+            throw ValidationException::withMessages([
+                'plan' => 'سهمیه فضای کسب‌وکار برای این پلن تعریف نشده یا معتبر نیست.',
+            ]);
+        }
+
+        if (($value['mode'] ?? null) === 'multi') {
+            return ['mode' => 'multi', 'limit' => null];
+        }
+
+        $limit = $value['limit'] ?? null;
+
+        if (! is_int($limit) || $limit < 0) {
+            throw ValidationException::withMessages([
+                'plan' => 'تنظیم سهمیه فضای کسب‌وکار برای این پلن معتبر نیست.',
+            ]);
+        }
+
+        return [
+            'mode' => $limit === 0 ? 'none' : 'limited',
+            'limit' => $limit,
+        ];
+    }
+
+    /**
+     * A downgrade is based on both product level and actual workspace capacity.
+     * This preserves correct behavior for legacy plans whose numeric levels do
+     * not describe the capacity of the new published catalog.
+     */
+    public function isPlanDowngrade(Plan $currentPlan, Plan $targetPlan): bool
+    {
+        if ((int) $targetPlan->level < (int) $currentPlan->level) {
+            return true;
+        }
+
+        $current = $this->workspaceQuotaDefinition($currentPlan);
+        $target = $this->workspaceQuotaDefinition($targetPlan);
+
+        if ($current['mode'] === 'multi') {
+            return $target['mode'] !== 'multi';
+        }
+
+        if ($target['mode'] === 'multi') {
+            return false;
+        }
+
+        return ($target['limit'] ?? 0) < ($current['limit'] ?? 0);
+    }
 
     /**
      * Resolve the authoritative subscription snapshot for the active Tenant.
