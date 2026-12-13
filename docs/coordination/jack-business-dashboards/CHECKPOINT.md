@@ -6,11 +6,11 @@
 - Active work branch: `feature/lenya-business-dashboards-jack`
 - Integration target: `development`
 - Original merge base: `ad7fb51ea3d10cae8d208f21e28a356953de8ec8`
-- Latest reviewed implementation snapshot: `22a70c7a4b5ec5c0f3a601cc06fafc3bffb3dc70` (documentation-only commits after implementation snapshot `8cb9c492fce5aba257abce283ca74356dc9ec67d`)
-- Development HEAD at review: `b8ad290b66eef08286c673a53c11cf7b687aa774`
+- Latest reviewed implementation snapshot: `df09e30869740dbc6c2f7a03844150cb37ee0669`; latest branch HEAD before checkpoint refresh: `24fe2772106a4c4faf78f134724c3ee707527697`
+- Development HEAD at review: `30ecb392fbb3384ad350b978b29e423bfb5bd5cd`
 - Main HEAD at review: `e8a458e96ed9d49595469aaa0a87c5961a044729`
-- Feature vs development: 105 commits ahead / 29 behind; diverged. Do not blindly rebase or merge.
-- Estimated overall progress: 65%; implementation approximately 75%; final automated validation 0%.
+- Feature vs development: 133 commits ahead / 0 behind; current development HEAD is the merge-base. No rebase required.
+- Estimated overall progress: 75%; implementation approximately 85%; current-HEAD validation remains pending.
 - The prior checkpoint referenced implementation HEAD `2bd75eede7c29540ab6f82ababa6e7698d5667ec`; 38 commits have since accumulated on the Jack branch.
 
 ## Resume point
@@ -60,8 +60,8 @@ The existing Lenya Home and business dashboard entry foundation is implemented. 
 ## Validation status
 
 - 17 Gaming feature test methods and 9 Workspace permission unit test methods are present, along with expanded frontend contract assertions.
-- No current-HEAD test execution or green CI result is confirmed. Do not claim PHPUnit, Node, TypeScript, build, SQLite, MySQL, browser, or accessibility passes.
-- No push workflow runs were returned for the latest reviewed HEAD `22a70c7a4b5ec5c0f3a601cc06fafc3bffb3dc70`.
+- Parent HEAD `df09e308` CI: SQLite/full test suite, static quality (PHP/ESLint/TypeScript/Oxfmt), production build, dependency security audit, and Payment Gateway passed. MySQL 8.4 and Assistant 2 MySQL validation each failed on one assertion at `GamingSessionWorkflowTest.php:996` (`'0'` vs `'0.0000'`); fixed in `24fe277` by asserting against `$bill->paid_amount`. Current-head rerun is still pending.
+- AI Browser Validation at parent HEAD `df09e308` failed one unrelated Assistant 4 disclosure assertion (expected disclosure count 1, actual 0). The test file is byte-identical on `development` and this feature branch and is outside Jack's diff. Current commit `24fe277` has no associated CI checks yet.
 - Gaming source-level security review is partial; dynamic and cross-vertical security testing remains.
 
 ## Next exact work
@@ -72,3 +72,15 @@ The existing Lenya Home and business dashboard entry foundation is implemented. 
 4. Run focused PHP and frontend tests first, then full SQLite/MySQL 8.4, static quality, build, browser/accessibility, and security workflows.
 5. Record exact commit SHAs and results. Open a PR only after explicit owner approval; merge only after explicit approval.
 6. Do not touch `main`, do not push directly to `development`, and do not delete, rename, rewrite, or force-push any existing branch.
+
+
+## 2026-12-13 resume checkpoint
+
+1. Branch HEAD before this checkpoint refresh: `24fe2772106a4c4faf78f134724c3ee707527697`.
+2. Latest development HEAD / merge-base: `30ecb392fbb3384ad350b978b29e423bfb5bd5cd`; feature ahead 133 / behind 0.
+3. PR #131 is open to `development`; GitHub reports no merge conflict. `main` remains untouched.
+4. Jack-specific fix committed: MySQL/SQLite assertion now uses `(string) $bill->paid_amount`; no application code changed in that test-only correction.
+5. Static security review: Gaming read projection and `executeForGamingPayment` keep invoice receipt separate from finance visibility; permission rechecks include active tenant/workspace membership, gaming.manage, gaming.payments.receive, write entitlement, and branch scope. Operator payment destination selection fails closed unless one active branch account and one active income category exist; chart mapping is limited to the selected account/category.
+6. Parent-HEAD CI was green for SQLite, static quality, TypeScript, frontend contracts/build, dependency security and payment gateway. MySQL suite failure was the one cross-driver assertion fixed above; rerun required.
+7. Independent blocker: Assistant 4 AI-browser disclosure test failed on parent HEAD, while its test source is unchanged in development and Jack's diff. Do not alter that AI scope on Jack's branch; request its owning workstream to resolve it.
+8. Next: obtain new exact-head CI results, finish runtime branch/role matrix checks, refresh PR #131 description, and only merge after the owner's explicit approval. Preserve branch history; no force push; do not touch `main`.
