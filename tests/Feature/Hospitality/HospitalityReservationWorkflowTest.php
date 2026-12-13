@@ -706,8 +706,8 @@ class HospitalityReservationWorkflowTest extends TestCase
 
         $base = [$workspace->getKey(), $branch->getKey()];
         foreach ([
-            ['اتاق خانوادگی', 'RT-01'],
-            ['اتاق ویژه', 'RT-02'],
+            ['اتاق خانوادگی', 'RT-02'],
+            ['اتاق ویژه', 'RT-03'],
         ] as [$name, $expectedCode]) {
             $this->actingAs($owner)
                 ->withSession($fixture['session'])
