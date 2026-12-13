@@ -204,6 +204,45 @@ class GrowthPlanCatalogAdminTest extends TestCase
         );
     }
 
+
+    public function test_plan_configuration_rejects_zero_capacity_and_unknown_modules(): void
+    {
+        $admin = User::factory()->create();
+        $plan = Plan::query()->where('code', 'start')->firstOrFail();
+        config(['growth.platform_admin_ids' => [$admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.growth.plans.index'))
+            ->patch(route('admin.growth.plans.update', $plan), [
+                'business_workspace_limit' => 0,
+                'workspace_members_limit' => null,
+                'workspace_branches_limit' => null,
+                'modules' => ['operations', 'finance'],
+            ])
+            ->assertRedirect(route('admin.growth.plans.index'))
+            ->assertSessionHasErrors('business_workspace_limit');
+
+        $this->actingAs($admin)
+            ->from(route('admin.growth.plans.index'))
+            ->patch(route('admin.growth.plans.update', $plan), [
+                'business_workspace_limit' => 2,
+                'workspace_members_limit' => null,
+                'workspace_branches_limit' => null,
+                'modules' => ['operations', 'not-a-real-module'],
+            ])
+            ->assertRedirect(route('admin.growth.plans.index'))
+            ->assertSessionHasErrors('modules.1');
+
+        $this->assertSame(
+            ['limit' => 1],
+            PlanEntitlement::query()
+                ->where('plan_id', $plan->getKey())
+                ->where('feature_key', 'business_workspaces')
+                ->firstOrFail()
+                ->value,
+        );
+    }
+
     public function test_personal_and_historical_legacy_plans_are_not_mutable_from_the_new_catalog(): void
     {
         $admin = User::factory()->create();
