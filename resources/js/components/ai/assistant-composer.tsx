@@ -154,7 +154,7 @@ export default function AssistantComposer({
 
     useEffect(() => {
         if (
-            experienceMode !== 'voice-message' &&
+            !['text', 'voice-message'].includes(experienceMode) &&
             ['requesting', 'recording', 'transcribing'].includes(voice.status)
         ) {
             voice.cancelRecording();
@@ -895,7 +895,7 @@ export default function AssistantComposer({
                         <span>
                             Enter برای ارسال · Shift + Enter برای خط جدید
                         </span>
-                        <span>
+                        <span role="status" aria-live="polite">
                             {voice.status === 'requesting'
                                 ? 'در انتظار اجازه میکروفون…'
                                 : voice.status === 'recording'
