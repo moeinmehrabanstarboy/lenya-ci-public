@@ -237,12 +237,9 @@ final class ApplySubscriptionProviderTransition
         if ($isCapacityDowngrade || (
             $targetLimit !== null && $previousWritableIds->count() > $targetLimit
         )) {
-            throw new IlluminateValidationValidationException(
-                validator: IlluminateSupportFacadesValidator::make([], []),
-                response: null,
-                errorBag: 'default',
-                status: 422,
-            );
+            throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                'plan' => 'افزایش یا کاهش ظرفیت این اشتراک باید از مسیر انتخاب فضاهای کاری انجام شود.',
+            ]);
         }
 
         $nextWritableIds = $previousWritableIds;
