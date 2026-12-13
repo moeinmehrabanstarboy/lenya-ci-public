@@ -41,8 +41,12 @@ void test('FAKI is the assistant identity while Lenya remains the product brand'
 });
 
 void test('Text Chat, Voice Message and Live Voice remain connected to the existing assistant chat', () => {
-    const experience = read('../../../resources/js/components/ai/lenya-ai-experience.tsx');
-    const composer = read('../../../resources/js/components/ai/assistant-composer.tsx');
+    const experience = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.tsx',
+    );
+    const composer = read(
+        '../../../resources/js/components/ai/assistant-composer.tsx',
+    );
 
     assert.ok(experience.includes("setMode('text')"));
     assert.ok(experience.includes("setMode('voice-message')"));
@@ -59,8 +63,12 @@ void test('Text Chat, Voice Message and Live Voice remain connected to the exist
 
 void test('audio modes retain the hidden-transcript and hidden-message-body contract', () => {
     const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
-    const composer = read('../../../resources/js/components/ai/assistant-composer.tsx');
-    const message = read('../../../resources/js/components/ai/assistant-message.tsx');
+    const composer = read(
+        '../../../resources/js/components/ai/assistant-composer.tsx',
+    );
+    const message = read(
+        '../../../resources/js/components/ai/assistant-message.tsx',
+    );
 
     assert.ok(chat.includes("experienceMode === 'live-voice'"));
     assert.ok(composer.includes("experienceMode !== 'live-voice'"));
@@ -95,7 +103,9 @@ void test('the FAKI reference file is byte-identical to the approved source imag
 });
 
 void test('the central assistant bubble follows real text replies and uses generic audio-mode guidance only', () => {
-    const experience = read('../../../resources/js/components/ai/lenya-ai-experience.tsx');
+    const experience = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.tsx',
+    );
     const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
 
     assert.ok(experience.includes('assistantResponseText.trim()'));

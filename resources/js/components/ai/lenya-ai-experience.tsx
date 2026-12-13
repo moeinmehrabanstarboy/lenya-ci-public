@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import {
+    AudioLines,
     BrainCircuit,
     Command,
     Settings,
