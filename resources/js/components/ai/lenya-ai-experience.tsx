@@ -29,10 +29,18 @@ const navigationItems = [
 export default function LenyaAiExperience() {
     const [mode, setMode] = useState<AiExperienceMode>('text');
     const [audioLevel, setAudioLevel] = useState(0);
+    const [assistantResponseText, setAssistantResponseText] = useState('');
+    const assistantBubbleContent =
+        mode === 'voice-message'
+            ? 'برای ضبط پیام صوتی، میکروفون را نگه دار.'
+            : mode === 'live-voice'
+              ? 'برای شروع گفت‌وگوی زنده، میکروفون را فعال کن.'
+              : assistantResponseText.trim() ||
+                'من فاکی هستم.\nچه کاری از دستم برمیاد؟';
 
     return (
         <>
-            <Head title="دستیار هوشمند Lenya" />
+            <Head title="فاکی | دستیار هوشمند Lenya" />
 
             <main
                 className="lenya-ai-experience dark"
@@ -132,7 +140,7 @@ export default function LenyaAiExperience() {
 
                     <section
                         className="lenya-ai-experience__stage"
-                        aria-label="شخصیت دیجیتال Lenya"
+                        aria-label="شخصیت دیجیتال فاکی، دستیار هوشمند Lenya"
                         data-speaking={audioLevel > 0.06 ? 'true' : 'false'}
                     >
                         <svg
@@ -153,6 +161,15 @@ export default function LenyaAiExperience() {
                                 />
                             </g>
                         </svg>
+                        <div
+                            className="lenya-ai-experience__assistant-bubble"
+                            dir="rtl"
+                            aria-live="polite"
+                            aria-atomic="true"
+                            data-mode={mode}
+                        >
+                            <p>{assistantBubbleContent}</p>
+                        </div>
                         <div
                             className="lenya-ai-experience__mode-dock"
                             role="group"
@@ -196,6 +213,7 @@ export default function LenyaAiExperience() {
                             variant="panel"
                             experienceMode={mode}
                             onAudioLevel={setAudioLevel}
+                            onAssistantTextChange={setAssistantResponseText}
                         />
                     </aside>
                 </div>

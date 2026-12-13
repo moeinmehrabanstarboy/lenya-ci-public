@@ -43,10 +43,12 @@ export default function AssistantChat({
     variant = 'page',
     experienceMode = 'text',
     onAudioLevel,
+    onAssistantTextChange,
 }: {
     variant?: 'page' | 'panel';
     experienceMode?: AiExperienceMode;
     onAudioLevel?: (level: number) => void;
+    onAssistantTextChange?: (text: string) => void;
 }) {
     const chat = useAiChat();
     const { tenancy } = usePage<SharedProps>().props;
@@ -132,6 +134,28 @@ export default function AssistantChat({
             setRuntimeStatus('error');
         }
     }, []);
+
+    useEffect(() => {
+        if (!onAssistantTextChange) {
+            return;
+        }
+
+        if (experienceMode !== 'text') {
+            onAssistantTextChange('');
+            return;
+        }
+
+        let latestAssistantText = '';
+        for (let index = chat.messages.length - 1; index >= 0; index -= 1) {
+            const message = chat.messages[index];
+            if (message.role === 'assistant' && message.content.trim()) {
+                latestAssistantText = message.content;
+                break;
+            }
+        }
+
+        onAssistantTextChange(latestAssistantText);
+    }, [chat.messages, experienceMode, onAssistantTextChange]);
 
     useEffect(() => {
         void refreshRuntimeStatus();
@@ -248,11 +272,13 @@ export default function AssistantChat({
 
     return (
         <>
-            {variant === 'page' ? <Head title="دستیار هوشمند Lenya" /> : null}
+            {variant === 'page' ? (
+                <Head title="فاکی | دستیار هوشمند Lenya" />
+            ) : null}
             <section
                 className={shellClass}
                 dir="rtl"
-                aria-label="گفتگوی Lenya AI"
+                aria-label="گفتگوی فاکی، دستیار هوشمند Lenya"
                 data-chat-active={
                     experienceMode === 'live-voice'
                         ? liveVoiceActive || Boolean(chat.error)
@@ -273,7 +299,7 @@ export default function AssistantChat({
                             <Sparkles aria-hidden="true" className="size-5" />
                         </div>
                         <div className="min-w-0">
-                            <h1 className="truncate font-bold">Lenya AI</h1>
+                            <h1 className="truncate font-bold">فاکی</h1>
                             <p className="text-xs text-muted-foreground">
                                 {currentWorkspace?.name || 'فضای شخصی'}
                             </p>
@@ -660,7 +686,7 @@ export default function AssistantChat({
                                                     <>
                                                         <p className="font-bold">
                                                             سلام، خوش اومدی به
-                                                            لنیا!
+                                                            فاکی!
                                                         </p>
                                                         <p className="mt-2">
                                                             من اینجا هستم تا

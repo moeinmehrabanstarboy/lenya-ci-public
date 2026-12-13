@@ -22,7 +22,7 @@ ORIGIN = "http://localhost:8000"
 
 
 REFERENCE_TEXT = (
-    "سلام لنیا. لطفاً گزارش فروش امروز را آماده کن و موجودی انبار "
+    "سلام فاکی. لطفاً گزارش فروش امروز را آماده کن و موجودی انبار "
     "شعبه مرکزی را بررسی کن. این یک آزمون مکالمه زنده فارسی است."
 )
 
@@ -287,7 +287,7 @@ async def run_live_websocket_round_trip() -> None:
         await websocket.send(json.dumps({
             "type": "tts.synthesize",
             "request_id": request_id,
-            "text": "سلام، پاسخ صوتی زنده لنیا آماده است.",
+            "text": "سلام، پاسخ صوتی زنده فاکی آماده است.",
         }))
 
         transcript = None

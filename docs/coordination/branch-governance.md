@@ -1,10 +1,10 @@
 # Lenya Branch Governance and Active Workstreams
 
-**Audit date:** 2026-12-10  
+**Audit date:** 2026-12-13  
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Integration branch:** `development`  
 **Release branch:** `main`  
-**Status:** Four standard assistant workstream branches plus the owner-assigned Assistant 3 Lenya Growth and Jack business dashboards workstreams are authorized. The Assistant 4 workstream was reassigned on 2026-12-10; its previous source branch remains frozen and preserved.
+**Status:** The standard assistant workstreams plus the owner-assigned Growth, Jack and FAKI workstreams are authorized. Previous source branches remain preserved for audit/recovery.
 
 ## 1. Authorized active branches
 
@@ -18,6 +18,7 @@ Only the following branches may receive new assistant development work:
 | 3 — Growth | Platform acquisition, campaigns, CRM, analytics, experiments, demos and content | `feature/lenya-growth-platform` | Not opened; owner approval required |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
+| FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |
 
 The four workstream branches are distinct and must not be used by another assistant.
 
@@ -25,7 +26,7 @@ The former Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and
 
 ## 2. Frozen branches
 
-Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform` and `feature/lenya-business-dashboards-jack` branches, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
+Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform`, `feature/lenya-business-dashboards-jack`, and `feature/lenya-ai-experience-faki` branches, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
 
 This includes (but is not limited to) branches with prefixes/names such as:
 - `ai-*`
@@ -167,3 +168,19 @@ Branch and integration boundary:
 - Maintain durable mission records under `docs/ai-execution/juliet/`, including a precise resume checkpoint after each logical implementation step.
 
 This exception does not authorize Juliet to change unrelated AI runtime behavior, other assistants' workstreams, Lenya Growth, Jack's dashboards, provider pricing/credentials, or product operations beyond the approved three interaction experiences.
+
+
+## 15. Owner-assigned FAKI Lenya AI Experience workstream (2026-12-13)
+
+The project owner assigned FAKI to continue the Lenya AI experience on `feature/lenya-ai-experience-faki`, created from the verified `development` HEAD `15092388a9464a4b58dc6d9e97e67c75087ace08`. This is a narrow exception to the general freeze of `feature/*` and applies only to the FAKI assistant identity and existing `/ai` experience.
+
+Scope:
+- Preserve the approved 1680×936 Lenya AI reference and its original character, crop, panel geometry, colors, lighting and composition.
+- Keep Lenya as the product/brand identity and FAKI as the assistant's name.
+- Preserve the integrated Text Chat, Voice Message and turn-based Live Voice behavior; audio privacy; authenticated history; workspace/tenant authorization; and existing backend/API contracts.
+- Do not introduce paid AI APIs, broad runtime rewrites, unrelated dashboard changes or unapproved external dependencies.
+- Maintain `docs/ai-execution/faki/` recovery records and FAKI-specific browser/visual validation.
+
+The earlier Juliet experience was integrated into `development` through merged PR #132. Its branch is historical and is not authorized for further development. Preserve its branch, PR and original asset. The FAKI reference folder contains a byte-identical Git blob copy of the same original reference; neither copy may be recompressed or replaced.
+
+Keep all new FAKI changes on `feature/lenya-ai-experience-faki`. Open a reviewed PR to `development` only after exact-head checks pass; the owner-authorized mission permits integration into `development` after all acceptance criteria are met. Do not push to or merge into `main`. Preserve all existing branches and pull-request histories, and never force-push or rewrite history.

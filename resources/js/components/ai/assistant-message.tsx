@@ -278,7 +278,7 @@ export default function AssistantMessage({
         <article
             className={`flex w-full gap-3 ${isUser ? 'justify-start' : 'justify-end'}`}
             dir="rtl"
-            aria-label={isUser ? 'پیام شما' : 'پاسخ لنیا'}
+            aria-label={isUser ? 'پیام شما' : 'پاسخ فاکی'}
         >
             {!isUser ? (
                 <div className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -296,7 +296,7 @@ export default function AssistantMessage({
                 {displayMode === 'audio' ? (
                     <div
                         className="min-w-0"
-                        aria-label={isUser ? 'پیام صوتی شما' : 'پاسخ صوتی لنیا'}
+                        aria-label={isUser ? 'پیام صوتی شما' : 'پاسخ صوتی فاکی'}
                     >
                         {isUser ? (
                             <p className="text-xs font-medium text-current/85">
@@ -304,7 +304,7 @@ export default function AssistantMessage({
                             </p>
                         ) : message.status === 'streaming' ? (
                             <p className="text-xs text-muted-foreground">
-                                لنیا در حال آماده‌سازی پاسخ صوتی است…
+                                فاکی در حال آماده‌سازی پاسخ صوتی است…
                             </p>
                         ) : savedAudioLoading ? (
                             <p
@@ -319,7 +319,7 @@ export default function AssistantMessage({
                                 preload="none"
                                 src={savedAudioUrl}
                                 className="h-10 w-full min-w-48"
-                                aria-label="پخش مجدد پاسخ صوتی لنیا"
+                                aria-label="پخش مجدد پاسخ صوتی فاکی"
                                 onPlay={(event) =>
                                     void startOutputAudioAnalysis(
                                         event.currentTarget,
@@ -372,7 +372,7 @@ export default function AssistantMessage({
                                 preload="none"
                                 src={speechUrl}
                                 className="h-10 w-full"
-                                aria-label="پخش صوت پاسخ لنیا"
+                                aria-label="پخش صوت پاسخ فاکی"
                             />
                         ) : (
                             <button

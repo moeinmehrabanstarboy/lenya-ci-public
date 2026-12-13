@@ -517,7 +517,7 @@ class CoreChatApiTest extends TestCase
 
         $clientRequestId = (string) Str::uuid();
         $payload = [
-            'content' => 'سلام لنیا',
+            'content' => 'سلام فاکی',
             'client_request_id' => $clientRequestId,
         ];
 
@@ -548,7 +548,7 @@ class CoreChatApiTest extends TestCase
             'conversation_id' => $conversation->getKey(),
             'role' => 'assistant',
             'status' => 'completed',
-            'content' => 'پاسخ آزمایشی لنیا',
+            'content' => 'پاسخ آزمایشی فاکی',
         ]);
     }
 
