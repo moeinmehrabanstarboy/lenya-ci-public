@@ -998,7 +998,6 @@ class StoreCatalogExtensionService
 
             abort_unless($parent, 404);
             $name = trim((string) $data['name']);
-            $requestedSku = filled($data['sku'] ?? null) ? strtoupper(trim((string) $data['sku'])) : null;
             $barcode = trim((string) ($data['barcode'] ?? ''));
             $attributes = $data['attributes'] ?? [];
             if ($name === '' || ! is_array($attributes) || count($attributes) > 20) {
@@ -1013,7 +1012,7 @@ class StoreCatalogExtensionService
 
             $hash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(), 'parent_product_id' => $parentProductId,
-                'name' => $name, 'sku' => $requestedSku, 'barcode' => $barcode,
+                'name' => $name, 'barcode' => $barcode,
                 'attributes' => $attributes,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $existing = DB::table('operations_products')
@@ -1030,7 +1029,7 @@ class StoreCatalogExtensionService
                 return (int) $existing->id;
             }
 
-            $sku = $requestedSku ?? $this->resourceCodes->next(
+            $sku = $this->resourceCodes->next(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
                 'workspace',
@@ -1145,7 +1144,7 @@ class StoreCatalogExtensionService
                 : (int) ($product->unit_id ?? 0);
 
             $name = trim((string) $data['name']);
-            $sku = filled($data['sku'] ?? null) ? strtoupper(trim((string) $data['sku'])) : (string) $product->sku;
+            $sku = (string) $product->sku;
             $barcode = trim((string) ($data['barcode'] ?? ''));
             $unit = trim((string) $data['unit']);
             $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
@@ -1503,7 +1502,7 @@ class StoreCatalogExtensionService
             abort_unless($variant, 404);
 
             $label = trim((string) $data['name']);
-            $sku = filled($data['sku'] ?? null) ? strtoupper(trim((string) $data['sku'])) : (string) $variant->sku;
+            $sku = (string) $variant->sku;
             $barcode = trim((string) ($data['barcode'] ?? ''));
             $attributes = $data['attributes'] ?? [];
 
@@ -1745,7 +1744,6 @@ class StoreCatalogExtensionService
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchId);
             $key = (string) $data['idempotency_key'];
             $this->key($key);
-            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) $data['name']);
             $currency = strtoupper(trim((string) $data['currency']));
             $validFrom = isset($data['valid_from']) ? (string) $data['valid_from'] : null;
@@ -1760,7 +1758,7 @@ class StoreCatalogExtensionService
             }
 
             $hash = hash('sha256', json_encode([
-                'actor_id' => $actor->getKey(), 'code' => $requestedCode, 'name' => $name, 'currency' => $currency,
+                'actor_id' => $actor->getKey(), 'name' => $name, 'currency' => $currency,
                 'branch_id' => $branchId, 'valid_from' => $validFrom, 'valid_until' => $validUntil,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $existing = DB::table('operations_price_lists')
@@ -1774,7 +1772,7 @@ class StoreCatalogExtensionService
                 return (int) $existing->id;
             }
 
-            $code = $requestedCode ?? $this->resourceCodes->next(
+            $code = $this->resourceCodes->next(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
                 'workspace',
