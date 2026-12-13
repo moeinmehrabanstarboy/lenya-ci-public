@@ -116,8 +116,8 @@ export default function WorkspaceBranchSetupDialog({
                             role="note"
                             className="rounded-lg border border-dashed px-3 py-2 text-sm leading-6 text-muted-foreground"
                         >
-                            شما می‌توانید وضعیت شعب را مشاهده کنید؛ برای ایجاد
-                            یا فعال‌سازی، از مالک یا مدیر فضای کاری کمک بگیرید.
+                            شما می‌توانید وضعیت شعب را مشاهده کنید؛ برای ایجاد یا
+                            فعال‌سازی، از مالک یا مدیر فضای کاری کمک بگیرید.
                         </p>
                     ) : null}
                 </div>

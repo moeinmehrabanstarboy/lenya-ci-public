@@ -732,7 +732,8 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                                 href={item.href}
                                 prefetch={
                                     !item.requiresActiveBranch ||
-                                    (activeWorkspace?.active_branches_count ?? 0) > 0
+                                    (activeWorkspace?.active_branches_count ??
+                                        0) > 0
                                 }
                                 onClick={(event) =>
                                     handleShortcutClick(event, item)
@@ -961,7 +962,8 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                                                             href={item.href}
                                                             prefetch={
                                                                 !item.requiresActiveBranch ||
-                                                                (activeWorkspace?.active_branches_count ?? 0) > 0
+                                                                (activeWorkspace?.active_branches_count ??
+                                                                    0) > 0
                                                             }
                                                             aria-current={
                                                                 active
