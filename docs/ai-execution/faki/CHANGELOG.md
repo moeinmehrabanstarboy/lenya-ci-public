@@ -82,3 +82,12 @@
 - Scoped the real API SSE response visibility assertion to the semantic `article: پاسخ فاکی` message container to avoid duplicate central-bubble matches.
 - Kept the authenticated API response status, SSE content-type, conversation list, detail/history persistence and stored-content assertions unchanged.
 - Added a FAKI contract protecting the scoped API browser selector.
+
+
+## 2026-12-13 — WebSocket Persian ASR decode correction
+
+- Re-enabled VAD for final WebSocket ASR to match the successful HTTP Faster-Whisper path and prevent trailing-silence hallucination.
+- Kept a 600 ms silence boundary and expanded final speech padding to 400 ms; partial decoding retains its 400/120 ms low-latency profile.
+- Added FAKI as an ASR prompt/reference name while retaining Lenya as the product/brand term.
+- Kept the WER acceptance threshold at 0.55; no test threshold was relaxed.
+- Re-run real WebSocket ASR/TTS overlap and ticket replay-protection validation.

@@ -86,3 +86,12 @@
 - The API browser assertion failed only because the assistant answer appears in both the central stage bubble and the chat message article.
 - Scoped that visibility assertion to the `پاسخ فاکی` article; preserved the direct API detail/history storage verification.
 - Next: rerun browser API and real actions/form approval lifecycle; verify full SQLite and MySQL jobs; then review PR #137.
+
+
+## 2026-12-13 — Session 2 continuation: WebSocket ASR final decode
+
+- Audited the completed real Persian voice workflow: the standard Piper→Whisper endpoint passed with WER 0.158, but WebSocket final ASR repeatedly returned short/truncated output (WER 4.667 in the first attempt and 1.000 on retry).
+- Compared the HTTP endpoint and live decoder: HTTP final ASR uses Faster-Whisper VAD; WebSocket final decode disabled VAD while receiving one second of trailing silence.
+- Re-enabled VAD on final WebSocket decode and gave final utterances 400 ms speech padding with a 600 ms silence boundary; partial ASR remains lower-latency at 400/120 ms.
+- Aligned the ASR prompt and generated WebSocket reference text to the FAKI assistant persona without removing the Lenya brand term.
+- The WER threshold remains 0.55. Next action is to verify the real round-trip, concurrency, overlap, disconnect cleanup and ticket replay rejection on the new PR head.

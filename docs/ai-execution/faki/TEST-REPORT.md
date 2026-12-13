@@ -91,3 +91,8 @@ The deterministic QA response also previously emitted `پاسخ آزمایشی �
 ## Real API browser duplicate-response selector
 
 The real API browser test reached the real Laravel conversation endpoint, received the SSE response, and persisted the assistant answer; its only failure was Playwright strict mode because `پاسخ آزمایشی فاکی` is intentionally mirrored in both the central stage bubble and the right-side message article. The visibility assertion is now scoped to `getByRole('article', { name: 'پاسخ فاکی' })`. The later history-detail API assertion remains unchanged and continues to verify stored assistant content. Fresh browser/API and approval-lifecycle validation is pending.
+
+
+## Live WebSocket Persian ASR regression
+
+The real HTTP Piper→Faster-Whisper round-trip passed with aggregate WER 0.158, while the WebSocket path repeatedly returned truncated/hallucinated final text (latest WER 1.000; an earlier attempt reached 4.667). The inspected difference was the decode policy: the HTTP endpoint uses VAD for final ASR, while `transcribe_pcm(partial=False)` disabled VAD and decoded trailing silence as speech. The WebSocket final decode now also uses VAD, with a 600 ms silence boundary and 400 ms speech padding to retain final Persian syllables. Partial decoding keeps its lower-latency 400/120 ms profile. The ASR prompt and reference utterance now include the FAKI persona while retaining Lenya as the product name. WER threshold remains 0.55 and has not been relaxed. Fresh real Piper/Whisper and WebSocket overlap/replay validation is pending.
