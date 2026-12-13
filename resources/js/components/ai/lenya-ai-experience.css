@@ -324,6 +324,111 @@ body:has(.lenya-ai-experience) {
     isolation: isolate;
 }
 
+.lenya-ai-experience__assistant-bubble {
+    position: absolute;
+    z-index: 4;
+    top: 18.4%;
+    right: 2.5%;
+    display: flex;
+    width: min(320px, calc(100% - 34px));
+    min-height: 158px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 9px;
+    padding: 19px 22px 18px;
+    border: 1px solid rgba(50, 142, 255, 0.9);
+    border-radius: 22px 22px 22px 7px;
+    background: linear-gradient(135deg, rgba(7, 24, 61, 0.98), rgba(11, 12, 49, 0.97));
+    box-shadow:
+        0 12px 34px rgba(0, 0, 0, 0.22),
+        0 0 28px rgba(28, 112, 255, 0.24),
+        0 0 20px rgba(106, 20, 255, 0.2);
+    color: #f5f7ff;
+    text-align: right;
+}
+
+.lenya-ai-experience__assistant-bubble::after {
+    position: absolute;
+    bottom: -10px;
+    left: 17px;
+    width: 17px;
+    height: 17px;
+    border-bottom: 1px solid rgba(50, 142, 255, 0.9);
+    border-left: 1px solid rgba(50, 142, 255, 0.9);
+    background: #0a1740;
+    content: '';
+    transform: skew(-25deg) rotate(-42deg);
+}
+
+.lenya-ai-experience__assistant-bubble-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+}
+
+.lenya-ai-experience__assistant-bubble-header svg {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    color: #17dfff;
+    filter: drop-shadow(0 0 9px rgba(0, 218, 255, 0.86));
+}
+
+.lenya-ai-experience__assistant-bubble-header strong {
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.lenya-ai-experience__assistant-bubble p {
+    display: -webkit-box;
+    max-height: 76px;
+    overflow: hidden;
+    color: #f2f5ff;
+    font-size: 13px;
+    line-height: 1.9;
+    text-overflow: ellipsis;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+@media (max-width: 1100px) {
+    .lenya-ai-experience__assistant-bubble {
+        top: 14%;
+        right: 2%;
+        width: min(290px, calc(100% - 26px));
+        min-height: 132px;
+        padding: 14px 17px;
+    }
+}
+
+@media (max-width: 760px) {
+    .lenya-ai-experience__assistant-bubble {
+        top: 12px;
+        right: 12px;
+        width: min(270px, calc(100% - 24px));
+        min-height: 108px;
+        gap: 5px;
+        padding: 11px 14px;
+    }
+
+    .lenya-ai-experience__assistant-bubble-header svg {
+        width: 27px;
+        height: 27px;
+    }
+
+    .lenya-ai-experience__assistant-bubble-header strong {
+        font-size: 16px;
+    }
+
+    .lenya-ai-experience__assistant-bubble p {
+        max-height: 54px;
+        font-size: 11px;
+        line-height: 1.7;
+        -webkit-line-clamp: 2;
+    }
+}
+
 .lenya-ai-experience__mode-dock {
     position: absolute;
     z-index: 3;

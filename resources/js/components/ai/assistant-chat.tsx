@@ -43,10 +43,12 @@ export default function AssistantChat({
     variant = 'page',
     experienceMode = 'text',
     onAudioLevel,
+    onAssistantTextChange,
 }: {
     variant?: 'page' | 'panel';
     experienceMode?: AiExperienceMode;
     onAudioLevel?: (level: number) => void;
+    onAssistantTextChange?: (text: string) => void;
 }) {
     const chat = useAiChat();
     const { tenancy } = usePage<SharedProps>().props;
@@ -132,6 +134,28 @@ export default function AssistantChat({
             setRuntimeStatus('error');
         }
     }, []);
+
+    useEffect(() => {
+        if (!onAssistantTextChange) {
+            return;
+        }
+
+        if (experienceMode !== 'text') {
+            onAssistantTextChange('');
+            return;
+        }
+
+        let latestAssistantText = '';
+        for (let index = chat.messages.length - 1; index >= 0; index -= 1) {
+            const message = chat.messages[index];
+            if (message.role === 'assistant' && message.content.trim()) {
+                latestAssistantText = message.content;
+                break;
+            }
+        }
+
+        onAssistantTextChange(latestAssistantText);
+    }, [chat.messages, experienceMode, onAssistantTextChange]);
 
     useEffect(() => {
         void refreshRuntimeStatus();

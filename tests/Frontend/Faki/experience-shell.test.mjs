@@ -35,6 +35,8 @@ void test('Text Chat, Voice Message and Live Voice remain connected to the exist
     assert.ok(experience.includes("setMode('live-voice')"));
     assert.ok(experience.includes('<AssistantChat'));
     assert.ok(experience.includes('experienceMode={mode}'));
+    assert.ok(experience.includes('lenya-ai-experience__assistant-bubble'));
+    assert.ok(experience.includes('onAssistantTextChange={setAssistantResponseText}'));
     assert.ok(composer.includes("experienceMode === 'live-voice'"));
     assert.ok(composer.includes("experienceMode === 'voice-message'"));
 });
@@ -64,4 +66,17 @@ void test('the FAKI reference file is byte-identical to the approved source imag
     const expected = '58be93d7027d515690a7dc1d6c64fd6f3ea4afcbe5e3b8713837b40015c9d77e';
 
     assert.equal(createHash('sha256').update(image).digest('hex'), expected);
+});
+
+void test('the central assistant bubble follows real text replies and uses generic audio-mode guidance only', () => {
+    const experience = read('../../../resources/js/components/ai/lenya-ai-experience.tsx');
+    const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
+
+    assert.ok(experience.includes("assistantResponseText.trim()"));
+    assert.ok(experience.includes('من فاکی، دستیار هوشمند لنیا هستم'));
+    assert.ok(experience.includes('پیام صوتی آماده است'));
+    assert.ok(experience.includes('مکالمه زنده'));
+    assert.ok(chat.includes('onAssistantTextChange(latestAssistantText)'));
+    assert.ok(chat.includes("if (experienceMode !== 'text')"));
+    assert.ok(chat.includes("onAssistantTextChange('')"));
 });

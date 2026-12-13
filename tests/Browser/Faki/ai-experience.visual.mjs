@@ -53,6 +53,10 @@ try {
         .innerText();
     assert.match(welcomeText, /فاکی/, 'The idle assistant greeting must identify FAKI.');
     assert.doesNotMatch(welcomeText, /لنیا/, 'The assistant persona must not be mislabeled as Lenya.');
+    const centralBubble = page.locator('.lenya-ai-experience__assistant-bubble');
+    await centralBubble.waitFor({ state: 'visible', timeout: 10000 });
+    const centralBubbleText = await centralBubble.innerText();
+    assert.match(centralBubbleText, /من فاکی/, 'The central greeting must identify FAKI.');
     await page
         .locator('.lenya-ai-experience__reference')
         .evaluate(async (image) => {
@@ -182,6 +186,9 @@ try {
 
     await voiceMessageMode.click();
     assert.equal(await voiceMessageMode.getAttribute('aria-pressed'), 'true');
+    const voiceBubbleText = await centralBubble.innerText();
+    assert.match(voiceBubbleText, /پیام صوتی آماده است/);
+    assert.doesNotMatch(voiceBubbleText, /من فاکی/);
     assert.equal(await page.locator('#ai-message-composer').count(), 0);
     assert.equal(
         await page
@@ -194,6 +201,9 @@ try {
 
     await liveMode.click();
     assert.equal(await liveMode.getAttribute('aria-pressed'), 'true');
+    const liveBubbleText = await centralBubble.innerText();
+    assert.match(liveBubbleText, /مکالمه زنده/);
+    assert.doesNotMatch(liveBubbleText, /من فاکی/);
     assert.equal(
         await page.getByRole('button', { name: 'شروع گفت‌وگوی زنده' }).count(),
         1,
@@ -201,6 +211,7 @@ try {
 
     await textMode.click();
     assert.equal(await textMode.getAttribute('aria-pressed'), 'true');
+    assert.match(await centralBubble.innerText(), /فاکی/);
     assert.equal(await page.locator('#ai-message-composer').count(), 1);
 
     await page.setViewportSize({ width: 1024, height: 768 });

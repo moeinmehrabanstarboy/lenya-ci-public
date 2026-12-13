@@ -29,6 +29,14 @@ const navigationItems = [
 export default function LenyaAiExperience() {
     const [mode, setMode] = useState<AiExperienceMode>('text');
     const [audioLevel, setAudioLevel] = useState(0);
+    const [assistantResponseText, setAssistantResponseText] = useState('');
+    const assistantBubbleContent =
+        mode === 'voice-message'
+            ? 'پیام صوتی آماده است؛ برای شروع ضبط، دکمه میکروفون را نگه دار.'
+            : mode === 'live-voice'
+              ? 'برای شروع مکالمه زنده، میکروفون را فعال کن.'
+              : assistantResponseText.trim() ||
+                'من فاکی، دستیار هوشمند لنیا هستم. چه کاری از دستم برمیاد؟';
 
     return (
         <>
@@ -154,6 +162,19 @@ export default function LenyaAiExperience() {
                             </g>
                         </svg>
                         <div
+                            className="lenya-ai-experience__assistant-bubble"
+                            dir="rtl"
+                            aria-live="polite"
+                            aria-atomic="true"
+                            data-mode={mode}
+                        >
+                            <div className="lenya-ai-experience__assistant-bubble-header">
+                                <AudioLines aria-hidden="true" />
+                                <strong>{mode === 'text' ? 'سلام!' : 'فاکی'}</strong>
+                            </div>
+                            <p>{assistantBubbleContent}</p>
+                        </div>
+                        <div
                             className="lenya-ai-experience__mode-dock"
                             role="group"
                             aria-label="انتخاب روش گفتگو"
@@ -196,6 +217,7 @@ export default function LenyaAiExperience() {
                             variant="panel"
                             experienceMode={mode}
                             onAudioLevel={setAudioLevel}
+                            onAssistantTextChange={setAssistantResponseText}
                         />
                     </aside>
                 </div>
