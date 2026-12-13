@@ -42,3 +42,11 @@
 - Updated the FAKI contract test to verify both the new FAKI label and removal of the legacy assistant label; no test cases were removed.
 - The broad frontend suite previously reported 294/295 passing with the only failure being the legacy `LENYA / LIVE VOICE` / `نوبت لنیا` expectations. The expectations were updated to FAKI and are awaiting a fresh full-suite result.
 - The prior PR formatter failures were branch-update races: PR snapshots were created while the push workflow applied canonical formatting. The latest FAKI branch contains the formatter's output; a new post-format commit is being used to obtain clean exact-head PR runs.
+
+
+## 2026-12-13 — Shared browser transcript assertion correction
+
+- Updated the exact shared Assistant 4 browser-test transcript assertion from "Lenya replies" to "FAKI replies"; Lenya product/brand references remain untouched.
+- Added FAKI contract assertions that the shared browser test uses FAKI and does not retain the old assistant-persona phrase.
+- Added both shared Assistant 4 frontend/browser contract files to FAKI workflow path filters and formatter verification lists.
+- This addresses the remaining 294/295 full-suite failure without deleting or weakening any test.

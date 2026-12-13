@@ -43,3 +43,12 @@
 - Investigated broad frontend suite result: 294/295 contracts passed; the sole failure expected the old `LENYA / LIVE VOICE` and `نوبت لنیا` strings after the assistant had been renamed to FAKI.
 - Updated the shared Live Voice test expectations without removing or weakening the assertions; expanded FAKI contracts to guard against reintroducing the old labels.
 - Next: a new post-format commit triggers fresh push and PR checks; inspect full SQLite/MySQL, browser, Persian voice, security and payment jobs before PR readiness.
+
+
+## 2026-12-13 — Session 2 continuation: shared browser test alignment
+
+- Inspected the exact failing line in `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`; it reads a shared Assistant 4 Playwright source file.
+- Confirmed the product labels such as "Lenya Smart Assistant" and the "Lenya" brand should remain; only the assistant reply identity phrase in the browser contract was stale.
+- Updated `tests/Browser/Assistant4/assistant4.browser.test.mjs` from "Lenya replies" to "FAKI replies".
+- Added FAKI assertions for the shared browser test source, and added both shared Assistant 4 test files to FAKI workflow event-path and formatter lists.
+- Next: run latest FAKI frontend and broad SQLite contracts on the resulting commit, then complete visual/MySQL/browser PR gates.

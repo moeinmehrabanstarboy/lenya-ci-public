@@ -11,7 +11,9 @@ on:
       - 'resources/js/lib/ai/**'
       - 'resources/js/pages/ai/**'
       - 'tests/Frontend/Faki/**'
+      - 'tests/Frontend/Assistant4/vertical-ux-contract.test.mjs'
       - 'tests/Browser/Faki/**'
+      - 'tests/Browser/Assistant4/assistant4.browser.test.mjs'
       - 'docs/ai-execution/faki/reference/lenya-ai-reference.webp'
       - 'app/Http/Controllers/Ai/Voice/**'
       - 'app/Http/Controllers/Ai/Core/AiConversationController.php'
@@ -28,7 +30,9 @@ on:
       - 'resources/js/lib/ai/**'
       - 'resources/js/pages/ai/**'
       - 'tests/Frontend/Faki/**'
+      - 'tests/Frontend/Assistant4/vertical-ux-contract.test.mjs'
       - 'tests/Browser/Faki/**'
+      - 'tests/Browser/Assistant4/assistant4.browser.test.mjs'
       - 'docs/ai-execution/faki/reference/lenya-ai-reference.webp'
       - 'app/Http/Controllers/Ai/Voice/**'
       - 'app/Http/Controllers/Ai/Core/AiConversationController.php'
@@ -374,6 +378,7 @@ jobs:
             resources/js/pages/ai/index.tsx
             tests/Frontend/Faki/experience-shell.test.mjs
             tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
+            tests/Browser/Assistant4/assistant4.browser.test.mjs
             tests/Browser/Faki/ai-experience.visual.mjs
           )
           ./node_modules/.bin/vp fmt "${files[@]}"
@@ -408,6 +413,7 @@ jobs:
           resources/js/pages/ai/index.tsx
           tests/Frontend/Faki/experience-shell.test.mjs
           tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
+          tests/Browser/Assistant4/assistant4.browser.test.mjs
           tests/Browser/Faki/ai-experience.visual.mjs
 
       - name: Run frontend checks

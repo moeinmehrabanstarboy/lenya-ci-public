@@ -64,3 +64,8 @@ PR #132 previously reported the Juliet baseline results (SSIM 0.99945, 294 legac
 ## Shared Live Voice legacy contract correction
 
 The broad frontend contract job reported 294/295 passing. Its sole failed assertion was in `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`: it still expected `LENYA / LIVE VOICE` and `نوبت لنیا`. The current assistant identity is FAKI, so the existing assertions were updated to expect `FAKI / LIVE VOICE` and `نوبت فاکی`. The assertions for turn ownership, microphone state, transcript hiding, confirmation and accessibility remain intact. A FAKI contract test now explicitly prevents the legacy labels from returning. Fresh full-suite validation is pending.
+
+
+## Shared browser transcript assertion correction
+
+The broad frontend suite still failed one existing contract (294/295 passed). The failing FAKI-aware frontend contract reads `tests/Browser/Assistant4/assistant4.browser.test.mjs`, which still expected the old assistant persona text `Lenya replies`. The user-facing product brand, navigation labels and Lenya branding remain unchanged; only the assertion describing the assistant's reply is now updated to `FAKI replies`. The FAKI contract checks that this new phrase exists and the legacy phrase is absent. The FAKI workflow now triggers on and formats both shared Assistant 4 regression files, ensuring the cross-workstream contract is validated on push and PR.

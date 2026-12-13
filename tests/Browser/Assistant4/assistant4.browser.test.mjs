@@ -1051,7 +1051,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.equal(
             await page.getByText('سلام', { exact: true }).count(),
             0,
-            'The finalized Live Voice transcript must remain hidden while Lenya replies.',
+            'The finalized Live Voice transcript must remain hidden while FAKI replies.',
         );
 
         await page

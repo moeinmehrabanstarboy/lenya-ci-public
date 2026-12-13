@@ -36,6 +36,11 @@ void test('FAKI is the assistant identity while Lenya remains the product brand'
         sharedLiveVoiceContract.includes('FAKI replies'),
         'The shared Live Voice contract must use the current assistant identity.',
     );
+    const sharedBrowserTest = read(
+        '../../../tests/Browser/Assistant4/assistant4.browser.test.mjs',
+    );
+    assert.ok(sharedBrowserTest.includes('FAKI replies'));
+    assert.equal(sharedBrowserTest.includes('Lenya replies'), false);
     assert.ok(message.includes('پاسخ صوتی فاکی'));
 
     for (const [name, source] of [
