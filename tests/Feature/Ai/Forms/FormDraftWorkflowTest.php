@@ -320,7 +320,6 @@ class FormDraftWorkflowTest extends TestCase
             'idempotency_key' => (string) Str::uuid(),
             'fields' => [
                 'name' => 'شعبه فرم API',
-                'code' => 'AI-FORM-API-001',
             ],
         ])->assertCreated()
             ->assertJsonPath('data.status', 'draft');
@@ -359,7 +358,7 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertDatabaseHas('branches', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'code' => 'AI-FORM-API-001',
+            'code' => 'BR-01',
             'name' => 'شعبه فرم API',
         ]);
     }
