@@ -258,5 +258,4 @@ class NavigationTargetRegistryTest extends TestCase
         $this->assertNull(app(CurrentTenant::class)->get());
         $this->assertNull(app(CurrentWorkspace::class)->get());
     }
-
 }
