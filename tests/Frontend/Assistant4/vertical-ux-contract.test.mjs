@@ -2445,7 +2445,11 @@ void test('Voice composer exposes push-to-talk progress and matching accessible 
         composer.includes('{isTextMode || isVoiceMessageMode ? ('),
         'Push-to-talk must remain available in text and voice-message modes.',
     );
-    assert.ok(composer.includes('aria-label="برای تبدیل گفتار به متن، دکمه را نگه دارید"'));
+    assert.ok(
+        composer.includes(
+            'aria-label="برای تبدیل گفتار به متن، دکمه را نگه دارید"',
+        ),
+    );
     assert.ok(
         composer.includes('aria-label="برای ضبط پیام صوتی، دکمه را نگه دارید"'),
     );
