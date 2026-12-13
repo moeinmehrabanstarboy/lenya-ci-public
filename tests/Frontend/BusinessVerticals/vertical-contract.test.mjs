@@ -1111,9 +1111,9 @@ void test('gaming dashboard supplies the branch collection expected by the branc
         'resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx',
     );
 
-    assert.match(page, /branches:\\s*\\{/);
-    assert.match(page, /branches=\\{props\\.branches\\}/);
-    assert.doesNotMatch(page, /availableBranches/);
-    assert.match(switcher, /Array\\.isArray\\(branches\\)/);
-    assert.match(switcher, /branches\\.map\\(/);
+    assert.ok(page.includes('branches: {'));
+    assert.ok(page.includes('branches={props.branches}'));
+    assert.ok(!page.includes('availableBranches'));
+    assert.ok(switcher.includes('Array.isArray(branches)'));
+    assert.ok(switcher.includes('branches.map('));
 });
