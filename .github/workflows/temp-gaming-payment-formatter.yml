@@ -1,0 +1,61 @@
+name: temp-gaming-payment-formatter
+
+on:
+  push:
+    branches:
+      - fix/gaming-payment-defaults-2026-12-13
+    paths:
+      - 'resources/js/pages/verticals/gaming/live/index.tsx'
+      - 'tests/Frontend/BusinessVerticals/vertical-contract.test.mjs'
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: ${{ !contains(github.event.head_commit.message, '[temp-gaming-format]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout the payment-fix branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install pinned frontend dependencies
+        run: npm ci
+
+      - name: Format only the payment-fix files
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            resources/js/pages/verticals/gaming/live/index.tsx
+            tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
+          )
+          ./node_modules/.bin/vp fmt "${files[@]}"
+          git diff --check
+
+      - name: Commit Oxfmt output to this branch only
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            resources/js/pages/verticals/gaming/live/index.tsx
+            tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
+          )
+          if git diff --quiet -- "${files[@]}"; then
+            echo "Oxfmt reported no changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${files[@]}"
+          git commit -m "style(gaming): apply Oxfmt [temp-gaming-format]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
