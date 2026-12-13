@@ -83,7 +83,7 @@ void test('the sidebar uses visible React controls with keyboard-accessible focu
     assert.match(experience, /navigationItems\.map/);
     assert.match(experience, /aria-pressed=\{isActive\}/);
     assert.match(experience, /setNavigationSection\(item\.key\)/);
-    assert.match(experience, /href="\/settings\/appearance"/);
+    assert.ok(experience.includes("href: '/settings/appearance'"));
     assert.match(styles, /focus-visible/);
     assert.match(styles, /lenya-ai-experience__nav-item\.is-active/);
     assert.doesNotMatch(styles, /opacity:\s*0\.01/);
@@ -130,7 +130,7 @@ void test('Live Voice hides every message body while preserving the explicit ses
     assert.match(message, /displayMode === 'hidden'/);
     assert.match(
         chat,
-        /displayMode=\{[\s\S]*?experienceMode === 'text'[\s\S]*?experienceMode === 'voice-message'[\s\S]*?:\s*'hidden'/,
+        /displayMode=\{[\s\S]*?experienceMode === 'text'[\s\S]*?experienceMode ===\s*'voice-message'[\s\S]*?:\s*'hidden'/,
     );
     assert.match(composer, /experienceMode === 'live-voice'/);
     assert.match(composer, /onLiveVoiceActiveChange\?\.\(liveVoice\.active\)/);
