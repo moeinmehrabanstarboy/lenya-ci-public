@@ -393,7 +393,7 @@ async function openFixture(options = {}) {
     });
     await page.goto(fixtureUrl);
     await page
-        .getByRole('region', { name: 'گفتگوی Lenya AI' })
+        .getByRole('region', { name: 'گفتگوی فاکی، دستیار هوشمند Lenya' })
         .waitFor({ state: 'visible' });
     try {
         await page.locator('#ai-message-composer').waitFor({
@@ -648,7 +648,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             .waitFor({ state: 'visible' });
 
         const scrollRegion = page.locator(
-            '[aria-label="گفتگوی Lenya AI"] [data-chat-messages]',
+            '[aria-label="گفتگوی فاکی، دستیار هوشمند Lenya"] [data-chat-messages]',
         );
         const scrollState = await scrollRegion.evaluate((element) => ({
             scrollHeight: element.scrollHeight,

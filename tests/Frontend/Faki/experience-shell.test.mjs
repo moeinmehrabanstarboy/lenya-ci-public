@@ -41,6 +41,8 @@ void test('FAKI is the assistant identity while Lenya remains the product brand'
     );
     assert.ok(sharedBrowserTest.includes('FAKI replies'));
     assert.equal(sharedBrowserTest.includes('Lenya replies'), false);
+    assert.ok(sharedBrowserTest.includes('گفتگوی فاکی، دستیار هوشمند Lenya'));
+    assert.equal(sharedBrowserTest.includes('گفتگوی Lenya AI'), false);
     assert.ok(message.includes('پاسخ صوتی فاکی'));
 
     for (const [name, source] of [

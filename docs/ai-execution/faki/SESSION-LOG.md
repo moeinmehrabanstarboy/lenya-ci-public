@@ -52,3 +52,11 @@
 - Updated `tests/Browser/Assistant4/assistant4.browser.test.mjs` from "Lenya replies" to "FAKI replies".
 - Added FAKI assertions for the shared browser test source, and added both shared Assistant 4 test files to FAKI workflow event-path and formatter lists.
 - Next: run latest FAKI frontend and broad SQLite contracts on the resulting commit, then complete visual/MySQL/browser PR gates.
+
+
+## 2026-12-13 — Session 2 continuation: shared browser region locator
+
+- The AI browser workflow failed 11/11 Assistant 4 browser scenarios because the shared fixture locator expected `گفتگوی Lenya AI` while the implemented region is `گفتگوی فاکی، دستیار هوشمند Lenya`.
+- Updated the exact two stale selectors in `tests/Browser/Assistant4/assistant4.browser.test.mjs`; unrelated Lenya brand/product text was intentionally retained.
+- Added FAKI contract assertions for the current region accessible name and absence of the old one.
+- Next: rerun the real browser/accessibility workflow against the updated FAKI head, then validate browser-to-Laravel AI and action/form approval lifecycle if the job proceeds.

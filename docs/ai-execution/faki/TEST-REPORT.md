@@ -69,3 +69,8 @@ The broad frontend contract job reported 294/295 passing. Its sole failed assert
 ## Shared browser transcript assertion correction
 
 The broad frontend suite still failed one existing contract (294/295 passed). The failing FAKI-aware frontend contract reads `tests/Browser/Assistant4/assistant4.browser.test.mjs`, which still expected the old assistant persona text `Lenya replies`. The user-facing product brand, navigation labels and Lenya branding remain unchanged; only the assertion describing the assistant's reply is now updated to `FAKI replies`. The FAKI contract checks that this new phrase exists and the legacy phrase is absent. The FAKI workflow now triggers on and formats both shared Assistant 4 regression files, ensuring the cross-workstream contract is validated on push and PR.
+
+
+## Shared Assistant 4 browser accessibility selectors
+
+The real Assistant 4 browser suite previously failed all 11 subtests because its reusable fixture still queried the old accessible region name `گفتگوی Lenya AI`. The current assistant chat correctly exposes `گفتگوی فاکی، دستیار هوشمند Lenya`. Updated the two shared browser selectors to match the current accessible name and added FAKI source-contract assertions. Other Lenya product/brand references and the remaining browser/accessibility assertions remain unchanged. The full browser workflow must be rerun before this issue can be called resolved.

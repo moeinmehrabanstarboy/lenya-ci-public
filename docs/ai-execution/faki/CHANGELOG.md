@@ -50,3 +50,11 @@
 - Added FAKI contract assertions that the shared browser test uses FAKI and does not retain the old assistant-persona phrase.
 - Added both shared Assistant 4 frontend/browser contract files to FAKI workflow path filters and formatter verification lists.
 - This addresses the remaining 294/295 full-suite failure without deleting or weakening any test.
+
+
+## 2026-12-13 — Shared browser accessibility selector alignment
+
+- Corrected the two shared Assistant 4 Playwright selectors that queried the obsolete `گفتگوی Lenya AI` region name.
+- Selectors now match the implemented accessible name `گفتگوی فاکی، دستیار هوشمند Lenya`; the product brand remains Lenya.
+- Added FAKI frontend contracts confirming the new accessible region name is present and the legacy selector is absent.
+- Rerun the full real browser/accessibility suite; do not mark it passed until all scenarios complete successfully.

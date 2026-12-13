@@ -20,7 +20,7 @@
 - The visual target passed at SSIM **0.99014** (threshold ≥0.98) at 1680×936 / DPR 1 in FAKI visual workflow evidence.
 - FAKI frontend, TypeScript, UI contracts, production build, MySQL 8.4 voice persistence and private voice-access jobs have passed in the dedicated workflow. The exact branch HEAD is being revalidated after the formatter-created commit and the follow-up test-only commit.
 - PR #137's earlier frontend formatter failure was caused by a race: a PR run checked the pre-format tree while the push workflow created the canonical formatting commit. The current branch contains the formatter output. A failed PR frontend job was re-run and a new synchronization commit is being prepared to create fresh checks.
-- Full repository CI includes checks outside FAKI's ownership. Do not attribute unrelated Assistant 4 formatting or other workstream failures to FAKI without inspecting their exact file diff and head.
+- Full SQLite/MySQL suites, FAKI tests, visual regression and workflow jobs passed; the broader AI browser lifecycle identified stale Assistant 4 accessibility selectors that expected the former persona label. Those two selectors are now updated to the implemented FAKI region name; fresh browser validation is pending. Other Lenya product-brand references are retained.
 - Local Windows/WAMP, microphone permissions, Ollama/Qwen, RAG/citations and laptop CPU/memory profiling are not accessible through GitHub Actions and remain owner-machine acceptance items.
 - `main` has not been modified.
 
