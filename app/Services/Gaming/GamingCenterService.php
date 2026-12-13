@@ -390,7 +390,7 @@ class GamingCenterService
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'branch_id' => (int) $branch->id,
-                'code' => $requestedCode,
+                'code' => $code,
                 'name' => $name,
                 'device_type' => $deviceType,
                 'rate_amount' => $rateAmount,
