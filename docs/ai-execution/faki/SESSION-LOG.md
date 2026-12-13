@@ -34,3 +34,12 @@
 - Investigated broad formatter failures; the reported diffs matched formatter changes committed by FAKI push workflow during a concurrent PR run.
 - Re-ran the failed PR frontend job and added a dedicated assertion for the Live Voice waveform icon.
 - Updated the exact remaining work: fresh PR synchronization checks, broad full-suite/security review and eventual merge to development.
+
+
+## 2026-12-13 — Session 2 continuation: shared contract and PR synchronization
+
+- Confirmed the FAKI dedicated push workflow passed all four jobs on commit `110ca24dc8b5a34f368bac3fd5fbbb0079003`; the workflow's canonical formatter then committed the one-line formatting adjustment as `3ff8aaf94e63fc9b4c9a7718ec98521879fb17a0`.
+- Confirmed visual SSIM 0.99014, MySQL 8.4 voice tests and private voice access passed.
+- Investigated broad frontend suite result: 294/295 contracts passed; the sole failure expected the old `LENYA / LIVE VOICE` and `نوبت لنیا` strings after the assistant had been renamed to FAKI.
+- Updated the shared Live Voice test expectations without removing or weakening the assertions; expanded FAKI contracts to guard against reintroducing the old labels.
+- Next: a new post-format commit triggers fresh push and PR checks; inspect full SQLite/MySQL, browser, Persian voice, security and payment jobs before PR readiness.

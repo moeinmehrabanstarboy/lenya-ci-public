@@ -34,3 +34,11 @@
 - Opened PR #137 as Draft to `development`; `main` remains untouched.
 - A PR formatter run overlapped the auto-format commit and reported the pre-format tree; the frontend job was re-run and fresh commit-level checks are being started.
 - Added a regression assertion that the Live Voice waveform icon remains imported and rendered.
+
+
+## 2026-12-13 — Shared Live Voice contract alignment
+
+- Updated the existing Assistant 4 Live Voice regression contract to expect the FAKI assistant persona, preserving all prior ownership, microphone, transcript-hiding, confirmation and accessibility assertions.
+- Updated the FAKI contract test to verify both the new FAKI label and removal of the legacy assistant label; no test cases were removed.
+- The broad frontend suite previously reported 294/295 passing with the only failure being the legacy `LENYA / LIVE VOICE` / `نوبت لنیا` expectations. The expectations were updated to FAKI and are awaiting a fresh full-suite result.
+- The prior PR formatter failures were branch-update races: PR snapshots were created while the push workflow applied canonical formatting. The latest FAKI branch contains the formatter's output; a new post-format commit is being used to obtain clean exact-head PR runs.

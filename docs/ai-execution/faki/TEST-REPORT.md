@@ -59,3 +59,8 @@ The formatter step applied canonical formatting and pushed commit `d45aac1aa044f
 ## Historical inherited evidence
 
 PR #132 previously reported the Juliet baseline results (SSIM 0.99945, 294 legacy frontend contracts, MySQL/SQLite suite results, private voice access checks and WER 0.333). These remain historical baseline evidence and are not represented as a new FAKI exact-HEAD run.
+
+
+## Shared Live Voice legacy contract correction
+
+The broad frontend contract job reported 294/295 passing. Its sole failed assertion was in `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`: it still expected `LENYA / LIVE VOICE` and `نوبت لنیا`. The current assistant identity is FAKI, so the existing assertions were updated to expect `FAKI / LIVE VOICE` and `نوبت فاکی`. The assertions for turn ownership, microphone state, transcript hiding, confirmation and accessibility remain intact. A FAKI contract test now explicitly prevents the legacy labels from returning. Fresh full-suite validation is pending.
