@@ -75,6 +75,7 @@ export default function AssistantChat({
     const [formsOpen, setFormsOpen] = useState(false);
     const [contextOpen, setContextOpen] = useState(false);
     const [scopeChanged, setScopeChanged] = useState(false);
+    const [liveVoiceActive, setLiveVoiceActive] = useState(false);
     const [navigationTargets, setNavigationTargets] = useState<
         AiNavigationTarget[]
     >([]);
@@ -253,13 +254,17 @@ export default function AssistantChat({
                 dir="rtl"
                 aria-label="گفتگوی Lenya AI"
                 data-chat-active={
-                    chat.messages.length > 0 ||
-                    historyOpen ||
-                    formsOpen ||
-                    contextOpen ||
-                    Boolean(chat.error)
-                        ? 'true'
-                        : 'false'
+                    experienceMode === 'live-voice'
+                        ? liveVoiceActive || Boolean(chat.error)
+                            ? 'true'
+                            : 'false'
+                        : chat.messages.length > 0 ||
+                            historyOpen ||
+                            formsOpen ||
+                            contextOpen ||
+                            Boolean(chat.error)
+                          ? 'true'
+                          : 'false'
                 }
             >
                 <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-3">
@@ -735,7 +740,10 @@ export default function AssistantChat({
                                             displayMode={
                                                 experienceMode === 'text'
                                                     ? 'text'
-                                                    : 'audio'
+                                                    : experienceMode ===
+                                                        'voice-message'
+                                                      ? 'audio'
+                                                      : 'hidden'
                                             }
                                             conversationId={
                                                 chat.activeConversationId
@@ -770,6 +778,7 @@ export default function AssistantChat({
                             onVoiceSubmit={chat.sendVoiceMessage}
                             onVoiceAudioReady={saveVoiceReplyAudio}
                             onAudioLevel={onAudioLevel}
+                            onLiveVoiceActiveChange={setLiveVoiceActive}
                             experienceMode={experienceMode}
                             onStop={chat.stop}
                         />

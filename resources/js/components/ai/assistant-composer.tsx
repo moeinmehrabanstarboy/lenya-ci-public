@@ -36,6 +36,7 @@ export default function AssistantComposer({
     onVoiceSubmit,
     onVoiceAudioReady,
     onAudioLevel,
+    onLiveVoiceActiveChange,
     experienceMode = 'text',
     onStop,
 }: {
@@ -49,6 +50,7 @@ export default function AssistantComposer({
     ) => Promise<string | null>;
     onVoiceAudioReady?: (serverMessageId: string, audio: Blob) => Promise<void>;
     onAudioLevel?: (level: number) => void;
+    onLiveVoiceActiveChange?: (active: boolean) => void;
     experienceMode?: AiExperienceMode;
     onStop: () => void;
 }) {
@@ -139,6 +141,25 @@ export default function AssistantComposer({
     useEffect(() => {
         onAudioLevel?.(liveVoice.audioLevel);
     }, [liveVoice.audioLevel, onAudioLevel]);
+
+    useEffect(() => {
+        onLiveVoiceActiveChange?.(liveVoice.active);
+    }, [liveVoice.active, onLiveVoiceActiveChange]);
+
+    useEffect(() => {
+        if (experienceMode !== 'live-voice' && liveVoice.active) {
+            liveVoice.stopSession();
+        }
+    }, [experienceMode, liveVoice.active, liveVoice.stopSession]);
+
+    useEffect(() => {
+        if (
+            experienceMode !== 'voice-message' &&
+            ['requesting', 'recording', 'transcribing'].includes(voice.status)
+        ) {
+            voice.cancelRecording();
+        }
+    }, [experienceMode, voice.status, voice.cancelRecording]);
 
     function handleMicPointerDown(
         event: React.PointerEvent<HTMLButtonElement>,

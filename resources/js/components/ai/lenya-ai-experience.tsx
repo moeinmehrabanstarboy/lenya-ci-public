@@ -164,21 +164,21 @@ export default function LenyaAiExperience() {
                         >
                             <button
                                 type="button"
-                                className={`lenya-ai-experience__mode-button ${mode === 'text' ? 'is-active' : ''}`}
-                                aria-pressed={mode === 'text'}
-                                onClick={() => setMode('text')}
-                            >
-                                <MessageCircle aria-hidden="true" />
-                                <span>متن</span>
-                            </button>
-                            <button
-                                type="button"
                                 className={`lenya-ai-experience__mode-button ${mode === 'voice-message' ? 'is-active' : ''}`}
                                 aria-pressed={mode === 'voice-message'}
                                 onClick={() => setMode('voice-message')}
                             >
                                 <Mic aria-hidden="true" />
                                 <span>پیام صوتی</span>
+                            </button>
+                            <button
+                                type="button"
+                                className={`lenya-ai-experience__mode-button ${mode === 'text' ? 'is-active' : ''}`}
+                                aria-pressed={mode === 'text'}
+                                onClick={() => setMode('text')}
+                            >
+                                <MessageCircle aria-hidden="true" />
+                                <span>متن</span>
                             </button>
                             <button
                                 type="button"

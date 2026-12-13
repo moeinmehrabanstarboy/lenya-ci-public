@@ -97,3 +97,28 @@ void test('voice-message capture uses the central microphone control while text 
     assert.match(composer, /isVoiceMessageMode \\?/);
     assert.match(composer, /id="ai-message-composer"/);
 });
+
+void test('Live Voice hides every message body and only exposes the session state panel', () => {
+    const message = read(
+        '../../../resources/js/components/ai/assistant-message.tsx',
+    );
+    const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
+    const composer = read(
+        '../../../resources/js/components/ai/assistant-composer.tsx',
+    );
+
+    assert.match(message, /displayMode === 'hidden'/);
+    assert.match(chat, /experienceMode === 'live-voice'/);
+    assert.match(chat, /onLiveVoiceActiveChange=\{setLiveVoiceActive\}/);
+    assert.match(composer, /onLiveVoiceActiveChange\?\.\(liveVoice\.active\)/);
+    assert.match(composer, /experienceMode !== 'live-voice'/);
+});
+
+void test('switching away from an audio mode releases its active capture session', () => {
+    const composer = read(
+        '../../../resources/js/components/ai/assistant-composer.tsx',
+    );
+
+    assert.match(composer, /liveVoice\.stopSession\(\)/);
+    assert.match(composer, /voice\.cancelRecording\(\)/);
+});

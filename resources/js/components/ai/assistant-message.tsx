@@ -15,7 +15,7 @@ export default function AssistantMessage({
 }: {
     message: AiChatMessage;
     navigationTargets?: AiNavigationTarget[];
-    displayMode?: 'text' | 'audio';
+    displayMode?: 'text' | 'audio' | 'hidden';
     conversationId?: string | null;
 }) {
     const isUser = message.role === 'user';
@@ -129,6 +129,10 @@ export default function AssistantMessage({
         } finally {
             setSpeechBusy(false);
         }
+    }
+
+    if (displayMode === 'hidden') {
+        return null;
     }
 
     return (
