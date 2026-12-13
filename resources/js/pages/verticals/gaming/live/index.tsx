@@ -626,10 +626,59 @@ export default function GamingLiveOperations() {
         );
     }
 
+    function paymentAccountOptions(session: GamingSession): FinancialAccount[] {
+        return props.financialAccounts.filter(
+            (account) =>
+                account.currency === session.bill?.currency &&
+                (account.branch_id === null || account.branch_id === branch.id),
+        );
+    }
+
+    function selectedPaymentAccountId(session: GamingSession): string {
+        const selected = paymentAccounts[session.id] ?? '';
+        if (selected) return selected;
+
+        const accounts = paymentAccountOptions(session);
+        return accounts.length === 1 ? String(accounts[0].id) : '';
+    }
+
+    function selectedPaymentCategoryId(session: GamingSession): string {
+        const selected = paymentCategories[session.id] ?? '';
+        if (selected) return selected;
+
+        return props.incomeCategories.length === 1
+            ? String(props.incomeCategories[0].id)
+            : '';
+    }
+
+    function paymentConfigurationNotice(session: GamingSession): string | null {
+        if (!props.canManageFinance) return null;
+
+        const accountCount = paymentAccountOptions(session).length;
+        const categoryCount = props.incomeCategories.length;
+
+        if (accountCount === 0) {
+            return 'برای ثبت پرداخت، ابتدا یک حساب فعال با ارز صورتحساب برای این شعبه در تنظیمات مالی ایجاد کنید.';
+        }
+
+        if (categoryCount === 0) {
+            return 'برای ثبت پرداخت، ابتدا یک دسته درآمد فعال در تنظیمات مالی ایجاد کنید.';
+        }
+
+        if (
+            (accountCount > 1 && !selectedPaymentAccountId(session)) ||
+            (categoryCount > 1 && !selectedPaymentCategoryId(session))
+        ) {
+            return 'برای ادامه، حساب دریافت وجه و دسته درآمد را انتخاب کنید.';
+        }
+
+        return null;
+    }
+
     function payBill(session: GamingSession) {
         const bill = session.bill;
-        const accountId = paymentAccounts[session.id] ?? '';
-        const categoryId = paymentCategories[session.id] ?? '';
+        const accountId = selectedPaymentAccountId(session);
+        const categoryId = selectedPaymentCategoryId(session);
         const amount = paymentAmounts[session.id] ?? '';
         const amountComparedToZero = compareDecimalAmounts(amount, '0');
         const amountComparedToRemaining = bill
@@ -2704,6 +2753,14 @@ export default function GamingLiveOperations() {
                                                                 : 'grid gap-2 sm:grid-cols-2'
                                                         }
                                                     >
+                                                        {paymentConfigurationNotice(session) && (
+                                                            <p
+                                                                role="status"
+                                                                className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground sm:col-span-2 xl:col-span-4"
+                                                            >
+                                                                {paymentConfigurationNotice(session)}
+                                                            </p>
+                                                        )}
                                                         {props.canManageFinance && (
                                                             <>
                                                                 <select
@@ -2711,12 +2768,7 @@ export default function GamingLiveOperations() {
                                                                         'حساب دریافت وجه نشست ' +
                                                                         session.id
                                                                     }
-                                                                    value={
-                                                                        paymentAccounts[
-                                                                            session
-                                                                                .id
-                                                                        ] ?? ''
-                                                                    }
+                                                                    value={selectedPaymentAccountId(session)}
                                                                     onChange={(
                                                                         event,
                                                                     ) =>
@@ -2777,12 +2829,7 @@ export default function GamingLiveOperations() {
                                                                         'دسته درآمد نشست ' +
                                                                         session.id
                                                                     }
-                                                                    value={
-                                                                        paymentCategories[
-                                                                            session
-                                                                                .id
-                                                                        ] ?? ''
-                                                                    }
+                                                                    value={selectedPaymentCategoryId(session)}
                                                                     onChange={(
                                                                         event,
                                                                     ) =>
@@ -2866,14 +2913,8 @@ export default function GamingLiveOperations() {
                                                             disabled={
                                                                 submitting ||
                                                                 (props.canManageFinance &&
-                                                                    (!paymentAccounts[
-                                                                        session
-                                                                            .id
-                                                                    ] ||
-                                                                        !paymentCategories[
-                                                                            session
-                                                                                .id
-                                                                        ]))
+                                                                    (!selectedPaymentAccountId(session) ||
+                                                                        !selectedPaymentCategoryId(session)))
                                                             }
                                                             onClick={() =>
                                                                 payBill(session)
