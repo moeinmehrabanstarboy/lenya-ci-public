@@ -224,8 +224,6 @@ export default function AssistantChat({
         setFormsOpen(false);
         setContextOpen(false);
     }, [
-        chat.forms.length,
-        chat.formsLoading,
         chat.loadForms,
         loadAvailableTools,
         navigationSection,
@@ -411,7 +409,13 @@ export default function AssistantChat({
         setHistoryOpen(false);
         setContextOpen(false);
 
-        if (opening && chat.forms.length === 0 && !chat.formsLoading) {
+        if (
+            opening &&
+            chat.forms.length === 0 &&
+            !chat.formsLoading &&
+            !formsLoadedRef.current
+        ) {
+            formsLoadedRef.current = true;
             void chat.loadForms();
         }
     }
