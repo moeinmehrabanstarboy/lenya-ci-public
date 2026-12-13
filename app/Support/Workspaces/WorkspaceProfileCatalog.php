@@ -2,6 +2,8 @@
 
 namespace App\Support\Workspaces;
 
+use Illuminate\Validation\ValidationException;
+
 final class WorkspaceProfileCatalog
 {
     private const PROFILES = [
@@ -237,7 +239,7 @@ final class WorkspaceProfileCatalog
 
         try {
             $canonical = OrganizationBusinessType::normalize($businessType);
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             return 'commercial.legacy';
         }
 

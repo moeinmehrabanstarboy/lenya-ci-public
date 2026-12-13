@@ -12,8 +12,7 @@ final class WorkspaceProfileAccess
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly EntitlementService $entitlements,
-    ) {
-    }
+    ) {}
 
     /**
      * Resolve the profile from the persisted Workspace profile, falling back

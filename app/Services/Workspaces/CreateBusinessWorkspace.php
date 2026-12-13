@@ -114,7 +114,6 @@ class CreateBusinessWorkspace
                 static fn (mixed $value): bool => $value !== null,
             );
 
-
             if (Schema::hasColumn('organizations', 'currency_precision')
                 && ! array_key_exists('currency_precision', $organizationAttributes)) {
                 $currency = strtoupper((string) ($organizationAttributes['currency'] ?? 'IRR'));

@@ -15,8 +15,7 @@ final class EnsureWorkspaceProfileFamily
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspaceProfileAccess $profileAccess,
-    ) {
-    }
+    ) {}
 
     public function handle(Request $request, Closure $next, string $requiredFamily, ?string $requiredModule = null): Response
     {

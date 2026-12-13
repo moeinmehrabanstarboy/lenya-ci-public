@@ -15,8 +15,7 @@ class ProvisionPersonalTenant
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
-    ) {
-    }
+    ) {}
 
     /**
      * Resolve or provision exactly one personal Tenant and Workspace.

@@ -2,15 +2,18 @@
 
 namespace Tests\Feature\Security;
 
+use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Services\Audit\RecordAuditEvent;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class TenantSwitchTest extends TestCase
@@ -74,12 +77,12 @@ class TenantSwitchTest extends TestCase
         $foreignTenant->users()->attach($user->getKey(), ['role' => 'member']);
 
         app(CurrentTenant::class)->set($foreignTenant);
-        $growthPlan = \App\Models\Plan::query()->where('code', 'growth')->firstOrFail();
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
         $foreignTenant->subscription()->firstOrFail()->update([
             'plan_id' => $growthPlan->getKey(),
         ]);
 
-        $sharedWorkspace = app(\App\Services\Workspaces\CreateBusinessWorkspace::class)->execute(
+        $sharedWorkspace = app(CreateBusinessWorkspace::class)->execute(
             $foreignOwner,
             [
                 'name' => 'فضای همکاری',
@@ -101,7 +104,7 @@ class TenantSwitchTest extends TestCase
             ->withSession(['current_tenant_id' => $foreignTenant->getKey()])
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('dashboard')
                 ->where('tenancy.personalWorkspace.id', $personalWorkspace->getKey())
                 ->where('tenancy.personalWorkspace.name', 'فضای شخصی')

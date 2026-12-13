@@ -18,8 +18,7 @@ class ChangeSubscriptionPlan
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     /**
      * Apply an already-authorized plan change.

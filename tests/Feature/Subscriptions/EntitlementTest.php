@@ -8,10 +8,6 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Financial\CreateFinancialAccount;
-use App\Services\Financial\CreateFinancialBudget;
-use App\Services\Financial\CreateFinancialCategory;
-use App\Services\Financial\CreatePersonalSavingGoal;
-use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Gaming\GamingCenterService;
 use App\Services\Hospitality\HospitalityService;
 use App\Services\Integrations\ApiTokenService;
@@ -19,7 +15,9 @@ use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Restaurant\RestaurantService;
+use App\Services\Subscriptions\ApplySubscriptionProviderTransition;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
+use App\Services\Subscriptions\EntitlementService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\BranchOperationTransferService;
 use App\Services\Workspaces\BuildOrganizationBranchReport;
@@ -229,7 +227,7 @@ class EntitlementTest extends TestCase
         app(CurrentTenant::class)->set($tenantB);
 
         try {
-            app(\App\Services\Subscriptions\EntitlementService::class)
+            app(EntitlementService::class)
                 ->assertCanUsePersonalFinance($tenantB, $workspaceB, $ownerA);
             $this->fail('A user must not access another owner personal workspace.');
         } catch (AuthorizationException) {
@@ -514,7 +512,7 @@ class EntitlementTest extends TestCase
                 ->all(),
         );
 
-        app(\App\Services\Subscriptions\ApplySubscriptionProviderTransition::class)->execute(
+        app(ApplySubscriptionProviderTransition::class)->execute(
             $subscription->fresh(),
             ['plan_id' => $growthPlan->getKey()],
             'activated',

@@ -45,8 +45,7 @@ class SharedOperationsService
         bool $allowManufacturingPermission = false,
         bool $allowRestaurantPermission = false,
         array $requiredProfileModules = ['operations', 'inventory'],
-    ): array
-    {
+    ): array {
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()->where('tenant_id', $tenant->id)->whereKey($workspaceId);
         if ($write) {
