@@ -596,10 +596,13 @@ class FormDraftWorkflowTest extends TestCase
 
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
-            ['name' => 'فضای کاری فرم AI'],
+            [
+                'name' => 'فضای کاری فرم AI',
+                'workspace_profile' => 'contracting.company',
+            ],
             [
                 'name' => 'سازمان فرم AI',
-                'business_type' => 'retail',
+                'contracting_type' => 'company',
             ],
         );
         $this->workspaceContext->set($workspace);
