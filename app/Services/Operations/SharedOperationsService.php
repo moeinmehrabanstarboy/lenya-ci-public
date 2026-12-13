@@ -45,7 +45,16 @@ class SharedOperationsService
         }
         $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
-        $this->profileAccess->assertSupportsAnyModule($workspace, ['operations', 'inventory']);
+        $this->profileAccess->assertSupportsAnyModule($workspace, [
+            'operations',
+            'inventory',
+            // These are shared primitives also used by the project and
+            // manufacturing domains for parties, catalog items and stock.
+            // Their external routes remain guarded by their exact module.
+            'projects',
+            'project_accounting',
+            'manufacturing',
+        ]);
         $tenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $actor->id)
