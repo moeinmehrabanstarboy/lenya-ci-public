@@ -1148,6 +1148,9 @@ void test('gaming bill payments default only unambiguous destinations and explai
     ];
 
     for (const contract of contracts) {
-        assert.ok(page.includes(contract), 'Missing gaming payment contract: ' + contract);
+        assert.ok(
+            page.includes(contract),
+            'Missing gaming payment contract: ' + contract,
+        );
     }
 });
