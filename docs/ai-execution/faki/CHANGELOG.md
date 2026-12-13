@@ -107,3 +107,12 @@
 - The formatter-only commit `baed7fd3` contains no runtime code changes.
 - GitHub marked the checks on the Bot-authored head as `action_required`; a normal follow-up commit is being prepared to trigger fresh checks.
 - The successful live Persian and browser results are retained in TEST-REPORT; the full SQLite suite must be revalidated after the two stale assertions were corrected.
+
+
+## 2026-12-13 — Merge and verified post-merge closeout
+
+- PR #137 merged into `development` at `e6ec2f60c19c7546f17c016b5f8a0eec0c640281`.
+- The feature branch and historical Juliet branch were retained.
+- Post-merge full tests, security audit, formatting, Persian voice, AI browser and full MySQL 8.4 workflows all passed on the merge SHA.
+- Exact PR-head visual SSIM: 0.99014; real browser UI 11/11; Persian HTTP WER 0.105 and WebSocket WER 0.333.
+- `main` remains unchanged; local WAMP/microphone/Ollama/RAG/performance acceptance remains pending.

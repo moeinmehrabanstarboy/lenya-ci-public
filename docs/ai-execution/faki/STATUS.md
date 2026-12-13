@@ -1,74 +1,67 @@
 # FAKI — Lenya AI Experience Status
 
 - **Repository:** `moeinmehrabanstarboy/lenya-ci-public`
-- **Working branch:** `feature/lenya-ai-experience-faki`
-- **Integration target:** `development`
-- **Release branch:** `main` (must remain untouched until local acceptance and separate release approval)
-- **Branch base:** `15092388a9464a4b58dc6d9e97e67c75087ace08`
-- **Development sync:** Merge commit `7857c8828253cec08050caefa201a9f2b186df3c` incorporates `development` commit `d61a14b97975001745cdbad1e0c01b19c4c4ac47`.
-- **Current audited HEAD:** `baed7fd32bd08329b2ca62c55e5d373fae81923c` (canonical Oxfmt commit; manual validation-sync commit follows this checkpoint).
-- **PR:** #137 → `development` (currently Draft; mark ready only after required checks pass)
+- **Mission branch:** `feature/lenya-ai-experience-faki` (preserved after merge)
+- **Documentation closeout branch:** `docs/faki-post-merge-closeout`
+- **Integration branch:** `development`
+- **PR:** [#137 — FAKI](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/137) — **Merged**
+- **Merge timestamp:** 2026-12-13 21:41:50 UTC
+- **Merge commit:** `e6ec2f60c19c7546f17c016b5f8a0eec0c640281`
+- **Development HEAD:** `e6ec2f60c19c7546f17c016b5f8a0eec0c640281`
+- **FAKI source branch HEAD:** `4c0894c2b18d066634be7ac4460530fa8a56a2e8` (retained; parent of the merge commit)
+- **Main HEAD:** `e8a458e96ed9d49595469aaa0a87c5961a044729` (unchanged)
 
 ## Current status
 
-- **Progress: 92% (implementation, reference match, API/browser/action lifecycle and live Persian WebSocket correction are complete; exact-head full-suite/security validation and owner-machine acceptance remain).**
-- **Current phase:** final regression validation and integration review.
-- The previous Juliet experience was merged to `development` through PR #132. FAKI reuses the existing architecture and does not recreate a parallel AI system.
+- **Progress: 95%.** All implementation, PR, security, pre-merge verification and post-merge CI steps are complete. Remaining 5% is owner-machine acceptance: Windows/WAMP, microphone, Ollama/Qwen, RAG/citations and device performance.
+- **Integration phase:** complete. PR #137 is closed as merged; no further merge is required for the implementation.
 - Lenya remains the product/brand name; FAKI is the assistant persona.
-- The original reference image remains unchanged at the Juliet path; the byte-identical FAKI copy is preserved at `docs/ai-execution/faki/reference/lenya-ai-reference.webp`.
-- Text Chat, Voice Message and Live Voice remain intact. Voice modes keep transcripts/reply text out of the visible chat content; the center bubble shows live text only in Text Chat.
-- The central speech bubble uses the latest assistant response. Desktop geometry, responsive widths and no-overflow assertions are covered by the browser visual suite.
-- Latest recorded image comparison: **SSIM 0.99014** (acceptance ≥0.98) at 1680×936 / DPR 1. The updated visual job is running again on the latest head.
-- The real AI browser workflow passed all 11 accessibility/UI scenarios, the Laravel SSE/API conversation flow and the real action/form preview→approval→execute lifecycle on the latest validation head.
-- FAKI frontend formatting, lint, TypeScript, six FAKI contracts and production build passed. MySQL 8.4 CoreChat/voice persistence and private voice ownership passed in the dedicated FAKI validation.
-- Full Persian voice validation now passes: HTTP Piper→Whisper aggregate WER **0.316**; live WebSocket WER **0.250** (threshold ≤0.55); ASR/TTS overlap, one-use ticket replay rejection, disconnect cleanup and reconnect all passed.
-- The SQLite full quality job reported **293/295** shared frontend contracts on the previous validation head. Its two failures were stale assertions requiring WebSocket VAD only for partial ASR. Both assertions now require VAD for partial and final decode (partial 400/120 ms, final 600/400 ms). Oxfmt has now canonically formatted the changed contract file in commit `baed7fd3`; a manual synchronization commit is being added to re-trigger the PR workflows after the bot-created commit caused `action_required` checks.
-- The full repository MySQL 8.4 suite and the independent SQLite suite are being re-run after the shared contract correction.
-- The independent `security-audit` job is **Skipped**, not Passed, because PR #137 is still Draft. It must run after the PR is marked ready for review, once the refreshed required checks are green.
-- The new business-resource-code work from `development` is included in the FAKI branch via a normal two-parent merge commit. The shared real-actions browser test now expects generated `BR-<digits>` codes and no longer supplies a manual branch code.
-- Local Windows/WAMP, microphone permissions, Ollama/Qwen, RAG/citations and laptop CPU/memory profiling still require owner-machine acceptance.
-- `main` remains unchanged.
+- The original approved reference remains unchanged at the Juliet path. The byte-identical FAKI copy is preserved at `docs/ai-execution/faki/reference/lenya-ai-reference.webp`, with checksum/spec records.
+- Text Chat, Voice Message and Live Voice are preserved. Voice modes do not expose transcript/reply text in the visible message body; the central bubble reflects assistant text only in Text Chat.
+- The original avatar/stage/panels/controls and responsive behavior remain in place. Visual regression passed with **SSIM 0.99014** (threshold ≥0.98) at 1680×936 / DPR 1.
+- Persian live voice is validated. In the exact PR-head run, HTTP Piper→Whisper WER was **0.105** and WebSocket WER was **0.333** (acceptance ≤0.55); ASR/TTS overlap, one-use ticket replay rejection and disconnect/reconnect passed.
+- Real browser validation passed 11/11 accessibility/UI scenarios, the Laravel SSE/API path and the preview→approval→execute lifecycle for tools and forms.
+- The current development resource-code generator changes were integrated into the FAKI branch before merge; the browser test verifies automatic `BR-<digits>` codes and no longer supplies a manual branch code.
 
-## Current verification evidence
+## Verified CI evidence
 
-| Area | Evidence | Result |
-|---|---|---|
-| FAKI Frontend / TypeScript / format / contracts / build | Dedicated FAKI run 49165299757 and PR run 49165304121 | Frontend passed; latest image/MySQL jobs being rechecked |
-| Visual fidelity | Prior exact reference run | SSIM 0.99014; latest-head visual rerun pending |
-| FAKI MySQL 8.4 CoreChat/voice persistence | Dedicated FAKI workflow | Passed in latest completed run; rerun pending after final sync |
-| Private voice reply persistence / access isolation | Dedicated FAKI workflow | Passed |
-| Real browser UI/accessibility | AI browser run 49165304122, job 151243336316 | Passed, including 11/11 browser scenarios |
-| Real Laravel SSE/API and action/form lifecycle | AI browser run 49165304122, job 151243336316 | Passed |
-| Persian HTTP Piper→Whisper | Voice run 49165304146, job 151242755011 | Passed; aggregate WER 0.316 |
-| Persian WebSocket ASR/TTS, overlap, replay and disconnect | Voice run 49165304146, job 151242755011 | Passed; WER 0.250 ≤0.55 |
-| Shared frontend contracts | General tests run 49165304125, job 151243429573 | 293/295 on old VAD contract; assertions updated and formatted; exact-head rerun pending |
-| Full SQLite / MySQL | Tests run 49165304125; operations MySQL run 49165304109 | In progress at last inspection |
-| Independent dependency audit | Security job on PR #137 | Skipped while PR is Draft; not a pass |
-| Local WAMP / microphone / Ollama / RAG | Owner machine | Not run here |
+| Area | Run | Result |
+|---|---:|---|
+| Full SQLite tests, frontend contracts, static checks, OpenAPI, build, migration rollback/reapply | 49166626480 | **Passed** |
+| FAKI frontend, formatter, TypeScript, FAKI contracts and production build | 49166625249 | **Passed** |
+| FAKI MySQL 8.4 CoreChat/voice persistence and private voice access | 49166625249 | **Passed** |
+| FAKI visual browser / image comparison | 49166625249 | **Passed — SSIM 0.99014** |
+| Real browser UI, accessibility, SSE/API and action/form lifecycle | 49166625124 | **Passed — 11/11 UI scenarios** |
+| Persian HTTP and WebSocket ASR/TTS | 49166625135 | **Passed — HTTP WER 0.105, WebSocket WER 0.333** |
+| Full MySQL 8.4 Laravel suite and migrations rollback/reapply | 49166625144 | **Passed** |
+| Assistant 1 core and non-Moadian validation | 49166625176 / 49166625175 | **Passed** |
+| Assistant 2 quality, payment and MySQL | 49166625147 | **Passed** |
+| Assistant 3 Memory/RAG | 49166625578 | **Passed** |
+| Assistant 4 and Juliet regression | 49166625240 / 49166625127 | **Passed** |
+| Payment gateway | 49166625146 | **Passed** |
+| Composer and npm dependency audit on PR | 49167357729 | **Passed** |
+| Post-merge full tests on merge SHA | 49167670210 | **Passed** |
+| Post-merge security audit on merge SHA | 49167670244 | **Passed** |
+| Post-merge Persian voice on merge SHA | 49167670215 | **Passed** |
+| Post-merge real browser validation on merge SHA | 49167670230 | **Passed** |
+| Post-merge formatting validation on merge SHA | 49167670218 | **Passed** |
+| Post-merge Full MySQL 8.4 suite + migration rollback/reapply | 49167670248 | **Passed** |
 
-## Remaining work
+## Remaining owner-machine acceptance
 
-1. Re-run the complete frontend contract/SQLite suite and full MySQL suite after the VAD assertions are aligned.
-2. Finish the latest-head FAKI visual and MySQL jobs and record the exact run IDs/results.
-3. Re-check all PR workflows against the final FAKI head, including Persian voice and browser action/form lifecycle.
-4. Mark PR #137 ready for review only after the above required checks are green; this will trigger the independent security audit.
-5. Review the final PR diff and merge into `development` only after all required checks and security audit pass.
-6. Keep `main` unchanged pending local acceptance and separate release approval.
-7. Owner-side local WAMP/Ollama/audio/RAG/performance acceptance remains a release gate.
+These checks cannot be truthfully certified by hosted GitHub Actions:
+
+1. Run the application on the owner's Windows/WAMP environment and verify the merged `development` code with the existing local database and safe backup procedures.
+2. Check microphone permission and physical audio input/output with the actual browser and devices.
+3. Verify local Ollama/Qwen inference, Persian voice latency and resource usage on the laptop.
+4. Verify RAG citations and workspace/tenant data isolation against locally configured data.
+5. Record hardware performance and any environment-specific issue before release approval.
+
+`main` must remain unchanged until those checks and the user's separate release approval.
 
 ## Git safeguards
 
-- No force-push, history rewrite, branch deletion or direct change to `main`.
-- FAKI branch includes a normal merge commit from current `development`; it is 32 commits ahead and 0 behind at this checkpoint.
-- Historical Juliet/other feature branches remain preserved.
-
-
-## Latest checkpoint — 2026-12-13
-
-- Latest FAKI branch HEAD after auto-format: `baed7fd32bd08329b2ca62c55e5d373fae81923c`.
-- Canonical formatter commit `baed7fd3` changed only `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, applying two Oxfmt line wraps to the final VAD assertions.
-- GitHub PR checks associated with that Bot-authored formatter commit show `action_required`; the feature branch needs a normal manual follow-up commit so GitHub re-runs checks against the canonical tree.
-- The previous exact-head real Persian run passed: HTTP aggregate WER 0.316; WebSocket WER 0.250; ASR/TTS overlap, replay rejection and disconnect/reconnect passed.
-- The previous real browser job passed 11/11 accessibility scenarios, real SSE/API response and action/form approval lifecycle.
-- The previous full SQLite suite had 293/295 because of the VAD assertions now corrected. Do not report the latest full SQLite or full MySQL suite as green until fresh runs finish.
-- `development` is `d61a14b97975001745cdbad1e0c01b19c4c4ac47`; FAKI is 32 ahead / 0 behind. `main` remains `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+- No force-push, history rewrite, branch deletion or direct change to `main` was performed.
+- PR #137 merged normally into `development`.
+- The FAKI source branch and the historical Juliet branch are retained.
+- The documentation-only post-merge closeout is isolated in `docs/faki-post-merge-closeout` and is proposed independently.

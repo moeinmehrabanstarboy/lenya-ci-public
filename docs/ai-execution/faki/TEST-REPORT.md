@@ -127,3 +127,44 @@ The general frontend-contract suite reported 293/295 because two Assistant 4 tes
 - Latest proven browser path: 11/11 accessibility scenarios, SSE/API response and real action/form preview→approval→execute passed.
 - Full SQLite run 49165304125 reported 293/295 on the older contract source; the only two failures were the now-updated VAD assertions. A full rerun against the post-format manual-sync head is pending.
 - A skipped security audit is not a pass; run it after PR #137 is marked ready and all required jobs pass.
+
+
+## Post-merge verification — 2026-12-13
+
+### Integration record
+
+- PR #137 merged successfully into `development`.
+- Merge commit: `e6ec2f60c19c7546f17c016b5f8a0eec0c640281`.
+- PR head: `4c0894c2b18d066634be7ac4460530fa8a56a2e8`.
+- Target branch: `development`.
+- `main` remained at `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+
+### Pre-merge exact-head results
+
+- Full SQLite test/quality workflow 49166626480 — success, including full PHPUnit, receipt/workflow regressions, migration rollback/reapply, static checks, OpenAPI and frontend contracts.
+- FAKI workflow 49166625249 — success for formatter, frontend checks, TypeScript, FAKI contracts, production build, MySQL voice persistence/private ownership and visual regression.
+- Visual similarity: **SSIM 0.99014** (required ≥0.98), 1680×936 / DPR 1.
+- AI browser workflow 49166625124 — success; 11/11 UI/accessibility scenarios, real SSE/API and action/form approval lifecycle.
+- Persian voice workflow 49166625135 — success; HTTP WER **0.105**, WebSocket WER **0.333**, ASR/TTS overlap true, one-use ticket replay rejected, disconnect/reconnect true.
+- Full MySQL 8.4 workflow 49166625144 — success.
+- Assistant 1 core/non-Moadian, Assistant 2, Assistant 3 Memory/RAG, Assistant 4, Juliet regression and Payment workflows all passed.
+- Dependency security audit 49167357729 — success for Composer and npm audits.
+
+### Post-merge results on merge commit
+
+All six workflows completed with `success` on `e6ec2f60c19c7546f17c016b5f8a0eec0c640281`:
+
+| Workflow | Run | Conclusion |
+|---|---:|---|
+| Full tests | 49167670210 | success |
+| Security audit | 49167670244 | success |
+| AI context panel formatting | 49167670218 | success |
+| Persian voice validation | 49167670215 | success |
+| AI browser validation | 49167670230 | success |
+| Full MySQL 8.4 / migration rollback-reapply | 49167670248 | success |
+
+The MySQL run completed the full Laravel suite against MySQL 8.4 and verified the latest migrations can roll back and reapply.
+
+### Still not certified by hosted CI
+
+Windows/WAMP with the user's local database, physical microphone/speaker, locally installed Ollama/Qwen, local RAG citation configuration and real laptop CPU/memory profiling still require owner-machine acceptance. These are not CI failures; they are environment-specific release checks.

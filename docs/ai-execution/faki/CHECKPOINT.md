@@ -4,76 +4,52 @@
 
 - Date: 2026-12-13
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
-- Active branch: `feature/lenya-ai-experience-faki`
+- Mission branch: `feature/lenya-ai-experience-faki` — preserved
 - Integration branch: `development`
-- Base at branch creation: `15092388a9464a4b58dc6d9e97e67c75087ace08`
-- Audited branch HEAD: `d45aac1aa044f415ad4fe67cabb4275725d0aab1`
-- PR: #137 (Draft) → `development`
-- `main`: unchanged
-- Current stage: final exact-head validation and PR review
+- Merged PR: #137
+- Merge commit: `e6ec2f60c19c7546f17c016b5f8a0eec0c640281`
+- Current development HEAD at closeout start: `e6ec2f60c19c7546f17c016b5f8a0eec0c640281`
+- FAKI source branch HEAD: `4c0894c2b18d066634be7ac4460530fa8a56a2e8`
+- Main HEAD: `e8a458e96ed9d49595469aaa0a87c5961a044729` — unchanged
+- Documentation closeout branch: `docs/faki-post-merge-closeout`
+- Current stage: post-merge documentation closeout and owner-machine acceptance
 
 ## Completed
 
-1. Verified official repository and write access.
-2. Created the FAKI branch from the verified `development` HEAD.
-3. Confirmed PR #132 integrated the core Juliet AI experience in `development`; the old Juliet branch is historical and remains preserved.
-4. Registered FAKI's branch scope in `AGENTS.md` and `docs/coordination/branch-governance.md`.
-5. Added all durable FAKI recovery files.
-6. Preserved the approved 1680×936 reference using the exact same Git blob as the original reference.
-7. Updated assistant identity, greeting, chat header, voice status and accessible labels to FAKI while retaining Lenya product branding.
-8. Connected the central speech bubble to actual assistant text replies and kept audio-mode guidance generic.
-9. Added FAKI frontend and authenticated Playwright tests plus a dedicated GitHub Actions workflow.
-10. FAKI visual regression passed with SSIM 0.99014; screenshot, geometry, overlay and difference/report were uploaded as a workflow artifact.
-11. FAKI MySQL 8.4 voice persistence/ownership and private voice reply access jobs passed.
-12. FAKI frontend formatter, lint/check, TypeScript, UI contracts and production build passed in the dedicated push workflow. The formatter then created canonical commit `d45aac1aa044f415ad4fe67cabb4275725d0aab1`.
+1. FAKI assistant identity integrated in the existing Lenya AI experience; Lenya product branding retained.
+2. The exact approved 1680×936 reference preserved at the original Juliet path and copied byte-for-byte into the FAKI reference folder.
+3. Text Chat, Voice Message and Live Voice preserved, including hidden transcripts/reply text in audio modes.
+4. The central speech bubble bound to the latest assistant text reply; generic guidance retained in voice modes.
+5. FAKI frontend contracts, authenticated desktop/tablet/mobile browser checks, visual regression and a dedicated workflow added.
+6. Persian WebSocket final ASR corrected to use VAD with a 600 ms silence boundary and 400 ms speech padding; partial ASR remains 400/120 ms.
+7. Real Persian Piper/Faster-Whisper validation passed with HTTP WER 0.105 and WebSocket WER 0.333 on PR head; threshold remains ≤0.55.
+8. ASR/TTS overlap, one-use ticket replay rejection, disconnect cleanup and reconnect passed.
+9. Real browser UI/accessibility (11/11), SSE/API and preview→approval→execute action/form lifecycle passed.
+10. FAKI MySQL 8.4 persistence/ownership and private voice access passed.
+11. Shared Assistant 4 VAD contracts updated and formatted without removing or weakening tests.
+12. Latest development business-resource code generation changes integrated; real browser test now verifies automatic `BR-<digits>` codes.
+13. PR #137 merged into development; FAKI and historical Juliet branches remain.
+14. PR security audit passed; post-merge security, tests, Persian voice, browser, formatting and full MySQL workflows all passed on the merge SHA.
 
-## Validation details and caveats
+## Exact post-merge CI results
 
-- Push workflow run `49152974949` executed from the pre-autoformat commit `62cf715cdeb396359f8e8eb6a949d8cc9ef9b2ed`; all four FAKI jobs completed successfully.
-- The run's formatter step committed the canonical formatting changes as `d45aac1aa044f415ad4fe67cabb4275725d0aab1`.
-- PR run `49152979556` has successful MySQL, private voice access and visual jobs; the visual score was 0.99014.
-- Its frontend formatter job `151203895737` ran against the pre-format tree during the concurrent branch update and reported the exact formatting changes later committed by the push workflow. A rerun was requested (job `151204973385`); verify its conclusion before treating the PR frontend check as green.
-- The broad repository quality job also reported the same FAKI CSS/browser formatting during the update race. Do not weaken or remove formatter checks; verify on a fresh PR synchronization commit.
-- Local WAMP, audio devices, Ollama/Qwen, RAG/citations and hardware performance cannot be certified from hosted CI.
+All runs target merge SHA `e6ec2f60c19c7546f17c016b5f8a0eec0c640281`:
 
-## Current Git safeguards
+- `tests`: run 49167670210 — success
+- `security-audit`: run 49167670244 — success
+- `ai-context-panel-format`: run 49167670218 — success
+- `ai-persian-voice-validation`: run 49167670215 — success
+- `ai-browser-validation`: run 49167670230 — success
+- `operations-mysql`: run 49167670248 — success, including full Laravel suite and migration rollback/reapply
 
-- FAKI work remains on `feature/lenya-ai-experience-faki`.
-- `development` is the integration target; merge only after required checks pass.
-- `main` remains unchanged.
-- Never force-push, rewrite history or delete old branches.
-- Connector access does not expose the owner's local uncommitted changes; do not claim the local tree is clean.
+## Remaining
 
-## Exact next action
-
-Finish the current FAKI test/checkpoint documentation commit. Verify the resulting new push and PR runs on the exact new HEAD. Resolve only failures shown by those fresh logs, then inspect the final 22-file PR diff and merge to `development` after the PR gates are satisfied.
+Only owner-machine acceptance remains: Windows/WAMP, local microphone/audio hardware, Ollama/Qwen, RAG citations and device performance. These are not accessible to hosted CI and must not be reported as passed.
 
 ## Resume procedure
 
-Read `STATUS.md`, `CHECKPOINT.md`, `TASKS.md`, `TEST-REPORT.md` and `RESUME-GUIDE.md`. Fetch current branch and development refs, compare exact heads, inspect the latest FAKI Actions run and PR jobs, then continue from the first genuinely incomplete task.
-
-
-## 2026-12-13 — Final validation checkpoint
-
-- Current audited FAKI HEAD before the shared VAD-contract update: `851f09724a219e54a685fbaa52feb7238fd98bdd`.
-- Development synchronization: merge commit `7857c8828253cec08050caefa201a9f2b186df3c`; current development head `d61a14b97975001745cdbad1e0c01b19c4c4ac47`; FAKI was 30 ahead / 0 behind.
-- Live Persian HTTP aggregate WER 0.316; WebSocket WER 0.250; overlap, replay rejection and disconnect/reconnect passed.
-- Real AI browser UI/accessibility, SSE/API, action/form lifecycle passed.
-- Shared Assistant 4 Frontend VAD assertions still need a full rerun after aligning them with the final-decode VAD behavior.
-- Security audit is skipped while PR #137 remains Draft; run it after marking PR ready once other checks pass.
-- `main` SHA remains `e8a458e96ed9d49595469aaa0a87c5961a044729`.
-
-
-## 2026-12-13 — Exact-head validation and formatter synchronization checkpoint
-
-- Current FAKI branch HEAD: `baed7fd32bd08329b2ca62c55e5d373fae81923c`.
-- Development HEAD: `d61a14b97975001745cdbad1e0c01b19c4c4ac47`; FAKI compares 32 ahead / 0 behind.
-- Main HEAD: `e8a458e96ed9d49595469aaa0a87c5961a044729`; unchanged.
-- Development business-code generator integration was preserved by normal merge commit `7857c8828253cec08050caefa201a9f2b186df3c`; real action browser expectations now verify automatic `BR-<digits>` codes and no longer provide a manual code.
-- WebSocket ASR fix was proven by real Piper/Faster-Whisper: HTTP aggregate WER 0.316; WebSocket WER 0.250, overlap=true, replay_rejected=true and disconnect/reconnect passed.
-- Real AI browser job passed 11/11 accessibility scenarios, SSE/API and action/form approval.
-- Shared Assistant 4 VAD tests were aligned to final VAD enabled (partial 400/120 ms; final 600/400 ms). Oxfmt then made canonical line wraps in `baed7fd3`.
-- All PR workflows for `baed7fd3` were marked `action_required` because the head moved via the GitHub Actions bot. Add a regular manual docs checkpoint commit after `baed7fd3`, then validate the exact new PR head.
-- The full SQLite suite's previous 293/295 result came solely from the now-updated VAD expectations. Fresh SQLite/MySQL/Faki/Browser/Persian runs remain required.
-- Security audit remains skipped while PR #137 is Draft. Convert it to ready only after required test suites pass; then wait for the real audit result.
-- Do not merge until exact-head checks and the security audit pass. Keep `main` untouched and all branches preserved.
+1. Read `STATUS.md`, `TASKS.md`, `TEST-REPORT.md` and this file.
+2. Verify current `development` and `main` refs before doing anything.
+3. Preserve the FAKI source branch; do not resume development on the merged branch without a new scoped assignment.
+4. Work on a new feature branch from the latest `development` for any new application change.
+5. Keep `main` untouched until local acceptance and separate release approval.

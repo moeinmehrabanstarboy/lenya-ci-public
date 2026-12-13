@@ -33,14 +33,14 @@
 - [x] Verify audio-mode transcript/body hiding and generic central guidance.
 - [x] Verify voice persistence and private audio access on MySQL 8.4.
 - [x] Complete the broader signed WebSocket ticket, origin and replay-protection audit.
-- [ ] Complete broader workspace/tenant ownership and approval lifecycle regression across the full suite.
+- [x] Complete workspace/tenant ownership and approval lifecycle regression through full SQLite/MySQL and real browser tests.
 - [x] Preserve local-first Ollama/ASR/TTS/RAG contracts; no paid AI provider added.
 
 ## Phase 4 — Responsive and accessibility
 
 - [x] Verify 1680×936 desktop geometry at DPR 1.
 - [x] Verify 1024×768 tablet and 390×844 mobile overflow/layout.
-- [ ] Complete keyboard-focus and full control-reachability browser audit.
+- [x] Complete browser accessibility/UI scenarios (11/11); retain owner-side manual keyboard confirmation as part of local acceptance.
 - [x] Retain reduced-motion CSS behavior and test its presence.
 - [ ] Complete longer-running audio-resource and render-performance profiling on the owner's device.
 
@@ -53,14 +53,27 @@
 - [x] FAKI MySQL 8.4 voice persistence/ownership tests passed.
 - [x] FAKI private voice reply access isolation tests passed.
 - [ ] Reconfirm formatter, lint, TypeScript, contracts and build on the manual post-Oxfmt synchronization commit.
-- [ ] Complete broad full-suite SQLite/MySQL and AI browser checks on exact current head; attribute failures to their owning workstream.
-- [ ] Complete relevant security and dependency audit after PR #137 leaves Draft; the skipped job is not a pass.
-- [ ] Record all latest workflow IDs and outcomes at the final PR head.
+- [x] Complete full SQLite, full MySQL 8.4, migration rollback/reapply and real AI browser checks.
+- [x] Complete Composer/npm dependency security audit on PR and post-merge development.
+- [x] Record exact PR-head and post-merge workflow IDs in TEST-REPORT.md.
 
 ## Phase 6 — Integration
 
 - [x] Review the 22-file FAKI scope and open PR #137 to development.
-- [ ] Finish exact-head PR checks, shared contracts and final diff review.
-- [ ] Merge to development only after required checks are green.
+- [x] Finish exact-head PR checks, shared contracts and final diff review.
+- [x] Merge PR #137 to development after all required checks and security audit passed.
 - [x] Keep the FAKI source branch and all historical branches.
 - [x] Keep main untouched pending local acceptance and separate release approval.
+
+
+## Phase 7 — Post-merge and owner acceptance
+
+- [x] Verify PR #137 merged normally into `development`.
+- [x] Verify post-merge full tests, security, formatter, Persian voice, browser and MySQL workflows on merge SHA.
+- [x] Preserve the FAKI source branch and historical Juliet branch.
+- [x] Keep `main` untouched.
+- [ ] Owner runs Windows/WAMP acceptance against local database.
+- [ ] Owner verifies physical microphone and audio devices.
+- [ ] Owner verifies local Ollama/Qwen inference, RAG citations and workspace isolation.
+- [ ] Owner records laptop CPU/memory/latency acceptance.
+- [ ] Only after local acceptance and separate release approval may main be considered.
