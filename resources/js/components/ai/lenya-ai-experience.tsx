@@ -51,10 +51,7 @@ export default function LenyaAiExperience() {
                         className="lenya-ai-experience__sidebar"
                         aria-label="ناوبری Lenya"
                     >
-                        <a
-                            href="/ai"
-                            className="lenya-ai-experience__brand"
-                        >
+                        <a href="/ai" className="lenya-ai-experience__brand">
                             <span
                                 className="lenya-ai-experience__brand-mark"
                                 aria-hidden="true"

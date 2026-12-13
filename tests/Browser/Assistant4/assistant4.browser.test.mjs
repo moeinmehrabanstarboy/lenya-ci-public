@@ -563,7 +563,10 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         const frame = page.locator('.lenya-ai-experience__frame');
         const bounds = await frame.boundingBox();
-        assert.ok(bounds, 'The full-screen Lenya AI experience must remain visible.');
+        assert.ok(
+            bounds,
+            'The full-screen Lenya AI experience must remain visible.',
+        );
         assert.ok(bounds.x >= 0);
         assert.ok(bounds.x + bounds.width <= 376);
         assert.ok(
@@ -575,7 +578,9 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             'The mobile conversation panel must remain available.',
         );
         assert.ok(
-            await page.getByRole('button', { name: 'نمایش گفتگوهای قبلی' }).isVisible(),
+            await page
+                .getByRole('button', { name: 'نمایش گفتگوهای قبلی' })
+                .isVisible(),
             'Mobile history must remain reachable while the conversation is empty.',
         );
     });
@@ -946,10 +951,12 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         await openFixture();
 
-        await page.getByRole('button', {
-            name: 'مکالمه زنده',
-            exact: true,
-        }).click();
+        await page
+            .getByRole('button', {
+                name: 'مکالمه زنده',
+                exact: true,
+            })
+            .click();
         await page.getByRole('button', { name: 'شروع گفت‌وگوی زنده' }).click();
         await page
             .getByRole('region', { name: 'گفت‌وگوی صوتی نوبت‌محور' })
