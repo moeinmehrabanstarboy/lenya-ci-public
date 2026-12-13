@@ -324,7 +324,6 @@ body:has(.lenya-ai-experience) {
     isolation: isolate;
 }
 
-
 .lenya-ai-experience__assistant-bubble {
     position: absolute;
     z-index: 4;

@@ -76,12 +76,14 @@ try {
         /چه کاری از دستم برمیاد/,
         'The entire two-line greeting must remain visible.',
     );
-    const bubbleTextMetrics = await centralBubble.locator('p').evaluate((element) => ({
-        scrollHeight: element.scrollHeight,
-        clientHeight: element.clientHeight,
-        scrollWidth: element.scrollWidth,
-        clientWidth: element.clientWidth,
-    }));
+    const bubbleTextMetrics = await centralBubble
+        .locator('p')
+        .evaluate((element) => ({
+            scrollHeight: element.scrollHeight,
+            clientHeight: element.clientHeight,
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth,
+        }));
     assert.ok(
         bubbleTextMetrics.scrollHeight <= bubbleTextMetrics.clientHeight + 1,
         'The central greeting must not be clipped vertically.',
