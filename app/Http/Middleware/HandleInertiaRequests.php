@@ -40,6 +40,81 @@ class HandleInertiaRequests extends Middleware
                 ])->values()
             : [];
 
+        // This is always the authenticated user's own personal space,
+        // never the personal workspace of the currently-selected Tenant.
+        $personalTenant = $user?->personalTenant()->first();
+        $personalWorkspace = null;
+
+        if (
+            $user
+            && $personalTenant
+            && (int) $personalTenant->personal_owner_id === (int) $user->getKey()
+        ) {
+            $candidatePersonalWorkspace = $personalTenant->personalWorkspace()
+                ->where('personal_tenant_id', $personalTenant->getKey())
+                ->whereNull('archived_at')
+                ->withCount(['branches', 'branches as active_branches_count' => fn ($query) => $query->where('status', 'active')])
+                ->first();
+
+            $hasPersonalOwnerMembership = $candidatePersonalWorkspace !== null
+                && DB::table('tenant_user')
+                    ->where('tenant_id', $personalTenant->getKey())
+                    ->where('user_id', $user->getKey())
+                    ->where('role', 'owner')
+                    ->exists()
+                && DB::table('workspace_user')
+                    ->where('tenant_id', $personalTenant->getKey())
+                    ->where('workspace_id', $candidatePersonalWorkspace->getKey())
+                    ->where('user_id', $user->getKey())
+                    ->where('role', 'owner')
+                    ->where('status', 'active')
+                    ->exists();
+
+            if ($hasPersonalOwnerMembership) {
+                $personalWorkspace = [
+                    'id' => (int) $candidatePersonalWorkspace->getKey(),
+                    'type' => 'personal',
+                    'role' => 'owner',
+                    'workspaceProfile' => null,
+                    'workspaceProfileFamily' => null,
+                    'name' => $candidatePersonalWorkspace->name,
+                    'slug' => $candidatePersonalWorkspace->slug,
+                    'archivedAt' => null,
+                    'branches_count' => (int) $candidatePersonalWorkspace->branches_count,
+                    'active_branches_count' => (int) $candidatePersonalWorkspace->active_branches_count,
+                    'isArchived' => false,
+                    'isReadOnly' => false,
+                    'canRestore' => false,
+                    'canViewWorkspaceSettings' => false,
+                    'canViewBranches' => false,
+                    'canViewMembers' => false,
+                    'canViewFinancialAccounts' => true,
+                    'canManageWorkspaceSettings' => false,
+                    'canManageBranches' => false,
+                    'canManageMembers' => false,
+                    'canInviteMembers' => false,
+                    'canManageFinancialAccounts' => true,
+                    'canReadOperations' => false,
+                    'canWriteOperations' => false,
+                    'canReadManufacturing' => false,
+                    'canWriteManufacturing' => false,
+                    'canReadProjects' => false,
+                    'canWriteProjects' => false,
+                    'canReadRestaurant' => false,
+                    'canWriteRestaurant' => false,
+                    'canReadStore' => false,
+                    'canAccessStore' => false,
+                    'canWriteStore' => false,
+                    'canReadGaming' => false,
+                    'canWriteGaming' => false,
+                    'canReadHospitality' => false,
+                    'canWriteHospitality' => false,
+                    'canViewReports' => false,
+                    'organization' => null,
+                ];
+            }
+        }
+
         $workspaces = $tenant
             ? $user->workspaces()
                 ->wherePivot('tenant_id', $tenant->getKey())
@@ -114,7 +189,9 @@ class HandleInertiaRequests extends Middleware
             $entitlementSnapshot['writable_business_workspace_ids'] ?? []
         );
 
-        $personalFinanceEnabled = ($entitlementSnapshot['features'][EntitlementService::FEATURE_PERSONAL_FINANCE]['enabled'] ?? false) === true;
+        $personalFinanceEnabled = $user !== null
+            && $tenant !== null
+            && (int) $tenant->personal_owner_id === (int) $user->getKey();
         $permissions = app(WorkspacePermission::class);
         $activeTenantId = $tenant?->getKey();
         $activeUserId = $user?->getKey();
@@ -331,6 +408,7 @@ class HandleInertiaRequests extends Middleware
                     ? ['id' => $tenant->id, 'name' => $tenant->name]
                     : null,
                 'tenants' => $tenants,
+                'personalWorkspace' => $personalWorkspace,
                 'workspaces' => $workspaces,
                 'archivedWorkspaces' => $archivedWorkspaces,
                 'currentWorkspaceId' => $currentWorkspaceId,
