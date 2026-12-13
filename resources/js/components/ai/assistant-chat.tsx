@@ -48,7 +48,12 @@ export default function AssistantChat({
 }: {
     variant?: 'page' | 'panel';
     experienceMode?: AiExperienceMode;
-    navigationSection?: 'assistant' | 'tools' | 'memory' | 'automation' | 'settings';
+    navigationSection?:
+        | 'assistant'
+        | 'tools'
+        | 'memory'
+        | 'automation'
+        | 'settings';
     onAudioLevel?: (level: number) => void;
     onAssistantTextChange?: (text: string) => void;
 }) {
