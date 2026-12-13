@@ -108,7 +108,7 @@ function WorkspaceGroup({
                 </span>
             </div>
 
-            {workspaces.length === 0 ? (
+            {totalWorkspaceCount === 0 ? (
                 <div className="dashboard-group-empty">
                     <p className="text-sm text-muted-foreground">
                         هنوز {title.toLocaleLowerCase('fa-IR')} ثبت نشده است.
@@ -338,8 +338,10 @@ export default function Dashboard() {
     const subscription = tenancy.subscription;
     const quota = subscription?.businessWorkspace;
     const personal = useMemo(
-        () => workspaces.filter((workspace) => workspace.type === 'personal'),
-        [workspaces],
+        () => tenancy.personalWorkspace
+            ? [tenancy.personalWorkspace]
+            : workspaces.filter((workspace) => workspace.type === 'personal'),
+        [tenancy.personalWorkspace, workspaces],
     );
     const business = useMemo(
         () => workspaces.filter((workspace) => workspace.type === 'business'),
@@ -349,6 +351,7 @@ export default function Dashboard() {
         (total, workspace) => total + workspace.branches_count,
         0,
     );
+    const totalWorkspaceCount = personal.length + business.length;
     const canCreate = quota?.canCreate ?? false;
 
     useEffect(() => {
@@ -417,8 +420,9 @@ export default function Dashboard() {
 
     const visibleGroups = useMemo(
         () => ({
-            personal:
-                workspaceFilter === 'all' || workspaceFilter === 'personal',
+            // The authenticated user's own personal workspace is a permanent
+            // entry point and is never hidden by business-family filters.
+            personal: true,
             business:
                 workspaceFilter === 'all' || workspaceFilter === 'business',
         }),
@@ -430,7 +434,7 @@ export default function Dashboard() {
         label: string;
         count: number;
     }[] = [
-        { value: 'all', label: 'همه فضاها', count: workspaces.length },
+        { value: 'all', label: 'همه فضاها', count: totalWorkspaceCount },
         { value: 'personal', label: 'شخصی', count: personal.length },
         { value: 'business', label: 'کسب‌وکار', count: business.length },
     ];
@@ -494,7 +498,7 @@ export default function Dashboard() {
                 >
                     <StatCard
                         title="فضاهای کاری فعال"
-                        value={workspaces.length}
+                        value={totalWorkspaceCount}
                         caption="فضاهای قابل استفاده در حساب"
                         icon={
                             <Building2 aria-hidden="true" className="size-5" />
