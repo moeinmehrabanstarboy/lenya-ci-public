@@ -162,7 +162,6 @@ class ProjectAccountingWorkflowTest extends TestCase
             'type' => 'customer',
         ]);
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-ADVANCE-CARRY',
             'title' => 'آزمون انتقال مانده پیش‌پرداخت',
             'client_party_id' => $clientId,
             'budget_amount' => '5000.0000',
@@ -320,7 +319,6 @@ class ProjectAccountingWorkflowTest extends TestCase
             'type' => 'customer',
         ]);
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-CONTRACT-CAPS',
             'title' => 'کنترل سقف تجمعی قرارداد',
             'client_party_id' => $clientId,
             'budget_amount' => '2000.0000',
@@ -478,7 +476,6 @@ class ProjectAccountingWorkflowTest extends TestCase
             'type' => 'customer',
         ]);
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-RETENTION-CLAMP',
             'title' => 'کنترل پیشنهاد سپرده در اصلاحیه',
             'client_party_id' => $clientId,
             'budget_amount' => '1500.0000',
@@ -566,7 +563,6 @@ class ProjectAccountingWorkflowTest extends TestCase
             'type' => 'customer',
         ]);
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-ADVANCE-CLAMP',
             'title' => 'کنترل پیشنهاد پیش‌پرداخت پس از اصلاحیه',
             'client_party_id' => $clientId,
             'budget_amount' => '2000.0000',
@@ -731,7 +727,6 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
         $stageA = $projects->createStage($workspace->getKey(), $projectId, $owner, [
             'parent_stage_id' => $parentStage,
-            'code' => 'WBS-01',
             'title' => 'زیرسازی',
             'weight_percent' => '60.0000',
             'budget_amount' => '60000.0000',
@@ -741,7 +736,6 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
         $stageB = $projects->createStage($workspace->getKey(), $projectId, $owner, [
             'parent_stage_id' => $parentStage,
-            'code' => 'WBS-02',
             'title' => 'اجرای سازه',
             'weight_percent' => '40.0000',
             'budget_amount' => '40000.0000',
@@ -1065,7 +1059,6 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
 
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-VALUATION-01',
             'title' => 'پروژه آزمایش صورت‌وضعیت',
             'client_party_id' => $clientId,
             'budget_amount' => '150.0000',
@@ -1596,7 +1589,6 @@ class ProjectAccountingWorkflowTest extends TestCase
             'type' => 'customer',
         ]);
         $projectId = $projects->createProject($workspace->getKey(), $owner, [
-            'code' => 'PRJ-MILESTONE-RECON',
             'title' => 'تطبیق چند مرحله پرداخت',
             'client_party_id' => $clientId,
             'budget_amount' => '100.0000',
