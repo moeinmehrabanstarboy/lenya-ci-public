@@ -72,7 +72,7 @@ final class WebhookDeliveryQueueTest extends TestCase
         );
 
         $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
-        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner, [$firstWorkspace->getKey()]);
         app(CurrentTenant::class)->set($tenant);
 
         $this->expectException(AuthorizationException::class);
