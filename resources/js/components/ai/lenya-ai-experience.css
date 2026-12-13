@@ -475,8 +475,27 @@ body:has(.lenya-ai-experience) {
         > section[data-chat-active='false']
         > header
         > div:last-child
-        > button {
+        > button:not([aria-label='نمایش فرم‌های قابل استفاده']) {
         display: none;
+    }
+
+    .lenya-ai-experience__chat-panel
+        > section[data-chat-active='false']
+        > header
+        > div:last-child
+        > button[aria-label='نمایش فرم‌های قابل استفاده'] {
+        display: flex;
+        width: 34px;
+        min-width: 34px;
+        height: 34px;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(126, 145, 211, 0.32);
+        border-radius: 10px;
+        background: rgba(7, 16, 43, 0.92);
+        color: #e8edff;
+        pointer-events: auto;
+        backdrop-filter: blur(14px);
     }
 
     .lenya-ai-experience__chat-panel
