@@ -169,7 +169,7 @@ class WorkspaceCapabilitiesTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace}
+     * @return array{0: User, 1: Tenant, 2: Workspace}
      */
     public function test_personal_finance_capabilities_remain_available_without_an_active_subscription(): void
     {
