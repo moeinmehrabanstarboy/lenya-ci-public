@@ -114,13 +114,6 @@ export default function AssistantMessage({
         };
     }, [speechUrl]);
 
-    useEffect(
-        () => () => {
-            disposeOutputAudioAnalysis();
-        },
-        [disposeOutputAudioAnalysis],
-    );
-
     async function prepareSpeech() {
         if (speechBusy || !message.content.trim()) {
             return;
@@ -174,6 +167,13 @@ export default function AssistantMessage({
         }
         onAudioLevel?.(0);
     }, [onAudioLevel]);
+
+    useEffect(
+        () => () => {
+            disposeOutputAudioAnalysis();
+        },
+        [disposeOutputAudioAnalysis],
+    );
 
     function stopOutputAudioAnalysis() {
         if (outputAudioFrameRef.current !== null) {
