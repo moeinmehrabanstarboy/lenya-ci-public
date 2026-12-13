@@ -485,6 +485,16 @@ body:has(.lenya-ai-experience) {
     opacity: 0.01;
 }
 
+.lenya-ai-experience__chat-panel > section[data-chat-active='false'] form button[aria-label='شروع گفت‌وگوی زنده'] {
+    position: fixed;
+    z-index: 10;
+    top: calc(50% + 219px);
+    left: calc(50% - 96px);
+    width: 128px;
+    height: 128px;
+    opacity: 0.01;
+}
+
 .lenya-ai-experience__chat-panel > section[data-chat-active='false'] form button[aria-label*='برای ضبط پیام صوتی'],
 .lenya-ai-experience__chat-panel > section[data-chat-active='false'] form button[aria-label='لغو تبدیل گفتار'] {
     position: fixed;

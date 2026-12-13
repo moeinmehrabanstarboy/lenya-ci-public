@@ -295,8 +295,16 @@ jobs:
           files=(
             resources/js/app.tsx
             resources/js/components/ai/lenya-ai-experience.tsx
+            resources/js/components/ai/assistant-chat.tsx
+            resources/js/components/ai/assistant-composer.tsx
+            resources/js/components/ai/assistant-message.tsx
+            resources/js/hooks/ai/use-ai-chat.ts
+            resources/js/hooks/ai/use-live-voice.ts
+            resources/js/lib/ai/client.ts
+            resources/js/lib/ai/types.ts
             resources/js/pages/ai/index.tsx
             tests/Frontend/Juliet/experience-shell.test.mjs
+            tests/Browser/Juliet/ai-experience.visual.mjs
           )
           ./node_modules/.bin/vp fmt "${files[@]}"
           git diff --check
@@ -313,8 +321,16 @@ jobs:
           ./node_modules/.bin/vp fmt --check
           resources/js/app.tsx
           resources/js/components/ai/lenya-ai-experience.tsx
+          resources/js/components/ai/assistant-chat.tsx
+          resources/js/components/ai/assistant-composer.tsx
+          resources/js/components/ai/assistant-message.tsx
+          resources/js/hooks/ai/use-ai-chat.ts
+          resources/js/hooks/ai/use-live-voice.ts
+          resources/js/lib/ai/client.ts
+          resources/js/lib/ai/types.ts
           resources/js/pages/ai/index.tsx
           tests/Frontend/Juliet/experience-shell.test.mjs
+          tests/Browser/Juliet/ai-experience.visual.mjs
 
       - name: Run frontend checks
         run: npm run check -- --no-fmt

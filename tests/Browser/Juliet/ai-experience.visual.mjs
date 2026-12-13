@@ -118,6 +118,36 @@ try {
     assert.ok(geometry.elements.stage, 'The character stage must be visible.');
     assert.ok(geometry.elements.chatPanel, 'The conversation panel must be visible.');
     assert.ok(geometry.elements.modeDock, 'All three interaction modes must be available.');
+    assert.deepEqual(geometry.elements.frame, {
+        x: 0,
+        y: 0,
+        width: 1680,
+        height: 936,
+    });
+    assert.deepEqual(geometry.elements.sidebar, {
+        x: 0,
+        y: 0,
+        width: 286,
+        height: 936,
+    });
+    assert.deepEqual(geometry.elements.stage, {
+        x: 286,
+        y: 0,
+        width: 999,
+        height: 936,
+    });
+    assert.deepEqual(geometry.elements.chatPanel, {
+        x: 1285,
+        y: 0,
+        width: 395,
+        height: 936,
+    });
+    assert.deepEqual(geometry.elements.reference, {
+        x: 0,
+        y: 0,
+        width: 1680,
+        height: 936,
+    });
     assert.equal(pageErrors.length, 0, 'The page must not throw browser runtime errors.');
 
     await context.close();

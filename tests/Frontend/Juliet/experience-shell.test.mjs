@@ -35,7 +35,7 @@ void test('the dashboard preserves its three-panel structure and Persian directi
     assert.match(experience, /lenya-ai-experience__chat-panel/);
     assert.match(
         styles,
-        /grid-template-columns:\s*274px minmax\(0, 1fr\) 350px/,
+        /grid-template-columns:\s*286px minmax\(0, 1fr\) 395px/,
     );
 });
 
@@ -70,7 +70,7 @@ void test('the dashboard uses transparent keyboard-accessible hotspots over the 
         '../../../resources/js/components/ai/lenya-ai-experience.css',
     );
 
-    assert.match(styles, /grid-template-columns: 278px minmax\(0, 1fr\) 385px/);
+    assert.match(styles, /grid-template-columns: 286px minmax\(0, 1fr\) 395px/);
     assert.match(styles, /opacity: 0\.01/);
     assert.match(styles, /focus-visible/);
     assert.match(styles, /lenya-ai-experience__welcome-bubble/);
@@ -85,7 +85,7 @@ void test('the original reference fills the idle frame and chat controls overlay
     assert.match(styles, /object-fit: fill/);
     assert.match(styles, /data-chat-active='false'/);
     assert.match(styles, /right: 116px/);
-    assert.match(styles, /top: calc\\(50% \\+ 219px\\)/);
+    assert.match(styles, /top: calc\(50% \+ 219px\)/);
     assert.match(chat, /data-chat-active=/);
 });
 
