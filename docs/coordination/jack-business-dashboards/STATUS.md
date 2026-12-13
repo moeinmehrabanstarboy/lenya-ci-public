@@ -6,14 +6,14 @@
 - Working branch: `feature/lenya-business-dashboards-jack`
 - Integration target: `development`
 - Original merge base: `ad7fb51ea3d10cae8d208f21e28a356953de8ec8`
-- Latest reviewed implementation snapshot: `22a70c7a4b5ec5c0f3a601cc06fafc3bffb3dc70` (documentation-only commits since implementation snapshot `8cb9c492fce5aba257abce283ca74356dc9ec67d`)
-- Development HEAD at review: `b8ad290b66eef08286c673a53c11cf7b687aa774`
+- Latest reviewed implementation snapshot: `df09e30869740dbc6c2f7a03844150cb37ee0669`; latest branch HEAD after cross-driver assertion correction: `24fe2772106a4c4faf78f134724c3ee707527697`
+- Development HEAD at review: `30ecb392fbb3384ad350b978b29e423bfb5bd5cd`
 - Main HEAD at review: `e8a458e96ed9d49595469aaa0a87c5961a044729` (unchanged)
-- Estimated overall mission completion: **65%**
-- Implementation completion estimate: **75%**
-- Final automated validation completion: **0%** (not yet executed)
-- Last reviewed: 2026-12-12 UTC
-- Current feature HEAD after documentation updates: `22a70c7a4b5ec5c0f3a601cc06fafc3bffb3dc70`
+- Estimated overall mission completion: **75%**
+- Implementation completion estimate: **85%**
+- Final automated validation completion: **not complete**; CI at parent HEAD passed SQLite/static quality/security but identified the MySQL assertion mismatch fixed in `24fe277`; current HEAD needs a fresh run.
+- Last reviewed: 2026-12-13 UTC
+- Current feature HEAD at this checkpoint update: `24fe2772106a4c4faf78f134724c3ee707527697`
 
 ## Completed implementation
 
@@ -51,15 +51,15 @@
 ## Validation — honest state
 
 - Tests authored: `tests/Feature/Gaming/GamingSessionWorkflowTest.php` (17 test methods), `tests/Unit/Workspaces/WorkspacePermissionTest.php` (9 test methods), and `tests/Frontend/CoreWorkspace/core-workspace.test.mjs` (extended contract assertions).
-- Tests executed on the current branch: **none confirmed**. No PHPUnit, Node, TypeScript, formatter, build, SQLite, or MySQL pass is claimed.
-- GitHub Actions for reviewed HEAD `22a70c7a4b5ec5c0f3a601cc06fafc3bffb3dc70`: no push workflow runs were returned; no eligible PR run was found for this branch.
+- CI evidence on parent HEAD `df09e30869740dbc6c2f7a03844150cb37ee0669`: SQLite/full tests, quality (PHP/ESLint/TypeScript/Oxfmt/build), dependency audit, and Payment Gateway passed. MySQL 8.4 and Assistant 2's complete MySQL suite each failed on the same driver-format assertion in `GamingSessionWorkflowTest.php:996` (1 failed, 1,168 passed, 1 skipped). The assertion was corrected at `24fe277` to compare against the persisted DB value; this correction has not yet been rerun by CI.
+- AI Browser Validation on parent HEAD `df09e308` also failed one Assistant 4 browser assertion (`clearly discloses externally approved API processing`; expected disclosure text count 1, got 0). The failing browser test file is unchanged between `development` and the Jack branch and is outside Jack's changed-file set; treat it as an independent existing integration blocker, not a Jack regression. The latest correction commit `24fe277` currently has no associated check runs.
 - Security: source-level review of the Gaming operator payment/finance boundary was performed; full cross-vertical and dynamic security testing remains outstanding.
 - The 65% figure is a weighted workstream estimate, not a test pass rate or release-readiness claim.
 
 ## Branch / PR state
 
-- Compared with current `development`, the feature branch is **105 commits ahead / 29 commits behind** and has diverged from the common merge base. No rebase or merge was performed.
-- No Jack PR is open. Repository governance requires explicit owner approval before opening the integration PR.
+- Compared with current `development` HEAD `30ecb392`, the feature branch is **133 commits ahead / 0 behind**; `development` is the merge-base. No rebase or merge was performed.
+- Jack PR **#131** is already open against `development`, and GitHub reports `mergeable: true` (no merge conflict) after the correction commit. Owner approval is still required before merging.
 - No Jack changes have been merged into `development`; `main` remains untouched.
 - Preserve all historical branches and PRs. Do not merge this branch without explicit owner approval.
 
@@ -70,3 +70,12 @@
 3. Run focused and full CI validation against an eligible exact HEAD.
 4. Update this status/checkpoint with actual test and CI outcomes.
 5. Prepare the branch for owner review; do not merge without explicit approval.
+
+
+## 2026-12-13 integration-readiness update
+
+- Current branch head at time of update: `24fe2772106a4c4faf78f134724c3ee707527697` (`test(gaming): normalize persisted invoice zero across database drivers`).
+- Live compare: `development` `30ecb392fbb3384ad350b978b29e423bfb5bd5cd` is the feature branch merge base; feature is 133 commits ahead and 0 behind. PR #131 is open, targets `development`, and GitHub reports it mergeable without conflicts.
+- Corrected the only Jack-specific failure found in the last MySQL suite: assert the serialized paid amount against the value returned by the same database driver, rather than hardcoding SQLite's `0` representation. The same test failed under MySQL with `0.0000`; this is a test portability fix, not a production behavior change.
+- Static review verified the operator's limited invoice projection, branch-authorized shared-ledger payment path, fail-closed account/category destination resolution, and narrow chart-account mapping (`ensureForGamingPayment`).
+- Remaining merge blockers: rerun CI on the current HEAD; resolve or explicitly disposition the independent Assistant 4 AI-browser disclosure failure; complete runtime cross-vertical owner/operator and branch-isolation validation. Do not merge without explicit owner approval; leave `main` unchanged.
