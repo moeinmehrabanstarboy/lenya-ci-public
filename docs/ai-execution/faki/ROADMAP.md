@@ -97,3 +97,11 @@
 - [ ] Final review and merge PR #145 into `development`.
 - [x] Keep `main` unchanged.
 - [ ] Owner-machine WAMP/microphone/Ollama/RAG/performance acceptance.
+
+
+## Phase 9 — Integration complete
+
+- [x] PR #145 merged into development with bf685de07c0391f3892194845e40644ecc6695ce.
+- [x] Post-merge security, formatter, SQLite, MySQL 8.4, browser, Persian voice and Qwen3.5 checks passed.
+- [x] Preserve feature branch and keep main unchanged.
+- [ ] Owner-machine WAMP/microphone/Ollama/RAG/performance acceptance before main release.
