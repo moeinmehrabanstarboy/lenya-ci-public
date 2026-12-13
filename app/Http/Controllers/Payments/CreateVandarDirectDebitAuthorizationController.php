@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Payments;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Services\Subscriptions\EntitlementService;
 use App\Services\Payments\VandarDirectDebitService;
 use App\Services\Payments\VandarSubscriptionBillingService;
 use App\Support\Tenancy\CurrentTenant;
@@ -17,6 +18,7 @@ class CreateVandarDirectDebitAuthorizationController extends Controller
         CurrentTenant $currentTenant,
         VandarSubscriptionBillingService $billing,
         VandarDirectDebitService $directDebit,
+        EntitlementService $entitlements,
     ): RedirectResponse {
         $data = $request->validate([
             'plan' => ['required', 'string', 'exists:plans,code'],
@@ -43,6 +45,17 @@ class CreateVandarDirectDebitAuthorizationController extends Controller
             ->where('is_active', true)
             ->where('is_published', true)
             ->firstOrFail();
+
+        $currentSubscription = $tenant->subscription()->with('plan')->first();
+
+        if (
+            $currentSubscription?->plan
+            && $entitlements->isPlanDowngrade($currentSubscription->plan, $plan)
+        ) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'plan' => 'برای تنزل پلن، از مسیر انتخاب فضاهای باقی‌مانده استفاده کنید.',
+            ]);
+        }
 
         return redirect()->away(
             $billing->beginAuthorization(
