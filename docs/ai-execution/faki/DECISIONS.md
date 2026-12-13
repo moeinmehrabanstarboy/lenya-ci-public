@@ -1,32 +1,27 @@
 # FAKI — Technical and Visual Decisions
 
 ## Product identity
-
 - Lenya remains the product and brand name.
-- FAKI (فاکی) is the name/persona of the Lenya AI assistant.
-- Do not replace the Lenya logo/wordmark with FAKI.
-- Use FAKI in the assistant's greeting, conversation header, spoken-status messages and accessible assistant labels.
+- FAKI (فاکی) is the Lenya AI assistant persona.
+- Keep Lenya branding; use FAKI for assistant identity and status copy.
 
-## Visual source of truth
-
-- The user-approved 1680×936 WebP is the single visual authority.
-- Preserve original file bytes, dimensions, SHA-256, face, crop, shoulders, lighting, composition, color palette, panel geometry, typography and controls.
-- Keep the existing Juliet source image in place; create a same-blob copy under the FAKI reference directory.
-- The previous Juliet implementation uses the source image as its full-frame visual layer and accessible/interactive overlays for the working controls. Continue that pattern instead of rebuilding a separate visual composition.
-- Desktop comparison target remains SSIM ≥0.98 at 1680×936, zoom 100%, DPR 1. Do not claim this threshold until FAKI exact-head evidence exists.
+## Runtime UI architecture
+- The approved 1680×936 screenshot is a documentation/comparison reference only. Never render it in the runtime page as an image, background or overlay.
+- Build the sidebar, menu labels, icons, cards, assistant stage, speech bubble, mode dock and conversation panel as actual React/HTML/CSS/SVG.
+- Real controls must remain visible, keyboard reachable and stateful. Screenshot-positioned invisible hotspots and transparent labels are prohibited.
+- Match the measured desktop frame and three-column geometry while keeping responsive tablet/mobile behavior without horizontal overflow.
+- SSIM may be stored as diagnostic evidence only. It must not be used to approve screenshot-backed UI or replace DOM, accessibility, interaction, geometry and runtime-error tests.
 
 ## Architecture and behavior
-
-- Reuse the already-integrated React/Laravel AI experience and existing API contracts.
+- Reuse the integrated React/Laravel AI experience and existing API contracts.
 - Preserve Text Chat, Voice Message and turn-based Live Voice.
-- Preserve the text-hidden behavior for audio modes and saved private audio history.
-- Preserve authentication, conversation ownership, workspace/tenant scope, signed WebSocket tickets, origin and replay protection.
-- Preserve local-first Ollama, ASR, TTS, RAG and citation integrations. No paid provider or external AI API is introduced.
-- Keep SVG/CSS mouth animation driven by actual assistant output audio, with no permanent idle movement.
+- Hide transcript/reply text from the visible chat content in audio modes; preserve private audio history.
+- Preserve authentication, conversation ownership, user/tenant/workspace scope, signed WebSocket tickets, origin and replay protection.
+- Preserve local-first Ollama, ASR, TTS, RAG and citations. Do not add a paid/external AI provider.
+- Keep audio-driven mouth animation; no permanent idle movement.
 
 ## Scope control
-
-- No changes to unrelated business dashboards, workspaces, finance, Growth or other assistant workstreams.
-- No broad backend/runtime refactor merely to rename the assistant.
-- No removal or weakening of tests to obtain a green workflow.
-- No force-push, branch deletion, history rewrite or direct change to main.
+- No unrelated business-dashboard, finance, Growth or workspace refactor.
+- No parallel backend/runtime architecture.
+- Do not remove or weaken tests to obtain a green workflow.
+- No force-push, history rewrite, branch deletion or direct change to main.
