@@ -115,7 +115,7 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->assertContains('store.catalog.products.read', $available);
 
         $result = $registry->preview('store.catalog.products.read', [
-            'q' => 'AICAT-',
+            'q' => 'چای',
             'per_page' => 2,
             'sort' => 'sku',
         ], $context);
@@ -135,13 +135,13 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->assertSame([
             'id', 'name', 'sku', 'barcode', 'type', 'unit', 'tracks_inventory', 'status',
         ], array_keys($result['products'][0]));
-        $this->assertSame('AICAT-001', $result['products'][0]['sku']);
+        $this->assertSame('SKU-01', $result['products'][0]['sku']);
         $this->assertArrayNotHasKey('attributes', $result['products'][0]);
         $this->assertArrayNotHasKey('unit_price', $result['products'][0]);
         $this->assertArrayNotHasKey('cost', $result['products'][0]);
 
         $inactiveResult = $registry->preview('store.catalog.products.read', [
-            'q' => 'AICAT-003',
+            'q' => 'محصول غیرفعال',
             'status' => 'inactive',
         ], $context);
 
@@ -429,7 +429,6 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
             $owner,
             [
                 'idempotency_key' => 'ai-catalog-products-'.$sku,
-                'sku' => $sku,
                 'name' => $name,
                 'type' => 'product',
                 'unit' => 'عدد',
