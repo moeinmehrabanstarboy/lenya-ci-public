@@ -89,7 +89,9 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
         await personalHeading.waitFor({ state: 'visible' });
         await page.getByRole('heading', { name: 'فضاهای پیمانکاری' }).waitFor();
 
-        await filters.getByRole('button', { name: /همه فضاهای کسب‌وکاری/ }).click();
+        await filters
+            .getByRole('button', { name: /همه فضاهای کسب‌وکاری/ })
+            .click();
         await personalHeading.waitFor({ state: 'visible' });
     });
 
@@ -102,9 +104,13 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
 
         await filters.getByRole('button', { name: /مشارکتی/ }).click();
         await page.getByText('فروشگاه مشارکتی', { exact: true }).waitFor();
-        await page.getByText('مالک: مالک مجموعه دیگر', { exact: true }).waitFor();
+        await page
+            .getByText('مالک: مالک مجموعه دیگر', { exact: true })
+            .waitFor();
 
-        await filters.getByRole('button', { name: /همه فضاهای کسب‌وکاری/ }).click();
+        await filters
+            .getByRole('button', { name: /همه فضاهای کسب‌وکاری/ })
+            .click();
 
         const search = page.getByRole('searchbox', {
             name: 'جست‌وجوی فضای کاری',
@@ -113,7 +119,9 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
         await page.getByText('کارخانه سپهر', { exact: true }).waitFor();
         await search.fill('');
 
-        await filters.getByRole('button', { name: /همه فضاهای کسب‌وکاری/ }).click();
+        await filters
+            .getByRole('button', { name: /همه فضاهای کسب‌وکاری/ })
+            .click();
 
         const gamingCard = page.locator('article').filter({
             hasText: 'گیم‌نت آریا',
@@ -155,7 +163,9 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
             'The full dashboard must remain vertically scrollable on mobile.',
         );
 
-        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.evaluate(() =>
+            window.scrollTo(0, document.body.scrollHeight),
+        );
         await page
             .getByText('فروشگاه بایگانی‌شده', { exact: true })
             .waitFor({ state: 'visible' });
@@ -182,12 +192,18 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
             hasText: 'growth_3',
         });
         assert.equal(
-            await growthCard.locator('input[type="number"]').first().isDisabled(),
+            await growthCard
+                .locator('input[type="number"]')
+                .first()
+                .isDisabled(),
             true,
             'A plan with active subscribers must not expose editable quota fields.',
         );
         assert.equal(
-            await growthCard.locator('input[type="checkbox"]').first().isDisabled(),
+            await growthCard
+                .locator('input[type="checkbox"]')
+                .first()
+                .isDisabled(),
             true,
             'A protected plan must not expose editable module toggles.',
         );
@@ -201,9 +217,7 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
         await workspaceLimit.fill('2');
         assert.equal(await workspaceLimit.inputValue(), '2');
 
-        const manufacturing = startCard
-            .getByLabel('تولید و ساخت')
-            .first();
+        const manufacturing = startCard.getByLabel('تولید و ساخت').first();
         await manufacturing.check();
         assert.equal(await manufacturing.isChecked(), true);
 
@@ -224,7 +238,9 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
             'Plan cards and module controls must remain reachable by vertical scrolling.',
         );
 
-        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.evaluate(() =>
+            window.scrollTo(0, document.body.scrollHeight),
+        );
         await page
             .getByText('قیمت‌گذاری، شناسه‌های درگاه و انتشار پلن', {
                 exact: false,
