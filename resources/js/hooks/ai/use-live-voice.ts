@@ -952,6 +952,7 @@ export function useLiveVoice(
         },
         [
             appendPendingTranscript,
+            autoSubmitTranscripts,
             failSession,
             finalizeTurn,
             finishTtsRequest,
