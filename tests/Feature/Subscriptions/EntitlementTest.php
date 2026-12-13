@@ -652,7 +652,10 @@ class EntitlementTest extends TestCase
 
         $this->assertSame(
             'growth',
-            $tenant->subscription()->firstOrFail()->fresh()->plan->code,
+            (string) DB::table('subscriptions')
+                ->join('plans', 'plans.id', '=', 'subscriptions.plan_id')
+                ->where('subscriptions.tenant_id', $tenant->getKey())
+                ->value('plans.code'),
         );
         $this->assertDatabaseCount('subscription_workspace_selections', 0);
     }
