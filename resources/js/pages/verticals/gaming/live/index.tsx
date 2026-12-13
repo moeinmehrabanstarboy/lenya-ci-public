@@ -626,7 +626,9 @@ export default function GamingLiveOperations() {
         );
     }
 
-    function paymentAccountOptions(session: GamingSession): FinancialAccount[] {
+    function paymentAccountOptions(
+        session: GamingSession,
+    ): FinancialAccount[] {
         return props.financialAccounts.filter(
             (account) =>
                 account.currency === session.bill?.currency &&
@@ -637,7 +639,10 @@ export default function GamingLiveOperations() {
     function selectedPaymentAccountId(session: GamingSession): string {
         const accounts = paymentAccountOptions(session);
         const selected = paymentAccounts[session.id] ?? '';
-        if (selected && accounts.some((account) => String(account.id) === selected)) {
+        if (
+            selected &&
+            accounts.some((account) => String(account.id) === selected)
+        ) {
             return selected;
         }
 
@@ -648,7 +653,9 @@ export default function GamingLiveOperations() {
         const selected = paymentCategories[session.id] ?? '';
         if (
             selected &&
-            props.incomeCategories.some((category) => String(category.id) === selected)
+            props.incomeCategories.some(
+                (category) => String(category.id) === selected,
+            )
         ) {
             return selected;
         }
@@ -658,7 +665,9 @@ export default function GamingLiveOperations() {
             : '';
     }
 
-    function paymentConfigurationNotice(session: GamingSession): string | null {
+    function paymentConfigurationNotice(
+        session: GamingSession,
+    ): string | null {
         if (!props.canManageFinance) return null;
 
         const accountCount = paymentAccountOptions(session).length;
@@ -686,7 +695,8 @@ export default function GamingLiveOperations() {
         const bill = session.bill;
         const accountId = selectedPaymentAccountId(session);
         const categoryId = selectedPaymentCategoryId(session);
-        const amount = paymentAmounts[session.id] ?? bill?.remainingAmount ?? '';
+        const amount =
+            paymentAmounts[session.id] ?? bill?.remainingAmount ?? '';
         const amountComparedToZero = compareDecimalAmounts(amount, '0');
         const amountComparedToRemaining = bill
             ? compareDecimalAmounts(amount, bill.remainingAmount)
