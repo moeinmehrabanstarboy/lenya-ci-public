@@ -477,7 +477,7 @@ class EntitlementTest extends TestCase
         ]);
         $this->assertSame(
             [$newerWorkspace->getKey()],
-            app(\App\Services\Subscriptions\EntitlementService::class)
+            app(EntitlementService::class)
                 ->writableBusinessWorkspaceIds($tenant)
                 ->all(),
         );
@@ -507,7 +507,7 @@ class EntitlementTest extends TestCase
 
         $this->assertSame(
             [$workspaces[3]->getKey()],
-            app(\App\Services\Subscriptions\EntitlementService::class)
+            app(EntitlementService::class)
                 ->writableBusinessWorkspaceIds($tenant)
                 ->all(),
         );
@@ -533,7 +533,7 @@ class EntitlementTest extends TestCase
         $this->assertSame($growthPlan->getKey(), $subscription->fresh()->plan_id);
         $this->assertSame(
             [$workspaces[0]->getKey(), $workspaces[1]->getKey(), $workspaces[3]->getKey()],
-            app(\App\Services\Subscriptions\EntitlementService::class)
+            app(EntitlementService::class)
                 ->writableBusinessWorkspaceIds($tenant)
                 ->all(),
         );
