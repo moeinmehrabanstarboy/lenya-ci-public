@@ -92,16 +92,16 @@ class ChangeSubscriptionPlan
             }
 
             $currentPlan = $subscription->plan()->firstOrFail();
-            $currentBusinessEntitlement = $currentPlan->entitlements()
-                ->where('feature_key', EntitlementService::QUOTA_BUSINESS_WORKSPACES)
-                ->first()?->value;
-            $currentLimit = is_array($currentBusinessEntitlement)
-                ? (($currentBusinessEntitlement['mode'] ?? null) === 'multi'
-                    ? null
-                    : (isset($currentBusinessEntitlement['limit'])
-                        ? max(0, (int) $currentBusinessEntitlement['limit'])
-                        : 0))
-                : 0;
+            $entitlements = app(EntitlementService::class);
+            $currentQuota = $entitlements->workspaceQuotaDefinition($currentPlan);
+            $targetQuota = $entitlements->workspaceQuotaDefinition($targetPlan);
+            $currentLimit = $currentQuota['limit'];
+            $targetLimit = $targetQuota['limit'];
+            $isDowngrade = $entitlements->isPlanDowngrade($currentPlan, $targetPlan);
+            $isCapacityDowngrade = $currentQuota['mode'] === 'multi'
+                ? $targetQuota['mode'] !== 'multi'
+                : ($targetQuota['mode'] !== 'multi'
+                    && ($targetLimit ?? 0) < ($currentLimit ?? 0));
 
             $businessWorkspaceIds = Workspace::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->getKey())
@@ -114,38 +114,9 @@ class ChangeSubscriptionPlan
                 ->values();
 
             $businessWorkspaceCount = $businessWorkspaceIds->count();
-            $businessEntitlement = $targetPlan->entitlements()
-                ->where('feature_key', EntitlementService::QUOTA_BUSINESS_WORKSPACES)
-                ->first()?->value;
-
-            if (! is_array($businessEntitlement)) {
-                throw ValidationException::withMessages([
-                    'plan' => 'سهمیه فضای کسب‌وکار برای پلن مقصد تعریف نشده یا معتبر نیست.',
-                ]);
-            }
-
-            if (($businessEntitlement['mode'] ?? null) === 'multi') {
-                $targetLimit = null;
-            } else {
-                $configuredLimit = $businessEntitlement['limit'] ?? null;
-
-                if (! is_int($configuredLimit) || $configuredLimit < 0) {
-                    throw ValidationException::withMessages([
-                        'plan' => 'تنظیم سهمیه فضای کسب‌وکار در پلن مقصد معتبر نیست.',
-                    ]);
-                }
-
-                $targetLimit = $configuredLimit;
-            }
-
             $overQuotaCount = $targetLimit === null
                 ? 0
                 : max(0, $businessWorkspaceCount - $targetLimit);
-            $isCapacityDowngrade = $currentLimit === null
-                ? $targetLimit !== null
-                : ($targetLimit !== null && $targetLimit < $currentLimit);
-            $isDowngrade = (int) $targetPlan->level < (int) $currentPlan->level
-                || $isCapacityDowngrade;
 
             $retainedIds = $businessWorkspaceIds->all();
 
@@ -228,12 +199,11 @@ class ChangeSubscriptionPlan
             $subscription->save();
 
             $eventMetadata = [
-                'change_type' => $targetPlan->level > $currentPlan->level
-                    ? 'upgrade'
-                    : 'downgrade',
+                'change_type' => $isDowngrade ? 'downgrade' : 'upgrade',
                 'existing_business_workspaces' => $businessWorkspaceCount,
                 'target_business_workspace_limit' => $targetLimit,
                 'over_quota_business_workspaces' => $overQuotaCount,
+                'workspace_capacity_downgrade' => $isCapacityDowngrade,
                 'retained_business_workspace_ids' => $retainedIds,
                 'read_only_business_workspace_ids' => $readOnlyIds,
             ];
