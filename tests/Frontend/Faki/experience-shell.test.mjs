@@ -16,6 +16,7 @@ void test('FAKI is the assistant identity while Lenya remains the product brand'
     const message = read(
         '../../../resources/js/components/ai/assistant-message.tsx',
     );
+    const aiChatHook = read('../../../resources/js/hooks/ai/use-ai-chat.ts');
 
     assert.ok(experience.includes('فاکی | دستیار هوشمند Lenya'));
     assert.ok(experience.includes('شخصیت دیجیتال فاکی، دستیار هوشمند Lenya'));
@@ -229,7 +230,14 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
     assert.ok(chat.includes('toolsLoadedRef'));
     assert.ok(chat.includes('formsLoadedRef'));
     assert.ok(chat.includes('!chat.formsLoading && !formsLoadedRef.current'));
+    assert.ok(chat.includes('toolsRequestVersionRef'));
+    assert.ok(chat.includes('currentWorkspaceIdRef.current'));
+    assert.ok(chat.includes('chat.resetForms()'));
+    assert.ok(chat.includes('requestVersion !== toolsRequestVersionRef.current'));
     assert.ok(chat.includes('currentWorkspace?.id'));
+    assert.ok(aiChatHook.includes('formsRequestSequenceRef'));
+    assert.ok(aiChatHook.includes('requestSequence !== formsRequestSequenceRef.current'));
+    assert.ok(aiChatHook.includes('const resetForms = useCallback'));
     assert.ok(chat.includes('قالب‌های عملیاتی مجاز'));
     assert.ok(chat.includes('عملیات نوشتنی و تأییدشده'));
     assert.ok(chat.includes('data-chat-active="true"'));
