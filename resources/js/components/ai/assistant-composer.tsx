@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ArrowUp,
     AudioLines,
@@ -35,6 +35,7 @@ export default function AssistantComposer({
     onSubmit,
     onVoiceSubmit,
     onVoiceAudioReady,
+    onAudioLevel,
     experienceMode = 'text',
     onStop,
 }: {
@@ -47,6 +48,7 @@ export default function AssistantComposer({
         onComplete?: (serverMessageId: string) => void,
     ) => Promise<string | null>;
     onVoiceAudioReady?: (serverMessageId: string, audio: Blob) => Promise<void>;
+    onAudioLevel?: (level: number) => void;
     experienceMode?: AiExperienceMode;
     onStop: () => void;
 }) {
@@ -133,6 +135,10 @@ export default function AssistantComposer({
         onStop,
         experienceMode === 'live-voice',
     );
+
+    useEffect(() => {
+        onAudioLevel?.(liveVoice.audioLevel);
+    }, [liveVoice.audioLevel, onAudioLevel]);
 
     function handleMicPointerDown(
         event: React.PointerEvent<HTMLButtonElement>,

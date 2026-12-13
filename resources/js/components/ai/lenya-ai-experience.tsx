@@ -28,6 +28,7 @@ const navigationItems = [
 
 export default function LenyaAiExperience() {
     const [mode, setMode] = useState<AiExperienceMode>('text');
+    const [audioLevel, setAudioLevel] = useState(0);
 
     return (
         <>
@@ -136,7 +137,26 @@ export default function LenyaAiExperience() {
                     <section
                         className="lenya-ai-experience__stage"
                         aria-label="شخصیت دیجیتال Lenya"
+                        data-speaking={audioLevel > 0.06 ? 'true' : 'false'}
                     >
+                        <svg
+                            className="lenya-ai-experience__mouth"
+                            viewBox="0 0 999 936"
+                            preserveAspectRatio="none"
+                            aria-hidden="true"
+                        >
+                            <g opacity={Math.min(0.9, audioLevel * 1.7)}>
+                                <path
+                                    d={`M 465 381 C 488 ${367 - audioLevel * 7} 541 ${367 - audioLevel * 7} 565 381 C 551 ${394 + audioLevel * 10} 483 ${394 + audioLevel * 10} 465 381 Z`}
+                                    fill="#100f16"
+                                />
+                                <path
+                                    d={`M 476 378 C 497 ${371 - audioLevel * 2} 536 ${371 - audioLevel * 2} 554 378 C 542 386 489 387 476 378 Z`}
+                                    fill="#e8e8e7"
+                                    opacity="0.92"
+                                />
+                            </g>
+                        </svg>
                         <div
                             className="lenya-ai-experience__mode-dock"
                             role="group"
@@ -176,7 +196,11 @@ export default function LenyaAiExperience() {
                         className="lenya-ai-experience__chat-panel"
                         aria-label="پنل گفتگو"
                     >
-                        <AssistantChat variant="panel" experienceMode={mode} />
+                        <AssistantChat
+                            variant="panel"
+                            experienceMode={mode}
+                            onAudioLevel={setAudioLevel}
+                        />
                     </aside>
                 </div>
             </main>

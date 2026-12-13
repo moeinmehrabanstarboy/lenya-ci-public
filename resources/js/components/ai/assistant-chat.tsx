@@ -42,9 +42,11 @@ type SharedProps = {
 export default function AssistantChat({
     variant = 'page',
     experienceMode = 'text',
+    onAudioLevel,
 }: {
     variant?: 'page' | 'panel';
     experienceMode?: AiExperienceMode;
+    onAudioLevel?: (level: number) => void;
 }) {
     const chat = useAiChat();
     const { tenancy } = usePage<SharedProps>().props;
@@ -767,6 +769,7 @@ export default function AssistantChat({
                             onSubmit={chat.sendMessage}
                             onVoiceSubmit={chat.sendVoiceMessage}
                             onVoiceAudioReady={saveVoiceReplyAudio}
+                            onAudioLevel={onAudioLevel}
                             experienceMode={experienceMode}
                             onStop={chat.stop}
                         />
