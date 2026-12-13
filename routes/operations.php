@@ -9,7 +9,7 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,store'
         ->name('workspaces.store.vertical');
 });
 
-Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/operations')->group(function (): void {
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:*,operations|inventory'])->prefix('/workspaces/{workspace}/operations')->group(function (): void {
     Route::get('/', [SharedOperationsController::class, 'dashboard'])
         ->name('workspaces.operations.dashboard');
 
