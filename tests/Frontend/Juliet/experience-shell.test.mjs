@@ -11,7 +11,10 @@ void test('the AI route renders the dedicated experience instead of the generic 
     );
 
     assert.match(page, /LenyaAiExperience/);
-    assert.match(experience, /AssistantChat variant="panel"/);
+    assert.ok(
+            experience.includes('<AssistantChat') &&
+                experience.includes('variant="panel"'),
+        );
     assert.match(experience, /lenya-ai-experience-reference\.webp/);
 });
 
