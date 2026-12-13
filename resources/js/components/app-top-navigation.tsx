@@ -676,10 +676,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
         setSearch('');
     }
 
-    function handleShortcutClick(
-        event: MouseEvent,
-        item: ShortcutItem,
-    ) {
+    function handleShortcutClick(event: MouseEvent, item: ShortcutItem) {
         const needsBranchSetup =
             item.requiresActiveBranch &&
             activeWorkspace?.active_branches_count === 0;
