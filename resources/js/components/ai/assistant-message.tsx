@@ -41,7 +41,6 @@ export default function AssistantMessage({
     const outputAudioFrameRef = useRef<number | null>(null);
     const outputAudioLevelRef = useRef(0);
 
-
     useEffect(() => {
         if (
             displayMode !== 'audio' ||
