@@ -8,8 +8,9 @@
 - Integration branch: `development`
 - Base commit at branch creation: `15092388a9464a4b58dc6d9e97e67c75087ace08`
 - Main branch: untouched
-- Last FAKI commit: not yet recorded at bootstrap
-- Current stage: setup and baseline audit
+- Last FAKI commit: `5987c62f195792c7a57b17e80cfb88590d929b82`
+- Previous FAKI commit: `e9e9381c0dde992a6c0a249f4a3692e911de6038`
+- Current stage: FAKI assistant identity and regression harness committed; exact-head CI pending
 
 ## Last completed work
 
@@ -20,6 +21,10 @@
 5. Compared the old Juliet branch against current development: 0 commits ahead, 49 behind; keep it historical and do not resume work on it.
 6. Reviewed the integrated AI experience component, chat panel, voice composer, message audio presentation, visual stylesheet and the existing Juliet visual/browser workflow.
 7. Confirmed the original reference blob exists at `docs/ai-execution/juliet/lenya-ai-reference.webp` with SHA-256 `58be93d7027d515690a7dc1d6c64fd6f3ea4afcbe5e3b8713837b40015c9d77e`.
+8. Added the exact same Git blob at `docs/ai-execution/faki/reference/lenya-ai-reference.webp`; original Juliet asset remains unchanged.
+9. Registered FAKI branch scope in `AGENTS.md` and `docs/coordination/branch-governance.md`.
+10. Updated assistant greeting/header/status/accessible labels to FAKI while preserving Lenya logo and brand.
+11. Added FAKI frontend contracts, browser visual/responsive test and FAKI-specific Actions workflow.
 
 ## Last known implementation files reviewed
 
@@ -37,21 +42,24 @@
 
 - Completed in the inherited development baseline: reference-based shell, existing three-mode UI, voice behavior and previous Juliet CI checks.
 - Completed for FAKI setup: branch creation from the exact base and baseline audit.
-- Pending in FAKI: FAKI naming, dedicated tests/workflow, exact-HEAD validation, PR and development integration.
+- Completed for FAKI: persona labeling, same-blob reference copy, governance/docs, frontend test source, browser test source and dedicated workflow.
+- Pending: exact-head workflow execution, fixes, PR, and development integration.
 - Do not mark inherited tests as exact FAKI validation until the FAKI branch head has actually run them.
 
 ## Git status and safety
 
 - Remote branch exists: `feature/lenya-ai-experience-faki`.
 - Initial branch HEAD: `15092388a9464a4b58dc6d9e97e67c75087ace08`.
+- Latest committed HEAD: `5987c62f195792c7a57b17e80cfb88590d929b82`.
+- Latest code changes are committed; no local machine working-tree status is available through the connector.
 - No direct change to `development` or `main`.
 - The remote connector exposes commit/ref state but not a local user's working tree or uncommitted local changes. Do not claim that a local Working Tree is clean without checking it in the local repository.
 - Preserve all existing branch and PR refs.
 
 ## Exact next action
 
-Finish the governance/bootstrap commit on the FAKI branch, then implement the assistant identity changes in the existing React components. Add FAKI-specific frontend and browser tests and clone the already-established Juliet workflow with only the FAKI-specific branch, path and artifact names changed. Keep the original Juliet asset unchanged and use the exact same image blob in the FAKI reference folder.
+Inspect the FAKI workflow file and source diff, then retrieve the push-triggered workflow runs for exact HEAD `5987c62f195792c7a57b17e80cfb88590d929b82`. Resolve any failing formatter, test, build, browser or MySQL jobs before opening an integration PR.
 
 ## First action when resuming
 
-Read `STATUS.md`, this `CHECKPOINT.md`, `TASKS.md`, `DECISIONS.md`, then confirm the current FAKI branch head and compare it with `origin/development`. Check the actual code and test results before relying on this checkpoint.
+Read `STATUS.md`, this `CHECKPOINT.md`, `TASKS.md` and `TEST-REPORT.md`; confirm the current FAKI branch head and compare it with `origin/development`; inspect the push workflow's exact-head results before doing further implementation.

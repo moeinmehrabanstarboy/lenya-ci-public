@@ -10,13 +10,13 @@
 
 ## Current status
 
-- **Progress: 22% (initial audit and branch/bootstrap phase).** This is not a completion estimate for the visual/product mission.
-- **Current phase:** repository governance, reference preservation and durable recovery setup.
+- **Progress: 42% (repository audit, governance, reference preservation, FAKI identity and regression harness).** Exact-head validation remains pending.
+- **Current phase:** FAKI identity integrated; FAKI-specific frontend/browser checks and Actions workflow committed.
 - **FAKI branch:** created from the exact `development` HEAD `15092388a9464a4b58dc6d9e97e67c75087ace08`.
 - **Prior implementation:** the visual shell, the three interaction modes, private voice history and avatar audio behavior are already present in `development` from merged PR #132. FAKI must validate the inherited implementation and apply the new assistant identity without rebuilding it unnecessarily.
 - **Previous Juliet PR:** #132 is closed and merged into `development` at merge commit `df0bf1158ffca5f848de782b65c7e256fe200f73`.
 - **Historical Juliet source branch:** `feature/lenya-ai-experience-juliet` is 49 commits behind current `development` and 0 commits ahead at the time of this audit. It is historical; do not continue on it.
-- **Exact FAKI-head tests:** not yet run.
+- **Exact FAKI-head tests:** not yet run; the first FAKI implementation commit is `5987c62f195792c7a57b17e80cfb88590d929b82`.
 - **Local WAMP/Ollama/RAG acceptance:** not yet run in this environment.
 - **main:** not modified.
 
@@ -33,20 +33,20 @@
 
 ## FAKI work remaining
 
-1. Register FAKI branch authorization and maintain exact-scope governance.
-2. Preserve an unchanged reference asset under `docs/ai-execution/faki/reference/`.
-3. Set FAKI as the assistant identity while preserving Lenya branding.
-4. Add FAKI frontend and browser assertions for identity, three modes, hidden voice transcripts, responsive geometry and reference integrity.
-5. Add FAKI-specific CI, including MySQL voice persistence/private access and visual regression.
-6. Run exact-HEAD tests and security checks; fix all failures.
-7. Open a PR to `development` and merge only after acceptance checks pass.
-8. Keep `main` untouched; owner-side local acceptance remains a separate release gate.
+1. Run the FAKI-specific frontend, TypeScript, formatter, browser, visual and MySQL workflow on the exact branch head.
+2. Fix any failing checks and rerun them; inspect the actual SSIM and browser evidence.
+3. Run relevant full Laravel/security/dependency regressions and record exact-head workflow IDs.
+4. Confirm local WAMP, microphone, Ollama Qwen, RAG/citations and device performance with owner-side acceptance; these remain unverified here.
+5. Review the exact diff, open a PR to `development`, and merge only after the required checks pass.
+6. Keep `main` untouched until local acceptance and separate release approval.
 
 ## Git and commits
 
 - Initial base: `15092388a9464a4b58dc6d9e97e67c75087ace08`.
 - Initial working tree: branch was created at the base; no FAKI commit existed at status initialization.
-- FAKI commit history: update this section after each commit.
+- Bootstrap commit: `e9e9381c0dde992a6c0a249f4a3692e911de6038` (governance, required docs and exact reference blob).
+- Implementation commit: `5987c62f195792c7a57b17e80cfb88590d929b82` (FAKI identity, tests and dedicated workflow).
+- FAKI exact-head validation is pending.
 - No force-push, branch deletion, history rewrite or main-branch change is authorized.
 
 ## Blockers / limitations
