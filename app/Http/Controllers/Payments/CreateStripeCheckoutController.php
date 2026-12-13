@@ -4,11 +4,12 @@ namespace App\Http\Controllers\Payments;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
-use App\Services\Subscriptions\EntitlementService;
 use App\Services\Payments\StripeCheckoutService;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class CreateStripeCheckoutController extends Controller
 {
@@ -43,7 +44,7 @@ class CreateStripeCheckoutController extends Controller
             $currentSubscription?->plan
             && $entitlements->isPlanDowngrade($currentSubscription->plan, $plan)
         ) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'plan' => 'برای تنزل پلن، از مسیر انتخاب فضاهای باقی‌مانده استفاده کنید.',
             ]);
         }
