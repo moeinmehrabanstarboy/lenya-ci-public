@@ -245,38 +245,46 @@ class EntitlementService
     /**
      * Return the current workspace member quota. The owner is included.
      *
-     * @return array{limit: int, used: int, remaining: int}
+     * @return array{limit: int|null, used: int, remaining: int|null}
      */
     public function workspaceMemberQuota(Tenant $tenant, Workspace $workspace): array
     {
         $this->assertQuotaWorkspace($tenant, $workspace);
         $subscription = $this->activeSubscription($tenant);
-        $limit = $subscription ? $this->quotaLimit((int) $subscription->plan_id, 'workspace_members') : 0;
+        $limit = $subscription ? $this->quotaLimit((int) $subscription->plan_id, 'workspace_members') : null;
         $used = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('status', 'active')
             ->count();
 
-        return ['limit' => $limit, 'used' => $used, 'remaining' => max(0, $limit - $used)];
+        return [
+            'limit' => $limit,
+            'used' => $used,
+            'remaining' => $limit === null ? null : max(0, $limit - $used),
+        ];
     }
 
     /**
      * Return the branch quota. Inactive branches still count toward the limit.
      *
-     * @return array{limit: int, used: int, remaining: int}
+     * @return array{limit: int|null, used: int, remaining: int|null}
      */
     public function workspaceBranchQuota(Tenant $tenant, Workspace $workspace): array
     {
         $this->assertQuotaWorkspace($tenant, $workspace);
         $subscription = $this->activeSubscription($tenant);
-        $limit = $subscription ? $this->quotaLimit((int) $subscription->plan_id, 'workspace_branches') : 0;
+        $limit = $subscription ? $this->quotaLimit((int) $subscription->plan_id, 'workspace_branches') : null;
         $used = Branch::withoutGlobalScopes()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->count();
 
-        return ['limit' => $limit, 'used' => $used, 'remaining' => max(0, $limit - $used)];
+        return [
+            'limit' => $limit,
+            'used' => $used,
+            'remaining' => $limit === null ? null : max(0, $limit - $used),
+        ];
     }
 
     /**
@@ -295,6 +303,11 @@ class EntitlementService
         }
 
         $limit = $this->quotaLimit((int) $subscription->plan_id, 'workspace_members');
+
+        if ($limit === null) {
+            return;
+        }
+
         $activeMembers = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -323,6 +336,11 @@ class EntitlementService
         }
 
         $limit = $this->quotaLimit((int) $subscription->plan_id, 'workspace_branches');
+
+        if ($limit === null) {
+            return;
+        }
+
         $branchCount = Branch::withoutGlobalScopes()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -346,15 +364,21 @@ class EntitlementService
         }
     }
 
-    private function quotaLimit(int $planId, string $quotaKey): int
+    private function quotaLimit(int $planId, string $quotaKey): ?int
     {
         $limit = DB::table('plan_quotas')
             ->where('plan_id', $planId)
             ->where('quota_key', $quotaKey)
             ->value('quota_limit');
 
-        if (! is_numeric($limit) || (int) $limit < 1) {
-            throw new AuthorizationException('The active plan is missing a valid quota definition.');
+        // An unset optional quota means no plan-specific limit is configured.
+        // It is distinct from an explicitly configured zero-capacity quota.
+        if ($limit === null) {
+            return null;
+        }
+
+        if (! is_numeric($limit) || (int) $limit < 0) {
+            throw new AuthorizationException('The active plan has an invalid quota definition.');
         }
 
         return (int) $limit;
