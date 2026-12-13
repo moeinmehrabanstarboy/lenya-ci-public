@@ -80,3 +80,20 @@
 - [ ] Run the independent dependency/security audit after PR #145 is marked ready; the current Draft skip is not a pass.
 - [ ] Merge PR #145 into `development` only after all required checks and security review pass.
 - [x] Keep `main` untouched and preserve the original FAKI branch.
+
+
+## Phase 8 — Final exact-head validation and integration (2026-12-13)
+
+- [x] Exact-head FAKI frontend formatter/lint, TypeScript, contracts and production build.
+- [x] Exact-head FAKI authenticated Playwright desktop geometry, real menu actions, responsive layout and browser-error checks.
+- [x] Exact-head MySQL 8.4 voice persistence and private-audio access isolation.
+- [x] Exact-head Juliet compatibility suite.
+- [x] Full repository SQLite quality, migration, frontend contract, OpenAPI and production build suite.
+- [x] Full repository MySQL 8.4 suite and migration rollback/reapply.
+- [x] Real Laravel AI browser API/SSE and write-tool/form preview → approval → execute lifecycle.
+- [x] Persian voice validation.
+- [x] Push-triggered dependency/security audit.
+- [ ] Mark PR #145 Ready and confirm the PR-level security audit succeeds.
+- [ ] Final review and merge PR #145 into `development`.
+- [x] Keep `main` unchanged.
+- [ ] Owner-machine WAMP/microphone/Ollama/RAG/performance acceptance.
