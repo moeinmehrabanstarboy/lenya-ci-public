@@ -1,12 +1,15 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import {
+    ArrowLeft,
     Clock3,
     Gamepad2,
+    Info,
     Monitor,
     Plus,
     RefreshCw,
     Square,
+    Wallet,
 } from 'lucide-react';
 
 import { compareDecimalAmounts } from '@/lib/finance';
@@ -135,6 +138,15 @@ type FinancialAccount = {
     currency: string;
     branch_id: number | null;
 };
+
+type PaymentConfigurationGuide = {
+    title: string;
+    description: string;
+    accountMissing: boolean;
+    categoryMissing: boolean;
+    requiresSelection: boolean;
+};
+
 type PageProps = {
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
@@ -663,28 +675,70 @@ export default function GamingLiveOperations() {
             : '';
     }
 
-    function paymentConfigurationNotice(session: GamingSession): string | null {
+    function paymentConfigurationNotice(
+        session: GamingSession,
+    ): PaymentConfigurationGuide | null {
         if (!props.canManageFinance) return null;
 
         const accountCount = paymentAccountOptions(session).length;
         const categoryCount = props.incomeCategories.length;
+        const accountMissing = accountCount === 0;
+        const categoryMissing = categoryCount === 0;
+        const requiresSelection =
+            !accountMissing &&
+            !categoryMissing &&
+            ((accountCount > 1 && !selectedPaymentAccountId(session)) ||
+                (categoryCount > 1 && !selectedPaymentCategoryId(session)));
 
-        if (accountCount === 0) {
-            return 'برای ثبت پرداخت، ابتدا یک حساب فعال با ارز صورتحساب برای این شعبه در تنظیمات مالی ایجاد کنید.';
+        if (!accountMissing && !categoryMissing && !requiresSelection) {
+            return null;
         }
 
-        if (categoryCount === 0) {
-            return 'برای ثبت پرداخت، ابتدا یک دسته درآمد فعال در تنظیمات مالی ایجاد کنید.';
+        if (requiresSelection) {
+            return {
+                title: 'مقصد ثبت پرداخت را انتخاب کنید',
+                description:
+                    'چند حساب یا دسته درآمد فعال در دسترس است. از فهرست‌های همین بخش، حساب دریافت وجه و دسته درآمد موردنظر را انتخاب کنید.',
+                accountMissing: false,
+                categoryMissing: false,
+                requiresSelection: true,
+            };
         }
 
-        if (
-            (accountCount > 1 && !selectedPaymentAccountId(session)) ||
-            (categoryCount > 1 && !selectedPaymentCategoryId(session))
-        ) {
-            return 'برای ادامه، حساب دریافت وجه و دسته درآمد را انتخاب کنید.';
+        if (accountMissing && categoryMissing) {
+            return {
+                title: 'پیش‌نیازهای ثبت پرداخت کامل نیست',
+                description:
+                    'برای ثبت دریافت این صورتحساب، هم حساب مقصد و هم دسته‌بندی درآمد لازم است. هر دو مورد را از مسیرهای زیر تنظیم کنید و سپس به نشست برگردید.',
+                accountMissing: true,
+                categoryMissing: true,
+                requiresSelection: false,
+            };
         }
 
-        return null;
+        if (accountMissing) {
+            return {
+                title: 'حساب دریافت وجه برای این صورتحساب آماده نیست',
+                description:
+                    'یک حساب فعال با ارز «' +
+                    (session.bill?.currency ?? 'صورتحساب') +
+                    '» ایجاد کنید. حساب باید به شعبه «' +
+                    branch.name +
+                    '» اختصاص داشته باشد یا به‌صورت مشترک در سطح فضای کاری تعریف شده باشد.',
+                accountMissing: true,
+                categoryMissing: false,
+                requiresSelection: false,
+            };
+        }
+
+        return {
+            title: 'دسته درآمد برای ثبت پرداخت آماده نیست',
+            description:
+                'برای دسته‌بندی و ثبت صحیح دریافت در دفترکل، یک دسته درآمد فعال در فضای کاری ایجاد کنید.',
+            accountMissing: false,
+            categoryMissing: true,
+            requiresSelection: false,
+        };
     }
 
     function payBill(session: GamingSession) {
@@ -2025,6 +2079,8 @@ export default function GamingLiveOperations() {
                                 </p>
                             ) : (
                                 sessions.map((session) => {
+                                    const paymentGuide =
+                                        paymentConfigurationNotice(session);
                                     const station = stations.find(
                                         (item) => item.id === session.stationId,
                                     );
@@ -2766,17 +2822,111 @@ export default function GamingLiveOperations() {
                                                                 : 'grid gap-2 sm:grid-cols-2'
                                                         }
                                                     >
-                                                        {paymentConfigurationNotice(
-                                                            session,
-                                                        ) && (
-                                                            <p
+                                                        {paymentGuide && (
+                                                            <aside
+                                                                aria-labelledby={
+                                                                    'gaming-payment-guide-' +
+                                                                    session.id
+                                                                }
+                                                                aria-live="polite"
                                                                 role="status"
-                                                                className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground sm:col-span-2 xl:col-span-4"
+                                                                className="col-span-full overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-l from-primary/10 via-card to-card p-4 shadow-sm sm:p-5"
                                                             >
-                                                                {paymentConfigurationNotice(
-                                                                    session,
-                                                                )}
-                                                            </p>
+                                                                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                                                    <div className="flex min-w-0 items-start gap-3">
+                                                                        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+                                                                            {paymentGuide.requiresSelection ? (
+                                                                                <Info
+                                                                                    aria-hidden="true"
+                                                                                    className="size-5"
+                                                                                />
+                                                                            ) : (
+                                                                                <Wallet
+                                                                                    aria-hidden="true"
+                                                                                    className="size-5"
+                                                                                />
+                                                                            )}
+                                                                        </span>
+                                                                        <div className="min-w-0 space-y-1">
+                                                                            <p
+                                                                                id={
+                                                                                    'gaming-payment-guide-' +
+                                                                                    session.id
+                                                                                }
+                                                                                className="text-sm font-semibold text-foreground sm:text-base"
+                                                                            >
+                                                                                {
+                                                                                    paymentGuide.title
+                                                                                }
+                                                                            </p>
+                                                                            <p className="text-sm leading-6 text-muted-foreground">
+                                                                                {
+                                                                                    paymentGuide.description
+                                                                                }
+                                                                            </p>
+                                                                            {(paymentGuide.accountMissing ||
+                                                                                paymentGuide.categoryMissing) && (
+                                                                                <p className="pt-1 text-xs font-medium text-foreground/80">
+                                                                                    {paymentGuide.accountMissing &&
+                                                                                        'حساب فعال با ارز صورتحساب'}
+                                                                                    {paymentGuide.accountMissing &&
+                                                                                        paymentGuide.categoryMissing &&
+                                                                                        ' · '}
+                                                                                    {paymentGuide.categoryMissing &&
+                                                                                        'دسته درآمد فعال'}
+                                                                                </p>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                    {(paymentGuide.accountMissing ||
+                                                                        paymentGuide.categoryMissing) && (
+                                                                        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+                                                                            {paymentGuide.accountMissing && (
+                                                                                <Button
+                                                                                    asChild
+                                                                                    size="sm"
+                                                                                    variant="outline"
+                                                                                    className="w-full sm:w-auto"
+                                                                                >
+                                                                                    <Link
+                                                                                        href={
+                                                                                            '/workspaces/' +
+                                                                                            workspace.id +
+                                                                                            '/financial-accounts'
+                                                                                        }
+                                                                                    >
+                                                                                        مدیریت
+                                                                                        حساب‌های
+                                                                                        مالی
+                                                                                        <ArrowLeft className="mr-2 size-4" />
+                                                                                    </Link>
+                                                                                </Button>
+                                                                            )}
+                                                                            {paymentGuide.categoryMissing && (
+                                                                                <Button
+                                                                                    asChild
+                                                                                    size="sm"
+                                                                                    variant="outline"
+                                                                                    className="w-full sm:w-auto"
+                                                                                >
+                                                                                    <Link
+                                                                                        href={
+                                                                                            '/workspaces/' +
+                                                                                            workspace.id +
+                                                                                            '/ledger'
+                                                                                        }
+                                                                                    >
+                                                                                        مدیریت
+                                                                                        دسته‌های
+                                                                                        مالی
+                                                                                        <ArrowLeft className="mr-2 size-4" />
+                                                                                    </Link>
+                                                                                </Button>
+                                                                            )}
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            </aside>
                                                         )}
                                                         {props.canManageFinance && (
                                                             <>
