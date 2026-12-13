@@ -1477,7 +1477,6 @@ export default function StoreVariants() {
                                         disabled={
                                             busy ||
                                             !editName.trim() ||
-                                            !editSku.trim()
                                         }
                                     >
                                         ذخیره تغییرات
@@ -2005,7 +2004,6 @@ export default function StoreVariants() {
                                             !props.canManageCatalog ||
                                             !parentId ||
                                             !variantName.trim() ||
-                                            !variantSku.trim()
                                         }
                                     >
                                         ثبت تنوع
