@@ -1772,7 +1772,7 @@ class SharedOperationsServiceTest extends TestCase
             ]);
             $this->fail('A warehouse with stock history cannot be renamed.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('sku', $exception->errors());
+            $this->assertArrayHasKey('code', $exception->errors());
         }
 
         try {
@@ -2879,7 +2879,7 @@ class SharedOperationsServiceTest extends TestCase
             ]);
             $this->fail('A variant with stock history cannot have its name or SKU rewritten.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('name', $exception->errors());
+            $this->assertArrayHasKey('sku', $exception->errors());
         }
 
         $this->assertDatabaseHas('operations_products', [
