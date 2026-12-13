@@ -533,19 +533,22 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
         assert.ok(
-            await page.getByRole('heading', { name: 'Lenya AI' }).isVisible(),
+            await page
+                .getByRole('link', { name: 'Lenya Smart Assistant' })
+                .isVisible(),
+            'The approved Lenya brand must remain visible on desktop.',
         );
-        assert.equal(
-            await page.getByText('مدل محلی آماده · qwen3.5:4b').count(),
-            1,
+        assert.ok(
+            await page
+                .getByRole('group', { name: 'انتخاب روش گفتگو' })
+                .isVisible(),
+            'The three interaction modes must remain available.',
         );
         assert.equal(
             await page
-                .getByRole('button', {
-                    name: 'بررسی دوباره وضعیت سرویس هوش مصنوعی',
-                })
-                .count(),
-            1,
+                .getByRole('button', { name: 'متن', exact: true })
+                .getAttribute('aria-pressed'),
+            'true',
         );
 
         await page.setViewportSize({ width: 375, height: 812 });
@@ -1009,9 +1012,11 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                 text: 'سلام',
             });
         });
-        await page
-            .getByText('سلام', { exact: true })
-            .waitFor({ state: 'visible' });
+        assert.equal(
+            await page.getByText('سلام', { exact: true }).count(),
+            0,
+            'Live Voice must keep recognized speech hidden from the conversation UI.',
+        );
 
         await page.getByRole('button', { name: 'پایان صحبت' }).click();
         assert.equal(
@@ -1034,23 +1039,19 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             });
         });
 
-        await page
-            .getByRole('button', { name: 'ارسال به دستیار' })
-            .waitFor({ state: 'visible' });
-        assert.equal(
-            apiState.messages,
-            0,
-            'A finalized transcript must remain a draft until the user confirms it.',
-        );
-        await page.getByRole('button', { name: 'ارسال به دستیار' }).click();
-
         await page.waitForFunction(
             () =>
+                apiState.messages === 1 &&
                 window.__assistant4LiveVoice.audioPlays === 1 &&
                 window.__assistant4LiveVoice.ttsRequests === 1 &&
                 window.__assistant4LiveVoice.socket.readyState === 1,
             null,
             { timeout: 30000 },
+        );
+        assert.equal(
+            await page.getByText('سلام', { exact: true }).count(),
+            0,
+            'The finalized Live Voice transcript must remain hidden while Lenya replies.',
         );
 
         await page
@@ -1086,9 +1087,11 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                 text: 'گزارش فروش',
             });
         });
-        await page
-            .getByText('گزارش فروش', { exact: true })
-            .waitFor({ state: 'visible' });
+        assert.equal(
+            await page.getByText('گزارش فروش', { exact: true }).count(),
+            0,
+            'Barge-in transcripts must remain hidden in Live Voice mode.',
+        );
 
         await page.getByRole('button', { name: 'پایان صحبت' }).click();
         await page.evaluate(() => {
@@ -1104,20 +1107,18 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             });
         });
 
-        await page
-            .getByRole('button', { name: 'ارسال به دستیار' })
-            .waitFor({ state: 'visible' });
-        assert.equal(apiState.messages, 1);
-        await page.getByRole('button', { name: 'ارسال به دستیار' }).click();
-
-        for (
-            let attempt = 0;
-            attempt < 100 && apiState.messages < 2;
-            attempt += 1
-        ) {
-            await page.waitForTimeout(100);
-        }
-        assert.equal(apiState.messages, 2);
+        await page.waitForFunction(
+            () =>
+                apiState.messages === 2 &&
+                window.__assistant4LiveVoice.ttsRequests >= 2 &&
+                window.__assistant4LiveVoice.audioPlays >= 2,
+            null,
+            { timeout: 30000 },
+        );
+        assert.equal(
+            await page.getByText('گزارش فروش', { exact: true }).count(),
+            0,
+        );
         assert.equal(apiState.liveSessions, 1);
         assert.equal(apiState.messageRequestIds.length, 2);
         assert.equal(new Set(apiState.messageRequestIds).size, 2);
