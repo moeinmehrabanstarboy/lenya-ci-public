@@ -144,13 +144,7 @@ export default function AssistantChat({
                 return;
             }
 
-            const items = Array.isArray(response)
-                ? response
-                : isRecord(response) && Array.isArray(response.data)
-                  ? response.data
-                  : isRecord(response) && Array.isArray(response.items)
-                    ? response.items
-                    : [];
+            const items = Array.isArray(response) ? response : [];
 
             setAvailableTools(
                 items.flatMap((item) => {
