@@ -1104,3 +1104,16 @@ void test('live restaurant billing uses server-issued split bills, immutable tax
     assert.match(source, /مبالغ و مالیات در هر فاکتور ثابت شده‌اند/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('gaming dashboard supplies the branch collection expected by the branch switcher', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    const switcher = read(
+        'resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx',
+    );
+
+    assert.match(page, /branches:\\s*\\{/);
+    assert.match(page, /branches=\\{props\\.branches\\}/);
+    assert.doesNotMatch(page, /availableBranches/);
+    assert.match(switcher, /Array\\.isArray\\(branches\\)/);
+    assert.match(switcher, /branches\\.map\\(/);
+});
