@@ -1,0 +1,45 @@
+{
+  "viewport": {
+    "width": 1680,
+    "height": 936,
+    "devicePixelRatio": 1
+  },
+  "elements": {
+    "frame": {
+      "x": 0,
+      "y": 0,
+      "width": 1680,
+      "height": 936
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "width": 286,
+      "height": 936
+    },
+    "stage": {
+      "x": 286,
+      "y": 0,
+      "width": 999,
+      "height": 936
+    },
+    "chatPanel": {
+      "x": 1285,
+      "y": 0,
+      "width": 395,
+      "height": 936
+    },
+    "modeDock": {
+      "x": 463,
+      "y": 817,
+      "width": 384,
+      "height": 70
+    },
+    "reference": {
+      "x": 0,
+      "y": 0,
+      "width": 1680,
+      "height": 936
+    }
+  }
+}
