@@ -1901,16 +1901,26 @@ void test('Shared Operations product textareas expose visible keyboard focus', (
 
 void test('Lenya AI UI is registered only in its owned route fragment and React shell', () => {
     const page = read('resources/js/pages/ai/index.tsx');
-    const experience = read('resources/js/components/ai/lenya-ai-experience.tsx');
+    const experience = read(
+        'resources/js/components/ai/lenya-ai-experience.tsx',
+    );
     const uiRoutes = read('routes/ai/ui.php');
     const entry = read('resources/js/app.tsx');
     const controller = read(
         'app/Http/Controllers/Ai/Voice/AiPageController.php',
     );
 
-    assert.ok(page.includes("import LenyaAiExperience from '@/components/ai/lenya-ai-experience'"));
+    assert.ok(
+        page.includes(
+            "import LenyaAiExperience from '@/components/ai/lenya-ai-experience'",
+        ),
+    );
     assert.ok(page.includes('return <LenyaAiExperience />'));
-    assert.ok(experience.includes("import AssistantChat from '@/components/ai/assistant-chat'"));
+    assert.ok(
+        experience.includes(
+            "import AssistantChat from '@/components/ai/assistant-chat'",
+        ),
+    );
     assert.ok(experience.includes('<AssistantChat'));
     assert.ok(experience.includes('variant="panel"'));
     assert.ok(experience.includes('experienceMode={mode}'));
@@ -2540,7 +2550,7 @@ void test('Live Voice stage makes turn ownership, microphone state and the next 
     for (const required of [
         'id="lenya-live-voice-stage"',
         'LENYA / LIVE VOICE',
-        "const liveStepLabels = isLiveVoiceMode",
+        'const liveStepLabels = isLiveVoiceMode',
         "? ['اتصال', 'نوبت شما', 'پردازش', 'نوبت لنیا']",
         ": ['اتصال', 'نوبت شما', 'بازبینی', 'نوبت لنیا'];",
         'میکروفون فعال',
