@@ -214,9 +214,9 @@ function PlanQuotaCard({
                     )}
                 </fieldset>
 
-                {form.errors.plan && (
+                {(form.errors as Record<string, string | undefined>).plan && (
                     <p className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
-                        {form.errors.plan}
+                        {(form.errors as Record<string, string | undefined>).plan}
                     </p>
                 )}
 
