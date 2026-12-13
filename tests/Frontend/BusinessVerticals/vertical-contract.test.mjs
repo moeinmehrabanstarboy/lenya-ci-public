@@ -1142,10 +1142,7 @@ void test('gaming bill payments default only unambiguous destinations and explai
         page,
         /function paymentConfigurationNotice\(\s*session: GamingSession,\s*\): string \| null/,
     );
-    assert.match(
-        page,
-        /paymentConfigurationNotice\(\s*session,\s*\)/,
-    );
+    assert.match(page, /paymentConfigurationNotice\(\s*session,\s*\)/);
     assert.ok(
         page.includes(
             'برای ثبت پرداخت، ابتدا یک حساب فعال با ارز صورتحساب برای این شعبه در تنظیمات مالی ایجاد کنید.',
@@ -1163,12 +1160,6 @@ void test('gaming bill payments default only unambiguous destinations and explai
             "paymentAmounts[session.id] ?? bill?.remainingAmount ?? ''",
         ),
     );
-    assert.match(
-        page,
-        /value=\{selectedPaymentAccountId\(\s*session,\s*\)\}/,
-    );
-    assert.match(
-        page,
-        /value=\{selectedPaymentCategoryId\(\s*session,\s*\)\}/,
-    );
+    assert.match(page, /value=\{selectedPaymentAccountId\(\s*session,\s*\)\}/);
+    assert.match(page, /value=\{selectedPaymentCategoryId\(\s*session,\s*\)\}/);
 });
