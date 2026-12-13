@@ -382,7 +382,17 @@ class RecordFinancialTransaction
                 }
             }
 
-            $this->chart->ensure($lockedWorkspace, $actor);
+            if ($gamingPayment) {
+                $this->chart->ensureForGamingPayment(
+                    $lockedWorkspace,
+                    $actor,
+                    (int) $branchId,
+                    (int) $sourceId,
+                    (int) $categoryId,
+                );
+            } else {
+                $this->chart->ensure($lockedWorkspace, $actor);
+            }
 
             $chartAccountIds = [];
             foreach ($accountIds as $accountId) {
