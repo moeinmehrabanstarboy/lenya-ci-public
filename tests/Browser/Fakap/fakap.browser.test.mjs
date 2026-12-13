@@ -127,7 +127,10 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
             name: /ورود به داشبورد گیم‌نت/,
         });
         await gamingLink.waitFor();
-        assert.equal(await gamingLink.getAttribute('href'), '/workspaces/11/gaming');
+        assert.equal(
+            await gamingLink.getAttribute('href'),
+            '/workspaces/11/gaming',
+        );
 
         const factoryLink = page.getByRole('link', {
             name: /ورود به پنل مدیریت تولید/,
