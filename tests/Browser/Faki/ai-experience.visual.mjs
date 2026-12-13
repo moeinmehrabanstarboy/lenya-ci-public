@@ -238,12 +238,15 @@ try {
 
     await navigation.getByRole('button', { name: 'ابزارها و دستورات' }).click();
     await page.getByRole('heading', { name: 'ابزارها و دستورات' }).waitFor();
+    await page.getByRole('heading', { name: 'ابزارهای مجاز این حساب' }).waitFor();
     await navigation.getByRole('button', { name: 'حافظه و دانش' }).click();
     await page.getByRole('heading', { name: 'حافظه و دانش' }).waitFor();
     await navigation
         .getByRole('button', { name: 'اتوماسیون و گردش کار' })
         .click();
     await page.getByRole('heading', { name: 'گردش‌کارهای قابل اجرا' }).waitFor();
+    await page.getByRole('heading', { name: 'عملیات نوشتنی و تأییدشده' }).waitFor();
+    await page.getByText('فقط پس از پیش‌نمایش و تأیید صریح اجرا می‌شوند.').waitFor();
     await navigation.getByRole('button', { name: 'دستیار هوشمند' }).click();
     assert.equal(
         await navigation
