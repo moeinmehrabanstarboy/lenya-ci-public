@@ -2,6 +2,7 @@
 
 namespace App\Services\Subscriptions;
 
+use App\Models\Plan;
 use App\Models\Subscription;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -118,6 +119,18 @@ final class ApplySubscriptionProviderTransition
         // Eloquent saving hooks, then append the event in this transaction.
         $subscription->forceFill([...$changes, 'updated_at' => $occurredAt]);
 
+        if (
+            array_key_exists('plan_id', $changes)
+            && (int) $before['plan_id'] !== (int) $subscription->plan_id
+        ) {
+            $this->reconcileWritableWorkspaceSelections(
+                (int) $subscription->tenant_id,
+                (int) $subscription->getKey(),
+                (int) $before['plan_id'],
+                (int) $subscription->plan_id,
+            );
+        }
+
         $after = [
             'status' => $subscription->status,
             'plan_id' => $subscription->plan_id === null ? null : (int) $subscription->plan_id,
@@ -149,5 +162,128 @@ final class ApplySubscriptionProviderTransition
         ]);
 
         return true;
+    }
+
+    /**
+     * A provider-confirmed capacity increase preserves the owner's current
+     * writable set and fills newly available slots in stable workspace order.
+     * A provider callback is never allowed to make a capacity downgrade,
+     * because that requires an explicit owner selection through the downgrade
+     * endpoint.
+     */
+    private function reconcileWritableWorkspaceSelections(
+        int $tenantId,
+        int $subscriptionId,
+        int $fromPlanId,
+        int $toPlanId,
+    ): void {
+        $plans = Plan::query()
+            ->with('entitlements')
+            ->whereIn('id', [$fromPlanId, $toPlanId])
+            ->get()
+            ->keyBy('id');
+
+        $currentPlan = $plans->get($fromPlanId);
+        $targetPlan = $plans->get($toPlanId);
+
+        if (! $currentPlan || ! $targetPlan) {
+            throw new RuntimeException('Subscription plan transition references a missing plan.');
+        }
+
+        $entitlements = app(EntitlementService::class);
+        $currentQuota = $entitlements->workspaceQuotaDefinition($currentPlan);
+        $targetQuota = $entitlements->workspaceQuotaDefinition($targetPlan);
+
+        $workspaceIds = DB::table('workspaces')
+            ->where('tenant_id', $tenantId)
+            ->where('type', 'business')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values();
+
+        $targetLimit = $targetQuota['limit'];
+        $usage = $workspaceIds->count();
+
+        $selectionQuery = DB::table('subscription_workspace_selections')
+            ->where('tenant_id', $tenantId)
+            ->where('subscription_id', $subscriptionId);
+        $hasExplicitSelection = (clone $selectionQuery)->exists();
+
+        if ($hasExplicitSelection) {
+            $previousWritableIds = (clone $selectionQuery)
+                ->where('is_writable', true)
+                ->orderBy('workspace_id')
+                ->pluck('workspace_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->filter(static fn (int $id): bool => $workspaceIds->contains($id))
+                ->values();
+        } else {
+            $previousWritableIds = $currentQuota['mode'] === 'multi'
+                ? $workspaceIds
+                : $workspaceIds->take($currentQuota['limit'] ?? 0)->values();
+        }
+
+        // A provider callback must not silently decide which spaces become
+        // read-only. Checkout routes already reject downgrades; this additional
+        // server-side guard protects old pending payments and forged callbacks.
+        $isCapacityDowngrade = $currentQuota['mode'] === 'multi'
+            ? $targetQuota['mode'] !== 'multi'
+            : ($targetQuota['mode'] !== 'multi'
+                && ($targetLimit ?? 0) < ($currentQuota['limit'] ?? 0));
+
+        if ($isCapacityDowngrade || (
+            $targetLimit !== null && $previousWritableIds->count() > $targetLimit
+        )) {
+            throw new IlluminateValidationValidationException(
+                validator: IlluminateSupportFacadesValidator::make([], []),
+                response: null,
+                errorBag: 'default',
+                status: 422,
+            );
+        }
+
+        $nextWritableIds = $previousWritableIds;
+
+        if ($targetQuota['mode'] === 'multi') {
+            $nextWritableIds = $workspaceIds;
+        } elseif ($targetLimit !== null) {
+            $additionalCapacity = max(0, $targetLimit - $nextWritableIds->count());
+            $additionalIds = $workspaceIds
+                ->reject(static fn (int $id): bool => $nextWritableIds->contains($id))
+                ->take($additionalCapacity);
+            $nextWritableIds = $nextWritableIds->merge($additionalIds)->unique()->values();
+        }
+
+        // No override is necessary when every workspace fits. Deleting the
+        // selection restores the ordinary quota-derived writable set.
+        if ($targetLimit === null || $usage <= $targetLimit) {
+            $selectionQuery->delete();
+
+            return;
+        }
+
+        $selectedAt = now();
+        $writableLookup = $nextWritableIds->flip();
+        $rows = $workspaceIds
+            ->map(static fn (int $workspaceId): array => [
+                'tenant_id' => $tenantId,
+                'subscription_id' => $subscriptionId,
+                'workspace_id' => $workspaceId,
+                'is_writable' => $writableLookup->has($workspaceId),
+                'selected_by_user_id' => null,
+                'selected_at' => $selectedAt,
+                'created_at' => $selectedAt,
+                'updated_at' => $selectedAt,
+            ])
+            ->all();
+
+        $selectionQuery->delete();
+
+        if ($rows !== []) {
+            DB::table('subscription_workspace_selections')->insert($rows);
+        }
     }
 }
