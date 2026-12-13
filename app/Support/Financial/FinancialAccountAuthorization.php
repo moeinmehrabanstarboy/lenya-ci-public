@@ -47,7 +47,7 @@ class FinancialAccountAuthorization
         }
 
         if ($workspace->isPersonal()) {
-            $this->entitlements->assertCanUsePersonalFinance($tenant, $workspace);
+            $this->entitlements->assertCanUsePersonalFinance($tenant, $workspace, $user);
         }
     }
 
@@ -169,6 +169,7 @@ class FinancialAccountAuthorization
             $this->entitlements->assertCanUsePersonalFinance(
                 $tenant,
                 $workspace,
+                $user,
                 $forWrite,
             );
 
