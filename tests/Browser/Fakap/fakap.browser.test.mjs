@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { after, before, beforeEach, describe } from 'node:test';
+import { after, afterEach, before, beforeEach, describe } from 'node:test';
 
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
@@ -14,7 +14,7 @@ let page;
 async function openFixture(name, viewport = { width: 1365, height: 900 }) {
     page = await browser.newPage({ viewport });
     await page.goto(fixtureUrl + '?page=' + name);
-    await page.getByRole('main').waitFor({ state: 'visible' });
+    await page.locator('#app main').first().waitFor({ state: 'visible' });
 }
 
 async function assertNoHorizontalOverflow() {
@@ -123,26 +123,29 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
             .getByRole('button', { name: /همه فضاهای کسب‌وکاری/ })
             .click();
 
-        const gamingCard = page.locator('article').filter({
-            hasText: 'گیم‌نت آریا',
+        const gamingLink = page.getByRole('link', {
+            name: /ورود به داشبورد گیم‌نت/,
         });
-        await gamingCard
-            .getByRole('link', { name: /ورود به داشبورد گیم‌نت/ })
-            .waitFor();
+        await gamingLink.waitFor();
+        assert.equal(await gamingLink.getAttribute('href'), '/workspaces/11/gaming');
 
-        const factoryCard = page.locator('article').filter({
-            hasText: 'کارخانه سپهر',
+        const factoryLink = page.getByRole('link', {
+            name: /ورود به پنل مدیریت تولید/,
         });
-        await factoryCard
-            .getByRole('link', { name: /ورود به پنل مدیریت تولید/ })
-            .waitFor();
+        await factoryLink.waitFor();
+        assert.equal(
+            await factoryLink.getAttribute('href'),
+            '/workspaces/12/manufacturing',
+        );
 
-        const contractorCard = page.locator('article').filter({
-            hasText: 'پیمانکاری راه‌ساز',
+        const contractorLink = page.getByRole('link', {
+            name: /ورود به مدیریت پروژه‌ها/,
         });
-        await contractorCard
-            .getByRole('link', { name: /ورود به مدیریت پروژه‌ها/ })
-            .waitFor();
+        await contractorLink.waitFor();
+        assert.equal(
+            await contractorLink.getAttribute('href'),
+            '/workspaces/13/projects',
+        );
     });
 
     it('shows archived workspaces separately and supports vertical scrolling on mobile', async () => {
