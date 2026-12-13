@@ -198,6 +198,7 @@ final class WorkspaceProfileCatalog
         ],
     ];
 
+    /** Canonical module allow-list shared by plan seeding and platform administration. */
     private const MODULE_LABELS = [
         'operations' => 'عملیات مشترک',
         'store' => 'فروشگاه',

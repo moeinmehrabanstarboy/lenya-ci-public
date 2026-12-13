@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class GrowthPlanCatalogAdminTest extends TestCase
@@ -148,6 +149,59 @@ class GrowthPlanCatalogAdminTest extends TestCase
             'plan_id' => $plan->getKey(),
             'quota_key' => 'workspace_branches',
         ]);
+    }
+
+
+    public function test_plan_with_an_uncertain_payment_cannot_be_reconfigured(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $plan = Plan::query()->where('code', 'start')->firstOrFail();
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->getKey()]]);
+
+        $payment = [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => null,
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_checkout_id' => 'fakap-uncertain-payment-test',
+            'provider_payment_id' => null,
+            'provider_subscription_id' => null,
+            'billing_period_key' => 'fakap-uncertain-payment-'.now()->format('YmdHis'),
+            'billing_attempt' => 1,
+            'status' => 'gateway_unknown',
+            'amount' => 120000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_amount' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+
+        DB::table('payments')->insert(
+            array_intersect_key($payment, array_flip(Schema::getColumnListing('payments'))),
+        );
+
+        $this->actingAs($admin)
+            ->from(route('admin.growth.plans.index'))
+            ->patch(route('admin.growth.plans.update', $plan), [
+                'business_workspace_limit' => 5,
+                'workspace_members_limit' => null,
+                'workspace_branches_limit' => null,
+                'modules' => ['operations', 'finance'],
+            ])
+            ->assertRedirect(route('admin.growth.plans.index'))
+            ->assertSessionHasErrors('plan');
+
+        $this->assertSame(
+            ['limit' => 1],
+            PlanEntitlement::query()
+                ->where('plan_id', $plan->getKey())
+                ->where('feature_key', 'business_workspaces')
+                ->firstOrFail()
+                ->value,
+        );
     }
 
     public function test_personal_and_historical_legacy_plans_are_not_mutable_from_the_new_catalog(): void

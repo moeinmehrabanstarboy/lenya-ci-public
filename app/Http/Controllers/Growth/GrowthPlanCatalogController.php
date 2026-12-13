@@ -16,6 +16,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/** Platform-admin controls for safe, centrally managed workspace plan entitlements. */
 final class GrowthPlanCatalogController extends Controller
 {
     private const MANAGED_PLAN_CODES = [
@@ -58,7 +59,7 @@ final class GrowthPlanCatalogController extends Controller
 
             $pendingPayments = DB::table('payments')
                 ->where('plan_id', $plan->getKey())
-                ->whereIn('status', ['pending', 'processing'])
+                ->whereIn('status', ['pending', 'gateway_unknown', 'refund_pending'])
                 ->count();
 
             return [
@@ -188,7 +189,7 @@ final class GrowthPlanCatalogController extends Controller
 
         $pendingPayment = DB::table('payments')
             ->where('plan_id', $plan->getKey())
-            ->whereIn('status', ['pending', 'processing'])
+            ->whereIn('status', ['pending', 'gateway_unknown', 'refund_pending'])
             ->lockForUpdate()
             ->first();
 
