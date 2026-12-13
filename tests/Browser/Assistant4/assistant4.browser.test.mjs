@@ -1151,10 +1151,12 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             2,
         );
         assert.equal(
-            await page.getByText(
-                'برای گفتار متنی، میکروفون را نگه دارید و رها کنید.',
-                { exact: true },
-            ).count(),
+            await page
+                .getByText(
+                    'برای گفتار متنی، میکروفون را نگه دارید و رها کنید.',
+                    { exact: true },
+                )
+                .count(),
             1,
         );
     });
