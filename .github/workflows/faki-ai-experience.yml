@@ -14,6 +14,10 @@ on:
       - 'tests/Frontend/Assistant4/vertical-ux-contract.test.mjs'
       - 'tests/Browser/Faki/**'
       - 'tests/Browser/Assistant4/assistant4.browser.test.mjs'
+      - 'tests/Browser/Assistant4/assistant4.real-api.browser.test.mjs'
+      - 'tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs'
+      - 'tests/Feature/Ai/CoreChatApiTest.php'
+      - 'tests/Support/FakeAiRuntime.php'
       - 'docs/ai-execution/faki/reference/lenya-ai-reference.webp'
       - 'app/Http/Controllers/Ai/Voice/**'
       - 'app/Http/Controllers/Ai/Core/AiConversationController.php'
@@ -33,6 +37,10 @@ on:
       - 'tests/Frontend/Assistant4/vertical-ux-contract.test.mjs'
       - 'tests/Browser/Faki/**'
       - 'tests/Browser/Assistant4/assistant4.browser.test.mjs'
+      - 'tests/Browser/Assistant4/assistant4.real-api.browser.test.mjs'
+      - 'tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs'
+      - 'tests/Feature/Ai/CoreChatApiTest.php'
+      - 'tests/Support/FakeAiRuntime.php'
       - 'docs/ai-execution/faki/reference/lenya-ai-reference.webp'
       - 'app/Http/Controllers/Ai/Voice/**'
       - 'app/Http/Controllers/Ai/Core/AiConversationController.php'
@@ -100,9 +108,14 @@ jobs:
           app/Http/Controllers/Ai/Core/AiConversationController.php
           routes/ai/voice.php
           tests/Feature/Ai/Voice/VoiceMessageAudioTest.php
+          tests/Feature/Ai/CoreChatApiTest.php
+          tests/Support/FakeAiRuntime.php
 
       - name: Run private voice audio tests on MySQL 8.4
         run: php artisan test tests/Feature/Ai/Voice/VoiceMessageAudioTest.php --no-coverage
+
+      - name: Run Chat API and deterministic FAKI response tests on MySQL 8.4
+        run: php artisan test tests/Feature/Ai/CoreChatApiTest.php --no-coverage
 
 
   visual:
@@ -303,6 +316,8 @@ jobs:
             app/Http/Controllers/Ai/Core/AiConversationController.php
             routes/ai/voice.php
             tests/Feature/Ai/Voice/VoiceMessageAudioTest.php
+            tests/Feature/Ai/CoreChatApiTest.php
+            tests/Support/FakeAiRuntime.php
           )
           vendor/bin/pint "${files[@]}"
           git diff --check
@@ -321,6 +336,8 @@ jobs:
           app/Http/Controllers/Ai/Core/AiConversationController.php
           routes/ai/voice.php
           tests/Feature/Ai/Voice/VoiceMessageAudioTest.php
+          tests/Feature/Ai/CoreChatApiTest.php
+          tests/Support/FakeAiRuntime.php
 
       - name: Run private voice audio persistence and isolation tests
         run: php artisan test tests/Feature/Ai/Voice/VoiceMessageAudioTest.php --no-coverage
@@ -379,6 +396,8 @@ jobs:
             tests/Frontend/Faki/experience-shell.test.mjs
             tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
             tests/Browser/Assistant4/assistant4.browser.test.mjs
+            tests/Browser/Assistant4/assistant4.real-api.browser.test.mjs
+            tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs
             tests/Browser/Faki/ai-experience.visual.mjs
           )
           ./node_modules/.bin/vp fmt "${files[@]}"
@@ -414,6 +433,8 @@ jobs:
           tests/Frontend/Faki/experience-shell.test.mjs
           tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
           tests/Browser/Assistant4/assistant4.browser.test.mjs
+          tests/Browser/Assistant4/assistant4.real-api.browser.test.mjs
+          tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs
           tests/Browser/Faki/ai-experience.visual.mjs
 
       - name: Run frontend checks

@@ -79,3 +79,10 @@ The real Assistant 4 browser suite previously failed all 11 subtests because its
 ## Browser strict-mode duplication
 
 After the shared Assistant 4 region selector was corrected, 9/11 browser scenarios passed. The two remaining cases queried assistant text globally; the same text is deliberately present in the central FAKI speech bubble and the chat message article. The tests now scope history confirmation and long-response scrolling assertions to `getByRole('article', { name: 'پاسخ فاکی' })`, preserving the central dynamic bubble while precisely testing the chat panel. A FAKI contract assertion ensures these browser checks remain scoped. Fresh browser validation is pending.
+
+
+## Browser-to-Laravel API identity correction
+
+The dedicated Assistant 4 browser/accessibility stage passed all 11/11 scenarios on the latest completed run. The subsequent real browser-to-Laravel API stage then timed out because `tests/Browser/Assistant4/assistant4.real-api.browser.test.mjs` still queried the former region name `گفتگوی Lenya AI`. The real actions browser also contained the same stale region locator. Both are now updated to `گفتگوی فاکی، دستیار هوشمند Lenya`.
+
+The deterministic QA response also previously emitted `پاسخ آزمایشی لنیا`; the shared `FakeAiRuntime`, the API browser assertions, and the CoreChatApiTest stored-message expectation now consistently use `پاسخ آزمایشی فاکی`. The product brand remains Lenya. The dedicated FAKI workflow now monitors/formats these shared browser/API tests and runs CoreChatApiTest against MySQL 8.4. Fresh PR browser/API, action/form approval, and CoreChatApiTest validation are pending.

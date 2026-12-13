@@ -141,7 +141,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
 
         await page.goto(new URL('/ai', baseUrl).toString());
         await page
-            .getByRole('region', { name: 'گفتگوی Lenya AI' })
+            .getByRole('region', { name: 'گفتگوی فاکی، دستیار هوشمند Lenya' })
             .waitFor({ state: 'visible' });
         const conversationScope = page.locator(
             'select[aria-label="محدوده گفتگو"]',

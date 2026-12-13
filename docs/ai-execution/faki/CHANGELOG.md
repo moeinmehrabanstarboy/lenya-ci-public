@@ -66,3 +66,12 @@
 - This resolves strict-mode ambiguity caused by identical assistant text in the central speech bubble and the right-side chat message.
 - Preserved the dynamic central bubble and the original chat message; no UI capability or test assertion was removed.
 - Added a FAKI source-contract assertion protecting the scoped selectors.
+
+
+## 2026-12-13 — Real API and action browser identity alignment
+
+- Updated both real API and real actions browser fixtures to locate the accessible FAKI chat region, retaining Lenya in the product/brand name.
+- Updated the deterministic FakeAiRuntime assistant response from the former persona label to FAKI and aligned the real API browser and CoreChatApiTest persistence assertions.
+- Added FAKI cross-contract assertions for the real API/actions browser selectors and deterministic FAKI response.
+- Added the shared browser files and fake runtime/CoreChatApiTest to FAKI workflow event filters and formatter/Pint verification.
+- Added a CoreChatApiTest run to the FAKI MySQL 8.4 backend job.

@@ -68,3 +68,13 @@
 - The remaining two failures were strict-mode violations because the same assistant text appears in both the central stage bubble and the right-panel assistant article.
 - Scoped history confirmation and long-response scrolling assertions to the `پاسخ فاکی` article so they verify the intended chat panel without removing the stage bubble.
 - Added a FAKI frontend contract guarding the scoped browser selector; rerun the real browser/accessibility workflow.
+
+
+## 2026-12-13 — Session 2 continuation: real API and action QA selectors
+
+- The real Assistant 4 browser/accessibility suite passed 11/11 on the most recent run after scoping duplicate text locators to the chat article.
+- The next real browser-to-Laravel API stage failed only while waiting for the old region name `گفتگوی Lenya AI`.
+- Updated the real API and real actions browser selectors to the FAKI accessible region name, preserving the Lenya product label.
+- Aligned the deterministic FakeAiRuntime response and CoreChatApiTest stored message assertion to `پاسخ آزمایشی فاکی`.
+- Extended FAKI CI paths/formatter/Pint and MySQL backend test coverage to include the real API/actions browser tests and CoreChatApiTest/FakeAiRuntime.
+- Next: rerun FAKI push/PR checks; verify real API SSE, persistent history, real actions and approval lifecycle. If all pass, review the final diff and resolve PR #137 into development, keeping main untouched.

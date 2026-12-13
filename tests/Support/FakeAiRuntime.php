@@ -45,7 +45,7 @@ class FakeAiRuntime implements LocalModelRuntime
         }
 
         yield RuntimeChunk::text('پاسخ ');
-        yield RuntimeChunk::text('آزمایشی لنیا');
+        yield RuntimeChunk::text('آزمایشی فاکی');
     }
 
     public function health(): array
