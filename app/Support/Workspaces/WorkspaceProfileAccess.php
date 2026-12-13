@@ -56,6 +56,34 @@ final class WorkspaceProfileAccess
         }
     }
 
+    /**
+     * Allow a shared route only when at least one explicitly listed module
+     * is permitted by both the selected profile and the active subscription.
+     *
+     * @param  list<string>  $modules
+     */
+    public function assertSupportsAnyModule(Workspace $workspace, array $modules): void
+    {
+        foreach ($modules as $module) {
+            if (! is_string($module) || $module === '') {
+                continue;
+            }
+
+            try {
+                $this->assertSupportsModule($workspace, $module);
+
+                return;
+            } catch (AuthorizationException) {
+                // A shared endpoint may serve more than one profile module;
+                // continue until one module is licensed by both layers.
+            }
+        }
+
+        throw new AuthorizationException(
+            'The selected workspace profile or subscription does not support this route.'
+        );
+    }
+
     public function assertSupportsModule(Workspace $workspace, string $module): void
     {
         $profile = $this->profile($workspace);
