@@ -169,7 +169,6 @@ export default function LenyaAiExperience() {
                             data-mode={mode}
                         >
                             <div className="lenya-ai-experience__assistant-bubble-header">
-                                <AudioLines aria-hidden="true" />
                                 <strong>{mode === 'text' ? 'سلام!' : 'فاکی'}</strong>
                             </div>
                             <p>{assistantBubbleContent}</p>
