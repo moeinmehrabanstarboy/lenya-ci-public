@@ -103,7 +103,7 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
         });
 
         await filters.getByRole('button', { name: /مشارکتی/ }).click();
-        await page.getByText('فروشگاه مشارکتی', { exact: true }).waitFor();
+        await page.getByRole('heading', { name: 'فروشگاه مشارکتی' }).waitFor();
         await page
             .getByText('مالک: مالک مجموعه دیگر', { exact: true })
             .waitFor();
@@ -116,7 +116,7 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
             name: 'جست‌وجوی فضای کاری',
         });
         await search.fill('کارخانه سپهر');
-        await page.getByText('کارخانه سپهر', { exact: true }).waitFor();
+        await page.getByRole('heading', { name: 'کارخانه سپهر' }).waitFor();
         await search.fill('');
 
         await filters
@@ -173,7 +173,7 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
             window.scrollTo(0, document.body.scrollHeight),
         );
         await page
-            .getByText('فروشگاه بایگانی‌شده', { exact: true })
+            .getByRole('heading', { name: 'فروشگاه بایگانی‌شده' })
             .waitFor({ state: 'visible' });
         await assertNoHorizontalOverflow();
     });
