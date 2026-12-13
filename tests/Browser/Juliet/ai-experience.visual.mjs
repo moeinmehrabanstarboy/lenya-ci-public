@@ -171,9 +171,7 @@ try {
         '/settings/appearance',
     );
 
-    await navigation
-        .getByRole('button', { name: 'ابزارها و دستورات' })
-        .click();
+    await navigation.getByRole('button', { name: 'ابزارها و دستورات' }).click();
     await page
         .getByRole('heading', { name: 'ابزارهای مجاز این حساب' })
         .waitFor();
@@ -217,9 +215,7 @@ try {
     await liveMode.click();
     assert.equal(await liveMode.getAttribute('aria-pressed'), 'true');
     assert.equal(
-        await page
-            .getByRole('button', { name: 'شروع گفت‌وگوی زنده' })
-            .count(),
+        await page.getByRole('button', { name: 'شروع گفت‌وگوی زنده' }).count(),
         1,
     );
 
