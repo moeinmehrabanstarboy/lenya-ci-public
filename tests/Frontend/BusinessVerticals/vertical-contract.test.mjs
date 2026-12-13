@@ -1148,13 +1148,42 @@ void test('gaming bill payments default only unambiguous destinations and explai
     assert.ok(page.includes('paymentConfigurationNotice( session, )'));
     assert.ok(
         page.includes(
-            'برای ثبت پرداخت، ابتدا یک حساب فعال با ارز صورتحساب برای این شعبه در تنظیمات مالی ایجاد کنید.',
+            "title: 'حساب دریافت وجه برای این صورتحساب آماده نیست'",
         ),
     );
     assert.ok(
         page.includes(
-            'برای ثبت پرداخت، ابتدا یک دسته درآمد فعال در تنظیمات مالی ایجاد کنید.',
+            "title: 'دسته درآمد برای ثبت پرداخت آماده نیست'",
         ),
+    );
+    assert.ok(
+        page.includes(
+            "title: 'پیش‌نیازهای ثبت پرداخت کامل نیست'",
+        ),
+    );
+    assert.ok(
+        page.includes('یک حساب فعال با ارز «'),
+    );
+    assert.ok(
+        page.includes('دسته درآمد فعال در فضای کاری ایجاد کنید.'),
+    );
+    assert.ok(
+        page.includes('col-span-full overflow-hidden rounded-2xl'),
+    );
+    assert.ok(
+        page.includes("'/workspaces/' + workspace.id + '/financial-accounts'"),
+    );
+    assert.ok(
+        page.includes("'/workspaces/' + workspace.id + '/ledger'"),
+    );
+    assert.ok(
+        page.includes('مدیریت حساب‌های مالی'),
+    );
+    assert.ok(
+        page.includes('مدیریت دسته‌های مالی'),
+    );
+    assert.ok(
+        page.includes('paymentGuide.requiresSelection'),
     );
     assert.ok(page.includes('!selectedPaymentAccountId(session)'));
     assert.ok(page.includes('!selectedPaymentCategoryId(session)'));
