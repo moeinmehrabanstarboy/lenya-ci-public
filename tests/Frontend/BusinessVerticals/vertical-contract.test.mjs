@@ -1121,9 +1121,10 @@ void test('gaming dashboard supplies the branch collection expected by the branc
 void test('gaming bill payments default only unambiguous destinations and explain missing finance setup', () => {
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
 
-    assert.match(
-        page,
-        /function paymentAccountOptions\(\s*session: GamingSession,\s*\): FinancialAccount\[\]/,
+    assert.ok(
+        page.includes(
+            'function paymentAccountOptions(session: GamingSession): FinancialAccount[]',
+        ),
     );
     // Never auto-select across currencies or unrelated branch destinations.
     assert.ok(page.includes('account.currency === session.bill?.currency'));
@@ -1139,11 +1140,12 @@ void test('gaming bill payments default only unambiguous destinations and explai
     );
     assert.ok(page.includes('props.incomeCategories.length === 1'));
     assert.ok(page.includes('paymentConfigurationNotice('));
-    assert.match(
-        page,
-        /function paymentConfigurationNotice\(\s*session: GamingSession,\s*\): string \| null/,
+    assert.ok(
+        page.includes(
+            'function paymentConfigurationNotice(session: GamingSession): string | null',
+        ),
     );
-    assert.match(page, /paymentConfigurationNotice\(\s*session,\s*\)/);
+    assert.ok(page.includes('paymentConfigurationNotice( session, )'));
     assert.ok(
         page.includes(
             'برای ثبت پرداخت، ابتدا یک حساب فعال با ارز صورتحساب برای این شعبه در تنظیمات مالی ایجاد کنید.',
@@ -1161,6 +1163,6 @@ void test('gaming bill payments default only unambiguous destinations and explai
             "paymentAmounts[session.id] ?? bill?.remainingAmount ?? ''",
         ),
     );
-    assert.match(page, /value=\{selectedPaymentAccountId\(\s*session,\s*\)\}/);
-    assert.match(page, /value=\{selectedPaymentCategoryId\(\s*session,\s*\)\}/);
+    assert.ok(page.includes('value={selectedPaymentAccountId( session, )}'));
+    assert.ok(page.includes('value={selectedPaymentCategoryId( session, )}'));
 });
