@@ -3,7 +3,7 @@
 use App\Http\Controllers\Projects\ProjectAccountingController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'tenant.current'])
+Route::middleware(['auth', 'tenant.current', 'workspace.profile:contracting'])
     ->prefix('workspaces/{workspace}/projects')
     ->name('workspaces.projects.')
     ->group(function (): void {
