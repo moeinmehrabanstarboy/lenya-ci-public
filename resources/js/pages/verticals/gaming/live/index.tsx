@@ -138,6 +138,7 @@ type FinancialAccount = {
     currency: string;
     branch_id: number | null;
 };
+
 type PaymentConfigurationGuide = {
     title: string;
     description: string;
@@ -145,6 +146,7 @@ type PaymentConfigurationGuide = {
     categoryMissing: boolean;
     requiresSelection: boolean;
 };
+
 type PageProps = {
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
