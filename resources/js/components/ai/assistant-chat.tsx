@@ -39,6 +39,15 @@ type SharedProps = {
     };
 };
 
+type AvailableAiTool = {
+    key: string;
+    description: string;
+    operation: 'read' | 'write';
+    requiresApproval: boolean;
+    scope: string;
+    sensitivity: string;
+};
+
 export default function AssistantChat({
     variant = 'page',
     experienceMode = 'text',
@@ -95,6 +104,72 @@ export default function AssistantChat({
     const [runtimeDriver, setRuntimeDriver] = useState('');
     const [externalProcessingApproved, setExternalProcessingApproved] =
         useState(false);
+    const [availableTools, setAvailableTools] = useState<
+        AvailableAiTool[]
+    >([]);
+    const [toolsLoading, setToolsLoading] = useState(false);
+    const [toolsError, setToolsError] = useState<string | null>(null);
+    const toolsLoadedRef = useRef(false);
+
+    const loadAvailableTools = useCallback(async (force = false) => {
+        if (toolsLoadedRef.current && !force) {
+            return;
+        }
+
+        toolsLoadedRef.current = true;
+        setToolsLoading(true);
+        setToolsError(null);
+
+        try {
+            const response = await aiClient.listTools<unknown>();
+            const items = Array.isArray(response)
+                ? response
+                : isRecord(response) && Array.isArray(response.items)
+                  ? response.items
+                  : [];
+
+            setAvailableTools(
+                items.flatMap((item) => {
+                    if (!isRecord(item) || typeof item.key !== 'string') {
+                        return [];
+                    }
+
+                    const operation =
+                        item.operation === 'write' ? 'write' : 'read';
+
+                    return [
+                        {
+                            key: item.key.slice(0, 100),
+                            description:
+                                typeof item.description === 'string'
+                                    ? item.description.slice(0, 1200)
+                                    : '',
+                            operation,
+                            requiresApproval:
+                                item.requires_approval === true,
+                            scope:
+                                typeof item.scope === 'string'
+                                    ? item.scope
+                                    : 'workspace',
+                            sensitivity:
+                                typeof item.sensitivity === 'string'
+                                    ? item.sensitivity
+                                    : 'normal',
+                        },
+                    ];
+                }),
+            );
+        } catch (reason) {
+            toolsLoadedRef.current = false;
+            setToolsError(
+                reason instanceof Error
+                    ? reason.message
+                    : 'فهرست ابزارهای مجاز دریافت نشد.',
+            );
+        } finally {
+            setToolsLoading(false);
+        }
+    }, []);
 
     useEffect(() => {
         setHistoryOpen(false);
@@ -112,6 +187,8 @@ export default function AssistantChat({
             setContextOpen(false);
             setFormsOpen(true);
 
+            void loadAvailableTools();
+
             if (chat.forms.length === 0 && !chat.formsLoading) {
                 void chat.loadForms();
             }
@@ -125,6 +202,7 @@ export default function AssistantChat({
         chat.forms.length,
         chat.formsLoading,
         chat.loadForms,
+        loadAvailableTools,
         navigationSection,
     ]);
 
@@ -469,7 +547,7 @@ export default function AssistantChat({
 
                 {formsOpen ? (
                     <section
-                        className="shrink-0 border-b bg-muted/20 p-3"
+                        className="max-h-72 shrink-0 overflow-y-auto border-b bg-muted/20 p-3"
                         aria-label={
                             navigationSection === 'automation'
                                 ? 'گردش‌کارهای قابل اجرا'
@@ -484,30 +562,121 @@ export default function AssistantChat({
                             </h2>
                             <button
                                 type="button"
-                                onClick={() => void chat.loadForms()}
-                                disabled={chat.formsLoading}
+                                onClick={() => {
+                                    void loadAvailableTools(true);
+                                    void chat.loadForms();
+                                }}
+                                disabled={chat.formsLoading || toolsLoading}
                                 className="text-xs text-primary underline-offset-2 hover:underline disabled:opacity-50"
                             >
                                 تازه‌سازی
                             </button>
                         </div>
-                        {chat.formsLoading ? (
+                        {toolsLoading ? (
                             <p
                                 className="mt-2 text-xs text-muted-foreground"
                                 role="status"
                             >
-                                در حال دریافت فرم‌های مجاز…
+                                در حال دریافت ابزارهای مجاز…
                             </p>
                         ) : null}
-                        {chat.formsError ? (
-                            <p
-                                className="mt-2 text-xs text-destructive"
-                                role="alert"
-                            >
-                                {chat.formsError}
+                        {toolsError ? (
+                            <p className="mt-2 text-xs text-destructive" role="alert">
+                                {toolsError}
                             </p>
                         ) : null}
-                        <div className="mt-2 flex max-h-36 flex-wrap gap-2 overflow-y-auto">
+                        <div className="mt-3 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                                <h3 className="text-xs font-semibold">
+                                    {navigationSection === 'automation'
+                                        ? 'عملیات نوشتنی و تأییدشده'
+                                        : 'ابزارهای مجاز این حساب'}
+                                </h3>
+                                <span className="text-[10px] text-muted-foreground">
+                                    {availableTools.filter((tool) =>
+                                        navigationSection === 'automation'
+                                            ? tool.operation === 'write'
+                                            : true,
+                                    ).length.toLocaleString('fa-IR')}
+                                    {' ابزار'}
+                                </span>
+                            </div>
+                            {availableTools
+                                .filter((tool) =>
+                                    navigationSection === 'automation'
+                                        ? tool.operation === 'write'
+                                        : true,
+                                )
+                                .map((tool) => (
+                                    <article
+                                        key={tool.key}
+                                        className="rounded-xl border bg-background p-3"
+                                    >
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <h4 className="text-xs font-semibold" dir="ltr">
+                                                {tool.key}
+                                            </h4>
+                                            <span className="rounded-md bg-muted px-2 py-1 text-[10px] text-muted-foreground">
+                                                {tool.operation === 'write'
+                                                    ? 'تغییردهنده'
+                                                    : 'خواندنی'}
+                                            </span>
+                                            {tool.requiresApproval ? (
+                                                <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-300">
+                                                    نیازمند تأیید
+                                                </span>
+                                            ) : null}
+                                        </div>
+                                        {tool.description ? (
+                                            <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                                                {tool.description}
+                                            </p>
+                                        ) : null}
+                                        <p className="mt-2 text-[10px] text-muted-foreground">
+                                            {tool.scope === 'workspace'
+                                                ? 'محدوده فضای کاری'
+                                                : 'محدوده شعبه'}
+                                            {' · '}
+                                            حساسیت: {tool.sensitivity}
+                                        </p>
+                                    </article>
+                                ))}
+                            {!toolsLoading &&
+                            !toolsError &&
+                            availableTools.filter((tool) =>
+                                navigationSection === 'automation'
+                                    ? tool.operation === 'write'
+                                    : true,
+                            ).length === 0 ? (
+                                <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">
+                                    {navigationSection === 'automation'
+                                        ? 'عملیات نوشتنی مجازی برای این محدوده در دسترس نیست.'
+                                        : 'ابزار مجازی بر اساس دسترسی فعلی این حساب پیدا نشد.'}
+                                </p>
+                            ) : null}
+                        </div>
+
+                        <div className="mt-4 border-t pt-3">
+                            <h3 className="text-xs font-semibold">
+                                قالب‌های عملیاتی مجاز
+                            </h3>
+                            {chat.formsLoading ? (
+                                <p
+                                    className="mt-2 text-xs text-muted-foreground"
+                                    role="status"
+                                >
+                                    در حال دریافت فرم‌های مجاز…
+                                </p>
+                            ) : null}
+                            {chat.formsError ? (
+                                <p
+                                    className="mt-2 text-xs text-destructive"
+                                    role="alert"
+                                >
+                                    {chat.formsError}
+                                </p>
+                            ) : null}
+                            <div className="mt-2 flex flex-wrap gap-2">
                             {chat.forms.map((form) => (
                                 <button
                                     key={form.key}
@@ -532,10 +701,10 @@ export default function AssistantChat({
                             !chat.formsError &&
                             chat.forms.length === 0 ? (
                                 <p className="py-2 text-xs text-muted-foreground">
-                                    فعلاً فرمی برای این حساب/فضای کاری ارائه نشده
-                                    است.
+                                    فعلاً قالب عملیاتی برای این حساب/فضای کاری ارائه نشده است.
                                 </p>
                             ) : null}
+                            </div>
                         </div>
                     </section>
                 ) : null}
