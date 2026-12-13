@@ -16,11 +16,17 @@ class Tenant extends Model
     protected $fillable = [
         'name',
         'created_by',
+        'personal_owner_id',
     ];
 
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function personalOwner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'personal_owner_id');
     }
 
     public function users(): BelongsToMany
