@@ -39,7 +39,6 @@ final class ProjectAccountingController extends Controller
     public function createProject(Request $request, int $workspace): RedirectResponse
     {
         $data = $request->validate([
-            'code' => ['nullable', 'string', 'max:64'],
             'title' => ['required', 'string', 'max:180'],
             'branch_id' => ['nullable', 'integer', 'min:1'],
             'client_party_id' => ['nullable', 'integer', 'min:1'],
@@ -168,7 +167,6 @@ final class ProjectAccountingController extends Controller
         $data = $request->validate([
             'wbs_revision_id' => ['nullable', 'integer', 'min:1'],
             'parent_stage_id' => ['nullable', 'integer', 'min:1'],
-            'code' => ['nullable', 'string', 'max:64'],
             'title' => ['required', 'string', 'max:180'],
             'weight_percent' => ['required', 'numeric', 'between:0,100'],
             'budget_amount' => ['required', 'numeric', 'gte:0'],
@@ -186,7 +184,6 @@ final class ProjectAccountingController extends Controller
     {
         $data = $request->validate([
             'parent_stage_id' => ['nullable', 'integer', 'min:1'],
-            'code' => ['nullable', 'string', 'max:64'],
             'title' => ['required', 'string', 'max:180'],
             'weight_percent' => ['required', 'numeric', 'between:0,100'],
             'budget_amount' => ['required', 'numeric', 'gte:0'],
