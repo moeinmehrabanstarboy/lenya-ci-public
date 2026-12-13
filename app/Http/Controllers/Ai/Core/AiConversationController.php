@@ -10,6 +10,7 @@ use App\Models\AiConversation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 
@@ -117,6 +118,16 @@ class AiConversationController extends Controller
                         : [];
                     unset($metadata['citation_provenance']);
 
+                    $voiceAudioPath = 'ai-voice/conversations/'.$record->getKey().'/messages/'.$message->getKey().'.wav';
+                    $metadata['voice_audio_available'] = ($metadata['voice_audio_path'] ?? null) === $voiceAudioPath
+                        && Storage::disk('local')->exists($voiceAudioPath);
+                    unset(
+                        $metadata['voice_audio_path'],
+                        $metadata['voice_audio_mime_type'],
+                        $metadata['voice_audio_size'],
+                        $metadata['voice_audio_sha256'],
+                    );
+
                     $isDraftOwner = (int) ($metadata['form_draft_owner_user_id'] ?? 0)
                         === (int) $request->user()->getAuthIdentifier();
 
@@ -193,6 +204,15 @@ class AiConversationController extends Controller
                     'تا پایان پردازش فعال نمی‌توان این مکالمه را حذف کرد.',
                     409,
                 );
+            }
+
+            foreach ($record->messages()->select(['id', 'metadata'])->cursor() as $message) {
+                $metadata = is_array($message->metadata) ? $message->metadata : [];
+                $path = 'ai-voice/conversations/'.$record->getKey().'/messages/'.$message->getKey().'.wav';
+
+                if (($metadata['voice_audio_path'] ?? null) === $path) {
+                    Storage::disk('local')->delete($path);
+                }
             }
 
             $record->delete();

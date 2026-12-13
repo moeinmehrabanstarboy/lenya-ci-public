@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Ai\Voice;
 
 use App\Ai\Contracts\AiVoiceProvider;
+use App\Ai\Core\Gateway\ConversationAccess;
 use App\Ai\Voice\LiveVoiceTicketIssuer;
+use App\Models\AiMessage;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +20,7 @@ final class VoiceController
     public function __construct(
         private readonly AiVoiceProvider $voiceProvider,
         private readonly LiveVoiceTicketIssuer $ticketIssuer,
+        private readonly ConversationAccess $conversationAccess,
     ) {}
 
     public function createSession(Request $request): JsonResponse
@@ -194,6 +197,179 @@ final class VoiceController
                 503,
             );
         }
+    }
+
+
+    public function storeMessageAudio(
+        Request $request,
+        int $conversation,
+        int $message,
+    ): JsonResponse {
+        $requestId = (string) Str::uuid();
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return $this->error($requestId, 'authentication_required', 'برای ذخیره صدای پاسخ وارد حساب کاربری شوید.', 401);
+        }
+
+        $conversationRecord = $this->conversationAccess->findFor($user, $conversation);
+        $messageRecord = $conversationRecord->messages()
+            ->whereKey($message)
+            ->where('role', 'assistant')
+            ->where('status', 'completed')
+            ->firstOrFail();
+
+        $validator = Validator::make($request->all(), [
+            'audio' => [
+                'required',
+                'file',
+                'mimes:wav',
+                'max:20480',
+            ],
+        ]);
+
+        if ($validator->fails()) {
+            return $this->error(
+                $requestId,
+                'invalid_voice_message_audio',
+                'فایل صوتی پاسخ معتبر نیست یا حجم آن بیش از حد مجاز است.',
+                422,
+            );
+        }
+
+        $audio = $request->file('audio');
+        $contents = is_object($audio)
+            ? file_get_contents((string) $audio->getRealPath())
+            : false;
+
+        if (
+            ! is_string($contents)
+            || strlen($contents) < 44
+            || substr($contents, 0, 4) !== 'RIFF'
+            || substr($contents, 8, 4) !== 'WAVE'
+        ) {
+            return $this->error(
+                $requestId,
+                'invalid_voice_message_audio',
+                'محتوای فایل باید یک جریان WAV معتبر باشد.',
+                422,
+            );
+        }
+
+        $path = $this->messageAudioPath(
+            (int) $conversationRecord->getKey(),
+            (int) $messageRecord->getKey(),
+        );
+
+        if (! Storage::disk('local')->put($path, $contents)) {
+            return $this->error(
+                $requestId,
+                'voice_message_storage_failed',
+                'ذخیره صدای پاسخ انجام نشد.',
+                503,
+            );
+        }
+
+        $metadata = is_array($messageRecord->metadata)
+            ? $messageRecord->metadata
+            : [];
+        $metadata['voice_audio_path'] = $path;
+        $metadata['voice_audio_mime_type'] = 'audio/wav';
+        $metadata['voice_audio_size'] = strlen($contents);
+        $metadata['voice_audio_sha256'] = hash('sha256', $contents);
+
+        $messageRecord->forceFill(['metadata' => $metadata])->save();
+
+        return response()->json([
+            'data' => [
+                'message_id' => (string) $messageRecord->getKey(),
+                'audio_available' => true,
+            ],
+            'meta' => ['request_id' => $requestId],
+            'errors' => [],
+        ], 201, [
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'Pragma' => 'no-cache',
+        ]);
+    }
+
+    public function messageAudio(
+        Request $request,
+        int $conversation,
+        int $message,
+    ): JsonResponse|StreamedResponse {
+        $requestId = (string) Str::uuid();
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return $this->error($requestId, 'authentication_required', 'برای پخش صدای پاسخ وارد حساب کاربری شوید.', 401);
+        }
+
+        $conversationRecord = $this->conversationAccess->findFor($user, $conversation);
+        $messageRecord = $conversationRecord->messages()
+            ->whereKey($message)
+            ->where('role', 'assistant')
+            ->where('status', 'completed')
+            ->firstOrFail();
+
+        $path = $this->messageAudioPath(
+            (int) $conversationRecord->getKey(),
+            (int) $messageRecord->getKey(),
+        );
+        $metadata = is_array($messageRecord->metadata)
+            ? $messageRecord->metadata
+            : [];
+
+        if (
+            ($metadata['voice_audio_path'] ?? null) !== $path
+            || ! Storage::disk('local')->exists($path)
+        ) {
+            return $this->error(
+                $requestId,
+                'voice_message_audio_not_found',
+                'صدای ذخیره‌شده برای این پاسخ پیدا نشد.',
+                404,
+            );
+        }
+
+        $stream = Storage::disk('local')->readStream($path);
+        if (! is_resource($stream)) {
+            return $this->error(
+                $requestId,
+                'voice_message_audio_not_found',
+                'فایل صوتی در دسترس نیست.',
+                404,
+            );
+        }
+
+        $headers = [
+            'Content-Type' => 'audio/wav',
+            'Content-Length' => (string) ($metadata['voice_audio_size'] ?? Storage::disk('local')->size($path)),
+            'Content-Disposition' => 'inline; filename="lenya-response.wav"',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Request-ID' => $requestId,
+        ];
+
+        return response()->stream(
+            static function () use ($stream): void {
+                try {
+                    fpassthru($stream);
+                } finally {
+                    if (is_resource($stream)) {
+                        fclose($stream);
+                    }
+                }
+            },
+            200,
+            $headers,
+        );
+    }
+
+    private function messageAudioPath(int $conversationId, int $messageId): string
+    {
+        return "ai-voice/conversations/{$conversationId}/messages/{$messageId}.wav";
     }
 
     public function destroySession(string $session): JsonResponse
