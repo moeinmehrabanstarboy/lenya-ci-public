@@ -1996,7 +1996,7 @@ export default function StoreVariants() {
                                             busy ||
                                             !props.canManageCatalog ||
                                             !parentId ||
-                                            !variantName.trim() ||
+                                            !variantName.trim()
                                         }
                                     >
                                         ثبت تنوع
