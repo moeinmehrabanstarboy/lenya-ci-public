@@ -1072,7 +1072,8 @@ export default function WorkspaceLedger({
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
                                     <p className="text-sm text-muted-foreground">
-                                        شناسه مرکز هزینه پس از ثبت به‌صورت خودکار تولید می‌شود.
+                                        شناسه مرکز هزینه پس از ثبت به‌صورت خودکار
+                                        تولید می‌شود.
                                     </p>
                                     <div className="space-y-2">
                                         <Label htmlFor="cost_name">
