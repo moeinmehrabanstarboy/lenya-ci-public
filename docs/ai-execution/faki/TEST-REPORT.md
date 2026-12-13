@@ -161,3 +161,35 @@ The general frontend-contract suite reported 293/295 because two Assistant 4 tes
 - [ ] Merge PR #145 to `development` only after every required gate passes. Keep `main` unchanged.
 
 Hosted checks do not replace owner-machine verification of local WAMP, microphone permissions, Ollama/Qwen, Persian speech quality, RAG/citations and laptop resource usage.
+
+
+## Exact-head final validation — 2026-12-13
+
+Validated commit: `b6706777aada6572628d6b031bbe6724c7533491` on `feature/faki-dynamic-react-interface`.
+
+| Workflow | Run | Final result |
+|---|---:|---|
+| FAKI AI Experience Validation | 49179006153 | **PASS** — frontend, formatter/lint, TypeScript, FAKI contracts, production build, authenticated DOM-driven 1680×936 + responsive browser, MySQL 8.4 voice persistence/ownership and private voice isolation |
+| Juliet AI Experience Validation | 49179006122 | **PASS** — DOM-driven responsive browser, frontend checks, MySQL 8.4 and private audio isolation |
+| General repository tests | 49179006129 | **PASS** — complete SQLite PHPUnit, receipt/workflow/loyalty regressions, migration rollback/reapply, static quality, OpenAPI lint, frontend contracts and production build |
+| Real Laravel AI browser | 49179006155 | **PASS** — authenticated accessibility/UI, Laravel API/SSE, write tool preview/approval/execute and form draft/preview/approval/execute |
+| Operations MySQL | 49179006231 | **PASS** — migrations, complete Laravel suite on MySQL 8.4 and migration rollback/reapply |
+| Assistant 2 | 49179006193 | **PASS** |
+| Assistant 4 | 49179006163 | **PASS** |
+| Assistant 1 non-Moadian review | 49179006208 | **PASS** |
+| Payment gateway | 49179006119 | **PASS** |
+| Persian voice | 49179006142 | **PASS** |
+| Dependency/security audit (push event) | 49179002636 | **PASS** |
+
+Additional exact-head facts:
+- FAKI browser artifact: `faki-ai-visual-regression`, artifact ID `16703476016`.
+- Authenticated screenshot and geometry capture completed; the live page uses real React/DOM controls. The approved screenshot is not part of runtime rendering.
+- Sidebar/menu interaction, tools/memory/automation panels, settings link and all three conversation modes are covered by browser/contract tests.
+- The form-panel regression was fixed: asynchronous catalogue loading no longer retriggers the navigation effect and closes the panel.
+- Workspace/scope request invalidation is covered: old tools/forms results cannot overwrite the active context; reset occurs before paint.
+
+Security note:
+- Push-triggered dependency/security audit passed on the exact feature head.
+- PR-level security job was skipped because PR #145 was Draft. Marking the PR Ready is still required to obtain the PR-level result; a skipped job must not be reported as a pass.
+
+Owner-machine release gates not covered by GitHub Actions: local WAMP, microphone permissions, local Ollama/Qwen model behavior, real laptop resource usage and owner acceptance of RAG/citations.
