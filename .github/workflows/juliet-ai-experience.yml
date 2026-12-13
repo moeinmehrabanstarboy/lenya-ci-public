@@ -45,6 +45,61 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  backend-mysql:
+    name: MySQL 8.4 voice persistence and ownership checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: lenya-test-password
+          MYSQL_DATABASE: lenya_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -p$MYSQL_ROOT_PASSWORD"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: lenya_test
+      DB_USERNAME: root
+      DB_PASSWORD: lenya-test-password
+    steps:
+      - name: Checkout Juliet branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies and prepare Laravel
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan config:clear
+
+      - name: Verify PHP formatting
+        run: >-
+          vendor/bin/pint --test
+          app/Http/Controllers/Ai/Voice/VoiceController.php
+          app/Http/Controllers/Ai/Core/AiConversationController.php
+          routes/ai/voice.php
+          tests/Feature/Ai/Voice/VoiceMessageAudioTest.php
+
+      - name: Run private voice audio tests on MySQL 8.4
+        run: php artisan test tests/Feature/Ai/Voice/VoiceMessageAudioTest.php --no-coverage
+
 
   visual:
     name: 1680x936 reference screenshot and image comparison
