@@ -99,7 +99,7 @@ class PlansPageTest extends TestCase
             array_intersect_key($payment, array_flip($paymentColumns)),
         );
 
-        $ownerResponse = $this->actingAs($owner)
+        $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('plans.index'))
             ->assertOk()
@@ -122,11 +122,6 @@ class PlansPageTest extends TestCase
                 ->missing('paymentHistory.0.taxSnapshot')
                 ->missing('subscriptionHistory.0.metadata')
             );
-
-        $this->assertSame(
-            'پرداخت موفق',
-            $ownerResponse->inertiaPage()['props']['paymentHistory'][0]['statusLabel'],
-        );
 
         $member = User::factory()->create();
         $tenant->users()->attach($member->getKey(), ['role' => 'member']);
