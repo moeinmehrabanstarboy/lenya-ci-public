@@ -640,7 +640,9 @@ export default function Dashboard() {
                     <WorkspaceGroup
                         kind="archived"
                         title="بایگانی فضاهای کاری"
-                        description="این فضاها از فهرست فعال خارج شده‌اند. فقط مالک هر فضای کاری امکان بازیابی آن را دارد."
+                        description={
+                            'این فضاها از فهرست فعال خارج شده‌اند. فقط مالک هر فضای کاری امکان بازیابی آن را دارد.'
+                        }
                         workspaces={archivedWorkspaces}
                     />
                 )}
