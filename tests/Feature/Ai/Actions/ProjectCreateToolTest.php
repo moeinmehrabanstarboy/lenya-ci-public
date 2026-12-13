@@ -46,7 +46,7 @@ class ProjectCreateToolTest extends TestCase
         );
 
         $this->assertSame('pending_approval', $preview->status);
-        $this->assertSame('PRJ-01', $preview->preview['project']['code']);
+        $this->assertSame('تولید خودکار پس از تأیید', $preview->preview['project']['code']);
         $this->assertDatabaseMissing('project_accounting_projects', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -59,6 +59,7 @@ class ProjectCreateToolTest extends TestCase
         $completed = $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
         $this->assertSame('completed', $completed->status);
         $this->assertSame('active', $completed->result['status']);
+        $this->assertSame('PRJ-01', $completed->result['code']);
         $this->assertGreaterThan(0, $completed->result['project_id']);
 
         $this->assertDatabaseHas('project_accounting_projects', [
