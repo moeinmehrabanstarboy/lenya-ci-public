@@ -1,8 +1,6 @@
 name: security-audit
-# Audit security dependencies on development validation pushes.
-# Revalidate security checks for the final commit.
-# Fresh dependency audit for the final validation branch.
-# Run dependency auditing for security-focused verification branches.
+# Audit dependencies on validation pushes and every PR, including Draft PRs.
+# Draft status must not silently skip dependency/security validation.
 
 on:
   push:
@@ -67,7 +65,6 @@ permissions:
 
 jobs:
   dependency-audit:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Dependency vulnerability audit
     runs-on: ubuntu-latest
     timeout-minutes: 15
