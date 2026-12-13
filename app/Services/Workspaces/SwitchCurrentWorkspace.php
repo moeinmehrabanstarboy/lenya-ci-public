@@ -21,6 +21,7 @@ class SwitchCurrentWorkspace
         $workspace = $user->workspaces()
             ->wherePivot('tenant_id', $tenant->getKey())
             ->wherePivot('status', 'active')
+            ->whereNull('workspaces.archived_at')
             ->whereKey($workspaceId)
             ->first();
 

@@ -45,7 +45,6 @@ export default function WorkspaceSwitcher({ currentWorkspaceId, workspaces }: Pr
                     {workspaces.map((workspace) => (
                         <option key={workspace.id} value={String(workspace.id)}>
                             {workspace.type === 'personal' ? 'شخصی · ' : 'کسب‌وکار · '}{workspace.name}
-                            {workspace.isArchived ? ' (بایگانی‌شده)' : ''}
                         </option>
                     ))}
                 </select>

@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
     Activity,
+    Archive,
     ArrowLeft,
     Building2,
     CircleUserRound,
@@ -65,7 +66,7 @@ function WorkspaceGroup({
     title: string;
     description: string;
     workspaces: WorkspaceSummary[];
-    kind: 'personal' | 'business';
+    kind: 'personal' | 'business' | 'archived';
 }) {
     return (
         <section
@@ -82,8 +83,10 @@ function WorkspaceGroup({
                                     aria-hidden="true"
                                     className="size-4"
                                 />
-                            ) : (
+                            ) : kind === 'business' ? (
                                 <Store aria-hidden="true" className="size-4" />
+                            ) : (
+                                <Archive aria-hidden="true" className="size-4" />
                             )}
                         </span>
                         <h2
@@ -328,6 +331,7 @@ export default function Dashboard() {
         useState<WorkspaceFilter>('all');
 
     const workspaces = tenancy.workspaces ?? [];
+    const archivedWorkspaces = tenancy.archivedWorkspaces ?? [];
     const subscription = tenancy.subscription;
     const quota = subscription?.businessWorkspace;
     const personal = useMemo(
@@ -486,9 +490,9 @@ export default function Dashboard() {
                     className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
                 >
                     <StatCard
-                        title="کل فضاهای کاری"
+                        title="فضاهای کاری فعال"
                         value={workspaces.length}
-                        caption="فضاهای در دسترس حساب"
+                        caption="فضاهای قابل استفاده در حساب"
                         icon={
                             <Building2 aria-hidden="true" className="size-5" />
                         }
@@ -536,11 +540,13 @@ export default function Dashboard() {
                 {workspaces.length === 0 ? (
                     <section id="workspaces" data-dashboard-reveal>
                         <WorkspaceEmptyState
-                            title="هنوز فضای کاری ندارید"
+                            title="هنوز فضای کاری فعالی ندارید"
                             description={
-                                canCreate
-                                    ? 'برای شروع، اولین فضای کسب‌وکار خود را بسازید. اطلاعات سازمان و شعب بعداً از بخش تنظیمات قابل مدیریت هستند.'
-                                    : 'برای آشنایی با امکان ایجاد فضای کسب‌وکار، پلن‌های موجود را بررسی کنید.'
+                                archivedWorkspaces.length > 0
+                                    ? 'فضاهای بایگانی‌شده در بخش جداگانه بایگانی در دسترس هستند و در صورت داشتن مجوز می‌توانید آن‌ها را بازیابی کنید.'
+                                    : canCreate
+                                      ? 'برای شروع، اولین فضای کسب‌وکار خود را بسازید. اطلاعات سازمان و شعب بعداً از بخش تنظیمات قابل مدیریت هستند.'
+                                      : 'برای آشنایی با امکان ایجاد فضای کسب‌وکار، پلن‌های موجود را بررسی کنید.'
                             }
                             actionHref={
                                 canCreate ? '/workspaces/business' : '/plans'
@@ -628,6 +634,15 @@ export default function Dashboard() {
                             )}
                         </div>
                     </section>
+                )}
+
+                {archivedWorkspaces.length > 0 && (
+                    <WorkspaceGroup
+                        kind="archived"
+                        title="بایگانی فضاهای کاری"
+                        description="این فضاها از فهرست فعال خارج شده‌اند. فقط مالک هر فضای کاری امکان بازیابی آن را دارد."
+                        workspaces={archivedWorkspaces}
+                    />
                 )}
 
                 <section
