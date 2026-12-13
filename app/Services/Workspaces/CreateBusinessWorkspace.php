@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\OrganizationBusinessType;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -25,13 +26,33 @@ class CreateBusinessWorkspace
         array $workspaceData,
         array $organizationData
     ): Workspace {
+        $profileId = $workspaceData['workspace_profile']
+            ?? WorkspaceProfileCatalog::profileForBusinessType(
+                isset($organizationData['business_type'])
+                    ? (string) $organizationData['business_type']
+                    : null,
+            );
+        $profile = WorkspaceProfileCatalog::find((string) $profileId);
+
+        if ($profile === null) {
+            throw ValidationException::withMessages([
+                'workspace_profile' => 'پروفایل فعالیت انتخاب‌شده معتبر نیست.',
+            ]);
+        }
+
+        $organizationData = $this->normalizeOrganizationProfile(
+            $profile,
+            $organizationData,
+        );
+
         $tenant = $this->currentTenant->require();
 
         return DB::transaction(function () use (
             $tenant,
             $owner,
             $workspaceData,
-            $organizationData
+            $organizationData,
+            $profileId,
         ): Workspace {
             // Match the subscription-change lock order: membership, then subscription.
             // This prevents a concurrent role change from racing workspace creation.
@@ -81,6 +102,7 @@ class CreateBusinessWorkspace
             $workspace = Workspace::create([
                 'tenant_id' => $tenant->id,
                 'type' => 'business',
+                'workspace_profile' => $profileId,
                 'name' => $name,
                 'slug' => $slug,
                 'personal_tenant_id' => null,
@@ -92,11 +114,6 @@ class CreateBusinessWorkspace
                 static fn (mixed $value): bool => $value !== null,
             );
 
-            if (isset($organizationAttributes['business_type'])) {
-                $organizationAttributes['business_type'] = OrganizationBusinessType::normalize(
-                    (string) $organizationAttributes['business_type'],
-                );
-            }
 
             if (Schema::hasColumn('organizations', 'currency_precision')
                 && ! array_key_exists('currency_precision', $organizationAttributes)) {
@@ -127,5 +144,96 @@ class CreateBusinessWorkspace
                 'branches',
             ]);
         });
+    }
+
+    /**
+     * Keep the selected profile family and the Organization's structured
+     * attributes consistent even when this service is called outside HTTP.
+     *
+     * @param  array<string, mixed>  $profile
+     * @param  array<string, mixed>  $organizationData
+     * @return array<string, mixed>
+     */
+    private function normalizeOrganizationProfile(array $profile, array $organizationData): array
+    {
+        $family = $profile['family'] ?? null;
+
+        if ($family === 'commercial') {
+            $expectedBusinessType = $profile['business_type'] ?? null;
+            $submittedBusinessType = $organizationData['business_type'] ?? $expectedBusinessType;
+
+            if ($expectedBusinessType !== null) {
+                try {
+                    $canonicalBusinessType = OrganizationBusinessType::normalize(
+                        (string) $submittedBusinessType,
+                    );
+                } catch (ValidationException) {
+                    throw ValidationException::withMessages([
+                        'organization.business_type' => 'نوع فعالیت با پروفایل تجاری انتخاب‌شده سازگار نیست.',
+                    ]);
+                }
+
+                if ($canonicalBusinessType !== $expectedBusinessType) {
+                    throw ValidationException::withMessages([
+                        'organization.business_type' => 'نوع فعالیت با پروفایل تجاری انتخاب‌شده سازگار نیست.',
+                    ]);
+                }
+
+                $organizationData['business_type'] = $canonicalBusinessType;
+            } else {
+                $organizationData['business_type'] = null;
+            }
+
+            $organizationData['industry_type'] = null;
+            $organizationData['contracting_type'] = null;
+
+            return $organizationData;
+        }
+
+        if ($family === 'industrial') {
+            $expectedIndustryType = $profile['industry_type'] ?? null;
+            $submittedIndustryType = $organizationData['industry_type'] ?? $expectedIndustryType;
+
+            if (
+                ! is_string($expectedIndustryType)
+                || $submittedIndustryType !== $expectedIndustryType
+                || ! in_array($expectedIndustryType, WorkspaceProfileCatalog::industryTypes(), true)
+            ) {
+                throw ValidationException::withMessages([
+                    'organization.industry_type' => 'نوع فعالیت صنعتی با پروفایل انتخاب‌شده سازگار نیست.',
+                ]);
+            }
+
+            $organizationData['business_type'] = null;
+            $organizationData['industry_type'] = $expectedIndustryType;
+            $organizationData['contracting_type'] = null;
+
+            return $organizationData;
+        }
+
+        if ($family === 'contracting') {
+            $expectedContractingType = $profile['contracting_type'] ?? null;
+            $submittedContractingType = $organizationData['contracting_type'] ?? $expectedContractingType;
+
+            if (
+                ! is_string($expectedContractingType)
+                || $submittedContractingType !== $expectedContractingType
+                || ! in_array($expectedContractingType, WorkspaceProfileCatalog::contractingTypes(), true)
+            ) {
+                throw ValidationException::withMessages([
+                    'organization.contracting_type' => 'نوع فعالیت پیمانکاری با پروفایل انتخاب‌شده سازگار نیست.',
+                ]);
+            }
+
+            $organizationData['business_type'] = null;
+            $organizationData['industry_type'] = null;
+            $organizationData['contracting_type'] = $expectedContractingType;
+
+            return $organizationData;
+        }
+
+        throw ValidationException::withMessages([
+            'workspace_profile' => 'خانواده فعالیت پشتیبانی نمی‌شود.',
+        ]);
     }
 }
