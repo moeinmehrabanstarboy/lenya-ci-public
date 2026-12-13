@@ -39,6 +39,7 @@ class StripeCheckoutTest extends TestCase
             'billing_interval' => 'month',
             'stripe_price_id' => 'price_test_business',
             'tax_inclusive' => false,
+            'is_published' => true,
         ])->save();
 
         Http::fake([
@@ -100,6 +101,7 @@ class StripeCheckoutTest extends TestCase
             'price_currency' => 'IRR',
             'billing_interval' => 'month',
             'stripe_price_id' => 'price_test_yearly',
+            'is_published' => true,
         ])->save();
 
         Http::fake([
@@ -123,6 +125,32 @@ class StripeCheckoutTest extends TestCase
         }
     }
 
+    public function test_unpublished_legacy_plan_cannot_create_a_new_stripe_checkout(): void
+    {
+        config(['services.stripe.secret' => 'sk_test_fake']);
+
+        $user = User::factory()->create();
+        $tenant = Tenant::query()->create([
+            'name' => 'Billing tenant',
+            'created_by' => $user->getKey(),
+        ]);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $plan->forceFill([
+            'stripe_price_id' => 'price_test_business',
+            'is_published' => false,
+        ])->save();
+
+        Http::preventStrayRequests();
+
+        try {
+            app(StripeCheckoutService::class)->create($tenant, $plan, $user->email);
+            $this->fail('An unpublished plan must not create a Stripe checkout.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('payments', 0);
+            Http::assertNothingSent();
+        }
+    }
+
     public function test_stripe_checkout_is_disabled_until_the_owner_approves_provider_activation(): void
     {
         config([
@@ -136,7 +164,7 @@ class StripeCheckoutTest extends TestCase
             'created_by' => $user->getKey(),
         ]);
         $plan = Plan::query()->where('code', 'business')->firstOrFail();
-        $plan->forceFill(['stripe_price_id' => 'price_test_business'])->save();
+        $plan->forceFill(['stripe_price_id' => 'price_test_business', 'is_published' => true])->save();
 
         Http::preventStrayRequests();
 
