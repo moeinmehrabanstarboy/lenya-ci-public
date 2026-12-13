@@ -104,3 +104,11 @@ The existing Lenya Home and business dashboard entry foundation is implemented. 
 - Backend entry services return a branch only when an accessible active branch is available. If there are no active branches, the user is redirected only when they have `branches.view`; if active branches exist but are outside the user's scope, the request remains forbidden.
 - Tests added: three branchless vertical-entry redirects; frontend guard/dialog contract; Gaming branch-scope denial when the user has no active accessible branch but another active branch exists.
 - Do not merge this PR without the project owner's explicit approval; keep `main` unchanged.
+
+## Current execution record — 2026-12-13
+
+- Branch head: `529fa617273b7eb7a54eb06f0c1e263179662315`; parent/base: `df0bf1158ffca5f848de782b65c7e256fe200f73`.
+- Changed files: 14. The commit is one commit ahead of `development` and contains no merge or history rewrite.
+- GitHub Actions runs for this commit: none returned for push or pull_request events at review time.
+- Local tests were not run: `git clone` could not resolve `github.com` in the execution environment.
+- Next validation gate: obtain owner approval to open the draft PR, then run focused PHP feature tests, frontend CoreWorkspace contracts, static analysis, and CI. Do not merge until the results and owner approval are complete.
