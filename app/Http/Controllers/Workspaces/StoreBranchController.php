@@ -9,6 +9,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class StoreBranchController extends Controller
 {
@@ -34,6 +35,12 @@ class StoreBranchController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
+            'code' => [
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('branches', 'code')->where('organization_id', $organization->id),
+            ],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:150'],
             'country_code' => ['nullable', 'string', 'size:2'],

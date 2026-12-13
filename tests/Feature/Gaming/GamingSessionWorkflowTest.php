@@ -1757,6 +1757,23 @@ class GamingSessionWorkflowTest extends TestCase
             'name' => 'رایانه شعبه دوم',
         ]);
 
+        $createStation((int) $branch->getKey(), 'auto-gaming-custom-type-001', 'دستگاه آرکید', 'arcade');
+        $createStation((int) $branch->getKey(), 'auto-gaming-custom-type-002', 'دستگاه واقعیت مجازی', 'vr');
+
+        $customCodes = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->whereIn('name', ['دستگاه آرکید', 'دستگاه واقعیت مجازی'])
+            ->orderBy('name')
+            ->pluck('code')
+            ->all();
+
+        $this->assertCount(2, $customCodes);
+        $this->assertNotSame($customCodes[0], $customCodes[1]);
+        $this->assertStringStartsWith('DEV-', $customCodes[0]);
+        $this->assertStringStartsWith('DEV-', $customCodes[1]);
+
         $currency = (string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -1794,6 +1811,44 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertDatabaseHas('gaming_tariffs', ['id' => $tariffOne, 'code' => 'TAR-PC-01']);
         $this->assertDatabaseHas('gaming_tariffs', ['id' => $tariffTwo, 'code' => 'TAR-PC-02']);
         $this->assertDatabaseHas('gaming_tariffs', ['id' => $consoleTariff, 'code' => 'TAR-CON-01']);
+        $pcPackageOne = $service->createTimePackage((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'tariff_id' => $tariffOne,
+            'name' => 'بسته رایانه اول',
+            'included_minutes' => 120,
+            'package_price' => '20',
+            'idempotency_key' => 'auto-gaming-pc-package-0001',
+        ]);
+        $pcPackageTwo = $service->createTimePackage((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'tariff_id' => $tariffTwo,
+            'name' => 'بسته رایانه دوم',
+            'included_minutes' => 180,
+            'package_price' => '25',
+            'idempotency_key' => 'auto-gaming-pc-package-0002',
+        ]);
+        $consolePackage = $service->createTimePackage((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'tariff_id' => $consoleTariff,
+            'name' => 'بسته کنسول',
+            'included_minutes' => 90,
+            'package_price' => '18',
+            'idempotency_key' => 'auto-gaming-console-package-001',
+        ]);
+
+        $this->assertDatabaseHas('gaming_time_packages', ['id' => $pcPackageOne, 'code' => 'PKG-PC-01']);
+        $this->assertDatabaseHas('gaming_time_packages', ['id' => $pcPackageTwo, 'code' => 'PKG-PC-02']);
+        $this->assertDatabaseHas('gaming_time_packages', ['id' => $consolePackage, 'code' => 'PKG-CON-01']);
+
+        $catalogService = $service->createCatalogService((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'name' => 'نوشیدنی آزمایشی',
+            'category' => 'drink',
+            'unit_name' => 'عدد',
+            'unit_price' => '5',
+            'idempotency_key' => 'auto-gaming-catalog-service-001',
+        ]);
+        $this->assertDatabaseHas('gaming_catalog_services', [
+            'id' => $catalogService,
+            'branch_id' => $branch->getKey(),
+            'code' => 'SVC-01',
+        ]);
     }
 
 
