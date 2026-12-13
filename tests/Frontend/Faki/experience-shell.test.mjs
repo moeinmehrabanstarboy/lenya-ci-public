@@ -223,4 +223,3 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
     assert.ok(chat.includes("navigationSection === 'automation'"));
     assert.ok(chat.includes('data-chat-active="true"'));
 });
-

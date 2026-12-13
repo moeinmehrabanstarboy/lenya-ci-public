@@ -466,7 +466,11 @@ body:has(.lenya-ai-experience) {
 /* The interface is rendered by React. The reference image is test-only. */
 .lenya-ai-experience__frame {
     background:
-        radial-gradient(ellipse at 50% 45%, rgba(52, 74, 160, 0.13), transparent 58%),
+        radial-gradient(
+            ellipse at 50% 45%,
+            rgba(52, 74, 160, 0.13),
+            transparent 58%
+        ),
         #030817;
 }
 
@@ -474,7 +478,11 @@ body:has(.lenya-ai-experience) {
     z-index: 4;
     border-left: 1px solid rgba(112, 137, 207, 0.16);
     background:
-        radial-gradient(ellipse at 100% 0%, rgba(46, 69, 150, 0.18), transparent 55%),
+        radial-gradient(
+            ellipse at 100% 0%,
+            rgba(46, 69, 150, 0.18),
+            transparent 55%
+        ),
         linear-gradient(180deg, #050d20 0%, #07132b 100%);
 }
 
@@ -538,7 +546,9 @@ body:has(.lenya-ai-experience) {
 .lenya-ai-experience__profile {
     color: inherit;
     text-decoration: none;
-    transition: border-color 160ms ease, background 160ms ease;
+    transition:
+        border-color 160ms ease,
+        background 160ms ease;
 }
 
 .lenya-ai-experience__profile:hover {
@@ -550,8 +560,16 @@ body:has(.lenya-ai-experience) {
     align-items: center;
     justify-content: center;
     background:
-        radial-gradient(ellipse at 50% 38%, rgba(50, 81, 194, 0.28), transparent 42%),
-        radial-gradient(ellipse at 50% 82%, rgba(79, 43, 177, 0.16), transparent 45%),
+        radial-gradient(
+            ellipse at 50% 38%,
+            rgba(50, 81, 194, 0.28),
+            transparent 42%
+        ),
+        radial-gradient(
+            ellipse at 50% 82%,
+            rgba(79, 43, 177, 0.16),
+            transparent 45%
+        ),
         linear-gradient(155deg, #050b1e 0%, #091737 53%, #050b1c 100%);
 }
 
@@ -560,7 +578,7 @@ body:has(.lenya-ai-experience) {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    content: "";
+    content: '';
 }
 
 .lenya-ai-experience__stage::before {
@@ -572,7 +590,13 @@ body:has(.lenya-ai-experience) {
 }
 
 .lenya-ai-experience__stage::after {
-    background: linear-gradient(90deg, rgba(4, 9, 24, 0.2), transparent 18%, transparent 82%, rgba(4, 9, 24, 0.2));
+    background: linear-gradient(
+        90deg,
+        rgba(4, 9, 24, 0.2),
+        transparent 18%,
+        transparent 82%,
+        rgba(4, 9, 24, 0.2)
+    );
 }
 
 .lenya-ai-experience__character {
@@ -623,7 +647,8 @@ body:has(.lenya-ai-experience) {
     transition: transform 110ms ease;
 }
 
-.lenya-ai-experience__character[data-speaking='true'] .lenya-ai-experience__character-mouth-open {
+.lenya-ai-experience__character[data-speaking='true']
+    .lenya-ai-experience__character-mouth-open {
     transform: scaleY(2.4);
 }
 
@@ -639,7 +664,9 @@ body:has(.lenya-ai-experience) {
     border: 1px solid rgba(97, 128, 226, 0.34);
     border-radius: 18px;
     background: rgba(7, 17, 47, 0.78);
-    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.24), inset 0 0 18px rgba(79, 110, 255, 0.08);
+    box-shadow:
+        0 12px 35px rgba(0, 0, 0, 0.24),
+        inset 0 0 18px rgba(79, 110, 255, 0.08);
     backdrop-filter: blur(18px);
     transform: translateX(-50%);
 }
@@ -866,4 +893,3 @@ body:has(.lenya-ai-experience) {
         transition: none;
     }
 }
-

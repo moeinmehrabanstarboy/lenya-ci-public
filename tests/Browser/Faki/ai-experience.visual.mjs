@@ -215,7 +215,9 @@ try {
         0,
     );
     assert.equal(
-        await navigation.getByRole('button', { name: 'دستیار هوشمند' }).getAttribute('aria-pressed'),
+        await navigation
+            .getByRole('button', { name: 'دستیار هوشمند' })
+            .getAttribute('aria-pressed'),
         'true',
     );
     const menuOpacity = await navigation
@@ -228,7 +230,9 @@ try {
         'All sidebar controls must be visible, not hidden under a reference image.',
     );
     assert.equal(
-        await navigation.getByRole('link', { name: 'تنظیمات و شخصی‌سازی' }).getAttribute('href'),
+        await navigation
+            .getByRole('link', { name: 'تنظیمات و شخصی‌سازی' })
+            .getAttribute('href'),
         '/settings/appearance',
     );
 
@@ -236,11 +240,15 @@ try {
     await page.getByRole('heading', { name: 'ابزارها و دستورات' }).waitFor();
     await navigation.getByRole('button', { name: 'حافظه و دانش' }).click();
     await page.getByRole('heading', { name: 'حافظه و دانش' }).waitFor();
-    await navigation.getByRole('button', { name: 'اتوماسیون و گردش کار' }).click();
+    await navigation
+        .getByRole('button', { name: 'اتوماسیون و گردش کار' })
+        .click();
     await page.getByRole('heading', { name: 'گردش‌کارهای قابل اجرا' }).waitFor();
     await navigation.getByRole('button', { name: 'دستیار هوشمند' }).click();
     assert.equal(
-        await navigation.getByRole('button', { name: 'دستیار هوشمند' }).getAttribute('aria-pressed'),
+        await navigation
+            .getByRole('button', { name: 'دستیار هوشمند' })
+            .getAttribute('aria-pressed'),
         'true',
     );
 

@@ -91,8 +91,7 @@ export default function LenyaAiExperience() {
                         >
                             {navigationItems.map((item) => {
                                 const Icon = item.icon;
-                                const isActive =
-                                    navigationSection === item.key;
+                                const isActive = navigationSection === item.key;
                                 const className = [
                                     'lenya-ai-experience__nav-item',
                                     isActive ? 'is-active' : '',
