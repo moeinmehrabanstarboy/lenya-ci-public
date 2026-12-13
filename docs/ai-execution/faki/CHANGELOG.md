@@ -119,3 +119,14 @@
 - Fixed the form-panel close race by removing catalogue loading state/length from the navigation effect dependency list and guarding explicit form loading.
 - Updated Juliet browser tests and shared formatting contracts to reflect the DOM-driven interface without removing behavioral assertions.
 - Exact-head FAKI, Juliet, SQLite, MySQL 8.4, Laravel browser, Persian voice and push security checks passed (see TEST-REPORT.md).
+
+
+## 2026-12-13 — FAKI DOM-driven interface merged
+
+- Merged PR #145 into development using normal merge commit `bf685de07c0391f3892194845e40644ecc6695ce`.
+- Replaced runtime screenshot shell with real React/HTML/CSS/SVG navigation and functional panels.
+- Preserved existing chat, tool/form approval, memory/knowledge, Text Chat, Voice Message and Live Voice behavior.
+- Added Workspace/scope catalogue isolation and fixed the form panel closing during catalogue loading.
+- Exact-head FAKI/Juliet/general SQLite/MySQL/browser/Persian voice and security checks passed before merge.
+- Post-merge development security, formatting, SQLite, MySQL 8.4, browser, Persian voice and Qwen3.5 checks passed.
+- Kept the feature branch and historical branches; main remains unchanged.
