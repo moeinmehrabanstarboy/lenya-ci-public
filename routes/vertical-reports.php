@@ -11,7 +11,7 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,restau
     ->get('/workspaces/{workspace}/branches/{branch}/restaurant/reports', [VerticalOperationalReportController::class, 'restaurant'])
     ->name('workspaces.restaurant.reports');
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,gaming'])
     ->get('/workspaces/{workspace}/branches/{branch}/gaming/reports', [VerticalOperationalReportController::class, 'gaming'])
     ->name('workspaces.gaming.reports');
 
