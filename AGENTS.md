@@ -12,6 +12,7 @@ The following exact branches are currently authorized for active assistant devel
 - Assistant 3 — Lenya Growth platform acquisition, CRM, campaigns, analytics, experiments and content: `feature/lenya-growth-platform` (owner-assigned 2026-12-11; exact branch and scope only)
 - Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux-2026-12-10`
 - Jack — Lenya Home and business-specific dashboards (Gaming, Hospitality, Restaurant/Cafe, Store), owner/operator experience, and scoped Gaming customer-payment permission: `feature/lenya-business-dashboards-jack` (owner-assigned 2026-12-12; exact branch and scope only)
+- FAKI — Lenya AI assistant identity and the `/ai` visual/interaction experience, three conversation modes, reference regression and recovery documentation: `feature/lenya-ai-experience-faki` (owner-assigned 2026-12-13; exact branch and scope only)
 - Fakap — workspace families, shared pricing/subscriptions, entitlements, billing lifecycle and unified workspace dashboard: `feature/lenya-pricing-dashboard-fakap-2026-12-13` (owner-assigned 2026-12-13; exact branch and scope only)
 
 The previous Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and preserved for audit/recovery. The project owner reassigned the Assistant 4 workstream to `assistant-4-operations-vertical-ux-2026-12-10` on 2026-12-10. This branch was initially based on `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37`; two ordinary merge commits brought in development through `8a470512270bf07a3f3308b44fc75bd38865e4c0`, and PR #105 integrated the work into `development` at merge commit `64c64926935b51bbe4928724ed3ee0f4deb4f3af` on 2026-12-10. Continue Assistant 4 work only on this authorized branch; the former branch remains frozen and preserved.
@@ -76,6 +77,17 @@ The project owner explicitly assigned Juliet to the full visual and interaction 
 Scope: faithfully rebuild the user-approved AI dashboard reference at `/ai`; preserve the existing AI chat, local voice, history, authentication, workspace isolation and API contracts; implement Text Chat, Voice Message and turn-based Live Voice presentation; use an optimized image base with SVG/CSS motion; add screenshot-based visual regression and durable recovery records. No broad AI runtime rewrite, paid provider, unrelated dashboard change, or change to `main` is authorized by this assignment.
 
 Keep all new work on `feature/lenya-ai-experience-juliet`. Do not push directly to `development` or `main`, do not merge any branch or PR without explicit owner approval, and preserve every existing branch and PR. Maintain `docs/ai-execution/juliet/STATUS.md`, `TASKS.md`, and the other Juliet mission records after each logical step. The initial branch base is the verified `development` HEAD `1a055fb3b576d4f8981b8d3f47810f20e152dc8a`.
+
+
+## Owner-assigned FAKI Lenya AI Experience workstream
+
+The project owner assigned FAKI on 2026-12-13 to continue the approved Lenya AI experience on the exact branch `feature/lenya-ai-experience-faki`, created from the verified `development` HEAD `15092388a9464a4b58dc6d9e97e67c75087ace08`. This is a narrow owner-authorized exception to the general freeze of `feature/*` branches and applies only to the FAKI assistant-identity and Lenya AI experience scope.
+
+Scope: preserve and refine the integrated `/ai` dashboard from the user-approved 1680×936 reference; keep the Lenya product brand distinct from the assistant identity FAKI; retain the exact original reference asset and all existing Text Chat, Voice Message and Live Voice behavior; preserve authenticated history, private audio access, workspace authorization, current AI APIs and local-first backend contracts; maintain the FAKI recovery files under `docs/ai-execution/faki/`; and add independent FAKI frontend/browser/visual validation.
+
+The existing Juliet implementation and its history are historical source material already integrated into `development`; do not resume development on or rewrite the Juliet branch. Preserve `docs/ai-execution/juliet/lenya-ai-reference.webp` and every historical branch/PR.
+
+Keep all FAKI work on `feature/lenya-ai-experience-faki`. Do not push directly to `development` or `main`; use a reviewed PR into `development` after exact-head quality, browser, MySQL and security checks pass. The mission authorizes integration into `development` after acceptance criteria are satisfied. Keep `main` untouched until the owner completes local acceptance and separately authorizes a release. Never force-push, rewrite history, delete branches, commit secrets, or change unrelated workstreams.
 
 
 ## Owner-assigned Fakap workspace pricing and dashboard workstream (2026-12-13)
