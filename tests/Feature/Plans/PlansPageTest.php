@@ -33,19 +33,23 @@ class PlansPageTest extends TestCase
                 ->component('plans/index')
                 ->where('currentPlanCode', 'personal')
                 ->where('tenancy.subscription.businessWorkspace.canCreate', false)
-                ->has('plans', 3)
+                ->has('plans', 4)
                 ->where('plans.0.code', 'personal')
-                ->where('plans.1.code', 'business')
-                ->where('plans.2.code', 'growth')
+                ->where('plans.1.code', 'start')
+                ->where('plans.2.code', 'growth_3')
+                ->where('plans.3.code', 'professional')
                 ->where('plans.0.businessWorkspaceMode', 'none')
                 ->where('plans.1.businessWorkspaceLimit', 1)
-                ->where('plans.2.businessWorkspaceMode', 'multi')
+                ->where('plans.2.businessWorkspaceLimit', 3)
+                ->where('plans.3.businessWorkspaceLimit', 10)
                 ->where('plans.0.memberLimit', null)
                 ->where('plans.0.branchLimit', null)
-                ->where('plans.1.memberLimit', 10)
-                ->where('plans.1.branchLimit', 3)
-                ->where('plans.2.memberLimit', 1000)
-                ->where('plans.2.branchLimit', 10)
+                ->where('plans.1.memberLimit', null)
+                ->where('plans.1.branchLimit', null)
+                ->where('plans.2.memberLimit', null)
+                ->where('plans.2.branchLimit', null)
+                ->where('plans.3.memberLimit', null)
+                ->where('plans.3.branchLimit', null)
             );
     }
 
@@ -67,22 +71,25 @@ class PlansPageTest extends TestCase
                 'description' => '???????? ????????????',
             ]);
 
+        // Make the legacy plan the current plan; unpublished legacy plans are
+        // shown only to their existing subscribers, not as new purchase options.
+        app(CurrentTenant::class)->set($tenant);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $businessPlan->getKey(),
+        ]);
+
         $this->actingAs($user)
             ->get(route('plans.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('plans.1.code', 'business')
-                ->where('plans.1.name', 'کسب‌وکار')
-                ->where('plans.1.tagline', 'امور شخصی و یک کسب‌وکار، کنار هم')
-                ->where('plans.1.description', 'برای کسانی که علاوه بر امور شخصی، یک کسب‌وکار را هم مدیریت می‌کنند.')
+                ->where('plans.0.code', 'business')
+                ->where('plans.0.name', 'کسب‌وکار')
+                ->where('plans.0.tagline', 'امور شخصی و یک کسب‌وکار، کنار هم')
+                ->where('plans.0.description', 'برای کسانی که علاوه بر امور شخصی، یک کسب‌وکار را هم مدیریت می‌کنند.')
             );
 
-        // The request lifecycle clears tenant context; restore it before querying tenant-scoped models.
+        // The request lifecycle clears tenant context; restore it before the dashboard request.
         app(CurrentTenant::class)->set($tenant);
-
-        $tenant->subscription()->firstOrFail()->update([
-            'plan_id' => $businessPlan->getKey(),
-        ]);
 
         $this->actingAs($user)
             ->get(route('dashboard'))
@@ -111,10 +118,12 @@ class PlansPageTest extends TestCase
             'services.vandar.direct_debit_enabled' => false,
         ]);
 
-        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        $businessPlan = Plan::query()->where('code', 'start')->firstOrFail();
         $businessPlan->forceFill([
+            'price_amount' => 1000,
             'yearly_price_amount' => 999,
             'price_currency' => 'IRR',
+            'is_published' => true,
         ])->save();
 
         $user = User::factory()->create();
@@ -143,11 +152,12 @@ class PlansPageTest extends TestCase
             'services.vandar.direct_debit_enabled' => false,
         ]);
 
-        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        $businessPlan = Plan::query()->where('code', 'start')->firstOrFail();
         $businessPlan->forceFill([
             'stripe_price_id' => 'price_test_month',
             'stripe_yearly_price_id' => 'price_test_year',
             'yearly_price_amount' => 12000000,
+            'is_published' => true,
         ])->save();
 
         $user = User::factory()->create();
