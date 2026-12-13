@@ -17,6 +17,7 @@ use App\Support\Operations\Decimal;
 use App\Support\Operations\WeightMeasurement;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,7 @@ class SharedOperationsService
         private readonly FinancialDocumentService $financialDocuments,
         private readonly EntitlementService $entitlements,
         private readonly WorkspacePermission $permissions,
+        private readonly WorkspaceProfileAccess $profileAccess,
         private readonly ManufacturingCostingLedgerService $manufacturingCostingLedger,
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
@@ -43,6 +45,7 @@ class SharedOperationsService
         }
         $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+        $this->profileAccess->assertSupportsAnyModule($workspace, ['operations', 'inventory']);
         $tenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $actor->id)
