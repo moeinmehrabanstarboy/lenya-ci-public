@@ -92,6 +92,16 @@ class ChangeSubscriptionPlan
             }
 
             $currentPlan = $subscription->plan()->firstOrFail();
+            $currentBusinessEntitlement = $currentPlan->entitlements()
+                ->where('feature_key', EntitlementService::QUOTA_BUSINESS_WORKSPACES)
+                ->first()?->value;
+            $currentLimit = is_array($currentBusinessEntitlement)
+                ? (($currentBusinessEntitlement['mode'] ?? null) === 'multi'
+                    ? null
+                    : (isset($currentBusinessEntitlement['limit'])
+                        ? max(0, (int) $currentBusinessEntitlement['limit'])
+                        : 0))
+                : 0;
 
             $businessWorkspaceIds = Workspace::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->getKey())
@@ -131,6 +141,11 @@ class ChangeSubscriptionPlan
             $overQuotaCount = $targetLimit === null
                 ? 0
                 : max(0, $businessWorkspaceCount - $targetLimit);
+            $isCapacityDowngrade = $currentLimit === null
+                ? $targetLimit !== null
+                : ($targetLimit !== null && $targetLimit < $currentLimit);
+            $isDowngrade = (int) $targetPlan->level < (int) $currentPlan->level
+                || $isCapacityDowngrade;
 
             $retainedIds = $businessWorkspaceIds->all();
 
@@ -138,7 +153,7 @@ class ChangeSubscriptionPlan
                 if ($retainedWorkspaceIds === null) {
                     // A downgrade cannot silently choose which of the owner's
                     // workspaces becomes read-only.
-                    if ((int) $targetPlan->level < (int) $currentPlan->level) {
+                    if ($isDowngrade) {
                         throw ValidationException::withMessages([
                             'retained_workspace_ids' => 'ظرفیت پلن مقصد کمتر از فضاهای کسب‌وکاری موجود است؛ ابتدا فضاهایی را که باید فعال بمانند انتخاب کنید.',
                         ]);
