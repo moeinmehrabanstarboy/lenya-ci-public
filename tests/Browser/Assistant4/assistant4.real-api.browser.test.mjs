@@ -51,7 +51,7 @@ void test('authenticated browser chat reaches the real Laravel AI API and persis
 
         await page.goto(new URL('/ai', baseUrl).toString());
         await page
-            .getByRole('region', { name: 'گفتگوی Lenya AI' })
+            .getByRole('region', { name: 'گفتگوی فاکی، دستیار هوشمند Lenya' })
             .waitFor({ state: 'visible' });
 
         const runtimeBootstrap = await page.evaluate(async () => {
@@ -111,7 +111,8 @@ void test('authenticated browser chat reaches the real Laravel AI API and persis
         );
 
         await page
-            .getByText('پاسخ آزمایشی لنیا', { exact: false })
+            .getByRole('article', { name: 'پاسخ فاکی' })
+            .getByText('پاسخ آزمایشی فاکی', { exact: false })
             .waitFor({ state: 'visible', timeout: 30000 });
 
         const createdConversation = await conversationResponse.json();
@@ -158,7 +159,7 @@ void test('authenticated browser chat reaches the real Laravel AI API and persis
             storedMessages.some(
                 (message) =>
                     message.role === 'assistant' &&
-                    message.content.includes('پاسخ آزمایشی لنیا'),
+                    message.content.includes('پاسخ آزمایشی فاکی'),
             ),
             'The assistant response must be persisted in conversation history.',
         );

@@ -25,7 +25,7 @@ from model_concurrency import ASR_MODEL_LOCK, TTS_MODEL_LOCK
 
 ASR_MODEL_NAME = os.getenv("AI_ASR_MODEL", "small")
 ASR_INITIAL_PROMPT = (
-    "واژه‌های تخصصی و نام‌های مرجع: لنیا، گزارش فروش، موجودی انبار، "
+    "واژه‌های تخصصی و نام‌های مرجع: فاکی، لنیا، گزارش فروش، موجودی انبار، "
     "شعبه مرکزی، مشتری، سفارش، پرداخت."
 )
 TTS_MODEL_PATH = Path(
@@ -149,11 +149,10 @@ def transcribe_pcm(pcm: bytes, *, partial: bool = False) -> str:
         "initial_prompt": ASR_INITIAL_PROMPT,
     }
 
-    # Each live utterance is already bounded by the authenticated WebSocket
-    # protocol and the explicit utterance.finish command. VAD remains useful
-    # for low-latency partials, but applying it again to a completed turn can
-    # discard final syllables when capture ends without room silence. Keep
-    # the final decode on the full PCM and add analysis-only trailing silence.
+    # The authenticated utterance boundary prevents the receiver from
+    # finalizing a turn on silence. VAD is still needed during final decoding
+    # to remove non-speech audio and prevent Whisper from hallucinating over
+    # trailing silence. A wider speech pad protects the last Persian syllables.
     trailing_silence_seconds = 0.8 if partial else 1.0
     trailing_silence = np.zeros(
         round(16000 * trailing_silence_seconds),
@@ -161,20 +160,17 @@ def transcribe_pcm(pcm: bytes, *, partial: bool = False) -> str:
     )
     samples = np.concatenate((samples, trailing_silence))
 
-    if partial:
-        transcribe_options["vad_parameters"] = {
-            "min_silence_duration_ms": 400,
-            "speech_pad_ms": 120,
-        }
+    transcribe_options["vad_parameters"] = {
+        "min_silence_duration_ms": 400 if partial else 600,
+        "speech_pad_ms": 120 if partial else 400,
+    }
 
     with ASR_MODEL_LOCK:
         segments, _info = asr_model.transcribe(
             samples,
             language="fa",
-            # Partial decoding prioritizes latency; final decoding keeps the
-            # entire confirmed utterance for more reliable Persian recognition.
             beam_size=1 if partial else 5,
-            vad_filter=partial,
+            vad_filter=True,
             **transcribe_options,
         )
         return " ".join(segment.text.strip() for segment in segments).strip()

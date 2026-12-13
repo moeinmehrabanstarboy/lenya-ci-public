@@ -24,8 +24,8 @@ const liveStatusText: Record<LiveVoiceStatus, string> = {
     transcribing:
         'گفتار شما در حال تبدیل به متن است؛ هنوز چیزی ارسال نشده است.',
     reviewing: 'متن آماده است؛ آن را بررسی کنید و سپس برای دستیار بفرستید.',
-    thinking: 'نوبت لنیاست؛ در حال آماده‌سازی پاسخ…',
-    speaking: 'لنیا در حال پاسخ‌دادن است؛ برای قطع پاسخ و صحبت، دکمه را بزنید.',
+    thinking: 'نوبت فاکیست؛ در حال آماده‌سازی پاسخ…',
+    speaking: 'فاکی در حال پاسخ‌دادن است؛ برای قطع پاسخ و صحبت، دکمه را بزنید.',
     error: 'جلسه صوتی متوقف شد.',
 };
 
@@ -223,8 +223,8 @@ export default function AssistantComposer({
         'thinking',
     ].includes(liveVoice.status);
     const liveStepLabels = isLiveVoiceMode
-        ? ['اتصال', 'نوبت شما', 'پردازش', 'نوبت لنیا']
-        : ['اتصال', 'نوبت شما', 'بازبینی', 'نوبت لنیا'];
+        ? ['اتصال', 'نوبت شما', 'پردازش', 'نوبت فاکی']
+        : ['اتصال', 'نوبت شما', 'بازبینی', 'نوبت فاکی'];
     const liveStep = ['requesting', 'connecting'].includes(liveVoice.status)
         ? 0
         : ['listening', 'recording'].includes(liveVoice.status)
@@ -248,9 +248,9 @@ export default function AssistantComposer({
                     : liveVoice.status === 'reviewing'
                       ? 'متن هنوز ارسال نشده؛ آن را اصلاح کنید و بعد «ارسال به دستیار» را بزنید.'
                       : liveVoice.status === 'thinking'
-                        ? 'نوبت لنیاست؛ هنگام آماده‌سازی پاسخ، می‌توانید آن را متوقف کنید.'
+                        ? 'نوبت فاکیست؛ هنگام آماده‌سازی پاسخ، می‌توانید آن را متوقف کنید.'
                         : liveVoice.status === 'speaking'
-                          ? 'حالا لنیا صحبت می‌کند؛ برای صحبت جدید، پاسخ را قطع کنید.'
+                          ? 'حالا فاکی صحبت می‌کند؛ برای صحبت جدید، پاسخ را قطع کنید.'
                           : 'کنترل نوبت‌های صوتی در اختیار شماست.';
     const liveMicActive = liveVoice.status === 'recording';
     const liveWaveActive =
@@ -292,10 +292,10 @@ export default function AssistantComposer({
                                 </span>
                                 <div className="min-w-0">
                                     <p className="text-[10px] font-bold tracking-[0.22em] text-primary uppercase">
-                                        LENYA / LIVE VOICE
+                                        FAKI / LIVE VOICE
                                     </p>
                                     <h2 className="mt-0.5 text-base font-bold tracking-tight">
-                                        گفت‌وگوی زنده با لنیا
+                                        گفت‌وگوی زنده با فاکی
                                     </h2>
                                     <p className="mt-0.5 text-[11px] text-muted-foreground">
                                         هر نوبت با انتخاب شما آغاز و پایان
@@ -491,7 +491,7 @@ export default function AssistantComposer({
                                         ? 'صحبت شما'
                                         : liveVoice.status === 'speaking' ||
                                             liveVoice.status === 'thinking'
-                                          ? 'نوبت لنیا'
+                                          ? 'نوبت فاکی'
                                           : liveVoice.status === 'reviewing' ||
                                               liveVoice.status ===
                                                   'transcribing'
@@ -910,7 +910,7 @@ export default function AssistantComposer({
                         {voiceMessageStatus === 'sending'
                             ? 'در حال ارسال پیام صوتی…'
                             : voiceMessageStatus === 'synthesizing'
-                              ? 'در حال تولید صدای پاسخ لنیا…'
+                              ? 'در حال تولید صدای پاسخ فاکی…'
                               : voiceMessageStatus === 'saving'
                                 ? 'در حال ذخیره پاسخ صوتی در تاریخچه…'
                                 : voiceMessageStatus === 'complete'

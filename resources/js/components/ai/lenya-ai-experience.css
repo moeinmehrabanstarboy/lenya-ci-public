@@ -324,6 +324,78 @@ body:has(.lenya-ai-experience) {
     isolation: isolate;
 }
 
+.lenya-ai-experience__assistant-bubble {
+    position: absolute;
+    z-index: 4;
+    top: 246px;
+    left: 694px;
+    display: flex;
+    width: 230px;
+    height: 76px;
+    align-items: flex-start;
+    padding: 0 9px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #0b0d46 0%, #080f33 52%, #10093f 100%);
+    color: #f5f7ff;
+    text-align: right;
+}
+
+.lenya-ai-experience__assistant-bubble p {
+    display: -webkit-box;
+    width: 100%;
+    max-height: 76px;
+    margin: 0;
+    padding-top: 3px;
+    overflow: hidden;
+    color: #f2f5ff;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 2.4;
+    text-overflow: ellipsis;
+    white-space: pre-line;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+@media (max-width: 1100px) {
+    .lenya-ai-experience__assistant-bubble {
+        top: 12px;
+        right: 12px;
+        left: auto;
+        width: min(250px, calc(100% - 24px));
+        height: auto;
+        min-height: 76px;
+        align-items: center;
+        padding: 7px 10px;
+        border: 1px solid rgba(50, 142, 255, 0.82);
+        border-radius: 14px;
+        background: linear-gradient(135deg, #0d1551, #08132f);
+        box-shadow: 0 0 22px rgba(40, 100, 255, 0.25);
+    }
+
+    .lenya-ai-experience__assistant-bubble p {
+        font-size: 14px;
+        line-height: 1.9;
+    }
+}
+
+@media (max-width: 760px) {
+    .lenya-ai-experience__assistant-bubble {
+        top: 10px;
+        right: 10px;
+        width: min(220px, calc(100% - 20px));
+        min-height: 64px;
+        padding: 6px 9px;
+    }
+
+    .lenya-ai-experience__assistant-bubble p {
+        max-height: 54px;
+        font-size: 13px;
+        line-height: 1.8;
+    }
+}
+
 .lenya-ai-experience__mode-dock {
     position: absolute;
     z-index: 3;

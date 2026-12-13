@@ -393,7 +393,7 @@ async function openFixture(options = {}) {
     });
     await page.goto(fixtureUrl);
     await page
-        .getByRole('region', { name: 'گفتگوی Lenya AI' })
+        .getByRole('region', { name: 'گفتگوی فاکی، دستیار هوشمند Lenya' })
         .waitFor({ state: 'visible' });
     try {
         await page.locator('#ai-message-composer').waitFor({
@@ -622,6 +622,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await previousConversation.click();
 
         await page
+            .getByRole('article', { name: 'پاسخ فاکی' })
             .getByText('گفتگوی قبلی بارگذاری شد.', { exact: true })
             .waitFor({ state: 'visible' });
         assert.deepEqual(apiState.conversationLoads, [
@@ -642,13 +643,14 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         });
 
         await page
+            .getByRole('article', { name: 'پاسخ فاکی' })
             .getByText('خط 80 از پاسخ آزمایشی برای بررسی پیمایش.', {
                 exact: false,
             })
             .waitFor({ state: 'visible' });
 
         const scrollRegion = page.locator(
-            '[aria-label="گفتگوی Lenya AI"] [data-chat-messages]',
+            '[aria-label="گفتگوی فاکی، دستیار هوشمند Lenya"] [data-chat-messages]',
         );
         const scrollState = await scrollRegion.evaluate((element) => ({
             scrollHeight: element.scrollHeight,
@@ -1051,7 +1053,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.equal(
             await page.getByText('سلام', { exact: true }).count(),
             0,
-            'The finalized Live Voice transcript must remain hidden while Lenya replies.',
+            'The finalized Live Voice transcript must remain hidden while FAKI replies.',
         );
 
         await page
