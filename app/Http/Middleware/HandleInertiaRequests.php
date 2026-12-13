@@ -211,6 +211,38 @@ class HandleInertiaRequests extends Middleware
                 ->groupBy('workspace_id')
             : collect();
 
+        $workspaceIds = collect($workspaces)
+            ->where('type', 'business')
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        // Resolve only the actual owner membership for the business spaces
+        // already scoped to the current Tenant. No personal workspace or
+        // foreign Tenant owner identity is exposed through this projection.
+        $workspaceOwnerNames = $tenant && $workspaceIds !== []
+            ? DB::table('workspace_user as owners')
+                ->join('users as workspace_owners', 'workspace_owners.id', '=', 'owners.user_id')
+                ->where('owners.tenant_id', $tenant->getKey())
+                ->whereIn('owners.workspace_id', $workspaceIds)
+                ->where('owners.role', 'owner')
+                ->where('owners.status', 'active')
+                ->pluck('workspace_owners.name', 'owners.workspace_id')
+            : collect();
+
+        $workspaces = collect($workspaces)
+            ->map(function (array $workspace) use ($workspaceOwnerNames): array {
+                if ($workspace['type'] !== 'business') {
+                    return $workspace;
+                }
+
+                $workspace['ownerName'] = $workspaceOwnerNames->get($workspace['id']);
+                $workspace['isCollaborative'] = $workspace['role'] !== 'owner';
+
+                return $workspace;
+            })
+            ->values();
+
         $workspaceSummaries = collect($workspaces)
             ->map(function (array $workspace) use (
                 $writableBusinessWorkspaceIds,
