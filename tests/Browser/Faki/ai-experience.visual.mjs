@@ -68,8 +68,27 @@ try {
     const centralBubbleText = await centralBubble.innerText();
     assert.match(
         centralBubbleText,
-        /من فاکی/,
+        /دستیار هوشمند فاکی/,
         'The central greeting must identify FAKI.',
+    );
+    assert.match(
+        centralBubbleText,
+        /چه کاری از دستم برمیاد/,
+        'The entire two-line greeting must remain visible.',
+    );
+    const bubbleTextMetrics = await centralBubble.locator('p').evaluate((element) => ({
+        scrollHeight: element.scrollHeight,
+        clientHeight: element.clientHeight,
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+    }));
+    assert.ok(
+        bubbleTextMetrics.scrollHeight <= bubbleTextMetrics.clientHeight + 1,
+        'The central greeting must not be clipped vertically.',
+    );
+    assert.ok(
+        bubbleTextMetrics.scrollWidth <= bubbleTextMetrics.clientWidth + 1,
+        'The central greeting must not overflow horizontally.',
     );
     await page
         .locator('.lenya-ai-experience__reference')
