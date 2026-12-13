@@ -21,7 +21,7 @@ export default function WorkspaceBranchSwitcher({
     vertical,
     branches,
 }: Props) {
-    if (branches.length <= 1) return null;
+    if (!Array.isArray(branches) || branches.length <= 1) return null;
 
     return (
         <label className="inline-flex min-w-0 items-center gap-2 rounded-xl border bg-background/80 px-3 py-2 text-sm">

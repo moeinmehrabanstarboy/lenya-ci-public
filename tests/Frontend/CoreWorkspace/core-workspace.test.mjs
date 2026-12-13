@@ -339,7 +339,7 @@ await test('multi-branch vertical dashboards expose only authorized branch choic
 
     assert.match(
         switcher,
-        /if\s*\(\s*branches\.length\s*<=\s*1\s*\)\s*return\s+null/,
+        /if\s*\(\s*!Array\.isArray\(branches\)\s*\|\|\s*branches\.length\s*<=\s*1\s*\)\s*return\s+null/,
     );
     assert.ok(switcher.includes('router.get('));
     assert.ok(switcher.includes("'/workspaces/'"));
@@ -359,7 +359,13 @@ await test('multi-branch vertical dashboards expose only authorized branch choic
         const page = compact(path);
         assert.ok(page.includes('WorkspaceBranchSwitcher'));
         assert.ok(page.includes('vertical="' + vertical + '"'));
-        assert.ok(page.includes('branches={props.availableBranches}'));
+        assert.ok(
+            page.includes(
+                vertical === 'gaming'
+                    ? 'branches={props.branches}'
+                    : 'branches={props.availableBranches}',
+            ),
+        );
         assert.ok(page.includes('</Button> <WorkspaceBranchSwitcher'));
     }
 });
