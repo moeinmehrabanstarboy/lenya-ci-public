@@ -126,7 +126,6 @@ void test('Text Chat, Voice Message and Live Voice remain connected to the exist
 });
 
 void test('audio modes retain the hidden-transcript and hidden-message-body contract', () => {
-    const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
     const composer = read(
         '../../../resources/js/components/ai/assistant-composer.tsx',
     );
