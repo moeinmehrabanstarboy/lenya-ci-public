@@ -201,7 +201,7 @@ try {
     await voiceMessageMode.click();
     assert.equal(await voiceMessageMode.getAttribute('aria-pressed'), 'true');
     const voiceBubbleText = await centralBubble.innerText();
-    assert.match(voiceBubbleText, /پیام صوتی آماده است/);
+    assert.match(voiceBubbleText, /برای ضبط پیام صوتی/);
     assert.doesNotMatch(voiceBubbleText, /من فاکی/);
     assert.equal(await page.locator('#ai-message-composer').count(), 0);
     assert.equal(
@@ -216,7 +216,7 @@ try {
     await liveMode.click();
     assert.equal(await liveMode.getAttribute('aria-pressed'), 'true');
     const liveBubbleText = await centralBubble.innerText();
-    assert.match(liveBubbleText, /مکالمه زنده/);
+    assert.match(liveBubbleText, /گفت‌وگوی زنده/);
     assert.doesNotMatch(liveBubbleText, /من فاکی/);
     assert.equal(
         await page.getByRole('button', { name: 'شروع گفت‌وگوی زنده' }).count(),
