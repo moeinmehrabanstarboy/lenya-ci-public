@@ -50,6 +50,10 @@ type BranchForm = {
 };
 
 const defaults: BranchForm = {
+    name: '',
+    phone: '',
+    email: '',
+    country_code: '',
     province: '',
     city: '',
     address: '',

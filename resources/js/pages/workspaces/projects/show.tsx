@@ -2994,9 +2994,6 @@ export default function ProjectShow() {
                                                             message={
                                                                 stageEditForm
                                                                     .errors
-                                                                    .code ||
-                                                                stageEditForm
-                                                                    .errors
                                                                     .title ||
                                                                 stageEditForm
                                                                     .errors

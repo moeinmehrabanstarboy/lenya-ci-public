@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Layers3, Plus, Search, Tag, Warehouse } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Input } from '@/components/ui/input';
