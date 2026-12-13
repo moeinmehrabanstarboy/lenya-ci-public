@@ -36,7 +36,6 @@ class EnsurePersonalFinanceEntitlement
             'فضای شخصی متعلق به کاربر پیدا نشد.',
         );
 
-        $workspace = $tenant->personalWorkspace()->firstOrFail();
         $previousTenant = $this->currentTenant->get();
         $previousWorkspace = $this->currentWorkspace->get();
         $isWrite = ! in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true);
@@ -45,9 +44,11 @@ class EnsurePersonalFinanceEntitlement
         // inside the owner's personal Tenant context even when the user has
         // currently selected a different organization's workspace.
         $this->currentTenant->set($tenant);
-        $this->currentWorkspace->set($workspace);
 
         try {
+            $workspace = $tenant->personalWorkspace()->firstOrFail();
+            $this->currentWorkspace->set($workspace);
+
             if ($isWrite) {
                 // Keep the ownership row locks through the protected mutation.
                 return DB::transaction(function () use ($tenant, $workspace, $user, $request, $next): Response {
