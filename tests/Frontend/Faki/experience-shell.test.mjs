@@ -56,19 +56,31 @@ void test('FAKI is the assistant identity while Lenya remains the product brand'
         '../../../tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs',
     );
     const fakeRuntime = read('../../../tests/Support/FakeAiRuntime.php');
-    const coreChatApiTest = read('../../../tests/Feature/Ai/CoreChatApiTest.php');
+    const coreChatApiTest = read(
+        '../../../tests/Feature/Ai/CoreChatApiTest.php',
+    );
     for (const [name, source] of [
         ['real API browser', realApiBrowserTest],
         ['real actions browser', realActionsBrowserTest],
     ]) {
-        assert.ok(source.includes('گفتگوی فاکی، دستیار هوشمند Lenya'), name + ' must use the FAKI accessible region.');
-        assert.equal(source.includes('گفتگوی Lenya AI'), false, name + ' must not query the legacy region.');
+        assert.ok(
+            source.includes('گفتگوی فاکی، دستیار هوشمند Lenya'),
+            name + ' must use the FAKI accessible region.',
+        );
+        assert.equal(
+            source.includes('گفتگوی Lenya AI'),
+            false,
+            name + ' must not query the legacy region.',
+        );
     }
     assert.ok(realApiBrowserTest.includes('پاسخ آزمایشی فاکی'));
     assert.equal(realApiBrowserTest.includes('پاسخ آزمایشی لنیا'), false);
     assert.ok(fakeRuntime.includes("RuntimeChunk::text('آزمایشی فاکی')"));
     assert.ok(coreChatApiTest.includes("'content' => 'پاسخ آزمایشی فاکی'"));
-    assert.equal(coreChatApiTest.includes("'content' => 'پاسخ آزمایشی لنیا'"), false);
+    assert.equal(
+        coreChatApiTest.includes("'content' => 'پاسخ آزمایشی لنیا'"),
+        false,
+    );
     assert.ok(message.includes('پاسخ صوتی فاکی'));
 
     for (const [name, source] of [
