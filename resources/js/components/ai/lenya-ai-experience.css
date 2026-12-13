@@ -439,6 +439,67 @@ body:has(.lenya-ai-experience) {
     display: none;
 }
 
+@media (min-width: 761px) {
+    .lenya-ai-experience__chat-panel
+        > section[data-chat-active='false']
+        > header {
+        position: absolute;
+        z-index: 11;
+        top: 12px;
+        right: 12px;
+        display: flex;
+        width: auto;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        pointer-events: none;
+    }
+
+    .lenya-ai-experience__chat-panel
+        > section[data-chat-active='false']
+        > header
+        > div:first-child {
+        display: none;
+    }
+
+    .lenya-ai-experience__chat-panel
+        > section[data-chat-active='false']
+        > header
+        > div:last-child {
+        display: flex;
+        gap: 0;
+        pointer-events: none;
+    }
+
+    .lenya-ai-experience__chat-panel
+        > section[data-chat-active='false']
+        > header
+        > div:last-child
+        > button {
+        display: none;
+    }
+
+    .lenya-ai-experience__chat-panel
+        > section[data-chat-active='false']
+        > header
+        > div:last-child
+        > select[aria-label='محدوده گفتگو'] {
+        display: block;
+        width: 140px;
+        max-width: 140px;
+        min-height: 34px;
+        padding: 6px 9px;
+        border: 1px solid rgba(126, 145, 211, 0.32);
+        border-radius: 10px;
+        background: rgba(7, 16, 43, 0.92);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+        color: #e8edff;
+        font-size: 11px;
+        pointer-events: auto;
+        backdrop-filter: blur(14px);
+    }
+}
+
 .lenya-ai-experience__chat-panel
     > section[data-chat-active='false']
     > div.flex.min-h-0 {
