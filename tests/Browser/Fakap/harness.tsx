@@ -248,7 +248,7 @@ const selectedPage = query.get('page') ?? 'dashboard';
 const isPlans = selectedPage === 'plans';
 const componentName = isPlans ? 'admin/growth/plans/index' : 'dashboard';
 const componentProps = isPlans
-    ? { plans, availableModules: planModules }
+    ? { plans, availableModules: planModules, tenancy }
     : { tenancy };
 
 const page = {
@@ -272,7 +272,7 @@ if (!root) {
 
 void createInertiaApp({
     page,
-    layout: () => AppLayout,
+    layout: (name) => (name === 'admin/growth/plans/index' ? null : AppLayout),
     resolve: async (name) => {
         if (name === 'dashboard') return Dashboard;
         if (name === 'admin/growth/plans/index') return GrowthPlans;

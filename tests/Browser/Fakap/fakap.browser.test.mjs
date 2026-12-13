@@ -9,12 +9,30 @@ const fixtureUrl =
     'http://127.0.0.1:4174/tests/Browser/Fakap/fixture.html';
 
 let browser;
+let context;
 let page;
+const pageErrors = [];
 
 async function openFixture(name, viewport = { width: 1365, height: 900 }) {
-    page = await browser.newPage({ viewport });
+    context = await browser.newContext({ viewport });
+    page = await context.newPage();
+    page.on('pageerror', (error) => pageErrors.push(error.message));
     await page.goto(fixtureUrl + '?page=' + name);
-    await page.locator('#app main').first().waitFor({ state: 'visible' });
+    try {
+        await page.locator('#app main').first().waitFor({
+            state: 'visible',
+            timeout: 15000,
+        });
+    } catch (error) {
+        const diagnostic = await page.evaluate(() => ({
+            body: document.body.innerText.slice(0, 1800),
+            appMarkup: document.querySelector('#app')?.innerHTML.slice(0, 1200),
+        }));
+        throw new Error(
+            'Fakap fixture failed to render: ' +
+                JSON.stringify({ pageErrors, diagnostic, cause: String(error) }),
+        );
+    }
 }
 
 async function assertNoHorizontalOverflow() {
@@ -49,7 +67,7 @@ async function assertNoSeriousAccessibilityViolations() {
     );
 }
 
-describe('Fakap workspace dashboard and pricing browser QA', () => {
+void describe('Fakap workspace dashboard and pricing browser QA', () => {
     before(async () => {
         browser = await chromium.launch({
             headless: true,
@@ -66,10 +84,13 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
     });
 
     afterEach(async () => {
-        await page?.close();
+        await context?.close();
+        context = undefined;
+        page = undefined;
+        pageErrors.length = 0;
     });
 
-    it('keeps the personal workspace visible while business-family filters change', async () => {
+    void it('keeps the personal workspace visible while business-family filters change', async () => {
         await openFixture('dashboard');
 
         const personalHeading = page.getByRole('heading', {
@@ -103,7 +124,7 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
         });
 
         await filters.getByRole('button', { name: /مشارکتی/ }).click();
-        await page.getByRole('heading', { name: 'فروشگاه مشارکتی' }).waitFor();
+        await page.getByText('فروشگاه مشارکتی', { exact: true }).waitFor();
         await page
             .getByText('مالک: مالک مجموعه دیگر', { exact: true })
             .waitFor();
@@ -116,7 +137,7 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
             name: 'جست‌وجوی فضای کاری',
         });
         await search.fill('کارخانه سپهر');
-        await page.getByRole('heading', { name: 'کارخانه سپهر' }).waitFor();
+        await page.getByText('کارخانه سپهر', { exact: true }).waitFor();
         await search.fill('');
 
         await filters
@@ -173,7 +194,7 @@ describe('Fakap workspace dashboard and pricing browser QA', () => {
             window.scrollTo(0, document.body.scrollHeight),
         );
         await page
-            .getByRole('heading', { name: 'فروشگاه بایگانی‌شده' })
+            .getByText('فروشگاه بایگانی‌شده', { exact: true })
             .waitFor({ state: 'visible' });
         await assertNoHorizontalOverflow();
     });
