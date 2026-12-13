@@ -20,7 +20,6 @@ Route::delete('/voice/sessions/{session}', [VoiceController::class, 'destroySess
     ->middleware('throttle:20,1')
     ->name('ai.voice.sessions.destroy');
 
-
 Route::post('/conversations/{conversation}/messages/{message}/voice-audio', [VoiceController::class, 'storeMessageAudio'])
     ->whereNumber('conversation')
     ->whereNumber('message')

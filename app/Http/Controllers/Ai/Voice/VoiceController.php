@@ -200,7 +200,6 @@ final class VoiceController
         }
     }
 
-
     public function storeMessageAudio(
         Request $request,
         int $conversation,
