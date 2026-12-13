@@ -66,7 +66,7 @@ class PersonalFinanceAccountTest extends TestCase
         ]);
     }
 
-    public function test_personal_account_routes_enforce_the_plan_feature_entitlement(): void
+    public function test_personal_account_routes_ignore_legacy_plan_feature_entitlement(): void
     {
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
@@ -76,7 +76,7 @@ class PersonalFinanceAccountTest extends TestCase
             'name' => 'پلن بدون امور مالی شخصی',
             'tagline' => 'Test-only restricted plan',
             'description' => null,
-            'level' => 4,
+            'level' => ((int) Plan::query()->max('level')) + 1,
             'is_active' => true,
             'sort_order' => 99,
         ]);
@@ -95,15 +95,19 @@ class PersonalFinanceAccountTest extends TestCase
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('personal-finance.accounts.index'))
-            ->assertForbidden();
+            ->assertOk();
 
         $this->post(route('personal-finance.accounts.store'), [
-            'name' => 'حساب مسدود',
+            'name' => 'حساب شخصی مستقل از پلن',
             'type' => 'bank',
             'currency' => 'EUR',
-        ])->assertForbidden();
+        ])->assertRedirect();
 
-        $this->assertDatabaseCount('financial_accounts', 0);
+        $this->assertDatabaseHas('financial_accounts', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $tenant->personalWorkspace()->value('id'),
+            'name' => 'حساب شخصی مستقل از پلن',
+        ]);
     }
 
     public function test_personal_account_routes_do_not_allow_member_role_to_manage_accounts(): void
