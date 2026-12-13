@@ -1762,6 +1762,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->value('currency');
+        app(CurrentTenant::class)->set($tenant);
         $service = app(GamingCenterService::class);
 
         $tariffOne = $service->createTariff((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
