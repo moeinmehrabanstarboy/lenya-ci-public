@@ -99,7 +99,7 @@ final class NavigationToolProvider implements AiToolProvider
         $workspaceId = $this->workspaceContext->id();
 
         if (
-            ! $user instanceof User
+            ! ($user instanceof User)
             || ! $tenantId
             || ! $workspaceId
             || (int) ($trustedContext['tenant_id'] ?? 0) !== $tenantId

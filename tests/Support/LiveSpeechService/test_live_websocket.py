@@ -376,15 +376,10 @@ async def run_live_websocket_round_trip() -> None:
             REFERENCE_TEXT,
             str(transcript.get("text", "")),
         )
-        partial_wer = (
-            word_error_rate(REFERENCE_TEXT, latest_partial_text)
-            if latest_partial_text
-            else 1.0
-        )
         print(
             "LIVE_WEBSOCKET_ASR_DIAGNOSTIC "
             f"audio_seconds={len(pcm) / 32000:.2f} "
-            f"partial_wer={partial_wer:.3f} "
+            f"partial_chars={len(latest_partial_text)} "
             f"final_wer={final_wer:.3f} "
             f"final_asr_ms={final_asr_ms:.0f} "
             f"partial_text={latest_partial_text!r} "
@@ -394,8 +389,8 @@ async def run_live_websocket_round_trip() -> None:
             raise AssertionError(
                 "Live WebSocket Persian ASR WER "
                 f"{final_wer:.3f} exceeded 0.55; "
-                f"partial WER={partial_wer:.3f}; "
                 f"audio={len(pcm) / 32000:.2f}s; "
+                f"partial_chars={len(latest_partial_text)}; "
                 f"partial={latest_partial_text!r}; "
                 f"final={transcript.get('text', '')!r}"
             )

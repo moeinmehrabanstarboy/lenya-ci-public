@@ -2441,7 +2441,7 @@ void test('Live Voice requires explicit turn boundaries and keeps audio drafts u
     assert.ok(composer.includes('ارسال به دستیار'));
     assert.ok(composer.includes('قطع پاسخ و صحبت جدید'));
     assert.ok(browser.includes('The microphone must stay muted'));
-    assert.ok(browser.includes('A finalized transcript must remain a draft'));
+    assert.ok(browser.includes('The finalized Live Voice transcript must remain hidden while Lenya replies.'));
 });
 
 void test('Voice composer exposes push-to-talk progress and matching accessible control names', () => {
@@ -2484,16 +2484,17 @@ void test('Live ASR uses analysis-only VAD padding and separate partial/final de
     assert.ok(
         service.includes('trailing_silence_seconds = 0.8 if partial else 1.0'),
     );
-    assert.ok(
-        service.includes('"min_silence_duration_ms": 400 if partial else 2000'),
-    );
-    assert.ok(service.includes('"speech_pad_ms": 120 if partial else 400'));
+    assert.ok(service.includes('"min_silence_duration_ms": 400'));
+    assert.ok(service.includes('"speech_pad_ms": 120'));
+    assert.ok(service.includes('vad_filter=partial'));
     assert.ok(
         service.includes(
             'samples = np.concatenate((samples, trailing_silence))',
         ),
     );
     assert.ok(service.includes('beam_size=1 if partial else 5'));
+    assert.ok(service.includes('vad_filter=partial'));
+    assert.ok(service.includes('واژه‌های تخصصی و نام‌های مرجع:'));
     assert.ok(service.includes('transcribe_pcm, pcm, partial=True'));
     assert.ok(service.includes('await transcribe_and_send(utterance_id, pcm)'));
 });
@@ -2507,20 +2508,20 @@ void test('Live WebSocket keeps partial ASR fast and uses the standard beam size
     assert.ok(service.includes('beam_size=1 if partial else 5'));
     assert.ok(websocketTest.includes('final_wer = word_error_rate('));
     assert.ok(websocketTest.includes('if final_wer > 0.55:'));
+    assert.ok(websocketTest.includes('partial_chars='));
     assert.ok(websocketTest.includes('final_asr_ms='));
     assert.ok(websocketTest.includes('REFERENCE_TEXT'));
 });
 
-void test('Live ASR appends analysis-only trailing silence for VAD without mutating recorded PCM', () => {
+void test('Live ASR limits VAD to partial decoding and preserves complete final turns', () => {
     const service = read('tests/Support/LiveSpeechService/app.py');
 
     assert.ok(
         service.includes('trailing_silence_seconds = 0.8 if partial else 1.0'),
     );
-    assert.ok(
-        service.includes('"min_silence_duration_ms": 400 if partial else 2000'),
-    );
-    assert.ok(service.includes('"speech_pad_ms": 120 if partial else 400'));
+    assert.ok(service.includes('"min_silence_duration_ms": 400'));
+    assert.ok(service.includes('"speech_pad_ms": 120'));
+    assert.ok(service.includes('vad_filter=partial'));
     assert.ok(
         service.includes(
             'samples = np.concatenate((samples, trailing_silence))',

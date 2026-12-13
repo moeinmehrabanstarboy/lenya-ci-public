@@ -25,8 +25,8 @@ from model_concurrency import ASR_MODEL_LOCK, TTS_MODEL_LOCK
 
 ASR_MODEL_NAME = os.getenv("AI_ASR_MODEL", "small")
 ASR_INITIAL_PROMPT = (
-    "گفت‌وگو به زبان فارسی دربارهٔ فعالیت‌های روزمرهٔ کسب‌وکار است. "
-    "واژه‌های رایج: لنیا، گزارش فروش، موجودی انبار، شعبه، مشتری، سفارش و پرداخت."
+    "واژه‌های تخصصی و نام‌های مرجع: لنیا، گزارش فروش، موجودی انبار، "
+    "شعبه مرکزی، مشتری، سفارش، پرداخت."
 )
 TTS_MODEL_PATH = Path(
     os.getenv(
@@ -149,31 +149,32 @@ def transcribe_pcm(pcm: bytes, *, partial: bool = False) -> str:
         "initial_prompt": ASR_INITIAL_PROMPT,
     }
 
-    # A live capture can end exactly at the user's button press, without
-    # the natural trailing silence that VAD expects. Add silence only to the
-    # analysis copy; never alter or persist the original microphone PCM.
+    # Each live utterance is already bounded by the authenticated WebSocket
+    # protocol and the explicit utterance.finish command. VAD remains useful
+    # for low-latency partials, but applying it again to a completed turn can
+    # discard final syllables when capture ends without room silence. Keep
+    # the final decode on the full PCM and add analysis-only trailing silence.
     trailing_silence_seconds = 0.8 if partial else 1.0
     trailing_silence = np.zeros(
         round(16000 * trailing_silence_seconds),
         dtype=np.float32,
     )
     samples = np.concatenate((samples, trailing_silence))
-    transcribe_options["vad_parameters"] = {
-        # Keep final segmentation aligned with the full-file ASR endpoint's
-        # conservative defaults so normal pauses between Persian clauses are
-        # not mistaken for the end of the user's utterance.
-        "min_silence_duration_ms": 400 if partial else 2000,
-        "speech_pad_ms": 120 if partial else 400,
-    }
+
+    if partial:
+        transcribe_options["vad_parameters"] = {
+            "min_silence_duration_ms": 400,
+            "speech_pad_ms": 120,
+        }
 
     with ASR_MODEL_LOCK:
         segments, _info = asr_model.transcribe(
             samples,
             language="fa",
-            # Keep partials responsive; use the standard higher-accuracy
-            # decoding profile for the final user-confirmed transcript.
+            # Partial decoding prioritizes latency; final decoding keeps the
+            # entire confirmed utterance for more reliable Persian recognition.
             beam_size=1 if partial else 5,
-            vad_filter=True,
+            vad_filter=partial,
             **transcribe_options,
         )
         return " ".join(segment.text.strip() for segment in segments).strip()
