@@ -143,3 +143,27 @@ The project owner explicitly assigned Jack to `feature/lenya-business-dashboards
 Scope: reposition the central dashboard as Lenya Home/workspace center; provide direct, permission-checked entry to specialized control-center dashboards for Gaming, Hospitality, Restaurant/Cafe, and Store; build role-aware owner/operator experiences; and separate limited Gaming customer invoice payment from aggregate finance visibility and finance management. Preserve existing capabilities and tenant/workspace/branch isolation.
 
 Keep all work on `feature/lenya-business-dashboards-jack`. Do not push directly to `development` or `main`, do not merge any branch or PR without explicit owner approval, and preserve all existing branches and unmerged PRs. Maintain `docs/coordination/jack-business-dashboards/STATUS.md` and `CHECKPOINT.md` after each logical step. This branch is owner-authorized and no longer falls under the general frozen `feature/*` rule for the exact scope above only.
+
+
+## 14. Owner-assigned Juliet Lenya AI Experience workstream
+
+The project owner explicitly assigned Juliet to the visual and interaction redesign of the existing Lenya AI page on `feature/lenya-ai-experience-juliet`. This is a narrow exception to the general freeze of new `feature/*` branches and applies only to this exact branch and scope.
+
+Scope:
+- Faithfully reproduce the owner-provided visual reference on `/ai`, preserving its identity, face, composition, colors, layout, panel placement and visual hierarchy.
+- Retain and integrate the existing AI backend, chat/history APIs, local ASR/TTS adapters, persistent voice transport, authentication, authorization and workspace isolation; do not build parallel implementations.
+- Deliver the three agreed experiences: Text Chat, Voice Message (no visible transcript or assistant answer text; retain playable assistant audio in history), and turn-based Live Voice (audio-only UI, no visible transcript).
+- Use an optimized static image base plus SVG/CSS for motion and effects. Avoid heavy 3D rendering and idle animation.
+- Add reference-image provenance, measured layout specification, screenshot capture, overlays/difference reports and visual-regression acceptance.
+- Preserve responsive behavior, accessibility, reduced-motion support and resource cleanup.
+
+Branch and integration boundary:
+- All Juliet development belongs exclusively on `feature/lenya-ai-experience-juliet`.
+- The branch was created from the verified `development` commit `1a055fb3b576d4f8981b8d3f47810f20e152dc8a`.
+- Do not commit directly to `development` or `main`; use a reviewed PR to `development`.
+- Do not merge any PR without explicit owner approval.
+- Preserve all existing branch refs and PRs. No force-push, deletion, rename or history rewrite.
+- Keep `main` untouched until the owner's local acceptance and separate release approval.
+- Maintain durable mission records under `docs/ai-execution/juliet/`, including a precise resume checkpoint after each logical implementation step.
+
+This exception does not authorize Juliet to change unrelated AI runtime behavior, other assistants' workstreams, Lenya Growth, Jack's dashboards, provider pricing/credentials, or product operations beyond the approved three interaction experiences.
