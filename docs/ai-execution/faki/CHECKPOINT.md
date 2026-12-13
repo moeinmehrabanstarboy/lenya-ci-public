@@ -77,3 +77,29 @@ Read `STATUS.md`, `CHECKPOINT.md`, `TASKS.md`, `TEST-REPORT.md` and `RESUME-GUID
 - The full SQLite suite's previous 293/295 result came solely from the now-updated VAD expectations. Fresh SQLite/MySQL/Faki/Browser/Persian runs remain required.
 - Security audit remains skipped while PR #137 is Draft. Convert it to ready only after required test suites pass; then wait for the real audit result.
 - Do not merge until exact-head checks and the security audit pass. Keep `main` untouched and all branches preserved.
+
+## 2026-12-13 — DOM-driven React interface follow-up (PR #145)
+
+- Active repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `feature/faki-dynamic-react-interface`.
+- Integration PR: #145 → `development` (Draft, open).
+- Feature HEAD at checkpoint: `3b6ec447f45cc9868ba664ea63cf891f1ef1ccd6`.
+- Development HEAD: `b449e2a968fca404c2b336e6453143e465cd4b78`; comparison 22 ahead / 0 behind.
+- Main HEAD: `e8a458e96ed9d49595469aaa0a87c5961a044729`; unchanged.
+- Removed the full-page reference image from runtime rendering and removed the hidden/transparent overlays. The reference asset remains only in the documentation and regression inputs.
+- Sidebar options are React buttons/links. Tools use the permission-filtered tools API; Memory opens the existing memory/knowledge manager; Automation filters write tools and preserves preview/explicit approval; settings route to existing settings.
+- Existing conversation modes, composer, history, messages, audio privacy and action/form lifecycle are retained.
+- A per-Workspace ref guard prevents repeated tool/form catalogue requests when the catalogue is empty or unavailable.
+- Latest exact-head CI run at this checkpoint: FAKI push workflow 49174743548 and PR FAKI run 49174750035 are queued; AI browser 49174750094 and general tests 49174750058 are queued/pending; operations MySQL 49174750036 is queued. Security audit 49174750062 is skipped because PR #145 is Draft.
+- Do not report the code as validated or merge-ready until those exact-head checks finish. Convert PR #145 to Ready only after other required checks pass so that the independent security audit executes.
+- No force-push, history rewrite, branch deletion or change to `main`.
+
+### Resume procedure for PR #145
+
+1. Read this section plus `STATUS.md`, `ROADMAP.md` and `TEST-REPORT.md`.
+2. Fetch the latest branch ref and PR #145 head; do not assume the SHA above is still current.
+3. Compare `feature/faki-dynamic-react-interface` against `development`; require behind_by = 0.
+4. Inspect the latest exact-head FAKI workflow, AI browser, tests, MySQL, Persian voice and formatter jobs.
+5. Fix only failures shown by those logs, preserve all previous capabilities, and re-run.
+6. Mark PR #145 ready only after required checks pass; then verify the actual dependency/security audit result.
+7. Merge to `development` only after all gates pass. Keep `main` unchanged pending owner-machine acceptance.

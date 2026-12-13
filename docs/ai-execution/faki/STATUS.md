@@ -1,15 +1,28 @@
 # FAKI — Lenya AI Experience Status
 
 - **Repository:** `moeinmehrabanstarboy/lenya-ci-public`
-- **Working branch:** `feature/lenya-ai-experience-faki`
-- **Integration target:** `development`
-- **Release branch:** `main` (must remain untouched until local acceptance and separate release approval)
-- **Branch base:** `15092388a9464a4b58dc6d9e97e67c75087ace08`
-- **Development sync:** Merge commit `7857c8828253cec08050caefa201a9f2b186df3c` incorporates `development` commit `d61a14b97975001745cdbad1e0c01b19c4c4ac47`.
-- **Current audited HEAD:** `baed7fd32bd08329b2ca62c55e5d373fae81923c` (canonical Oxfmt commit; manual validation-sync commit follows this checkpoint).
-- **PR:** #137 → `development` (currently Draft; mark ready only after required checks pass)
+- **Original implementation branch:** `feature/lenya-ai-experience-faki` (historical; PR #137 was merged into `development`).
+- **Active follow-up branch:** `feature/faki-dynamic-react-interface`.
+- **Integration target:** `development`.
+- **Active PR:** [#145 — replace screenshot shell with interactive React UI](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/145) (open Draft; do not mark ready until all required checks are green).
+- **Current audited HEAD:** `3b6ec447f45cc9868ba664ea63cf891f1ef1ccd6`.
+- **Development HEAD at checkpoint:** `b449e2a968fca404c2b336e6453143e465cd4b78`; branch comparison is 22 ahead / 0 behind.
+- **Release branch:** `main`; HEAD `e8a458e96ed9d49595469aaa0a87c5961a044729` remains unchanged.
 
-## Current status
+## Current follow-up — DOM-driven React interface correction (2026-12-13)
+
+- The runtime full-page reference image was removed from `/ai`; the approved image remains in documentation as a comparison-only asset.
+- The sidebar, labels and icons render as real React buttons/links. The assistant, tools, memory and automation options update React state and show the corresponding panel. Settings links to the existing appearance settings page.
+- The sidebar, navigation and mode controls are visible HTML/SVG/CSS elements; screenshot-overlay opacity rules and screenshot-positioned invisible controls were removed.
+- The center stage is now an inline SVG/React character illustration with a dynamic speech bubble and visible Text Chat, Voice Message and Live Voice controls.
+- Tools are loaded from the existing permission-filtered `/api/ai/v1/tools` endpoint. The automation panel separates write operations and explicitly communicates the preview/approval requirement. Existing authorized forms remain available as operational templates.
+- Memory and knowledge uses the existing real memory/knowledge panel; no duplicate data or action APIs were introduced.
+- Catalogue fetches are guarded per Workspace to avoid repeated requests when a user has no available forms or tools.
+- **Implementation status:** committed to the active branch. **Validation status:** exact-head FAKI, browser, MySQL and general CI workflows are pending/queued; this is not yet a merge-ready result.
+- **PR #145 remains Draft.** Its independent dependency/security audit is currently skipped because of Draft status; a skipped audit is not a pass.
+- Do not merge until the latest exact-head checks and the independent security audit pass. Keep `main` untouched.
+
+## Historical status at the original PR #137 checkpoint
 
 - **Progress: 92% (implementation, reference match, API/browser/action lifecycle and live Persian WebSocket correction are complete; exact-head full-suite/security validation and owner-machine acceptance remain).**
 - **Current phase:** final regression validation and integration review.
@@ -46,7 +59,7 @@
 | Independent dependency audit | Security job on PR #137 | Skipped while PR is Draft; not a pass |
 | Local WAMP / microphone / Ollama / RAG | Owner machine | Not run here |
 
-## Remaining work
+## Historical remaining work from PR #137
 
 1. Re-run the complete frontend contract/SQLite suite and full MySQL suite after the VAD assertions are aligned.
 2. Finish the latest-head FAKI visual and MySQL jobs and record the exact run IDs/results.
