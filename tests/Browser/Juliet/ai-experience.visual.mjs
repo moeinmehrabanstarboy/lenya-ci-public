@@ -48,15 +48,17 @@ try {
         state: 'visible',
         timeout: 30000,
     });
-    await page.locator('.lenya-ai-experience__reference').evaluate(async (image) => {
-        if (image instanceof HTMLImageElement && !image.complete) {
-            await new Promise((resolve, reject) => {
-                image.addEventListener('load', resolve, { once: true });
-                image.addEventListener('error', reject, { once: true });
-            });
-        }
-        await document.fonts.ready;
-    });
+    await page
+        .locator('.lenya-ai-experience__reference')
+        .evaluate(async (image) => {
+            if (image instanceof HTMLImageElement && !image.complete) {
+                await new Promise((resolve, reject) => {
+                    image.addEventListener('load', resolve, { once: true });
+                    image.addEventListener('error', reject, { once: true });
+                });
+            }
+            await document.fonts.ready;
+        });
     await page.waitForTimeout(700);
 
     await mkdir(outputDir, { recursive: true });
@@ -114,10 +116,19 @@ try {
         height: 936,
         devicePixelRatio: 1,
     });
-    assert.ok(geometry.elements.sidebar, 'The reference sidebar must be visible.');
+    assert.ok(
+        geometry.elements.sidebar,
+        'The reference sidebar must be visible.',
+    );
     assert.ok(geometry.elements.stage, 'The character stage must be visible.');
-    assert.ok(geometry.elements.chatPanel, 'The conversation panel must be visible.');
-    assert.ok(geometry.elements.modeDock, 'All three interaction modes must be available.');
+    assert.ok(
+        geometry.elements.chatPanel,
+        'The conversation panel must be visible.',
+    );
+    assert.ok(
+        geometry.elements.modeDock,
+        'All three interaction modes must be available.',
+    );
     assert.deepEqual(geometry.elements.frame, {
         x: 0,
         y: 0,
@@ -148,10 +159,16 @@ try {
         width: 1680,
         height: 936,
     });
-    assert.equal(pageErrors.length, 0, 'The page must not throw browser runtime errors.');
+    assert.equal(
+        pageErrors.length,
+        0,
+        'The page must not throw browser runtime errors.',
+    );
 
     await context.close();
-    process.stdout.write('Captured desktop screenshot: ' + screenshotPath + '\n');
+    process.stdout.write(
+        'Captured desktop screenshot: ' + screenshotPath + '\n',
+    );
 } finally {
     await browser.close();
 }

@@ -23,7 +23,11 @@ import AssistantMessage from '@/components/ai/assistant-message';
 import { useAiChat } from '@/hooks/ai/use-ai-chat';
 import { aiClient } from '@/lib/ai/client';
 import { normalizeNavigationTargets } from '@/lib/ai/navigation';
-import type { AiExperienceMode, AiNavigationTarget, AiScope } from '@/lib/ai/types';
+import type {
+    AiExperienceMode,
+    AiNavigationTarget,
+    AiScope,
+} from '@/lib/ai/types';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -646,18 +650,36 @@ export default function AssistantChat({
                                             <div className="lenya-ai-experience__welcome-bubble">
                                                 {experienceMode === 'text' ? (
                                                     <>
-                                                        <p className="font-bold">سلام، خوش اومدی به لنیا!</p>
-                                                        <p className="mt-2">من اینجا هستم تا کمکت کنم.</p>
+                                                        <p className="font-bold">
+                                                            سلام، خوش اومدی به
+                                                            لنیا!
+                                                        </p>
+                                                        <p className="mt-2">
+                                                            من اینجا هستم تا
+                                                            کمکت کنم.
+                                                        </p>
                                                     </>
-                                                ) : experienceMode === 'voice-message' ? (
+                                                ) : experienceMode ===
+                                                  'voice-message' ? (
                                                     <>
-                                                        <p className="font-bold">پیام صوتی آماده است.</p>
-                                                        <p className="mt-2">دکمه میکروفون را نگه دار و صحبت کن.</p>
+                                                        <p className="font-bold">
+                                                            پیام صوتی آماده است.
+                                                        </p>
+                                                        <p className="mt-2">
+                                                            دکمه میکروفون را نگه
+                                                            دار و صحبت کن.
+                                                        </p>
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <p className="font-bold">آماده‌ای با هم صحبت کنیم؟</p>
-                                                        <p className="mt-2">جلسه مکالمه زنده را شروع کن.</p>
+                                                        <p className="font-bold">
+                                                            آماده‌ای با هم صحبت
+                                                            کنیم؟
+                                                        </p>
+                                                        <p className="mt-2">
+                                                            جلسه مکالمه زنده را
+                                                            شروع کن.
+                                                        </p>
                                                     </>
                                                 )}
                                             </div>
@@ -674,7 +696,9 @@ export default function AssistantChat({
                                                 چطور کمکتان کنم؟
                                             </h2>
                                             <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                                                به فارسی بنویسید؛ درباره اطلاعات مجاز، گزارش‌ها و عملیات قابل تأیید گفتگو کنید.
+                                                به فارسی بنویسید؛ درباره اطلاعات
+                                                مجاز، گزارش‌ها و عملیات قابل
+                                                تأیید گفتگو کنید.
                                             </p>
                                             <div className="mt-5 grid w-full gap-2 sm:grid-cols-2">
                                                 {[
@@ -706,8 +730,14 @@ export default function AssistantChat({
                                             navigationTargets={
                                                 navigationTargets
                                             }
-                                            displayMode={experienceMode === 'text' ? 'text' : 'audio'}
-                                            conversationId={chat.activeConversationId}
+                                            displayMode={
+                                                experienceMode === 'text'
+                                                    ? 'text'
+                                                    : 'audio'
+                                            }
+                                            conversationId={
+                                                chat.activeConversationId
+                                            }
                                         />
                                     ))
                                 )}

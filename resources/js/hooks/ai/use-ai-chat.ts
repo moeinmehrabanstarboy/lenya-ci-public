@@ -782,7 +782,8 @@ export function useAiChat() {
                     if (finalContent) {
                         updated.content = finalContent;
                     }
-                    updated.serverId = asId(streamedMessage.id) ?? updated.serverId;
+                    updated.serverId =
+                        asId(streamedMessage.id) ?? updated.serverId;
                     const finalMetadata = isRecord(streamedMessage.metadata)
                         ? streamedMessage.metadata
                         : {};
@@ -804,7 +805,8 @@ export function useAiChat() {
                     if (restoredNavigationTargetId) {
                         updated.navigationTargetId = restoredNavigationTargetId;
                     }
-                    updated.voiceAudioAvailable = finalMetadata.voice_audio_available === true;
+                    updated.voiceAudioAvailable =
+                        finalMetadata.voice_audio_available === true;
                     updated.timeline = (updated.timeline ?? []).map((item) =>
                         item.status === 'running'
                             ? { ...item, status: 'completed' }

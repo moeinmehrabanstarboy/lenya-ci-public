@@ -52,7 +52,11 @@ export default function AssistantMessage({
         setSavedAudioError(null);
 
         void aiClient
-            .getVoiceMessageAudio(conversationId, message.serverId, controller.signal)
+            .getVoiceMessageAudio(
+                conversationId,
+                message.serverId,
+                controller.signal,
+            )
             .then((audio) => {
                 if (!active) {
                     return;
@@ -63,7 +67,8 @@ export default function AssistantMessage({
             .catch((reason: unknown) => {
                 if (
                     !active ||
-                    (reason instanceof DOMException && reason.name === 'AbortError')
+                    (reason instanceof DOMException &&
+                        reason.name === 'AbortError')
                 ) {
                     return;
                 }
@@ -146,7 +151,10 @@ export default function AssistantMessage({
                 }`}
             >
                 {displayMode === 'audio' ? (
-                    <div className="min-w-0" aria-label={isUser ? 'پیام صوتی شما' : 'پاسخ صوتی لنیا'}>
+                    <div
+                        className="min-w-0"
+                        aria-label={isUser ? 'پیام صوتی شما' : 'پاسخ صوتی لنیا'}
+                    >
                         {isUser ? (
                             <p className="text-xs font-medium text-current/85">
                                 پیام صوتی شما
@@ -156,7 +164,10 @@ export default function AssistantMessage({
                                 لنیا در حال آماده‌سازی پاسخ صوتی است…
                             </p>
                         ) : savedAudioLoading ? (
-                            <p className="text-xs text-muted-foreground" role="status">
+                            <p
+                                className="text-xs text-muted-foreground"
+                                role="status"
+                            >
                                 در حال بارگذاری صدای پاسخ…
                             </p>
                         ) : savedAudioUrl ? (
@@ -168,8 +179,12 @@ export default function AssistantMessage({
                                 aria-label="پخش مجدد پاسخ صوتی لنیا"
                             />
                         ) : (
-                            <p className="text-xs text-muted-foreground" role="status">
-                                {savedAudioError || 'برای این پاسخ فایل صوتی ذخیره‌شده‌ای موجود نیست.'}
+                            <p
+                                className="text-xs text-muted-foreground"
+                                role="status"
+                            >
+                                {savedAudioError ||
+                                    'برای این پاسخ فایل صوتی ذخیره‌شده‌ای موجود نیست.'}
                             </p>
                         )}
                     </div>
@@ -184,7 +199,8 @@ export default function AssistantMessage({
 
                         {message.status === 'error' ? (
                             <p className="mt-2 text-xs text-destructive">
-                                پاسخ کامل دریافت نشد. امکان تلاش دوباره وجود دارد.
+                                پاسخ کامل دریافت نشد. امکان تلاش دوباره وجود
+                                دارد.
                             </p>
                         ) : null}
                         {message.status === 'cancelled' ? (

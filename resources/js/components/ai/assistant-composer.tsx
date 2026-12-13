@@ -55,7 +55,9 @@ export default function AssistantComposer({
     const [voiceMessageStatus, setVoiceMessageStatus] = useState<
         'idle' | 'sending' | 'synthesizing' | 'saving' | 'complete' | 'error'
     >('idle');
-    const [voiceMessageError, setVoiceMessageError] = useState<string | null>(null);
+    const [voiceMessageError, setVoiceMessageError] = useState<string | null>(
+        null,
+    );
 
     const submitRecordedVoiceMessage = useCallback(
         async (transcript: string) => {
@@ -512,11 +514,14 @@ export default function AssistantComposer({
                                             aria-hidden="true"
                                             className="size-4 animate-spin motion-reduce:animate-none"
                                         />
-                                        {isLiveVoiceMode ? 'در حال پردازش گفتار…' : 'در حال آماده‌سازی متن برای بازبینی'}
+                                        {isLiveVoiceMode
+                                            ? 'در حال پردازش گفتار…'
+                                            : 'در حال آماده‌سازی متن برای بازبینی'}
                                     </div>
                                 ) : null}
 
-                                {isTextMode && liveVoice.status === 'reviewing' ? (
+                                {isTextMode &&
+                                liveVoice.status === 'reviewing' ? (
                                     <p className="mt-4 rounded-2xl bg-primary/5 px-3 py-3 text-xs leading-6 text-primary">
                                         متن شما آماده است. در بخش بازبینی پایین
                                         می‌توانید آن را اصلاح و ارسال کنید.
@@ -696,98 +701,107 @@ export default function AssistantComposer({
                     <textarea
                         ref={textareaRef}
                         id="ai-message-composer"
-                    value={draft}
-                    onChange={(event) => {
-                        setDraft(event.target.value);
-                        event.currentTarget.style.height = 'auto';
-                        event.currentTarget.style.height =
-                            Math.min(event.currentTarget.scrollHeight, 180) +
-                            'px';
-                    }}
-                    onKeyDown={(event) => {
-                        if (
-                            event.key === 'Enter' &&
-                            !event.shiftKey &&
-                            !event.nativeEvent.isComposing
-                        ) {
-                            event.preventDefault();
-                            void submit();
-                        }
-                        if (event.key === 'Escape' && sending) {
-                            onStop();
-                        }
-                        if (
-                            event.key === 'Escape' &&
-                            [
-                                'requesting',
-                                'recording',
-                                'transcribing',
-                            ].includes(voice.status)
-                        ) {
-                            voice.cancelRecording();
-                        }
-                    }}
-                    rows={1}
-                    maxLength={12000}
-                    placeholder="پیام خود را بنویسید…"
-                    disabled={disabled || liveVoice.active}
+                        value={draft}
+                        onChange={(event) => {
+                            setDraft(event.target.value);
+                            event.currentTarget.style.height = 'auto';
+                            event.currentTarget.style.height =
+                                Math.min(
+                                    event.currentTarget.scrollHeight,
+                                    180,
+                                ) + 'px';
+                        }}
+                        onKeyDown={(event) => {
+                            if (
+                                event.key === 'Enter' &&
+                                !event.shiftKey &&
+                                !event.nativeEvent.isComposing
+                            ) {
+                                event.preventDefault();
+                                void submit();
+                            }
+                            if (event.key === 'Escape' && sending) {
+                                onStop();
+                            }
+                            if (
+                                event.key === 'Escape' &&
+                                [
+                                    'requesting',
+                                    'recording',
+                                    'transcribing',
+                                ].includes(voice.status)
+                            ) {
+                                voice.cancelRecording();
+                            }
+                        }}
+                        rows={1}
+                        maxLength={12000}
+                        placeholder="پیام خود را بنویسید…"
+                        disabled={disabled || liveVoice.active}
                         className="max-h-44 min-h-11 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-60"
                     />
                 ) : null}
 
                 {isVoiceMessageMode ? (
-                <button
-                    type="button"
-                    disabled={disabled || sending || liveVoice.active || voiceMessageStatus === 'sending' || voiceMessageStatus === 'synthesizing' || voiceMessageStatus === 'saving'}
-                    onPointerDown={handleMicPointerDown}
-                    onPointerUp={voice.stopRecording}
-                    onPointerCancel={voice.cancelRecording}
-                    onKeyDown={handleMicKeyDown}
-                    onKeyUp={(event) => {
-                        if (event.key === ' ' || event.key === 'Enter') {
-                            event.preventDefault();
-                            voice.stopRecording();
+                    <button
+                        type="button"
+                        disabled={
+                            disabled ||
+                            sending ||
+                            liveVoice.active ||
+                            voiceMessageStatus === 'sending' ||
+                            voiceMessageStatus === 'synthesizing' ||
+                            voiceMessageStatus === 'saving'
                         }
-                    }}
-                    aria-label={
-                        voice.status === 'recording'
-                            ? 'پایان ضبط و تبدیل گفتار'
-                            : voice.status === 'transcribing'
-                              ? 'لغو تبدیل گفتار'
-                              : isVoiceMessageMode
-                                ? 'برای ضبط پیام صوتی، دکمه را نگه دارید'
-                                : 'برای تبدیل گفتار به متن، دکمه را نگه دارید'
-                    }
-                    aria-pressed={voice.status === 'recording'}
-                    title={
-                        voice.status === 'transcribing'
-                            ? 'برای لغو تبدیل گفتار لمس کنید'
-                            : isVoiceMessageMode
-                              ? 'برای ارسال پیام صوتی، دکمه را نگه دارید و با رهاکردن آن ضبط تمام می‌شود.'
-                              : 'برای گفتار متنی، دکمه را نگه دارید و با رهاکردن آن ضبط تمام می‌شود.'
-                    }
-                    className={
-                        'flex size-10 shrink-0 touch-none items-center justify-center rounded-xl border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ' +
-                        (voice.status === 'recording'
-                            ? 'border-red-500 bg-red-500/10 text-red-600'
-                            : 'hover:bg-muted')
-                    }
-                >
-                    {voice.status === 'requesting' ||
-                    voice.status === 'transcribing' ? (
-                        <LoaderCircle
-                            aria-hidden="true"
-                            className="size-4 animate-spin"
-                        />
-                    ) : voice.status === 'recording' ? (
-                        <Square
-                            aria-hidden="true"
-                            className="size-4 fill-current"
-                        />
-                    ) : (
-                        <Mic aria-hidden="true" className="size-4" />
-                    )}
-                </button>
+                        onPointerDown={handleMicPointerDown}
+                        onPointerUp={voice.stopRecording}
+                        onPointerCancel={voice.cancelRecording}
+                        onKeyDown={handleMicKeyDown}
+                        onKeyUp={(event) => {
+                            if (event.key === ' ' || event.key === 'Enter') {
+                                event.preventDefault();
+                                voice.stopRecording();
+                            }
+                        }}
+                        aria-label={
+                            voice.status === 'recording'
+                                ? 'پایان ضبط و تبدیل گفتار'
+                                : voice.status === 'transcribing'
+                                  ? 'لغو تبدیل گفتار'
+                                  : isVoiceMessageMode
+                                    ? 'برای ضبط پیام صوتی، دکمه را نگه دارید'
+                                    : 'برای تبدیل گفتار به متن، دکمه را نگه دارید'
+                        }
+                        aria-pressed={voice.status === 'recording'}
+                        title={
+                            voice.status === 'transcribing'
+                                ? 'برای لغو تبدیل گفتار لمس کنید'
+                                : isVoiceMessageMode
+                                  ? 'برای ارسال پیام صوتی، دکمه را نگه دارید و با رهاکردن آن ضبط تمام می‌شود.'
+                                  : 'برای گفتار متنی، دکمه را نگه دارید و با رهاکردن آن ضبط تمام می‌شود.'
+                        }
+                        className={
+                            'flex size-10 shrink-0 touch-none items-center justify-center rounded-xl border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ' +
+                            (voice.status === 'recording'
+                                ? 'border-red-500 bg-red-500/10 text-red-600'
+                                : 'hover:bg-muted')
+                        }
+                    >
+                        {voice.status === 'requesting' ||
+                        voice.status === 'transcribing' ? (
+                            <LoaderCircle
+                                aria-hidden="true"
+                                className="size-4 animate-spin"
+                            />
+                        ) : voice.status === 'recording' ? (
+                            <Square
+                                aria-hidden="true"
+                                className="size-4 fill-current"
+                            />
+                        ) : (
+                            <Mic aria-hidden="true" className="size-4" />
+                        )}
+                    </button>
                 ) : null}
 
                 {isLiveVoiceMode && !liveVoice.active ? (
@@ -819,32 +833,34 @@ export default function AssistantComposer({
                 ) : null}
 
                 {isTextMode ? (
-                <button
-                    type="button"
-                    onClick={() => void submit()}
-                    disabled={
-                        !sending &&
-                        (disabled || liveVoice.active || !draft.trim())
-                    }
-                    aria-label={sending ? 'توقف پاسخ' : 'ارسال پیام'}
-                    className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                    {sending ? (
-                        <Square
-                            aria-hidden="true"
-                            className="size-4 fill-current"
-                        />
-                    ) : (
-                        <ArrowUp aria-hidden="true" className="size-5" />
-                    )}
-                </button>
+                    <button
+                        type="button"
+                        onClick={() => void submit()}
+                        disabled={
+                            !sending &&
+                            (disabled || liveVoice.active || !draft.trim())
+                        }
+                        aria-label={sending ? 'توقف پاسخ' : 'ارسال پیام'}
+                        className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                        {sending ? (
+                            <Square
+                                aria-hidden="true"
+                                className="size-4 fill-current"
+                            />
+                        ) : (
+                            <ArrowUp aria-hidden="true" className="size-5" />
+                        )}
+                    </button>
                 ) : null}
             </div>
 
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
                 {isTextMode ? (
                     <>
-                        <span>Enter برای ارسال · Shift + Enter برای خط جدید</span>
+                        <span>
+                            Enter برای ارسال · Shift + Enter برای خط جدید
+                        </span>
                         <span>
                             {voice.status === 'requesting'
                                 ? 'در انتظار اجازه میکروفون…'
@@ -872,7 +888,11 @@ export default function AssistantComposer({
                                       : 'برای ضبط پیام صوتی، میکروفون را نگه دارید.'}
                     </span>
                 ) : (
-                    <span>{liveVoice.active ? liveModeLabel : 'برای شروع مکالمه زنده، جلسه صوتی را آغاز کنید.'}</span>
+                    <span>
+                        {liveVoice.active
+                            ? liveModeLabel
+                            : 'برای شروع مکالمه زنده، جلسه صوتی را آغاز کنید.'}
+                    </span>
                 )}
             </div>
 
@@ -886,7 +906,10 @@ export default function AssistantComposer({
             ) : null}
 
             {voiceMessageError ? (
-                <div className="mt-2 rounded-lg bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">
+                <div
+                    className="mt-2 rounded-lg bg-destructive/5 px-3 py-2 text-xs text-destructive"
+                    role="alert"
+                >
                     {voiceMessageError}
                 </div>
             ) : null}

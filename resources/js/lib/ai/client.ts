@@ -601,7 +601,10 @@ class AiClient {
                 },
             );
         } catch (reason) {
-            if (reason instanceof DOMException && reason.name === 'AbortError') {
+            if (
+                reason instanceof DOMException &&
+                reason.name === 'AbortError'
+            ) {
                 throw reason;
             }
             throw new AiApiError(
@@ -614,11 +617,17 @@ class AiClient {
         if (!response.ok) {
             const payload = await response.json().catch(() => null);
             readEnvelopeData(payload, response.status);
-            throw new AiApiError('پخش صدای ذخیره‌شده انجام نشد.', response.status);
+            throw new AiApiError(
+                'پخش صدای ذخیره‌شده انجام نشد.',
+                response.status,
+            );
         }
 
         const audio = await response.blob();
-        if (audio.size === 0 || !audio.type.toLowerCase().includes('audio/wav')) {
+        if (
+            audio.size === 0 ||
+            !audio.type.toLowerCase().includes('audio/wav')
+        ) {
             throw new AiApiError(
                 'فایل صوتی ذخیره‌شده معتبر نیست.',
                 response.status,
