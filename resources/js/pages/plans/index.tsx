@@ -132,12 +132,17 @@ export default function PlansIndex({
     ) ?? null;
     const retainedLimit = selectedDowngradePlan?.businessWorkspaceLimit ?? 0;
     const retainedCount = downgradeForm.data.retained_workspace_ids.length;
+    const needsRetentionSelection = downgradeWorkspaces.length > retainedLimit;
     const retainedSelectionValid = retainedCount <= retainedLimit;
 
     const chooseDowngrade = (planCode: string) => {
+        const plan = plans.find((item) => item.code === planCode);
+        const limit = plan?.businessWorkspaceLimit ?? 0;
         downgradeForm.setData({
             plan: planCode,
-            retained_workspace_ids: [],
+            retained_workspace_ids: downgradeWorkspaces.length <= limit
+                ? downgradeWorkspaces.map((workspace) => workspace.id)
+                : [],
         });
         downgradeForm.clearErrors();
     };
@@ -613,10 +618,14 @@ export default function PlansIndex({
                                         انتخاب فضاهای قابل‌نوشتن در پلن {selectedDowngradePlan.name}
                                     </h2>
                                     <p className="text-sm leading-6 text-muted-foreground">
-                                        تا سقف {retainedLimit.toLocaleString('fa-IR')} فضا را انتخاب کنید. فضاهای انتخاب‌نشده فقط‌خواندنی می‌شوند؛ هیچ اطلاعاتی حذف نمی‌شود و فضاهای آرشیوشده نیز در سهمیه محاسبه می‌شوند.
+                                        {needsRetentionSelection
+                                            ? `تا سقف ${retainedLimit.toLocaleString('fa-IR')} فضا را انتخاب کنید. فضاهای انتخاب‌نشده فقط‌خواندنی می‌شوند؛ هیچ اطلاعاتی حذف نمی‌شود و فضاهای آرشیوشده نیز در سهمیه محاسبه می‌شوند.`
+                                            : 'تمام فضاهای فعلی در ظرفیت پلن مقصد جا می‌گیرند و پس از تنزل قابل‌نوشتن باقی می‌مانند.'}
                                     </p>
                                     <p className="text-xs text-muted-foreground" aria-live="polite">
-                                        انتخاب‌شده: {retainedCount.toLocaleString('fa-IR')} از {retainedLimit.toLocaleString('fa-IR')}
+                                        {needsRetentionSelection
+                                            ? `انتخاب‌شده: ${retainedCount.toLocaleString('fa-IR')} از ${retainedLimit.toLocaleString('fa-IR')}`
+                                            : `همه ${downgradeWorkspaces.length.toLocaleString('fa-IR')} فضای موجود حفظ می‌شوند.`}
                                     </p>
                                 </div>
 
@@ -634,7 +643,7 @@ export default function PlansIndex({
                                                     <input
                                                         type="checkbox"
                                                         checked={checked}
-                                                        disabled={blocked || downgradeForm.processing}
+                                                        disabled={!needsRetentionSelection || blocked || downgradeForm.processing}
                                                         onChange={(event) => toggleRetainedWorkspace(workspace.id, event.target.checked)}
                                                         className="mt-1 size-4 shrink-0"
                                                     />
