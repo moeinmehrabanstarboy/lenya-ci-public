@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Bot, FileText, LoaderCircle, UserRound, Volume2 } from 'lucide-react';
 
@@ -118,7 +118,7 @@ export default function AssistantMessage({
         () => () => {
             disposeOutputAudioAnalysis();
         },
-        [onAudioLevel],
+        [disposeOutputAudioAnalysis],
     );
 
     async function prepareSpeech() {
@@ -149,7 +149,7 @@ export default function AssistantMessage({
         }
     }
 
-    function disposeOutputAudioAnalysis() {
+    const disposeOutputAudioAnalysis = useCallback(() => {
         if (outputAudioFrameRef.current !== null) {
             window.cancelAnimationFrame(outputAudioFrameRef.current);
             outputAudioFrameRef.current = null;
@@ -173,7 +173,7 @@ export default function AssistantMessage({
             void context.close().catch(() => undefined);
         }
         onAudioLevel?.(0);
-    }
+    }, [onAudioLevel]);
 
     function stopOutputAudioAnalysis() {
         if (outputAudioFrameRef.current !== null) {
