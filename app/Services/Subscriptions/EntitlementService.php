@@ -127,9 +127,12 @@ class EntitlementService
             ->pluck('id')
             ->map(static fn ($id): int => (int) $id);
         $used = $businessWorkspaceIds->count();
-        $writableIds = $mode === 'multi'
-            ? $businessWorkspaceIds
-            : $businessWorkspaceIds->take($limit ?? 0)->values();
+        // Honor an owner's explicit retained-workspace selection after a
+        // downgrade. The snapshot is the shared source for dashboard cards,
+        // reports and navigation, so it must match write authorization.
+        $writableIds = $effectiveSubscription !== null
+            ? $this->writableBusinessWorkspaceIds($tenant)
+            : collect();
 
         $planPresentation = $subscription?->plan
             ? PlanPresentation::resolve($subscription->plan)
