@@ -437,7 +437,10 @@ export default function WorkspaceMembers({
     return (
         <>
             <Head title={'اعضای ' + workspace.name} />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--members mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--members mx-auto max-w-5xl space-y-6 p-4 sm:p-6"
+            >
                 <div>
                     <Link
                         href="/dashboard"
@@ -715,7 +718,9 @@ export default function WorkspaceMembers({
                                 </p>
                                 <p className="text-xs text-muted-foreground">
                                     {roleLabel(invitation.role)} · انقضا:{' '}
-                                    {formatPersianDateTime(invitation.expiresAt)}
+                                    {formatPersianDateTime(
+                                        invitation.expiresAt,
+                                    )}
                                 </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
@@ -779,7 +784,9 @@ export default function WorkspaceMembers({
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             مهلت پذیرش:{' '}
-                                            {formatPersianDateTime(transfer.expiresAt)}
+                                            {formatPersianDateTime(
+                                                transfer.expiresAt,
+                                            )}
                                         </p>
                                     </div>
                                     <Button
@@ -1005,7 +1012,9 @@ export default function WorkspaceMembers({
                                             className="text-xs text-muted-foreground"
                                             dateTime={event.occurredAt}
                                         >
-                                            {formatPersianDateTime(event.occurredAt)}
+                                            {formatPersianDateTime(
+                                                event.occurredAt,
+                                            )}
                                         </time>
                                     </div>
                                     {event.details && (

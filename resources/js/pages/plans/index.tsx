@@ -127,9 +127,8 @@ export default function PlansIndex({
         retained_workspace_ids: [],
     });
 
-    const selectedDowngradePlan = plans.find(
-        (plan) => plan.code === downgradeForm.data.plan,
-    ) ?? null;
+    const selectedDowngradePlan =
+        plans.find((plan) => plan.code === downgradeForm.data.plan) ?? null;
     const retainedLimit = selectedDowngradePlan?.businessWorkspaceLimit ?? 0;
     const retainedCount = downgradeForm.data.retained_workspace_ids.length;
     const needsRetentionSelection = downgradeWorkspaces.length > retainedLimit;
@@ -140,9 +139,10 @@ export default function PlansIndex({
         const limit = plan?.businessWorkspaceLimit ?? 0;
         downgradeForm.setData({
             plan: planCode,
-            retained_workspace_ids: downgradeWorkspaces.length <= limit
-                ? downgradeWorkspaces.map((workspace) => workspace.id)
-                : [],
+            retained_workspace_ids:
+                downgradeWorkspaces.length <= limit
+                    ? downgradeWorkspaces.map((workspace) => workspace.id)
+                    : [],
         });
         downgradeForm.clearErrors();
     };
@@ -160,7 +160,12 @@ export default function PlansIndex({
     };
 
     const submitDowngrade = () => {
-        if (!selectedDowngradePlan || !retainedSelectionValid || downgradeForm.processing) return;
+        if (
+            !selectedDowngradePlan ||
+            !retainedSelectionValid ||
+            downgradeForm.processing
+        )
+            return;
         downgradeForm.post('/subscription/downgrade', {
             preserveScroll: true,
             onSuccess: () => cancelDowngrade(),
@@ -264,11 +269,13 @@ export default function PlansIndex({
                                         ? plan.yearlyPriceAmount
                                         : plan.monthlyPriceAmount;
                                 const vandarPurchasable =
-                                    !isDowngrade && (billingInterval === 'year'
+                                    !isDowngrade &&
+                                    (billingInterval === 'year'
                                         ? plan.yearlyPurchasable
                                         : plan.purchasable);
                                 const stripePurchasable =
-                                    !isDowngrade && (billingInterval === 'year'
+                                    !isDowngrade &&
+                                    (billingInterval === 'year'
                                         ? plan.stripeYearlyPurchasable
                                         : plan.stripeMonthlyPurchasable);
                                 const directDebitPurchasable =
@@ -403,27 +410,39 @@ export default function PlansIndex({
                                         </CardContent>
 
                                         <CardFooter className="flex-col items-stretch gap-2">
-                                            {isDowngrade && canManageSubscription ? (
+                                            {isDowngrade &&
+                                            canManageSubscription ? (
                                                 <Button
                                                     type="button"
                                                     variant="outline"
-                                                    onClick={() => chooseDowngrade(plan.code)}
+                                                    onClick={() =>
+                                                        chooseDowngrade(
+                                                            plan.code,
+                                                        )
+                                                    }
                                                 >
                                                     انتخاب فضاهای باقی‌مانده
                                                 </Button>
                                             ) : (
                                                 <Button
                                                     type="button"
-                                                    variant={isCurrent ? 'outline' : 'default'}
+                                                    variant={
+                                                        isCurrent
+                                                            ? 'outline'
+                                                            : 'default'
+                                                    }
                                                     disabled={
                                                         isCurrent ||
                                                         isDowngrade ||
                                                         !vandarPurchasable ||
-                                                        selectedPrice === null ||
+                                                        selectedPrice ===
+                                                            null ||
                                                         selectedPrice < 1000 ||
                                                         checkout.processing
                                                     }
-                                                    onClick={() => startCheckout(plan.code)}
+                                                    onClick={() =>
+                                                        startCheckout(plan.code)
+                                                    }
                                                 >
                                                     {isCurrent
                                                         ? 'پلن فعال'
@@ -614,15 +633,22 @@ export default function PlansIndex({
                                 aria-labelledby="downgrade-selection-title"
                             >
                                 <div className="space-y-1">
-                                    <h2 id="downgrade-selection-title" className="text-lg font-bold">
-                                        انتخاب فضاهای قابل‌نوشتن در پلن {selectedDowngradePlan.name}
+                                    <h2
+                                        id="downgrade-selection-title"
+                                        className="text-lg font-bold"
+                                    >
+                                        انتخاب فضاهای قابل‌نوشتن در پلن{' '}
+                                        {selectedDowngradePlan.name}
                                     </h2>
                                     <p className="text-sm leading-6 text-muted-foreground">
                                         {needsRetentionSelection
                                             ? `تا سقف ${retainedLimit.toLocaleString('fa-IR')} فضا را انتخاب کنید. فضاهای انتخاب‌نشده فقط‌خواندنی می‌شوند؛ هیچ اطلاعاتی حذف نمی‌شود و فضاهای آرشیوشده نیز در سهمیه محاسبه می‌شوند.`
                                             : 'تمام فضاهای فعلی در ظرفیت پلن مقصد جا می‌گیرند و پس از تنزل قابل‌نوشتن باقی می‌مانند.'}
                                     </p>
-                                    <p className="text-xs text-muted-foreground" aria-live="polite">
+                                    <p
+                                        className="text-xs text-muted-foreground"
+                                        aria-live="polite"
+                                    >
                                         {needsRetentionSelection
                                             ? `انتخاب‌شده: ${retainedCount.toLocaleString('fa-IR')} از ${retainedLimit.toLocaleString('fa-IR')}`
                                             : `همه ${downgradeWorkspaces.length.toLocaleString('fa-IR')} فضای موجود حفظ می‌شوند.`}
@@ -631,63 +657,108 @@ export default function PlansIndex({
 
                                 {downgradeWorkspaces.length > 0 ? (
                                     <div className="grid gap-3 md:grid-cols-2">
-                                        {downgradeWorkspaces.map((workspace) => {
-                                            const checked = downgradeForm.data.retained_workspace_ids.includes(workspace.id);
-                                            const blocked = !checked && retainedCount >= retainedLimit;
+                                        {downgradeWorkspaces.map(
+                                            (workspace) => {
+                                                const checked =
+                                                    downgradeForm.data.retained_workspace_ids.includes(
+                                                        workspace.id,
+                                                    );
+                                                const blocked =
+                                                    !checked &&
+                                                    retainedCount >=
+                                                        retainedLimit;
 
-                                            return (
-                                                <label
-                                                    key={workspace.id}
-                                                    className="flex items-start gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/40"
-                                                >
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={checked}
-                                                        disabled={!needsRetentionSelection || blocked || downgradeForm.processing}
-                                                        onChange={(event) => toggleRetainedWorkspace(workspace.id, event.target.checked)}
-                                                        className="mt-1 size-4 shrink-0"
-                                                    />
-                                                    <span className="min-w-0 flex-1">
-                                                        <span className="flex flex-wrap items-center gap-2 font-medium">
-                                                            <span className="break-words">{workspace.name}</span>
-                                                            {workspace.isArchived && (
-                                                                <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">
-                                                                    آرشیوشده
+                                                return (
+                                                    <label
+                                                        key={workspace.id}
+                                                        className="flex items-start gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/40"
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={checked}
+                                                            disabled={
+                                                                !needsRetentionSelection ||
+                                                                blocked ||
+                                                                downgradeForm.processing
+                                                            }
+                                                            onChange={(event) =>
+                                                                toggleRetainedWorkspace(
+                                                                    workspace.id,
+                                                                    event.target
+                                                                        .checked,
+                                                                )
+                                                            }
+                                                            className="mt-1 size-4 shrink-0"
+                                                        />
+                                                        <span className="min-w-0 flex-1">
+                                                            <span className="flex flex-wrap items-center gap-2 font-medium">
+                                                                <span className="break-words">
+                                                                    {
+                                                                        workspace.name
+                                                                    }
                                                                 </span>
-                                                            )}
+                                                                {workspace.isArchived && (
+                                                                    <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">
+                                                                        آرشیوشده
+                                                                    </span>
+                                                                )}
+                                                            </span>
+                                                            <span className="mt-1 block text-xs text-muted-foreground">
+                                                                {
+                                                                    workspace.profileName
+                                                                }
+                                                                {workspace.organizationName
+                                                                    ? ' · ' +
+                                                                      workspace.organizationName
+                                                                    : ''}
+                                                            </span>
                                                         </span>
-                                                        <span className="mt-1 block text-xs text-muted-foreground">
-                                                            {workspace.profileName}
-                                                            {workspace.organizationName ? ' · ' + workspace.organizationName : ''}
-                                                        </span>
-                                                    </span>
-                                                </label>
-                                            );
-                                        })}
+                                                    </label>
+                                                );
+                                            },
+                                        )}
                                     </div>
                                 ) : (
                                     <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                                        هنوز فضای کسب‌وکاری ثبت نشده است؛ می‌توانید تنزل پلن را بدون انتخاب فضا ادامه دهید.
+                                        هنوز فضای کسب‌وکاری ثبت نشده است؛
+                                        می‌توانید تنزل پلن را بدون انتخاب فضا
+                                        ادامه دهید.
                                     </p>
                                 )}
 
                                 <div className="flex flex-wrap items-center gap-3">
                                     <Button
                                         type="button"
-                                        disabled={!retainedSelectionValid || downgradeForm.processing}
+                                        disabled={
+                                            !retainedSelectionValid ||
+                                            downgradeForm.processing
+                                        }
                                         onClick={submitDowngrade}
                                     >
-                                        {downgradeForm.processing ? 'در حال ثبت...' : 'تأیید تنزل و اعمال دسترسی‌ها'}
+                                        {downgradeForm.processing
+                                            ? 'در حال ثبت...'
+                                            : 'تأیید تنزل و اعمال دسترسی‌ها'}
                                     </Button>
-                                    <Button type="button" variant="outline" onClick={cancelDowngrade} disabled={downgradeForm.processing}>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={cancelDowngrade}
+                                        disabled={downgradeForm.processing}
+                                    >
                                         انصراف
                                     </Button>
                                 </div>
-                                {Object.entries(downgradeForm.errors).map(([field, message]) => (
-                                    <p key={field} className="text-sm text-destructive" role="alert">
-                                        {message}
-                                    </p>
-                                ))}
+                                {Object.entries(downgradeForm.errors).map(
+                                    ([field, message]) => (
+                                        <p
+                                            key={field}
+                                            className="text-sm text-destructive"
+                                            role="alert"
+                                        >
+                                            {message}
+                                        </p>
+                                    ),
+                                )}
                             </section>
                         )}
                     </>
@@ -716,11 +787,12 @@ export default function PlansIndex({
                             چطور پلن مناسب را انتخاب کنیم؟
                         </h2>
                         <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                            هر حساب کاربری یک فضای شخصی رایگان و دائمی دارد و این فضا
-                            در هیچ پلنی از ظرفیت کسب‌وکار کم نمی‌کند. پلن‌های بالا فقط
-                            ظرفیت فضاهای کاری کسب‌وکاری را مشخص می‌کنند: شروع یک فضا،
-                            رشد سه فضا و حرفه‌ای ده فضا؛ خانواده‌های تجاری، صنعتی و
-                            پیمانکاری همگی از همین سهمیه مشترک استفاده می‌کنند.
+                            هر حساب کاربری یک فضای شخصی رایگان و دائمی دارد و
+                            این فضا در هیچ پلنی از ظرفیت کسب‌وکار کم نمی‌کند.
+                            پلن‌های بالا فقط ظرفیت فضاهای کاری کسب‌وکاری را مشخص
+                            می‌کنند: شروع یک فضا، رشد سه فضا و حرفه‌ای ده فضا؛
+                            خانواده‌های تجاری، صنعتی و پیمانکاری همگی از همین
+                            سهمیه مشترک استفاده می‌کنند.
                         </p>
                         <p className="mt-2 text-sm leading-7 text-muted-foreground">
                             قیمت‌ها و دوره پرداخت از تنظیمات رسمی هر پلن خوانده

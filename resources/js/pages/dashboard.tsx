@@ -29,7 +29,12 @@ import WorkspaceTenantSwitcher from '@/components/workspaces/core/WorkspaceTenan
 import type { Tenancy, WorkspaceSummary } from '@/types';
 
 type DashboardProps = { tenancy: Tenancy };
-type WorkspaceFilter = 'all' | 'commercial' | 'industrial' | 'contracting' | 'shared';
+type WorkspaceFilter =
+    | 'all'
+    | 'commercial'
+    | 'industrial'
+    | 'contracting'
+    | 'shared';
 
 function StatCard({
     title,
@@ -69,7 +74,13 @@ function WorkspaceGroup({
     title: string;
     description: string;
     workspaces: WorkspaceSummary[];
-    kind: 'personal' | 'commercial' | 'industrial' | 'contracting' | 'shared' | 'archived';
+    kind:
+        | 'personal'
+        | 'commercial'
+        | 'industrial'
+        | 'contracting'
+        | 'shared'
+        | 'archived';
 }) {
     return (
         <section
@@ -89,13 +100,22 @@ function WorkspaceGroup({
                             ) : kind === 'commercial' ? (
                                 <Store aria-hidden="true" className="size-4" />
                             ) : kind === 'industrial' ? (
-                                <Factory aria-hidden="true" className="size-4" />
+                                <Factory
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             ) : kind === 'contracting' ? (
-                                <FolderKanban aria-hidden="true" className="size-4" />
+                                <FolderKanban
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             ) : kind === 'shared' ? (
                                 <Users aria-hidden="true" className="size-4" />
                             ) : (
-                                <Archive aria-hidden="true" className="size-4" />
+                                <Archive
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             )}
                         </span>
                         <h2
@@ -339,16 +359,21 @@ export default function Dashboard() {
     const [workspaceFilter, setWorkspaceFilter] =
         useState<WorkspaceFilter>('all');
     const [workspaceSearch, setWorkspaceSearch] = useState('');
-    const [workspaceSort, setWorkspaceSort] = useState<'name' | 'branches'>('name');
+    const [workspaceSort, setWorkspaceSort] = useState<'name' | 'branches'>(
+        'name',
+    );
 
     const workspaces = tenancy.workspaces ?? [];
     const archivedWorkspaces = tenancy.archivedWorkspaces ?? [];
     const subscription = tenancy.subscription;
     const quota = subscription?.businessWorkspace;
     const personal = useMemo(
-        () => tenancy.personalWorkspace
-            ? [tenancy.personalWorkspace]
-            : workspaces.filter((workspace) => workspace.type === 'personal'),
+        () =>
+            tenancy.personalWorkspace
+                ? [tenancy.personalWorkspace]
+                : workspaces.filter(
+                      (workspace) => workspace.type === 'personal',
+                  ),
         [tenancy.personalWorkspace, workspaces],
     );
     const business = useMemo(
@@ -356,45 +381,73 @@ export default function Dashboard() {
         [workspaces],
     );
     const collaborativeBusiness = useMemo(
-        () => business.filter((workspace) => workspace.isCollaborative === true),
+        () =>
+            business.filter((workspace) => workspace.isCollaborative === true),
         [business],
     );
     const filteredBusiness = useMemo(() => {
-        let result = workspaceFilter === 'all'
-            ? business.filter((workspace) => workspace.isCollaborative !== true)
-            : workspaceFilter === 'shared'
-              ? collaborativeBusiness
-              : business.filter((workspace) =>
-                    (workspace.workspaceProfileFamily
-                        ?? workspace.workspaceProfile?.family
-                        ?? 'commercial') === workspaceFilter,
-                );
+        let result =
+            workspaceFilter === 'all'
+                ? business.filter(
+                      (workspace) => workspace.isCollaborative !== true,
+                  )
+                : workspaceFilter === 'shared'
+                  ? collaborativeBusiness
+                  : business.filter(
+                        (workspace) =>
+                            (workspace.workspaceProfileFamily ??
+                                workspace.workspaceProfile?.family ??
+                                'commercial') === workspaceFilter,
+                    );
 
         const search = workspaceSearch.trim().toLocaleLowerCase('fa-IR');
         if (search) {
-            result = result.filter((workspace) => [
-                workspace.name,
-                workspace.organization?.name ?? '',
-                workspace.ownerName ?? '',
-                workspace.workspaceProfile?.name ?? '',
-            ].some((value) => value.toLocaleLowerCase('fa-IR').includes(search)));
+            result = result.filter((workspace) =>
+                [
+                    workspace.name,
+                    workspace.organization?.name ?? '',
+                    workspace.ownerName ?? '',
+                    workspace.workspaceProfile?.name ?? '',
+                ].some((value) =>
+                    value.toLocaleLowerCase('fa-IR').includes(search),
+                ),
+            );
         }
 
-        return [...result].sort((a, b) => workspaceSort === 'branches'
-            ? b.branches_count - a.branches_count || a.name.localeCompare(b.name, 'fa')
-            : a.name.localeCompare(b.name, 'fa'));
-    }, [business, collaborativeBusiness, workspaceFilter, workspaceSearch, workspaceSort]);
-    const familyWorkspaces = useMemo(() => ({
-        commercial: filteredBusiness.filter((workspace) =>
-            (workspace.workspaceProfileFamily ?? workspace.workspaceProfile?.family ?? 'commercial') === 'commercial',
-        ),
-        industrial: filteredBusiness.filter((workspace) =>
-            (workspace.workspaceProfileFamily ?? workspace.workspaceProfile?.family) === 'industrial',
-        ),
-        contracting: filteredBusiness.filter((workspace) =>
-            (workspace.workspaceProfileFamily ?? workspace.workspaceProfile?.family) === 'contracting',
-        ),
-    }), [filteredBusiness]);
+        return [...result].sort((a, b) =>
+            workspaceSort === 'branches'
+                ? b.branches_count - a.branches_count ||
+                  a.name.localeCompare(b.name, 'fa')
+                : a.name.localeCompare(b.name, 'fa'),
+        );
+    }, [
+        business,
+        collaborativeBusiness,
+        workspaceFilter,
+        workspaceSearch,
+        workspaceSort,
+    ]);
+    const familyWorkspaces = useMemo(
+        () => ({
+            commercial: filteredBusiness.filter(
+                (workspace) =>
+                    (workspace.workspaceProfileFamily ??
+                        workspace.workspaceProfile?.family ??
+                        'commercial') === 'commercial',
+            ),
+            industrial: filteredBusiness.filter(
+                (workspace) =>
+                    (workspace.workspaceProfileFamily ??
+                        workspace.workspaceProfile?.family) === 'industrial',
+            ),
+            contracting: filteredBusiness.filter(
+                (workspace) =>
+                    (workspace.workspaceProfileFamily ??
+                        workspace.workspaceProfile?.family) === 'contracting',
+            ),
+        }),
+        [filteredBusiness],
+    );
     const totalBranches = business.reduce(
         (total, workspace) => total + workspace.branches_count,
         0,
@@ -471,9 +524,12 @@ export default function Dashboard() {
             // The authenticated user's own personal workspace is a permanent
             // entry point and is never hidden by business-family filters.
             personal: true,
-            commercial: workspaceFilter === 'all' || workspaceFilter === 'commercial',
-            industrial: workspaceFilter === 'all' || workspaceFilter === 'industrial',
-            contracting: workspaceFilter === 'all' || workspaceFilter === 'contracting',
+            commercial:
+                workspaceFilter === 'all' || workspaceFilter === 'commercial',
+            industrial:
+                workspaceFilter === 'all' || workspaceFilter === 'industrial',
+            contracting:
+                workspaceFilter === 'all' || workspaceFilter === 'contracting',
             shared: workspaceFilter === 'all' || workspaceFilter === 'shared',
         }),
         [workspaceFilter],
@@ -485,10 +541,35 @@ export default function Dashboard() {
         count: number;
     }[] = [
         { value: 'all', label: 'همه فضاهای کسب‌وکاری', count: business.length },
-        { value: 'commercial', label: 'تجاری', count: business.filter((workspace) => (workspace.workspaceProfileFamily ?? workspace.workspaceProfile?.family ?? 'commercial') === 'commercial').length },
-        { value: 'industrial', label: 'صنعتی', count: familyWorkspaces.industrial.length },
-        { value: 'contracting', label: 'پیمانکاری', count: business.filter((workspace) => (workspace.workspaceProfileFamily ?? workspace.workspaceProfile?.family) === 'contracting').length },
-        { value: 'shared', label: 'مشارکتی', count: collaborativeBusiness.length },
+        {
+            value: 'commercial',
+            label: 'تجاری',
+            count: business.filter(
+                (workspace) =>
+                    (workspace.workspaceProfileFamily ??
+                        workspace.workspaceProfile?.family ??
+                        'commercial') === 'commercial',
+            ).length,
+        },
+        {
+            value: 'industrial',
+            label: 'صنعتی',
+            count: familyWorkspaces.industrial.length,
+        },
+        {
+            value: 'contracting',
+            label: 'پیمانکاری',
+            count: business.filter(
+                (workspace) =>
+                    (workspace.workspaceProfileFamily ??
+                        workspace.workspaceProfile?.family) === 'contracting',
+            ).length,
+        },
+        {
+            value: 'shared',
+            label: 'مشارکتی',
+            count: collaborativeBusiness.length,
+        },
     ];
 
     return (
@@ -650,19 +731,29 @@ export default function Dashboard() {
                                 <input
                                     type="search"
                                     value={workspaceSearch}
-                                    onChange={(event) => setWorkspaceSearch(event.target.value)}
+                                    onChange={(event) =>
+                                        setWorkspaceSearch(event.target.value)
+                                    }
                                     placeholder="جست‌وجو در نام فضا، سازمان یا مالک"
                                     aria-label="جست‌وجوی فضای کاری"
-                                    className="h-10 min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 sm:w-64"
+                                    className="h-10 min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm sm:w-64 dark:border-slate-700 dark:bg-slate-900"
                                 />
                                 <select
                                     aria-label="مرتب‌سازی فضاهای کاری"
                                     value={workspaceSort}
-                                    onChange={(event) => setWorkspaceSort(event.target.value as 'name' | 'branches')}
+                                    onChange={(event) =>
+                                        setWorkspaceSort(
+                                            event.target.value as
+                                                | 'name'
+                                                | 'branches',
+                                        )
+                                    }
                                     className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
                                 >
                                     <option value="name">مرتب‌سازی: نام</option>
-                                    <option value="branches">مرتب‌سازی: تعداد شعب</option>
+                                    <option value="branches">
+                                        مرتب‌سازی: تعداد شعب
+                                    </option>
                                 </select>
                             </div>
                             <div
@@ -731,10 +822,42 @@ export default function Dashboard() {
                                     kind="shared"
                                     title="فضاهای مشارکتی"
                                     description="فضاهایی که در آن‌ها عضو هستید اما مالک Workspace نیستید؛ نقش و مالک در هر کارت مشخص است."
-                                    workspaces={workspaceFilter === 'shared' ? filteredBusiness : workspaceFilter === 'all' ? collaborativeBusiness.filter((workspace) => {
-                                        const search = workspaceSearch.trim().toLocaleLowerCase('fa-IR');
-                                        return !search || [workspace.name, workspace.organization?.name ?? '', workspace.ownerName ?? ''].some((value) => value.toLocaleLowerCase('fa-IR').includes(search));
-                                    }) : []}
+                                    workspaces={
+                                        workspaceFilter === 'shared'
+                                            ? filteredBusiness
+                                            : workspaceFilter === 'all'
+                                              ? collaborativeBusiness.filter(
+                                                    (workspace) => {
+                                                        const search =
+                                                            workspaceSearch
+                                                                .trim()
+                                                                .toLocaleLowerCase(
+                                                                    'fa-IR',
+                                                                );
+                                                        return (
+                                                            !search ||
+                                                            [
+                                                                workspace.name,
+                                                                workspace
+                                                                    .organization
+                                                                    ?.name ??
+                                                                    '',
+                                                                workspace.ownerName ??
+                                                                    '',
+                                                            ].some((value) =>
+                                                                value
+                                                                    .toLocaleLowerCase(
+                                                                        'fa-IR',
+                                                                    )
+                                                                    .includes(
+                                                                        search,
+                                                                    ),
+                                                            )
+                                                        );
+                                                    },
+                                                )
+                                              : []
+                                    }
                                 />
                             )}
                         </div>

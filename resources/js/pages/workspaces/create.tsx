@@ -11,7 +11,11 @@ import OrganizationSection from '@/components/workspaces/core/OrganizationSectio
 import WorkspaceOnboardingStepper from '@/components/workspaces/core/WorkspaceOnboardingStepper';
 import WorkspaceQuotaNotice from '@/components/workspaces/core/WorkspaceQuotaNotice';
 import { dashboard } from '@/routes';
-import type { Tenancy, WorkspaceFamilyOption, WorkspaceProfileOption } from '@/types';
+import type {
+    Tenancy,
+    WorkspaceFamilyOption,
+    WorkspaceProfileOption,
+} from '@/types';
 
 type BusinessForm = {
     name: string;
@@ -114,7 +118,8 @@ function Field({
 }
 
 export default function CreateBusinessWorkspace() {
-    const { tenancy, workspaceProfiles, workspaceFamilies } = usePage<CreatePageProps>().props;
+    const { tenancy, workspaceProfiles, workspaceFamilies } =
+        usePage<CreatePageProps>().props;
     const subscription = tenancy.subscription;
     const quota = subscription?.businessWorkspace;
     const canCreate = quota?.canCreate ?? false;
@@ -123,22 +128,26 @@ export default function CreateBusinessWorkspace() {
         workspace_profile: '',
         organization: { ...emptyOrganization },
     });
-    const selectedProfile = workspaceProfiles.find(
-        (profile) => profile.id === data.workspace_profile,
-    ) ?? null;
+    const selectedProfile =
+        workspaceProfiles.find(
+            (profile) => profile.id === data.workspace_profile,
+        ) ?? null;
     const selectedFamily = selectedProfile?.family ?? 'commercial';
     const familyProfiles = workspaceProfiles.filter(
-        (profile) => profile.family === selectedFamily && profile.id !== 'commercial.legacy',
+        (profile) =>
+            profile.family === selectedFamily &&
+            profile.id !== 'commercial.legacy',
     );
     const [activeStep, setActiveStep] = useState(0);
     const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
 
     function goToStep(targetStep: number) {
-        const firstMissingStep = !data.name.trim() || !data.workspace_profile
-            ? 0
-            : !data.organization.name.trim()
-              ? 1
-              : null;
+        const firstMissingStep =
+            !data.name.trim() || !data.workspace_profile
+                ? 0
+                : !data.organization.name.trim()
+                  ? 1
+                  : null;
 
         if (
             targetStep > activeStep &&
@@ -151,7 +160,10 @@ export default function CreateBusinessWorkspace() {
                     ? { name: 'نام فضای کاری را وارد کنید.' }
                     : {}),
                 ...(firstMissingStep === 0 && !data.workspace_profile
-                    ? { workspace_profile: 'خانواده و نوع فعالیت را انتخاب کنید.' }
+                    ? {
+                          workspace_profile:
+                              'خانواده و نوع فعالیت را انتخاب کنید.',
+                      }
                     : {}),
                 ...(firstMissingStep === 1 && !data.organization.name.trim()
                     ? { 'organization.name': 'نام سازمان را وارد کنید.' }
@@ -196,7 +208,9 @@ export default function CreateBusinessWorkspace() {
 
     function selectFamily(familyId: string) {
         const firstProfile = workspaceProfiles.find(
-            (profile) => profile.family === familyId && profile.id !== 'commercial.legacy',
+            (profile) =>
+                profile.family === familyId &&
+                profile.id !== 'commercial.legacy',
         );
         if (firstProfile) selectProfile(firstProfile.id);
     }
@@ -208,10 +222,14 @@ export default function CreateBusinessWorkspace() {
                 preserveScroll: true,
                 onError: (serverErrors) => {
                     const first = Object.keys(serverErrors)[0] ?? '';
-                    if (first === 'name' || first === 'workspace_profile'
-                        || first.includes('business_type')
-                        || first.includes('industry_type')
-                        || first.includes('contracting_type')) setActiveStep(0);
+                    if (
+                        first === 'name' ||
+                        first === 'workspace_profile' ||
+                        first.includes('business_type') ||
+                        first.includes('industry_type') ||
+                        first.includes('contracting_type')
+                    )
+                        setActiveStep(0);
                     else if (
                         [
                             'organization.name',
@@ -338,38 +356,64 @@ export default function CreateBusinessWorkspace() {
                                 />
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="space-y-2">
-                                        <Label htmlFor="workspace-family">خانواده فعالیت *</Label>
+                                        <Label htmlFor="workspace-family">
+                                            خانواده فعالیت *
+                                        </Label>
                                         <select
                                             id="workspace-family"
                                             value={selectedFamily}
-                                            onChange={(event) => selectFamily(event.target.value)}
+                                            onChange={(event) =>
+                                                selectFamily(event.target.value)
+                                            }
                                             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                                         >
                                             {workspaceFamilies.map((family) => (
-                                                <option key={family.id} value={family.id}>
+                                                <option
+                                                    key={family.id}
+                                                    value={family.id}
+                                                >
                                                     {family.name}
                                                 </option>
                                             ))}
                                         </select>
                                     </div>
                                     <div className="space-y-2">
-                                        <Label htmlFor="workspace-profile">نوع فعالیت *</Label>
+                                        <Label htmlFor="workspace-profile">
+                                            نوع فعالیت *
+                                        </Label>
                                         <select
                                             id="workspace-profile"
                                             required
                                             value={data.workspace_profile}
-                                            onChange={(event) => selectProfile(event.target.value)}
-                                            aria-invalid={Boolean(errors.workspace_profile ?? localErrors.workspace_profile)}
+                                            onChange={(event) =>
+                                                selectProfile(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            aria-invalid={Boolean(
+                                                errors.workspace_profile ??
+                                                localErrors.workspace_profile,
+                                            )}
                                             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                                         >
-                                            <option value="">نوع فعالیت را انتخاب کنید</option>
+                                            <option value="">
+                                                نوع فعالیت را انتخاب کنید
+                                            </option>
                                             {familyProfiles.map((profile) => (
-                                                <option key={profile.id} value={profile.id}>
+                                                <option
+                                                    key={profile.id}
+                                                    value={profile.id}
+                                                >
                                                     {profile.name}
                                                 </option>
                                             ))}
                                         </select>
-                                        <InputError message={errors.workspace_profile ?? localErrors.workspace_profile} />
+                                        <InputError
+                                            message={
+                                                errors.workspace_profile ??
+                                                localErrors.workspace_profile
+                                            }
+                                        />
                                     </div>
                                 </div>
                                 {selectedProfile && (
@@ -422,9 +466,22 @@ export default function CreateBusinessWorkspace() {
                                     <div className="space-y-2">
                                         <Label>نوع فعالیت</Label>
                                         <div className="flex min-h-10 items-center rounded-md border border-input bg-muted/40 px-3 text-sm">
-                                            {selectedProfile?.name ?? 'ابتدا نوع فعالیت را انتخاب کنید'}
+                                            {selectedProfile?.name ??
+                                                'ابتدا نوع فعالیت را انتخاب کنید'}
                                         </div>
-                                        <InputError message={errors['organization.business_type'] ?? errors['organization.industry_type'] ?? errors['organization.contracting_type']} />
+                                        <InputError
+                                            message={
+                                                errors[
+                                                    'organization.business_type'
+                                                ] ??
+                                                errors[
+                                                    'organization.industry_type'
+                                                ] ??
+                                                errors[
+                                                    'organization.contracting_type'
+                                                ]
+                                            }
+                                        />
                                     </div>
                                     <Field
                                         id="registration-number"
@@ -643,7 +700,11 @@ export default function CreateBusinessWorkspace() {
                                         ],
                                         [
                                             'خانواده فعالیت',
-                                            workspaceFamilies.find((family) => family.id === selectedProfile?.family)?.name ?? '',
+                                            workspaceFamilies.find(
+                                                (family) =>
+                                                    family.id ===
+                                                    selectedProfile?.family,
+                                            )?.name ?? '',
                                         ],
                                         [
                                             'نوع فعالیت',
