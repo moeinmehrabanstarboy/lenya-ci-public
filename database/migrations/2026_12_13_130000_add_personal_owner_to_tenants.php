@@ -9,6 +9,22 @@ return new class extends Migration
 {
     public function up(): void
     {
+        $missingPersonalWorkspace = DB::table('tenants')
+            ->leftJoin('workspaces', function ($join): void {
+                $join->on('workspaces.tenant_id', '=', 'tenants.id')
+                    ->where('workspaces.type', '=', 'personal');
+            })
+            ->whereNull('workspaces.id')
+            ->value('tenants.id');
+
+        if ($missingPersonalWorkspace !== null) {
+            throw new RuntimeException(
+                'Cannot establish permanent personal ownership: Tenant ID '
+                .$missingPersonalWorkspace
+                .' has no personal Workspace. Repair this legacy Tenant before retrying.'
+            );
+        }
+
         $duplicates = DB::table('tenants')
             ->join('workspaces', function ($join): void {
                 $join->on('workspaces.tenant_id', '=', 'tenants.id')
