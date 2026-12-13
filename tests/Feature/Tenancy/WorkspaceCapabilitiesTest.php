@@ -96,7 +96,7 @@ class WorkspaceCapabilitiesTest extends TestCase
             'name' => 'پلن فقط‌خواندنی',
             'tagline' => 'Test-only read-only plan',
             'description' => null,
-            'level' => 4,
+            'level' => ((int) Plan::query()->max('level')) + 1,
             'is_active' => true,
             'sort_order' => 99,
         ]);
