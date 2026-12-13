@@ -19,3 +19,15 @@ Route::delete('/voice/sessions/{session}', [VoiceController::class, 'destroySess
     ->whereUuid('session')
     ->middleware('throttle:20,1')
     ->name('ai.voice.sessions.destroy');
+
+Route::post('/conversations/{conversation}/messages/{message}/voice-audio', [VoiceController::class, 'storeMessageAudio'])
+    ->whereNumber('conversation')
+    ->whereNumber('message')
+    ->middleware('throttle:10,1')
+    ->name('ai.voice.messages.audio.store');
+
+Route::get('/conversations/{conversation}/messages/{message}/voice-audio', [VoiceController::class, 'messageAudio'])
+    ->whereNumber('conversation')
+    ->whereNumber('message')
+    ->middleware('throttle:30,1')
+    ->name('ai.voice.messages.audio.show');

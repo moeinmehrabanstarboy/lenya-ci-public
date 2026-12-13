@@ -158,6 +158,7 @@ class NavigationTargetRegistryTest extends TestCase
             'target_key' => 'arbitrary.route',
         ], $trustedContext);
     }
+
     public function test_workspace_chat_emits_and_restores_a_registered_navigation_target(): void
     {
         $owner = User::factory()->create();
@@ -257,5 +258,4 @@ class NavigationTargetRegistryTest extends TestCase
         $this->assertNull(app(CurrentTenant::class)->get());
         $this->assertNull(app(CurrentWorkspace::class)->get());
     }
-
 }

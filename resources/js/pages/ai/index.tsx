@@ -1,9 +1,5 @@
-import AssistantChat from '@/components/ai/assistant-chat';
+import LenyaAiExperience from '@/components/ai/lenya-ai-experience';
 
 export default function AiAssistantPage() {
-    return (
-        <main className="p-3 sm:p-5 lg:p-7" dir="rtl">
-            <AssistantChat variant="page" />
-        </main>
-    );
+    return <LenyaAiExperience />;
 }

@@ -57,7 +57,9 @@ class LiveVoiceTicketTest(unittest.TestCase):
 
     def test_invalid_signature_is_rejected(self) -> None:
         token = sign_ticket(make_claims(), SECRET)
-        altered = token[:-1] + ("A" if token[-1] != "A" else "B")
+        payload, signature = token.split(".", 1)
+        altered_signature = ("A" if signature[0] != "A" else "B") + signature[1:]
+        altered = payload + "." + altered_signature
 
         with self.assertRaises(TicketValidationError):
             self.verify(altered)

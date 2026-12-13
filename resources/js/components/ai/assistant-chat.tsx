@@ -23,7 +23,11 @@ import AssistantMessage from '@/components/ai/assistant-message';
 import { useAiChat } from '@/hooks/ai/use-ai-chat';
 import { aiClient } from '@/lib/ai/client';
 import { normalizeNavigationTargets } from '@/lib/ai/navigation';
-import type { AiNavigationTarget, AiScope } from '@/lib/ai/types';
+import type {
+    AiExperienceMode,
+    AiNavigationTarget,
+    AiScope,
+} from '@/lib/ai/types';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -37,8 +41,12 @@ type SharedProps = {
 
 export default function AssistantChat({
     variant = 'page',
+    experienceMode = 'text',
+    onAudioLevel,
 }: {
     variant?: 'page' | 'panel';
+    experienceMode?: AiExperienceMode;
+    onAudioLevel?: (level: number) => void;
 }) {
     const chat = useAiChat();
     const { tenancy } = usePage<SharedProps>().props;
@@ -46,10 +54,28 @@ export default function AssistantChat({
     const scrollRef = useRef<HTMLDivElement>(null);
     const scrollContentRef = useRef<HTMLDivElement>(null);
     const shouldFollowRef = useRef(true);
+    const saveVoiceReplyAudio = useCallback(
+        async (serverMessageId: string, audio: Blob) => {
+            const conversationId = chat.activeConversationId;
+            if (!conversationId) {
+                throw new Error('مکالمه فعال برای ذخیره صدای پاسخ پیدا نشد.');
+            }
+
+            await aiClient.storeVoiceMessageAudio(
+                conversationId,
+                serverMessageId,
+                audio,
+            );
+            chat.markVoiceAudioAvailable(serverMessageId);
+        },
+        [chat.activeConversationId, chat.markVoiceAudioAvailable],
+    );
+
     const [historyOpen, setHistoryOpen] = useState(false);
     const [formsOpen, setFormsOpen] = useState(false);
     const [contextOpen, setContextOpen] = useState(false);
     const [scopeChanged, setScopeChanged] = useState(false);
+    const [liveVoiceActive, setLiveVoiceActive] = useState(false);
     const [navigationTargets, setNavigationTargets] = useState<
         AiNavigationTarget[]
     >([]);
@@ -227,6 +253,19 @@ export default function AssistantChat({
                 className={shellClass}
                 dir="rtl"
                 aria-label="گفتگوی Lenya AI"
+                data-chat-active={
+                    experienceMode === 'live-voice'
+                        ? liveVoiceActive || Boolean(chat.error)
+                            ? 'true'
+                            : 'false'
+                        : chat.messages.length > 0 ||
+                            historyOpen ||
+                            formsOpen ||
+                            contextOpen ||
+                            Boolean(chat.error)
+                          ? 'true'
+                          : 'false'
+                }
             >
                 <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -599,6 +638,7 @@ export default function AssistantChat({
                             ref={scrollRef}
                             onScroll={handleScroll}
                             className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5 sm:px-5"
+                            data-chat-messages
                             aria-live="polite"
                             aria-relevant="additions text"
                         >
@@ -607,42 +647,89 @@ export default function AssistantChat({
                                 className="min-h-full space-y-5"
                             >
                                 {chat.messages.length === 0 ? (
-                                    <div className="mx-auto flex min-h-full max-w-xl flex-col items-center justify-center py-8 text-center">
-                                        <div className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                                            <MessageCircle
-                                                aria-hidden="true"
-                                                className="size-8"
-                                            />
+                                    variant === 'panel' ? (
+                                        <div className="lenya-ai-experience__welcome">
+                                            <div className="lenya-ai-experience__welcome-avatar">
+                                                <Sparkles
+                                                    aria-hidden="true"
+                                                    className="size-5"
+                                                />
+                                            </div>
+                                            <div className="lenya-ai-experience__welcome-bubble">
+                                                {experienceMode === 'text' ? (
+                                                    <>
+                                                        <p className="font-bold">
+                                                            سلام، خوش اومدی به
+                                                            لنیا!
+                                                        </p>
+                                                        <p className="mt-2">
+                                                            من اینجا هستم تا
+                                                            کمکت کنم.
+                                                        </p>
+                                                    </>
+                                                ) : experienceMode ===
+                                                  'voice-message' ? (
+                                                    <>
+                                                        <p className="font-bold">
+                                                            پیام صوتی آماده است.
+                                                        </p>
+                                                        <p className="mt-2">
+                                                            دکمه میکروفون را نگه
+                                                            دار و صحبت کن.
+                                                        </p>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <p className="font-bold">
+                                                            آماده‌ای با هم صحبت
+                                                            کنیم؟
+                                                        </p>
+                                                        <p className="mt-2">
+                                                            جلسه مکالمه زنده را
+                                                            شروع کن.
+                                                        </p>
+                                                    </>
+                                                )}
+                                            </div>
                                         </div>
-                                        <h2 className="mt-5 text-xl font-bold">
-                                            چطور کمکتان کنم؟
-                                        </h2>
-                                        <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                                            به فارسی بنویسید؛ می‌توانید درباره
-                                            اطلاعات مجاز، گزارش‌ها، فرم‌ها و عملیات
-                                            قابل تأیید گفتگو کنید.
-                                        </p>
-                                        <div className="mt-5 grid w-full gap-2 sm:grid-cols-2">
-                                            {[
-                                                'خلاصه وضعیت فضای کاری را نشان بده',
-                                                'برای ثبت یک عملیات، اطلاعات لازم را بپرس',
-                                            ].map((suggestion) => (
-                                                <button
-                                                    key={suggestion}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        void chat.sendMessage(
-                                                            suggestion,
-                                                        )
-                                                    }
-                                                    disabled={chat.sending}
-                                                    className="rounded-xl border bg-background px-3 py-3 text-right text-sm hover:bg-muted disabled:opacity-50"
-                                                >
-                                                    {suggestion}
-                                                </button>
-                                            ))}
+                                    ) : (
+                                        <div className="mx-auto flex min-h-full max-w-xl flex-col items-center justify-center py-8 text-center">
+                                            <div className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                                <MessageCircle
+                                                    aria-hidden="true"
+                                                    className="size-8"
+                                                />
+                                            </div>
+                                            <h2 className="mt-5 text-xl font-bold">
+                                                چطور کمکتان کنم؟
+                                            </h2>
+                                            <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                                                به فارسی بنویسید؛ درباره اطلاعات
+                                                مجاز، گزارش‌ها و عملیات قابل
+                                                تأیید گفتگو کنید.
+                                            </p>
+                                            <div className="mt-5 grid w-full gap-2 sm:grid-cols-2">
+                                                {[
+                                                    'خلاصه وضعیت فضای کاری را نشان بده',
+                                                    'برای ثبت یک عملیات، اطلاعات لازم را بپرس',
+                                                ].map((suggestion) => (
+                                                    <button
+                                                        key={suggestion}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            void chat.sendMessage(
+                                                                suggestion,
+                                                            )
+                                                        }
+                                                        disabled={chat.sending}
+                                                        className="rounded-xl border bg-background px-3 py-3 text-right text-sm hover:bg-muted disabled:opacity-50"
+                                                    >
+                                                        {suggestion}
+                                                    </button>
+                                                ))}
+                                            </div>
                                         </div>
-                                    </div>
+                                    )
                                 ) : (
                                     chat.messages.map((message) => (
                                         <AssistantMessage
@@ -651,6 +738,18 @@ export default function AssistantChat({
                                             navigationTargets={
                                                 navigationTargets
                                             }
+                                            displayMode={
+                                                experienceMode === 'text'
+                                                    ? 'text'
+                                                    : experienceMode ===
+                                                        'voice-message'
+                                                      ? 'audio'
+                                                      : 'hidden'
+                                            }
+                                            conversationId={
+                                                chat.activeConversationId
+                                            }
+                                            onAudioLevel={onAudioLevel}
                                         />
                                     ))
                                 )}
@@ -679,6 +778,10 @@ export default function AssistantChat({
                             disabled={chat.loading}
                             onSubmit={chat.sendMessage}
                             onVoiceSubmit={chat.sendVoiceMessage}
+                            onVoiceAudioReady={saveVoiceReplyAudio}
+                            onAudioLevel={onAudioLevel}
+                            onLiveVoiceActiveChange={setLiveVoiceActive}
+                            experienceMode={experienceMode}
                             onStop={chat.stop}
                         />
                     </div>

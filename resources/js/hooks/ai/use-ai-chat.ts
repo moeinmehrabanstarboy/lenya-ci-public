@@ -131,8 +131,10 @@ function normalizeMessage(value: unknown): AiChatMessage | null {
 
     return {
         id,
+        serverId: id,
         role,
         content: asString(value.content),
+        voiceAudioAvailable: metadata.voice_audio_available === true,
         status: 'complete',
         createdAt: asString(value.created_at || value.createdAt),
         citations: normalizeCitations(
@@ -780,6 +782,8 @@ export function useAiChat() {
                     if (finalContent) {
                         updated.content = finalContent;
                     }
+                    updated.serverId =
+                        asId(streamedMessage.id) ?? updated.serverId;
                     const finalMetadata = isRecord(streamedMessage.metadata)
                         ? streamedMessage.metadata
                         : {};
@@ -801,6 +805,8 @@ export function useAiChat() {
                     if (restoredNavigationTargetId) {
                         updated.navigationTargetId = restoredNavigationTargetId;
                     }
+                    updated.voiceAudioAvailable =
+                        finalMetadata.voice_audio_available === true;
                     updated.timeline = (updated.timeline ?? []).map((item) =>
                         item.status === 'running'
                             ? { ...item, status: 'completed' }
@@ -828,6 +834,7 @@ export function useAiChat() {
             pending: PendingRequest,
             isRetry = false,
             onDelta?: (delta: string) => void,
+            onComplete?: (serverMessageId: string) => void,
         ): Promise<string | null> => {
             if (pendingRef.current) {
                 return null;
@@ -871,6 +878,16 @@ export function useAiChat() {
                     (event) => {
                         applyEvent(pending.assistantMessageId, event);
                         const payload = isRecord(event.data) ? event.data : {};
+
+                        if (event.type === 'message.completed') {
+                            const completedMessage = isRecord(payload.message)
+                                ? payload.message
+                                : payload;
+                            const serverMessageId = asId(completedMessage.id);
+                            if (serverMessageId) {
+                                onComplete?.(serverMessageId);
+                            }
+                        }
 
                         if (
                             event.type === 'message.delta' ||
@@ -974,6 +991,7 @@ export function useAiChat() {
         async (
             content: string,
             onDelta?: (delta: string) => void,
+            onComplete?: (serverMessageId: string) => void,
         ): Promise<string | null> => {
             const cleanContent = content.trim();
 
@@ -999,7 +1017,7 @@ export function useAiChat() {
                 };
 
                 retryRef.current = pending;
-                return await transmit(pending, false, onDelta);
+                return await transmit(pending, false, onDelta, onComplete);
             } catch (reason) {
                 setError(
                     reason instanceof Error
@@ -1021,6 +1039,16 @@ export function useAiChat() {
     );
 
     const sendVoiceMessage = submitMessage;
+
+    const markVoiceAudioAvailable = useCallback((serverMessageId: string) => {
+        setMessages((current) =>
+            current.map((message) =>
+                message.serverId === serverMessageId
+                    ? { ...message, voiceAudioAvailable: true }
+                    : message,
+            ),
+        );
+    }, []);
 
     const retry = useCallback(async () => {
         const pending = retryRef.current;
@@ -1085,6 +1113,7 @@ export function useAiChat() {
         selectConversation,
         sendMessage,
         sendVoiceMessage,
+        markVoiceAudioAvailable,
         retry,
         stop,
         newConversation,

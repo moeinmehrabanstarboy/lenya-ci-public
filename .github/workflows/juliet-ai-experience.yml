@@ -1,0 +1,403 @@
+name: Juliet AI Experience Validation
+
+on:
+  push:
+    branches:
+      - feature/lenya-ai-experience-juliet
+    paths:
+      - 'resources/js/app.tsx'
+      - 'resources/js/components/ai/**'
+      - 'resources/js/hooks/ai/**'
+      - 'resources/js/lib/ai/**'
+      - 'resources/js/pages/ai/**'
+      - 'tests/Frontend/Juliet/**'
+      - 'tests/Browser/Juliet/**'
+      - 'docs/ai-execution/juliet/lenya-ai-reference.webp'
+      - 'app/Http/Controllers/Ai/Voice/**'
+      - 'app/Http/Controllers/Ai/Core/AiConversationController.php'
+      - 'routes/ai/voice.php'
+      - 'tests/Feature/Ai/Voice/**'
+      - '.github/workflows/juliet-ai-experience.yml'
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'resources/js/app.tsx'
+      - 'resources/js/components/ai/**'
+      - 'resources/js/hooks/ai/**'
+      - 'resources/js/lib/ai/**'
+      - 'resources/js/pages/ai/**'
+      - 'tests/Frontend/Juliet/**'
+      - 'tests/Browser/Juliet/**'
+      - 'docs/ai-execution/juliet/lenya-ai-reference.webp'
+      - 'app/Http/Controllers/Ai/Voice/**'
+      - 'app/Http/Controllers/Ai/Core/AiConversationController.php'
+      - 'routes/ai/voice.php'
+      - 'tests/Feature/Ai/Voice/**'
+      - '.github/workflows/juliet-ai-experience.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: juliet-ai-experience-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-mysql:
+    name: MySQL 8.4 voice persistence and ownership checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: lenya-test-password
+          MYSQL_DATABASE: lenya_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -p$MYSQL_ROOT_PASSWORD"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: lenya_test
+      DB_USERNAME: root
+      DB_PASSWORD: lenya-test-password
+    steps:
+      - name: Checkout Juliet branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies and prepare Laravel
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan config:clear
+
+      - name: Verify PHP formatting
+        run: >-
+          vendor/bin/pint --test
+          app/Http/Controllers/Ai/Voice/VoiceController.php
+          app/Http/Controllers/Ai/Core/AiConversationController.php
+          routes/ai/voice.php
+          tests/Feature/Ai/Voice/VoiceMessageAudioTest.php
+
+      - name: Run private voice audio tests on MySQL 8.4
+        run: php artisan test tests/Feature/Ai/Voice/VoiceMessageAudioTest.php --no-coverage
+
+
+  visual:
+    name: 1680x936 reference screenshot and image comparison
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_ENV: testing
+      APP_URL: http://127.0.0.1:8000
+      DB_CONNECTION: sqlite
+      DB_DATABASE: database/database.sqlite
+      AI_BROWSER_QA: 'true'
+      AI_BROWSER_QA_EMAIL: assistant4-browser@example.test
+      AI_BROWSER_QA_PASSWORD: browser-qa-only-password
+      LENYA_AI_APP_URL: http://127.0.0.1:8000
+      JULIET_VISUAL_OUTPUT_DIR: docs/ai-execution/juliet/visual-regression
+    steps:
+      - name: Checkout Juliet branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Prepare isolated Laravel database and browser user
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate --force
+          mkdir -p database
+          touch database/database.sqlite
+          php artisan config:clear
+          php artisan migrate --force
+          php scripts/qa/seed-ai-browser-user.php
+          php artisan wayfinder:generate --with-form
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install Node and Chromium dependencies
+        run: |
+          set -euo pipefail
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.65.2
+          npx playwright install --with-deps chromium
+
+      - name: Build production assets
+        run: npm run build
+
+      - name: Start Laravel server
+        shell: bash
+        run: |
+          set -euo pipefail
+          php artisan serve --host 127.0.0.1 --port 8000 > /tmp/juliet-laravel.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --fail --silent --show-error --connect-timeout 2 --max-time 5 http://127.0.0.1:8000/login >/dev/null; then
+              echo "Laravel is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/juliet-laravel.log
+          exit 1
+
+      - name: Capture the authenticated desktop experience
+        run: node tests/Browser/Juliet/ai-experience.visual.mjs
+
+      - name: Generate overlay, difference map and SSIM report
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check pillow scikit-image numpy
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          import numpy as np
+          from PIL import Image, ImageChops, ImageEnhance
+          from skimage.metrics import structural_similarity
+
+          root = Path("docs/ai-execution/juliet")
+          output = root / "visual-regression"
+          reference_path = root / "lenya-ai-reference.webp"
+          current_path = output / "current.png"
+          reference = Image.open(reference_path).convert("RGB")
+          current = Image.open(current_path).convert("RGB")
+
+          if reference.size != (1680, 936):
+              raise SystemExit(f"Reference size mismatch: {reference.size}")
+          if current.size != (1680, 936):
+              raise SystemExit(f"Screenshot size mismatch: {current.size}")
+
+          reference.save(output / "reference.png")
+          Image.blend(reference, current, 0.5).save(output / "overlay.png")
+          diff = ImageChops.difference(reference, current)
+          ImageEnhance.Contrast(diff).enhance(4.0).save(output / "difference.png")
+
+          ref_array = np.asarray(reference, dtype=np.uint8)
+          current_array = np.asarray(current, dtype=np.uint8)
+          score = float(structural_similarity(
+              ref_array,
+              current_array,
+              data_range=255,
+              channel_axis=2,
+          ))
+          geometry = json.loads((output / "geometry.json").read_text())
+          report = f"""# Juliet — Visual Regression Report
+
+          - Viewport: 1680×936
+          - Browser DPR: {geometry['viewport']['devicePixelRatio']}
+          - Reference: {reference_path}
+          - Current screenshot: {current_path}
+          - SSIM: **{score:.5f}**
+          - Initial target: ≥0.98
+          - Result: {'TARGET MET' if score >= 0.98 else 'TARGET NOT MET — continue visual correction'}
+
+          ## Measured layout
+
+          ~~~json
+          {json.dumps(geometry, ensure_ascii=False, indent=2)}
+          ~~~
+
+          ## Evidence
+
+          - reference.png
+          - current.png
+          - overlay.png
+          - difference.png
+
+          SSIM is reported as evidence and does not replace visual inspection of panel geometry, character crop, typography and controls.
+          """
+          (output / "comparison-report.md").write_text(report, encoding="utf-8")
+          print(f"SSIM={score:.5f}")
+          if score < 0.98:
+              raise SystemExit(
+                  f"SSIM {score:.5f} is below the required 0.98 visual target."
+              )
+          PY
+
+      - name: Upload visual regression evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: juliet-ai-visual-regression
+          path: docs/ai-execution/juliet/visual-regression/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Show Laravel logs on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/juliet-laravel.log ]; then tail -n 180 /tmp/juliet-laravel.log; fi
+
+  backend:
+    name: Private voice reply persistence and access isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Juliet branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies and prepare Laravel
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan config:clear
+
+      - name: Format Juliet-owned PHP files
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            app/Http/Controllers/Ai/Voice/VoiceController.php
+            app/Http/Controllers/Ai/Core/AiConversationController.php
+            routes/ai/voice.php
+            tests/Feature/Ai/Voice/VoiceMessageAudioTest.php
+          )
+          vendor/bin/pint "${files[@]}"
+          git diff --check
+          if ! git diff --quiet -- "${files[@]}"; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- "${files[@]}"
+            git commit -m "style(juliet): format private voice persistence"
+            git push origin "HEAD:feature/lenya-ai-experience-juliet"
+          fi
+
+      - name: Verify PHP formatting
+        run: >-
+          vendor/bin/pint --test
+          app/Http/Controllers/Ai/Voice/VoiceController.php
+          app/Http/Controllers/Ai/Core/AiConversationController.php
+          routes/ai/voice.php
+          tests/Feature/Ai/Voice/VoiceMessageAudioTest.php
+
+      - name: Run private voice audio persistence and isolation tests
+        run: php artisan test tests/Feature/Ai/Voice/VoiceMessageAudioTest.php --no-coverage
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Juliet branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP for Wayfinder generation
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Prepare Laravel and generate Wayfinder definitions
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan wayfinder:generate --with-form
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format Juliet-owned frontend files
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            resources/js/app.tsx
+            resources/js/components/ai/lenya-ai-experience.tsx
+            resources/js/components/ai/assistant-chat.tsx
+            resources/js/components/ai/assistant-composer.tsx
+            resources/js/components/ai/assistant-message.tsx
+            resources/js/hooks/ai/use-ai-chat.ts
+            resources/js/hooks/ai/use-live-voice.ts
+            resources/js/lib/ai/client.ts
+            resources/js/lib/ai/types.ts
+            resources/js/pages/ai/index.tsx
+            tests/Frontend/Juliet/experience-shell.test.mjs
+            tests/Browser/Juliet/ai-experience.visual.mjs
+          )
+          ./node_modules/.bin/vp fmt "${files[@]}"
+          git diff --check
+          if ! git diff --quiet -- "${files[@]}"; then
+            echo "Formatter changes to apply in the repository branch:"
+            git diff --no-ext-diff -- "${files[@]}"
+          fi
+
+      - name: Verify formatting of Juliet-owned frontend files
+        run: >-
+          ./node_modules/.bin/vp fmt --check
+          resources/js/app.tsx
+          resources/js/components/ai/lenya-ai-experience.tsx
+          resources/js/components/ai/assistant-chat.tsx
+          resources/js/components/ai/assistant-composer.tsx
+          resources/js/components/ai/assistant-message.tsx
+          resources/js/hooks/ai/use-ai-chat.ts
+          resources/js/hooks/ai/use-live-voice.ts
+          resources/js/lib/ai/client.ts
+          resources/js/lib/ai/types.ts
+          resources/js/pages/ai/index.tsx
+          tests/Frontend/Juliet/experience-shell.test.mjs
+          tests/Browser/Juliet/ai-experience.visual.mjs
+
+      - name: Run frontend checks
+        run: npm run check -- --no-fmt
+
+      - name: Run TypeScript checks
+        run: npm run types:check
+
+      - name: Run Juliet UI contracts
+        run: node --test tests/Frontend/Juliet/experience-shell.test.mjs
+
+      - name: Build production assets
+        run: npm run build

@@ -533,19 +533,22 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
         assert.ok(
-            await page.getByRole('heading', { name: 'Lenya AI' }).isVisible(),
+            await page
+                .getByRole('link', { name: 'Lenya Smart Assistant' })
+                .isVisible(),
+            'The approved Lenya brand must remain visible on desktop.',
         );
-        assert.equal(
-            await page.getByText('مدل محلی آماده · qwen3.5:4b').count(),
-            1,
+        assert.ok(
+            await page
+                .getByRole('group', { name: 'انتخاب روش گفتگو' })
+                .isVisible(),
+            'The three interaction modes must remain available.',
         );
         assert.equal(
             await page
-                .getByRole('button', {
-                    name: 'بررسی دوباره وضعیت سرویس هوش مصنوعی',
-                })
-                .count(),
-            1,
+                .getByRole('button', { name: 'متن', exact: true })
+                .getAttribute('aria-pressed'),
+            'true',
         );
 
         await page.setViewportSize({ width: 375, height: 812 });
@@ -561,22 +564,28 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             `Mobile viewport overflows by ${mobileOverflow}px`,
         );
 
-        const launcher = page.getByRole('button', {
-            name: 'باز کردن دستیار هوشمند',
-        });
-        await launcher.click();
-
-        const panel = page.getByRole('dialog', {
-            name: 'پنل شناور Lenya AI',
-        });
-        await panel.waitFor({ state: 'visible' });
-
-        const bounds = await panel.boundingBox();
-        assert.ok(bounds);
+        const frame = page.locator('.lenya-ai-experience__frame');
+        const bounds = await frame.boundingBox();
+        assert.ok(
+            bounds,
+            'The full-screen Lenya AI experience must remain visible.',
+        );
         assert.ok(bounds.x >= 0);
         assert.ok(bounds.x + bounds.width <= 376);
-        assert.ok(bounds.y >= 0);
-        assert.ok(bounds.y + bounds.height <= 813);
+        assert.ok(
+            await page.locator('.lenya-ai-experience__mode-dock').isVisible(),
+            'The mobile interaction-mode dock must remain available.',
+        );
+        assert.ok(
+            await page.locator('.lenya-ai-experience__chat-panel').isVisible(),
+            'The mobile conversation panel must remain available.',
+        );
+        assert.ok(
+            await page
+                .getByRole('button', { name: 'نمایش گفتگوهای قبلی' })
+                .isVisible(),
+            'Mobile history must remain reachable while the conversation is empty.',
+        );
     });
 
     void it('opens and searches mobile history, then closes after selecting a conversation', async () => {
@@ -639,7 +648,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             .waitFor({ state: 'visible' });
 
         const scrollRegion = page.locator(
-            '[aria-label="گفتگوی Lenya AI"] [aria-live="polite"]',
+            '[aria-label="گفتگوی Lenya AI"] [data-chat-messages]',
         );
         const scrollState = await scrollRegion.evaluate((element) => ({
             scrollHeight: element.scrollHeight,
@@ -945,6 +954,12 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         await openFixture();
 
+        await page
+            .getByRole('button', {
+                name: 'مکالمه زنده',
+                exact: true,
+            })
+            .click();
         await page.getByRole('button', { name: 'شروع گفت‌وگوی زنده' }).click();
         await page
             .getByRole('region', { name: 'گفت‌وگوی صوتی نوبت‌محور' })
@@ -997,9 +1012,11 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                 text: 'سلام',
             });
         });
-        await page
-            .getByText('سلام', { exact: true })
-            .waitFor({ state: 'visible' });
+        assert.equal(
+            await page.getByText('سلام', { exact: true }).count(),
+            0,
+            'Live Voice must keep recognized speech hidden from the conversation UI.',
+        );
 
         await page.getByRole('button', { name: 'پایان صحبت' }).click();
         assert.equal(
@@ -1022,16 +1039,6 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             });
         });
 
-        await page
-            .getByRole('button', { name: 'ارسال به دستیار' })
-            .waitFor({ state: 'visible' });
-        assert.equal(
-            apiState.messages,
-            0,
-            'A finalized transcript must remain a draft until the user confirms it.',
-        );
-        await page.getByRole('button', { name: 'ارسال به دستیار' }).click();
-
         await page.waitForFunction(
             () =>
                 window.__assistant4LiveVoice.audioPlays === 1 &&
@@ -1039,6 +1046,12 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                 window.__assistant4LiveVoice.socket.readyState === 1,
             null,
             { timeout: 30000 },
+        );
+        assert.equal(apiState.messages, 1);
+        assert.equal(
+            await page.getByText('سلام', { exact: true }).count(),
+            0,
+            'The finalized Live Voice transcript must remain hidden while Lenya replies.',
         );
 
         await page
@@ -1074,9 +1087,11 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                 text: 'گزارش فروش',
             });
         });
-        await page
-            .getByText('گزارش فروش', { exact: true })
-            .waitFor({ state: 'visible' });
+        assert.equal(
+            await page.getByText('گزارش فروش', { exact: true }).count(),
+            0,
+            'Barge-in transcripts must remain hidden in Live Voice mode.',
+        );
 
         await page.getByRole('button', { name: 'پایان صحبت' }).click();
         await page.evaluate(() => {
@@ -1092,12 +1107,13 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             });
         });
 
-        await page
-            .getByRole('button', { name: 'ارسال به دستیار' })
-            .waitFor({ state: 'visible' });
-        assert.equal(apiState.messages, 1);
-        await page.getByRole('button', { name: 'ارسال به دستیار' }).click();
-
+        await page.waitForFunction(
+            () =>
+                window.__assistant4LiveVoice.ttsRequests >= 2 &&
+                window.__assistant4LiveVoice.audioPlays >= 2,
+            null,
+            { timeout: 30000 },
+        );
         for (
             let attempt = 0;
             attempt < 100 && apiState.messages < 2;
@@ -1106,6 +1122,10 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             await page.waitForTimeout(100);
         }
         assert.equal(apiState.messages, 2);
+        assert.equal(
+            await page.getByText('گزارش فروش', { exact: true }).count(),
+            0,
+        );
         assert.equal(apiState.liveSessions, 1);
         assert.equal(apiState.messageRequestIds.length, 2);
         assert.equal(new Set(apiState.messageRequestIds).size, 2);
@@ -1131,7 +1151,11 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             2,
         );
         assert.equal(
-            await page.getByText(/گفتار متنی: میکروفون را نگه دارید/).count(),
+            await page
+                .getByText('برای شروع مکالمه زنده، جلسه صوتی را آغاز کنید.', {
+                    exact: true,
+                })
+                .count(),
             1,
         );
     });

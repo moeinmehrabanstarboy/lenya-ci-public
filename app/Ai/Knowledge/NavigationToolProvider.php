@@ -59,8 +59,9 @@ final class NavigationToolProvider implements AiToolProvider
         ]];
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -99,7 +100,7 @@ final class NavigationToolProvider implements AiToolProvider
         $workspaceId = $this->workspaceContext->id();
 
         if (
-            ! $user instanceof User
+            ! ($user instanceof User)
             || ! $tenantId
             || ! $workspaceId
             || (int) ($trustedContext['tenant_id'] ?? 0) !== $tenantId

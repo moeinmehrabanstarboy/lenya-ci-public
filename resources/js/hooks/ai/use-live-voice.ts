@@ -83,12 +83,17 @@ function splitReadyText(value: string, force: boolean): [string, string] {
     return force ? [value.trim(), ''] : ['', value];
 }
 
-export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
+export function useLiveVoice(
+    onSubmit: SubmitVoiceMessage,
+    onStop: () => void,
+    autoSubmitTranscripts = false,
+) {
     const [status, setStatus] = useState<LiveVoiceStatus>('idle');
     const [error, setError] = useState<string | null>(null);
     const [active, setActive] = useState(false);
     const [partialTranscript, setPartialTranscript] = useState('');
     const [pendingTranscript, setPendingTranscript] = useState('');
+    const [audioLevel, setAudioLevel] = useState(0);
 
     const statusRef = useRef<LiveVoiceStatus>('idle');
     const onSubmitRef = useRef(onSubmit);
@@ -116,6 +121,10 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
     const workletRef = useRef<AudioWorkletNode | null>(null);
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const audioUrlRef = useRef<string | null>(null);
+    const outputSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
+    const outputAnalyserRef = useRef<AnalyserNode | null>(null);
+    const outputFrameRef = useRef<number | null>(null);
+    const lastAudioLevelRef = useRef(0);
     const ttsQueueRef = useRef<string[]>([]);
     const pendingTtsTextRef = useRef('');
     const currentTtsRef = useRef<TtsRequest | null>(null);
@@ -170,10 +179,32 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         if (audio) {
             audio.onended = null;
             audio.onerror = null;
+            audio.onplay = null;
             audio.pause();
             audio.removeAttribute('src');
             audio.load();
         }
+
+        if (outputFrameRef.current !== null && typeof window !== 'undefined') {
+            window.cancelAnimationFrame(outputFrameRef.current);
+            outputFrameRef.current = null;
+        }
+
+        try {
+            outputSourceRef.current?.disconnect();
+        } catch {
+            // Continue releasing output audio if the source is already disconnected.
+        }
+        outputSourceRef.current = null;
+
+        try {
+            outputAnalyserRef.current?.disconnect();
+        } catch {
+            // Continue releasing output analysis if the analyser is disconnected.
+        }
+        outputAnalyserRef.current = null;
+        lastAudioLevelRef.current = 0;
+        setAudioLevel(0);
 
         const url = audioUrlRef.current;
         audioUrlRef.current = null;
@@ -460,6 +491,83 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
             audio.preload = 'auto';
             audioRef.current = audio;
             updateStatus('speaking');
+
+            audio.onplay = () => {
+                const context = audioContextRef.current;
+                if (
+                    !context ||
+                    context.state === 'closed' ||
+                    audioRef.current !== audio ||
+                    outputSourceRef.current
+                ) {
+                    return;
+                }
+
+                try {
+                    const analyser = context.createAnalyser();
+                    analyser.fftSize = 256;
+                    analyser.smoothingTimeConstant = 0.78;
+                    const source = context.createMediaElementSource(audio);
+                    source.connect(analyser);
+                    analyser.connect(context.destination);
+
+                    outputSourceRef.current = source;
+                    outputAnalyserRef.current = analyser;
+
+                    const samples = new Uint8Array(analyser.fftSize);
+                    const sampleOutputLevel = () => {
+                        if (
+                            audioRef.current !== audio ||
+                            audio.paused ||
+                            audio.ended ||
+                            outputAnalyserRef.current !== analyser
+                        ) {
+                            outputFrameRef.current = null;
+                            lastAudioLevelRef.current = 0;
+                            setAudioLevel(0);
+                            return;
+                        }
+
+                        analyser.getByteTimeDomainData(samples);
+                        let energy = 0;
+                        for (const sample of samples) {
+                            const normalized = (sample - 128) / 128;
+                            energy += normalized * normalized;
+                        }
+
+                        const rms = Math.sqrt(energy / samples.length);
+                        const nextLevel = Math.min(
+                            1,
+                            Math.max(0, (rms - 0.012) * 11),
+                        );
+
+                        if (
+                            Math.abs(nextLevel - lastAudioLevelRef.current) >=
+                            0.035
+                        ) {
+                            lastAudioLevelRef.current = nextLevel;
+                            setAudioLevel(nextLevel);
+                        }
+
+                        outputFrameRef.current =
+                            window.requestAnimationFrame(sampleOutputLevel);
+                    };
+
+                    void context.resume().then(() => {
+                        if (
+                            audioRef.current === audio &&
+                            !audio.paused &&
+                            outputAnalyserRef.current === analyser
+                        ) {
+                            outputFrameRef.current =
+                                window.requestAnimationFrame(sampleOutputLevel);
+                        }
+                    });
+                } catch {
+                    lastAudioLevelRef.current = 0;
+                    setAudioLevel(0);
+                }
+            };
 
             audio.onended = () => {
                 if (audioRef.current !== audio) {
@@ -760,7 +868,11 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
 
                 if (pendingTranscriptRef.current.trim()) {
                     setError(null);
-                    updateStatus('reviewing');
+                    if (autoSubmitTranscripts) {
+                        submitPendingTranscript();
+                    } else {
+                        updateStatus('reviewing');
+                    }
                 } else {
                     setError(messages.empty);
                     updateStatus('listening');
@@ -840,12 +952,14 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         },
         [
             appendPendingTranscript,
+            autoSubmitTranscripts,
             failSession,
             finalizeTurn,
             finishTtsRequest,
             handleBinaryAudio,
             interruptTurn,
             updateStatus,
+            submitPendingTranscript,
         ],
     );
 
@@ -1172,6 +1286,7 @@ export function useLiveVoice(onSubmit: SubmitVoiceMessage, onStop: () => void) {
         status,
         error,
         active,
+        audioLevel,
         partialTranscript,
         pendingTranscript,
         setPendingTranscript: updatePendingTranscript,

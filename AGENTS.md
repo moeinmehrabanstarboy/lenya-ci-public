@@ -66,3 +66,12 @@ The project owner explicitly instructed the coordinator to continue the original
 ## Owner-assigned Jack business dashboards workstream (2026-12-12)
 
 The project owner explicitly assigned Jack to `feature/lenya-business-dashboards-jack` for the unified Lenya Home and business-specific dashboards mission. This is a narrow exception to the frozen `feature/*` rule for that exact branch and scope only. Keep all work on that branch, preserve existing branch and PR histories, do not commit directly to `development` or `main`, and do not merge without explicit owner approval. Maintain `docs/coordination/jack-business-dashboards/STATUS.md` and `CHECKPOINT.md` as durable recovery records.
+
+
+## Owner-assigned Juliet Lenya AI Experience workstream
+
+The project owner explicitly assigned Juliet to the full visual and interaction redesign of the existing Lenya AI page on `feature/lenya-ai-experience-juliet`. This is a narrow owner-authorized exception to the general frozen `feature/*` rule and applies only to this exact branch and the Lenya AI Experience scope.
+
+Scope: faithfully rebuild the user-approved AI dashboard reference at `/ai`; preserve the existing AI chat, local voice, history, authentication, workspace isolation and API contracts; implement Text Chat, Voice Message and turn-based Live Voice presentation; use an optimized image base with SVG/CSS motion; add screenshot-based visual regression and durable recovery records. No broad AI runtime rewrite, paid provider, unrelated dashboard change, or change to `main` is authorized by this assignment.
+
+Keep all new work on `feature/lenya-ai-experience-juliet`. Do not push directly to `development` or `main`, do not merge any branch or PR without explicit owner approval, and preserve every existing branch and PR. Maintain `docs/ai-execution/juliet/STATUS.md`, `TASKS.md`, and the other Juliet mission records after each logical step. The initial branch base is the verified `development` HEAD `1a055fb3b576d4f8981b8d3f47810f20e152dc8a`.
