@@ -36,7 +36,7 @@ jobs:
       - name: Format Jack frontend changes
         run: |
           set -euo pipefail
-          ./node_modules/.bin/vp fmt \
+          ./node_modules/.bin/vp fmt --check \
             resources/js/components/verticals/reports/operational-reports-page.tsx \
             resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx \
             resources/js/components/workspaces/core/WorkspaceCard.tsx \
