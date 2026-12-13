@@ -11,8 +11,7 @@ class SwitchCurrentWorkspace
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
-    ) {
-    }
+    ) {}
 
     public function execute(User $user, int $workspaceId, Request $request): void
     {
