@@ -10,6 +10,7 @@ use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
+use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
@@ -35,6 +36,7 @@ final class ProjectAccountingService
         private readonly PostFinancialJournalEntry $journals,
         private readonly ReverseFinancialTransaction $reversals,
         private readonly ChartOfAccounts $chart,
+        private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = false, bool $finance = false): array
@@ -591,10 +593,10 @@ final class ProjectAccountingService
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $key = $this->key($data['idempotency_key'] ?? null);
-            $code = strtoupper(trim((string) ($data['code'] ?? '')));
+            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $title = trim((string) ($data['title'] ?? ''));
-            if ($code === '' || mb_strlen($code) > 64 || $title === '' || mb_strlen($title) > 180) {
-                throw ValidationException::withMessages(['title' => 'کد و عنوان پروژه الزامی است.']);
+            if (($requestedCode !== null && mb_strlen($requestedCode) > 64) || $title === '' || mb_strlen($title) > 180) {
+                throw ValidationException::withMessages(['title' => 'عنوان پروژه معتبر الزامی است.']);
             }
 
             $branchId = isset($data['branch_id']) && $data['branch_id'] !== '' ? (int) $data['branch_id'] : null;
@@ -659,7 +661,7 @@ final class ProjectAccountingService
             }
 
             $hash = hash('sha256', json_encode([
-                'code' => $code, 'title' => $title, 'branch_id' => $branchId,
+                'code' => $requestedCode, 'title' => $title, 'branch_id' => $branchId,
                 'client_party_id' => $clientId, 'contractor_party_id' => $contractorId,
                 'cost_center_id' => $costCenterId, 'location' => trim((string) ($data['location'] ?? '')),
                 'starts_on' => $startsOn, 'ends_on' => $endsOn,
@@ -680,6 +682,16 @@ final class ProjectAccountingService
 
                 return (int) $existing->id;
             }
+
+            $code = $requestedCode ?? $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'workspace',
+                'projects.project',
+                'PRJ',
+                'project_accounting_projects',
+                'code',
+            );
 
             $id = (int) DB::table('project_accounting_projects')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
@@ -1890,10 +1902,10 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['wbs_revision' => 'فقط نسخه پیش‌نویس ساختار شکست قابل ویرایش است.']);
             }
 
-            $code = strtoupper(trim((string) ($data['code'] ?? '')));
+            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $title = trim((string) ($data['title'] ?? ''));
-            if ($code === '' || mb_strlen($code) > 64 || $title === '' || mb_strlen($title) > 180) {
-                throw ValidationException::withMessages(['title' => 'کد و عنوان مرحله پروژه الزامی است.']);
+            if (($requestedCode !== null && mb_strlen($requestedCode) > 64) || $title === '' || mb_strlen($title) > 180) {
+                throw ValidationException::withMessages(['title' => 'عنوان مرحله پروژه معتبر الزامی است.']);
             }
 
             $parentId = isset($data['parent_stage_id']) && $data['parent_stage_id'] !== '' ? (int) $data['parent_stage_id'] : null;
@@ -1923,7 +1935,7 @@ final class ProjectAccountingService
                 'project_id' => $projectId,
                 'wbs_revision_id' => (int) $revision->id,
                 'parent_stage_id' => $parentId,
-                'code' => $code,
+                'code' => $requestedCode,
                 'title' => $title,
                 'weight' => $weight,
                 'budget_amount' => $budget,
@@ -1945,6 +1957,17 @@ final class ProjectAccountingService
 
                 return (int) $existing->id;
             }
+
+            $code = $requestedCode ?? $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'project:'.$projectId,
+                'projects.stage',
+                'WBS',
+                'project_accounting_stages',
+                'code',
+                ['project_id' => $projectId],
+            );
 
             if (DB::table('project_accounting_stages')
                 ->where('tenant_id', $tenant->getKey())
@@ -2018,10 +2041,12 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['stage' => 'فقط مراحل نسخه پیش‌نویس قابل ویرایش هستند.']);
             }
 
-            $code = strtoupper(trim((string) ($data['code'] ?? '')));
+            $code = filled($data['code'] ?? null)
+                ? strtoupper(trim((string) $data['code']))
+                : (string) $stage->code;
             $title = trim((string) ($data['title'] ?? ''));
-            if ($code === '' || mb_strlen($code) > 64 || $title === '' || mb_strlen($title) > 180) {
-                throw ValidationException::withMessages(['title' => 'کد و عنوان مرحله پروژه الزامی است.']);
+            if (mb_strlen($code) > 64 || $title === '' || mb_strlen($title) > 180) {
+                throw ValidationException::withMessages(['title' => 'عنوان مرحله پروژه معتبر الزامی است.']);
             }
 
             $parentId = isset($data['parent_stage_id']) && $data['parent_stage_id'] !== ''

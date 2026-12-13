@@ -306,7 +306,6 @@ type GuaranteeForm = {
 };
 type StageEditForm = {
     parent_stage_id: string;
-    code: string;
     title: string;
     weight_percent: string;
     budget_amount: string;
@@ -317,7 +316,6 @@ type StageEditForm = {
 };
 type StageForm = {
     parent_stage_id: string;
-    code: string;
     title: string;
     weight_percent: string;
     budget_amount: string;
@@ -586,7 +584,6 @@ export default function ProjectShow() {
     const [editingStageId, setEditingStageId] = useState<number | null>(null);
     const stageEditForm = useForm<StageEditForm>({
         parent_stage_id: '',
-        code: '',
         title: '',
         weight_percent: '0',
         budget_amount: '0',
@@ -597,7 +594,6 @@ export default function ProjectShow() {
     });
     const stageForm = useForm<StageForm>({
         parent_stage_id: '',
-        code: '',
         title: '',
         weight_percent: '0',
         budget_amount: '0',
@@ -827,7 +823,6 @@ export default function ProjectShow() {
                 stage.parent_stage_id === null
                     ? ''
                     : String(stage.parent_stage_id),
-            code: stage.code,
             title: stage.title,
             weight_percent: stage.weight_percent,
             budget_amount: stage.budget_amount ?? '0',
@@ -858,7 +853,6 @@ export default function ProjectShow() {
             onSuccess: () => {
                 stageForm.reset(
                     'parent_stage_id',
-                    'code',
                     'title',
                     'planned_start_on',
                     'planned_finish_on',
@@ -2622,14 +2616,7 @@ export default function ProjectShow() {
                                         onSubmit={submitStage}
                                         className="grid gap-3 sm:grid-cols-2"
                                     >
-                                        <Field
-                                            label="کد مرحله"
-                                            required
-                                            value={stageForm.data.code}
-                                            onChange={(v) =>
-                                                stageForm.setData('code', v)
-                                            }
-                                        />
+                                        <p className="text-xs text-muted-foreground">شناسه مرحله پس از ثبت به‌صورت خودکار تولید می‌شود.</p>
                                         <Field
                                             label="عنوان مرحله"
                                             required
@@ -2860,20 +2847,7 @@ export default function ProjectShow() {
                                                     onSubmit={submitStageEdit}
                                                     className="grid w-full gap-3 border-t pt-3 sm:grid-cols-2"
                                                 >
-                                                    <Field
-                                                        label="کد مرحله"
-                                                        value={
-                                                            stageEditForm.data
-                                                                .code
-                                                        }
-                                                        onChange={(v) =>
-                                                            stageEditForm.setData(
-                                                                'code',
-                                                                v,
-                                                            )
-                                                        }
-                                                        required
-                                                    />
+                                                    <p className="text-xs text-muted-foreground">شناسه مرحله ثبت‌شده ثابت می‌ماند و قابل ویرایش نیست.</p>
                                                     <Field
                                                         label="عنوان مرحله"
                                                         value={

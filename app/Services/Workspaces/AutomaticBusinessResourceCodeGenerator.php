@@ -26,6 +26,8 @@ final class AutomaticBusinessResourceCodeGenerator
         'operations_price_lists' => ['column' => 'code', 'filters' => []],
         'manufacturing_work_centers' => ['column' => 'code', 'filters' => []],
         'manufacturing_work_stations' => ['column' => 'code', 'filters' => ['work_center_id']],
+        'project_accounting_projects' => ['column' => 'code', 'filters' => []],
+        'project_accounting_stages' => ['column' => 'code', 'filters' => ['project_id']],
     ];
 
     /**
