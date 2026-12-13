@@ -622,6 +622,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await previousConversation.click();
 
         await page
+            .getByRole('article', { name: 'پاسخ فاکی' })
             .getByText('گفتگوی قبلی بارگذاری شد.', { exact: true })
             .waitFor({ state: 'visible' });
         assert.deepEqual(apiState.conversationLoads, [
@@ -642,6 +643,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         });
 
         await page
+            .getByRole('article', { name: 'پاسخ فاکی' })
             .getByText('خط 80 از پاسخ آزمایشی برای بررسی پیمایش.', {
                 exact: false,
             })

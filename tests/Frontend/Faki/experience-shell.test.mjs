@@ -43,6 +43,12 @@ void test('FAKI is the assistant identity while Lenya remains the product brand'
     assert.equal(sharedBrowserTest.includes('Lenya replies'), false);
     assert.ok(sharedBrowserTest.includes('گفتگوی فاکی، دستیار هوشمند Lenya'));
     assert.equal(sharedBrowserTest.includes('گفتگوی Lenya AI'), false);
+    assert.ok(
+        sharedBrowserTest.includes(
+            "getByRole('article', { name: 'پاسخ فاکی' })",
+        ),
+        'Browser response assertions must target the chat article, not the mirrored stage bubble.',
+    );
     assert.ok(message.includes('پاسخ صوتی فاکی'));
 
     for (const [name, source] of [

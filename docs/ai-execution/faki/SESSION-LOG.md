@@ -60,3 +60,11 @@
 - Updated the exact two stale selectors in `tests/Browser/Assistant4/assistant4.browser.test.mjs`; unrelated Lenya brand/product text was intentionally retained.
 - Added FAKI contract assertions for the current region accessible name and absence of the old one.
 - Next: rerun the real browser/accessibility workflow against the updated FAKI head, then validate browser-to-Laravel AI and action/form approval lifecycle if the job proceeds.
+
+
+## 2026-12-13 — Session 2 continuation: duplicate text selectors
+
+- Updated the region accessible-name selectors; browser validation moved from 0/11 to 9/11 passing.
+- The remaining two failures were strict-mode violations because the same assistant text appears in both the central stage bubble and the right-panel assistant article.
+- Scoped history confirmation and long-response scrolling assertions to the `پاسخ فاکی` article so they verify the intended chat panel without removing the stage bubble.
+- Added a FAKI frontend contract guarding the scoped browser selector; rerun the real browser/accessibility workflow.

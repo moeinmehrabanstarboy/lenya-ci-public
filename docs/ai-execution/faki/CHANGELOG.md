@@ -58,3 +58,11 @@
 - Selectors now match the implemented accessible name `گفتگوی فاکی، دستیار هوشمند Lenya`; the product brand remains Lenya.
 - Added FAKI frontend contracts confirming the new accessible region name is present and the legacy selector is absent.
 - Rerun the full real browser/accessibility suite; do not mark it passed until all scenarios complete successfully.
+
+
+## 2026-12-13 — Browser chat-message scoping
+
+- Scoped the history confirmation and long streamed-response assertions to the semantic `article: پاسخ فاکی` message container.
+- This resolves strict-mode ambiguity caused by identical assistant text in the central speech bubble and the right-side chat message.
+- Preserved the dynamic central bubble and the original chat message; no UI capability or test assertion was removed.
+- Added a FAKI source-contract assertion protecting the scoped selectors.

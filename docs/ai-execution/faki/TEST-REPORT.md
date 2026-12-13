@@ -74,3 +74,8 @@ The broad frontend suite still failed one existing contract (294/295 passed). Th
 ## Shared Assistant 4 browser accessibility selectors
 
 The real Assistant 4 browser suite previously failed all 11 subtests because its reusable fixture still queried the old accessible region name `گفتگوی Lenya AI`. The current assistant chat correctly exposes `گفتگوی فاکی، دستیار هوشمند Lenya`. Updated the two shared browser selectors to match the current accessible name and added FAKI source-contract assertions. Other Lenya product/brand references and the remaining browser/accessibility assertions remain unchanged. The full browser workflow must be rerun before this issue can be called resolved.
+
+
+## Browser strict-mode duplication
+
+After the shared Assistant 4 region selector was corrected, 9/11 browser scenarios passed. The two remaining cases queried assistant text globally; the same text is deliberately present in the central FAKI speech bubble and the chat message article. The tests now scope history confirmation and long-response scrolling assertions to `getByRole('article', { name: 'پاسخ فاکی' })`, preserving the central dynamic bubble while precisely testing the chat panel. A FAKI contract assertion ensures these browser checks remain scoped. Fresh browser validation is pending.
