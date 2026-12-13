@@ -11,6 +11,7 @@ use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Integrations\SmsService;
 use App\Services\Integrations\WebhookService;
 use App\Services\Subscriptions\EntitlementService;
+use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
@@ -45,6 +46,7 @@ class HospitalityService
         private readonly ChartOfAccounts $chartOfAccounts,
         private readonly PostFinancialJournalEntry $journalEntries,
         private readonly CurrencyPolicy $currencyPolicy,
+        private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
 
     /**
@@ -1111,13 +1113,23 @@ class HospitalityService
     ): int {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, , $branch] = $this->context($workspaceId, $branchId, $actor, true);
-            $code = strtoupper(trim((string) $data['code']));
+            $requestedCode = filled($data['code'] ?? null) ? strtoupper(trim((string) $data['code'])) : null;
             $name = trim((string) $data['name']);
             $capacity = (int) $data['capacity'];
 
-            if (preg_match('/^[A-Z0-9._-]{2,40}$/', $code) !== 1 || $name === '' || $capacity < 1 || $capacity > 300) {
+            if (($requestedCode !== null && preg_match('/^[A-Z0-9._-]{2,40}$/', $requestedCode) !== 1) || $name === '' || $capacity < 1 || $capacity > 300) {
                 throw ValidationException::withMessages(['room_type' => 'مشخصات نوع اتاق معتبر نیست.']);
             }
+
+            $code = $requestedCode ?? $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'workspace',
+                'hospitality.room_type',
+                'RT',
+                'hospitality_room_types',
+                'code',
+            );
 
             $exists = DB::table('hospitality_room_types')
                 ->where('tenant_id', $tenant->getKey())
