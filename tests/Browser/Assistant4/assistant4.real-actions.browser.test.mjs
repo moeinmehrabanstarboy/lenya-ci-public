@@ -231,7 +231,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
         await formCard
             .getByLabel('نام شعبه')
             .fill('شعبه ایجادشده از فرم مرورگر');
-        
+
         await formCard
             .getByRole('button', { name: 'بررسی و پیش‌نمایش' })
             .click();
