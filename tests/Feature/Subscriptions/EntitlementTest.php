@@ -87,7 +87,7 @@ class EntitlementTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_personal_finance_read_and_write_routes_require_the_active_plan_entitlement(): void
+    public function test_personal_finance_remains_available_when_the_business_plan_disables_its_legacy_entitlement(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
         $disabledPlan = $this->createTestPlan('test-finance-disabled', [
@@ -99,53 +99,36 @@ class EntitlementTest extends TestCase
         $this->actingAs($user)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('personal-finance.index'))
-            ->assertForbidden();
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/personal-finance/index')
+                ->where('workspace.id', $tenant->personalWorkspace()->value('id'))
+            );
 
-        $this->post(route('personal-finance.accounts.store'), [
-            'name' => 'حساب غیرمجاز',
-            'type' => 'cash',
-            'currency' => 'EUR',
-        ])->assertForbidden();
+        $this->from(route('personal-finance.accounts.index'))
+            ->post(route('personal-finance.accounts.store'), [
+                'name' => 'حساب شخصی مستقل',
+                'type' => 'cash',
+                'currency' => 'EUR',
+            ])
+            ->assertRedirect();
 
-        $this->assertDatabaseCount('financial_accounts', 0);
+        $this->assertDatabaseHas('financial_accounts', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $tenant->personalWorkspace()->value('id'),
+            'name' => 'حساب شخصی مستقل',
+        ]);
     }
 
-    public function test_disabling_personal_finance_blocks_all_finance_read_and_write_routes(): void
+    public function test_personal_finance_data_remains_accessible_and_writable_after_business_plan_change(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
         $workspace = $tenant->personalWorkspace()->firstOrFail();
 
         $account = app(CreateFinancialAccount::class)->execute($workspace, $user, [
-            'name' => 'حساب یورو',
+            'name' => 'حساب شخصی موجود',
             'type' => 'bank',
             'currency' => 'EUR',
-        ]);
-        $income = app(CreateFinancialCategory::class)->execute($workspace, $user, 'income', 'درآمد');
-        $expense = app(CreateFinancialCategory::class)->execute($workspace, $user, 'expense', 'هزینه');
-
-        $entry = app(RecordFinancialTransaction::class)->execute($workspace, $user, [
-            'type' => 'income',
-            'amount' => '10.0000',
-            'currency' => 'EUR',
-            'financial_account_id' => $account->getKey(),
-            'category_id' => $income->getKey(),
-            'idempotency_key' => bin2hex(random_bytes(16)),
-            'occurred_at' => now()->toDateTimeString(),
-        ]);
-
-        $budget = app(CreateFinancialBudget::class)->execute($workspace, $user, [
-            'name' => 'بودجه آزمون',
-            'category_id' => $expense->getKey(),
-            'target_amount' => '100.0000',
-            'currency' => 'EUR',
-            'starts_on' => now()->startOfMonth()->toDateString(),
-            'ends_on' => now()->addMonth()->endOfMonth()->toDateString(),
-        ]);
-
-        $goal = app(CreatePersonalSavingGoal::class)->execute($workspace, $user, [
-            'name' => 'هدف آزمون',
-            'financial_account_id' => $account->getKey(),
-            'target_amount' => '500.0000',
         ]);
 
         $disabledPlan = $this->createTestPlan('test-finance-disabled-with-data', [
@@ -155,87 +138,32 @@ class EntitlementTest extends TestCase
         $this->assignPlan($tenant, $disabledPlan);
 
         $this->actingAs($user)
-            ->withSession(['current_tenant_id' => $tenant->getKey()]);
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('personal-finance.accounts.index'))
+            ->assertOk();
 
-        foreach ([
-            route('personal-finance.index'),
-            route('personal-finance.accounts.index'),
-            route('personal-finance.transactions.index'),
-            route('personal-finance.budgets.index'),
-            route('personal-finance.goals.index'),
-            route('personal-finance.reports.index'),
-            route('personal-finance.reports.export'),
-            route('personal-finance.calendar.index'),
-        ] as $url) {
-            $this->get($url)->assertForbidden();
-        }
+        $this->from(route('personal-finance.accounts.index'))
+            ->post(route('personal-finance.accounts.store'), [
+                'name' => 'حساب شخصی جدید',
+                'type' => 'cash',
+                'currency' => 'EUR',
+            ])
+            ->assertRedirect();
 
-        $this->post(route('personal-finance.accounts.store'), [
-            'name' => 'حساب جدید',
-            'type' => 'cash',
-            'currency' => 'EUR',
-        ])->assertForbidden();
-
-        $this->patch(route('personal-finance.accounts.update', $account), [
-            'name' => 'تغییر غیرمجاز',
-            'type' => 'bank',
-            'currency' => 'EUR',
-        ])->assertForbidden();
-
-        $this->patch(route('personal-finance.accounts.status', $account), [
-            'is_active' => false,
-        ])->assertForbidden();
-
-        $this->post(route('personal-finance.transactions.store'), [
-            'type' => 'income',
-            'amount' => '5.0000',
-            'currency' => 'EUR',
-            'financial_account_id' => $account->getKey(),
-            'category_id' => $income->getKey(),
-            'occurred_at' => now()->toDateTimeString(),
-            'idempotency_key' => bin2hex(random_bytes(16)),
-        ])->assertForbidden();
-
-        $this->post(route('personal-finance.categories.store'), [
-            'type' => 'income',
-            'name' => 'دسته غیرمجاز',
-        ])->assertForbidden();
-
-        $this->post(route('personal-finance.transactions.reverse', $entry), [
-            'reason' => 'برگشت غیرمجاز',
-        ])->assertForbidden();
-
-        $this->post(route('personal-finance.budgets.store'), [
-            'name' => 'بودجه جدید',
-            'category_id' => $expense->getKey(),
-            'target_amount' => '50.0000',
-            'currency' => 'EUR',
-            'starts_on' => now()->toDateString(),
-            'ends_on' => now()->addDays(10)->toDateString(),
-        ])->assertForbidden();
-
-        $this->patch(route('personal-finance.budgets.status', $budget), [
-            'is_active' => false,
-        ])->assertForbidden();
-
-        $this->post(route('personal-finance.goals.store'), [
-            'name' => 'هدف جدید',
-            'financial_account_id' => $account->getKey(),
-            'target_amount' => '300.0000',
-        ])->assertForbidden();
-
-        $this->patch(route('personal-finance.goals.status', $goal), [
-            'is_active' => false,
-        ])->assertForbidden();
-
-        $this->assertDatabaseCount('financial_accounts', 1);
-        $this->assertDatabaseCount('financial_categories', 2);
-        $this->assertDatabaseCount('ledger_entries', 1);
-        $this->assertDatabaseCount('financial_budgets', 1);
-        $this->assertDatabaseCount('personal_saving_goals', 1);
+        $this->assertDatabaseHas('financial_accounts', [
+            'id' => $account->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'حساب شخصی موجود',
+        ]);
+        $this->assertDatabaseHas('financial_accounts', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'حساب شخصی جدید',
+        ]);
     }
 
-    public function test_missing_personal_finance_entitlement_fails_closed(): void
+    public function test_missing_legacy_personal_finance_entitlement_does_not_disable_the_personal_workspace(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
         $missingEntitlementPlan = $this->createTestPlan('test-finance-missing', [
@@ -246,9 +174,72 @@ class EntitlementTest extends TestCase
         $this->actingAs($user)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('personal-finance.index'))
-            ->assertForbidden();
+            ->assertOk();
 
         $this->assertDatabaseCount('financial_accounts', 0);
+    }
+
+    public function test_personal_workspace_provisioning_is_idempotent_for_the_same_owner(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('personal');
+
+        $again = app(ProvisionPersonalTenant::class)->execute($user);
+
+        $this->assertSame($tenant->getKey(), $again->getKey());
+        $this->assertSame($user->getKey(), (int) $again->personal_owner_id);
+        $this->assertDatabaseCount('tenants', 1);
+        $this->assertDatabaseCount('workspaces', 1);
+        $this->assertDatabaseCount('subscriptions', 1);
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $tenant->personalWorkspace()->value('id'),
+            'type' => 'personal',
+            'personal_tenant_id' => $tenant->getKey(),
+        ]);
+    }
+
+    public function test_personal_finance_route_uses_the_users_own_personal_tenant_after_joining_another_tenant(): void
+    {
+        [$user, $personalTenant] = $this->provisionTenantWithPlan('personal');
+        [$foreignOwner, $foreignTenant] = $this->provisionTenantWithPlan('business');
+
+        $foreignTenant->users()->attach($user->getKey(), ['role' => 'member']);
+
+        $this->actingAs($user)
+            ->withSession(['current_tenant_id' => $foreignTenant->getKey()])
+            ->get(route('personal-finance.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/personal-finance/index')
+                ->where('workspace.id', $personalTenant->personalWorkspace()->value('id'))
+            );
+
+        $this->assertDatabaseMissing('workspaces', [
+            'tenant_id' => $foreignTenant->getKey(),
+            'type' => 'personal',
+            'id' => $personalTenant->personalWorkspace()->value('id'),
+        ]);
+    }
+
+    public function test_user_cannot_use_another_users_personal_finance_entitlement(): void
+    {
+        [$ownerA] = $this->provisionTenantWithPlan('personal');
+        [$ownerB, $tenantB] = $this->provisionTenantWithPlan('personal');
+        $workspaceB = $tenantB->personalWorkspace()->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenantB);
+
+        try {
+            app(\App\Services\Subscriptions\EntitlementService::class)
+                ->assertCanUsePersonalFinance($tenantB, $workspaceB, $ownerA);
+            $this->fail('A user must not access another owner personal workspace.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('tenants', [
+                'id' => $tenantB->getKey(),
+                'personal_owner_id' => $ownerB->getKey(),
+            ]);
+        } finally {
+            app(CurrentTenant::class)->set(null);
+        }
     }
 
     public function test_personal_plan_cannot_create_a_business_workspace(): void
