@@ -222,6 +222,8 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
     assert.ok(chat.includes("navigationSection === 'tools'"));
     assert.ok(chat.includes("navigationSection === 'automation'"));
     assert.ok(chat.includes('aiClient.listTools<unknown>()'));
+    assert.ok(chat.includes('Array.isArray(response.data)'));
+    assert.ok(chat.includes('setAvailableTools([])'));
     assert.ok(chat.includes("tool.operation === 'write'"));
     assert.ok(chat.includes('tool.requiresApproval'));
     assert.ok(chat.includes('toolsLoadedRef'));
