@@ -1122,31 +1122,32 @@ void test('gaming bill payments default only unambiguous destinations and explai
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
 
     const contracts = [
-        /function paymentAccountOptions\\(session: GamingSession\\): FinancialAccount\\[\\]/,
-        /account\\.currency === session\\.bill\\?\\.currency/,
-        /account\\.branch_id === null \\|\\| account\\.branch_id === branch\\.id/,
-        /return accounts\\.length === 1 \\? String\\(accounts\\[0\\]\\.id\\) : '';/,
-        /props\\.incomeCategories\\.length === 1/,
-        /function paymentConfigurationNotice\\( session: GamingSession, \\): PaymentConfigurationGuide \\| null/,
-        /const paymentGuide = paymentConfigurationNotice\\(session\\);/,
-        /title: 'حساب دریافت وجه برای این صورتحساب آماده نیست'/,
-        /title: 'دسته درآمد برای ثبت پرداخت آماده نیست'/,
-        /title: 'پیش‌نیازهای ثبت پرداخت کامل نیست'/,
-        /یک حساب فعال با ارز «/,
-        /دسته درآمد فعال در فضای کاری ایجاد کنید\\./,
-        /col-span-full overflow-hidden rounded-2xl/,
-        /\\/financial-accounts/,
-        /\\/ledger/,
-        /مدیریت حساب‌های مالی/,
-        /مدیریت دسته‌های مالی/,
-        /paymentGuide\\.requiresSelection/,
-        /!selectedPaymentAccountId\\(session\\)/,
-        /!selectedPaymentCategoryId\\(session\\)/,
-        /paymentAmounts\\[session\\.id\\] \\?\\? bill\\?\\.remainingAmount \\?\\? ''/,
-        /value=\\{selectedPaymentAccountId\\( session, \\)\\}/,
-        /value=\\{selectedPaymentCategoryId\\( session, \\)\\}/,
+        'function paymentAccountOptions(session: GamingSession): FinancialAccount[]',
+        'account.currency === session.bill?.currency',
+        'account.branch_id === null || account.branch_id === branch.id',
+        "return accounts.length === 1 ? String(accounts[0].id) : '';",
+        'props.incomeCategories.length === 1',
+        'function paymentConfigurationNotice( session: GamingSession, ): PaymentConfigurationGuide | null',
+        'const paymentGuide = paymentConfigurationNotice(session);',
+        "title: 'حساب دریافت وجه برای این صورتحساب آماده نیست'",
+        "title: 'دسته درآمد برای ثبت پرداخت آماده نیست'",
+        "title: 'پیش‌نیازهای ثبت پرداخت کامل نیست'",
+        'یک حساب فعال با ارز «',
+        'دسته درآمد فعال در فضای کاری ایجاد کنید.',
+        'col-span-full overflow-hidden rounded-2xl',
+        '/financial-accounts',
+        '/ledger',
+        'مدیریت حساب‌های مالی',
+        'مدیریت دسته‌های مالی',
+        'paymentGuide.requiresSelection',
+        '!selectedPaymentAccountId(session)',
+        '!selectedPaymentCategoryId(session)',
+        "paymentAmounts[session.id] ?? bill?.remainingAmount ?? ''",
+        'value={selectedPaymentAccountId( session, )}',
+        'value={selectedPaymentCategoryId( session, )}',
     ];
 
     for (const contract of contracts) {
-        assert.match(page, contract);
-    };
+        assert.ok(page.includes(contract), 'Missing gaming payment contract: ' + contract);
+    }
+});
