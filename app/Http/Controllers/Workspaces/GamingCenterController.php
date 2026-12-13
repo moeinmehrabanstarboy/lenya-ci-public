@@ -106,7 +106,7 @@ class GamingCenterController extends Controller
         GamingCenterService $gaming,
     ): RedirectResponse {
         $data = $request->validate([
-            'code' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'code' => ['nullable', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'device_type' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9_-]+$/'],
             'rate_amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
@@ -128,7 +128,7 @@ class GamingCenterController extends Controller
         GamingCenterService $gaming,
     ): RedirectResponse {
         $data = $request->validate([
-            'code' => ['required', 'string', 'min:2', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'code' => ['nullable', 'string', 'min:2', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'device_type' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9_-]+$/'],
             'capacity' => ['required', 'integer', 'min:1', 'max:50'],
@@ -149,7 +149,7 @@ class GamingCenterController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'expected_revision' => ['required', 'integer', 'min:1'],
-            'code' => ['required', 'string', 'min:2', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'code' => ['nullable', 'string', 'min:2', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'device_type' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9_-]+$/'],
             'capacity' => ['required', 'integer', 'min:1', 'max:50'],
@@ -177,7 +177,7 @@ class GamingCenterController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'expected_revision' => ['required', 'integer', 'min:1'],
-            'code' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'code' => ['nullable', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'device_type' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9_-]+$/'],
             'rate_amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
@@ -484,7 +484,7 @@ class GamingCenterController extends Controller
     {
         $data = $request->validate([
             'tariff_id' => ['required', 'integer', 'min:1'],
-            'code' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'code' => ['nullable', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'included_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'package_price' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
@@ -498,7 +498,7 @@ class GamingCenterController extends Controller
     public function storeCatalogService(Request $request, int $workspace, int $branch, GamingCenterService $gaming): RedirectResponse
     {
         $data = $request->validate([
-            'code' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'code' => ['nullable', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'category' => ['required', 'in:food,drink,accessory,rental,other'],
             'unit_name' => ['required', 'string', 'max:24'],
