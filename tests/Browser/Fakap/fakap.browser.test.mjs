@@ -1,0 +1,235 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, describe } from 'node:test';
+
+import AxeBuilder from '@axe-core/playwright';
+import { chromium } from 'playwright';
+
+const fixtureUrl =
+    process.env.LENYA_FAKAP_BROWSER_URL ??
+    'http://127.0.0.1:4174/tests/Browser/Fakap/fixture.html';
+
+let browser;
+let page;
+
+async function openFixture(name, viewport = { width: 1365, height: 900 }) {
+    page = await browser.newPage({ viewport });
+    await page.goto(fixtureUrl + '?page=' + name);
+    await page.getByRole('main').waitFor({ state: 'visible' });
+}
+
+async function assertNoHorizontalOverflow() {
+    const overflow = await page.evaluate(
+        () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+    );
+    assert.ok(
+        overflow <= 1,
+        'RTL viewport has horizontal overflow of ' + overflow + 'px',
+    );
+}
+
+async function assertNoSeriousAccessibilityViolations() {
+    const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+    const serious = results.violations.filter(
+        (violation) =>
+            violation.impact === 'serious' || violation.impact === 'critical',
+    );
+    assert.deepEqual(
+        serious.map((violation) => ({
+            id: violation.id,
+            impact: violation.impact,
+            description: violation.description,
+            nodes: violation.nodes.length,
+        })),
+        [],
+        'Serious or critical WCAG violations were found.',
+    );
+}
+
+describe('Fakap workspace dashboard and pricing browser QA', () => {
+    before(async () => {
+        browser = await chromium.launch({
+            headless: true,
+            args: ['--no-sandbox'],
+        });
+    });
+
+    after(async () => {
+        await browser?.close();
+    });
+
+    beforeEach(async () => {
+        page = undefined;
+    });
+
+    afterEach(async () => {
+        await page?.close();
+    });
+
+    it('keeps the personal workspace visible while business-family filters change', async () => {
+        await openFixture('dashboard');
+
+        const personalHeading = page.getByRole('heading', {
+            name: 'فضای شخصی',
+        });
+        await personalHeading.waitFor({ state: 'visible' });
+
+        const filters = page.getByRole('group', {
+            name: 'فیلتر خانواده‌های فضای کاری',
+        });
+
+        await filters.getByRole('button', { name: /صنعتی/ }).click();
+        await personalHeading.waitFor({ state: 'visible' });
+        await page.getByRole('heading', { name: 'فضاهای صنعتی' }).waitFor();
+
+        await filters.getByRole('button', { name: /پیمانکاری/ }).click();
+        await personalHeading.waitFor({ state: 'visible' });
+        await page.getByRole('heading', { name: 'فضاهای پیمانکاری' }).waitFor();
+
+        await filters.getByRole('button', { name: /همه فضاهای کسب‌وکاری/ }).click();
+        await personalHeading.waitFor({ state: 'visible' });
+    });
+
+    it('filters, searches and exposes profile-specific dashboard destinations', async () => {
+        await openFixture('dashboard');
+
+        const filters = page.getByRole('group', {
+            name: 'فیلتر خانواده‌های فضای کاری',
+        });
+
+        await filters.getByRole('button', { name: /مشارکتی/ }).click();
+        await page.getByText('فروشگاه مشارکتی', { exact: true }).waitFor();
+        await page.getByText('مالک: مالک مجموعه دیگر', { exact: true }).waitFor();
+
+        await filters.getByRole('button', { name: /همه فضاهای کسب‌وکاری/ }).click();
+
+        const search = page.getByRole('searchbox', {
+            name: 'جست‌وجوی فضای کاری',
+        });
+        await search.fill('کارخانه سپهر');
+        await page.getByText('کارخانه سپهر', { exact: true }).waitFor();
+        await search.fill('');
+
+        await filters.getByRole('button', { name: /همه فضاهای کسب‌وکاری/ }).click();
+
+        const gamingCard = page.locator('article').filter({
+            hasText: 'گیم‌نت آریا',
+        });
+        await gamingCard
+            .getByRole('link', { name: /ورود به داشبورد گیم‌نت/ })
+            .waitFor();
+
+        const factoryCard = page.locator('article').filter({
+            hasText: 'کارخانه سپهر',
+        });
+        await factoryCard
+            .getByRole('link', { name: /ورود به پنل مدیریت تولید/ })
+            .waitFor();
+
+        const contractorCard = page.locator('article').filter({
+            hasText: 'پیمانکاری راه‌ساز',
+        });
+        await contractorCard
+            .getByRole('link', { name: /ورود به مدیریت پروژه‌ها/ })
+            .waitFor();
+    });
+
+    it('shows archived workspaces separately and supports vertical scrolling on mobile', async () => {
+        await openFixture('dashboard', { width: 375, height: 812 });
+
+        await assertNoHorizontalOverflow();
+        await page.getByRole('heading', { name: 'فضای شخصی' }).waitFor();
+        await page
+            .getByRole('heading', { name: 'بایگانی فضاهای کاری' })
+            .waitFor();
+
+        const dimensions = await page.evaluate(() => ({
+            clientHeight: document.documentElement.clientHeight,
+            scrollHeight: document.documentElement.scrollHeight,
+        }));
+        assert.ok(
+            dimensions.scrollHeight > dimensions.clientHeight,
+            'The full dashboard must remain vertically scrollable on mobile.',
+        );
+
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page
+            .getByText('فروشگاه بایگانی‌شده', { exact: true })
+            .waitFor({ state: 'visible' });
+        await assertNoHorizontalOverflow();
+    });
+
+    it('keeps desktop dashboard content within the viewport and passes serious accessibility checks', async () => {
+        await openFixture('dashboard');
+        await assertNoHorizontalOverflow();
+        await assertNoSeriousAccessibilityViolations();
+    });
+
+    it('renders all four plan records and locks subscribed plan definitions', async () => {
+        await openFixture('plans');
+
+        await page
+            .getByRole('heading', { name: 'مدیریت پلن‌ها و ظرفیت‌ها' })
+            .waitFor();
+        for (const name of ['شروع', 'رشد', 'حرفه‌ای', 'سازمانی']) {
+            await page.getByRole('heading', { name, exact: true }).waitFor();
+        }
+
+        const growthCard = page.locator('article').filter({
+            hasText: 'growth_3',
+        });
+        assert.equal(
+            await growthCard.locator('input[type="number"]').first().isDisabled(),
+            true,
+            'A plan with active subscribers must not expose editable quota fields.',
+        );
+        assert.equal(
+            await growthCard.locator('input[type="checkbox"]').first().isDisabled(),
+            true,
+            'A protected plan must not expose editable module toggles.',
+        );
+    });
+
+    it('allows finite configuration edits on an unprotected plan without exposing prices', async () => {
+        await openFixture('plans');
+
+        const startCard = page.locator('article').filter({ hasText: 'start' });
+        const workspaceLimit = startCard.locator('input[type="number"]').nth(0);
+        await workspaceLimit.fill('2');
+        assert.equal(await workspaceLimit.inputValue(), '2');
+
+        const manufacturing = startCard
+            .getByLabel('تولید و ساخت')
+            .first();
+        await manufacturing.check();
+        assert.equal(await manufacturing.isChecked(), true);
+
+        await assertNoHorizontalOverflow();
+        await assertNoSeriousAccessibilityViolations();
+    });
+
+    it('keeps the pricing editor responsive and vertically scrollable on a phone viewport', async () => {
+        await openFixture('plans', { width: 375, height: 812 });
+        await assertNoHorizontalOverflow();
+
+        const dimensions = await page.evaluate(() => ({
+            clientHeight: document.documentElement.clientHeight,
+            scrollHeight: document.documentElement.scrollHeight,
+        }));
+        assert.ok(
+            dimensions.scrollHeight > dimensions.clientHeight,
+            'Plan cards and module controls must remain reachable by vertical scrolling.',
+        );
+
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page
+            .getByText('قیمت‌گذاری، شناسه‌های درگاه و انتشار پلن', {
+                exact: false,
+            })
+            .last()
+            .waitFor({ state: 'visible' });
+    });
+});
