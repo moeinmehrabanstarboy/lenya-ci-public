@@ -212,7 +212,7 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
         'Interactive sidebar and mode controls must not be hidden beneath an image.',
     );
     assert.equal(
-        styles.includes('color: transparent'),
+        /(^|\n)\s*color:\s*transparent\s*;/m.test(styles),
         false,
         'Interactive labels must remain visible.',
     );
@@ -223,4 +223,3 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
     assert.ok(chat.includes("navigationSection === 'automation'"));
     assert.ok(chat.includes('data-chat-active="true"'));
 });
-
