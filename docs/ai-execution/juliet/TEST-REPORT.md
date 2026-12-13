@@ -1,34 +1,62 @@
 # Juliet — Test Report
 
-## Mission activation and repository checks
+## GitHub Actions validation
 
-| Check | Result | Evidence |
+- Workflow run: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49074131668
+- Tested head: 20acd12f92c4146965ed62c42989f2449fa5fcad.
+- Overall result: **PASS**.
+- A later evidence-only commit, bb19001703bf0d6e6730d49122a7fcb32a84893b, added screenshot comparison outputs without changing application code.
+
+| Job / check | Result | Evidence |
 |---|---|---|
-| Repository resolves and permissions visible | PASS | Repository metadata shows admin/push permission |
-| `development` branch exists | PASS | HEAD `1a055fb3b576d4f8981b8d3f47810f20e152dc8a` |
-| Juliet branch exists | PASS | `feature/lenya-ai-experience-juliet` |
-| Branch ancestry | PASS | 12 commits ahead / 0 behind `development` |
-| `main` remained untouched by this work | PASS | No write action to main; observed HEAD `e8a458e96ed9d49595469aaa0a87c5961a044729` |
-| Mission and checkpoint files present | PASS | Canonical Juliet directory listing |
-| Original reference binary present | PASS | `docs/ai-execution/juliet/lenya-ai-reference.webp` |
-| Reference format, dimensions and byte size | PASS | WebP, 1680×936, 274,366 bytes |
-| Reference SHA-256 integrity | PASS | Exact match: `58be93d7027d515690a7dc1d6c64fd6f3ea4afcbe5e3b8713837b40015c9d77e` |
-| Juliet pull request exists | NOT FOUND | Repository PR query returned no matching PR |
-| Juliet branch Actions runs | NONE FOUND | Actions run query returned zero runs |
-| Local Git checkout / test execution | BLOCKED | `git ls-remote` failed: could not resolve `github.com` |
-| Frontend formatter / TypeScript / production Build | NOT RUN | Local checkout unavailable; no exact-head remote run evidence |
-| Laravel tests (SQLite / MySQL) | NOT RUN | No test execution in this environment |
-| Browser / accessibility / responsive tests | NOT RUN | Browser execution unavailable |
-| Visual screenshot / overlay / diff / SSIM | NOT RUN | Visual-regression harness not established |
-| Full security audit | NOT RUN | Scheduled after implementation |
+| Private voice reply persistence and access isolation | PASS | Completed job 150954153012; private-conversation owner isolation and replay coverage |
+| MySQL 8.4 voice persistence and ownership checks | PASS | Completed job 150954153249; VoiceMessageAudioTest.php on MySQL 8.4 |
+| Frontend formatting and quality checks | PASS | Completed frontend job 150954153230 |
+| TypeScript checks | PASS | Frontend job step: Run TypeScript checks |
+| Juliet UI contracts | PASS | Frontend job step: Run Juliet UI contracts |
+| Production asset build | PASS | Frontend job step: Build production assets |
+| Authenticated browser screenshot | PASS | Visual job 150954153187; 1680×936, DPR1 |
+| Mode switching | PASS | Text, Voice Message and Live Voice controls each selected with exact accessible names |
+| Voice-mode transcript visibility | PASS | Voice Message composer/transcript content hidden; Live Voice transcript blocks limited to text mode |
+| Desktop geometry assertions | PASS | Frame 1680×936; sidebar 286×936; stage 999×936; chat panel 395×936 |
+| Tablet responsive assertion | PASS | 1024×768; no horizontal document overflow; primary regions remain present |
+| Mobile responsive assertion | PASS | 390×844; no horizontal document overflow; primary regions remain present |
+| Browser runtime errors | PASS | browser-errors.json is an empty array |
+| Visual regression / SSIM | PASS | SSIM 0.99945; target ≥0.98 |
+| Overlay / difference / geometry evidence | PASS | Committed in docs/ai-execution/juliet/visual-regression/ and uploaded as workflow artifact |
 
-## Source-level review (not runtime tests)
-- The page currently delegates to the existing generic `AssistantChat` component.
-- The current voice UI exposes transcript/review states; the approved audio-only voice modes require these to be hidden.
-- The current assistant message component generates TTS on demand from visible text; persistent audio history has not been demonstrated.
+## Visual evidence
 
-## Exact commit scope
-The inspected branch contains mission/governance documentation and the original reference asset. No application implementation or tests have been changed by this checkpoint.
+- reference.png
+- current.png
+- overlay.png
+- difference.png
+- geometry.json
+- browser-errors.json
+- comparison-report.md
+
+Workflow artifact: juliet-ai-visual-regression (artifact ID 16659487322; 4,642,787 bytes; retained until 2027-01-12).
+
+## Source-level security review
+
+- API routes are grouped under AiApiSessionAuth and the ai-api throttle.
+- Voice upload and replay resolve the conversation through ConversationAccess for the authenticated user.
+- Only completed assistant messages are accepted for stored/replayed audio.
+- Audio is written to the private local disk under a conversation/message-scoped path.
+- Conversation history exposes only audio availability; storage path, MIME metadata, byte size and hash are withheld.
+- Playback validates the exact expected path and uses private/no-store and nosniff headers.
+- Automated tests reject cross-user access to private-conversation audio and verify persistence on SQLite and MySQL 8.4.
+
+This is a scoped review, not a complete security certification. Workspace membership permutations, live voice ticket/session replay and origin behavior, broader secret/dependency audit and retention policy still require review.
+
+## Not verified in this environment
+
+- Actual local Ollama model response and full RAG/citation path.
+- Real local ASR/TTS Python service reachability and Persian speech quality.
+- A live WebSocket turn with an actual microphone and speaker.
+- Full accessibility/axe audit, real-device matrix, CPU/memory profiling or 1000-user load testing.
+- Final local WAMP acceptance by the owner.
 
 ## Reporting rule
-Do not inherit previous branch test results as evidence for this branch. Every final check must be tied to the exact Juliet branch head.
+
+Every claim above is tied to the exact workflow run and files committed to the Juliet branch. Do not infer local-service success from browser UI tests or mocked/isolated backend tests.
