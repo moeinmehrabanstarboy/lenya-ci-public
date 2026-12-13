@@ -1917,6 +1917,10 @@ void test('Lenya AI UI is registered only in its owned route fragment and React 
     );
     assert.ok(page.includes('return <LenyaAiExperience />'));
     assert.ok(
+        experience.includes('aria-label="L Lenya Smart Assistant"'),
+        'The accessible brand name must include the visible logo mark and title.',
+    );
+    assert.ok(
         experience.includes(
             "import AssistantChat from '@/components/ai/assistant-chat'",
         ),
