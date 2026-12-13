@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import {
-    AudioLines,
     BrainCircuit,
     Command,
     Settings,
@@ -32,11 +31,11 @@ export default function LenyaAiExperience() {
     const [assistantResponseText, setAssistantResponseText] = useState('');
     const assistantBubbleContent =
         mode === 'voice-message'
-            ? 'پیام صوتی آماده است؛ برای شروع ضبط، دکمه میکروفون را نگه دار.'
+            ? 'برای ضبط پیام صوتی، میکروفون را نگه دار.'
             : mode === 'live-voice'
-              ? 'برای شروع مکالمه زنده، میکروفون را فعال کن.'
+              ? 'برای شروع گفت‌وگوی زنده، میکروفون را فعال کن.'
               : assistantResponseText.trim() ||
-                'من فاکی، دستیار هوشمند لنیا هستم. چه کاری از دستم برمیاد؟';
+                'من فاکی، دستیار هوشمندم.\nچه کاری از دستم برمیاد؟';
 
     return (
         <>
@@ -168,11 +167,6 @@ export default function LenyaAiExperience() {
                             aria-atomic="true"
                             data-mode={mode}
                         >
-                            <div className="lenya-ai-experience__assistant-bubble-header">
-                                <strong>
-                                    {mode === 'text' ? 'سلام!' : 'فاکی'}
-                                </strong>
-                            </div>
                             <p>{assistantBubbleContent}</p>
                         </div>
                         <div

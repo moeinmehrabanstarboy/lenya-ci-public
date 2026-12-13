@@ -325,52 +325,42 @@ body:has(.lenya-ai-experience) {
 }
 
 
+
 .lenya-ai-experience__assistant-bubble {
     position: absolute;
     z-index: 4;
-    top: 184px;
-    left: 690px;
+    top: 246px;
+    left: 694px;
     display: flex;
-    width: 224px;
-    height: 118px;
-    flex-direction: column;
-    gap: 10px;
-    padding: 6px 6px 4px;
+    width: 230px;
+    height: 76px;
+    align-items: flex-start;
+    padding: 0 4px;
     overflow: hidden;
+    border-radius: 2px;
     background: linear-gradient(
         180deg,
-        rgba(13, 11, 94, 0.98) 0%,
-        rgba(8, 12, 52, 0.98) 54%,
-        rgba(5, 6, 45, 0.98) 100%
+        rgba(13, 11, 86, 0.99) 0%,
+        rgba(7, 12, 50, 0.99) 48%,
+        rgba(14, 8, 63, 0.99) 100%
     );
     color: #f5f7ff;
     text-align: right;
 }
 
-.lenya-ai-experience__assistant-bubble-header {
-    display: flex;
-    min-height: 28px;
-    align-items: center;
-    justify-content: flex-start;
-}
-
-.lenya-ai-experience__assistant-bubble-header strong {
-    color: #f5f7ff;
-    font-size: 19px;
-    font-weight: 800;
-}
-
 .lenya-ai-experience__assistant-bubble p {
     display: -webkit-box;
+    width: 100%;
     max-height: 76px;
     overflow: hidden;
     color: #f2f5ff;
-    font-size: 13px;
-    line-height: 1.9;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 2.2;
     text-overflow: ellipsis;
     white-space: pre-line;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
 }
 
 @media (max-width: 1100px) {
@@ -378,14 +368,20 @@ body:has(.lenya-ai-experience) {
         top: 12px;
         right: 12px;
         left: auto;
-        width: min(260px, calc(100% - 24px));
+        width: min(250px, calc(100% - 24px));
         height: auto;
-        min-height: 108px;
-        padding: 12px 14px;
+        min-height: 76px;
+        align-items: center;
+        padding: 7px 10px;
         border: 1px solid rgba(50, 142, 255, 0.82);
-        border-radius: 17px;
+        border-radius: 14px;
         background: linear-gradient(135deg, #0d1551, #08132f);
         box-shadow: 0 0 22px rgba(40, 100, 255, 0.25);
+    }
+
+    .lenya-ai-experience__assistant-bubble p {
+        font-size: 15px;
+        line-height: 1.8;
     }
 }
 
@@ -393,21 +389,15 @@ body:has(.lenya-ai-experience) {
     .lenya-ai-experience__assistant-bubble {
         top: 10px;
         right: 10px;
-        width: min(230px, calc(100% - 20px));
-        min-height: 94px;
-        gap: 5px;
-        padding: 9px 11px;
-    }
-
-    .lenya-ai-experience__assistant-bubble-header strong {
-        font-size: 16px;
+        width: min(220px, calc(100% - 20px));
+        min-height: 64px;
+        padding: 6px 9px;
     }
 
     .lenya-ai-experience__assistant-bubble p {
         max-height: 54px;
-        font-size: 11px;
-        line-height: 1.7;
-        -webkit-line-clamp: 2;
+        font-size: 13px;
+        line-height: 1.8;
     }
 }
 
