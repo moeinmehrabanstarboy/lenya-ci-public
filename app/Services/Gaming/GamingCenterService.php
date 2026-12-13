@@ -443,7 +443,7 @@ class GamingCenterService
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'branch_id' => $branch->id,
-                'code' => $requestedCode,
+                'code' => $code,
                 'name' => $name,
                 'device_type' => $deviceType,
                 'rate_amount' => $rateAmount,
