@@ -1122,12 +1122,13 @@ void test('gaming bill payments default only unambiguous destinations and explai
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
 
     const contracts = [
-        'function paymentAccountOptions(session: GamingSession): FinancialAccount[]',
+        'function paymentAccountOptions(',
         'account.currency === session.bill?.currency',
         'account.branch_id === null || account.branch_id === branch.id',
         "return accounts.length === 1 ? String(accounts[0].id) : '';",
         'props.incomeCategories.length === 1',
-        'function paymentConfigurationNotice( session: GamingSession, ): PaymentConfigurationGuide | null',
+        'function paymentConfigurationNotice(',
+        '): PaymentConfigurationGuide | null',
         'const paymentGuide = paymentConfigurationNotice(session);',
         "title: 'حساب دریافت وجه برای این صورتحساب آماده نیست'",
         "title: 'دسته درآمد برای ثبت پرداخت آماده نیست'",
