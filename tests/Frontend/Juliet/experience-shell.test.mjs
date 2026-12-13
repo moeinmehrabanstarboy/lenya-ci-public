@@ -17,7 +17,7 @@ test(
         assert.match(experience, /AssistantChat variant="panel"/);
         assert.match(
             experience,
-            /lenya-ai-experience-reference\\.webp/,
+            /lenya-ai-experience-reference\.webp/,
         );
     },
 );
@@ -27,7 +27,7 @@ test(
     () => {
         const app = read('../../../resources/js/app.tsx');
 
-        assert.match(app, /case name === 'ai\\/index':\\s*return null;/);
+        assert.match(app, /case name === 'ai\/index':\s*return null;/);
     },
 );
 
@@ -47,7 +47,7 @@ test(
         assert.match(experience, /lenya-ai-experience__chat-panel/);
         assert.match(
             styles,
-            /grid-template-columns:\\s*274px minmax\\(0, 1fr\\) 350px/,
+            /grid-template-columns:\s*274px minmax\(0, 1fr\) 350px/,
         );
     },
 );
@@ -59,9 +59,9 @@ test(
             '../../../resources/js/components/ai/lenya-ai-experience.css',
         );
 
-        assert.match(styles, /@media \\(max-width: 1100px\\)/);
-        assert.match(styles, /@media \\(max-width: 760px\\)/);
-        assert.match(styles, /@media \\(prefers-reduced-motion: reduce\\)/);
+        assert.match(styles, /@media \(max-width: 1100px\)/);
+        assert.match(styles, /@media \(max-width: 760px\)/);
+        assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
         assert.match(styles, /overflow: hidden/);
     },
 );
