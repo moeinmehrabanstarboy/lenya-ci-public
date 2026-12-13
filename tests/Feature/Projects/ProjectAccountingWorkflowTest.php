@@ -2765,7 +2765,7 @@ class ProjectAccountingWorkflowTest extends TestCase
 
         try {
             app(ProjectAccountingService::class)->createProject($workspace->getKey(), $member, [
-                    'title' => 'پروژه بدون مجوز مدیریت',
+                'title' => 'پروژه بدون مجوز مدیریت',
                 'budget_amount' => '0.0000',
                 'currency' => $currency,
                 'idempotency_key' => 'project-management-permission-denied',
@@ -2796,7 +2796,7 @@ class ProjectAccountingWorkflowTest extends TestCase
 
         try {
             $projects->createProject($workspace->getKey(), $owner, [
-                    'title' => 'پروژه با تاریخ نامعتبر',
+                'title' => 'پروژه با تاریخ نامعتبر',
                 'client_party_id' => $clientId,
                 'budget_amount' => '100.0000',
                 'currency' => $currency,
@@ -2909,7 +2909,7 @@ class ProjectAccountingWorkflowTest extends TestCase
 
         try {
             $projects->createStage($workspace->getKey(), $projectId, $owner, [
-                    'title' => 'مرحله با تاریخ نامعتبر',
+                'title' => 'مرحله با تاریخ نامعتبر',
                 'weight_percent' => '100',
                 'budget_amount' => '0.0000',
                 'planned_start_on' => '2026-02-30',
