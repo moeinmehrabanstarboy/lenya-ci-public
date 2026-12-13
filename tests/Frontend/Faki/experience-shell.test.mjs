@@ -181,3 +181,46 @@ void test('the central assistant bubble follows real text replies and uses gener
     assert.ok(chat.includes("if (experienceMode !== 'text')"));
     assert.ok(chat.includes("onAssistantTextChange('')"));
 });
+
+void test('the FAKI shell uses interactive React elements instead of a full-page reference image', () => {
+    const experience = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.tsx',
+    );
+    const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
+    const styles = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.css',
+    );
+
+    assert.equal(
+        experience.includes('lenya-ai-experience__reference'),
+        false,
+        'The approved image must not be rendered as the application shell.',
+    );
+    assert.equal(
+        experience.includes('/images/lenya-ai-experience-reference.webp'),
+        false,
+    );
+    assert.ok(experience.includes('<nav'));
+    assert.ok(experience.includes('navigationItems.map'));
+    assert.ok(experience.includes('aria-pressed={isActive}'));
+    assert.ok(experience.includes('setNavigationSection(item.key)'));
+    assert.ok(experience.includes('navigationSection={navigationSection}'));
+    assert.ok(experience.includes('lenya-ai-experience__character-art'));
+    assert.equal(
+        styles.includes('opacity: 0.01'),
+        false,
+        'Interactive sidebar and mode controls must not be hidden beneath an image.',
+    );
+    assert.equal(
+        styles.includes('color: transparent'),
+        false,
+        'Interactive labels must remain visible.',
+    );
+    assert.ok(styles.includes('.lenya-ai-experience__sidebar > *'));
+    assert.ok(styles.includes('opacity: 1'));
+    assert.ok(chat.includes("navigationSection === 'memory'"));
+    assert.ok(chat.includes("navigationSection === 'tools'"));
+    assert.ok(chat.includes("navigationSection === 'automation'"));
+    assert.ok(chat.includes('data-chat-active="true"'));
+});
+
