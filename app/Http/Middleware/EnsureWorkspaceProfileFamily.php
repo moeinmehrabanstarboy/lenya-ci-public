@@ -58,7 +58,16 @@ final class EnsureWorkspaceProfileFamily
         }
 
         if ($requiredModule !== null && $requiredModule !== '') {
-            $this->profileAccess->assertSupportsModule($workspace, $requiredModule);
+            $modules = array_values(array_filter(
+                explode('|', $requiredModule),
+                static fn (string $module): bool => $module !== '',
+            ));
+
+            if (count($modules) > 1) {
+                $this->profileAccess->assertSupportsAnyModule($workspace, $modules);
+            } else {
+                $this->profileAccess->assertSupportsModule($workspace, $modules[0] ?? $requiredModule);
+            }
         }
 
         return $next($request);
