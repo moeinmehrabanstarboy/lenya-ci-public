@@ -592,7 +592,9 @@ class EntitlementTest extends TestCase
 
         $this->assertSame(
             'growth',
-            $tenant->subscription()->firstOrFail()->fresh()->plan->code,
+            Plan::query()->whereKey(
+                DB::table('subscriptions')->where('tenant_id', $tenant->getKey())->value('plan_id'),
+            )->value('code'),
         );
         $this->assertDatabaseCount('subscription_workspace_selections', 0);
     }
@@ -617,7 +619,7 @@ class EntitlementTest extends TestCase
 
         $this->assertSame(
             $startPlan->getKey(),
-            $tenant->subscription()->firstOrFail()->fresh()->plan_id,
+            DB::table('subscriptions')->where('tenant_id', $tenant->getKey())->value('plan_id'),
         );
         $this->assertDatabaseHas('subscription_workspace_selections', [
             'tenant_id' => $tenant->getKey(),
@@ -1350,7 +1352,7 @@ class EntitlementTest extends TestCase
             'name' => 'پلن آزمایشی',
             'tagline' => 'Test-only entitlement fixture',
             'description' => null,
-            'level' => 4,
+            'level' => ((int) Plan::query()->max('level')) + 1,
             'is_active' => true,
             'sort_order' => 99,
         ]);
