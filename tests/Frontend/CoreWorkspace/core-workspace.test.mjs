@@ -915,3 +915,41 @@ await test('dashboard workspace filters keep remounted personal and business gro
         'the global reveal behavior must continue to apply to other dashboard sections',
     );
 });
+
+
+await test('branchless business dashboard shortcuts open a shared setup guide without navigating or prefetching', () => {
+    const navigation = read('resources/js/components/app-top-navigation.tsx');
+    const card = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    const guide = read(
+        'resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx',
+    );
+
+    for (const group of [
+        'operations',
+        'store',
+        'restaurant',
+        'gaming',
+        'hospitality',
+    ]) {
+        assert.ok(
+            navigation.includes("'" + group + "'"),
+            'Missing branch-dependent shortcut group: ' + group,
+        );
+    }
+
+    assert.match(navigation, /requiresActiveBranch: branchBoundGroups\.has\(group\.id\)/);
+    assert.match(navigation, /activeWorkspace\?\.active_branches_count === 0/);
+    assert.match(navigation, /event\.preventDefault\(\)/);
+    assert.match(navigation, /setBranchGuideOpen\(true\)/);
+    assert.match(navigation, /<WorkspaceBranchSetupDialog/);
+    assert.match(navigation, /prefetch=\{\s*!item\.requiresActiveBranch/);
+
+    assert.match(card, /requiresBranchSetup: true/);
+    assert.match(card, /setBranchGuideOpen\(true\)/);
+    assert.match(card, /<WorkspaceBranchSetupDialog/);
+    assert.match(guide, /workspace\.canViewBranches/);
+    assert.match(guide, /workspace\.canManageBranches/);
+    assert.match(guide, /از مالک یا مدیر فضای کاری بخواهید/);
+    assert.match(guide, /ایجاد اولین شعبه/);
+    assert.match(guide, /فعال‌سازی یا مدیریت شعب/);
+});

@@ -34,7 +34,7 @@ import {
     Zap,
     type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 
 import '../../css/app-navigation.css';
 
@@ -62,6 +62,7 @@ import {
 import { UserInfo } from '@/components/user-info';
 import { UserMenuContent } from '@/components/user-menu-content';
 import WorkspaceSwitcher from '@/components/workspaces/core/WorkspaceSwitcher';
+import WorkspaceBranchSetupDialog from '@/components/workspaces/core/WorkspaceBranchSetupDialog';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { BreadcrumbItem, Tenancy, User, WorkspaceSummary } from '@/types';
 
@@ -71,6 +72,7 @@ type ShortcutItem = {
     href: string;
     icon: LucideIcon;
     keywords?: string;
+    requiresActiveBranch?: boolean;
 };
 
 type ShortcutGroup = {
@@ -573,7 +575,23 @@ function buildShortcutGroups(
         }
     }
 
-    return groups.filter((group) => group.items.length > 0);
+    const branchBoundGroups = new Set([
+        'operations',
+        'store',
+        'restaurant',
+        'gaming',
+        'hospitality',
+    ]);
+
+    return groups
+        .filter((group) => group.items.length > 0)
+        .map((group) => ({
+            ...group,
+            items: group.items.map((item) => ({
+                ...item,
+                requiresActiveBranch: branchBoundGroups.has(group.id),
+            })),
+        }));
 }
 
 export function AppTopNavigation({ breadcrumbs = [] }: Props) {
@@ -583,6 +601,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
     }>().props;
     const { isCurrentUrl } = useCurrentUrl();
     const [commandOpen, setCommandOpen] = useState(false);
+    const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const [search, setSearch] = useState('');
     const currentTenant = tenancy.currentTenant;
     const activeWorkspace =
@@ -657,6 +676,22 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
         setSearch('');
     }
 
+    function handleShortcutClick(
+        event: MouseEvent<HTMLAnchorElement>,
+        item: ShortcutItem,
+    ) {
+        const needsBranchSetup =
+            item.requiresActiveBranch &&
+            activeWorkspace?.active_branches_count === 0;
+
+        if (needsBranchSetup) {
+            event.preventDefault();
+            setBranchGuideOpen(true);
+        }
+
+        closeCommandCenter();
+    }
+
     return (
         <header dir="rtl" className="lenya-app-nav sticky top-0 z-40 w-full">
             <div className="lenya-app-nav-main mx-auto flex min-h-[4.5rem] w-full max-w-[1680px] items-center gap-3 px-3 sm:px-6 xl:px-8">
@@ -695,7 +730,13 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                prefetch
+                                prefetch={
+                                    !item.requiresActiveBranch ||
+                                    (activeWorkspace?.active_branches_count ?? 0) > 0
+                                }
+                                onClick={(event) =>
+                                    handleShortcutClick(event, item)
+                                }
                                 aria-current={active ? 'page' : undefined}
                                 className={
                                     'lenya-app-nav-link ' +
@@ -918,14 +959,20 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                                                     >
                                                         <Link
                                                             href={item.href}
-                                                            prefetch
+                                                            prefetch={
+                                                                !item.requiresActiveBranch ||
+                                                                (activeWorkspace?.active_branches_count ?? 0) > 0
+                                                            }
                                                             aria-current={
                                                                 active
                                                                     ? 'page'
                                                                     : undefined
                                                             }
-                                                            onClick={
-                                                                closeCommandCenter
+                                                            onClick={(event) =>
+                                                                handleShortcutClick(
+                                                                    event,
+                                                                    item,
+                                                                )
                                                             }
                                                             className={
                                                                 'lenya-command-card group flex min-w-0 items-center gap-3 rounded-2xl border p-3.5 text-right ' +
@@ -988,6 +1035,11 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                     </div>
                 </SheetContent>
             </Sheet>
+            <WorkspaceBranchSetupDialog
+                open={branchGuideOpen}
+                onOpenChange={setBranchGuideOpen}
+                workspace={activeWorkspace}
+            />
         </header>
     );
 }

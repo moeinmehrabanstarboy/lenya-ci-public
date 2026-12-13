@@ -23,12 +23,14 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import WorkspaceBranchSetupDialog from '@/components/workspaces/core/WorkspaceBranchSetupDialog';
 import type { WorkspaceSummary } from '@/types';
 
 type Props = { workspace: WorkspaceSummary };
 
 export default function WorkspaceCard({ workspace }: Props) {
     const [restoring, setRestoring] = useState(false);
+    const [branchGuideOpen, setBranchGuideOpen] = useState(false);
 
     function restoreWorkspace() {
         if (!workspace.canRestore || restoring) return;
@@ -82,15 +84,14 @@ export default function WorkspaceCard({ workspace }: Props) {
         if (isPersonal || workspace.isArchived) return null;
 
         if (workspace.active_branches_count === 0) {
-            if (!workspace.canViewBranches) return null;
-
             return {
                 href: '/workspaces/' + workspace.id + '/branches',
                 label: workspace.canManageBranches
                     ? workspace.branches_count === 0
                         ? 'ایجاد شعبه اول'
                         : 'فعال‌سازی شعب'
-                    : 'مشاهده شعب',
+                    : 'آماده‌سازی شعب',
+                requiresBranchSetup: true,
                 icon: <Building2 aria-hidden="true" className="ml-2 size-4" />,
             };
         }
@@ -99,6 +100,7 @@ export default function WorkspaceCard({ workspace }: Props) {
             return workspace.canReadStore
                 ? {
                       href: '/workspaces/' + workspace.id + '/store',
+                      requiresBranchSetup: false,
                       label: 'ورود به داشبورد فروشگاه',
                       icon: (
                           <ShoppingBag
@@ -114,6 +116,7 @@ export default function WorkspaceCard({ workspace }: Props) {
             return workspace.canReadRestaurant
                 ? {
                       href: '/workspaces/' + workspace.id + '/restaurant',
+                      requiresBranchSetup: false,
                       label:
                           businessType === 'cafe'
                               ? 'ورود به داشبورد کافه'
@@ -141,6 +144,7 @@ export default function WorkspaceCard({ workspace }: Props) {
             return workspace.canReadGaming
                 ? {
                       href: '/workspaces/' + workspace.id + '/gaming',
+                      requiresBranchSetup: false,
                       label: 'ورود به داشبورد گیم‌نت',
                       icon: (
                           <Gamepad2
@@ -176,6 +180,7 @@ export default function WorkspaceCard({ workspace }: Props) {
             return workspace.canReadHospitality
                 ? {
                       href: '/workspaces/' + workspace.id + '/hospitality',
+                      requiresBranchSetup: false,
                       label: isGuestHouse
                           ? 'ورود به داشبورد اقامتگاه'
                           : 'ورود به داشبورد هتل',
@@ -324,7 +329,15 @@ export default function WorkspaceCard({ workspace }: Props) {
                 ) : null}
                 {businessDashboard && (
                     <Button asChild className="w-full">
-                        <Link href={businessDashboard.href}>
+                        <Link
+                            href={businessDashboard.href}
+                            onClick={(event) => {
+                                if (businessDashboard.requiresBranchSetup) {
+                                    event.preventDefault();
+                                    setBranchGuideOpen(true);
+                                }
+                            }}
+                        >
                             {businessDashboard.icon}
                             {businessDashboard.label}
                             <ArrowLeft
@@ -338,6 +351,12 @@ export default function WorkspaceCard({ workspace }: Props) {
                     <Button asChild variant="outline" className="w-full">
                         <Link
                             href={'/workspaces/' + workspace.id + '/operations'}
+                            onClick={(event) => {
+                                if (workspace.active_branches_count === 0) {
+                                    event.preventDefault();
+                                    setBranchGuideOpen(true);
+                                }
+                            }}
                         >
                             <ClipboardList
                                 aria-hidden="true"
@@ -485,6 +504,11 @@ export default function WorkspaceCard({ workspace }: Props) {
                     </div>
                 )}
             </CardContent>
+            <WorkspaceBranchSetupDialog
+                open={branchGuideOpen}
+                onOpenChange={setBranchGuideOpen}
+                workspace={workspace}
+            />
         </Card>
     );
 }

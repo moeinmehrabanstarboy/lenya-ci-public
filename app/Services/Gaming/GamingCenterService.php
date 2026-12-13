@@ -661,12 +661,38 @@ class GamingCenterService
             ->get(['id', 'name', 'code', 'is_main']);
     }
 
-    public function workspaceEntryBranchId(int $workspaceId, User $actor): int
+    public function workspaceEntryBranchId(int $workspaceId, User $actor): ?int
     {
         $branch = $this->accessibleBranches($workspaceId, $actor)->first();
-        abort_unless($branch, 404);
 
-        return (int) $branch->id;
+        if ($branch) {
+            return (int) $branch->id;
+        }
+
+        $tenant = $this->currentTenant->require();
+        $hasActiveWorkspaceBranch = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('status', 'active')
+            ->exists();
+
+        // A missing accessible branch is not a setup case when active branches
+        // exist but the current user has no access to them.
+        abort_if($hasActiveWorkspaceBranch, 403);
+
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        abort_unless(
+            $this->permissions->allows($workspaceRole, 'branches.view', $workspaceId),
+            403,
+        );
+
+        return null;
     }
 
     public function pageData(int $workspaceId, int $branchId, User $actor): array
