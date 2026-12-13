@@ -1,12 +1,13 @@
 # Lenya AI — Reference Specification
 
 ## Source identity
-- Original attachment path in the current execution session: `/mnt/data/file_000000005b24821090912cbf5b2c74fc.webp`.
+- Original image is the approved Lenya AI dashboard reference supplied by the user.
 - File format: WebP.
 - Natural dimensions: 1680×936.
+- File size in repository: 274,366 bytes.
 - SHA-256: `58be93d7027d515690a7dc1d6c64fd6f3ea4afcbe5e3b8713837b40015c9d77e`.
-- Required canonical asset path: `docs/ai-execution/juliet/reference/lenya-ai-reference.webp`.
-- Asset status: pending exact binary transfer into Git.
+- Canonical reference asset path: `docs/ai-execution/juliet/lenya-ai-reference.webp`.
+- Asset status: committed and verified against `REFERENCE-CHECKSUM.txt`.
 
 ## Visual contract
 - The supplied image is the approved final product design.
@@ -31,4 +32,4 @@ No pixel coordinates or dimensions are declared until the original image has bee
 - A report listing measured geometry, differences, corrections and final outcome.
 
 ## Integrity
-Recompute SHA-256 after repository upload and verify it matches the source hash above. Never overwrite the original with a compressed derivative.
+Recomputed SHA-256 from the repository binary and confirmed an exact match with `REFERENCE-CHECKSUM.txt`. The original file was not rewritten, recompressed or replaced. Never overwrite the original with a compressed derivative.

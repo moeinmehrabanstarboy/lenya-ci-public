@@ -3,13 +3,14 @@
 ## Phase 0 — Repository and mission setup
 - [x] Verify the specified public repository and write permission.
 - [x] Verify the current development branch baseline.
-- [x] Create the owner-assigned Juliet branch.
+- [x] Resume the owner-assigned Juliet branch.
 - [x] Register the exact branch and scope in repository governance.
-- [ ] Commit the original reference image and record its checksum.
+- [x] Verify the original reference image exists in the canonical repository path and matches its recorded SHA-256.
+- [x] Confirm the mission checkpoint documents exist.
 - [ ] Finish source-level UI/API/voice contract review.
 
 ## Phase 1 — Reference intake and visual specification
-- [ ] Preserve the exact user-provided 1680×936 WebP as a repository asset.
+- [x] Preserve the exact original 1680×936 WebP in the repository without rewriting it.
 - [ ] Produce a measured layout specification from the exact image.
 - [ ] Map the left navigation, central avatar area, right conversation/history panel, microphone, waveform and controls.
 - [ ] Capture the current /ai baseline at the reference viewport.
@@ -55,3 +56,6 @@
 - [ ] Report exact branch head, test results, visual evidence and known limitations.
 - [ ] Wait for explicit owner approval before any merge.
 - [ ] Keep main untouched pending local acceptance and separate release approval.
+
+## Environment limitation
+A local `git ls-remote` attempt failed because this execution environment could not resolve `github.com`. Until a working checkout and browser/test runner are available, do not claim local validation or visual-regression completion.
