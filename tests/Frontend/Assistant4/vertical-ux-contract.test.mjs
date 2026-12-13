@@ -1901,13 +1901,19 @@ void test('Shared Operations product textareas expose visible keyboard focus', (
 
 void test('Lenya AI UI is registered only in its owned route fragment and React shell', () => {
     const page = read('resources/js/pages/ai/index.tsx');
+    const experience = read('resources/js/components/ai/lenya-ai-experience.tsx');
     const uiRoutes = read('routes/ai/ui.php');
     const entry = read('resources/js/app.tsx');
     const controller = read(
         'app/Http/Controllers/Ai/Voice/AiPageController.php',
     );
 
-    assert.ok(page.includes('<AssistantChat variant="page" />'));
+    assert.ok(page.includes("import LenyaAiExperience from '@/components/ai/lenya-ai-experience'"));
+    assert.ok(page.includes('return <LenyaAiExperience />'));
+    assert.ok(experience.includes("import AssistantChat from '@/components/ai/assistant-chat'"));
+    assert.ok(experience.includes('<AssistantChat'));
+    assert.ok(experience.includes('variant="panel"'));
+    assert.ok(experience.includes('experienceMode={mode}'));
     assert.ok(uiRoutes.includes("Route::get('/ai', AiPageController::class)"));
     assert.ok(controller.includes("Inertia::render('ai/index'"));
     assert.ok(entry.includes('AssistantShell'));
@@ -2436,7 +2442,7 @@ void test('Voice composer exposes push-to-talk progress and matching accessible 
     );
     assert.ok(composer.includes('aria-label="پایان جلسه"'));
     assert.ok(composer.includes('aria-label="شروع گفت‌وگوی زنده"'));
-    assert.ok(composer.includes('{!liveVoice.active ? ('));
+    assert.ok(composer.includes('isLiveVoiceMode && !liveVoice.active ? ('));
 });
 
 void test('Live ASR uses analysis-only VAD padding and separate partial/final decoding profiles', () => {
@@ -2451,9 +2457,9 @@ void test('Live ASR uses analysis-only VAD padding and separate partial/final de
         service.includes('trailing_silence_seconds = 0.8 if partial else 1.0'),
     );
     assert.ok(
-        service.includes('"min_silence_duration_ms": 400 if partial else 600'),
+        service.includes('"min_silence_duration_ms": 400 if partial else 2000'),
     );
-    assert.ok(service.includes('"speech_pad_ms": 120 if partial else 200'));
+    assert.ok(service.includes('"speech_pad_ms": 120 if partial else 400'));
     assert.ok(
         service.includes(
             'samples = np.concatenate((samples, trailing_silence))',
@@ -2484,9 +2490,9 @@ void test('Live ASR appends analysis-only trailing silence for VAD without mutat
         service.includes('trailing_silence_seconds = 0.8 if partial else 1.0'),
     );
     assert.ok(
-        service.includes('"min_silence_duration_ms": 400 if partial else 600'),
+        service.includes('"min_silence_duration_ms": 400 if partial else 2000'),
     );
-    assert.ok(service.includes('"speech_pad_ms": 120 if partial else 200'));
+    assert.ok(service.includes('"speech_pad_ms": 120 if partial else 400'));
     assert.ok(
         service.includes(
             'samples = np.concatenate((samples, trailing_silence))',
@@ -2534,7 +2540,9 @@ void test('Live Voice stage makes turn ownership, microphone state and the next 
     for (const required of [
         'id="lenya-live-voice-stage"',
         'LENYA / LIVE VOICE',
-        "const liveStepLabels = ['اتصال', 'نوبت شما', 'بازبینی', 'نوبت لنیا'];",
+        "const liveStepLabels = isLiveVoiceMode",
+        "? ['اتصال', 'نوبت شما', 'پردازش', 'نوبت لنیا']",
+        ": ['اتصال', 'نوبت شما', 'بازبینی', 'نوبت لنیا'];",
         'میکروفون فعال',
         'میکروفون خاموش',
         'شروع صحبت',
