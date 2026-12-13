@@ -108,10 +108,44 @@ return new class extends Migration
             );
         }
 
-        // Enterprise intentionally stays unpublished and has no workspace
-        // entitlement until an administrator configures a finite agreed cap.
-        // Member and branch quotas also remain unset until commercial policy
-        // defines those independent limits.
+        // Keep module activation independent from the workspace profile and
+        // the workspace capacity quota. The profile declares compatibility;
+        // this entitlement controls whether a module is licensed for the plan.
+        $baseModules = [
+            'operations',
+            'store',
+            'restaurant',
+            'gaming',
+            'hospitality',
+            'manufacturing',
+            'inventory',
+            'projects',
+            'project_accounting',
+            'finance',
+            'branches',
+        ];
+
+        foreach (['start', 'growth_3', 'professional'] as $planCode) {
+            DB::table('plan_entitlements')->updateOrInsert(
+                [
+                    'plan_id' => $planIds[$planCode],
+                    'feature_key' => 'workspace_modules',
+                ],
+                [
+                    'value' => json_encode(
+                        ['modules' => $baseModules],
+                        JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+                    ),
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ],
+            );
+        }
+
+        // Enterprise intentionally stays unpublished and has no workspace or
+        // module entitlement until an administrator configures a finite cap
+        // and its licensed module set. Member and branch quotas remain unset
+        // until commercial policy defines those independent limits.
     }
 
     public function down(): void
