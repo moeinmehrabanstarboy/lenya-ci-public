@@ -45,7 +45,7 @@ class GamingCenterService
             'playstation' => 'PS',
             'billiard' => 'BIL',
             'simulator' => 'SIM',
-            default => 'DEV',
+            default => 'DEV-'.strtoupper(substr(hash('sha256', $deviceType), 0, 6)),
         };
     }
 
