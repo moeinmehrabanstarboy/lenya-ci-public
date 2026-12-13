@@ -53,7 +53,9 @@ final class EnsureWorkspaceProfileFamily
             throw new AuthorizationException('An active workspace membership is required.');
         }
 
-        $this->profileAccess->assertFamily($workspace, $requiredFamily);
+        if ($requiredFamily !== '*' && $requiredFamily !== '') {
+            $this->profileAccess->assertFamily($workspace, $requiredFamily);
+        }
 
         if ($requiredModule !== null && $requiredModule !== '') {
             $this->profileAccess->assertSupportsModule($workspace, $requiredModule);
