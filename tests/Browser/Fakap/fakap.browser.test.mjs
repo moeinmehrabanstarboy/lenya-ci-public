@@ -120,7 +120,7 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
         await personalHeading.waitFor({ state: 'visible' });
     });
 
-    it('filters, searches and exposes profile-specific dashboard destinations', async () => {
+    void it('filters, searches and exposes profile-specific dashboard destinations', async () => {
         await openFixture('dashboard');
 
         const filters = page.getByRole('group', {
@@ -176,7 +176,7 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
         );
     });
 
-    it('shows archived workspaces separately and supports vertical scrolling on mobile', async () => {
+    void it('shows archived workspaces separately and supports vertical scrolling on mobile', async () => {
         await openFixture('dashboard', { width: 375, height: 812 });
 
         await assertNoHorizontalOverflow();
@@ -203,13 +203,13 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
         await assertNoHorizontalOverflow();
     });
 
-    it('keeps desktop dashboard content within the viewport and passes serious accessibility checks', async () => {
+    void it('keeps desktop dashboard content within the viewport and passes serious accessibility checks', async () => {
         await openFixture('dashboard');
         await assertNoHorizontalOverflow();
         await assertNoSeriousAccessibilityViolations();
     });
 
-    it('renders all four plan records and locks subscribed plan definitions', async () => {
+    void it('renders all four plan records and locks subscribed plan definitions', async () => {
         await openFixture('plans');
 
         await page
@@ -240,7 +240,7 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
         );
     });
 
-    it('allows finite configuration edits on an unprotected plan without exposing prices', async () => {
+    void it('allows finite configuration edits on an unprotected plan without exposing prices', async () => {
         await openFixture('plans');
 
         const startCard = page.locator('article').filter({ hasText: 'start' });
@@ -256,7 +256,7 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
         await assertNoSeriousAccessibilityViolations();
     });
 
-    it('keeps the pricing editor responsive and vertically scrollable on a phone viewport', async () => {
+    void it('keeps the pricing editor responsive and vertically scrollable on a phone viewport', async () => {
         await openFixture('plans', { width: 375, height: 812 });
         await assertNoHorizontalOverflow();
 
