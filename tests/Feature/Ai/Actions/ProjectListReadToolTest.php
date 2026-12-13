@@ -91,8 +91,8 @@ class ProjectListReadToolTest extends TestCase
         ]);
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
-            ['name' => 'فضای پروژه‌های AI'],
-            ['name' => 'سازمان پروژه‌های AI', 'business_type' => 'retail'],
+            ['name' => 'فضای پروژه‌های AI', 'workspace_profile' => 'contracting.company'],
+            ['name' => 'سازمان پروژه‌های AI', 'contracting_type' => 'company'],
         );
         $this->workspaceContext->set($workspace);
 
