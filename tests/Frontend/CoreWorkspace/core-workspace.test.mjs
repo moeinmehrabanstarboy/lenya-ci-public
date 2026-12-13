@@ -47,34 +47,46 @@ await test('business onboarding retains the existing nested payload keys', () =>
     }
 });
 
-await test('business type selection uses the supported canonical vertical catalog', () => {
+await test('business onboarding selects data-driven workspace profiles from the canonical family catalog', () => {
     const onboarding = read(pages.onboarding);
     const organization = read(pages.organization);
-    const expectedTypes = [
-        "value: 'retail'",
-        "value: 'restaurant'",
-        "value: 'cafe'",
-        "value: 'gaming_center'",
-        "value: 'hotel'",
-        "value: 'guest_house'",
-    ];
+    const businessTypes = read(
+        'app/Support/Workspaces/OrganizationBusinessType.php',
+    );
+    const profileCatalog = read(
+        'app/Support/Workspaces/WorkspaceProfileCatalog.php',
+    );
 
-    for (const value of expectedTypes) {
-        assert.ok(onboarding.includes(value), 'onboarding is missing ' + value);
+    for (const value of [
+        'retail',
+        'restaurant',
+        'cafe',
+        'gaming_center',
+        'hotel',
+        'guest_house',
+    ]) {
         assert.ok(
-            organization.includes(value),
-            'organization settings are missing ' + value,
+            businessTypes.includes("'" + value + "'"),
+            'canonical organization catalog is missing ' + value,
+        );
+        assert.ok(
+            profileCatalog.includes("'commercial." + value + "'"),
+            'workspace profile catalog is missing commercial.' + value,
         );
     }
 
-    assert.match(onboarding, /<select\s+id="business-type"\s+required/);
-    assert.match(onboarding, /businessTypeOptions\.map/);
+    assert.match(onboarding, /workspaceFamilies: WorkspaceFamilyOption\[\]/);
+    assert.match(onboarding, /workspaceProfiles: WorkspaceProfileOption\[\]/);
+    assert.match(onboarding, /id="workspace-family"/);
+    assert.match(onboarding, /id="workspace-profile"/);
+    assert.match(onboarding, /workspaceFamilies\.map/);
+    assert.match(onboarding, /familyProfiles\.map/);
+    assert.match(onboarding, /profile\.business_type \?\? ''/);
+    assert.match(onboarding, /profile\.industry_type \?\? ''/);
+    assert.match(onboarding, /profile\.contracting_type \?\? ''/);
+    assert.match(onboarding, /organization\.business_type/);
     assert.match(organization, /field\.name === 'business_type' \?/);
     assert.match(organization, /businessTypeOptions\.map/);
-    assert.match(
-        onboarding,
-        /InputError[\s\S]{0,300}organization\.business_type/,
-    );
     assert.match(organization, /form\.errors\.business_type/);
     assert.doesNotMatch(onboarding, /Field id="business-type"/);
 });
@@ -279,7 +291,10 @@ await test('business workspace cards expose the dedicated dashboard for every su
 
     assert.match(source, /workspace\.isArchived/);
     assert.match(source, /isPersonal/);
-    assert.doesNotMatch(source, /workspace\.role|permissions\.includes/);
+    assert.match(source, /const roleLabel/);
+    assert.match(source, /switch \(workspace\.role\)/);
+    assert.match(source, /workspace\.isCollaborative &&/);
+    assert.doesNotMatch(source, /workspace\.role\s*===|permissions\.includes/);
 });
 
 await test('Lenya Home is named consistently and all specialized dashboards can return to it', () => {
@@ -620,7 +635,10 @@ await test('workspace cards gate navigation with server-resolved capabilities', 
         assert.ok(card.includes('workspace.' + capability));
     }
     assert.match(card, /workspace\.canReadStore/);
-    assert.doesNotMatch(card, /workspace\.role|permissions\.includes/);
+    assert.match(card, /const roleLabel/);
+    assert.match(card, /switch \(workspace\.role\)/);
+    assert.match(card, /workspace\.isCollaborative &&/);
+    assert.doesNotMatch(card, /workspace\.role\s*===|permissions\.includes/);
 });
 
 await test('read-only workspaces explain preserved data and disabled writes', () => {
@@ -888,7 +906,7 @@ await test('finance pages inherit the shared accessible command-page design', ()
     assert.match(styles, /prefers-reduced-motion/);
 });
 
-await test('dashboard workspace filters keep remounted personal and business groups visible after repeated changes', () => {
+await test('dashboard workspace family filters keep the personal entry pinned and business groups visible after repeated changes', () => {
     const dashboard = compact(pages.dashboard);
     const styles = compact('resources/css/dashboard-experience.css');
 
@@ -907,14 +925,18 @@ await test('dashboard workspace filters keep remounted personal and business gro
         /onClick=\{\(\)\s*=>\s*setWorkspaceFilter\(option\.value\)\s*\}/,
         'every filter option must remain interactive',
     );
-    assert.match(
-        dashboard,
-        /personal: workspaceFilter === 'all' \|\| workspaceFilter === 'personal'/,
-    );
-    assert.match(
-        dashboard,
-        /business: workspaceFilter === 'all' \|\| workspaceFilter === 'business'/,
-    );
+    assert.match(dashboard, /personal: true/);
+    for (const family of ['commercial', 'industrial', 'contracting', 'shared']) {
+        assert.match(
+            dashboard,
+            new RegExp(
+                family + ": workspaceFilter === 'all' \\|\\| workspaceFilter === '" + family + "'",
+            ),
+            'filter must retain the ' + family + ' group for all/family selections',
+        );
+    }
+    assert.match(dashboard, /workspace\.workspaceProfileFamily/);
+    assert.match(dashboard, /collaborativeBusiness/);
     assert.match(
         styles,
         /\.dashboard-motion-ready \[data-dashboard-reveal\]:not\(\.is-dashboard-visible\)/,
