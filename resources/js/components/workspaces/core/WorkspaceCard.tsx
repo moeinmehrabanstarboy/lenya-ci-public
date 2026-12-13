@@ -259,7 +259,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                         )}
                     </span>
                     <div className="flex flex-wrap justify-end gap-2">
-                        <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
+                        <span className="rounded-full bg-muted px-3 py-1 text-xs text-foreground">
                             {isPersonal
                                 ? 'شخصی · رایگان و دائمی'
                                 : (workspace.workspaceProfile?.name ??
