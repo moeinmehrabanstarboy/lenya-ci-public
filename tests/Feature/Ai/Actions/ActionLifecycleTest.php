@@ -241,7 +241,6 @@ class ActionLifecycleTest extends TestCase
                 'workspace.branch.create',
                 [
                     'name' => 'این عملیات نباید اجرا شود',
-                    'code' => 'PRIVATE-AI-BLOCKED-001',
                 ],
                 $trustedContext,
             );
