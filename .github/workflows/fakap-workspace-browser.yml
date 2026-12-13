@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - development
-      - feature/lenya-pricing-dashboard-fakap-2026-12-13
     paths:
       - 'resources/js/pages/dashboard.tsx'
       - 'resources/js/pages/admin/growth/plans/**'
