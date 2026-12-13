@@ -165,9 +165,15 @@ try {
         'The page must not throw browser runtime errors.',
     );
 
-    const voiceMessageMode = page.getByRole('button', { name: 'پیام صوتی' });
-    const textMode = page.getByRole('button', { name: 'متن' });
-    const liveMode = page.getByRole('button', { name: 'مکالمه زنده' });
+    const voiceMessageMode = page.getByRole('button', {
+        name: 'پیام صوتی',
+        exact: true,
+    });
+    const textMode = page.getByRole('button', { name: 'متن', exact: true });
+    const liveMode = page.getByRole('button', {
+        name: 'مکالمه زنده',
+        exact: true,
+    });
 
     await voiceMessageMode.click();
     assert.equal(await voiceMessageMode.getAttribute('aria-pressed'), 'true');
