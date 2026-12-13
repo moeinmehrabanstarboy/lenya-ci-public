@@ -561,22 +561,23 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             `Mobile viewport overflows by ${mobileOverflow}px`,
         );
 
-        const launcher = page.getByRole('button', {
-            name: 'باز کردن دستیار هوشمند',
-        });
-        await launcher.click();
-
-        const panel = page.getByRole('dialog', {
-            name: 'پنل شناور Lenya AI',
-        });
-        await panel.waitFor({ state: 'visible' });
-
-        const bounds = await panel.boundingBox();
-        assert.ok(bounds);
+        const frame = page.locator('.lenya-ai-experience__frame');
+        const bounds = await frame.boundingBox();
+        assert.ok(bounds, 'The full-screen Lenya AI experience must remain visible.');
         assert.ok(bounds.x >= 0);
         assert.ok(bounds.x + bounds.width <= 376);
-        assert.ok(bounds.y >= 0);
-        assert.ok(bounds.y + bounds.height <= 813);
+        assert.ok(
+            await page.locator('.lenya-ai-experience__mode-dock').isVisible(),
+            'The mobile interaction-mode dock must remain available.',
+        );
+        assert.ok(
+            await page.locator('.lenya-ai-experience__chat-panel').isVisible(),
+            'The mobile conversation panel must remain available.',
+        );
+        assert.ok(
+            await page.getByRole('button', { name: 'نمایش گفتگوهای قبلی' }).isVisible(),
+            'Mobile history must remain reachable while the conversation is empty.',
+        );
     });
 
     void it('opens and searches mobile history, then closes after selecting a conversation', async () => {
@@ -945,6 +946,10 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         await openFixture();
 
+        await page.getByRole('button', {
+            name: 'مکالمه زنده',
+            exact: true,
+        }).click();
         await page.getByRole('button', { name: 'شروع گفت‌وگوی زنده' }).click();
         await page
             .getByRole('region', { name: 'گفت‌وگوی صوتی نوبت‌محور' })
