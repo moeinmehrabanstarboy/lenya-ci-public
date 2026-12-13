@@ -1152,10 +1152,9 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         );
         assert.equal(
             await page
-                .getByText(
-                    'برای شروع مکالمه زنده، جلسه صوتی را آغاز کنید.',
-                    { exact: true },
-                )
+                .getByText('برای شروع مکالمه زنده، جلسه صوتی را آغاز کنید.', {
+                    exact: true,
+                })
                 .count(),
             1,
         );
