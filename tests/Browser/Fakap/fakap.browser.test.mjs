@@ -30,7 +30,11 @@ async function openFixture(name, viewport = { width: 1365, height: 900 }) {
         }));
         throw new Error(
             'Fakap fixture failed to render: ' +
-                JSON.stringify({ pageErrors, diagnostic, cause: String(error) }),
+                JSON.stringify({
+                    pageErrors,
+                    diagnostic,
+                    cause: String(error),
+                }),
         );
     }
 }
