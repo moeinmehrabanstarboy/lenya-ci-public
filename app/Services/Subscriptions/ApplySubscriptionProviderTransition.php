@@ -211,13 +211,15 @@ final class ApplySubscriptionProviderTransition
         $selectionQuery = DB::table('subscription_workspace_selections')
             ->where('tenant_id', $tenantId)
             ->where('subscription_id', $subscriptionId);
-        $hasExplicitSelection = (clone $selectionQuery)->exists();
+        $previousSelectionRows = (clone $selectionQuery)
+            ->get(['workspace_id', 'is_writable', 'selected_by_user_id', 'selected_at'])
+            ->keyBy('workspace_id');
+        $hasExplicitSelection = $previousSelectionRows->isNotEmpty();
 
         if ($hasExplicitSelection) {
-            $previousWritableIds = (clone $selectionQuery)
-                ->where('is_writable', true)
-                ->orderBy('workspace_id')
-                ->pluck('workspace_id')
+            $previousWritableIds = $previousSelectionRows
+                ->filter(static fn (object $row): bool => (bool) $row->is_writable)
+                ->keys()
                 ->map(static fn ($id): int => (int) $id)
                 ->filter(static fn (int $id): bool => $workspaceIds->contains($id))
                 ->values();
@@ -266,16 +268,32 @@ final class ApplySubscriptionProviderTransition
         $selectedAt = now();
         $writableLookup = $nextWritableIds->flip();
         $rows = $workspaceIds
-            ->map(static fn (int $workspaceId): array => [
-                'tenant_id' => $tenantId,
-                'subscription_id' => $subscriptionId,
-                'workspace_id' => $workspaceId,
-                'is_writable' => $writableLookup->has($workspaceId),
-                'selected_by_user_id' => null,
-                'selected_at' => $selectedAt,
-                'created_at' => $selectedAt,
-                'updated_at' => $selectedAt,
-            ])
+            ->map(function (int $workspaceId) use (
+                $tenantId,
+                $subscriptionId,
+                $writableLookup,
+                $previousSelectionRows,
+                $selectedAt,
+            ): array {
+                $previousSelection = $previousSelectionRows->get($workspaceId);
+                $wasWritable = $previousSelection !== null
+                    && (bool) $previousSelection->is_writable;
+
+                return [
+                    'tenant_id' => $tenantId,
+                    'subscription_id' => $subscriptionId,
+                    'workspace_id' => $workspaceId,
+                    'is_writable' => $writableLookup->has($workspaceId),
+                    'selected_by_user_id' => $wasWritable
+                        ? $previousSelection->selected_by_user_id
+                        : null,
+                    'selected_at' => $wasWritable
+                        ? ($previousSelection->selected_at ?? $selectedAt)
+                        : $selectedAt,
+                    'created_at' => $selectedAt,
+                    'updated_at' => $selectedAt,
+                ];
+            })
             ->all();
 
         $selectionQuery->delete();
