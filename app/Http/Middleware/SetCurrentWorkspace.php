@@ -32,7 +32,8 @@ class SetCurrentWorkspace
             $memberships = $user->workspaces()
                 ->wherePivot('tenant_id', $tenant->getKey())
                 ->wherePivot('status', 'active')
-                ->where('workspaces.tenant_id', $tenant->getKey());
+                ->where('workspaces.tenant_id', $tenant->getKey())
+                ->whereNull('workspaces.archived_at');
 
             $workspaceId = $request->session()->get('current_workspace_id');
             $workspace = $workspaceId
