@@ -83,19 +83,8 @@ class ChangeSubscriptionPlan
             }
 
             $currentPlan = $subscription->plan()->firstOrFail();
-            $personalFinanceEntitlement = $targetPlan->entitlements()
-                ->where('feature_key', EntitlementService::FEATURE_PERSONAL_FINANCE)
-                ->first()?->value;
-
-            if (
-                ! is_array($personalFinanceEntitlement)
-                || ! is_bool($personalFinanceEntitlement['enabled'] ?? null)
-            ) {
-                throw ValidationException::withMessages([
-                    'plan' => 'تنظیم قابلیت امور مالی شخصی در پلن مقصد تعریف نشده یا معتبر نیست.',
-                ]);
-            }
-
+            // Personal Finance belongs to the owner's permanent free personal
+            // workspace and is not an entitlement of the commercial plan.
             $businessWorkspaceCount = $tenant->workspaces()
                 ->where('type', 'business')
                 ->count();
