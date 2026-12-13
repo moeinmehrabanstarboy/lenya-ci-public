@@ -110,6 +110,12 @@ export default function AssistantChat({
     const [toolsLoading, setToolsLoading] = useState(false);
     const [toolsError, setToolsError] = useState<string | null>(null);
     const toolsLoadedRef = useRef(false);
+    const formsLoadedRef = useRef(false);
+
+    useEffect(() => {
+        toolsLoadedRef.current = false;
+        formsLoadedRef.current = false;
+    }, [currentWorkspace?.id]);
 
     const loadAvailableTools = useCallback(async (force = false) => {
         if (toolsLoadedRef.current && !force) {
@@ -189,7 +195,12 @@ export default function AssistantChat({
 
             void loadAvailableTools();
 
-            if (chat.forms.length === 0 && !chat.formsLoading) {
+            if (
+                chat.forms.length === 0 &&
+                !chat.formsLoading &&
+                !formsLoadedRef.current
+            ) {
+                formsLoadedRef.current = true;
                 void chat.loadForms();
             }
 
@@ -204,6 +215,7 @@ export default function AssistantChat({
         chat.loadForms,
         loadAvailableTools,
         navigationSection,
+        currentWorkspace?.id,
     ]);
 
     const refreshRuntimeStatus = useCallback(async () => {
@@ -563,6 +575,7 @@ export default function AssistantChat({
                             <button
                                 type="button"
                                 onClick={() => {
+                                    formsLoadedRef.current = true;
                                     void loadAvailableTools(true);
                                     void chat.loadForms();
                                 }}
