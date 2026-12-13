@@ -22,8 +22,22 @@ class CreateCostCenter
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
 
-    public function execute(Workspace $workspace, User $actor, string $name, ?int $branchId = null): CostCenter
-    {
+    public function execute(
+        Workspace $workspace,
+        User $actor,
+        string $name,
+        string|int|null $branchIdOrLegacyName = null,
+        ?int $legacyBranchId = null,
+    ): CostCenter {
+        if (is_string($branchIdOrLegacyName)) {
+            // Legacy internal callers may still pass (code, name, branchId).
+            // The caller-supplied code is intentionally discarded.
+            $name = $branchIdOrLegacyName;
+            $branchId = $legacyBranchId;
+        } else {
+            $branchId = $branchIdOrLegacyName;
+        }
+
         $tenant = $this->currentTenant->require();
 
         return DB::transaction(function () use ($workspace, $actor, $name, $branchId, $tenant): CostCenter {
