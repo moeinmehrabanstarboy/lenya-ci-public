@@ -2113,7 +2113,7 @@ class SharedOperationsServiceTest extends TestCase
         $unitId = (int) DB::table('operations_units')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
-            ->where('code', 'PKG')
+            ->where('name', 'بسته')
             ->value('id');
         $this->assertGreaterThan(0, $unitId);
 
@@ -2133,7 +2133,7 @@ class SharedOperationsServiceTest extends TestCase
         $productId = (int) DB::table('operations_products')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
-            ->where('sku', 'CATALOG-HTTP-1')
+            ->where('barcode', '900000000001')
             ->value('id');
         $this->assertGreaterThan(0, $productId);
 
