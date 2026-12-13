@@ -75,3 +75,25 @@ void test('the dashboard uses transparent keyboard-accessible hotspots over the 
     assert.match(styles, /focus-visible/);
     assert.match(styles, /lenya-ai-experience__welcome-bubble/);
 });
+
+void test('the original reference fills the idle frame and chat controls overlay its matching hit areas', () => {
+    const styles = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.css',
+    );
+    const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
+
+    assert.match(styles, /object-fit: fill/);
+    assert.match(styles, /data-chat-active='false'/);
+    assert.match(styles, /right: 116px/);
+    assert.match(styles, /top: calc\\(50% \\+ 219px\\)/);
+    assert.match(chat, /data-chat-active=/);
+});
+
+void test('voice-message capture uses the central microphone control while text mode keeps the composer input', () => {
+    const composer = read(
+        '../../../resources/js/components/ai/assistant-composer.tsx',
+    );
+
+    assert.match(composer, /isVoiceMessageMode \\?/);
+    assert.match(composer, /id="ai-message-composer"/);
+});

@@ -246,6 +246,15 @@ export default function AssistantChat({
                 className={shellClass}
                 dir="rtl"
                 aria-label="گفتگوی Lenya AI"
+                data-chat-active={
+                    chat.messages.length > 0 ||
+                    historyOpen ||
+                    formsOpen ||
+                    contextOpen ||
+                    Boolean(chat.error)
+                        ? 'true'
+                        : 'false'
+                }
             >
                 <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-3">
                     <div className="flex min-w-0 items-center gap-3">

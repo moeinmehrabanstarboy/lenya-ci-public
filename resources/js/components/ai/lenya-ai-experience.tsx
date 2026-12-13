@@ -39,6 +39,13 @@ export default function LenyaAiExperience() {
                 aria-label="محیط هوشمند Lenya"
             >
                 <div className="lenya-ai-experience__frame">
+                    <img
+                        className="lenya-ai-experience__reference"
+                        src="/images/lenya-ai-experience-reference.webp"
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                    />
                     <aside
                         className="lenya-ai-experience__sidebar"
                         aria-label="ناوبری Lenya"
@@ -130,13 +137,6 @@ export default function LenyaAiExperience() {
                         className="lenya-ai-experience__stage"
                         aria-label="شخصیت دیجیتال Lenya"
                     >
-                        <img
-                            className="lenya-ai-experience__reference"
-                            src="/images/lenya-ai-experience-reference.webp"
-                            alt=""
-                            aria-hidden="true"
-                            draggable={false}
-                        />
 
                         <div
                             className="lenya-ai-experience__mode-dock"

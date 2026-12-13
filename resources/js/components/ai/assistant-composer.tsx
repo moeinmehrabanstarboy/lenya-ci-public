@@ -735,7 +735,7 @@ export default function AssistantComposer({
                     />
                 ) : null}
 
-                {experienceMode !== 'live-voice' ? (
+                {isVoiceMessageMode ? (
                 <button
                     type="button"
                     disabled={disabled || sending || liveVoice.active || voiceMessageStatus === 'sending' || voiceMessageStatus === 'synthesizing' || voiceMessageStatus === 'saving'}
