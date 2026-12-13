@@ -882,7 +882,14 @@ export default function AssistantComposer({
                 ) : null}
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
+            <div
+                className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground"
+                data-voice-status-active={
+                    voice.status !== 'idle' || voiceMessageStatus !== 'idle'
+                        ? 'true'
+                        : 'false'
+                }
+            >
                 {isTextMode ? (
                     <>
                         <span>
