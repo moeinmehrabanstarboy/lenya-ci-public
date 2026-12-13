@@ -337,12 +337,7 @@ body:has(.lenya-ai-experience) {
     padding: 0 9px;
     overflow: hidden;
     border-radius: 2px;
-    background: linear-gradient(
-        180deg,
-        #0b0d46 0%,
-        #080f33 52%,
-        #10093f 100%
-    );
+    background: linear-gradient(180deg, #0b0d46 0%, #080f33 52%, #10093f 100%);
     color: #f5f7ff;
     text-align: right;
 }

@@ -36,7 +36,7 @@ export default function LenyaAiExperience() {
             : mode === 'live-voice'
               ? 'برای شروع گفت‌وگوی زنده، میکروفون را فعال کن.'
               : assistantResponseText.trim() ||
-                'من دستیار هوشمند فاکی هستم.\nچه کاری از دستم برمیاد؟';
+                'من فاکی هستم.\nچه کاری از دستم برمیاد؟';
 
     return (
         <>

@@ -68,7 +68,7 @@ try {
     const centralBubbleText = await centralBubble.innerText();
     assert.match(
         centralBubbleText,
-        /دستیار هوشمند فاکی/,
+        /من فاکی هستم/,
         'The central greeting must identify FAKI.',
     );
     assert.match(

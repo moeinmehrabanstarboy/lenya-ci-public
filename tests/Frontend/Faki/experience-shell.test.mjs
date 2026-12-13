@@ -109,7 +109,7 @@ void test('the central assistant bubble follows real text replies and uses gener
     const chat = read('../../../resources/js/components/ai/assistant-chat.tsx');
 
     assert.ok(experience.includes('assistantResponseText.trim()'));
-    assert.ok(experience.includes('من دستیار هوشمند فاکی هستم.'));
+    assert.ok(experience.includes('من فاکی هستم.'));
     assert.ok(experience.includes('چه کاری از دستم برمیاد؟'));
     assert.ok(experience.includes('برای ضبط پیام صوتی'));
     assert.ok(experience.includes('برای شروع گفت‌وگوی زنده'));
