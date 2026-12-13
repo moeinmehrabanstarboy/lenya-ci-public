@@ -17,7 +17,7 @@ final class EnsureWorkspaceProfileFamily
     ) {
     }
 
-    public function handle(Request $request, Closure $next, string $requiredFamily): Response
+    public function handle(Request $request, Closure $next, string $requiredFamily, ?string $requiredModule = null): Response
     {
         $user = $request->user();
         $tenant = $this->currentTenant->require();
@@ -54,6 +54,10 @@ final class EnsureWorkspaceProfileFamily
         }
 
         $this->profileAccess->assertFamily($workspace, $requiredFamily);
+
+        if ($requiredModule !== null && $requiredModule !== '') {
+            $this->profileAccess->assertSupportsModule($workspace, $requiredModule);
+        }
 
         return $next($request);
     }
