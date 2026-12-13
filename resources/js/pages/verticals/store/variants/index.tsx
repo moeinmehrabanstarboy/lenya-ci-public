@@ -572,11 +572,7 @@ export default function StoreVariants() {
 
     function submitVariant(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (
-            !props.canManageCatalog ||
-            busy ||
-            !parentId ||
-        )
+        if (!props.canManageCatalog || busy || !parentId)
             return;
         const attributes = Object.fromEntries(
             attributeRows
