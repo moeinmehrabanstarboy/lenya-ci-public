@@ -2893,7 +2893,9 @@ export default function GamingLiveOperations() {
                                                                                             '/financial-accounts'
                                                                                         }
                                                                                     >
-                                                                                        مدیریت حساب‌های مالی
+                                                                                        مدیریت
+                                                                                        حساب‌های
+                                                                                        مالی
                                                                                         <ArrowLeft className="mr-2 size-4" />
                                                                                     </Link>
                                                                                 </Button>
@@ -2912,7 +2914,9 @@ export default function GamingLiveOperations() {
                                                                                             '/ledger'
                                                                                         }
                                                                                     >
-                                                                                        مدیریت دسته‌های مالی
+                                                                                        مدیریت
+                                                                                        دسته‌های
+                                                                                        مالی
                                                                                         <ArrowLeft className="mr-2 size-4" />
                                                                                     </Link>
                                                                                 </Button>
