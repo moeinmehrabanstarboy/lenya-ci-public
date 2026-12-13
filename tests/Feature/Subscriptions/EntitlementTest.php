@@ -515,6 +515,64 @@ class EntitlementTest extends TestCase
         $this->assertDatabaseCount('subscription_workspace_selections', 0);
     }
 
+    public function test_owner_can_downgrade_over_http_with_an_explicit_workspace_selection(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+        $olderWorkspace = $this->createBusinessWorkspace($owner, 'فضای قدیمی');
+        $newerWorkspace = $this->createBusinessWorkspace($owner, 'فضای منتخب');
+        $startPlan = Plan::query()->where('code', 'start')->firstOrFail();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->from(route('plans.index'))
+            ->post(route('subscription.downgrade'), [
+                'plan' => $startPlan->code,
+                'retained_workspace_ids' => [$newerWorkspace->getKey()],
+            ])
+            ->assertRedirect(route('plans.index'))
+            ->assertSessionHas('status', 'subscription-plan-downgraded')
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            $startPlan->getKey(),
+            $tenant->subscription()->firstOrFail()->fresh()->plan_id,
+        );
+        $this->assertDatabaseHas('subscription_workspace_selections', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $olderWorkspace->getKey(),
+            'is_writable' => false,
+        ]);
+        $this->assertDatabaseHas('subscription_workspace_selections', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $newerWorkspace->getKey(),
+            'is_writable' => true,
+        ]);
+    }
+
+    public function test_workspace_downgrade_endpoint_is_owner_only(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $this->createBusinessWorkspace($owner, 'فضای اول');
+        $this->createBusinessWorkspace($owner, 'فضای دوم');
+        $startPlan = Plan::query()->where('code', 'start')->firstOrFail();
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('subscription.downgrade'), [
+                'plan' => $startPlan->code,
+                'retained_workspace_ids' => [],
+            ])
+            ->assertForbidden();
+
+        $this->assertSame(
+            'growth',
+            $tenant->subscription()->firstOrFail()->fresh()->plan->code,
+        );
+        $this->assertDatabaseCount('subscription_workspace_selections', 0);
+    }
+
     public function test_plan_change_rejects_malformed_target_entitlement_without_changing_subscription(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
