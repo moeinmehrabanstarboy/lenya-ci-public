@@ -44,9 +44,11 @@ export default function AssistantChat({
     experienceMode = 'text',
     onAudioLevel,
     onAssistantTextChange,
+    navigationSection = 'assistant',
 }: {
     variant?: 'page' | 'panel';
     experienceMode?: AiExperienceMode;
+    navigationSection?: 'assistant' | 'tools' | 'memory' | 'automation' | 'settings';
     onAudioLevel?: (level: number) => void;
     onAssistantTextChange?: (text: string) => void;
 }) {
@@ -88,6 +90,38 @@ export default function AssistantChat({
     const [runtimeDriver, setRuntimeDriver] = useState('');
     const [externalProcessingApproved, setExternalProcessingApproved] =
         useState(false);
+
+    useEffect(() => {
+        setHistoryOpen(false);
+
+        if (navigationSection === 'memory') {
+            setFormsOpen(false);
+            setContextOpen(true);
+            return;
+        }
+
+        if (
+            navigationSection === 'tools' ||
+            navigationSection === 'automation'
+        ) {
+            setContextOpen(false);
+            setFormsOpen(true);
+
+            if (chat.forms.length === 0 && !chat.formsLoading) {
+                void chat.loadForms();
+            }
+
+            return;
+        }
+
+        setFormsOpen(false);
+        setContextOpen(false);
+    }, [
+        chat.forms.length,
+        chat.formsLoading,
+        chat.loadForms,
+        navigationSection,
+    ]);
 
     const refreshRuntimeStatus = useCallback(async () => {
         setRuntimeStatus('loading');
@@ -279,19 +313,7 @@ export default function AssistantChat({
                 className={shellClass}
                 dir="rtl"
                 aria-label="گفتگوی فاکی، دستیار هوشمند Lenya"
-                data-chat-active={
-                    experienceMode === 'live-voice'
-                        ? liveVoiceActive || Boolean(chat.error)
-                            ? 'true'
-                            : 'false'
-                        : chat.messages.length > 0 ||
-                            historyOpen ||
-                            formsOpen ||
-                            contextOpen ||
-                            Boolean(chat.error)
-                          ? 'true'
-                          : 'false'
-                }
+                data-chat-active="true"
             >
                 <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -443,11 +465,17 @@ export default function AssistantChat({
                 {formsOpen ? (
                     <section
                         className="shrink-0 border-b bg-muted/20 p-3"
-                        aria-label="فهرست فرم‌ها"
+                        aria-label={
+                            navigationSection === 'automation'
+                                ? 'گردش‌کارهای قابل اجرا'
+                                : 'ابزارها و دستورات'
+                        }
                     >
                         <div className="flex items-center justify-between gap-2">
                             <h2 className="text-sm font-semibold">
-                                فرم‌های قابل استفاده
+                                {navigationSection === 'automation'
+                                    ? 'گردش‌کارهای قابل اجرا'
+                                    : 'ابزارها و دستورات'}
                             </h2>
                             <button
                                 type="button"
