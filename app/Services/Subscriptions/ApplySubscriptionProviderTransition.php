@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class ApplySubscriptionProviderTransition
 {
@@ -187,7 +188,7 @@ final class ApplySubscriptionProviderTransition
         $targetPlan = $plans->get($toPlanId);
 
         if (! $currentPlan || ! $targetPlan) {
-            throw new RuntimeException('Subscription plan transition references a missing plan.');
+            throw new \RuntimeException('Subscription plan transition references a missing plan.');
         }
 
         $entitlements = app(EntitlementService::class);
@@ -237,7 +238,7 @@ final class ApplySubscriptionProviderTransition
         if ($isCapacityDowngrade || (
             $targetLimit !== null && $previousWritableIds->count() > $targetLimit
         )) {
-            throw \\Illuminate\\Validation\\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'plan' => 'افزایش یا کاهش ظرفیت این اشتراک باید از مسیر انتخاب فضاهای کاری انجام شود.',
             ]);
         }
