@@ -141,3 +141,46 @@ void test('the live voice message body is not mounted and stored voice playback 
     assert.match(chat, /onAudioLevel=\{onAudioLevel\}/);
     assert.match(experience, /onAudioLevel=\{setAudioLevel\}/);
 });
+
+
+void test('the interaction mode dock is a named group and the brand uses its visible name', () => {
+    const experience = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.tsx',
+    );
+
+    assert.match(
+        experience,
+        /className="lenya-ai-experience__mode-dock"\s+role="group"\s+aria-label="انتخاب روش گفتگو"/,
+    );
+    assert.doesNotMatch(experience, /aria-label="L Lenya Smart Assistant"/);
+    assert.match(experience, /<strong>Lenya<\/strong>/);
+    assert.match(experience, /<small>Smart Assistant<\/small>/);
+});
+
+void test('text and voice-message push-to-talk expose an active microphone status', () => {
+    const composer = read(
+        '../../../resources/js/components/ai/assistant-composer.tsx',
+    );
+    const styles = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.css',
+    );
+
+    assert.match(composer, /\(isTextMode \|\| isVoiceMessageMode\) \?/);
+    assert.match(composer, /data-voice-status-active=/);
+    assert.match(styles, /data-voice-status-active='true'/);
+    assert.match(
+        styles,
+        /button\[aria-label='برای تبدیل گفتار به متن، دکمه را نگه دارید'\]/,
+    );
+});
+
+void test('the empty mobile conversation keeps its history controls reachable', () => {
+    const styles = read(
+        '../../../resources/js/components/ai/lenya-ai-experience.css',
+    );
+
+    assert.match(
+        styles,
+        /lenya-ai-experience__chat-panel\s*> section\[data-chat-active='false'\]\s*> header\s*\{\s*display: flex/s,
+    );
+});
