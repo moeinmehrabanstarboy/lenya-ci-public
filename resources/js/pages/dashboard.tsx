@@ -609,7 +609,7 @@ export default function Dashboard() {
                             <p className="dashboard-account-label">
                                 وضعیت اشتراک فعال
                             </p>
-                            <p className="mt-1 truncate text-sm font-bold">
+                            <p className="mt-1 truncate text-sm font-bold text-foreground">
                                 {subscription
                                     ? 'پلن ' +
                                       subscription.plan.name +

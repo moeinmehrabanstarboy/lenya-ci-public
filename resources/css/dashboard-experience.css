@@ -138,14 +138,14 @@
     font-weight: 800;
 }
 
-.dashboard-primary-action {
+.dashboard-hero .dashboard-primary-action {
     border: 1px solid #d5f0d8;
     background: #e8f7e9;
     color: #17432d;
     box-shadow: 0 12px 30px -20px rgb(0 0 0 / 60%);
 }
 
-.dashboard-primary-action:hover {
+.dashboard-hero .dashboard-primary-action:hover {
     background: #d3efd8;
     color: #123b27;
 }
@@ -416,9 +416,13 @@
 }
 
 .dashboard-account-label {
-    color: var(--muted-foreground);
+    color: #56645a;
     font-size: 0.68rem;
     font-weight: 700;
+}
+
+.dark .dashboard-account-label {
+    color: #c1d5c6;
 }
 
 .dashboard-account-switcher > div:last-child {
@@ -443,7 +447,7 @@
     flex: 0 0 auto;
     align-items: center;
     gap: 0.35rem;
-    color: var(--primary);
+    color: #286541;
     font-size: 0.73rem;
     font-weight: 850;
     transition: gap 180ms ease;
@@ -452,6 +456,10 @@
 .dashboard-plan-link:hover {
     gap: 0.55rem;
     text-decoration: underline;
+}
+
+.dark .dashboard-plan-link {
+    color: #b9e8c1;
 }
 
 .dashboard-stat-card {
