@@ -345,7 +345,7 @@ jobs:
 
       - name: Emit canonical Oxfmt output for design-system contract
         run: |
-          vp fmt tests/Frontend/DesignSystem/lenya-design-system.test.mjs
+          npm exec -- vp fmt tests/Frontend/DesignSystem/lenya-design-system.test.mjs
           printf '%s\\n' 'BEGIN_LENYA_OXFMT_BASE64'
           base64 -w 0 tests/Frontend/DesignSystem/lenya-design-system.test.mjs
           printf '%s\\n' 'END_LENYA_OXFMT_BASE64'
