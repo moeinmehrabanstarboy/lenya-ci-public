@@ -7,6 +7,14 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 
 type Props = {
     workspace: {
@@ -21,12 +29,13 @@ type Props = {
 
 export default function EditWorkspaceSettings({ workspace, canArchive }: Props) {
     const [archiving, setArchiving] = useState(false);
+    const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
     const form = useForm({ name: workspace.name });
 
     function archiveWorkspace() {
         if (!canArchive || archiving) return;
-        if (!window.confirm('فضای کاری «' + workspace.name + '» بایگانی شود؟ داده‌های مالی، سازمانی و شعب حذف نخواهند شد؛ فقط دسترسی عملیاتی متوقف می‌شود.')) return;
 
+        setArchiveDialogOpen(false);
         setArchiving(true);
         router.post('/workspaces/' + workspace.id + '/archive', {}, {
             preserveScroll: true,
@@ -108,11 +117,39 @@ export default function EditWorkspaceSettings({ workspace, canArchive }: Props) 
                                 با بایگانی، ثبت و تغییر اطلاعات در این فضای کاری متوقف می‌شود. اطلاعات مالی، سازمان، شعب و سوابق حفظ می‌شوند و مالک می‌تواند در صورت داشتن سهمیه، فضا را بازیابی کند.
                             </p>
                         </div>
-                        <Button type="button" variant="destructive" disabled={archiving} onClick={archiveWorkspace}>
+                        <Button type="button" variant="destructive" disabled={archiving} onClick={() => setArchiveDialogOpen(true)}>
                             {archiving ? 'در حال بایگانی...' : 'بایگانی فضای کاری'}
                         </Button>
                     </section>
                 )}
+                <Dialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
+                    <DialogContent dir="rtl" className="sm:max-w-md">
+                        <DialogHeader className="text-right">
+                            <DialogTitle>بایگانی فضای کاری؟</DialogTitle>
+                            <DialogDescription className="leading-7">
+                                ثبت و تغییر اطلاعات در «{workspace.name}» متوقف می‌شود؛ اما داده‌های مالی، سازمان، شعب و سوابق حذف نخواهند شد. در صورت داشتن سهمیه، مالک می‌تواند فضا را بازیابی کند.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="gap-2 sm:gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={archiving}
+                                onClick={() => setArchiveDialogOpen(false)}
+                            >
+                                انصراف
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                disabled={archiving}
+                                onClick={archiveWorkspace}
+                            >
+                                {archiving ? 'در حال بایگانی...' : 'تأیید بایگانی'}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
         </>
     );
