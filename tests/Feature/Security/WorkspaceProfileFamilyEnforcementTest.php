@@ -11,7 +11,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as AssertableInertia;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 final class WorkspaceProfileFamilyEnforcementTest extends TestCase
