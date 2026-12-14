@@ -7,6 +7,7 @@ import {
     Building2,
     CircleUserRound,
     Plus,
+    Search,
     ShieldCheck,
     Sparkles,
     Factory,
@@ -35,6 +36,17 @@ type WorkspaceFilter =
     | 'industrial'
     | 'contracting'
     | 'shared';
+
+function matchesWorkspaceSearch(workspace: WorkspaceSummary, search: string) {
+    if (!search) return true;
+
+    return [
+        workspace.name,
+        workspace.organization?.name ?? '',
+        workspace.ownerName ?? '',
+        workspace.workspaceProfile?.name ?? '',
+    ].some((value) => value.toLocaleLowerCase('fa-IR').includes(search));
+}
 
 function StatCard({
     title,
@@ -285,10 +297,27 @@ export default function Dashboard() {
         () => workspaces.filter((workspace) => workspace.type === 'business'),
         [workspaces],
     );
+    const normalizedWorkspaceSearch = workspaceSearch
+        .trim()
+        .toLocaleLowerCase('fa-IR');
+    const filteredPersonal = useMemo(
+        () =>
+            personal.filter((workspace) =>
+                matchesWorkspaceSearch(workspace, normalizedWorkspaceSearch),
+            ),
+        [personal, normalizedWorkspaceSearch],
+    );
     const collaborativeBusiness = useMemo(
         () =>
             business.filter((workspace) => workspace.isCollaborative === true),
         [business],
+    );
+    const filteredSharedBusiness = useMemo(
+        () =>
+            collaborativeBusiness.filter((workspace) =>
+                matchesWorkspaceSearch(workspace, normalizedWorkspaceSearch),
+            ),
+        [collaborativeBusiness, normalizedWorkspaceSearch],
     );
     const filteredBusiness = useMemo(() => {
         let result =
@@ -305,19 +334,9 @@ export default function Dashboard() {
                                 'commercial') === workspaceFilter,
                     );
 
-        const search = workspaceSearch.trim().toLocaleLowerCase('fa-IR');
-        if (search) {
-            result = result.filter((workspace) =>
-                [
-                    workspace.name,
-                    workspace.organization?.name ?? '',
-                    workspace.ownerName ?? '',
-                    workspace.workspaceProfile?.name ?? '',
-                ].some((value) =>
-                    value.toLocaleLowerCase('fa-IR').includes(search),
-                ),
-            );
-        }
+        result = result.filter((workspace) =>
+            matchesWorkspaceSearch(workspace, normalizedWorkspaceSearch),
+        );
 
         return [...result].sort((a, b) =>
             workspaceSort === 'branches'
@@ -329,7 +348,7 @@ export default function Dashboard() {
         business,
         collaborativeBusiness,
         workspaceFilter,
-        workspaceSearch,
+        normalizedWorkspaceSearch,
         workspaceSort,
     ]);
     const familyWorkspaces = useMemo(
@@ -358,6 +377,12 @@ export default function Dashboard() {
         0,
     );
     const totalWorkspaceCount = personal.length + business.length;
+    const hasActiveWorkspaceFilters =
+        workspaceFilter !== 'all' || normalizedWorkspaceSearch.length > 0;
+    const visibleWorkspaceCount =
+        filteredPersonal.length +
+        filteredBusiness.length +
+        (workspaceFilter === 'all' ? filteredSharedBusiness.length : 0);
     const canCreate = quota?.canCreate ?? false;
 
     useEffect(() => {
@@ -432,16 +457,29 @@ export default function Dashboard() {
         () => ({
             // The authenticated user's own personal workspace is a permanent
             // entry point and is never hidden by business-family filters.
-            personal: true,
+            personal:
+                filteredPersonal.length > 0 || !hasActiveWorkspaceFilters,
             commercial:
-                workspaceFilter === 'all' || workspaceFilter === 'commercial',
+                (workspaceFilter === 'all' || workspaceFilter === 'commercial') &&
+                (familyWorkspaces.commercial.length > 0 || !normalizedWorkspaceSearch),
             industrial:
-                workspaceFilter === 'all' || workspaceFilter === 'industrial',
+                (workspaceFilter === 'all' || workspaceFilter === 'industrial') &&
+                (familyWorkspaces.industrial.length > 0 || !normalizedWorkspaceSearch),
             contracting:
-                workspaceFilter === 'all' || workspaceFilter === 'contracting',
-            shared: workspaceFilter === 'all' || workspaceFilter === 'shared',
+                (workspaceFilter === 'all' || workspaceFilter === 'contracting') &&
+                (familyWorkspaces.contracting.length > 0 || !normalizedWorkspaceSearch),
+            shared:
+                (workspaceFilter === 'all' || workspaceFilter === 'shared') &&
+                (filteredSharedBusiness.length > 0 || !normalizedWorkspaceSearch),
         }),
-        [workspaceFilter],
+        [
+            familyWorkspaces,
+            filteredPersonal.length,
+            filteredSharedBusiness.length,
+            hasActiveWorkspaceFilters,
+            normalizedWorkspaceSearch,
+            workspaceFilter,
+        ],
     );
 
     const filterOptions: {
@@ -615,8 +653,8 @@ export default function Dashboard() {
                         data-dashboard-reveal
                         aria-labelledby="workspaces-heading"
                     >
-                        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                            <div>
+                        <div className="dashboard-workspace-heading">
+                            <div className="min-w-0">
                                 <span className="dashboard-section-kicker">
                                     <Workflow
                                         aria-hidden="true"
@@ -635,37 +673,61 @@ export default function Dashboard() {
                                     بخش‌های مجاز همان فضا دسترسی پیدا کنی.
                                 </p>
                             </div>
-                            <div className="flex flex-col gap-2 sm:flex-row">
-                                <input
-                                    type="search"
-                                    value={workspaceSearch}
-                                    onChange={(event) =>
-                                        setWorkspaceSearch(event.target.value)
-                                    }
-                                    placeholder="جست‌وجو در نام فضا، سازمان یا مالک"
-                                    aria-label="جست‌وجوی فضای کاری"
-                                    className="dashboard-search-control h-11 min-w-0 px-3 text-sm sm:w-64"
-                                />
-                                <select
-                                    aria-label="مرتب‌سازی فضاهای کاری"
-                                    value={workspaceSort}
-                                    onChange={(event) =>
-                                        setWorkspaceSort(
-                                            event.target.value as
-                                                | 'name'
-                                                | 'branches',
-                                        )
-                                    }
-                                    className="dashboard-search-control h-11 px-3 text-sm"
-                                >
-                                    <option value="name">مرتب‌سازی: نام</option>
-                                    <option value="branches">
-                                        مرتب‌سازی: تعداد شعب
-                                    </option>
-                                </select>
+                            <p className="dashboard-results-count" aria-live="polite">
+                                نمایش <strong>{visibleWorkspaceCount.toLocaleString('fa-IR')}</strong> فضا
+                            </p>
+                        </div>
+
+                        <div className="dashboard-workspace-toolbar">
+                            <div className="dashboard-workspace-toolbar-main">
+                                <label className="dashboard-search-field">
+                                    <Search aria-hidden="true" className="size-4" />
+                                    <input
+                                        type="search"
+                                        dir="rtl"
+                                        value={workspaceSearch}
+                                        onChange={(event) =>
+                                            setWorkspaceSearch(event.target.value)
+                                        }
+                                        placeholder="جست‌وجو در نام فضا، سازمان یا مالک"
+                                        aria-label="جست‌وجوی فضای کاری"
+                                    />
+                                </label>
+                                <label className="dashboard-sort-field">
+                                    <span>مرتب‌سازی</span>
+                                    <select
+                                        aria-label="مرتب‌سازی فضاهای کاری"
+                                        value={workspaceSort}
+                                        onChange={(event) =>
+                                            setWorkspaceSort(
+                                                event.target.value as
+                                                    | 'name'
+                                                    | 'branches',
+                                            )
+                                        }
+                                    >
+                                        <option value="name">نام فضا</option>
+                                        <option value="branches">تعداد شعب</option>
+                                    </select>
+                                </label>
+                                {hasActiveWorkspaceFilters && (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        className="dashboard-reset-filters"
+                                        onClick={() => {
+                                            setWorkspaceSearch('');
+                                            setWorkspaceFilter('all');
+                                            setWorkspaceSort('name');
+                                        }}
+                                    >
+                                        پاک‌کردن فیلترها
+                                    </Button>
+                                )}
                             </div>
+
                             <div
-                                className="flex flex-wrap gap-2"
+                                className="dashboard-filter-list"
                                 role="group"
                                 aria-label="فیلتر خانواده‌های فضای کاری"
                             >
@@ -683,22 +745,44 @@ export default function Dashboard() {
                                     >
                                         {option.label}
                                         <span>
-                                            {option.count.toLocaleString(
-                                                'fa-IR',
-                                            )}
+                                            {option.count.toLocaleString('fa-IR')}
                                         </span>
                                     </button>
                                 ))}
                             </div>
                         </div>
 
+                        {hasActiveWorkspaceFilters && visibleWorkspaceCount === 0 ? (
+                            <div className="dashboard-no-results" role="status">
+                                <div className="dashboard-no-results-icon">
+                                    <Search aria-hidden="true" className="size-5" />
+                                </div>
+                                <div>
+                                    <h3>فضایی با این مشخصات پیدا نشد</h3>
+                                    <p>
+                                        عبارت جست‌وجو یا نوع فضای انتخاب‌شده را تغییر بده
+                                        تا نتایج بیشتری ببینی.
+                                    </p>
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                        setWorkspaceSearch('');
+                                        setWorkspaceFilter('all');
+                                    }}
+                                >
+                                    نمایش همه فضاها
+                                </Button>
+                            </div>
+                        ) : (
                         <div className="space-y-8">
                             {visibleGroups.personal && (
                                 <WorkspaceGroup
                                     kind="personal"
                                     title="فضای شخصی"
                                     description="ورودی ثابت و رایگان امور شخصی شما؛ مستقل از پلن و Tenant انتخاب‌شده."
-                                    workspaces={personal}
+                                    workspaces={filteredPersonal}
                                 />
                             )}
                             {visibleGroups.commercial && (
@@ -730,45 +814,11 @@ export default function Dashboard() {
                                     kind="shared"
                                     title="فضاهای مشارکتی"
                                     description="فضاهایی که در آن‌ها عضو هستید اما مالک Workspace نیستید؛ نقش و مالک در هر کارت مشخص است."
-                                    workspaces={
-                                        workspaceFilter === 'shared'
-                                            ? filteredBusiness
-                                            : workspaceFilter === 'all'
-                                              ? collaborativeBusiness.filter(
-                                                    (workspace) => {
-                                                        const search =
-                                                            workspaceSearch
-                                                                .trim()
-                                                                .toLocaleLowerCase(
-                                                                    'fa-IR',
-                                                                );
-                                                        return (
-                                                            !search ||
-                                                            [
-                                                                workspace.name,
-                                                                workspace
-                                                                    .organization
-                                                                    ?.name ??
-                                                                    '',
-                                                                workspace.ownerName ??
-                                                                    '',
-                                                            ].some((value) =>
-                                                                value
-                                                                    .toLocaleLowerCase(
-                                                                        'fa-IR',
-                                                                    )
-                                                                    .includes(
-                                                                        search,
-                                                                    ),
-                                                            )
-                                                        );
-                                                    },
-                                                )
-                                              : []
-                                    }
+                                    workspaces={filteredSharedBusiness}
                                 />
                             )}
                         </div>
+                        )}
                     </section>
                 )}
 
