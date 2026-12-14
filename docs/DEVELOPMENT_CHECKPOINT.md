@@ -594,3 +594,36 @@ Continue through the remaining Workspace management pages from `ROUTE-INVENTORY.
 Continue the Workspace inventory (remaining branch routes, workspace settings and financial workspace pages) before the final test/security phase. Maintain the current branch and checkpoint; do not merge.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Financial workspace foundations (2026-12-14)
+
+**Code HEAD at completion:** `a6be962bf177ae7e049c1337720e9bb16753973f` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+
+### Completed in this slice
+- Updated `resources/css/workspace-command-page.css` to override legacy green-gradient Workspace headers and heavy shadows with neutral Lenya token surfaces, borders, typography, focus and reduced-motion behavior.
+- Updated `resources/css/financial-command-page.css` to replace the legacy green finance hero, ring decoration and high-elevation card treatment with shared Lenya tokens.
+- Added the financial command-page layer to:
+  - `resources/js/pages/workspaces/financial-accounts/index.tsx`
+  - `resources/js/pages/workspaces/budgets/index.tsx`
+  - `resources/js/pages/workspaces/financial-reports/index.tsx`
+- The existing ledger page already uses the financial command-page class and inherits the updated shared surface rules.
+- No financial calculations, data contracts, routes, exports, or permission checks were intentionally changed.
+
+### Files changed
+- `resources/css/workspace-command-page.css`
+- `resources/css/financial-command-page.css`
+- `resources/js/pages/workspaces/financial-accounts/index.tsx`
+- `resources/js/pages/workspaces/budgets/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+
+### Validation status
+- No manual tests were run in this intermediate slice.
+- No financial, responsive, visual, keyboard or security acceptance is claimed.
+- Final tests must cover financial calculations, multi-currency presentation, ledger transactions/reversals, budget state, reports/export, and permission-scoped access. Security review must include tenant/workspace/branch isolation and financial action authorization.
+
+### Next action
+Continue the remaining financial workspace pages (balances, analytics, payables, receivables, cheques, bank reconciliation and tax invoices), then move to the remaining verticals. Keep all tests and the security review in the final phase.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
