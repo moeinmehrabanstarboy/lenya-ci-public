@@ -835,7 +835,9 @@ class SharedOperationsService
         }
         $guideWarehouseQuery = (clone $warehousesQuery)
             ->where('operations_warehouses.status', 'active');
-        if (! $canManageWorkspaceOperations && ! $isOrganizationManager) {
+        if (! $canManageInventory) {
+            $guideWarehouseQuery->whereRaw('1 = 0');
+        } elseif (! $canManageWorkspaceOperations && ! $isOrganizationManager) {
             $guideWarehouseQuery->whereIn(
                 'operations_warehouses.branch_id',
                 $inventoryManageBranchIds,
