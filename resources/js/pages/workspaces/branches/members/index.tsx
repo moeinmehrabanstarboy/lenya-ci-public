@@ -145,8 +145,8 @@ export default function BranchMembersPage({
     return (
         <>
             <Head title={'کارکنان ' + branch.name} />
-            <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
-                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <main dir="rtl" className="workspace-branch-members-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+                <header className="workspace-branch-members-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <Link href="/dashboard" className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
                             <ArrowRight aria-hidden="true" className="size-4" />بازگشت به داشبورد
@@ -161,7 +161,7 @@ export default function BranchMembersPage({
                 </header>
 
                 {canManage && (
-                <section className="rounded-xl border bg-card p-4 sm:p-6">
+                <section className="workspace-branch-members-panel rounded-xl border bg-card p-4 sm:p-6">
                     <h2 className="font-semibold">افزودن کارمند به شعبه</h2>
                     <p className="mt-1 text-sm text-muted-foreground">فقط کاربرانی قابل افزودن هستند که عضویت فعال در همین Tenant و Workspace دارند.</p>
                     <form onSubmit={addMember} className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_14rem_auto] md:items-end">
@@ -206,7 +206,7 @@ export default function BranchMembersPage({
                 </section>
                 )}
 
-                <section className="space-y-4">
+                <section className="workspace-branch-members-list space-y-4">
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                         <div>
                             <h2 className="text-lg font-semibold">فهرست کارکنان ({members.total.toLocaleString('fa-IR')})</h2>
@@ -242,7 +242,7 @@ export default function BranchMembersPage({
                     )}
 
                     {members.data.length === 0 ? (
-                        <div className="rounded-xl border border-dashed p-8 text-center">
+                        <div className="workspace-branch-members-empty rounded-xl border border-dashed p-8 text-center">
                             <Users aria-hidden="true" className="mx-auto size-8 text-muted-foreground" />
                             <p className="mt-3 font-medium">کارمندی برای این فیلتر پیدا نشد</p>
                             <p className="mt-1 text-sm text-muted-foreground">فیلترها را تغییر دهید یا یک عضو فعال Workspace را اضافه کنید.</p>
@@ -250,7 +250,7 @@ export default function BranchMembersPage({
                     ) : (
                         <div className="grid gap-3">
                             {members.data.map((member) => (
-                                <article key={member.id} className="rounded-xl border bg-card p-4">
+                                <article key={member.id} className="workspace-branch-member-card rounded-xl border bg-card p-4">
                                     <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-2">
