@@ -683,3 +683,37 @@
         transition: none !important;
     }
 }
+
+
+/* Shared workspace quota and empty-state surfaces. */
+.lenya-workspace-quota-notice {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+}
+
+.lenya-workspace-quota-icon {
+    border: 1px solid var(--lenya-color-border);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-workspace-quota-title {
+    color: var(--lenya-color-content);
+}
+
+.lenya-workspace-quota-notice p {
+    line-height: 1.85;
+}
+
+.lenya-empty-state {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.lenya-empty-state-icon {
+    border: 1px solid var(--lenya-color-border);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
