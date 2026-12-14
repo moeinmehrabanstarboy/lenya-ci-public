@@ -697,6 +697,20 @@ export default function ManufacturingIndex() {
         actionLabel: 'رفتن به ساخت کالا',
         href: catalogUrl,
     };
+    const materialCandidates = props.products.filter(
+        (product) =>
+            !bomForm.data.product_id ||
+            product.id !== Number(bomForm.data.product_id),
+    );
+    const materialStep: ManufacturingGuideStep = {
+        id: 'manufacturing-material',
+        title: 'کالای ماده اولیه یا نیمه‌ساخته',
+        description:
+            'مواد فرمول باید جدا از محصول خروجی، به‌عنوان کالای فعال با واحد اندازه‌گیری معتبر و کنترل موجودی تعریف شده باشند.',
+        status: materialCandidates.length > 0 ? 'ready' : 'missing',
+        actionLabel: 'رفتن به ساخت کالای ماده اولیه',
+        href: catalogUrl,
+    };
     const warehouseStep: ManufacturingGuideStep = {
         id: 'warehouse',
         title: 'انبار فعال در محدوده مجاز',
@@ -746,8 +760,8 @@ export default function ManufacturingIndex() {
         material: {
             title: 'برای فرمول، کالای ماده اولیه تعریف نشده است',
             description:
-                'هر ردیف فرمول باید به یک کالای واقعی با واحد اندازه‌گیری مشخص متصل باشد. کالا را از کاتالوگ ثبت کنید و سپس به همین فرم برگردید.',
-            steps: [productStep],
+                'هر ردیف فرمول باید به یک کالای واقعی با واحد اندازه‌گیری مشخص و مستقل از محصول خروجی متصل باشد. وضعیت گزینه‌های قابل انتخاب را بررسی کنید.',
+            steps: [materialStep],
         },
         'approved-bom': {
             title: 'پیش‌نیازهای ثبت سفارش تولید کامل نیست',
