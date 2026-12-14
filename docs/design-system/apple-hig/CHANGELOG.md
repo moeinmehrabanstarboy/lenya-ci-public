@@ -36,3 +36,8 @@
 - Localized Appearance page and its Light/Dark/System choices.
 - Added RTL, logical spacing, focus visibility, semantic pressed state and decorative icon hiding to the theme selector.
 - Added Settings localization contract coverage; exact-head CI and browser QA pending.
+
+## 2026-12-14 — Settings CI evidence
+- Oxfmt/static quality, 334 frontend contracts, frontend build, PHPUnit SQLite, MySQL 8.4, migration rollback/reapply and Security/Growth checks all passed on source commit a831399.
+- Profile/Appearance acceptance remains partial pending real browser, responsive, RTL, Light/Dark and accessibility review.
+- Temporary Oxfmt probe is to be removed in the follow-up commit; standard workflow must be restored.

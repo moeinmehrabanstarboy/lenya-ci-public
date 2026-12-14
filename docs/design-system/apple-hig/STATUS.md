@@ -67,3 +67,11 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Appearance content و breadcrumb فارسی؛ Light/Dark/System labels و aria-pressed اضافه شد.
 - این دو صفحه هنوز فقط partial هستند؛ visual/keyboard/browser/Light-Dark acceptance pending است.
 - Security, Passkeys, 2FA and DeleteUser copy remain pending.
+
+## آخرین تست Settings — Commit a831399
+- Quality success؛ Frontend contracts: 334 passed / 0 failed؛ Frontend build success.
+- PHPUnit SQLite: 1,217 tests / 10,170 assertions / 13 skipped.
+- MySQL 8.4 full Laravel suite و migration rollback/reapply success.
+- PowerShell contracts، Growth backend/frontend/MySQL، dependency audit، Assistant4 browser، Live Qwen و Live Piper success.
+- Probe موقت Oxfmt برای دریافت canonical format در workflow است؛ باید بلافاصله حذف شود.
+- Profile/Appearance فقط partial؛ browser, RTL/responsive/Light-Dark, keyboard and screen-reader audit باز.

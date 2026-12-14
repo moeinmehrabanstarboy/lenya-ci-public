@@ -31,7 +31,10 @@ void test('profile settings are Persian and preserve profile and email verificat
     }
 
     assert.match(profile, /ProfileController\.update\.form\(\)/);
-    assert.match(profile, /verificationForm\.post\('\/email\/verification-notification'\)/);
+    assert.match(
+        profile,
+        /verificationForm\.post\('\/email\/verification-notification'\)/,
+    );
     assert.match(profile, /defaultValue=\{auth\.user\.name\}/);
     assert.match(profile, /defaultValue=\{auth\.user\.email\}/);
     assert.match(profile, /canDeleteAccount=\{canDeleteAccount\}/);
@@ -42,11 +45,16 @@ void test('profile settings are Persian and preserve profile and email verificat
 
 void test('appearance page and theme controls are Persian, RTL and expose the selected value accessibly', () => {
     assert.ok(appearance.includes('تنظیمات ظاهر'));
-    assert.ok(appearance.includes('نحوه نمایش لنیا را در این حساب انتخاب کنید.'));
+    assert.ok(
+        appearance.includes('نحوه نمایش لنیا را در این حساب انتخاب کنید.'),
+    );
     assert.match(appearance, /AppearanceTabs aria-label="انتخاب حالت نمایش"/);
 
     for (const label of ['روشن', 'تاریک', 'پیروی از سیستم']) {
-        assert.ok(appearanceTabs.includes(label), `Missing appearance label: ${label}`);
+        assert.ok(
+            appearanceTabs.includes(label),
+            `Missing appearance label: ${label}`,
+        );
     }
 
     assert.match(appearanceTabs, /dir="rtl"/);

@@ -342,16 +342,6 @@ jobs:
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
 
-      - name: Emit canonical Oxfmt output for Settings HIG slice
-        run: |
-          npm exec -- vp fmt package.json resources/js/pages/settings/profile.tsx resources/js/pages/settings/appearance.tsx resources/js/components/appearance-tabs.tsx tests/Frontend/Settings/settings-localization.test.mjs
-          for target in package.json resources/js/pages/settings/profile.tsx resources/js/pages/settings/appearance.tsx resources/js/components/appearance-tabs.tsx tests/Frontend/Settings/settings-localization.test.mjs; do
-            marker="$(printf '%s' "$target" | tr '/.-' '___')"
-            printf 'BEGIN_LENYA_SETTINGS_OXFMT_%s_BASE64\\n' "$marker"
-            base64 -w 0 "$target"
-            printf '\\nEND_LENYA_SETTINGS_OXFMT_%s_BASE64\\n' "$marker"
-          done
-
       - name: Run static quality checks
         run: composer ci:check:static
 

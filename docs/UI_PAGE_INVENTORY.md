@@ -196,3 +196,10 @@
 ## اقدام بعدی
 
 از پوسته مشترک، Breadcrumb، Skeleton و داشبورد فعلی شروع شده است. گام بعد: اجرای Route Inventory در runtime و سپس مهاجرت صفحه‌به‌صفحه بر اساس اولویت و وابستگی؛ هر صفحه تا داشتن شواهد تست و بازبینی واقعی Pending می‌ماند.
+
+## بروزرسانی Settings — 2026-12-14
+
+- settings/profile.tsx: متن‌های فارسی و RTL؛ فیلد name راست‌به‌چپ و email/password چپ‌به‌راست؛ عملیات فرم و verification حفظ شده‌اند. DeleteUser هنوز ترجمه/QA نشده است.
+- settings/appearance.tsx: عنوان، توضیح و مسیر breadcrumb فارسی.
+- components/appearance-tabs.tsx: روشن/تاریک/پیروی از سیستم، RTL و وضعیت منتخب با aria-pressed.
+- وضعیت هر دو صفحه: partial؛ مرورگر، responsive، Dark/Light و keyboard/screen-reader acceptance هنوز باز است.

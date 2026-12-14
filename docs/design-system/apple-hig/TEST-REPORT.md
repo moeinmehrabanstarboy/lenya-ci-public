@@ -94,3 +94,22 @@ The workflow file contains a temporary Oxfmt output probe in this diagnostic com
 ## Settings Profile/Appearance work (source SHA `f8a7189`)
 - Profile/Appearance code and a new frontend contract test are added in the next development commit.
 - Exact-head test/build/browser validation is pending.
+
+## Run 49385419230 — Commit a831399e
+- PHPUnit SQLite: 1,217 tests, 10,170 assertions, 13 skipped; success.
+- Purchase receipt integrity, workflow regression and migration rollback/reapply: success.
+- Wayfinder generation: success.
+- Oxfmt/static quality: success.
+- OpenAPI contract lint: success.
+- Frontend contract tests: 334 passed, 0 failed.
+- Frontend build: success.
+- Loyalty regression suite: success.
+- PowerShell/frontend contract run 49385419239: success.
+- MySQL 8.4 run 49385419391: full Laravel test suite and migration rollback/reapply success.
+- Growth frontend build/types, backend tests, MySQL migrations and dependency audit run 49385419387: all success.
+- Dependency vulnerability audit run 49385419234: success.
+- Assistant4 browser, Live Qwen and Live Persian Piper/Faster-Whisper: success.
+- Gated AI staging load and generic format jobs: skipped, not passed.
+- Browser-based QA of the specific Settings pages remains pending.
+
+The current tree includes a temporary Oxfmt output step in tests workflow. Restore the baseline workflow blob 0b943a07c8041c9459d4b635e399c07bc3244e53 immediately after applying canonical formatted files. Then rerun CI on the final exact development SHA.

@@ -197,3 +197,34 @@ Commit `37a0a786299274c42c6f0ba8037198296bd1f620`:
 - Build/TypeScript/Lint و browser QA روی exact Settings SHA.
 - Light/Dark screenshots، keyboard/focus، screen reader، responsive/RTL.
 - Delete account confirmation UI، Passkeys، Two-Factor setup/recovery و Active sessions در مرحله Security باقی می‌مانند.
+
+## Settings — گزارش نهایی این برش (2026-12-14)
+
+**آخرین Commit بررسی‌شده:** `a831399e3e1a68518e00a5b2a11c1969169350c6`
+
+### تغییرات
+- Profile: کپی فارسی/RTL، جهت LTR ایمیل و رمز، وضعیت تأیید ایمیل و labelها؛ Form و route اصلی حفظ شد.
+- Appearance: صفحه فارسی و RTL؛ انتخاب روشن/تاریک/سیستم فارسی؛ aria-pressed، type=button و آیکون تزئینی مخفی از screen reader.
+- فرم Profile همچنان ProfileController.update.form()، default values، validation errors، resend verification و شرط canDeleteAccount را مصرف می‌کند.
+- منطق theme همان useAppearance() و updateAppearance(value) است.
+- صفحه‌های Profile و Appearance partial هستند، نه Completed؛ DeleteUser هنوز در انتظار ترجمه/QA است.
+
+### CI واقعی روی Commit a831399
+- Quality job: success.
+- PHPUnit SQLite: 1,217 tests، 10,170 assertions، 13 skipped؛ job success.
+- Purchase receipt integrity، workflow regression، migration rollback/reapply: success.
+- Frontend contract tests: 334 passed، 0 failed.
+- Oxfmt/static quality، Wayfinder، OpenAPI lint، Frontend Build: success.
+- PowerShell/frontend contract job: success.
+- MySQL 8.4 کامل: migration و complete Laravel test suite و rollback/reapply: success.
+- Growth backend، Growth frontend build/types، Growth MySQL migrations، Growth dependency audit: success.
+- Dependency vulnerability audit: success.
+- Assistant4 browser، Live Qwen و Live Piper/Faster-Whisper: success.
+- Gated AI staging-load و generic format/format-commit jobs: skipped؛ success حساب نشده‌اند.
+- این CI اجرای مرورگر برای Settings profile/appearance نیست؛ Responsive/RTL/Light-Dark و keyboard/screen-reader acceptance این دو صفحه همچنان باز است.
+
+### گام بعدی
+1. Oxfmt canonical را اعمال و tests workflow را از probe موقت به blob اصلی 0b943a07c8041c9459d4b635e399c07bc3244e53 بازگردان.
+2. exact-head CI را روی Commit بدون probe اجرا کن.
+3. Settings security را با حفظ route/props/chisel markers، session revocation، Passkeys و 2FA ترجمه کن.
+4. مرورگر واقعی Settings را در RTL/LTR، موبایل/دسکتاپ، Light/Dark و keyboard بررسی کن.

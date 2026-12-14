@@ -71,3 +71,12 @@
 - [ ] Settings localization contract + exact-head CI
 - [ ] Browser QA: responsive, RTL, Light/Dark, keyboard/focus, screen reader
 - [ ] Security page, Passkeys, 2FA, recovery codes, sessions and delete-account dialog
+
+## Settings acceptance
+- [x] Profile Persian copy and LTR fields for email/password.
+- [x] Appearance Persian copy and RTL theme selector with aria-pressed.
+- [x] Profile/Appearance contract test and frontend suite (334 tests) passes on source SHA.
+- [ ] Re-run exact-head CI after restoring workflow from temporary formatter probe.
+- [ ] Browser QA: profile and appearance at mobile/tablet/desktop, RTL, Light/Dark.
+- [ ] Keyboard and screen-reader review.
+- [ ] Translate and review DeleteUser and advanced security/passkey/2FA/session interfaces.
