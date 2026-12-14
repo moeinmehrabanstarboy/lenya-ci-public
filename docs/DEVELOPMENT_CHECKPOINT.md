@@ -373,3 +373,33 @@ Dependency security audit run `49389630495`: success.
 - TASKS checklist: 38 checked / 49 unchecked = 87 مدخل؛ تقریباً 44% از آیتم‌های چک‌لیست تکمیل شده‌اند. این عدد با پیشرفت کلی کل پروژه برابر نیست.
 - آخرین تست exact-head مربوط به Commit `bb25743`: Quality و MySQL مستقل و Dependency audit همگی success؛ جزئیات کامل در بخش قبلی این فایل.
 - اقدام بعدی: ساخت و اجرای Playwright/axe Settings QA؛ تا قبل از آن هیچ صفحه Settings به Completed تغییر وضعیت نمی‌دهد.
+
+
+## Settings Browser QA — exact-head result (2026-12-14)
+Latest code commit: 3b77c41f978cc744223c54da4c62a84cc6bdb986; parent: 8305303e0e78b69fb112274d50806c36e299b87e.
+Development at validation: 3b77c41f978cc744223c54da4c62a84cc6bdb986. Main remained untouched at 07fe48ae9e334db1a9d4c89b1adb380a08eaf424.
+
+### Browser QA implementation
+- Added tests/Browser/Settings harness, fixture, README, eight Playwright tests and a dedicated settings-browser workflow.
+- The fixture mounts real Inertia Profile, Appearance and Security modules using deterministic mock props.
+- The request guard rejects observed POST/PUT/PATCH/DELETE requests. No account deletion, session revocation, passkey registration/removal or 2FA enable/disable was submitted.
+- Coverage: RTL/lang and active navigation; profile field direction; account deletion permission gate/dialog; Light/Dark/System; keyboard password visibility; session layout; Passkey confirmation/register form visibility; no horizontal overflow at 375/768/1440; serious/critical axe WCAG 2.1 A/AA.
+
+### First browser run and correction
+- Commit 8305303, run 49393344353: 8 subtests, 4 passed / 4 failed. Real contrast findings: account warning 4.36:1, inactive appearance label 4.41:1 and authenticator badge 4.34:1.
+- Commit 3b77c41 fixed those three color values: warning text text-red-700; inactive appearance label text-neutral-600; authenticator badge text-foreground. Axe thresholds were not reduced.
+
+### Exact-head CI on 3b77c41
+Settings Browser run 49394245546: 8/8 tests passed, 57 assertions, 0 failures and 0 skips. Setup, SQLite fixture, Wayfinder, npm dependencies, Playwright/axe/Chromium and Vite startup all succeeded. Axe serious/critical WCAG 2.1 A/AA checks passed for tested states. Responsive overflow passed at 375px, 768px and 1440px.
+
+Tests workflow run 49394245233: 1,217 SQLite PHPUnit tests / 10,170 assertions / 13 skipped; purchase integrity, workflow regression, migration rollback/reapply, Wayfinder, Oxfmt/static quality, OpenAPI, 339 Frontend contracts, frontend build and loyalty regression all passed. Static quality found no warnings or lint errors in 269 files. Assistant4 browser, Live Qwen3.5 Persian and Live Piper/Faster-Whisper passed. Security audit run 49394245235 passed.
+
+Generic format, format-commit and gated authenticated AI staging-load jobs were skipped; they are not reported as passed. MySQL 8.4 full suite and migration rollback/reapply last passed on the earlier stable commit bb25743; this Settings presentation-only diff did not trigger a new MySQL run.
+
+### Acceptance boundary and next step
+- Browser checks use mock fixtures. No live WebAuthn registration/deletion, 2FA QR/OTP/recovery submission, session revoke or account deletion was performed.
+- Axe asserts serious/critical violations only; minor/moderate findings still require review. No screenshot baseline/pixel diff or manual screen-reader audit has been performed.
+- Profile, Appearance and Security have a successful browser smoke/accessibility pass but remain partial. Fully accepted pages: 0/131.
+- Next: extend isolated mocked states for 2FA OTP/recovery and passkey registration/removal; add visual snapshots; perform full keyboard and screen-reader review; then continue Workspace/Home and remaining page families.
+
+Governance: development only; main untouched; no merges/PRs; no force push/reset; preserve historical branches.

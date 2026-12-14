@@ -110,3 +110,15 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - کامپوننت‌ها: 86؛ 12 فایل تغییر partial دارند و 74 فایل هنوز در انتظار ارزیابی/مهاجرت‌اند؛ هیچ‌کدام پذیرش کامل ندارند.
 - چک‌لیست‌های ثبت‌شده: 38 مورد checked از 87 مورد (تقریباً 44%). این نسبت صرفاً پیشرفت آیتم‌های چک‌لیست است و معادل پیشرفت کل مأموریت نیست.
 - اقدام بعدی: Playwright/axe QA اختصاصی برای Settings در موبایل/تبلت/دسکتاپ، RTL/LTR، Light/Dark، keyboard/focus و screen reader؛ سپس مهاجرت صفحه‌به‌صفحه.
+
+
+## Latest Settings Browser QA — Commit 3b77c41
+- Browser: 8/8 Playwright tests, 57 assertions, zero failures or skips.
+- axe serious/critical WCAG 2.1 A/AA checks passed for tested Profile, Appearance and Security fixture states.
+- Responsive horizontal-overflow checks passed at 375px, 768px and 1440px.
+- Real contrast failures found in the initial run were fixed in account deletion warning, inactive Appearance labels and Passkey authenticator badge; axe checks were not weakened.
+- Quality passed: 1,217 SQLite tests / 10,170 assertions / 13 skipped; 339 frontend contracts; Oxfmt/static quality (269 files, no lint warnings/errors); OpenAPI, Wayfinder, Build, purchase integrity, workflow regression, migrations and loyalty regression.
+- Dependency audit, Assistant4 browser, Live Qwen and Live Piper succeeded.
+- Generic format, format-commit and gated AI staging load were skipped.
+- Browser uses mock props and does not submit mutations. Live WebAuthn, 2FA OTP/recovery, session revoke and account deletion, screenshots and manual screen-reader review remain open.
+- Settings pages have a successful browser smoke pass but remain partial; accepted pages remain 0/131.

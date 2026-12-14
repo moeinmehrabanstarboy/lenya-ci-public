@@ -68,3 +68,13 @@
 - Exact-head Quality, 339 Frontend contracts, 11 Security contracts, Build and SQLite regression suites passed on `bb25743`.
 - Independent MySQL 8.4 migrations/full Laravel suite/rollback-reapply and dependency audit passed.
 - Browser Settings/axe acceptance remains pending.
+
+## 2026-12-14 — Settings browser QA and WCAG contrast remediation
+- Added isolated Settings Playwright harness, mock fixture and dedicated settings-browser workflow.
+- Added eight browser scenarios covering Profile, Appearance, Security, permission-gated account deletion, sessions and Passkey dialog/form visibility.
+- Added a no-mutation request guard for POST/PUT/PATCH/DELETE.
+- Ran axe WCAG 2.1 A/AA serious/critical checks and responsive overflow at 375px, 768px and 1440px.
+- First run identified genuine contrast failures in DeleteUser warning text, inactive Appearance mode labels and Passkey authenticator badge; corrected colors without weakening axe checks.
+- Exact-head rerun on 3b77c41: 8/8 tests and 57 assertions passed.
+- Main CI: PHPUnit, Frontend contracts, Build, Oxfmt/static quality, OpenAPI, Wayfinder, migrations and loyalty regression succeeded; dependency audit and AI integration jobs succeeded.
+- Full visual acceptance, screenshots, screen reader and mocked OTP/WebAuthn state-transition tests remain pending.

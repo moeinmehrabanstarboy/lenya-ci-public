@@ -171,3 +171,28 @@ Independent MySQL run `49389630410`:
 Dependency vulnerability audit run `49389630495`: success.
 
 The standard workflow was restored before this Commit; there is no Oxfmt diagnostic probe in the final tree. Dedicated Settings browser/axe QA remains unrun and must not be implied by these source-contract tests.
+
+
+## Settings browser QA and contrast correction — exact commit 3b77c41f978cc744223c54da4c62a84cc6bdb986
+
+Settings Browser run 49394245546:
+- 8 Playwright tests passed, 0 failed, 0 skipped; 57 assertions passed.
+- Mock fixture startup, isolated SQLite, Wayfinder, npm ci, Playwright/axe/Chromium install and Vite fixture server all succeeded.
+- No horizontal overflow at 375px / 768px / 1440px.
+- axe serious/critical WCAG 2.1 A/AA scans passed for tested Profile, Appearance and Security states.
+- Initial run found genuine color-contrast failures; warning, inactive appearance label and Passkey badge colors were fixed. No axe rule or threshold was disabled.
+
+Tests workflow run 49394245233:
+- SQLite PHPUnit: 1,217 tests / 10,170 assertions / 13 skipped; job success.
+- Purchase integrity, workflow regression, migration rollback/reapply: success.
+- Wayfinder, Oxfmt/static quality: success; 269 files linted without warnings/errors.
+- Public OpenAPI contract lint: success.
+- Frontend contracts: 339 passed / 0 failed / 0 skipped.
+- Frontend Build and SQLite loyalty regression: success.
+- Assistant4 browser, Live Qwen3.5 Persian and Live Piper/Faster-Whisper: success.
+
+Security audit run 49394245235: success.
+
+Generic format, format-commit and gated authenticated AI staging-load were skipped and are not passed. Independent MySQL 8.4 full suite and rollback/reapply last passed on bb25743; current presentation-only Settings commit did not trigger the MySQL workflow.
+
+Acceptance limits: mock fixtures only; no live Passkey or 2FA mutation, session revoke or account deletion; manual screen-reader review and screenshot/pixel-diff baselines remain unrun.

@@ -31,9 +31,9 @@
 | `resources/js/components/app-sidebar-header.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/app-sidebar.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/app-top-navigation.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/appearance-tabs.tsx` | برچسب‌های فارسی و aria-pressed اضافه شد؛ visual/keyboard QA باز |
+| `resources/js/components/appearance-tabs.tsx` | متن فارسی و aria-pressed؛ کنتراست inactive و Browser/axe checks passed؛ full keyboard/visual audit pending |
 | `resources/js/components/breadcrumbs.tsx` | برش RTL/جهت separator؛ پذیرش بصری و کیبورد pending |
-| `resources/js/components/delete-user.tsx` | هشدار حذف حساب و Dialog فارسی شدند؛ permission gate و تأیید رمز حفظ شد؛ QA مرورگر pending |
+| `resources/js/components/delete-user.tsx` | هشدار حذف حساب و Dialog فارسی؛ permission gate/تأیید رمز حفظ؛ contrast fix و dialog smoke passed؛ submit واقعی اجرا نشده |
 | `resources/js/components/heading.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/input-error.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/landing/header.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
@@ -43,10 +43,10 @@
 | `resources/js/components/nav-footer.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/nav-main.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/nav-user.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/passkey-item.tsx` | ثبت/حذف کلید و Dialog فارسی؛ server action حفظ؛ QA pending |
+| `resources/js/components/passkey-item.tsx` | متن/دیالوگ فارسی و contrast badge اصلاح شد؛ browser confirmation state passed؛ WebAuthn remove flow واقعی pending |
 | `resources/js/components/passkey-register.tsx` | فرم نام‌گذاری و state فارسی؛ WebAuthn register حفظ؛ QA pending |
 | `resources/js/components/passkey-verify.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/password-input.tsx` | نام دسترس‌پذیر نمایش/پنهان‌کردن رمز فارسی شد؛ keyboard/screen reader و پذیرش کامل pending |
+| `resources/js/components/password-input.tsx` | نام فارسی، aria-pressed و Tab keyboard access اصلاح شد؛ Browser Security test passed؛ full keyboard/screen-reader review pending |
 | `resources/js/components/text-link.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/two-factor-recovery-codes.tsx` | نمایش/تولید دوباره کدها فارسی؛ پنهان‌سازی و server action حفظ؛ QA pending |
 | `resources/js/components/two-factor-setup-modal.tsx` | QR/OTP/manual key فارسی و فیلدهای فنی LTR؛ server confirmation حفظ؛ QA pending |

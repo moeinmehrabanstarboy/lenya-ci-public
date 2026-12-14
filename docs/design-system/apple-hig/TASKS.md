@@ -115,3 +115,18 @@
 - UI pages: 12 مورد partial، 119 مورد هنوز در انتظار، 0 مورد پذیرفته‌شده کامل از 131.
 - Components: 12 مورد تغییر partial، 74 مورد در انتظار، 0 مورد پذیرفته‌شده کامل از 86.
 - آخرین exact-head CI کد روی `bb25743` موفق؛ Browser/Accessibility Settings همچنان باز.
+
+
+## Settings Browser QA — validated on 3b77c41
+- [x] Add isolated Settings Playwright harness with mock Inertia props and no mutating network requests.
+- [x] Pass 8/8 Settings browser tests and 57 assertions; no skips.
+- [x] Pass axe serious/critical WCAG 2.1 A/AA checks for tested Profile, Appearance and Security states.
+- [x] Pass horizontal-overflow checks at 375px, 768px and 1440px.
+- [x] Fix measured contrast failures in the account deletion warning, Appearance mode labels and Passkey authenticator badge.
+- [x] Pass exact-head Quality, 339 Frontend contracts, Build and Dependency audit on 3b77c41.
+- [ ] Complete keyboard traversal for every Settings control and manually review with a screen reader.
+- [ ] Add screenshot baselines/pixel-diff across Light/Dark and responsive viewports.
+- [ ] Exercise isolated mocked 2FA QR/OTP/recovery and WebAuthn registration/removal transitions without live credentials or mutations.
+- [ ] Run a new MySQL 8.4 workflow for a later combined or backend-affecting slice; current Settings presentation-only commit did not trigger it.
+
+Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist items (about 45% checklist completion; not equal to full project completion).
