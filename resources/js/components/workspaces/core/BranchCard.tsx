@@ -31,7 +31,7 @@ export default function BranchCard({ branch, canManageBranches = true, onEdit, o
     const operationsBase = workspaceId > 0 ? '/workspaces/' + workspaceId + '/branches/' + branch.id : '';
     const address = [branch.city, branch.province, branch.address].filter(Boolean).join('، ');
     return (
-        <article className="rounded-xl border bg-card p-4 sm:p-5">
+        <article className="workspace-branch-card rounded-xl border bg-card p-4 sm:p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
