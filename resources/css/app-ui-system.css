@@ -784,6 +784,26 @@
     border-color: var(--lenya-color-border);
 }
 
+.workspace-branches-pagination a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    color: var(--lenya-color-content);
+    transition:
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.workspace-branches-pagination a:hover {
+    border-color: var(--lenya-color-interactive);
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
 .workspace-branches-delete {
     border-color: color-mix(in srgb, var(--lenya-color-danger) 36%, var(--lenya-color-border));
     background: color-mix(in srgb, var(--lenya-color-danger) 6%, var(--lenya-color-surface));
