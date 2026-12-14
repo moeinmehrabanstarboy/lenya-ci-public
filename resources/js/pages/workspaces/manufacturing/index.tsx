@@ -669,6 +669,138 @@ export default function ManufacturingIndex() {
                 .sort((a, b) => b.version - a.version),
         [props.asOfDate, props.boms],
     );
+    const openPrerequisiteGuide = (target: GuideTarget) => {
+        setGuideTarget(target);
+        setGuideOpen(true);
+    };
+    const catalogUrl =
+        '/workspaces/' + workspace.id + '/operations/catalog';
+    const inventoryUrl =
+        '/workspaces/' + workspace.id + '/operations/inventory';
+    const matchingApprovedBoms = approvedBoms.filter(
+        (bom) =>
+            !orderForm.data.product_id ||
+            bom.product_id === Number(orderForm.data.product_id),
+    );
+    const matchingDraftBoms = props.boms.filter(
+        (bom) =>
+            bom.status === 'draft' &&
+            (!orderForm.data.product_id ||
+                bom.product_id === Number(orderForm.data.product_id)),
+    );
+    const productStep: ManufacturingGuideStep = {
+        id: 'inventory-product',
+        title: 'کالای قابل ردیابی در موجودی',
+        description:
+            'محصول نهایی و مواد اولیه باید به‌عنوان کالای فعال با واحد اندازه‌گیری و امکان کنترل موجودی در کاتالوگ همین فضای کاری ثبت شده باشند.',
+        status: props.products.length > 0 ? 'ready' : 'missing',
+        actionLabel: 'رفتن به ساخت کالا',
+        href: catalogUrl,
+    };
+    const warehouseStep: ManufacturingGuideStep = {
+        id: 'warehouse',
+        title: 'انبار فعال در محدوده مجاز',
+        description:
+            'برای ثبت سفارش تولید، یک انبار فعال و قابل دسترس در همین فضای کاری و محدوده شعبه لازم است. ورود و خروج تولید به گردش همین انبار متصل می‌شود.',
+        status: props.warehouses.length > 0 ? 'ready' : 'missing',
+        actionLabel: 'ساخت یا بررسی انبار',
+        href: inventoryUrl,
+    };
+    const approvedBomStep: ManufacturingGuideStep = {
+        id: 'approved-bom',
+        title: 'نسخه معتبر و تأییدشده فرمول',
+        description:
+            matchingDraftBoms.length > 0
+                ? 'نسخه پیش‌نویس برای این محصول وجود دارد. آن را در بخش فرمول‌های تولید بازبینی و پس از تکمیل اقلام و مراحل لازم تأیید کنید.'
+                : 'برای این محصول نسخه فرمول تأییدشده و دارای بازه اعتبار جاری وجود ندارد. ابتدا نسخه فرمول را بسازید، مواد و مقدار خروجی را تکمیل و سپس آن را تأیید کنید.',
+        status: matchingApprovedBoms.length > 0 ? 'ready' : 'missing',
+        actionLabel:
+            matchingDraftBoms.length > 0
+                ? 'بازبینی و تأیید نسخه'
+                : 'ساخت نسخه فرمول',
+        onAction: () => setActiveTab('boms'),
+    };
+    const workCenterStep: ManufacturingGuideStep = {
+        id: 'work-center',
+        title: 'خط یا مرکز کاری',
+        description:
+            'خط تولید برای تعریف مراحل استاندارد فرمول و زمان‌بندی ظرفیت لازم است؛ اما در فرم ایجاد سفارش، انتخاب خط اختیاری است و نبود آن مانع ثبت سفارش نمی‌شود.',
+        status: props.workCenters.length > 0 ? 'ready' : 'recommended',
+        actionLabel: 'مدیریت خطوط تولید',
+        onAction: () => setActiveTab('centers'),
+    };
+    const guideDefinitions: Record<
+        GuideTarget,
+        {
+            title: string;
+            description: string;
+            steps: ManufacturingGuideStep[];
+        }
+    > = {
+        'finished-product': {
+            title: 'ابتدا محصول نهایی را در کاتالوگ بسازید',
+            description:
+                'هنوز کالای قابل انتخابی در محدوده دسترسی شما وجود ندارد. برای اینکه فرمول و سفارش تولید به یک محصول واقعی متصل شوند، آن را یک‌بار در کاتالوگ ثبت کنید.',
+            steps: [productStep],
+        },
+        material: {
+            title: 'برای فرمول، کالای ماده اولیه تعریف نشده است',
+            description:
+                'هر ردیف فرمول باید به یک کالای واقعی با واحد اندازه‌گیری مشخص متصل باشد. کالا را از کاتالوگ ثبت کنید و سپس به همین فرم برگردید.',
+            steps: [productStep],
+        },
+        'approved-bom': {
+            title: 'پیش‌نیازهای ثبت سفارش تولید کامل نیست',
+            description:
+                'سفارش تولید فقط با محصول معتبر، نسخه فرمول تأییدشده و انبار فعال قابل ثبت است. وضعیت هر مورد را در ادامه ببینید و فقط موارد ناقص را تکمیل کنید.',
+            steps: [
+                productStep,
+                approvedBomStep,
+                warehouseStep,
+                workCenterStep,
+            ],
+        },
+        warehouse: {
+            title: 'قبل از ادامه، انبار تولید را تعریف کنید',
+            description:
+                'برای ثبت سفارش و ردیابی دقیق مصرف مواد و رسید محصول نهایی، باید یک انبار فعال و در دسترس برای این فضای کاری وجود داشته باشد.',
+            steps: [warehouseStep],
+        },
+        'work-center': {
+            title: 'خط تولید در این فضا تعریف نشده است',
+            description:
+                'برای افزودن مراحل عملیاتی به فرمول و زمان‌بندی ظرفیت، یک خط تولید بسازید. توجه کنید انتخاب خط در فرم سفارش اختیاری است.',
+            steps: [workCenterStep],
+        },
+        'work-station': {
+            title: 'ابتدا خط تولید و ایستگاه کاری را آماده کنید',
+            description:
+                'ایستگاه کاری زیرمجموعه یک خط تولید است. ابتدا خط را بسازید و سپس ایستگاه‌های همان خط را ثبت کنید.',
+            steps: [
+                workCenterStep,
+                {
+                    id: 'work-station',
+                    title: 'ایستگاه کاری',
+                    description:
+                        'بعد از ایجاد خط، از کارت همان خط یک ایستگاه جدید بسازید. کد ایستگاه به‌صورت خودکار در محدوده همان خط تولید می‌شود.',
+                    status:
+                        props.workStations.length > 0 ? 'ready' : 'missing',
+                    actionLabel: 'رفتن به خطوط و ایستگاه‌ها',
+                    onAction: () => {
+                        setSelectedCenter(
+                            props.workCenters[0]
+                                ? String(props.workCenters[0].id)
+                                : '',
+                        );
+                        setActiveTab('centers');
+                    },
+                },
+            ],
+        },
+    };
+    const guideContent =
+        guideTarget === null ? null : guideDefinitions[guideTarget];
+
     const selectableBomItems = useMemo(() => {
         const result: Array<{ item: BomItemOption; depth: number }> = [];
         const visitedBomIds = new Set<number>();
