@@ -388,3 +388,43 @@
         animation: none !important;
     }
 }
+
+
+/* All remaining command-page headers inherit the same neutral Lenya shell. */
+.workspace-command-page > header,
+.workspace-command-page > div:first-child {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: none;
+}
+
+.workspace-command-page > header::after,
+.workspace-command-page > div:first-child::after {
+    display: none;
+}
+
+.workspace-command-page > header :where(h1, h2),
+.workspace-command-page > div:first-child :where(h1, h2) {
+    color: var(--lenya-color-content);
+    font-weight: 750;
+    letter-spacing: normal;
+}
+
+.workspace-command-page > header :where(p),
+.workspace-command-page > div:first-child :where(p) {
+    color: var(--lenya-color-content-secondary);
+}
+
+.workspace-command-page > header :where(a),
+.workspace-command-page > div:first-child :where(a) {
+    color: var(--lenya-color-interactive);
+}
+
+.workspace-command-page > header [data-slot='button'][data-variant='outline'],
+.workspace-command-page > div:first-child [data-slot='button'][data-variant='outline'] {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
