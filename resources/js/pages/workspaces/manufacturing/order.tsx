@@ -167,6 +167,7 @@ type Props = {
     canManage: boolean;
     canViewFinance: boolean;
     canManageFinance: boolean;
+    canManageFinancialReferences: boolean;
     directCostTotal: string | null;
     directCostByType: Record<string, string>;
     plannedLaborCost: string | null;
@@ -272,12 +273,14 @@ function SelectField({
     onChange,
     options,
     required = false,
+    onEmptyClick,
 }: {
     label: string;
     value: string;
     onChange: (value: string) => void;
     options: { value: string; label: string }[];
     required?: boolean;
+    onEmptyClick?: () => void;
 }) {
     return (
         <label className="grid min-w-0 gap-1.5 text-sm">
@@ -286,9 +289,26 @@ function SelectField({
                 required={required}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
+                onClick={() => {
+                    if (options.length === 0) onEmptyClick?.();
+                }}
+                onKeyDown={(event) => {
+                    if (
+                        options.length === 0 &&
+                        onEmptyClick &&
+                        (event.key === 'Enter' || event.key === ' ')
+                    ) {
+                        event.preventDefault();
+                        onEmptyClick();
+                    }
+                }}
                 className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-                <option value="">انتخاب کنید</option>
+                <option value="">
+                    {options.length === 0 && onEmptyClick
+                        ? 'موردی ثبت نشده؛ برای راهنما کلیک کنید'
+                        : 'انتخاب کنید'}
+                </option>
                 {options.map((option) => (
                     <option key={option.value} value={option.value}>
                         {option.label}
@@ -326,6 +346,8 @@ export default function ManufacturingOrderPage() {
     const { order } = props;
     const [wipVarianceReason, setWipVarianceReason] = useState('');
     const [stockGuideOpen, setStockGuideOpen] = useState(false);
+    const [costPrerequisiteGuideOpen, setCostPrerequisiteGuideOpen] =
+        useState(false);
     const [stockGuideMessage, setStockGuideMessage] = useState(
         'برای رزرو مواد، موجودی آزاد کافی در انبار سفارش ثبت نشده است.',
     );
@@ -388,6 +410,45 @@ export default function ManufacturingOrderPage() {
         reason: '',
         idempotency_key: key('mfg-wip-reversal'),
     });
+    const costPrerequisiteSteps: ManufacturingGuideStep[] = [
+        {
+            id: 'production-cost-account',
+            title: 'حساب مالی فعال با ارز سفارش',
+            description:
+                'برای ثبت هزینه دستمزد یا سربار، حسابی فعال با ارز ' +
+                props.currency +
+                ' و در محدوده مجاز شعبه این سفارش لازم است. حساب نامرتبط با ارز یا شعبه در این فرم نمایش داده نمی‌شود.',
+            status:
+                props.financialAccounts.length > 0 ? 'ready' : 'missing',
+            ...(props.canManageFinance
+                ? {
+                      actionLabel: 'ساخت یا بررسی حساب مالی',
+                      href:
+                          '/workspaces/' +
+                          props.workspaceId +
+                          '/financial-accounts',
+                  }
+                : {}),
+        },
+        {
+            id: 'production-expense-category',
+            title: 'دسته هزینه فعال',
+            description: props.canManageFinancialReferences
+                ? 'دسته هزینه از مراجع مالی سراسری فضای کاری انتخاب می‌شود. در صورت نبود دسته فعال، آن را در دفترکل ایجاد و سپس به سفارش برگردید.'
+                : 'دسته‌های مالی مرجع مشترک همه شعب هستند و ایجاد آن‌ها فقط با مجوز مالک یا مدیر فضای کاری انجام می‌شود. از مدیر بخواهید یک دسته هزینه فعال ایجاد کند.',
+            status:
+                props.expenseCategories.length > 0 ? 'ready' : 'missing',
+            ...(props.canManageFinancialReferences
+                ? {
+                      actionLabel: 'ساخت یا بررسی دسته هزینه',
+                      href:
+                          '/workspaces/' +
+                          props.workspaceId +
+                          '/ledger',
+                  }
+                : {}),
+        },
+    ];
 
     function planSchedule(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -1679,17 +1740,28 @@ export default function ManufacturingOrderPage() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            {props.financialAccounts.length === 0 ||
-                            props.expenseCategories.length === 0 ? (
-                                <Empty>
-                                    برای ثبت هزینه، حساب مالی و دسته هزینه فعال
-                                    با ارز سازمان تعریف کنید.
-                                </Empty>
-                            ) : (
-                                <form
-                                    onSubmit={recordCost}
-                                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-                                >
+                            {(props.financialAccounts.length === 0 ||
+                                props.expenseCategories.length === 0) && (
+                                <div className="flex flex-col gap-2 rounded-xl border border-dashed bg-muted/30 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                                    <p className="leading-6 text-muted-foreground">
+                                        پیش‌نیاز ثبت هزینه کامل نیست. فهرست خالی حساب یا دسته هزینه را انتخاب کنید تا راهنمای ساخت آن باز شود.
+                                    </p>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                            setCostPrerequisiteGuideOpen(true)
+                                        }
+                                    >
+                                        راهنمای پیش‌نیازها
+                                    </Button>
+                                </div>
+                            )}
+                            <form
+                                onSubmit={recordCost}
+                                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                            >
                                     <SelectField
                                         label="نوع هزینه"
                                         value={costForm.data.cost_type}
@@ -1748,6 +1820,9 @@ export default function ManufacturingOrderPage() {
                                                 label: account.name,
                                             }),
                                         )}
+                                        onEmptyClick={() =>
+                                            setCostPrerequisiteGuideOpen(true)
+                                        }
                                     />
                                     <SelectField
                                         label="دسته هزینه"
@@ -1762,6 +1837,9 @@ export default function ManufacturingOrderPage() {
                                                 label: category.name,
                                             }),
                                         )}
+                                        onEmptyClick={() =>
+                                            setCostPrerequisiteGuideOpen(true)
+                                        }
                                     />
                                     <Field
                                         label="شرح"
@@ -1781,7 +1859,13 @@ export default function ManufacturingOrderPage() {
                                         }
                                     />
                                     <div className="flex items-end">
-                                        <Button disabled={costForm.processing}>
+                                        <Button
+                                            disabled={
+                                                costForm.processing ||
+                                                props.financialAccounts.length === 0 ||
+                                                props.expenseCategories.length === 0
+                                            }
+                                        >
                                             ثبت هزینه در دفترکل
                                         </Button>
                                     </div>
@@ -1794,8 +1878,7 @@ export default function ManufacturingOrderPage() {
                                             costForm.errors.idempotency_key
                                         }
                                     />
-                                </form>
-                            )}
+                            </form>
                         </CardContent>
                     </Card>
                 )}
@@ -2298,6 +2381,14 @@ export default function ManufacturingOrderPage() {
                         },
                     ]}
                     footerNote="راهنما به انبار همین فضای کاری هدایت می‌کند. کالا، انبار و مقدار را کنترل کنید و فقط موجودی واقعی را ثبت کنید؛ سپس به سفارش برگردید."
+                />
+                <ManufacturingPrerequisiteGuideDialog
+                    open={costPrerequisiteGuideOpen}
+                    onOpenChange={setCostPrerequisiteGuideOpen}
+                    title="پیش‌نیازهای ثبت هزینه تولید کامل نیست"
+                    description="ثبت هزینه واقعی سفارش علاوه بر دسترسی مالی، به حساب فعال با ارز و شعبه مناسب و یک دسته هزینه فعال نیاز دارد. وضعیت هر مرجع و مسیر آماده‌سازی آن را در ادامه بررسی کنید."
+                    steps={costPrerequisiteSteps}
+                    footerNote="بعد از ایجاد یا فعال‌سازی منابع، دوباره به سفارش تولید برگردید. حساب مالی باید با ارز سفارش سازگار باشد؛ دسته هزینه مرجع سراسری است و دسترسی شعبه‌ای اجازه ساخت یا تغییر آن را نمی‌دهد."
                 />
             </main>
         </>
