@@ -23,7 +23,7 @@ export default function AppearanceToggleTab({
             role="group"
             aria-label="حالت نمایش"
             className={cn(
-                'inline-flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800',
+                'lenya-appearance-tabs inline-flex flex-wrap gap-1 rounded-xl p-1',
                 className,
             )}
             {...props}
@@ -35,10 +35,10 @@ export default function AppearanceToggleTab({
                     aria-pressed={appearance === value}
                     onClick={() => updateAppearance(value)}
                     className={cn(
-                        'flex min-h-10 items-center gap-2 rounded-md px-3.5 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                        'lenya-appearance-tab flex min-h-11 items-center gap-2 rounded-lg px-3.5 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                         appearance === value
-                            ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                            : 'text-neutral-600 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
+                            ? 'is-active'
+                            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                     )}
                 >
                     <Icon className="size-4" aria-hidden="true" />
