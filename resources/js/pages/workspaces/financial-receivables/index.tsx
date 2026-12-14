@@ -108,7 +108,7 @@ export default function FinancialReceivablesPage() {
     return (
         <>
             <Head title={'حساب‌های دریافتنی ـ ' + props.workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="financial-command-page financial-command-page--receivables mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
@@ -392,7 +392,7 @@ export default function FinancialReceivablesPage() {
                         </article>
                     ))}
                 </section>
-            </main>
+            </div>
         </>
     );
 }
