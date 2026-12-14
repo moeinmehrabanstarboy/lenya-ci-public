@@ -345,8 +345,8 @@ jobs:
 
       - name: Emit canonical Oxfmt output for design-system files
         run: |
-          npm exec -- vp fmt tests/Frontend/DesignSystem/lenya-design-system.test.mjs resources/css/app-navigation.css resources/css/dashboard-experience.css resources/js/pages/dashboard.tsx
-          for target in resources/css/app-navigation.css resources/css/dashboard-experience.css resources/js/pages/dashboard.tsx; do
+          npm exec -- vp fmt tests/Frontend/DesignSystem/lenya-design-system.test.mjs tests/Frontend/CoreWorkspace/core-workspace.test.mjs resources/css/app-navigation.css resources/css/dashboard-experience.css resources/js/pages/dashboard.tsx
+          for target in tests/Frontend/DesignSystem/lenya-design-system.test.mjs tests/Frontend/CoreWorkspace/core-workspace.test.mjs resources/css/app-navigation.css resources/css/dashboard-experience.css resources/js/pages/dashboard.tsx; do
             marker="$(printf '%s' "$target" | tr '/.-' '___')"
             printf 'BEGIN_LENYA_OXFMT_%s_BASE64\\n' "$marker"
             base64 -w 0 "$target"

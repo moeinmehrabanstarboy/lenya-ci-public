@@ -715,7 +715,7 @@ await test('dashboard presents the immersive control center without replacing li
 
     for (const token of [
         'DashboardHero',
-        'dashboard-network-scene',
+        'dashboard-hero-copy',
         'dashboard-hero-footer',
         'WorkspaceTenantSwitcher',
         'WorkspaceQuotaNotice',

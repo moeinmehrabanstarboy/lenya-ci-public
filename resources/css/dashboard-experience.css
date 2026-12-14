@@ -131,10 +131,6 @@
     background-color: var(--lenya-color-success);
 }
 
-.dashboard-network-scene {
-    display: none;
-}
-
 .dashboard-hero-footer {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -239,7 +235,7 @@
 }
 
 .dashboard-stat-card,
-.dashboard-experience [data-slot="card"] {
+.dashboard-experience [data-slot='card'] {
     min-width: 0;
     border: 1px solid var(--lenya-color-border);
     border-radius: var(--lenya-radius-card);
@@ -247,12 +243,11 @@
     box-shadow: none;
     transition:
         border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
-        background-color var(--lenya-duration-fast)
-            var(--lenya-easing-standard);
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
 }
 
 .dashboard-stat-card:hover,
-.dashboard-experience [data-slot="card"]:has(a:hover, button:hover) {
+.dashboard-experience [data-slot='card']:has(a:hover, button:hover) {
     border-color: color-mix(
         in srgb,
         var(--lenya-color-interactive) 35%,
@@ -321,8 +316,7 @@
     font-weight: 600;
     transition:
         border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
-        background-color var(--lenya-duration-fast)
-            var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
         color var(--lenya-duration-fast) var(--lenya-easing-standard);
 }
 
@@ -397,7 +391,25 @@
     direction: ltr;
 }
 
-.dashboard-experience :where(input[type="search"], select),
+
+.dashboard-motion-ready [data-dashboard-reveal]:not(.is-dashboard-visible) {
+    opacity: 0;
+    transform: translate3d(0, 0.35rem, 0);
+}
+
+[data-dashboard-reveal] {
+    transition:
+        opacity 180ms var(--lenya-easing-standard),
+        transform 180ms var(--lenya-easing-standard);
+    transition-delay: var(--dashboard-reveal-delay, 0ms);
+}
+
+[data-dashboard-reveal].is-dashboard-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+}
+
+.dashboard-experience :where(input[type='search'], select),
 .dashboard-search-control {
     min-height: 2.75rem;
     border-color: var(--lenya-color-border);
@@ -406,14 +418,11 @@
     color: var(--lenya-color-content);
 }
 
-.dashboard-experience :where(input[type="search"], select):focus-visible,
+.dashboard-experience :where(input[type='search'], select):focus-visible,
 .dashboard-search-control:focus-visible {
     border-color: var(--lenya-color-interactive);
-    outline: 2px solid color-mix(
-        in srgb,
-        var(--lenya-color-interactive) 24%,
-        transparent
-    );
+    outline: 2px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 24%, transparent);
     outline-offset: 1px;
 }
 

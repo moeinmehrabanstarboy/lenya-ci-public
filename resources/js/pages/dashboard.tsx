@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
     Activity,
     Archive,
@@ -48,7 +48,7 @@ function StatCard({
     caption: string;
 }) {
     return (
-        <Card className="dashboard-stat-card">
+        <Card className="dashboard-stat-card" data-dashboard-reveal>
             <CardContent className="flex items-center gap-4 p-5 sm:p-5">
                 <div className="dashboard-stat-icon">{icon}</div>
                 <div className="min-w-0">
@@ -84,7 +84,8 @@ function WorkspaceGroup({
 }) {
     return (
         <section
-            className="dashboard-workspace-section space-y-4"
+            className="dashboard-workspace-section is-dashboard-visible space-y-4"
+            data-dashboard-reveal
             aria-labelledby={kind + '-workspaces-title'}
         >
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -168,6 +169,7 @@ function DashboardHero({
     return (
         <section
             className="dashboard-hero"
+            data-dashboard-reveal
             aria-labelledby="dashboard-title"
         >
             <div className="dashboard-hero-grid">
@@ -234,7 +236,6 @@ function DashboardHero({
                         </span>
                     </div>
                 </div>
-
             </div>
 
             <div className="dashboard-hero-footer">
@@ -359,6 +360,75 @@ export default function Dashboard() {
     const totalWorkspaceCount = personal.length + business.length;
     const canCreate = quota?.canCreate ?? false;
 
+
+    useEffect(() => {
+        const elements = Array.from(
+            document.querySelectorAll<HTMLElement>(
+                '[data-dashboard-reveal]:not(.is-dashboard-visible)',
+            ),
+        );
+        const motionPreference = window.matchMedia(
+            '(prefers-reduced-motion: reduce)',
+        );
+
+        const showAll = () => {
+            document
+                .querySelectorAll<HTMLElement>('[data-dashboard-reveal]')
+                .forEach((element) => {
+                    element.classList.add('is-dashboard-visible');
+                });
+        };
+
+        if (motionPreference.matches || !('IntersectionObserver' in window)) {
+            showAll();
+            return;
+        }
+
+        document.documentElement.classList.add('dashboard-motion-ready');
+
+        const observer = new IntersectionObserver(
+            (entries, currentObserver) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+
+                    entry.target.classList.add('is-dashboard-visible');
+                    currentObserver.unobserve(entry.target);
+                });
+            },
+            {
+                threshold: 0.1,
+                rootMargin: '0px 0px -24px 0px',
+            },
+        );
+
+        elements.forEach((element, index) => {
+            element.style.setProperty(
+                '--dashboard-reveal-delay',
+                String((index % 3) * 35) + 'ms',
+            );
+            observer.observe(element);
+        });
+
+        const handleMotionChange = (event: MediaQueryListEvent) => {
+            if (!event.matches) return;
+
+            document.documentElement.classList.remove('dashboard-motion-ready');
+            observer.disconnect();
+            showAll();
+        };
+
+        motionPreference.addEventListener?.('change', handleMotionChange);
+
+        return () => {
+            observer.disconnect();
+            motionPreference.removeEventListener?.(
+                'change',
+                handleMotionChange,
+            );
+            document.documentElement.classList.remove('dashboard-motion-ready');
+        };
+    }, []);
+
     const visibleGroups = useMemo(
         () => ({
             // The authenticated user's own personal workspace is a permanent
@@ -467,6 +537,7 @@ export default function Dashboard() {
                 <section
                     aria-label="خلاصه فضاهای کاری"
                     className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    data-dashboard-reveal
                 >
                     <StatCard
                         title="فضاهای کاری فعال"
@@ -541,11 +612,10 @@ export default function Dashboard() {
                     <section
                         id="workspaces"
                         className="dashboard-workspaces space-y-7"
+                        data-dashboard-reveal
                         aria-labelledby="workspaces-heading"
                     >
-                        <div
-                            className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
-                        >
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                             <div>
                                 <span className="dashboard-section-kicker">
                                     <Workflow
@@ -713,9 +783,8 @@ export default function Dashboard() {
                     />
                 )}
 
-                <section
-                    className="dashboard-security-note"
-                >
+                <section className="dashboard-security-note"
+                    data-dashboard-reveal>
                     <span className="dashboard-security-icon">
                         <ShieldCheck aria-hidden="true" className="size-5" />
                     </span>
