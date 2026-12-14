@@ -317,7 +317,7 @@ export default function SmsIndex({
     return (
         <>
             <Head title={'پنل پیامک ـ ' + workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main dir="rtl" className="workspace-command-page workspace-command-page--sms mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header>
                     <h1 className="text-2xl font-bold">پنل پیامک</h1>
                     <p className="mt-1 text-sm text-muted-foreground">
