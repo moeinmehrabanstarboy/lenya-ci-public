@@ -1857,3 +1857,32 @@ input[type='range'] {
         transition: none !important;
     }
 }
+
+
+/* Sidebar layout top bar and workspace switcher context. */
+.lenya-app-sidebar-topbar {
+    border-color: var(--lenya-color-border);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.lenya-app-sidebar-topbar > div:first-child {
+    min-width: 0;
+}
+
+.lenya-app-sidebar-topbar [data-sidebar='trigger'] {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    color: var(--lenya-color-content-secondary);
+}
+
+.lenya-app-sidebar-topbar [data-sidebar='trigger']:hover {
+    background-color: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.lenya-app-sidebar-topbar [data-sidebar='trigger']:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
