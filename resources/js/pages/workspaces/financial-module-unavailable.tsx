@@ -25,7 +25,7 @@ export default function FinancialModuleUnavailablePage({
     return (
         <>
             <Head title={moduleTitle + ' ـ ' + workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="financial-command-page mx-auto max-w-3xl space-y-5 p-4 md:p-8"
             >
@@ -74,7 +74,7 @@ export default function FinancialModuleUnavailablePage({
                         </Link>
                     </div>
                 </section>
-            </main>
+            </div>
         </>
     );
 }
