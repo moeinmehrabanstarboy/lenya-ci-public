@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
     Activity,
     Archive,
@@ -48,7 +48,7 @@ function StatCard({
     caption: string;
 }) {
     return (
-        <Card className="dashboard-stat-card" data-dashboard-reveal>
+        <Card className="dashboard-stat-card">
             <CardContent className="flex items-center gap-4 p-5 sm:p-5">
                 <div className="dashboard-stat-icon">{icon}</div>
                 <div className="min-w-0">
@@ -84,8 +84,7 @@ function WorkspaceGroup({
 }) {
     return (
         <section
-            className="dashboard-workspace-section is-dashboard-visible space-y-4"
-            data-dashboard-reveal
+            className="dashboard-workspace-section space-y-4"
             aria-labelledby={kind + '-workspaces-title'}
         >
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -170,18 +169,7 @@ function DashboardHero({
         <section
             className="dashboard-hero"
             aria-labelledby="dashboard-title"
-            data-dashboard-reveal
         >
-            <div className="dashboard-hero-noise" aria-hidden="true" />
-            <div
-                className="dashboard-hero-glow dashboard-hero-glow-one"
-                aria-hidden="true"
-            />
-            <div
-                className="dashboard-hero-glow dashboard-hero-glow-two"
-                aria-hidden="true"
-            />
-
             <div className="dashboard-hero-grid">
                 <div className="dashboard-hero-copy">
                     <span className="dashboard-hero-eyebrow">
@@ -247,90 +235,6 @@ function DashboardHero({
                     </div>
                 </div>
 
-                <div className="dashboard-network-scene" aria-hidden="true">
-                    <svg
-                        className="dashboard-network-lines"
-                        viewBox="0 0 560 440"
-                        fill="none"
-                    >
-                        <defs>
-                            <linearGradient
-                                id="dashboard-flow-line"
-                                x1="30"
-                                y1="30"
-                                x2="530"
-                                y2="410"
-                                gradientUnits="userSpaceOnUse"
-                            >
-                                <stop stopColor="#B9F2C5" stopOpacity=".08" />
-                                <stop
-                                    offset=".5"
-                                    stopColor="#A7E9B5"
-                                    stopOpacity=".75"
-                                />
-                                <stop
-                                    offset="1"
-                                    stopColor="#B9F2C5"
-                                    stopOpacity=".08"
-                                />
-                            </linearGradient>
-                        </defs>
-                        <path
-                            d="M280 220 90 83M280 220 280 42M280 220 470 83M280 220 90 357M280 220 280 398M280 220 470 357"
-                            stroke="url(#dashboard-flow-line)"
-                            strokeWidth="1.7"
-                            strokeDasharray="5 8"
-                            className="dashboard-network-dash"
-                        />
-                        <circle
-                            cx="280"
-                            cy="220"
-                            r="118"
-                            stroke="#A8E8B6"
-                            strokeOpacity=".22"
-                        />
-                        <circle
-                            cx="280"
-                            cy="220"
-                            r="158"
-                            stroke="#A8E8B6"
-                            strokeOpacity=".12"
-                            strokeDasharray="3 9"
-                        />
-                    </svg>
-
-                    <div className="dashboard-network-core">
-                        <span className="dashboard-network-core-orbit" />
-                        <span className="dashboard-network-core-mark">ل</span>
-                        <strong>لنیا</strong>
-                        <small>فضای کاری یکپارچه</small>
-                    </div>
-
-                    <div className="dashboard-network-node dashboard-network-node-top-right">
-                        <span>◈</span>
-                        <strong>امور مالی</strong>
-                    </div>
-                    <div className="dashboard-network-node dashboard-network-node-top-center">
-                        <span>▥</span>
-                        <strong>گزارش‌ها</strong>
-                    </div>
-                    <div className="dashboard-network-node dashboard-network-node-top-left">
-                        <span>▦</span>
-                        <strong>عملیات</strong>
-                    </div>
-                    <div className="dashboard-network-node dashboard-network-node-bottom-right">
-                        <span>♧</span>
-                        <strong>اعضا و نقش‌ها</strong>
-                    </div>
-                    <div className="dashboard-network-node dashboard-network-node-bottom-center">
-                        <span>⌂</span>
-                        <strong>فضاها و شعب</strong>
-                    </div>
-                    <div className="dashboard-network-node dashboard-network-node-bottom-left">
-                        <span>▤</span>
-                        <strong>موجودی</strong>
-                    </div>
-                </div>
             </div>
 
             <div className="dashboard-hero-footer">
@@ -455,70 +359,6 @@ export default function Dashboard() {
     const totalWorkspaceCount = personal.length + business.length;
     const canCreate = quota?.canCreate ?? false;
 
-    useEffect(() => {
-        const elements = Array.from(
-            document.querySelectorAll<HTMLElement>('[data-dashboard-reveal]'),
-        );
-        const motionPreference = window.matchMedia(
-            '(prefers-reduced-motion: reduce)',
-        );
-
-        const showAll = () => {
-            elements.forEach((element) => {
-                element.classList.add('is-dashboard-visible');
-            });
-        };
-
-        if (motionPreference.matches || !('IntersectionObserver' in window)) {
-            showAll();
-            return;
-        }
-
-        document.documentElement.classList.add('dashboard-motion-ready');
-
-        const observer = new IntersectionObserver(
-            (entries, currentObserver) => {
-                entries.forEach((entry) => {
-                    if (!entry.isIntersecting) return;
-
-                    entry.target.classList.add('is-dashboard-visible');
-                    currentObserver.unobserve(entry.target);
-                });
-            },
-            {
-                threshold: 0.1,
-                rootMargin: '0px 0px -32px 0px',
-            },
-        );
-
-        elements.forEach((element, index) => {
-            element.style.setProperty(
-                '--dashboard-reveal-delay',
-                String((index % 4) * 65) + 'ms',
-            );
-            observer.observe(element);
-        });
-
-        const handleMotionChange = (event: MediaQueryListEvent) => {
-            if (!event.matches) return;
-
-            document.documentElement.classList.remove('dashboard-motion-ready');
-            observer.disconnect();
-            showAll();
-        };
-
-        motionPreference.addEventListener?.('change', handleMotionChange);
-
-        return () => {
-            observer.disconnect();
-            motionPreference.removeEventListener?.(
-                'change',
-                handleMotionChange,
-            );
-            document.documentElement.classList.remove('dashboard-motion-ready');
-        };
-    }, []);
-
     const visibleGroups = useMemo(
         () => ({
             // The authenticated user's own personal workspace is a permanent
@@ -584,7 +424,6 @@ export default function Dashboard() {
                 <section
                     className="dashboard-account-bar"
                     aria-label="تنظیمات فضای حساب و اشتراک"
-                    data-dashboard-reveal
                 >
                     <div className="dashboard-account-switcher">
                         <div className="dashboard-account-icon">
@@ -678,7 +517,7 @@ export default function Dashboard() {
                 />
 
                 {totalWorkspaceCount === 0 ? (
-                    <section id="workspaces" data-dashboard-reveal>
+                    <section id="workspaces">
                         <WorkspaceEmptyState
                             title="هنوز فضای کاری فعالی ندارید"
                             description={
@@ -706,7 +545,6 @@ export default function Dashboard() {
                     >
                         <div
                             className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
-                            data-dashboard-reveal
                         >
                             <div>
                                 <span className="dashboard-section-kicker">
@@ -736,7 +574,7 @@ export default function Dashboard() {
                                     }
                                     placeholder="جست‌وجو در نام فضا، سازمان یا مالک"
                                     aria-label="جست‌وجوی فضای کاری"
-                                    className="h-10 min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm sm:w-64 dark:border-slate-700 dark:bg-slate-900"
+                                    className="dashboard-search-control h-11 min-w-0 px-3 text-sm sm:w-64"
                                 />
                                 <select
                                     aria-label="مرتب‌سازی فضاهای کاری"
@@ -748,7 +586,7 @@ export default function Dashboard() {
                                                 | 'branches',
                                         )
                                     }
-                                    className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+                                    className="dashboard-search-control h-11 px-3 text-sm"
                                 >
                                     <option value="name">مرتب‌سازی: نام</option>
                                     <option value="branches">
@@ -877,7 +715,6 @@ export default function Dashboard() {
 
                 <section
                     className="dashboard-security-note"
-                    data-dashboard-reveal
                 >
                     <span className="dashboard-security-icon">
                         <ShieldCheck aria-hidden="true" className="size-5" />

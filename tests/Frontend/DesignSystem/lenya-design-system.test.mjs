@@ -17,6 +17,18 @@ const navigationComponent = readFileSync(
     fromRoot('../../../resources/js/components/app-top-navigation.tsx'),
     'utf8',
 );
+const dashboardCss = readFileSync(
+    fromRoot('../../../resources/css/dashboard-experience.css'),
+    'utf8',
+);
+const dashboardPage = readFileSync(
+    fromRoot('../../../resources/js/pages/dashboard.tsx'),
+    'utf8',
+);
+const workspaceCard = readFileSync(
+    fromRoot('../../../resources/js/components/workspaces/core/WorkspaceCard.tsx'),
+    'utf8',
+);
 const skeletonComponent = readFileSync(
     fromRoot('../../../resources/js/components/ui/skeleton.tsx'),
     'utf8',
@@ -132,4 +144,52 @@ void test('navigation retains permission-aware shortcuts and branch setup', () =
     assert.match(navigationComponent, /requiresActiveBranch/);
     assert.match(navigationComponent, /WorkspaceBranchSetupDialog/);
     assert.match(navigationComponent, /router\.post\('\/tenant\/switch'/);
+});
+
+
+void test('the central dashboard uses semantic surfaces without decorative entrance motion', () => {
+    assert.match(dashboardCss, /\.dashboard-hero\s*\{/);
+    assert.match(dashboardCss, /background-color:\s*var\(--lenya-color-surface\)/);
+    assert.match(dashboardCss, /--lenya-color-interactive/);
+    assert.match(dashboardCss, /prefers-reduced-motion:\s*reduce/);
+    assert.doesNotMatch(
+        dashboardCss,
+        /backdrop-filter|filter:\s*blur|@keyframes|animation:/,
+    );
+    assert.doesNotMatch(dashboardPage, /IntersectionObserver|dashboard-motion-ready|data-dashboard-reveal/);
+});
+
+void test('dashboard filters, personal entry, shared workspaces, quota and archive remain available', () => {
+    for (const contract of [
+        "type WorkspaceFilter",
+        "'commercial'",
+        "'industrial'",
+        "'contracting'",
+        "'shared'",
+        'personal: true',
+        "workspaceSort === 'branches'",
+        'WorkspaceQuotaNotice',
+        'WorkspaceOwnershipRequests',
+        'WorkspaceEmptyState',
+        'archivedWorkspaces',
+    ]) {
+        assert.ok(dashboardPage.includes(contract), `Missing dashboard contract: ${contract}`);
+    }
+});
+
+void test('workspace cards preserve financial, branch, vertical and read-only access gates', () => {
+    for (const contract of [
+        'workspace.canViewFinancialAccounts',
+        'workspace.canManageBranches',
+        'workspace.canReadOperations',
+        'workspace.canReadStore',
+        'workspace.canReadRestaurant',
+        'workspace.canReadGaming',
+        'workspace.canReadHospitality',
+        'workspace.isReadOnly',
+        'WorkspaceBranchSetupDialog',
+        '/restore',
+    ]) {
+        assert.ok(workspaceCard.includes(contract), `Missing workspace-card contract: ${contract}`);
+    }
 });
