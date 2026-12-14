@@ -9,17 +9,25 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,store'
         ->name('workspaces.store.vertical');
 });
 
-Route::middleware([...$dashboardMiddleware, 'workspace.profile:*,operations|inventory'])->prefix('/workspaces/{workspace}/operations')->group(function (): void {
-    Route::get('/', [SharedOperationsController::class, 'dashboard'])
-        ->name('workspaces.operations.dashboard');
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:*'])->prefix('/workspaces/{workspace}/operations')->group(function (): void {
+    // The party directory is shared with project accounting for contracting profiles.
+    // No other Operations/Inventory route is opened by this exception.
+    Route::middleware('workspace.profile:*,projects|operations|inventory')->group(function (): void {
+        Route::get('/parties', [SharedOperationsController::class, 'index'])
+            ->defaults('section', 'parties')
+            ->name('workspaces.operations.parties.index');
+        Route::post('/parties', [SharedOperationsController::class, 'storeParty'])->middleware('throttle:30,1')->name('workspaces.operations.parties.store');
+        Route::patch('/parties/{party}', [SharedOperationsController::class, 'updateParty'])->middleware('throttle:20,1')->name('workspaces.operations.parties.update');
+        Route::patch('/parties/{party}/status', [SharedOperationsController::class, 'partyStatus'])->middleware('throttle:20,1')->name('workspaces.operations.parties.status');
+    });
 
-    Route::get('/{section}', [SharedOperationsController::class, 'index'])
-        ->where('section', 'parties|catalog|inventory|purchasing|sales|cash-register|pos')
-        ->name('workspaces.operations.index');
+    Route::middleware('workspace.profile:*,operations|inventory')->group(function (): void {
+        Route::get('/', [SharedOperationsController::class, 'dashboard'])
+            ->name('workspaces.operations.dashboard');
 
-    Route::post('/parties', [SharedOperationsController::class, 'storeParty'])->middleware('throttle:30,1')->name('workspaces.operations.parties.store');
-    Route::patch('/parties/{party}', [SharedOperationsController::class, 'updateParty'])->middleware('throttle:20,1')->name('workspaces.operations.parties.update');
-    Route::patch('/parties/{party}/status', [SharedOperationsController::class, 'partyStatus'])->middleware('throttle:20,1')->name('workspaces.operations.parties.status');
+        Route::get('/{section}', [SharedOperationsController::class, 'index'])
+            ->where('section', 'catalog|inventory|purchasing|sales|cash-register|pos')
+            ->name('workspaces.operations.index');
     Route::post('/catalog/units', [SharedOperationsController::class, 'storeUnit'])->middleware('throttle:20,1')->name('workspaces.operations.units.store');
     Route::patch('/catalog/units/{unit}', [SharedOperationsController::class, 'updateUnit'])->middleware('throttle:20,1')->name('workspaces.operations.units.update');
     Route::patch('/catalog/units/{unit}/status', [SharedOperationsController::class, 'unitStatus'])->middleware('throttle:20,1')->name('workspaces.operations.units.status');
@@ -49,6 +57,7 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:*,operations|inve
     Route::post('/cash-register/shifts', [SharedOperationsController::class, 'openShift'])->middleware('throttle:10,1')->name('workspaces.operations.shifts.open');
     Route::post('/cash-register/shifts/{shift}/movements', [SharedOperationsController::class, 'cashMovement'])->middleware('throttle:30,1')->name('workspaces.operations.shifts.movement');
     Route::post('/cash-register/shifts/{shift}/close', [SharedOperationsController::class, 'closeShift'])->middleware('throttle:10,1')->name('workspaces.operations.shifts.close');
+    });
 });
 
 require __DIR__.'/vertical-reports.php';
