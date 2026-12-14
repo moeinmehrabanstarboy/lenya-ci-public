@@ -1513,3 +1513,33 @@ Continue the shared UI primitive review (radio, switch, segmented controls, date
 Continue replacing remaining browser-native confirmations and reviewing shared dialogs/alerts where this improves consistency without changing mutation semantics. Then continue the visual/page-family pass and route/props mapping. Run the consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Checkbox invalid-state visibility (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `6b072dc370e074c722874bd8d6bd6b50538d1c62`.
+**Latest source-code HEAD:** `fa1033534dfb1fe56c7dbc4970774784703647f3`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `e4f0339959d123faf6fef6406da2af83aea68aca`.
+
+### Completed in this slice
+- Added visible semantic danger-token styling to the shared Checkbox pseudo-element for `aria-invalid=true`, including checked and indeterminate states. This ensures invalid state remains visible after the visual box was moved from the native root border to the centered pseudo-element.
+- Preserved Radix root focus/disabled behavior, `aria-invalid` semantics, form values and callbacks.
+- Updated HIG task/status documentation.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/app-ui-system.css`
+- `resources/js/components/workspaces/core/WorkspaceCard.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static CSS/source review only. No local build, lint, type-check, tests, browser checks, contrast measurements, keyboard/screen-reader review or security review were run by this session.
+- GitHub Actions automatically triggered on source HEAD `fa1033534dfb1fe56c7dbc4970774784703647f3`: Security Audit in progress; Tests, Workspace Browser and Settings Browser pending at last poll. These are not final exact-HEAD validation results.
+
+### Next action
+Continue shared component/page-family review. Audit native radio/checkbox hit areas and remaining confirmation flows, then finish the responsive, RTL, Light/Dark, keyboard and screen-reader implementation pass before final consolidated tests and defensive security review. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
