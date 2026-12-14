@@ -315,3 +315,8 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Workspace and financial command-page mobile buttons now retain the shared 44px minimum target instead of shrinking below it.
 - Financial header navigation links and prerequisite links also use the 44px minimum.
 - No route, form behavior, permission, API or business logic changed. Responsive and keyboard verification remains pending for the final validation stage.
+
+
+## Shared toggle touch target — 2026-12-14
+- Shared Toggle and ToggleGroup item controls now use the same 44px minimum height as the other interactive primitives. The ToggleGroup-specific rule already enforced 44px; the shared base rule no longer leaves the standalone Toggle at 40px.
+- No interaction state, value, callback, or business behavior changed. Browser and accessibility verification remains pending.
