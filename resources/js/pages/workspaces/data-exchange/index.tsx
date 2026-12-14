@@ -153,7 +153,7 @@ export default function DataExchangeIndex({
     return (
         <>
             <Head title={'ورود و خروج داده ـ ' + workspace.name} />
-            <main dir="rtl" className="workspace-command-page workspace-command-page--data-exchange mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div dir="rtl" className="workspace-command-page workspace-command-page--data-exchange mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header>
                     <h1 className="text-2xl font-bold">
                         مرکز ورود و خروج داده
@@ -598,7 +598,7 @@ export default function DataExchangeIndex({
                         ) : null}
                     </div>
                 </section>
-            </main>
+            </div>
         </>
     );
 }
