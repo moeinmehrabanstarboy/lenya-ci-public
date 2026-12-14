@@ -76,7 +76,7 @@ export default function WorkspaceFinancialReport({
     return (
         <>
             <Head title={'گزارش مالی ـ ' + workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--reports financial-command-page financial-command-page--reports mx-auto max-w-6xl space-y-6 p-4 md:p-8"
             >
@@ -375,7 +375,7 @@ export default function WorkspaceFinancialReport({
                     و خلاصه‌ی درآمد/هزینه کسر می‌شوند؛ ارزهای متفاوت جداگانه نمایش
                     داده می‌شوند.
                 </p>
-            </main>
+            </div>
         </>
     );
 }
