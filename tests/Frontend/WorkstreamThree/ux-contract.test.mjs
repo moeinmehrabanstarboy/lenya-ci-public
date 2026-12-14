@@ -496,6 +496,12 @@ void test('manufacturing dashboard guides empty product, BOM, warehouse and line
     assert.match(source, /openPrerequisiteGuide\(\s*'approved-bom'\s*,?\s*\)/);
     assert.match(source, /openPrerequisiteGuide\(\s*'warehouse'\s*,?\s*\)/);
     assert.match(source, /openPrerequisiteGuide\(\s*'work-center'\s*,?\s*\)/);
+    assert.match(
+        source,
+        /openPrerequisiteGuide\(\s*'work-station'\s*,\s*centerId\s*,?\s*\)/,
+    );
+    assert.match(source, /guideWorkCenterId/);
+    assert.match(source, /station\.work_center_id === guideWorkCenterId/);
     assert.match(source, /matchingApprovedBoms/);
     assert.match(source, /materialCandidates/);
     assert.match(
