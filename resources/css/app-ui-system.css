@@ -2142,3 +2142,60 @@ input[type='range'] {
         animation: none !important;
     }
 }
+
+
+/* Manufacturing setup guide: clear neutral shell and explicit semantic statuses. */
+.lenya-manufacturing-guide-dialog {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.lenya-manufacturing-guide-header {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.lenya-manufacturing-guide-brand {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-manufacturing-guide-header :where(h2, p) {
+    color: var(--lenya-color-content);
+}
+
+.lenya-manufacturing-guide-header [data-slot='badge'] {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content-secondary);
+}
+
+.lenya-manufacturing-guide-status[data-status='ready'] {
+    background: color-mix(in srgb, var(--lenya-color-success) 12%, var(--lenya-color-surface));
+    color: var(--lenya-color-success);
+}
+
+.lenya-manufacturing-guide-status[data-status='missing'] {
+    background: color-mix(in srgb, var(--lenya-color-warning) 14%, var(--lenya-color-surface));
+    color: var(--lenya-color-warning);
+}
+
+.lenya-manufacturing-guide-status[data-status='recommended'] {
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-manufacturing-guide-dialog section {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+}
+
+.lenya-manufacturing-guide-dialog :where(a, button):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
