@@ -1,4 +1,4 @@
-<section id="ecosystem" class="landing-experience-section relative isolate overflow-hidden scroll-mt-28 bg-[#f3f7f1] py-20 sm:py-28 dark:bg-[#142019]">
+<section id="ecosystem" class="landing-public-ecosystem landing-experience-section relative isolate overflow-hidden scroll-mt-28 bg-[#f3f7f1] py-20 sm:py-28 dark:bg-[#142019]">
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
         <div class="absolute -right-36 top-0 size-[28rem] rounded-full bg-[#b7e5c1]/35 blur-[110px] dark:bg-emerald-900/20"></div>
         <div class="absolute -bottom-40 -left-20 size-[26rem] rounded-full bg-[#d2e8dd]/60 blur-[110px] dark:bg-teal-900/15"></div>
