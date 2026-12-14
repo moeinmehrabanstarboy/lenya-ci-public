@@ -51,6 +51,10 @@ const breadcrumbsComponent = readFileSync(
     fromRoot('../../../resources/js/components/breadcrumbs.tsx'),
     'utf8',
 );
+const breadcrumbPrimitive = readFileSync(
+    fromRoot('../../../resources/js/components/ui/breadcrumb.tsx'),
+    'utf8',
+);
 
 void test('the Lenya design-system foundation is loaded by the primary stylesheet', () => {
     assert.match(appCss, /@import\s+['"]\.\/lenya-design-system\.css['"]/);
@@ -131,6 +135,15 @@ void test('legacy navigation repository links point to the canonical public Leny
     assert.ok(appHeader.includes(canonicalRepository));
     assert.doesNotMatch(appSidebar, /moeinmehrabanstarboy\/lenya-project/);
     assert.doesNotMatch(appHeader, /laravel\/react-starter-kit/);
+});
+
+void test('the current breadcrumb is announced as a page, not a disabled link', () => {
+    const currentPage = breadcrumbPrimitive.match(
+        /function BreadcrumbPage[\\s\\S]*?function BreadcrumbSeparator/,
+    )?.[0] ?? '';
+
+    assert.match(currentPage, /aria-current="page"/);
+    assert.doesNotMatch(currentPage, /role="link"|aria-disabled/);
 });
 
 void test('breadcrumbs expose a localized RTL trail and direction-aware separators', () => {
