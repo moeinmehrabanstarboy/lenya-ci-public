@@ -194,7 +194,12 @@ type Props = {
     wipBalance: string | null;
     flash?: { success?: string };
 };
-type KeyForm = { idempotency_key: string };
+type KeyForm = {
+    idempotency_key: string;
+    quantity?: string;
+    warehouse_id?: string;
+    product_id?: string;
+};
 const key = (prefix: string) =>
     globalThis.crypto?.randomUUID?.() ??
     prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2);
