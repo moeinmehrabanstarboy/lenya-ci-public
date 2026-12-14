@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() === 'fa' ? 'fa-IR' : str_replace('_', '-', app()->getLocale()) }}"
-      dir="rtl" @class(['dark' => ($appearance ?? 'system') == 'dark'])
-      @class(['dark' => ($appearance ?? 'system') == 'dark'])>
+      dir="rtl" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,11 +25,11 @@
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {
-                background-color: oklch(1 0 0);
+                background-color: var(--lenya-color-canvas);
             }
 
             html.dark {
-                background-color: oklch(0.145 0 0);
+                background-color: var(--lenya-color-canvas);
             }
         </style>
 
