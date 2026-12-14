@@ -414,7 +414,7 @@ export default function RestaurantReservations() {
             <Head
                 title={'رزرو میز و صف انتظار | ' + workspace.name + ' | لنیا'}
             />
-            <main dir="rtl" className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div dir="rtl" className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <Link
@@ -1258,7 +1258,7 @@ export default function RestaurantReservations() {
                         )}
                     </CardContent>
                 </Card>
-            </main>
+            </div>
         </>
     );
 }
