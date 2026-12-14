@@ -225,7 +225,7 @@
 }
 
 .workspace-command-page--members > div:first-child > p[aria-live='polite'] {
-    color: rgb(232 246 235 / 76%);
+    color: var(--lenya-color-content-secondary);
 }
 
 .workspace-command-page--manufacturing > section[class*='grid'] {
