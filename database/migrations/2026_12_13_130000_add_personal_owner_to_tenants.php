@@ -9,31 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Only a Tenant with a verifiable creator-owner membership is expected
-        // to become a user's permanent personal Tenant. Older detached Tenant
-        // records may still contain subscriptions or business Workspaces, but
-        // without that membership they must not be assigned to the creator.
-        $missingPersonalWorkspace = DB::table('tenants')
-            ->join('tenant_user', function ($join): void {
-                $join->on('tenant_user.tenant_id', '=', 'tenants.id')
-                    ->on('tenant_user.user_id', '=', 'tenants.created_by')
-                    ->where('tenant_user.role', '=', 'owner');
-            })
-            ->leftJoin('workspaces', function ($join): void {
-                $join->on('workspaces.tenant_id', '=', 'tenants.id')
-                    ->where('workspaces.type', '=', 'personal');
-            })
-            ->whereNull('workspaces.id')
-            ->value('tenants.id');
-
-        if ($missingPersonalWorkspace !== null) {
-            throw new RuntimeException(
-                'Cannot establish permanent personal ownership: owner-verified Tenant ID '
-                .$missingPersonalWorkspace
-                .' has no personal Workspace. Repair this legacy Tenant before retrying.'
-            );
-        }
-
+        // A business-only Tenant is not the owner's personal Tenant. Backfill
+        // only records that already contain a personal Workspace; detached or
+        // business-only legacy Tenants remain unchanged. Missing personal
+        // Tenants for existing users are provisioned in the following data migration.
         $duplicates = DB::table('tenants')
             ->join('workspaces', function ($join): void {
                 $join->on('workspaces.tenant_id', '=', 'tenants.id')
