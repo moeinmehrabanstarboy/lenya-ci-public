@@ -457,4 +457,4 @@ class AiExtensionRegistry
             return [];
         }
     }
-}
+} 
