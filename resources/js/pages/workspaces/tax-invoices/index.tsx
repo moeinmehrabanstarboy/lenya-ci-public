@@ -185,7 +185,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
     return (
         <>
             <Head title={'صورتحساب الکترونیکی ـ ' + props.workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="financial-command-page financial-command-page--tax mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
@@ -1172,7 +1172,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                         </div>
                     )}
                 </section>
-            </main>
+            </div>
         </>
     );
 }
