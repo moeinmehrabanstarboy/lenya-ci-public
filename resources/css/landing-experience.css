@@ -635,18 +635,18 @@
     backdrop-filter: blur(20px);
 }
 
-.landing-public-header body.lenya-public-site body.lenya-public-site .solution-menu__panel-head {
+.landing-public-header body.lenya-public-site .solution-menu__panel-head {
     border-color: var(--lenya-color-border);
 }
 
 .landing-public-header body.lenya-public-site .solution-menu__headline,
-.landing-public-header body.lenya-public-site body.lenya-public-site .solution-menu__item-title {
+.landing-public-header body.lenya-public-site .solution-menu__item-title {
     color: var(--lenya-color-content);
 }
 
 .landing-public-header body.lenya-public-site .solution-menu__subline,
-.landing-public-header body.lenya-public-site body.lenya-public-site .solution-menu__item-industry,
-.landing-public-header body.lenya-public-site body.lenya-public-site .solution-menu__panel-foot {
+.landing-public-header body.lenya-public-site .solution-menu__item-industry,
+.landing-public-header body.lenya-public-site .solution-menu__panel-foot {
     color: var(--lenya-color-content-secondary);
 }
 
@@ -666,8 +666,8 @@
     transform: none;
 }
 
-.landing-public-header body.lenya-public-site body.lenya-public-site .solution-menu__item-index,
-.landing-public-header body.lenya-public-site body.lenya-public-site .solution-menu__item-arrow,
+.landing-public-header body.lenya-public-site .solution-menu__item-index,
+.landing-public-header body.lenya-public-site .solution-menu__item-arrow,
 .landing-public-header body.lenya-public-site .solution-menu__all-link {
     color: var(--lenya-color-interactive);
 }
@@ -962,18 +962,18 @@ body.lenya-public-site .solution-menu__panel {
     box-shadow: var(--lenya-shadow-raised);
 }
 
-body.lenya-public-site body.lenya-public-site .solution-menu__panel-head {
+body.lenya-public-site .solution-menu__panel-head {
     border-color: var(--lenya-color-border);
 }
 
 body.lenya-public-site .solution-menu__headline,
-body.lenya-public-site body.lenya-public-site .solution-menu__item-title {
+body.lenya-public-site .solution-menu__item-title {
     color: var(--lenya-color-content);
 }
 
 body.lenya-public-site .solution-menu__subline,
-body.lenya-public-site body.lenya-public-site .solution-menu__item-industry,
-body.lenya-public-site body.lenya-public-site .solution-menu__panel-foot {
+body.lenya-public-site .solution-menu__item-industry,
+body.lenya-public-site .solution-menu__panel-foot {
     color: var(--lenya-color-content-secondary);
 }
 
@@ -993,8 +993,8 @@ body.lenya-public-site .solution-menu__item:focus-visible {
     transform: none;
 }
 
-body.lenya-public-site body.lenya-public-site .solution-menu__item-index,
-body.lenya-public-site body.lenya-public-site .solution-menu__item-arrow,
+body.lenya-public-site .solution-menu__item-index,
+body.lenya-public-site .solution-menu__item-arrow,
 body.lenya-public-site .solution-menu__all-link {
     color: var(--lenya-color-interactive);
 }
@@ -1012,8 +1012,8 @@ body.lenya-public-site .solution-menu__close {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lenya-public-site body.lenya-public-site .solution-menu__panel,
-    .lenya-public-site body.lenya-public-site .solution-menu__item,
+    body.lenya-public-site .solution-menu__panel,
+    body.lenya-public-site .solution-menu__item,
     body.lenya-public-site .solution-menu__close {
         animation: none !important;
         transition: none !important;
