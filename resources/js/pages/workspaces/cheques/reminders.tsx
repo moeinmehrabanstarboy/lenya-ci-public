@@ -111,7 +111,7 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
     return (
         <>
             <Head title={'یادآوری چک‌ها ـ ' + props.workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--cheques mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
@@ -378,7 +378,7 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                         </div>
                     )}
                 </section>
-            </main>
+            </div>
         </>
     );
 }
