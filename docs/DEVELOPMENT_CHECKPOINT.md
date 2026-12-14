@@ -1422,3 +1422,32 @@ Continue the systematic review of shared controls and page-family exceptions. Au
 Continue the static design-system audit of shared status/alert, filter, pagination, table and responsive interaction surfaces. Measure and resolve remaining hard-coded colors or undersized targets without changing product behavior. Then complete page-family redesign and route/props mapping before final tests and defensive security review. Keep `main` unchanged; no merge or PR.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Branch pagination control refinement (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `66f016982c700f6a6d048009ebc8cffbf54e8de7`.
+**Latest source-code HEAD:** `956defe02d05355831d3d7b8c63ff8f51cd28e1a`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `e855f1183506ea519ce26850706accfbe92850b1`.
+
+### Completed in this slice
+- Added semantic styling for `.workspace-branches-pagination` links in `app-ui-system.css`: inline-flex alignment, 44px minimum height, token-based border/radius/text colors, and interactive hover state.
+- Preserved the existing previous/next Inertia URLs and `preserveScroll` behavior.
+- Updated HIG task/status documentation.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/app-ui-system.css`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source review confirms branch pagination links now meet the 44px target and use semantic token colors.
+- No local build, lint, type-check, tests, browser checks, contrast measurements, keyboard/screen-reader review or security review were run by this session; those remain deferred until implementation is complete.
+- GitHub Actions automatically triggered on source HEAD `956defe02d05355831d3d7b8c63ff8f51cd28e1a`: Workspace Browser and Security Audit in progress; Tests and Settings Browser pending at last poll. These are not final exact-HEAD validation results.
+
+### Next action
+Continue the systematic HIG review of shared status/alert, filter, pagination, table and responsive interaction surfaces, then continue page-family redesign and route/props mapping. Preserve all server behavior. Run the consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
