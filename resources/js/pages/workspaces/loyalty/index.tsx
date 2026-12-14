@@ -339,7 +339,7 @@ export default function LoyaltyIndex({
     return (
         <>
             <Head title={'باشگاه مشتریان ـ ' + workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main dir="rtl" className="workspace-command-page workspace-command-page--loyalty mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header>
                     <h1 className="text-2xl font-bold">
                         باشگاه مشتریان و وفاداری
