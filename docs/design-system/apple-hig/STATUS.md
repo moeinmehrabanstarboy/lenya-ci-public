@@ -224,3 +224,10 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Standard interactive targets now have a 44px minimum where practical; checkbox glyph sizing remains compact while its label can retain a comfortable hit area.
 - The full static page inventory is reconciled: 131 pages total, 58 directly changed page files, and 73 unchanged files classified as existing shared-shell/re-export/specialized layout pages.
 - Visual QA and regression/security acceptance remain outstanding; no test suite has been run yet.
+
+
+## Date picker and modal dismiss controls — implementation progress
+- Persian calendar prev/next, day cells, Today/Close and calendar-trigger buttons now use 44px minimum geometry.
+- Shared Radix Dialog and Sheet close controls now have named data slots, 44px touch targets, semantic radius and visible Lenya focus indicators.
+- No date selection, calendar boundaries, dialog state, sheet behavior, or form submission logic was changed.
+- No tests or accessibility scans were run; validation remains for the final phase.
