@@ -371,3 +371,8 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 ## Shared toggle touch target — 2026-12-14
 - [x] Raise the shared Toggle and ToggleGroup item control minimum to 44px in the authenticated application shell.
 - [ ] Verify all toggle variants, selected/disabled states and compact layouts during final browser/accessibility QA.
+
+
+## Workspace member status contrast — 2026-12-14
+- [x] Replace the remaining legacy light-on-dark hard-coded status text color in the neutral workspace member header with the semantic secondary-content token.
+- [ ] Complete contrast measurement for all semantic status/alert variants in Light and Dark themes.
