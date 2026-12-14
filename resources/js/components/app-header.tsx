@@ -61,7 +61,7 @@ const rightNavItems: NavItem[] = [
 ];
 
 const activeItemStyles =
-    'text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100';
+    'lenya-legacy-app-header-link is-active';
 
 export function AppHeader({ breadcrumbs = [] }: Props) {
     const page = usePage();
@@ -71,6 +71,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
     return (
         <header dir="rtl" className="lenya-legacy-app-header">
+            <a className="lenya-app-skip-link" href="#main-content">رفتن به محتوای اصلی</a>
             <div className="lenya-legacy-app-header-main border-b">
                 <div className="mx-auto flex h-16 items-center px-4 md:max-w-7xl">
                     {/* Mobile Menu */}
