@@ -1,9 +1,9 @@
 <?php
 
-use App\\Models\\User;
-use App\\Services\\Tenancy\\ProvisionPersonalTenant;
-use App\\Support\\Tenancy\\CurrentTenant;
-use Illuminate\\Database\\Migrations\\Migration;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
 {
