@@ -345,3 +345,10 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Respect reduced-motion preference in recovery-code reveal scrolling, spinner, navigation chevron and sheet/select portal animation.
 - [x] Raise SelectItem and select scroll controls to 44px targets; localize the generic Sheet close label.
 - [ ] Verify login/passkey/2FA, password visibility, ownership transfer confirmation, passkey removal, select menus and reduced-motion behavior in final browser QA.
+
+
+## Dashboard semantic structure — 2026-12-14
+- [x] Remove the nested page-level `<main>` from `dashboard.tsx`; the authenticated `AppContent` already provides the document's main landmark.
+- [x] Localize the ownership-transfer success feedback to use the Persian term «فضای کاری» consistently.
+- [ ] Keep Dashboard/Workspace/Organization/Branch acceptance partial until full route/role, responsive, RTL, Light/Dark, keyboard and screen-reader review is complete.
+- [ ] Run dashboard browser and contract tests only in the final consolidated validation stage.
