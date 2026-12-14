@@ -912,7 +912,7 @@
     background: var(--lenya-color-surface-secondary);
 }
 
-.landing-public-footer :where(h2, p, a, span) {
+.landing-public-footer :where(h2, p, a) {
     color: var(--lenya-color-content-secondary);
 }
 
