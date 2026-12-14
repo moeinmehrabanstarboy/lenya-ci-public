@@ -246,7 +246,6 @@ export default function ProjectsIndex() {
         setRefreshFeedback('');
         router.reload({
             only: ['parties', 'costCenters'],
-            preserveScroll: true,
             onSuccess: (page) => {
                 const latestProps = page.props as unknown as PageProps;
                 if (hasReferenceOptions(setupDialog, latestProps)) {
