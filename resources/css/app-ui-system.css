@@ -880,3 +880,74 @@
         border-radius: var(--lenya-radius-card);
     }
 }
+
+
+/* Workspace member administration surfaces. */
+.workspace-members-page {
+    max-width: 76rem;
+}
+
+.workspace-members-header {
+    display: grid;
+    gap: 0.6rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    background: var(--lenya-color-surface);
+}
+
+.workspace-members-header h1 {
+    color: var(--lenya-color-content);
+    font-size: clamp(1.45rem, 3vw, 1.9rem);
+    font-weight: 750;
+    line-height: 1.5;
+}
+
+.workspace-members-header > p {
+    color: var(--lenya-color-content-secondary);
+}
+
+.workspace-members-readonly,
+.workspace-members-feedback {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface-secondary);
+    line-height: 1.9;
+}
+
+.workspace-members-panel {
+    min-width: 0;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+}
+
+.workspace-members-row {
+    min-width: 0;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.workspace-members-empty {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.workspace-members-page select,
+.workspace-members-page input:not([type='checkbox']) {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+@media (max-width: 639px) {
+    .workspace-members-header {
+        border-radius: var(--lenya-radius-card);
+    }
+
+    .workspace-members-panel {
+        padding: 1rem;
+    }
+}
