@@ -1,58 +1,59 @@
 # Fakap — Recovery Checkpoint
 
-## Repository state at this checkpoint
+## Repository state
 
 - Repository: moeinmehrabanstarboy/lenya-ci-public
 - Working branch: feature/lenya-pricing-dashboard-fakap-2026-12-13
-- Feature source HEAD: 1167f8ccd57bb040970bd6517a8212b99c0c18f3
-- Latest development: b9a4b3f635aa04f77ce4ef4f700ce9f7ab8b3738
+- Source code validated by exact-head CI: 4166921daa5d6c04bd71a8f7700c9e5d815d3787
+- Latest development: 9fa5dc1f17e243845979df6fa1a669ed09770ac8
 - Main (unchanged): e8a458e96ed9d49595469aaa0a87c5961a044729
-- PR #141: feature -> development; open, mergeable, not merged.
-- PR #148: development -> Fakap feature; merged with regular two-parent merge commit e62926a993dbeb0b579b45b1be1e25671646d8de.
-- Previous synchronization PR #143 was merged before this checkpoint; its code remains in the feature branch.
-- Implementation estimate: 82%; exact-head verification and owner acceptance remain.
+- PR #141: feature -> development; open, not merged
+- PR reviews/review threads: none
+- Branch comparison: 218 commits ahead, 0 behind development
+- Mission progress: 95%
+- Checkpoint time: 2026-12-13 16:27 -08:00 (2026-12-14 00:27 UTC)
 
 ## Last completed work
 
-1. Reconciled the branch against current development using PR #148. Its diff contained only:
-   - resources/js/pages/verticals/gaming/live/index.tsx
-   - tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
-2. Added a secure platform-admin page for managing finite quota and module entitlements of the new plan catalogue.
-3. Added server-side allowlist, active-subscription and uncertain-payment protection, audit log entry and targeted feature coverage.
-4. Centralized the plan module allow-list in WorkspaceProfileCatalog and reused it in seeding, controller validation and UI.
-5. Corrected Pint import-order findings in the new migration and routes/growth.php.
+1. Recovered from the previous 82% checkpoint at old source SHA 1167f8c; did not recreate the branch or restart completed work.
+2. Verified the full Fakap implementation and the central admin plan catalogue. Enterprise is in the managed plan allow-list and can receive a finite cap/modules while remaining unpublished.
+3. Fixed the browser accessibility test's timing: wait for the dashboard reveal to reach opacity 1 before running Axe. No production color or WCAG rule was relaxed.
+4. Confirmed and retained the dedicated fakap-workspace-browser workflow; removed the temporary duplicate job from tests.yml.
+5. Re-ran exact-head CI on source SHA 4166921. All applicable tests, browser, security, payment, SQLite and MySQL workflows completed successfully.
+6. Updated PR #141 validation text with the earlier results; it must now be refreshed with the final MySQL success counts.
 
-## Files added or changed by the latest Fakap code work
+## Recent commits in this continuation
 
-- app/Http/Controllers/Growth/GrowthPlanCatalogController.php (new)
-- app/Support/Workspaces/WorkspaceProfileCatalog.php
-- database/migrations/2026_12_13_140000_create_shared_workspace_subscription_catalog.php
-- routes/growth.php
-- resources/js/pages/admin/growth/dashboard.tsx
-- resources/js/pages/admin/growth/plans/index.tsx (new)
-- tests/Feature/Growth/GrowthPlanCatalogAdminTest.php (new)
+- a79723cd963b3354b344ab1265aaadef6fb70164 — temporary PR-head browser job in the general test workflow.
+- c8000f92cbd69710909e43889b6c46edf55100d5 — Axe waits for dashboard reveal completion.
+- d3fef2ac4ef149a8cdebe7935e2fa3fdad7d196f — Oxfmt formatting of Fakap browser test.
+- 4166921daa5d6c04bd71a8f7700c9e5d815d3787 — remove duplicate browser job; retain the dedicated workflow.
 
-The latest development merge also contains the two gaming files listed above. Other previously implemented source changes are documented in the existing PR #141 diff and this mission's earlier Changelog.
+## Files changed in the continuation
 
-## Exact-head validation state
+- tests/Browser/Fakap/fakap.browser.test.mjs — stabilize the desktop Axe timing; formatting applied.
+- .github/workflows/tests.yml — temporary duplicate Fakap job was added and then removed; final branch keeps the dedicated browser workflow only.
+- docs/coordination/fakap-workspace-pricing-dashboard/ — status, checkpoint, tasks, roadmap, changelog and test report refreshed in this documentation pass.
+- PR #141 body — updated with exact-head validation and pending items.
 
-Fresh workflows were observed for source SHA 1167f8ccd57bb040970bd6517a8212b99c0c18f3:
+## Exact-head test results on source SHA 4166921
 
-- Tests run 49176570443 — pending.
-- Operations MySQL run 49176570490 — pending.
-- Security audit run 49176570441 — queued.
-- Assistant 1 run 49176570483 — pending.
-- Assistant 2 validation run 49176570410 — pending.
-- Payment gateway run 49176570390 — queued.
-- Assistant 3 memory/RAG run 49176570414 — in progress.
-- Assistant 2 frontend format run 49176570412 — pending.
-- Jack frontend formatter run 49176570583 — skipped by branch condition.
+- Main SQLite Laravel suite: 1,213 passed, 0 failed, 13 skipped, 10,121 assertions.
+- SQLite workflow regression and migration rollback/reapply: passed.
+- SQLite Loyalty regression: 8 passed, 57 assertions.
+- Fakap Playwright: 7 passed, 0 failed, 0 skipped.
+- Operations MySQL 8.4: 1,212 passed, 0 failed, 1 skipped, 9,588 assertions; all three new migrations rolled back and reapplied successfully.
+- Assistant 2 MySQL 8.4: 1,212 passed, 0 failed, 1 skipped, 9,588 assertions; all three new migrations rolled back and reapplied successfully.
+- Assistant 1 regression: 124 passed, 865 assertions.
+- Assistant 2 SQLite/regression: 67 passed, 402 assertions; quality, TypeScript, Oxfmt, frontend contract and build passed.
+- Assistant 3 Memory/RAG: 38 passed, 300 assertions.
+- Vandar payment: 42 passed, 241 assertions.
+- Composer/npm security audit passed; npm audit reported zero vulnerabilities.
+- Static PHP quality, ESLint, TypeScript generation, Oxfmt, OpenAPI lint, frontend contract tests and production build: passed.
 
-Previous run 49176055987 on SHA 6264773 failed in `Run static quality checks`: Pint reported import order in the new subscription-catalog migration and routes/growth.php. The migration import order was corrected in commit 092a56b; the Growth route import order was corrected in commit 1167f8c. Do not mark the current head green until its own run completes.
+No test failure remains on the validated code SHA. Earlier runs on older/cancelled commits had transient formatting/animation timing findings and a cancelled MySQL cleanup deadlock; those are superseded by the successful exact-head runs above.
 
-No local runtime test has been claimed. The shell environment could not establish a local repository checkout; remote GitHub Actions are the current validation path.
-
-## Architectural decisions that must not be changed casually
+## Decisions that must not be changed casually
 
 - Tenant remains the billing/payer account because the existing subscription is tenant-owned.
 - Personal Workspace and Personal Finance are owner-specific, permanent and outside commercial quota.
@@ -61,22 +62,27 @@ No local runtime test has been claimed. The shell environment could not establis
 - Downgrade requires owner selection; over-capacity workspaces become read-only and are never deleted.
 - Legacy plan contracts stay intact. The new catalogue is distinct from historical business/growth plan records.
 - Prices and provider IDs remain unset; never create fake payment success.
-- Enterprise remains unpublished until a finite capacity and module set are configured and commercial terms are approved.
+- Enterprise remains unpublished until a finite capacity, module set and commercial terms are approved.
 - Optional members/branches limits remain unset until commercial policy is approved.
 - Module eligibility is checked by profile, module entitlement, role and scope, and workspace state.
 - /ai and Juliet visual/audio experience are out of scope.
 
+## Remaining blockers / owner actions
+
+1. Explicit owner approval is required before merging PR #141 into development; the repository instructions explicitly prohibit an unapproved merge.
+2. Owner local acceptance remains required before any main release.
+3. Real-app tablet/RTL/visual review and pixel-level comparison remain a manual acceptance item; the current Playwright harness is fixture-based.
+4. Commercial pricing, provider price IDs, Enterprise publication and member/branch limits remain intentionally unset pending owner decisions.
+
 ## Exact resume sequence
 
-1. Fetch the current feature branch HEAD, PR #141, development and main SHAs; use the branch ref rather than assuming this document's source SHA is still the tip.
-2. Fetch PR #141 checks for the exact current head.
-3. Inspect any failed job logs, fix only the relevant feature-branch files, and rerun on a new head.
-4. Re-run or confirm MySQL 8.4, full SQLite/static/frontend and payment suites on the final candidate.
-5. Perform browser/responsive review for desktop/tablet/mobile, RTL, scroll, filter, plan-management and empty/error/loading states where a runner is available.
-6. Review PR #141's complete diff against the updated development base.
-7. Do not merge PR #141 into development without explicit owner approval.
-8. Keep main unchanged pending local acceptance.
+1. Fetch current feature branch HEAD and compare it with development/main; documentation-only commits may have advanced the branch beyond the validated source SHA.
+2. Read this checkpoint and STATUS.md before making changes.
+3. Do not rerun the already-passed test matrix unless source code or workflows change; documentation-only edits do not affect the validated app source.
+4. Review the current PR #141 diff and checks.
+5. Wait for explicit owner approval before merging the PR into development.
+6. Keep main unchanged until the owner's local acceptance and release approval.
 
 ## Stop point
 
-The code changes are committed and the development branch has been synchronized. Work is stopped at exact-head CI and final verification, not at implementation reset or branch recreation.
+The implementation and exact-head remote CI are complete on source SHA 4166921. The task is stopped at owner review, local visual acceptance and commercial decisions—not at implementation or test recovery.
