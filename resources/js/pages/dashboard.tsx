@@ -529,7 +529,7 @@ export default function Dashboard() {
     return (
         <>
             <Head title="خانه Lenya" />
-            <main
+            <div
                 dir="rtl"
                 className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"
             >
@@ -857,7 +857,7 @@ export default function Dashboard() {
                         </p>
                     </div>
                 </section>
-            </main>
+            </div>
         </>
     );
 }
