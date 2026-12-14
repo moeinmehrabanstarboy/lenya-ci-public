@@ -951,3 +951,71 @@
         animation: none !important;
     }
 }
+
+
+/* The solutions mega-menu is portalled to body; scope it from the public root. */
+.lenya-public-site .solution-menu__panel {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.lenya-public-site .solution-menu__panel-head {
+    border-color: var(--lenya-color-border);
+}
+
+.lenya-public-site .solution-menu__headline,
+.lenya-public-site .solution-menu__item-title {
+    color: var(--lenya-color-content);
+}
+
+.lenya-public-site .solution-menu__subline,
+.lenya-public-site .solution-menu__item-industry,
+.lenya-public-site .solution-menu__panel-foot {
+    color: var(--lenya-color-content-secondary);
+}
+
+.lenya-public-site .solution-menu__item {
+    min-height: 3.25rem;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.lenya-public-site .solution-menu__item:hover,
+.lenya-public-site .solution-menu__item:focus-visible {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    transform: none;
+}
+
+.lenya-public-site .solution-menu__item-index,
+.lenya-public-site .solution-menu__item-arrow,
+.lenya-public-site .solution-menu__all-link {
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-public-site .solution-menu__close {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    border-color: var(--lenya-color-border);
+    color: var(--lenya-color-content);
+}
+
+.landing-public-steps {
+    background-color: var(--lenya-color-canvas);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-public-site .solution-menu__panel,
+    .lenya-public-site .solution-menu__item,
+    .lenya-public-site .solution-menu__close {
+        animation: none !important;
+        transition: none !important;
+    }
+}
