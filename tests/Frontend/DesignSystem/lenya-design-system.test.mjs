@@ -153,7 +153,7 @@ void test('navigation retains permission-aware shortcuts and branch setup', () =
     assert.match(navigationComponent, /router\.post\('\/tenant\/switch'/);
 });
 
-void test('the central dashboard uses semantic surfaces without decorative entrance motion', () => {
+void test('the central dashboard uses semantic surfaces and restrained reveal motion', () => {
     assert.match(dashboardCss, /\.dashboard-hero\s*\{/);
     assert.match(
         dashboardCss,
@@ -165,10 +165,11 @@ void test('the central dashboard uses semantic surfaces without decorative entra
         dashboardCss,
         /backdrop-filter|filter:\s*blur|@keyframes|animation:\s*(?!none)/,
     );
-    assert.doesNotMatch(
-        dashboardPage,
-        /IntersectionObserver|dashboard-motion-ready|data-dashboard-reveal/,
-    );
+    assert.match(dashboardPage, /IntersectionObserver/);
+    assert.match(dashboardPage, /data-dashboard-reveal/);
+    assert.match(dashboardPage, /is-dashboard-visible/);
+    assert.match(dashboardCss, /opacity 180ms/);
+    assert.doesNotMatch(dashboardCss, /filter:\\s*blur|@keyframes/);
 });
 
 void test('dashboard filters, personal entry, shared workspaces, quota and archive remain available', () => {
