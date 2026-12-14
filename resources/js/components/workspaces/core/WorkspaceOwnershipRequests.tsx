@@ -37,7 +37,7 @@ export default function WorkspaceOwnershipRequests({ transfers, currentTenantId 
                 {
                     preserveScroll: true,
                     onSuccess: () => {
-                        setFeedback(accept ? 'مالکیت Workspace به شما منتقل شد.' : 'درخواست انتقال مالکیت رد شد.');
+                        setFeedback(accept ? 'مالکیت فضای کاری به شما منتقل شد.' : 'درخواست انتقال مالکیت رد شد.');
                         setResponseTarget(null);
                         setCurrentPassword('');
                         setPasswordError(null);
