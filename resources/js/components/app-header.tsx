@@ -89,7 +89,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                             </SheetTrigger>
                             <SheetContent
                                 side="right"
-                                className="flex h-full w-64 flex-col items-stretch justify-between bg-sidebar"
+                                className="lenya-legacy-app-header-sheet flex h-full w-64 flex-col items-stretch justify-between bg-sidebar"
                             >
                                 <SheetTitle className="sr-only">
                                     منوی ناوبری
