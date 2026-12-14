@@ -47,6 +47,10 @@ const appHeader = readFileSync(
     fromRoot('../../../resources/js/components/app-header.tsx'),
     'utf8',
 );
+const breadcrumbsComponent = readFileSync(
+    fromRoot('../../../resources/js/components/breadcrumbs.tsx'),
+    'utf8',
+);
 
 void test('the Lenya design-system foundation is loaded by the primary stylesheet', () => {
     assert.match(appCss, /@import\s+['"]\.\/lenya-design-system\.css['"]/);
@@ -127,6 +131,12 @@ void test('legacy navigation repository links point to the canonical public Leny
     assert.ok(appHeader.includes(canonicalRepository));
     assert.doesNotMatch(appSidebar, /moeinmehrabanstarboy\/lenya-project/);
     assert.doesNotMatch(appHeader, /laravel\/react-starter-kit/);
+});
+
+void test('breadcrumbs expose a localized RTL trail and direction-aware separators', () => {
+    assert.match(breadcrumbsComponent, /<Breadcrumb dir="rtl" aria-label="مسیر صفحه">/);
+    assert.match(breadcrumbsComponent, /import \{ ChevronLeft \} from 'lucide-react'/);
+    assert.match(breadcrumbsComponent, /<BreadcrumbSeparator>\s*<ChevronLeft aria-hidden="true" \/>\s*<\/BreadcrumbSeparator>/);
 });
 
 void test('the application navigation uses restrained semantic surfaces and motion', () => {
