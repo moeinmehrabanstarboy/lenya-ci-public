@@ -199,3 +199,14 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Personal Finance's eight pages share an updated FinanceShell with token-based brand, navigation, active state, page header and footer styling.
 - Existing route re-exports, business calculations, state transitions and authorization checks were not intentionally changed.
 - No manual tests or security review were run; all validation remains deferred until the end of design/development.
+
+
+## Public, admin, navigation and remaining vertical/workspace shells — implementation progress
+- The statically inventoried surface remains 131 React page files. All primary route families now have a shared or dedicated presentation layer; some page files intentionally re-export canonical live components, and dedicated print screens retain their print-specific layout.
+- Growth admin secondary pages now share token-based headers and normalized content surfaces; the Growth dashboard uses the same neutral palette.
+- Workspace API tokens, data exchange/import, loyalty/member, SMS, webhooks and invitation acceptance now use the shared Workspace command surface.
+- Gaming reservations/waitlist, Restaurant reservations, Store variants and shared operational reports use the same token-based command-page system.
+- Public landing navigation now has a functional mobile menu with keyboard dismissal and proper touch target sizing. Authentication native controls and the application sidebar use the Lenya design tokens.
+- The AI assistant keeps its separate dark visual identity; keyboard focus and reduced-motion handling were improved.
+- No route, form endpoint, financial logic, inventory mutations, tenant switching, or authorization behavior was intentionally changed.
+- No tests or security review were run in this implementation slice. Final QA and security remain outstanding and are not claimed as passed.
