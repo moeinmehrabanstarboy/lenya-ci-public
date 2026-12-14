@@ -523,12 +523,14 @@ function Lines({
     products,
     priceMap = null,
     currency,
+    onProductMissing,
 }: {
     value: DraftLine[];
     onChange: (next: DraftLine[]) => void;
     products: Row[];
     priceMap?: Record<number, string> | null;
     currency: string;
+    onProductMissing?: () => void;
 }) {
     const usesPriceList = priceMap !== null;
     const availableProducts = usesPriceList
@@ -599,6 +601,7 @@ function Lines({
                                 }}
                                 options={options}
                                 required
+                                onEmptyClick={onProductMissing}
                             />
                             <Field
                                 label={
@@ -3323,6 +3326,9 @@ export default function OperationsLivePage({
                                     section === 'pos'
                                         ? selectedPosPriceMap
                                         : null
+                                }
+                                onProductMissing={() =>
+                                    openPrerequisiteGuide('product')
                                 }
                             />
                             <Button disabled={!canManage || processing}>
