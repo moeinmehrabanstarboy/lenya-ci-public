@@ -296,3 +296,78 @@
         transition: none !important;
     }
 }
+
+
+/* Alternate header layout now shares the canonical authenticated app chrome. */
+.lenya-legacy-app-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    border-color: var(--lenya-color-border);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.lenya-legacy-app-header-main {
+    border-color: var(--lenya-color-border);
+    background-color: var(--lenya-color-surface);
+}
+
+.lenya-legacy-app-header-main > div {
+    min-height: 4rem;
+}
+
+.lenya-legacy-app-header :where(a, button):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.lenya-legacy-app-header :where(a:hover, button:hover) {
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-legacy-app-header [data-slot='navigation-menu-trigger'] {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    color: var(--lenya-color-content-secondary);
+}
+
+.lenya-legacy-app-header [data-slot='navigation-menu-trigger'][data-active='true'],
+.lenya-legacy-app-header [data-slot='navigation-menu-trigger']:hover {
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-legacy-app-header-breadcrumbs {
+    border-color: var(--lenya-color-border);
+    background-color: var(--lenya-color-surface-secondary);
+}
+
+.lenya-legacy-app-header [data-slot='sheet-content'] {
+    border-color: var(--lenya-color-border);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.lenya-legacy-app-header [data-slot='sheet-content'] a {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    color: var(--lenya-color-content);
+}
+
+.lenya-legacy-app-header [data-slot='sheet-content'] a:hover {
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+@media (max-width: 639px) {
+    .lenya-legacy-app-header-main > div {
+        padding-inline: 0.75rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-legacy-app-header * {
+        transition: none !important;
+    }
+}
