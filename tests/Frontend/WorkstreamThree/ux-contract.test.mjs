@@ -550,9 +550,7 @@ void test('operations overview provides a prominent prerequisite guide backed by
     const controller = read(
         'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
     );
-    const service = read(
-        'app/Services/Operations/SharedOperationsService.php',
-    );
+    const service = read('app/Services/Operations/SharedOperationsService.php');
 
     assert.match(page, /برای شروع عملیات، پیش‌نیازها را آماده کنید/);
     assert.match(page, /setGuideOpen\(true\)/);
@@ -567,4 +565,3 @@ void test('operations overview provides a prominent prerequisite guide backed by
     assert.match(service, /'activeWarehouses' =>/);
     assert.match(service, /'activeParties' =>/);
 });
-

@@ -184,9 +184,7 @@ export default function OperationsDashboard() {
             description:
                 'اقلامی که در خرید، فروش و عملیات روزانه انتخاب می‌کنید باید ابتدا در کاتالوگ همین فضای کاری ثبت و فعال شده باشند.',
             status:
-                props.guideCounts.activeCatalogItems > 0
-                    ? 'ready'
-                    : 'missing',
+                props.guideCounts.activeCatalogItems > 0 ? 'ready' : 'missing',
             actionLabel: 'رفتن به مدیریت کالا و خدمات',
             href: base + '/catalog',
         },
@@ -344,7 +342,10 @@ export default function OperationsDashboard() {
                                     برای شروع عملیات، پیش‌نیازها را آماده کنید
                                 </h2>
                                 <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-                                    کالا، موجودی قابل ردیابی، انبار و طرف‌های تجاری را از همین‌جا بررسی کنید. اگر موردی ثبت نشده باشد، راهنما شما را مستقیم به صفحه ساخت آن می‌برد.
+                                    کالا، موجودی قابل ردیابی، انبار و طرف‌های
+                                    تجاری را از همین‌جا بررسی کنید. اگر موردی ثبت
+                                    نشده باشد، راهنما شما را مستقیم به صفحه ساخت
+                                    آن می‌برد.
                                 </p>
                             </div>
                         </div>
