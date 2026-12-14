@@ -173,3 +173,15 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [ ] Review the complete onboarding flow and branch management page in Light/Dark and mobile/tablet/desktop.
 - [ ] Complete keyboard and screen-reader review for all stepper and branch-management controls.
 - [ ] Include both flows in the consolidated final test and security phase; no intermediate test execution.
+
+
+## Workspace administration and branch subpages — 2026-12-14
+- [x] Refine organization settings page header, form sections and review summary surfaces.
+- [x] Refine workspace settings and archive warning surfaces.
+- [x] Refine workspace member administration panels, member rows, empty states and status feedback.
+- [x] Refine branch member management, role/assignment rows and filters.
+- [x] Refine branch transfer form, item cards and transfer history surfaces.
+- [x] Refine branch reporting filters, summary sections and comparison layouts.
+- [ ] Review all updated Workspace pages in Light/Dark, RTL and responsive widths.
+- [ ] Complete keyboard and screen-reader review for role selectors, membership actions, branch transfers and report filters.
+- [ ] Include all these flows in the consolidated final tests and security review; no intermediate tests.
