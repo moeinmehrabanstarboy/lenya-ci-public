@@ -332,6 +332,10 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertFalse($page['canManage']);
         $this->assertTrue($page['canManageInventory']);
         $this->assertSame([$branchA->getKey()], $page['inventoryManageBranchIds']);
+        $this->assertSame(1, $page['guideCounts']['activeCatalogItems']);
+        $this->assertSame(1, $page['guideCounts']['activeInventoryProducts']);
+        $this->assertSame(1, $page['guideCounts']['activeWarehouses']);
+        $this->assertSame(0, $page['guideCounts']['activeParties']);
         $this->assertSame(
             [$warehouseA, $warehouseB],
             $page['records']['warehouses']->pluck('id')->map(static fn ($id): int => (int) $id)->sort()->values()->all(),
@@ -3071,5 +3075,38 @@ class SharedOperationsServiceTest extends TestCase
             'exchange_rate' => '1.1000',
             'base_amount' => '4.4000',
         ]);
+    }
+
+    public function test_operations_dashboard_prerequisite_counts_use_active_workspace_records(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('شمارش پیش‌نیازهای داشبورد');
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->product($owner, $workspace, 'GUIDE-STOCK-ITEM');
+        app(SharedOperationsService::class)->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'guide-service-item',
+            'name' => 'خدمت آزمایشی',
+            'type' => 'service',
+            'unit' => 'بار',
+            'track_inventory' => false,
+        ]);
+        $this->warehouse($owner, $workspace, 'GUIDE-WAREHOUSE');
+        app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'طرف تجاری راهنمای داشبورد',
+            'type' => 'both',
+        ]);
+
+        $page = app(SharedOperationsService::class)->pageData(
+            $workspace->getKey(),
+            $owner,
+            'inventory',
+        );
+
+        $this->assertSame([
+            'activeCatalogItems' => 2,
+            'activeInventoryProducts' => 1,
+            'activeWarehouses' => 1,
+            'activeParties' => 1,
+        ], $page['guideCounts']);
     }
 }

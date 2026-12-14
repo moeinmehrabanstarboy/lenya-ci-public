@@ -833,8 +833,33 @@ class SharedOperationsService
         if ($allowedBranchIds !== null) {
             $warehousesQuery->whereIn('operations_warehouses.branch_id', $allowedBranchIds);
         }
+        $guideWarehouseQuery = (clone $warehousesQuery)
+            ->where('operations_warehouses.status', 'active');
+        if (! $canManageInventory) {
+            $guideWarehouseQuery->whereRaw('1 = 0');
+        } elseif (! $canManageWorkspaceOperations && ! $isOrganizationManager) {
+            $guideWarehouseQuery->whereIn(
+                'operations_warehouses.branch_id',
+                $inventoryManageBranchIds,
+            );
+        }
+        $guideActiveWarehousesCount = $guideWarehouseQuery->count();
         $warehouses = $warehousesQuery->get();
         $visibleWarehouseIds = $warehouses->pluck('id')->map(static fn ($id): int => (int) $id);
+        $guideCounts = [
+            'activeCatalogItems' => $scope(DB::table('operations_products'))
+                ->where('status', 'active')
+                ->count(),
+            'activeInventoryProducts' => $scope(DB::table('operations_products'))
+                ->where('type', 'product')
+                ->where('track_inventory', true)
+                ->where('status', 'active')
+                ->count(),
+            'activeWarehouses' => $guideActiveWarehousesCount,
+            'activeParties' => (clone $partiesQuery)
+                ->where('status', 'active')
+                ->count(),
+        ];
         $balancesQuery = DB::table('operations_stock_balances')->where('operations_stock_balances.tenant_id', $tenant->id)->where('operations_stock_balances.workspace_id', $workspace->id);
         if ($allowedBranchIds !== null) {
             $balancesQuery->whereIn('operations_stock_balances.warehouse_id', $visibleWarehouseIds);
@@ -1084,6 +1109,7 @@ class SharedOperationsService
             'canManageFinancials' => $isWorkspaceWritable && $canManageFinancials,
             'canManageInventory' => $canManageInventory,
             'inventoryManageBranchIds' => $inventoryManageBranchIds->all(),
+            'guideCounts' => $guideCounts,
             'records' => [
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
                 'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,

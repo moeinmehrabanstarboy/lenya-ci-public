@@ -27,6 +27,9 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
+import ManufacturingPrerequisiteGuideDialog, {
+    type ManufacturingGuideStep,
+} from '@/components/workspaces/manufacturing/prerequisite-guide-dialog';
 
 type Order = {
     id: number;
@@ -166,6 +169,7 @@ type Props = {
     canManage: boolean;
     canViewFinance: boolean;
     canManageFinance: boolean;
+    canManageFinancialReferences: boolean;
     directCostTotal: string | null;
     directCostByType: Record<string, string>;
     plannedLaborCost: string | null;
@@ -193,7 +197,12 @@ type Props = {
     wipBalance: string | null;
     flash?: { success?: string };
 };
-type KeyForm = { idempotency_key: string };
+type KeyForm = {
+    idempotency_key: string;
+    quantity?: string;
+    warehouse_id?: string;
+    product_id?: string;
+};
 const key = (prefix: string) =>
     globalThis.crypto?.randomUUID?.() ??
     prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2);
@@ -266,12 +275,14 @@ function SelectField({
     onChange,
     options,
     required = false,
+    onEmptyClick,
 }: {
     label: string;
     value: string;
     onChange: (value: string) => void;
     options: { value: string; label: string }[];
     required?: boolean;
+    onEmptyClick?: () => void;
 }) {
     return (
         <label className="grid min-w-0 gap-1.5 text-sm">
@@ -280,9 +291,26 @@ function SelectField({
                 required={required}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
+                onClick={() => {
+                    if (options.length === 0) onEmptyClick?.();
+                }}
+                onKeyDown={(event) => {
+                    if (
+                        options.length === 0 &&
+                        onEmptyClick &&
+                        (event.key === 'Enter' || event.key === ' ')
+                    ) {
+                        event.preventDefault();
+                        onEmptyClick();
+                    }
+                }}
                 className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-                <option value="">انتخاب کنید</option>
+                <option value="">
+                    {options.length === 0 && onEmptyClick
+                        ? 'موردی ثبت نشده؛ برای راهنما کلیک کنید'
+                        : 'انتخاب کنید'}
+                </option>
                 {options.map((option) => (
                     <option key={option.value} value={option.value}>
                         {option.label}
@@ -319,6 +347,12 @@ export default function ManufacturingOrderPage() {
     const props = usePage().props as unknown as Props;
     const { order } = props;
     const [wipVarianceReason, setWipVarianceReason] = useState('');
+    const [stockGuideOpen, setStockGuideOpen] = useState(false);
+    const [costPrerequisiteGuideOpen, setCostPrerequisiteGuideOpen] =
+        useState(false);
+    const [stockGuideMessage, setStockGuideMessage] = useState(
+        'برای رزرو مواد، موجودی آزاد کافی در انبار سفارش ثبت نشده است.',
+    );
     const [selectedWipEntryId, setSelectedWipEntryId] = useState<number | null>(
         null,
     );
@@ -378,6 +412,40 @@ export default function ManufacturingOrderPage() {
         reason: '',
         idempotency_key: key('mfg-wip-reversal'),
     });
+    const costPrerequisiteSteps: ManufacturingGuideStep[] = [
+        {
+            id: 'production-cost-account',
+            title: 'حساب مالی فعال با ارز سفارش',
+            description:
+                'برای ثبت هزینه دستمزد یا سربار، حسابی فعال با ارز ' +
+                props.currency +
+                ' و در محدوده مجاز شعبه این سفارش لازم است. حساب نامرتبط با ارز یا شعبه در این فرم نمایش داده نمی‌شود.',
+            status: props.financialAccounts.length > 0 ? 'ready' : 'missing',
+            ...(props.canManageFinance && props.canViewFinance
+                ? {
+                      actionLabel: 'ساخت یا بررسی حساب مالی',
+                      href:
+                          '/workspaces/' +
+                          props.workspaceId +
+                          '/financial-accounts',
+                  }
+                : {}),
+        },
+        {
+            id: 'production-expense-category',
+            title: 'دسته هزینه فعال',
+            description: props.canManageFinancialReferences
+                ? 'دسته هزینه از مراجع مالی سراسری فضای کاری انتخاب می‌شود. در صورت نبود دسته فعال، آن را در دفترکل ایجاد و سپس به سفارش برگردید.'
+                : 'دسته‌های مالی مرجع مشترک همه شعب هستند و ایجاد آن‌ها فقط با مجوز مالک یا مدیر فضای کاری انجام می‌شود. از مدیر بخواهید یک دسته هزینه فعال ایجاد کند.',
+            status: props.expenseCategories.length > 0 ? 'ready' : 'missing',
+            ...(props.canManageFinancialReferences
+                ? {
+                      actionLabel: 'ساخت یا بررسی دسته هزینه',
+                      href: '/workspaces/' + props.workspaceId + '/ledger',
+                  }
+                : {}),
+        },
+    ];
 
     function planSchedule(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -414,6 +482,19 @@ export default function ManufacturingOrderPage() {
             preserveScroll: true,
             onSuccess: () =>
                 reserveForm.setData('idempotency_key', key('mfg-reserve')),
+            onError: (errors) => {
+                const message = Object.values(errors)
+                    .map((value) => String(value))
+                    .join(' ');
+                if (
+                    /موجودی ثبت‌شده|موجودی آزاد|کالا یا انبار فعال|محدوده شعبه/.test(
+                        message,
+                    )
+                ) {
+                    setStockGuideMessage(message);
+                    setStockGuideOpen(true);
+                }
+            },
         });
     }
     function consume(event: FormEvent<HTMLFormElement>) {
@@ -1003,6 +1084,10 @@ export default function ManufacturingOrderPage() {
                                         </Button>
                                         <InputError
                                             message={
+                                                reserveForm.errors.quantity ||
+                                                reserveForm.errors
+                                                    .warehouse_id ||
+                                                reserveForm.errors.product_id ||
                                                 reserveForm.errors
                                                     .idempotency_key
                                             }
@@ -1652,123 +1737,145 @@ export default function ManufacturingOrderPage() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            {props.financialAccounts.length === 0 ||
-                            props.expenseCategories.length === 0 ? (
-                                <Empty>
-                                    برای ثبت هزینه، حساب مالی و دسته هزینه فعال
-                                    با ارز سازمان تعریف کنید.
-                                </Empty>
-                            ) : (
-                                <form
-                                    onSubmit={recordCost}
-                                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-                                >
-                                    <SelectField
-                                        label="نوع هزینه"
-                                        value={costForm.data.cost_type}
-                                        onChange={(v) =>
-                                            costForm.setData('cost_type', v)
+                            {(props.financialAccounts.length === 0 ||
+                                props.expenseCategories.length === 0) && (
+                                <div className="flex flex-col gap-2 rounded-xl border border-dashed bg-muted/30 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                                    <p className="leading-6 text-muted-foreground">
+                                        پیش‌نیاز ثبت هزینه کامل نیست. فهرست خالی
+                                        حساب یا دسته هزینه را انتخاب کنید تا
+                                        راهنمای ساخت آن باز شود.
+                                    </p>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                            setCostPrerequisiteGuideOpen(true)
                                         }
-                                        options={[
-                                            {
-                                                value: 'labor',
-                                                label: 'دستمزد مستقیم',
-                                            },
-                                            {
-                                                value: 'overhead',
-                                                label: 'سربار تولید',
-                                            },
-                                            {
-                                                value: 'operation',
-                                                label: 'هزینه مرحله',
-                                            },
-                                            {
-                                                value: 'scrap',
-                                                label: 'هزینه ضایعات',
-                                            },
-                                            {
-                                                value: 'other',
-                                                label: 'سایر هزینه‌ها',
-                                            },
-                                        ]}
-                                    />
-                                    <Field
-                                        label="مبلغ"
-                                        type="number"
-                                        min="0.0001"
-                                        step="0.0001"
-                                        required
-                                        value={costForm.data.amount}
-                                        onChange={(v) =>
-                                            costForm.setData('amount', v)
-                                        }
-                                    />
-                                    <SelectField
-                                        label="حساب مالی"
-                                        required
-                                        value={
-                                            costForm.data.financial_account_id
-                                        }
-                                        onChange={(v) =>
-                                            costForm.setData(
-                                                'financial_account_id',
-                                                v,
-                                            )
-                                        }
-                                        options={props.financialAccounts.map(
-                                            (account) => ({
-                                                value: String(account.id),
-                                                label: account.name,
-                                            }),
-                                        )}
-                                    />
-                                    <SelectField
-                                        label="دسته هزینه"
-                                        required
-                                        value={costForm.data.category_id}
-                                        onChange={(v) =>
-                                            costForm.setData('category_id', v)
-                                        }
-                                        options={props.expenseCategories.map(
-                                            (category) => ({
-                                                value: String(category.id),
-                                                label: category.name,
-                                            }),
-                                        )}
-                                    />
-                                    <Field
-                                        label="شرح"
-                                        required
-                                        value={costForm.data.description}
-                                        onChange={(v) =>
-                                            costForm.setData('description', v)
-                                        }
-                                    />
-                                    <Field
-                                        label="تاریخ"
-                                        type="datetime-local"
-                                        required
-                                        value={costForm.data.occurred_at}
-                                        onChange={(v) =>
-                                            costForm.setData('occurred_at', v)
-                                        }
-                                    />
-                                    <div className="flex items-end">
-                                        <Button disabled={costForm.processing}>
-                                            ثبت هزینه در دفترکل
-                                        </Button>
-                                    </div>
-                                    <InputError
-                                        message={
-                                            costForm.errors.amount ||
-                                            costForm.errors
-                                                .financial_account_id ||
-                                            costForm.errors.category_id ||
-                                            costForm.errors.idempotency_key
-                                        }
-                                    />
-                                </form>
+                                    >
+                                        راهنمای پیش‌نیازها
+                                    </Button>
+                                </div>
                             )}
+                            <form
+                                onSubmit={recordCost}
+                                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                            >
+                                <SelectField
+                                    label="نوع هزینه"
+                                    value={costForm.data.cost_type}
+                                    onChange={(v) =>
+                                        costForm.setData('cost_type', v)
+                                    }
+                                    options={[
+                                        {
+                                            value: 'labor',
+                                            label: 'دستمزد مستقیم',
+                                        },
+                                        {
+                                            value: 'overhead',
+                                            label: 'سربار تولید',
+                                        },
+                                        {
+                                            value: 'operation',
+                                            label: 'هزینه مرحله',
+                                        },
+                                        {
+                                            value: 'scrap',
+                                            label: 'هزینه ضایعات',
+                                        },
+                                        {
+                                            value: 'other',
+                                            label: 'سایر هزینه‌ها',
+                                        },
+                                    ]}
+                                />
+                                <Field
+                                    label="مبلغ"
+                                    type="number"
+                                    min="0.0001"
+                                    step="0.0001"
+                                    required
+                                    value={costForm.data.amount}
+                                    onChange={(v) =>
+                                        costForm.setData('amount', v)
+                                    }
+                                />
+                                <SelectField
+                                    label="حساب مالی"
+                                    required
+                                    value={costForm.data.financial_account_id}
+                                    onChange={(v) =>
+                                        costForm.setData(
+                                            'financial_account_id',
+                                            v,
+                                        )
+                                    }
+                                    options={props.financialAccounts.map(
+                                        (account) => ({
+                                            value: String(account.id),
+                                            label: account.name,
+                                        }),
+                                    )}
+                                    onEmptyClick={() =>
+                                        setCostPrerequisiteGuideOpen(true)
+                                    }
+                                />
+                                <SelectField
+                                    label="دسته هزینه"
+                                    required
+                                    value={costForm.data.category_id}
+                                    onChange={(v) =>
+                                        costForm.setData('category_id', v)
+                                    }
+                                    options={props.expenseCategories.map(
+                                        (category) => ({
+                                            value: String(category.id),
+                                            label: category.name,
+                                        }),
+                                    )}
+                                    onEmptyClick={() =>
+                                        setCostPrerequisiteGuideOpen(true)
+                                    }
+                                />
+                                <Field
+                                    label="شرح"
+                                    required
+                                    value={costForm.data.description}
+                                    onChange={(v) =>
+                                        costForm.setData('description', v)
+                                    }
+                                />
+                                <Field
+                                    label="تاریخ"
+                                    type="datetime-local"
+                                    required
+                                    value={costForm.data.occurred_at}
+                                    onChange={(v) =>
+                                        costForm.setData('occurred_at', v)
+                                    }
+                                />
+                                <div className="flex items-end">
+                                    <Button
+                                        disabled={
+                                            costForm.processing ||
+                                            props.financialAccounts.length ===
+                                                0 ||
+                                            props.expenseCategories.length === 0
+                                        }
+                                    >
+                                        ثبت هزینه در دفترکل
+                                    </Button>
+                                </div>
+                                <InputError
+                                    message={
+                                        costForm.errors.amount ||
+                                        costForm.errors.financial_account_id ||
+                                        costForm.errors.category_id ||
+                                        costForm.errors.idempotency_key
+                                    }
+                                />
+                            </form>
                         </CardContent>
                     </Card>
                 )}
@@ -2227,6 +2334,59 @@ export default function ManufacturingOrderPage() {
                         </div>
                     </CardContent>
                 </Card>
+                <ManufacturingPrerequisiteGuideDialog
+                    open={stockGuideOpen}
+                    onOpenChange={setStockGuideOpen}
+                    title="برای رزرو مواد، موجودی انبار کافی نیست"
+                    description={
+                        'سفارش و فرمول شما ثبت شده‌اند، اما رزرو فقط وقتی انجام می‌شود که موجودی آزاد مواد در انبار انتخاب‌شده کافی باشد. علت شناسایی‌شده: ' +
+                        stockGuideMessage
+                    }
+                    steps={[
+                        {
+                            id: 'material-stock-in',
+                            title: 'ثبت ورود مواد اولیه در انبار سفارش',
+                            description:
+                                'از صفحه انبار، همان کالای ماده اولیه و انبار سفارش را انتخاب و مقدار دریافتی واقعی را با جهت «ورود» ثبت کنید. اگر ردیف موجودی وجود ندارد، ثبت اولین ورود آن را ایجاد می‌کند.',
+                            status: 'missing',
+                            actionLabel: 'رفتن به ورود و خروج انبار',
+                            href:
+                                '/workspaces/' +
+                                props.workspaceId +
+                                '/operations/inventory',
+                        },
+                        {
+                            id: 'reserve-again',
+                            title: 'بازگشت و رزرو دوباره مواد',
+                            description:
+                                'پس از ثبت ورود، به همین سفارش برگردید و «رزرو مواد از موجودی واقعی» را دوباره اجرا کنید. سامانه فقط مقدار آزاد پس از کسر رزروهای قبلی را محاسبه می‌کند.',
+                            status: 'recommended',
+                        },
+                        {
+                            id: 'production-issue',
+                            title: 'ثبت خروج مواد از مسیر تولید',
+                            description:
+                                'برای مواد مصرف‌شده، از فرم «ثبت مصرف مواد» همین سفارش استفاده کنید؛ خروج دستی انبار، رویداد مصرف و بهای ساخت در جریان (WIP) را به سفارش تولید متصل نمی‌کند.',
+                            status: 'ready',
+                        },
+                        {
+                            id: 'finished-output',
+                            title: 'ثبت ورود محصول نهایی',
+                            description:
+                                'پس از تولید، رسید محصول نهایی را از بخش مربوط در همین سفارش ثبت کنید تا ورود کالای ساخته‌شده و گردش WIP با هم ثبت شوند.',
+                            status: 'recommended',
+                        },
+                    ]}
+                    footerNote="راهنما به انبار همین فضای کاری هدایت می‌کند. کالا، انبار و مقدار را کنترل کنید و فقط موجودی واقعی را ثبت کنید؛ سپس به سفارش برگردید."
+                />
+                <ManufacturingPrerequisiteGuideDialog
+                    open={costPrerequisiteGuideOpen}
+                    onOpenChange={setCostPrerequisiteGuideOpen}
+                    title="پیش‌نیازهای ثبت هزینه تولید کامل نیست"
+                    description="ثبت هزینه واقعی سفارش علاوه بر دسترسی مالی، به حساب فعال با ارز و شعبه مناسب و یک دسته هزینه فعال نیاز دارد. وضعیت هر مرجع و مسیر آماده‌سازی آن را در ادامه بررسی کنید."
+                    steps={costPrerequisiteSteps}
+                    footerNote="بعد از ایجاد یا فعال‌سازی منابع، دوباره به سفارش تولید برگردید. حساب مالی باید با ارز سفارش سازگار باشد؛ دسته هزینه مرجع سراسری است و دسترسی شعبه‌ای اجازه ساخت یا تغییر آن را نمی‌دهد."
+                />
             </main>
         </>
     );

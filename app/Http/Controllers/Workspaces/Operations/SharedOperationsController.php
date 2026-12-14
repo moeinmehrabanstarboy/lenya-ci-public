@@ -63,6 +63,7 @@ class SharedOperationsController extends Controller
             'workspace' => $inventory['workspace'],
             'canManage' => $inventory['canManage'],
             'canManageInventory' => $inventory['canManageInventory'],
+            'guideCounts' => $inventory['guideCounts'],
             'canManageCustomerModules' => $canManageCustomerModules,
             'canViewApiTokens' => $canViewApiTokens,
             'metrics' => [

@@ -479,3 +479,120 @@ void test('project creation opens guided setup dialogs for missing contractor re
     assert.match(operationsPage, /ثبت طرف تجاری/);
     assert.match(operationsPage, /ثبت تأمین‌کننده/);
 });
+
+void test('manufacturing dashboard guides empty product, BOM, warehouse and line prerequisites with a responsive dialog', () => {
+    const source = read(
+        'resources/js/pages/workspaces/manufacturing/index.tsx',
+    );
+    const dialog = read(
+        'resources/js/components/workspaces/manufacturing/prerequisite-guide-dialog.tsx',
+    );
+
+    assert.match(
+        source,
+        /openPrerequisiteGuide\(\s*'finished-product'\s*,?\s*\)/,
+    );
+    assert.match(source, /openPrerequisiteGuide\(\s*'material'\s*,?\s*\)/);
+    assert.match(source, /openPrerequisiteGuide\(\s*'approved-bom'\s*,?\s*\)/);
+    assert.match(source, /openPrerequisiteGuide\(\s*'warehouse'\s*,?\s*\)/);
+    assert.match(source, /openPrerequisiteGuide\(\s*'work-center'\s*,?\s*\)/);
+    assert.match(
+        source,
+        /openPrerequisiteGuide\(\s*'work-station'\s*,\s*centerId\s*,?\s*\)/,
+    );
+    assert.match(source, /guideWorkCenterId/);
+    assert.match(source, /station\.work_center_id === guideWorkCenterId/);
+    assert.match(source, /matchingApprovedBoms/);
+    assert.match(source, /materialCandidates/);
+    assert.match(
+        source,
+        /status: props\.workCenters\.length > 0 \? 'ready' : 'recommended'/,
+    );
+    assert.match(source, /<ManufacturingPrerequisiteGuideDialog/);
+    assert.match(dialog, /max-h-\[88dvh\]/);
+    assert.match(dialog, /bg-gradient-to-br/);
+    assert.match(dialog, /statusLabel\[step\.status\]/);
+    assert.match(dialog, /target="_blank"/);
+    assert.match(dialog, /rel="noopener noreferrer"/);
+});
+
+void test('manufacturing inventory reservation failures open a guided, auditable stock-intake path', () => {
+    const source = read(
+        'resources/js/pages/workspaces/manufacturing/order.tsx',
+    );
+    assert.match(source, /onError: \(errors\) =>/);
+    assert.match(
+        source,
+        /موجودی ثبت‌شده\|موجودی آزاد\|کالا یا انبار فعال\|محدوده شعبه/,
+    );
+    assert.match(source, /setStockGuideOpen\(true\)/);
+    assert.match(source, /ثبت ورود مواد اولیه در انبار سفارش/);
+    assert.match(source, /operations\/inventory/);
+    assert.match(source, /ثبت مصرف مواد/);
+    assert.match(source, /WIP/);
+    assert.match(source, /ثبت ورود محصول نهایی/);
+});
+
+void test('shared operations empty selectors guide catalog goods, stock movement, transfers and trading records', () => {
+    const source = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    assert.match(source, /onEmptyClick/);
+    assert.match(source, /openPrerequisiteGuide\('inventory-product'\)/);
+    assert.match(source, /openPrerequisiteGuide\('warehouse'\)/);
+    assert.match(source, /openPrerequisiteGuide\('transfer-warehouse'\)/);
+    assert.match(source, /openPrerequisiteGuide\('party'\)/);
+    assert.match(
+        source,
+        /onProductMissing=\{\(\)\s*=>\s*openPrerequisiteGuide\('product'\)\s*\}/,
+    );
+    assert.match(source, /const inventoryProductGuideStep/);
+    assert.match(source, /const transferWarehouseGuideStep/);
+    assert.match(source, /const guideDefinitions/);
+    assert.match(source, /<ManufacturingPrerequisiteGuideDialog/);
+    assert.match(source, /ورود و خروج/);
+    assert.match(source, /انتقال موجودی/);
+});
+
+void test('operations overview provides a prominent prerequisite guide backed by workspace-scoped readiness counts', () => {
+    const page = read('resources/js/pages/workspaces/operations/index.tsx');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+
+    assert.match(page, /برای شروع عملیات، پیش‌نیازها را آماده کنید/);
+    assert.match(page, /setGuideOpen\(true\)/);
+    assert.match(page, /activeCatalogItems/);
+    assert.match(page, /activeInventoryProducts/);
+    assert.match(page, /activeWarehouses/);
+    assert.match(page, /activeParties/);
+    assert.match(page, /<ManufacturingPrerequisiteGuideDialog/);
+    assert.match(controller, /'guideCounts' => \$inventory\['guideCounts'\]/);
+    assert.match(service, /'activeCatalogItems' =>/);
+    assert.match(service, /'activeInventoryProducts' =>/);
+    assert.match(service, /'activeWarehouses' =>/);
+    assert.match(service, /'activeParties' =>/);
+});
+
+void test('manufacturing direct-cost form guides missing financial account and expense-category references', () => {
+    const page = read('resources/js/pages/workspaces/manufacturing/order.tsx');
+    const service = read('app/Services/Manufacturing/ManufacturingService.php');
+
+    assert.match(page, /canManageFinancialReferences: boolean/);
+    assert.match(page, /props\.canManageFinance\s*&&\s*props\.canViewFinance/);
+    assert.match(
+        service,
+        /'canManageFinancialReferences' => \$canManageFinance/,
+    );
+    assert.match(service, /\$canManageFinance\s*&&\s*\$canViewFinance/);
+    assert.match(page, /costPrerequisiteGuideOpen/);
+    assert.match(page, /costPrerequisiteSteps/);
+    assert.match(page, /financial-accounts/);
+    assert.ok(page.includes("props.workspaceId + '/ledger'"));
+    assert.match(page, /setCostPrerequisiteGuideOpen\(true\)/);
+    assert.match(page, /props\.financialAccounts\.length === 0/);
+    assert.match(page, /props\.expenseCategories\.length === 0/);
+    assert.match(page, /ثبت هزینه در دفترکل/);
+    assert.match(page, /<ManufacturingPrerequisiteGuideDialog/);
+});

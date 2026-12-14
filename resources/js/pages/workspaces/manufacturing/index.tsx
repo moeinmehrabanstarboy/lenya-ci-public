@@ -20,6 +20,9 @@ import {
     formatPersianDateTime,
 } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
+import ManufacturingPrerequisiteGuideDialog, {
+    type ManufacturingGuideStep,
+} from '@/components/workspaces/manufacturing/prerequisite-guide-dialog';
 
 type Product = {
     id: number;
@@ -264,6 +267,14 @@ type BomOperationFormPayload = {
     overhead_rate: string;
     idempotency_key: string;
 };
+type GuideTarget =
+    | 'finished-product'
+    | 'material'
+    | 'approved-bom'
+    | 'warehouse'
+    | 'work-center'
+    | 'work-station';
+
 type OrderForm = {
     product_id: string;
     bom_id: string;
@@ -348,12 +359,14 @@ function SelectField({
     onChange,
     options,
     required = false,
+    onEmptyClick,
 }: {
     label: string;
     value: string;
     onChange: (value: string) => void;
     options: { value: string; label: string }[];
     required?: boolean;
+    onEmptyClick?: () => void;
 }) {
     return (
         <label className="grid min-w-0 gap-1.5 text-sm">
@@ -362,9 +375,26 @@ function SelectField({
                 required={required}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
+                onClick={() => {
+                    if (options.length === 0) onEmptyClick?.();
+                }}
+                onKeyDown={(event) => {
+                    if (
+                        options.length === 0 &&
+                        onEmptyClick &&
+                        (event.key === 'Enter' || event.key === ' ')
+                    ) {
+                        event.preventDefault();
+                        onEmptyClick();
+                    }
+                }}
                 className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-                <option value="">انتخاب کنید</option>
+                <option value="">
+                    {options.length === 0 && onEmptyClick
+                        ? 'موردی ثبت نشده؛ برای راهنما کلیک کنید'
+                        : 'انتخاب کنید'}
+                </option>
                 {options.map((option) => (
                     <option key={option.value} value={option.value}>
                         {option.label}
@@ -453,6 +483,11 @@ export default function ManufacturingIndex() {
     }
     const [activeTab, setActiveTab] = useState<'orders' | 'boms' | 'centers'>(
         'orders',
+    );
+    const [guideTarget, setGuideTarget] = useState<GuideTarget | null>(null);
+    const [guideOpen, setGuideOpen] = useState(false);
+    const [guideWorkCenterId, setGuideWorkCenterId] = useState<number | null>(
+        null,
     );
     const [selectedCenter, setSelectedCenter] = useState('');
     const [calendarDrafts, setCalendarDrafts] = useState<
@@ -637,6 +672,165 @@ export default function ManufacturingIndex() {
                 .sort((a, b) => b.version - a.version),
         [props.asOfDate, props.boms],
     );
+    const openPrerequisiteGuide = (
+        target: GuideTarget,
+        workCenterId?: number,
+    ) => {
+        setGuideTarget(target);
+        setGuideWorkCenterId(workCenterId ?? null);
+        setGuideOpen(true);
+    };
+    const catalogUrl = '/workspaces/' + workspace.id + '/operations/catalog';
+    const inventoryUrl =
+        '/workspaces/' + workspace.id + '/operations/inventory';
+    const matchingApprovedBoms = approvedBoms.filter(
+        (bom) =>
+            !orderForm.data.product_id ||
+            bom.product_id === Number(orderForm.data.product_id),
+    );
+    const matchingDraftBoms = props.boms.filter(
+        (bom) =>
+            bom.status === 'draft' &&
+            (!orderForm.data.product_id ||
+                bom.product_id === Number(orderForm.data.product_id)),
+    );
+    const productStep: ManufacturingGuideStep = {
+        id: 'inventory-product',
+        title: 'کالای قابل ردیابی در موجودی',
+        description:
+            'محصول نهایی و مواد اولیه باید به‌عنوان کالای فعال با واحد اندازه‌گیری و امکان کنترل موجودی در کاتالوگ همین فضای کاری ثبت شده باشند.',
+        status: props.products.length > 0 ? 'ready' : 'missing',
+        actionLabel: 'رفتن به ساخت کالا',
+        href: catalogUrl,
+    };
+    const materialCandidates = props.products.filter(
+        (product) =>
+            !bomForm.data.product_id ||
+            product.id !== Number(bomForm.data.product_id),
+    );
+    const materialStep: ManufacturingGuideStep = {
+        id: 'manufacturing-material',
+        title: 'کالای ماده اولیه یا نیمه‌ساخته',
+        description:
+            'مواد فرمول باید جدا از محصول خروجی، به‌عنوان کالای فعال با واحد اندازه‌گیری معتبر و کنترل موجودی تعریف شده باشند.',
+        status: materialCandidates.length > 0 ? 'ready' : 'missing',
+        actionLabel: 'رفتن به ساخت کالای ماده اولیه',
+        href: catalogUrl,
+    };
+    const warehouseStep: ManufacturingGuideStep = {
+        id: 'warehouse',
+        title: 'انبار فعال در محدوده مجاز',
+        description:
+            'برای ثبت سفارش تولید، یک انبار فعال و قابل دسترس در همین فضای کاری و محدوده شعبه لازم است. ورود و خروج تولید به گردش همین انبار متصل می‌شود.',
+        status: props.warehouses.length > 0 ? 'ready' : 'missing',
+        actionLabel: 'ساخت یا بررسی انبار',
+        href: inventoryUrl,
+    };
+    const approvedBomStep: ManufacturingGuideStep = {
+        id: 'approved-bom',
+        title: 'نسخه معتبر و تأییدشده فرمول',
+        description:
+            matchingDraftBoms.length > 0
+                ? 'نسخه پیش‌نویس برای این محصول وجود دارد. آن را در بخش فرمول‌های تولید بازبینی و پس از تکمیل اقلام و مراحل لازم تأیید کنید.'
+                : 'برای این محصول نسخه فرمول تأییدشده و دارای بازه اعتبار جاری وجود ندارد. ابتدا نسخه فرمول را بسازید، مواد و مقدار خروجی را تکمیل و سپس آن را تأیید کنید.',
+        status: matchingApprovedBoms.length > 0 ? 'ready' : 'missing',
+        actionLabel:
+            matchingDraftBoms.length > 0
+                ? 'بازبینی و تأیید نسخه'
+                : 'ساخت نسخه فرمول',
+        onAction: () => setActiveTab('boms'),
+    };
+    const workCenterStep: ManufacturingGuideStep = {
+        id: 'work-center',
+        title: 'خط یا مرکز کاری',
+        description:
+            'خط تولید برای تعریف مراحل استاندارد فرمول و زمان‌بندی ظرفیت لازم است؛ اما در فرم ایجاد سفارش، انتخاب خط اختیاری است و نبود آن مانع ثبت سفارش نمی‌شود.',
+        status: props.workCenters.length > 0 ? 'ready' : 'recommended',
+        actionLabel: 'مدیریت خطوط تولید',
+        onAction: () => setActiveTab('centers'),
+    };
+    const guideDefinitions: Record<
+        GuideTarget,
+        {
+            title: string;
+            description: string;
+            steps: ManufacturingGuideStep[];
+        }
+    > = {
+        'finished-product': {
+            title: 'ابتدا محصول نهایی را در کاتالوگ بسازید',
+            description:
+                'هنوز کالای قابل انتخابی در محدوده دسترسی شما وجود ندارد. برای اینکه فرمول و سفارش تولید به یک محصول واقعی متصل شوند، آن را یک‌بار در کاتالوگ ثبت کنید.',
+            steps: [productStep],
+        },
+        material: {
+            title: 'برای فرمول، کالای ماده اولیه تعریف نشده است',
+            description:
+                'هر ردیف فرمول باید به یک کالای واقعی با واحد اندازه‌گیری مشخص و مستقل از محصول خروجی متصل باشد. وضعیت گزینه‌های قابل انتخاب را بررسی کنید.',
+            steps: [materialStep],
+        },
+        'approved-bom': {
+            title: 'پیش‌نیازهای ثبت سفارش تولید کامل نیست',
+            description:
+                'سفارش تولید فقط با محصول معتبر، نسخه فرمول تأییدشده و انبار فعال قابل ثبت است. وضعیت هر مورد را در ادامه ببینید و فقط موارد ناقص را تکمیل کنید.',
+            steps: [
+                productStep,
+                approvedBomStep,
+                warehouseStep,
+                workCenterStep,
+            ],
+        },
+        warehouse: {
+            title: 'قبل از ادامه، انبار تولید را تعریف کنید',
+            description:
+                'برای ثبت سفارش و ردیابی دقیق مصرف مواد و رسید محصول نهایی، باید یک انبار فعال و در دسترس برای این فضای کاری وجود داشته باشد.',
+            steps: [warehouseStep],
+        },
+        'work-center': {
+            title: 'خط تولید در این فضا تعریف نشده است',
+            description:
+                'برای افزودن مراحل عملیاتی به فرمول و زمان‌بندی ظرفیت، یک خط تولید بسازید. توجه کنید انتخاب خط در فرم سفارش اختیاری است.',
+            steps: [workCenterStep],
+        },
+        'work-station': {
+            title: 'ابتدا خط تولید و ایستگاه کاری را آماده کنید',
+            description:
+                'ایستگاه کاری زیرمجموعه یک خط تولید است. ابتدا خط را بسازید و سپس ایستگاه‌های همان خط را ثبت کنید.',
+            steps: [
+                workCenterStep,
+                {
+                    id: 'work-station',
+                    title: 'ایستگاه کاری',
+                    description:
+                        'بعد از ایجاد خط، از کارت همان خط یک ایستگاه جدید بسازید. کد ایستگاه به‌صورت خودکار در محدوده همان خط تولید می‌شود.',
+                    status: props.workStations.some(
+                        (station) =>
+                            guideWorkCenterId === null ||
+                            station.work_center_id === guideWorkCenterId,
+                    )
+                        ? 'ready'
+                        : 'missing',
+                    actionLabel: 'رفتن به خطوط و ایستگاه‌ها',
+                    onAction: () => {
+                        const targetCenterId =
+                            guideWorkCenterId ??
+                            (selectedCenter ? Number(selectedCenter) : null) ??
+                            props.workCenters[0]?.id ??
+                            null;
+                        setSelectedCenter(
+                            targetCenterId === null
+                                ? ''
+                                : String(targetCenterId),
+                        );
+                        setActiveTab('centers');
+                    },
+                },
+            ],
+        },
+    };
+    const guideContent =
+        guideTarget === null ? null : guideDefinitions[guideTarget];
+
     const selectableBomItems = useMemo(() => {
         const result: Array<{ item: BomItemOption; depth: number }> = [];
         const visitedBomIds = new Set<number>();
@@ -937,7 +1131,17 @@ export default function ManufacturingIndex() {
                             گردش واقعی انبار
                         </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                                openPrerequisiteGuide('approved-bom')
+                            }
+                        >
+                            راهنمای پیش‌نیازها
+                        </Button>
                         <Badge variant="outline">
                             {props.orders.total.toLocaleString('fa-IR')} سفارش
                         </Badge>
@@ -1503,6 +1707,11 @@ export default function ManufacturingIndex() {
                                                 );
                                             }}
                                             required
+                                            onEmptyClick={() =>
+                                                openPrerequisiteGuide(
+                                                    'finished-product',
+                                                )
+                                            }
                                             options={props.products.map(
                                                 (item) => ({
                                                     value: String(item.id),
@@ -1527,6 +1736,11 @@ export default function ManufacturingIndex() {
                                                 )
                                             }
                                             required
+                                            onEmptyClick={() =>
+                                                openPrerequisiteGuide(
+                                                    'approved-bom',
+                                                )
+                                            }
                                             options={approvedBoms
                                                 .filter(
                                                     (bom) =>
@@ -1556,6 +1770,11 @@ export default function ManufacturingIndex() {
                                                 )
                                             }
                                             required
+                                            onEmptyClick={() =>
+                                                openPrerequisiteGuide(
+                                                    'warehouse',
+                                                )
+                                            }
                                             options={props.warehouses.map(
                                                 (item) => ({
                                                     value: String(item.id),
@@ -1576,6 +1795,11 @@ export default function ManufacturingIndex() {
                                                 orderForm.setData(
                                                     'work_center_id',
                                                     v,
+                                                )
+                                            }
+                                            onEmptyClick={() =>
+                                                openPrerequisiteGuide(
+                                                    'work-center',
                                                 )
                                             }
                                             options={props.workCenters.map(
@@ -1989,6 +2213,11 @@ export default function ManufacturingIndex() {
                                                         v,
                                                     )
                                                 }
+                                                onEmptyClick={() =>
+                                                    openPrerequisiteGuide(
+                                                        'finished-product',
+                                                    )
+                                                }
                                                 options={props.products.map(
                                                     (item) => ({
                                                         value: String(item.id),
@@ -2140,6 +2369,11 @@ export default function ManufacturingIndex() {
                                                                     },
                                                                 );
                                                             }}
+                                                            onEmptyClick={() =>
+                                                                openPrerequisiteGuide(
+                                                                    'material',
+                                                                )
+                                                            }
                                                             options={props.products
                                                                 .filter(
                                                                     (product) =>
@@ -2494,6 +2728,11 @@ export default function ManufacturingIndex() {
                                                                         }),
                                                                     );
                                                                 }}
+                                                                onEmptyClick={() =>
+                                                                    openPrerequisiteGuide(
+                                                                        'work-center',
+                                                                    )
+                                                                }
                                                                 options={props.workCenters.map(
                                                                     (
                                                                         center,
@@ -2522,6 +2761,63 @@ export default function ManufacturingIndex() {
                                                                                 .id
                                                                         ]
                                                                     }
+                                                                    onClick={() => {
+                                                                        const centerId =
+                                                                            Number(
+                                                                                operationCenterValues[
+                                                                                    bom
+                                                                                        .id
+                                                                                ],
+                                                                            );
+                                                                        if (
+                                                                            centerId >
+                                                                                0 &&
+                                                                            !props.workStations.some(
+                                                                                (
+                                                                                    station,
+                                                                                ) =>
+                                                                                    station.work_center_id ===
+                                                                                    centerId,
+                                                                            )
+                                                                        ) {
+                                                                            openPrerequisiteGuide(
+                                                                                'work-station',
+                                                                                centerId,
+                                                                            );
+                                                                        }
+                                                                    }}
+                                                                    onKeyDown={(
+                                                                        event,
+                                                                    ) => {
+                                                                        const centerId =
+                                                                            Number(
+                                                                                operationCenterValues[
+                                                                                    bom
+                                                                                        .id
+                                                                                ],
+                                                                            );
+                                                                        if (
+                                                                            centerId >
+                                                                                0 &&
+                                                                            (event.key ===
+                                                                                'Enter' ||
+                                                                                event.key ===
+                                                                                    ' ') &&
+                                                                            !props.workStations.some(
+                                                                                (
+                                                                                    station,
+                                                                                ) =>
+                                                                                    station.work_center_id ===
+                                                                                    centerId,
+                                                                            )
+                                                                        ) {
+                                                                            event.preventDefault();
+                                                                            openPrerequisiteGuide(
+                                                                                'work-station',
+                                                                                centerId,
+                                                                            );
+                                                                        }
+                                                                    }}
                                                                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                                                                 >
                                                                     <option value="">
@@ -4186,6 +4482,16 @@ export default function ManufacturingIndex() {
                             </CardContent>
                         </Card>
                     </section>
+                )}
+                {guideContent && (
+                    <ManufacturingPrerequisiteGuideDialog
+                        open={guideOpen}
+                        onOpenChange={setGuideOpen}
+                        title={guideContent.title}
+                        description={guideContent.description}
+                        steps={guideContent.steps}
+                        footerNote="پس از ساخت هر مورد، به همین فضای کاری برگردید. اطلاعات و مجوزها دوباره از سرور بارگذاری می‌شوند؛ هیچ داده‌ای به‌صورت خودکار یا خارج از محدوده دسترسی شما ساخته نمی‌شود."
+                    />
                 )}
             </main>
         </>
