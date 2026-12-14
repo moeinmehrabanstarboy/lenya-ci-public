@@ -231,3 +231,10 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Shared Radix Dialog and Sheet close controls now have named data slots, 44px touch targets, semantic radius and visible Lenya focus indicators.
 - No date selection, calendar boundaries, dialog state, sheet behavior, or form submission logic was changed.
 - No tests or accessibility scans were run; validation remains for the final phase.
+
+
+## Shared primitive details — implementation progress
+- MoneyInput's shell was migrated from the older tinted gradient/high shadow to the Lenya neutral surface and border system; the native amount input is 44px high in standard and compact densities.
+- InputOTP slots now use 44px geometry; segmented ToggleGroup items, NavigationMenu triggers/links and breadcrumbs receive consistent minimum interaction height.
+- Persian calendar popover/header use Lenya semantic surfaces and focus styles; date navigation, day selection, Today/Close and calendar trigger are sized for touch.
+- The UI primitive pass is implementation-only. No tests, builds, accessibility checks or security review have been run.
