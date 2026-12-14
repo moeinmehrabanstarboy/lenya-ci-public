@@ -4,7 +4,7 @@
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Integration branch:** `development`  
 **Release branch:** `main`  
-**Status:** The standard assistant workstreams plus the owner-assigned Growth, Jack and FAKI workstreams are authorized. Previous source branches remain preserved for audit/recovery.
+**Status:** The standard assistant workstreams plus the owner-assigned Growth, Jack, FAKI, Fakap and Apple HIG Design System workstreams are authorized. Previous source branches remain preserved for audit/recovery.
 
 ## 1. Authorized active branches
 
@@ -20,6 +20,7 @@ Only the following branches may receive new assistant development work:
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
 | FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |
 | Fakap | Workspace families, shared pricing/subscriptions, entitlements, billing lifecycle and unified workspace dashboard | `feature/lenya-pricing-dashboard-fakap-2026-12-13` | Not opened; owner approval required |
+| Apple HIG Design System | Product-wide Apple HIG-inspired tokens, shared UI and motion foundations, RTL/responsive migration | `feature/lenya-apple-hig-design-system-2026-12-13` | Not opened; owner-assigned 2026-12-13 |
 
 The four workstream branches are distinct and must not be used by another assistant.
 
@@ -27,7 +28,7 @@ The former Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and
 
 ## 2. Frozen branches
 
-Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform`, `feature/lenya-business-dashboards-jack`, and `feature/lenya-ai-experience-faki` branches, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
+Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform`, `feature/lenya-business-dashboards-jack`, `feature/lenya-ai-experience-faki`, `feature/lenya-pricing-dashboard-fakap-2026-12-13`, and `feature/lenya-apple-hig-design-system-2026-12-13` branches, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
 
 This includes (but is not limited to) branches with prefixes/names such as:
 - `ai-*`
@@ -194,3 +195,18 @@ The project owner explicitly assigned Fakap to `feature/lenya-pricing-dashboard-
 Scope: shared pricing/subscriptions and Entitlements across commercial, industrial and contracting workspace families; permanent personal workspace provisioning and isolation; payer-owned quota accounting; archived-workspace quota treatment; safe upgrade/downgrade; unified workspace dashboard and onboarding; and RTL subscription UX. The existing Tenant-owned Subscription architecture and shared payment/ledger services are authoritative; no parallel billing account or ledger may be introduced without evidence that the existing model cannot represent payer ownership. Keep current OrganizationBusinessType values and all existing business verticals. The `/ai` page, Juliet's workstream, and Jack's role-specific vertical dashboards are out of scope.
 
 Keep all work on the exact branch above. Do not commit directly to `development` or `main`; create a reviewed PR to `development` after exact-head validation. Do not merge without explicit owner approval. Preserve every existing branch and PR. Maintain durable records in `docs/coordination/fakap-workspace-pricing-dashboard/` and update the precise recovery checkpoint after every logical implementation step.
+
+
+## 17. Owner-assigned Apple HIG Lenya Design System workstream (2026-12-13)
+
+The project owner assigned the product-wide Lenya redesign to Apple Human Interface Guidelines on 2026-12-13. This is a narrow owner-authorized exception to the general frozen `feature/*` rule and applies only to `feature/lenya-apple-hig-design-system-2026-12-13` and the product-wide design-system scope below.
+
+Scope:
+- Inventory all 131 discovered React pages, 86 component files, 29 route files, navigation and visible links; validate the expanded Laravel route list and authorization paths as implementation proceeds.
+- Build the Apple HIG-inspired Lenya Design System: semantic tokens, typography, spacing, shapes, elevation, responsive rules, light/dark theme behavior, accessibility and reduced-motion behavior.
+- Standardize shared components and progressively migrate every product page without deleting features or replacing real interfaces with images.
+- Preserve the existing Laravel/Inertia/React/TypeScript/Tailwind stack, existing APIs, Yekan font, RTL, mobile capabilities, authentication, authorization, Tenant/Workspace/Branch isolation, and owner/operator finance visibility.
+- Use official Apple Human Interface Guidelines as the authoritative source. The referenced Apple.com design analysis is supplemental and must not override official HIG or be treated as an independent design system.
+- Maintain STATUS, TASKS, CHECKPOINT, inventories, design decisions and test evidence under `docs/design-system/apple-hig/`.
+
+The branch was created from the verified `development` HEAD `9a2d5dfe78c617566c88bd812be6adb8f7cadc10`. Keep all new work on this exact branch. Do not commit directly to `development` or `main`; use a reviewed PR into `development` after exact-HEAD validation. Do not merge without explicit project-owner approval. Preserve every existing branch and PR; never force-push, rewrite history, delete or rename refs. The `main` branch remains untouched until local acceptance and separate release approval.

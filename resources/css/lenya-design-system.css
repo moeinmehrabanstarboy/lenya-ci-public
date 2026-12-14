@@ -1,0 +1,166 @@
+/* Lenya Design System — Apple HIG-inspired foundations.
+ * Opt-in utilities: existing pages do not change until migrated deliberately.
+ * Keep product semantics in the existing application tokens; this file adds
+ * a stable cross-page vocabulary without redefining --primary or --background.
+ */
+:root {
+    color-scheme: light;
+
+    --lenya-color-canvas: var(--background);
+    --lenya-color-surface: var(--card);
+    --lenya-color-surface-secondary: var(--muted);
+    --lenya-color-content: var(--foreground);
+    --lenya-color-content-secondary: var(--muted-foreground);
+    --lenya-color-border: var(--border);
+    --lenya-color-interactive: oklch(0.54 0.18 255);
+    --lenya-color-interactive-hover: oklch(0.47 0.18 255);
+    --lenya-color-interactive-soft: oklch(0.96 0.025 255);
+    --lenya-color-success: oklch(0.53 0.14 151);
+    --lenya-color-warning: oklch(0.68 0.14 77);
+    --lenya-color-danger: var(--destructive);
+
+    --lenya-font-family: 'yekan', ui-sans-serif, system-ui, sans-serif;
+    --lenya-font-size-caption: 0.75rem;
+    --lenya-font-size-label: 0.8125rem;
+    --lenya-font-size-body: 0.9375rem;
+    --lenya-font-size-title: 1.25rem;
+    --lenya-line-height-body: 1.85;
+    --lenya-line-height-heading: 1.5;
+
+    --lenya-space-1: 0.25rem;
+    --lenya-space-2: 0.5rem;
+    --lenya-space-3: 0.75rem;
+    --lenya-space-4: 1rem;
+    --lenya-space-5: 1.25rem;
+    --lenya-space-6: 1.5rem;
+    --lenya-space-8: 2rem;
+    --lenya-space-10: 2.5rem;
+    --lenya-space-12: 3rem;
+    --lenya-space-16: 4rem;
+
+    --lenya-radius-control: 0.625rem;
+    --lenya-radius-card: 0.875rem;
+    --lenya-radius-panel: 1rem;
+    --lenya-radius-sheet: 1.25rem;
+    --lenya-border-width: 1px;
+    --lenya-border-subtle: color-mix(in srgb, var(--border) 82%, transparent);
+    --lenya-shadow-raised: 0 8px 26px -20px rgb(15 23 42 / 28%);
+
+    --lenya-duration-instant: 90ms;
+    --lenya-duration-fast: 140ms;
+    --lenya-duration-standard: 180ms;
+    --lenya-duration-enter: 220ms;
+    --lenya-easing-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --lenya-easing-enter: cubic-bezier(0.16, 1, 0.3, 1);
+
+    --lenya-breakpoint-mobile: 40rem;
+    --lenya-breakpoint-tablet: 48rem;
+    --lenya-breakpoint-desktop: 64rem;
+    --lenya-breakpoint-wide: 80rem;
+}
+
+.dark {
+    color-scheme: dark;
+    --lenya-color-interactive: oklch(0.72 0.14 255);
+    --lenya-color-interactive-hover: oklch(0.79 0.12 255);
+    --lenya-color-interactive-soft: oklch(0.27 0.035 255);
+    --lenya-color-success: oklch(0.72 0.13 151);
+    --lenya-color-warning: oklch(0.8 0.13 77);
+    --lenya-border-subtle: color-mix(in srgb, var(--border) 88%, transparent);
+    --lenya-shadow-raised: 0 10px 28px -22px rgb(0 0 0 / 60%);
+}
+
+/* Focus is visible for keyboard navigation and never depends on color alone. */
+.lenya-focus-ring:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+/* Motion utilities are opt-in. Prefer opacity/transform and short durations. */
+@media (prefers-reduced-motion: no-preference) {
+    .lenya-motion-enter {
+        animation: lenya-motion-enter var(--lenya-duration-enter) var(--lenya-easing-enter) both;
+    }
+
+    .lenya-motion-fade {
+        animation: lenya-motion-fade var(--lenya-duration-standard) var(--lenya-easing-standard) both;
+    }
+
+    .lenya-motion-stagger > * {
+        animation: lenya-motion-enter var(--lenya-duration-enter) var(--lenya-easing-enter) both;
+        animation-delay: calc(var(--lenya-motion-index, 0) * 40ms);
+    }
+
+    .lenya-skeleton {
+        background-image: linear-gradient(
+            100deg,
+            color-mix(in srgb, var(--muted) 86%, transparent) 20%,
+            color-mix(in srgb, var(--muted-foreground) 12%, var(--muted)) 48%,
+            color-mix(in srgb, var(--muted) 86%, transparent) 76%
+        );
+        background-size: 220% 100%;
+        animation: lenya-skeleton-shimmer 1.35s linear infinite;
+    }
+
+    @keyframes lenya-motion-enter {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes lenya-motion-fade {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes lenya-skeleton-shimmer {
+        to {
+            background-position: -220% 0;
+        }
+    }
+}
+
+/* Shape-aware skeleton primitives; consumers provide semantic dimensions. */
+.lenya-skeleton--text {
+    min-height: 0.8em;
+    border-radius: 0.35em;
+}
+
+.lenya-skeleton--avatar {
+    aspect-ratio: 1;
+    border-radius: 999px;
+}
+
+.lenya-skeleton--card {
+    min-height: 7rem;
+    border-radius: var(--lenya-radius-card);
+}
+
+.lenya-skeleton--row {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-motion-enter,
+    .lenya-motion-fade,
+    .lenya-motion-stagger > *,
+    .lenya-skeleton {
+        animation: none !important;
+    }
+
+    .lenya-focus-ring {
+        scroll-behavior: auto;
+    }
+}
