@@ -257,7 +257,7 @@
     }
 
     .workspace-command-page :where(button, [data-slot='button']) {
-        min-height: 2.65rem;
+        min-height: 2.75rem;
     }
 
     .workspace-command-page :where(.overflow-x-auto) {
