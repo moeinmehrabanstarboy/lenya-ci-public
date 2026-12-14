@@ -703,24 +703,24 @@
 
 
 /* Workspace account, quota and ownership panels. */
-.dashboard-quota-notice {
+.lenya-workspace-quota-notice {
     border-color: var(--lenya-color-border);
     border-radius: var(--lenya-radius-card);
     background: var(--lenya-color-surface);
     padding: 1.1rem 1.25rem;
 }
 
-.dashboard-quota-icon {
+.lenya-workspace-quota-icon {
     border: 1px solid var(--lenya-color-border);
     background: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
 }
 
-.dashboard-quota-title {
+.lenya-workspace-quota-title {
     color: var(--lenya-color-content);
 }
 
-.dashboard-quota-notice p {
+.lenya-workspace-quota-notice p {
     line-height: 1.85;
 }
 
@@ -742,13 +742,13 @@
     color: var(--lenya-color-content);
 }
 
-.dashboard-empty-state {
+.lenya-empty-state {
     border-color: var(--lenya-color-border);
     border-radius: var(--lenya-radius-panel);
     background: var(--lenya-color-surface);
 }
 
-.dashboard-empty-state-icon {
+.lenya-empty-state-icon {
     border: 1px solid var(--lenya-color-border);
     background: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
