@@ -218,7 +218,9 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
         await openFixture('dashboard');
         await page.waitForFunction(
             () => {
-                const accountBar = document.querySelector('.dashboard-account-bar');
+                const accountBar = document.querySelector(
+                    '.dashboard-account-bar',
+                );
 
                 return (
                     accountBar?.classList.contains('is-dashboard-visible') &&
