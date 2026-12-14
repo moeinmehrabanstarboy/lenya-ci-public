@@ -254,3 +254,14 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Remove duplicate operations dashboard spacing introduced by the shell refinement.
 - [ ] Complete per-page visual QA and functional interaction review.
 - [ ] Run consolidated tests, then the defensive security review, as the final stage.
+
+
+## Global controls and final shared-component pass — 2026-12-14
+- [x] Unify Button, Input, Select, Toggle and Checkbox geometry with semantic control-radius tokens.
+- [x] Raise shared interactive control targets to a 44px minimum where appropriate.
+- [x] Normalize dialog/select surface radius and border tokens.
+- [x] Apply the shared interactive color to native range sliders.
+- [x] Respect reduced-motion preferences for the shared controls.
+- [x] Reconcile the remaining route page exceptions, including dedicated print templates.
+- [ ] Complete visual and interaction acceptance across all page families.
+- [ ] Run the consolidated build/test phase and the defensive security review only after design/development is complete.
