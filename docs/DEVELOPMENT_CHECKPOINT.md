@@ -228,3 +228,19 @@ Commit `37a0a786299274c42c6f0ba8037198296bd1f620`:
 2. exact-head CI را روی Commit بدون probe اجرا کن.
 3. Settings security را با حفظ route/props/chisel markers، session revocation، Passkeys و 2FA ترجمه کن.
 4. مرورگر واقعی Settings را در RTL/LTR، موبایل/دسکتاپ، Light/Dark و keyboard بررسی کن.
+
+## Checkpoint تثبیت پس از Settings — 2026-12-14
+
+- آخرین Commit توسعه: `0cf5d290bf6b243a1729ef84392d01154a9b46aa`.
+- Commit قبلی Settings و تست‌ها: `a831399e3e1a68518e00a5b2a11c1969169350c6`.
+- Workflow استاندارد به blob اصلی `0b943a07c8041c9459d4b635e399c07bc3244e53` بازگشت؛ هیچ probe موقتی باقی نمانده است.
+- Oxfmt canonical روی فایل Settings contract test اعمال شد؛ سایر فایل‌های Settings با Oxfmt برابر بودند.
+- تست‌های منبع Settings روی a831399: 334 passed / 0 failed، Build success، PHPUnit SQLite success، MySQL 8.4 success، Growth/PowerShell/Security/AI checks success.
+- تست دقیق HEAD 0cf5 پس از بازگرداندن workflow در حال اجراست؛ وضعیت نتیجه باید از check-runs این SHA خوانده شود.
+- main: `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`؛ بدون تغییر.
+
+### ادامه بعدی
+1. CI دقیق 0cf5 را تا پایان بررسی کن و failureهای احتمالی را از log همان SHA جداگانه رفع کن.
+2. امنیت Settings: صفحه Security، Passkeys، Two-Factor، Recovery Codes، مدیریت نشست‌ها و حذف حساب را فارسی و RTL کن؛ تمام route/form/chisel contracts را حفظ کن.
+3. Browser QA برای Profile/Appearance و سپس Security را اجرا کن.
+4. route:list runtime و مهاجرت صفحه‌به‌صفحه ادامه پیدا کند؛ هیچ صفحه/کامپوننت بدون شواهد کامل پذیرفته نشود.

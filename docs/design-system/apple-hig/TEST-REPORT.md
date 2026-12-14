@@ -113,3 +113,7 @@ The workflow file contains a temporary Oxfmt output probe in this diagnostic com
 - Browser-based QA of the specific Settings pages remains pending.
 
 The current tree includes a temporary Oxfmt output step in tests workflow. Restore the baseline workflow blob 0b943a07c8041c9459d4b635e399c07bc3244e53 immediately after applying canonical formatted files. Then rerun CI on the final exact development SHA.
+## Commit `0cf5d290` — Stable workflow restoration
+- GitHub Actions run `49387023572` tests workflow، `49387023495` MySQL و `49387023438` dependency audit روی exact SHA 0cf5 در حال اجرا هنگام ثبت این Checkpoint بودند.
+- Source parent a831399 exact tests: quality success، 334 frontend contracts، 1217 SQLite tests / 10170 assertions / 13 skipped، frontend build success، MySQL 8.4 full suite and rollback/reapply success، Growth, PowerShell, Security, Assistant4 browser, Live Qwen and Piper success.
+- Commit 0cf5 reverts the temporary Oxfmt probe and keeps the canonical formatted Settings contract test. Exact-head status must be refreshed before declaring this stable slice fully green.

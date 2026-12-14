@@ -75,3 +75,8 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - PowerShell contracts، Growth backend/frontend/MySQL، dependency audit، Assistant4 browser، Live Qwen و Live Piper success.
 - Probe موقت Oxfmt برای دریافت canonical format در workflow است؛ باید بلافاصله حذف شود.
 - Profile/Appearance فقط partial؛ browser, RTL/responsive/Light-Dark, keyboard and screen-reader audit باز.
+## آخرین نقطه بازیابی
+- Commit: 0cf5d290bf6b243a1729ef84392d01154a9b46aa
+- Workflow probe حذف و baseline workflow restore شده است.
+- Settings Profile/Appearance partial؛ Auth/appearance RTL foundations در جا هستند.
+- Exact-head CI روی 0cf5 باید تکمیل شود؛ نتایج source SHA a831399 به‌عنوان evidence قبلی باقی می‌مانند، نه substitute for exact-head.

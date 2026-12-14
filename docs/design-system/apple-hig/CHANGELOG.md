@@ -41,3 +41,7 @@
 - Oxfmt/static quality, 334 frontend contracts, frontend build, PHPUnit SQLite, MySQL 8.4, migration rollback/reapply and Security/Growth checks all passed on source commit a831399.
 - Profile/Appearance acceptance remains partial pending real browser, responsive, RTL, Light/Dark and accessibility review.
 - Temporary Oxfmt probe is to be removed in the follow-up commit; standard workflow must be restored.
+## 2026-12-14 — Stable CI workflow restored
+- Applied canonical Oxfmt output for Settings localization contract test.
+- Restored the original tests workflow blob and removed the temporary formatting probe.
+- Recorded the stable development HEAD and exact-head CI run IDs in the root Checkpoint.
