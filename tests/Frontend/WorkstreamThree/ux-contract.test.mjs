@@ -479,3 +479,61 @@ void test('project creation opens guided setup dialogs for missing contractor re
     assert.match(operationsPage, /ثبت طرف تجاری/);
     assert.match(operationsPage, /ثبت تأمین‌کننده/);
 });
+
+
+void test('manufacturing dashboard guides empty product, BOM, warehouse and line prerequisites with a responsive dialog', () => {
+    const source = read(
+        'resources/js/pages/workspaces/manufacturing/index.tsx',
+    );
+    const dialog = read(
+        'resources/js/components/workspaces/manufacturing/prerequisite-guide-dialog.tsx',
+    );
+
+    assert.match(source, /openPrerequisiteGuide\('finished-product'\)/);
+    assert.match(source, /openPrerequisiteGuide\('material'\)/);
+    assert.match(source, /openPrerequisiteGuide\('approved-bom'\)/);
+    assert.match(source, /openPrerequisiteGuide\('warehouse'\)/);
+    assert.match(source, /openPrerequisiteGuide\('work-center'\)/);
+    assert.match(source, /matchingApprovedBoms/);
+    assert.match(source, /materialCandidates/);
+    assert.match(source, /status: props\.workCenters\.length > 0 \? 'ready' : 'recommended'/);
+    assert.match(source, /<ManufacturingPrerequisiteGuideDialog/);
+    assert.match(dialog, /max-h-\[88dvh\]/);
+    assert.match(dialog, /bg-gradient-to-br/);
+    assert.match(dialog, /statusLabel\[step\.status\]/);
+    assert.match(dialog, /target="_blank"/);
+    assert.match(dialog, /rel="noopener noreferrer"/);
+});
+
+void test('manufacturing inventory reservation failures open a guided, auditable stock-intake path', () => {
+    const source = read(
+        'resources/js/pages/workspaces/manufacturing/order.tsx',
+    );
+    assert.match(source, /onError: \(errors\) =>/);
+    assert.match(source, /موجودی ثبت‌شده\|موجودی آزاد\|کالا یا انبار فعال\|محدوده شعبه/);
+    assert.match(source, /setStockGuideOpen\(true\)/);
+    assert.match(source, /ثبت ورود مواد اولیه در انبار سفارش/);
+    assert.match(source, /ops/);
+    assert.match(source, /operations\/inventory/);
+    assert.match(source, /ثبت مصرف مواد/);
+    assert.match(source, /WIP/);
+    assert.match(source, /ثبت ورود محصول نهایی/);
+});
+
+void test('shared operations empty selectors guide catalog goods, stock movement, transfers and trading records', () => {
+    const source = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    assert.match(source, /onEmptyClick/);
+    assert.match(source, /openPrerequisiteGuide\('inventory-product'\)/);
+    assert.match(source, /openPrerequisiteGuide\('warehouse'\)/);
+    assert.match(source, /openPrerequisiteGuide\('transfer-warehouse'\)/);
+    assert.match(source, /openPrerequisiteGuide\('party'\)/);
+    assert.match(source, /onProductMissing=\{\(\) => openPrerequisiteGuide\('product'\)\}/);
+    assert.match(source, /const inventoryProductGuideStep/);
+    assert.match(source, /const transferWarehouseGuideStep/);
+    assert.match(source, /const guideDefinitions/);
+    assert.match(source, /<ManufacturingPrerequisiteGuideDialog/);
+    assert.match(source, /ورود و خروج/);
+    assert.match(source, /انتقال موجودی/);
+});
