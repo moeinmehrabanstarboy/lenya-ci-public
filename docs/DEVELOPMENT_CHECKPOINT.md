@@ -1018,3 +1018,39 @@ Continue the final visual/source review of shared page components; then complete
 Continue design-only reconciliation of any remaining shared component or page exceptions. Once implementation design is complete, run the consolidated build/type/lint, PHP/frontend/browser/accessibility test stage, followed by the defensive security review. Do not execute live lead submissions, financial postings, provider submissions or production mutations during QA.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Authenticated app chrome, navigation and skip links (2026-12-14)
+
+**Code HEAD at completion:** ed01c90cdd690086fab808c26fd2ed7e6ef855f2 on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Change comparison from initial development checkpoint:** 115 changed files total; 58 React page source files, 16 Blade views and 11 CSS files. This is a changed-file count, not a percent-complete or acceptance metric.
+
+### Completed in this slice
+- Refined `resources/js/components/app-top-navigation.tsx` and `resources/css/app-navigation.css`: selected navigation links, command center trigger, tenant selector and user menu controls now use 44px targets and token focus treatment.
+- Added accessible skip-to-main navigation on the authenticated app header. Updated `resources/js/components/app-content.tsx` so both sidebar and header content variants expose a focusable `#main-content` landmark target.
+- Refined `resources/js/components/app-sidebar-header.tsx` and `resources/css/app-ui-system.css` to align the top bar and SidebarTrigger with neutral Lenya navigation surfaces and focus states.
+- Updated `resources/js/components/workspaces/core/WorkspaceSwitcher.tsx` and `WorkspaceBranchSwitcher.tsx` to use 44px native select controls with token border/surface/focus styles.
+- Localized account menu labels in `resources/js/components/user-menu-content.tsx` and aligned icon/text spacing for RTL.
+- Updated command shortcut copy to indicate both Ctrl and Command (⌘) key variants.
+- No tenant/workspace/branch switching endpoints, route destinations, branch-setup gating, or capability checks were changed.
+
+### Files changed in this slice
+- `resources/js/components/app-top-navigation.tsx`
+- `resources/js/components/app-content.tsx`
+- `resources/css/app-navigation.css`
+- `resources/js/components/app-sidebar-header.tsx`
+- `resources/js/components/user-menu-content.tsx`
+- `resources/css/app-ui-system.css`
+- `resources/js/components/workspaces/core/WorkspaceSwitcher.tsx`
+- `resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx`
+
+### Validation status
+- No tests, builds, browser checks, keyboard scans, screen-reader reviews or security reviews were run in this slice, per the user's requested execution order.
+- Final browser QA must verify skip-link focus/landmark navigation, app header at 320px–desktop widths, command-center focus/escape/return, tenant/workspace/branch selectors, user menu and RTL breadcrumbs.
+- No production/user tenant mutation has been triggered.
+
+### Next action
+Continue design-only review of any remaining shared app layout and page-family exceptions. After the implementation inventory is complete, run the consolidated project test/build/accessibility phase followed by the defensive security review. Keep `main` untouched and do not merge.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
