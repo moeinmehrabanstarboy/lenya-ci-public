@@ -398,7 +398,7 @@ export default function WorkspaceLedger({
     return (
         <>
             <Head title={'دفترکل ـ ' + workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="financial-command-page financial-command-page--ledger mx-auto max-w-6xl space-y-6 p-4 md:p-8"
             >
@@ -1621,7 +1621,7 @@ export default function WorkspaceLedger({
                         )}
                     </div>
                 </section>
-            </main>
+            </div>
         </>
     );
 }
