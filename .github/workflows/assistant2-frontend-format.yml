@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   format:
-    if: ${{ !contains(github.event.head_commit.message || '', '[assistant2-frontend-format]') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/lenya-pricing-dashboard-fakap-2026-12-13') || (github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'assistant-2-manufacturing-project-accounting' || github.ref_name == 'assistant-2-manufacturing-costing' || github.ref_name == 'feature/lenya-pricing-dashboard-fakap-2026-12-13'))) }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[assistant2-frontend-format]') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'feature/lenya-pricing-dashboard-fakap-2026-12-13' || github.event.pull_request.head.ref == 'feature/prerequisite-guide-return-flow-fakap-2026-12-13')) || (github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'assistant-2-manufacturing-project-accounting' || github.ref_name == 'assistant-2-manufacturing-costing' || github.ref_name == 'feature/lenya-pricing-dashboard-fakap-2026-12-13'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
