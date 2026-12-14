@@ -666,3 +666,50 @@ Continue the remaining financial workspace pages (balances, analytics, payables,
 Continue the remaining Workspace page inventory and vertical product pages. Run the full consolidated test and security phase only after all design/development slices are complete.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Projects, manufacturing, payroll and operations (2026-12-14)
+
+**Code HEAD at completion:** `3b0e3fd67b2057f42c0f75d98cbe7e959ba35431` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+
+### Completed
+- Unified all Workspace command-page headers on neutral Lenya token surfaces in `resources/css/workspace-command-page.css`; the previous green gradient/decorative rings are disabled for the remaining command pages.
+- Applied the Workspace command shell to:
+  - `resources/js/pages/workspaces/projects/show.tsx`
+  - `resources/js/pages/workspaces/projects/report.tsx`
+  - `resources/js/pages/workspaces/manufacturing/order.tsx`
+  - `resources/js/pages/workspaces/payroll/index.tsx`
+  - `resources/js/pages/workspaces/payroll/reports/index.tsx`
+  - `resources/js/pages/workspaces/payroll/components.tsx`
+  - `resources/js/pages/workspaces/payroll/contract-revisions.tsx`
+  - `resources/js/pages/workspaces/payroll/corrections/index.tsx`
+  - `resources/js/pages/workspaces/payroll/time-entries/index.tsx`
+- Existing project overview and manufacturing overview already use the shared shell and now inherit the neutral header.
+- Updated `resources/css/operations-workspace.css` to normalize operations live header, module navigation, cards, forms, line items, tables and feedback using Lenya tokens.
+- Refined `resources/js/pages/workspaces/operations/index.tsx` dashboard header and prerequisite-guide panel. Seven child operations pages share the updated `OperationsLivePage` component.
+- Payslip detail/print-oriented screen remains intentionally separate from the command-page styling.
+
+### Files changed
+- `resources/css/workspace-command-page.css`
+- `resources/js/pages/workspaces/projects/show.tsx`
+- `resources/js/pages/workspaces/projects/report.tsx`
+- `resources/js/pages/workspaces/manufacturing/order.tsx`
+- `resources/js/pages/workspaces/payroll/index.tsx`
+- `resources/js/pages/workspaces/payroll/reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/components.tsx`
+- `resources/js/pages/workspaces/payroll/contract-revisions.tsx`
+- `resources/js/pages/workspaces/payroll/corrections/index.tsx`
+- `resources/js/pages/workspaces/payroll/time-entries/index.tsx`
+- `resources/css/operations-workspace.css`
+- `resources/js/pages/workspaces/operations/index.tsx`
+
+### Validation status
+- No manual tests were run in this intermediate slice per the requested order.
+- No payroll, project, manufacturing or operations acceptance is claimed.
+- Final tests must include project workflows, manufacturing order and inventory posting, payroll calculations/corrections, branch/tenant permissions, and operations purchase/sales/POS/cash-register state transitions. Security review must include role and cross-branch isolation.
+
+### Next action
+Continue the remaining page inventory (remaining Workspace modules, vertical products, public/auth pages and admin Growth/AI) before final tests and security review. Keep all work on `development`.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
