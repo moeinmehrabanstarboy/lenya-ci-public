@@ -293,3 +293,10 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Select menu items and scroll controls now have 44px minimum height.
 - No account deletion, ownership transfer, passkey, 2FA, recovery-code generation, validation, or routing behavior was intentionally changed.
 - No tests or accessibility scans have been run in this implementation slice.
+
+
+## Dashboard structural and copy refinement — 2026-12-14
+- `dashboard.tsx` now renders its page content inside a neutral wrapper instead of a nested `<main>` landmark; `AppContent` remains the single main landmark in the authenticated shell.
+- Workspace ownership-transfer success feedback now uses consistent Persian terminology («فضای کاری»).
+- No route, tenancy, role/capability, ownership-transfer, request payload, or mutation behavior changed.
+- Static source review confirms the dashboard wrapper change is limited to semantic structure and retains the existing dashboard CSS class and RTL direction. Tests and browser/accessibility QA remain deferred to the final validation stage.
