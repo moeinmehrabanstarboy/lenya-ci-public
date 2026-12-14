@@ -2077,3 +2077,32 @@ input[type='range'] {
         transition: none !important;
     }
 }
+
+
+/* Select options and sheet overlays complete the shared portal motion rules. */
+[data-slot='select-item'] {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+}
+
+[data-slot='select-scroll-up-button'],
+[data-slot='select-scroll-down-button'] {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+}
+
+[data-slot='select-item']:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-slot='sheet-overlay'],
+    [data-slot='sheet-content'],
+    [data-slot='select-item'] {
+        animation: none !important;
+        transition: none !important;
+    }
+}
