@@ -16,7 +16,7 @@ import PasskeyVerify from '@/components/passkey-verify';
 export default function ConfirmPassword() {
     return (
         <>
-            <Head title="Confirm password" />
+            <Head title="تأیید رمز عبور" />
 
             {/* @chisel-passkeys */}
             <PasskeyVerify
@@ -24,9 +24,9 @@ export default function ConfirmPassword() {
                     options: confirmOptions(),
                     submit: confirmStore(),
                 }}
-                label="Confirm with passkey"
-                loadingLabel="Confirming..."
-                separator="Or confirm with password"
+                label="تأیید با کلید عبور"
+                loadingLabel="در حال تأیید..."
+                separator="یا با رمز عبور تأیید کنید"
             />
             {/* @end-chisel-passkeys */}
 
@@ -34,11 +34,12 @@ export default function ConfirmPassword() {
                 {({ processing, errors }) => (
                     <div className="space-y-6">
                         <div className="grid gap-2">
-                            <Label htmlFor="password">Password</Label>
+                            <Label htmlFor="password">رمز عبور</Label>
                             <PasswordInput
                                 id="password"
                                 name="password"
-                                placeholder="Password"
+                                dir="ltr"
+                                placeholder="رمز عبور"
                                 autoComplete="current-password"
                                 autoFocus
                             />
@@ -53,7 +54,7 @@ export default function ConfirmPassword() {
                                 data-test="confirm-password-button"
                             >
                                 {processing && <Spinner />}
-                                Confirm password
+                                تأیید رمز عبور
                             </Button>
                         </div>
                     </div>
@@ -64,7 +65,6 @@ export default function ConfirmPassword() {
 }
 
 ConfirmPassword.layout = {
-    title: 'Confirm password',
-    description:
-        'This is a secure area of the application. Please confirm your password before continuing.',
+    title: 'تأیید رمز عبور',
+    description: 'این بخش امن است؛ برای ادامه، رمز عبور خود را تأیید کنید.',
 };

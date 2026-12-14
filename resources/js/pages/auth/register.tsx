@@ -13,7 +13,7 @@ export default function Register() {
     return (
         <AuthLayout
             title="ساخت حساب کاربری"
-            description="اطلاعات خودت رو وارد کن تا حسابت ساخته بشه"
+            description="اطلاعات حساب خود را وارد کنید تا ثبت‌نام انجام شود."
         >
             <Head title="ثبت‌نام" />
 

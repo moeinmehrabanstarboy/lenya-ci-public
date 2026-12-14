@@ -14,3 +14,11 @@
 - Added HIG design-token foundation, shared UI and navigation baseline, Breadcrumb/Skeleton foundation and initial dashboard slice.
 - Added 131-page inventory, HIG matrix and durable recovery records.
 - Added owner-authorized continuation rule for this mission on development only.
+
+## 2026-12-14 — Persian Auth UX pass (tests pending)
+- Set the shared Auth shell language and layout direction to Persian RTL.
+- Localized login, registration, password recovery/reset/confirmation, 2FA and email verification copy.
+- Localized Passkey and password visibility accessible names, OTP labels and status feedback.
+- Kept email/password inputs LTR and preserved server routes, request payloads, validation, Passkey/2FA behavior and logout/resend actions.
+- Added an Auth localization frontend contract test and registered it in the frontend contract suite.
+- Oxfmt and exact-head CI evidence are pending.

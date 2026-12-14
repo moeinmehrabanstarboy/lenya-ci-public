@@ -27,7 +27,7 @@
 - [ ] ممیزی و پذیرش همه 86 فایل Component
 
 ## مهاجرت صفحه‌ها
-- [ ] Public/Landing و Auth (پوسته Auth partial؛ هر صفحه و فرم pending)
+- [ ] Public/Landing و Auth (متن و RTL هفت صفحه Auth یکپارچه شد؛ تست و مرورگر/دسترس‌پذیری pending)
 - [ ] Dashboard/Lenya Home و Workspace/Organization/Branch (Dashboard partial؛ Playwright pending)
 - [ ] Settings/Membership/Roles/Permissions (Layout partial؛ فرم و مجوزها pending)
 - [ ] Plans/Subscription/Entitlements (Growth kicker contrast partial؛ کل صفحه pending)
@@ -47,3 +47,10 @@
 - [ ] Performance: bundle, CLS, CPU, animation روی دستگاه ضعیف
 - [ ] Checkpoint دقیق پس از هر برش
 - [ ] آماده‌سازی نهایی development برای مالک؛ بدون merge و بدون تغییر main
+
+## Auth Localization
+- [x] یکپارچه‌سازی Persian copy و RTL در shell احراز هویت و صفحات اصلی ورود/ثبت‌نام/بازیابی/Reset/Confirm/2FA/Verify Email
+- [x] فارسی‌سازی نام دسترس‌پذیر نمایش/پنهان‌سازی رمز عبور و Passkey labels
+- [ ] اجرای Auth localization contract در CI exact-head
+- [ ] Browser QA برای 360px/768px/1280px، RTL/LTR fields و Light/Dark
+- [ ] Keyboard/screen reader و validation/error/loading states

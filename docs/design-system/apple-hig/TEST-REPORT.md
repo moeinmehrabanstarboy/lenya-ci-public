@@ -44,3 +44,18 @@ After this corrective commit, rerun and verify:
 - RTL/responsive/browser review
 
 Skipped/cancelled/not-run tests are never reported as passed. No local Windows/WAMP tests are claimed from this environment.
+
+
+## Run `49381786985` — exact commit `37a0a786`
+- Full SQLite PHPUnit suite: success.
+- Purchase receipt integrity: success.
+- Workflow regression tests: success.
+- SQLite migration rollback/reapply: success.
+- MySQL run `49381787165`: success.
+- Growth backend, frontend build/types and MySQL migrations: success.
+- Dependency vulnerability audit: success.
+- Workspace dashboard/pricing Playwright: success (run `49381786978`).
+- Assistant4 browser and Live Qwen: success; Live Piper was still running at last poll.
+- Static quality failed only because Oxfmt reported `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`; OpenAPI, frontend contracts and build were skipped after that failure.
+- The redundant long dashboard regex assertion has been removed in the next source blob. Auth localization changes have new contract coverage and require an exact-head rerun.
+

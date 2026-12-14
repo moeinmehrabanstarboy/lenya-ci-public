@@ -311,3 +311,33 @@
         transition: none;
     }
 }
+
+/* Consistent auth controls and feedback across all authentication pages. */
+.lenya-auth-panel [data-slot='input'] {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    border-color: var(--lenya-border-subtle);
+    background-color: var(--lenya-color-surface);
+}
+
+.lenya-auth-panel [data-slot='input']:focus-visible {
+    border-color: var(--lenya-color-interactive);
+    box-shadow: 0 0 0 3px color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 18%,
+        transparent
+    );
+}
+
+.lenya-auth-panel [data-slot='input'][aria-invalid='true'] {
+    border-color: var(--lenya-color-danger);
+}
+
+.lenya-auth-panel [data-slot='button'] {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+}
+
+.lenya-auth-status {
+    color: var(--lenya-color-success);
+}

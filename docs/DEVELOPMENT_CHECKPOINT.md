@@ -105,3 +105,38 @@
 7. این Checkpoint، STATUS، TASKS، TEST-REPORT و CHANGELOG پس از هر برش به‌روز شوند.
 
 **قواعد:** فقط `development`؛ `main` کاملاً دست‌نخورده؛ هیچ Merge یا PR بدون اجازه مالک؛ حفظ تمام شاخه‌های تاریخی؛ عدم force push، reset مخرب و حذف تغییرات ناشناخته.
+
+
+## ادامه مأموریت — برش فارسی‌سازی Auth (2026-12-14)
+
+**HEAD مبنا:** `37a0a786299274c42c6f0ba8037198296bd1f620`.  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`؛ بدون تغییر.
+
+### تغییرات اجرایی این برش
+- Auth shell اکنون `lang="fa"` و `dir="rtl"` دارد.
+- Login، ثبت‌نام، فراموشی رمز، Reset، Confirm، 2FA و Verify Email فارسی‌سازی شدند؛ ایمیل و رمز در جهت LTR باقی می‌مانند.
+- برچسب‌های Passkey، وضعیت بارگذاری، OTP و Recovery Code فارسی شدند.
+- پیام وضعیت به‌صورت status announcement و رنگ semantic success نمایش داده می‌شود.
+- Verify Email دیگر main تودرتو در Auth shell ندارد و صفحه عنوان/توضیح مستقل دارد.
+- دسترس‌پذیری دکمه نمایش/پنهان‌سازی رمز عبور فارسی شده است.
+- Route helpers، form payloads، validation errors، reset behavior، tab order، Passkey options، 2FA state و resend/logout actions حفظ شده‌اند.
+- تست قراردادی جدید `tests/Frontend/Auth/auth-localization.test.mjs` به frontend contract script اضافه شده است.
+
+### کیفیت و شواهد آخرین Commit تأییدشده
+Commit `37a0a786299274c42c6f0ba8037198296bd1f620`:
+- Full SQLite PHPUnit، purchase integrity، workflow regression و migration rollback/reapply: success.
+- MySQL run `49381787165`: success.
+- Growth backend + frontend build/types + MySQL migrations: success.
+- Dependency vulnerability audit: success.
+- Workspace dashboard/pricing Playwright `49381786978`: success؛ Regression reveal و کنتراست برطرف شد.
+- Assistant4 browser و Live Qwen: success؛ Live Piper در آخرین بررسی هنوز in progress بود.
+- Quality: failed فقط روی قالب‌بندی `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`؛ static lint، PHP suite و Wayfinder قبلاً از مراحل خود عبور کردند. پس از شکست format، OpenAPI/Frontend contract/Build skipped شدند؛ نباید سبز گزارش شوند.
+
+### کار جاری و اقدام بعدی
+1. اجرای Oxfmt canonical روی فایل‌های Auth، CSS و تست‌های جدید از طریق اجرای تشخیصی محدود CI؛ خروجی دقیق فایل‌ها از لاگ استخراج شود.
+2. workflow موقت تشخیصی بلافاصله در Commit بعدی به نسخه پایه بازگردد؛ probe دائمی نماند.
+3. تست Auth localization، تست Design System، Frontend contracts، TypeScript و Build روی exact final development SHA سبز شوند.
+4. نتیجه browser برای Auth و screenshot responsive/RTL/Light-Dark هنوز open است.
+5. این صفحات حتی پس از عبور تست قراردادی نیز Completed اعلام نشوند تا مرورگر و accessibility audit انجام شود.
+
+قواعد ثابت: فقط development، main دست‌نخورده، بدون Merge/PR، حفظ همه شاخه‌های تاریخی.

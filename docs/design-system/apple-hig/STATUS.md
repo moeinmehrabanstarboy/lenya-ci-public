@@ -2,7 +2,7 @@
 
 **آخرین به‌روزرسانی:** 2026-12-14  
 **شاخه:** `development`  
-**HEAD پیش از برش اصلاحی:** `a43ea791f923cad4b279a3b8bc074ce7a3bcf9a0`  
+**HEAD پیش از Auth localization:** `37a0a786299274c42c6f0ba8037198296bd1f620`  
 **وضعیت:** در حال اجرا؛ پایه Design System و چند برش محدود UI پیاده‌سازی شده‌اند.  
 **صفحات کامل و پذیرفته‌شده:** 0 از 131 — هیچ صفحه‌ای تا دریافت شواهد کامل Completed نیست.
 
@@ -11,7 +11,8 @@
 - HIG application matrix و design tokens پایه Light/Dark.
 - Shared UI CSS، navigation surfaces، Breadcrumb RTL، Skeleton variants و Reduced Motion.
 - Dashboard اولیه؛ regression نشانگر reveal رفع شده و نیازمند بازآزمایی Playwright است.
-- Auth shared shell و Settings shared navigation؛ صفحه‌های مستقل و فرم‌ها pending.
+- Auth shell فارسی/RTL و هفت صفحه احراز هویت ترجمه شدند؛ تست exact-head و پذیرش مرورگر هنوز pending.
+- Password visibility screen-reader labels فارسی شدند؛ آزمون screen reader و keyboard traversal pending.
 - اصلاح کنتراست kicker صفحه Growth plans با semantic success token؛ QA کامل pending.
 - Checkpoint ریشه و مستندات بازیابی.
 
@@ -29,7 +30,7 @@
 - HIG Matrix: ماتریس اجرایی ثبت شده؛ ارزیابی سراسری هنوز باز.
 - Design System: توکن‌های پایه در کد؛ contrast و paired Light/Dark visuals باز.
 - Components: Breadcrumb/Skeleton و استایل پایه partial؛ 0 از 86 پذیرفته‌شده.
-- Pages: Dashboard/Auth/Settings/Growth plans برش‌های محدود؛ 0 صفحه کامل.
+- Pages: Dashboard/Auth/Settings/Growth plans برش‌های محدود؛ 0 صفحه کامل و پذیرفته‌شده.
 - Motion: Reduced Motion پایه؛ مرور واقعی مرورگر باز.
 - Copy/Content: ممیزی کامل متن‌ها انجام نشده.
 - Behavior/QA: تست‌های قراردادی موجود؛ regression/permissions/browser سراسری باز.
@@ -42,3 +43,10 @@
 
 ## اقدام بعدی
 CI برش اصلاحی را دقیقاً روی SHA جدید development بررسی کن؛ سپس route runtime، مرورگر RTL/responsive، کنتراست و صفحه‌به‌صفحه مهاجرت را ادامه بده.
+
+
+## Auth Localization — وضعیت این برش
+- محتوای Login/Register/Forgot/Reset/Confirm/2FA/Verify Email فارسی شد.
+- RTL در shell، LTR در ایمیل/رمز، labels برای Passkey/OTP، status semantics و فرم‌های موجود حفظ شدند.
+- تست قراردادی جدید به `npm run test:frontend:contracts` اضافه شده است.
+- Oxfmt و CI exact-head این برش هنوز باید اجرا و تأیید شوند؛ visual/browser acceptance باز است.
