@@ -352,3 +352,11 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Localize the ownership-transfer success feedback to use the Persian term «فضای کاری» consistently.
 - [ ] Keep Dashboard/Workspace/Organization/Branch acceptance partial until full route/role, responsive, RTL, Light/Dark, keyboard and screen-reader review is complete.
 - [ ] Run dashboard browser and contract tests only in the final consolidated validation stage.
+
+
+## Shared application landmark audit — 2026-12-14
+- [x] Audit the 131 React page inventory for page-level `<main>` elements rendered inside the authenticated `AppContent` main landmark.
+- [x] Replace redundant nested page-level main wrappers with neutral `<div>` wrappers across 66 affected pages, preserving existing class names, RTL direction, layout and page content.
+- [x] Preserve the standalone public landing page main landmark; auth and AI entry pages that do not define nested main wrappers were left unchanged.
+- [x] Include the cheque and payroll print-preview wrappers in the shared landmark correction while retaining their print-preview classes and utility classes.
+- [ ] Keep visual/page acceptance, route-policy mapping, responsive, keyboard and screen-reader validation pending; this structural correction alone does not count as page redesign acceptance.
