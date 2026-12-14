@@ -383,6 +383,7 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertSame('0.5000', Decimal::add('0.0000', (string) $material->allowed_scrap_quantity));
 
         $details = $service->orderDetails($workspace->getKey(), $orderId, $owner);
+        $this->assertTrue($details['canManageFinancialReferences']);
         $projectedMaterial = collect($details['materials'])->firstWhere('id', $material->id);
         $this->assertSame('10.0000', (string) $projectedMaterial->base_required_quantity);
         $this->assertSame('10.0000', (string) $projectedMaterial->remaining_required_quantity);
