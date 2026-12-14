@@ -627,3 +627,42 @@ Continue the Workspace inventory (remaining branch routes, workspace settings an
 Continue the remaining financial workspace pages (balances, analytics, payables, receivables, cheques, bank reconciliation and tax invoices), then move to the remaining verticals. Keep all tests and the security review in the final phase.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Financial page family consolidation (2026-12-14)
+
+**Code HEAD at completion:** `dd670129a9358ece4ee58a203c9fd5624ee8d2e2` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+
+### Completed
+- Applied the shared financial command-page styling to:
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `resources/js/pages/workspaces/cheques/aging.tsx`
+  - `resources/js/pages/workspaces/cheques/reminders.tsx`
+  - `resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx`
+  - `resources/js/pages/workspaces/tax-invoices/submissions/show.tsx`
+- The existing financial balances, analytics, payables, receivables, bank reconciliation and tax invoice pages already use the shared finance command class and inherit the neutral token overrides.
+- The cheque print page remains intentionally separate to preserve its print-specific output.
+- Shared finance CSS now removes legacy gradient hero styling and heavy shadow treatments in favor of Lenya semantic surfaces, while preserving route, financial and permission logic.
+
+### Files changed in this slice
+- `resources/css/workspace-command-page.css`
+- `resources/css/financial-command-page.css`
+- `resources/js/pages/workspaces/financial-accounts/index.tsx`
+- `resources/js/pages/workspaces/budgets/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+- `resources/js/pages/workspaces/cheques/index.tsx`
+- `resources/js/pages/workspaces/cheques/aging.tsx`
+- `resources/js/pages/workspaces/cheques/reminders.tsx`
+- `resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx`
+- `resources/js/pages/workspaces/tax-invoices/submissions/show.tsx`
+
+### Validation status
+- No manual tests were run in this intermediate slice per the requested order.
+- No financial or tax acceptance is claimed.
+- Final tests must cover cheque lifecycle, tax invoice submission/schema/reconciliation actions, fiscal-memory assignment, bank reconciliation, multi-currency reports, and authorization. Do not trigger external tax submissions or financial postings during visual QA.
+
+### Next action
+Continue the remaining Workspace page inventory and vertical product pages. Run the full consolidated test and security phase only after all design/development slices are complete.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
