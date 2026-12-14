@@ -1886,3 +1886,97 @@ input[type='range'] {
     outline: 2px solid var(--lenya-color-interactive);
     outline-offset: 3px;
 }
+
+
+/* Shared auth, inline feedback, heading, brand and appearance controls. */
+.lenya-input-error {
+    color: var(--lenya-color-danger);
+    line-height: var(--lenya-line-height-body);
+}
+
+.lenya-text-link {
+    color: var(--lenya-color-interactive);
+    text-decoration-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 45%,
+        transparent
+    );
+    text-underline-offset: 0.25rem;
+    transition:
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        text-decoration-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.lenya-text-link:hover {
+    color: var(--lenya-color-interactive-hover);
+    text-decoration-color: currentColor;
+}
+
+.lenya-text-link:focus-visible {
+    border-radius: 0.2rem;
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.lenya-section-heading {
+    min-width: 0;
+}
+
+.lenya-section-heading-title {
+    color: var(--lenya-color-content);
+    line-height: var(--lenya-line-height-heading);
+}
+
+.lenya-section-heading-description {
+    color: var(--lenya-color-content-secondary);
+    line-height: var(--lenya-line-height-body);
+}
+
+.lenya-app-logo-mark {
+    border: 1px solid color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 24%,
+        var(--lenya-color-border)
+    );
+    border-radius: var(--lenya-radius-control);
+    background-color: var(--lenya-color-interactive);
+    color: white;
+}
+
+.lenya-app-logo-name {
+    color: var(--lenya-color-content);
+}
+
+.lenya-appearance-tabs {
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background-color: var(--lenya-color-surface-secondary);
+}
+
+.lenya-appearance-tab {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--lenya-radius-control);
+    color: var(--lenya-color-content-secondary);
+}
+
+.lenya-appearance-tab.is-active {
+    border-color: var(--lenya-color-border);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-interactive);
+    box-shadow: none;
+    font-weight: 700;
+}
+
+.lenya-appearance-tab:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-text-link,
+    .lenya-appearance-tab {
+        transition: none !important;
+    }
+}
