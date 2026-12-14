@@ -13,8 +13,8 @@ export type Props = {
 
 const EmptyState = () => {
     return (
-        <div className="p-8 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
+        <div className="lenya-passkey-empty-state p-8 text-center">
+            <div className="lenya-passkey-empty-icon mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl">
                 <KeyRound className="h-7 w-7 text-muted-foreground" />
             </div>
             <p className="font-medium">هنوز کلید عبوری ثبت نشده است</p>
@@ -51,7 +51,7 @@ export default function ManagePasskeys(props: Props) {
                 description="کلیدهای عبور حساب خود را برای ورود بدون رمز عبور مدیریت کنید."
             />
 
-            <div className="overflow-hidden rounded-lg border border-border">
+            <div className="lenya-passkey-list overflow-hidden rounded-xl border">
                 {passkeys.length > 0 ? (
                     passkeys.map((passkey) => (
                         <PasskeyItem
