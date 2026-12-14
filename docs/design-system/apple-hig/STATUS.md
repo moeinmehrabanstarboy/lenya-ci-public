@@ -210,3 +210,10 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - The AI assistant keeps its separate dark visual identity; keyboard focus and reduced-motion handling were improved.
 - No route, form endpoint, financial logic, inventory mutations, tenant switching, or authorization behavior was intentionally changed.
 - No tests or security review were run in this implementation slice. Final QA and security remain outstanding and are not claimed as passed.
+
+
+## Final page inventory reconciliation — implementation status
+- Reconciled the static React inventory of 131 pages against actual page source and shared entry points.
+- 58 page source files have direct presentation edits in this development slice. The remaining 73 are not unaccounted work: they use existing shared layouts/components, canonical re-export paths, or intentionally specialized print/auth/settings shells.
+- The special cheque and payroll document previews now have token-based on-screen framing; physical print output remains separated through screen-only CSS and existing print classes.
+- This is implementation and static source reconciliation only. It does not claim per-page visual acceptance, successful builds, functional regression results or security acceptance.
