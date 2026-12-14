@@ -1615,6 +1615,16 @@
     background: var(--lenya-color-interactive);
 }
 
+[data-slot='checkbox'][aria-invalid='true']::before {
+    border-color: var(--lenya-color-danger);
+}
+
+[data-slot='checkbox'][aria-invalid='true'][data-state='checked']::before,
+[data-slot='checkbox'][aria-invalid='true'][data-state='indeterminate']::before {
+    border-color: var(--lenya-color-danger);
+    background: var(--lenya-color-danger);
+}
+
 [data-slot='checkbox-indicator'] {
     position: absolute;
     inset: 0;
