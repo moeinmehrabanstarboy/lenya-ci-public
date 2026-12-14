@@ -567,15 +567,14 @@ void test('operations overview provides a prominent prerequisite guide backed by
 });
 
 void test('manufacturing direct-cost form guides missing financial account and expense-category references', () => {
-    const page = read(
-        'resources/js/pages/workspaces/manufacturing/order.tsx',
-    );
-    const service = read(
-        'app/Services/Manufacturing/ManufacturingService.php',
-    );
+    const page = read('resources/js/pages/workspaces/manufacturing/order.tsx');
+    const service = read('app/Services/Manufacturing/ManufacturingService.php');
 
     assert.match(page, /canManageFinancialReferences: boolean/);
-    assert.match(service, /'canManageFinancialReferences' => \$canManageFinance/);
+    assert.match(
+        service,
+        /'canManageFinancialReferences' => \$canManageFinance/,
+    );
     assert.match(page, /costPrerequisiteGuideOpen/);
     assert.match(page, /costPrerequisiteSteps/);
     assert.match(page, /financial-accounts/);
@@ -586,4 +585,3 @@ void test('manufacturing direct-cost form guides missing financial account and e
     assert.match(page, /ثبت هزینه در دفترکل/);
     assert.match(page, /<ManufacturingPrerequisiteGuideDialog/);
 });
-
