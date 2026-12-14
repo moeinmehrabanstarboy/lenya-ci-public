@@ -35,6 +35,7 @@
         @vite(['resources/css/app.css', 'resources/css/landing.css', 'resources/css/landing-experience.css', 'resources/js/landing.ts', 'resources/js/landing-experience.ts'])
     </head>
     <body data-landing-page class="landing-page lenya-public-site font-sans antialiased">
+        <a class="landing-skip-link" href="#main-content">رفتن به محتوای اصلی</a>
         @include('landing.partials.header')
         <main id="main-content" class="lenya-public-main">
             @yield('content')
