@@ -27,17 +27,17 @@ export function FinanceShell({ title, subtitle, children, active = '/personal-fi
 }) {
     return <>
         <Head title={title + ' | امور مالی شخصی لنیا'} />
-        <main dir="rtl" className="mx-auto grid max-w-[1500px] gap-6 p-4 md:p-7 xl:grid-cols-[230px_minmax(0,1fr)]">
-            <aside className="space-y-4 xl:sticky xl:top-6 xl:h-fit">
-                <div className="flex items-center gap-3 rounded-2xl border bg-card p-4">
+        <main dir="rtl" className="personal-finance-shell mx-auto grid max-w-[1500px] gap-6 p-4 md:p-7 xl:grid-cols-[230px_minmax(0,1fr)]">
+            <aside className="personal-finance-sidebar space-y-4 xl:sticky xl:top-6 xl:h-fit">
+                <div className="personal-finance-brand flex items-center gap-3 rounded-2xl border p-4">
                     <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Wallet className="size-5" /></div>
                     <div><p className="font-bold">لنیا</p><p className="text-xs text-muted-foreground">امور مالی شخصی</p></div>
                 </div>
-                <nav aria-label="ناوبری امور مالی شخصی" className="grid grid-cols-2 gap-1 rounded-2xl border bg-card p-2 sm:grid-cols-4 xl:grid-cols-1">
+                <nav aria-label="ناوبری امور مالی شخصی" className="personal-finance-nav grid grid-cols-2 gap-1 rounded-2xl border p-2 sm:grid-cols-4 xl:grid-cols-1">
                     {navItems.map(item => {
                         const Icon = item.icon;
                         const selected = active === item.href;
-                        return <Link key={item.href} href={item.href} aria-current={selected ? 'page' : undefined} className={'flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ' + (selected ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+                        return <Link key={item.href} href={item.href} aria-current={selected ? 'page' : undefined} className={'personal-finance-nav-link flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ' + (selected ? 'is-active' : '')}>
                             <Icon className="size-4 shrink-0" /><span>{item.label}</span>
                         </Link>;
                     })}
@@ -52,14 +52,14 @@ export function FinanceShell({ title, subtitle, children, active = '/personal-fi
                         : 'اعداد و رویدادهای این بخش نمونه‌اند و نماینده وضعیت مالی واقعی نیستند.'}
                 </div>
             </aside>
-            <section className="min-w-0 space-y-6">
-                <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <section className="personal-finance-content min-w-0 space-y-6">
+                <header className="personal-finance-page-header flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">{title}</h1><Badge variant="outline">{live ? 'متصل به دفتر مالی' : 'نمونه نمایشی'}</Badge></div><p className="mt-2 text-sm text-muted-foreground">{subtitle}</p></div>
                     {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
                 </header>
                 {!live && <div role="note" className="rounded-xl border border-dashed bg-muted/30 px-4 py-3 text-sm leading-6 text-muted-foreground">{demoNotice}</div>}
                 {children}
-                <footer className="border-t pt-4 text-xs leading-6 text-muted-foreground">{live ? 'اطلاعات این صفحه از دفترکل و حساب‌های فضای شخصی شما خوانده می‌شود.' : 'نسخه نمایشی Personal Finance · مبالغ بدون تعیین ارز · اتصال به هسته مالی هنوز انجام نشده است.'}</footer>
+                <footer className="personal-finance-footer border-t pt-4 text-xs leading-6 text-muted-foreground">{live ? 'اطلاعات این صفحه از دفترکل و حساب‌های فضای شخصی شما خوانده می‌شود.' : 'نسخه نمایشی Personal Finance · مبالغ بدون تعیین ارز · اتصال به هسته مالی هنوز انجام نشده است.'}</footer>
             </section>
         </main>
     </>;
