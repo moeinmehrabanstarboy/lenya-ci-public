@@ -327,7 +327,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                             </Button>
                         ) : (
                             <p className="text-xs leading-5 text-muted-foreground">
-                                برای بازیابی، مالک Workspace باید اقدام کند و
+                                برای بازیابی، مالک فضای کاری باید اقدام کند و
                                 پلن فعلی باید سهمیه لازم را داشته باشد.
                             </p>
                         )}
