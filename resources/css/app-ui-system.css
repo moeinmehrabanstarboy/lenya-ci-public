@@ -2068,7 +2068,11 @@ input[type='range'] {
 }
 
 .lenya-account-delete-warning-copy {
-    color: var(--lenya-color-danger);
+    color: color-mix(
+        in srgb,
+        var(--lenya-color-danger) 82%,
+        var(--lenya-color-content)
+    );
 }
 
 .lenya-account-delete-blocked {
