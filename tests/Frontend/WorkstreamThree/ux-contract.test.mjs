@@ -488,11 +488,11 @@ void test('manufacturing dashboard guides empty product, BOM, warehouse and line
         'resources/js/components/workspaces/manufacturing/prerequisite-guide-dialog.tsx',
     );
 
-    assert.match(source, /openPrerequisiteGuide\('finished-product'\)/);
-    assert.match(source, /openPrerequisiteGuide\('material'\)/);
-    assert.match(source, /openPrerequisiteGuide\('approved-bom'\)/);
-    assert.match(source, /openPrerequisiteGuide\('warehouse'\)/);
-    assert.match(source, /openPrerequisiteGuide\('work-center'\)/);
+    assert.match(source, /openPrerequisiteGuide\(\s*'finished-product'\s*\)/);
+    assert.match(source, /openPrerequisiteGuide\(\s*'material'\s*\)/);
+    assert.match(source, /openPrerequisiteGuide\(\s*'approved-bom'\s*\)/);
+    assert.match(source, /openPrerequisiteGuide\(\s*'warehouse'\s*\)/);
+    assert.match(source, /openPrerequisiteGuide\(\s*'work-center'\s*\)/);
     assert.match(source, /matchingApprovedBoms/);
     assert.match(source, /materialCandidates/);
     assert.match(
