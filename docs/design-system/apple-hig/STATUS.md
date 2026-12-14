@@ -183,3 +183,11 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - The cheque print route remains a dedicated print layout rather than inheriting the interactive app shell.
 - Financial behavior, export URLs, form actions, posting routes and capability checks were not intentionally changed.
 - No manual tests or security review were run; they remain deferred until design/development is complete.
+
+
+## Projects, manufacturing, payroll and operations — implementation progress
+- Project detail/report pages and manufacturing order detail now use the shared Workspace command shell. Existing project and manufacturing overview pages inherit the unified token header override.
+- Payroll pages for index, reports, payroll components, contract revisions, corrections and time entries now use the shared Workspace shell. The payslip print-oriented detail view remains separate.
+- Operations live pages share a token-based neutral header, module navigation, form surfaces, line-item cards, tables and feedback; the operations dashboard received a matching page header and prerequisite-guide panel.
+- Existing domain workflows, route destinations, posting actions and capability gates were not intentionally changed.
+- No manual tests or security review were run; all validation remains deferred to the final phase.
