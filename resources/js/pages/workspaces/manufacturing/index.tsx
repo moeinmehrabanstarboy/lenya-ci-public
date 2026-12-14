@@ -486,6 +486,9 @@ export default function ManufacturingIndex() {
     );
     const [guideTarget, setGuideTarget] = useState<GuideTarget | null>(null);
     const [guideOpen, setGuideOpen] = useState(false);
+    const [guideWorkCenterId, setGuideWorkCenterId] = useState<number | null>(
+        null,
+    );
     const [selectedCenter, setSelectedCenter] = useState('');
     const [calendarDrafts, setCalendarDrafts] = useState<
         Record<number, WorkCenterCalendarDay[]>
@@ -669,8 +672,12 @@ export default function ManufacturingIndex() {
                 .sort((a, b) => b.version - a.version),
         [props.asOfDate, props.boms],
     );
-    const openPrerequisiteGuide = (target: GuideTarget) => {
+    const openPrerequisiteGuide = (
+        target: GuideTarget,
+        workCenterId?: number,
+    ) => {
         setGuideTarget(target);
+        setGuideWorkCenterId(workCenterId ?? null);
         setGuideOpen(true);
     };
     const catalogUrl = '/workspaces/' + workspace.id + '/operations/catalog';
@@ -796,13 +803,24 @@ export default function ManufacturingIndex() {
                     title: 'ایستگاه کاری',
                     description:
                         'بعد از ایجاد خط، از کارت همان خط یک ایستگاه جدید بسازید. کد ایستگاه به‌صورت خودکار در محدوده همان خط تولید می‌شود.',
-                    status: props.workStations.length > 0 ? 'ready' : 'missing',
+                    status: props.workStations.some(
+                        (station) =>
+                            guideWorkCenterId === null ||
+                            station.work_center_id === guideWorkCenterId,
+                    )
+                        ? 'ready'
+                        : 'missing',
                     actionLabel: 'رفتن به خطوط و ایستگاه‌ها',
                     onAction: () => {
+                        const targetCenterId =
+                            guideWorkCenterId ??
+                            (selectedCenter ? Number(selectedCenter) : null) ??
+                            props.workCenters[0]?.id ??
+                            null;
                         setSelectedCenter(
-                            props.workCenters[0]
-                                ? String(props.workCenters[0].id)
-                                : '',
+                            targetCenterId === null
+                                ? ''
+                                : String(targetCenterId),
                         );
                         setActiveTab('centers');
                     },
@@ -2743,6 +2761,49 @@ export default function ManufacturingIndex() {
                                                                                 .id
                                                                         ]
                                                                     }
+                                                                    onClick={() => {
+                                                                        const centerId = Number(
+                                                                            operationCenterValues[
+                                                                                bom.id
+                                                                            ],
+                                                                        );
+                                                                        if (
+                                                                            centerId > 0 &&
+                                                                            !props.workStations.some(
+                                                                                (station) =>
+                                                                                    station.work_center_id ===
+                                                                                    centerId,
+                                                                            )
+                                                                        ) {
+                                                                            openPrerequisiteGuide(
+                                                                                'work-station',
+                                                                                centerId,
+                                                                            );
+                                                                        }
+                                                                    }}
+                                                                    onKeyDown={(event) => {
+                                                                        const centerId = Number(
+                                                                            operationCenterValues[
+                                                                                bom.id
+                                                                            ],
+                                                                        );
+                                                                        if (
+                                                                            centerId > 0 &&
+                                                                            (event.key === 'Enter' ||
+                                                                                event.key === ' ') &&
+                                                                            !props.workStations.some(
+                                                                                (station) =>
+                                                                                    station.work_center_id ===
+                                                                                    centerId,
+                                                                            )
+                                                                        ) {
+                                                                            event.preventDefault();
+                                                                            openPrerequisiteGuide(
+                                                                                'work-station',
+                                                                                centerId,
+                                                                            );
+                                                                        }
+                                                                    }}
                                                                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                                                                 >
                                                                     <option value="">
