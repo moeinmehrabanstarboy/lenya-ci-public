@@ -1,4 +1,4 @@
-<section id="how" class="scroll-mt-28 bg-[#fbfcf9] pb-20 sm:pb-28 dark:bg-[#111a16]">
+<section id="how" class="landing-public-steps scroll-mt-28 bg-[#fbfcf9] pb-20 sm:pb-28 dark:bg-[#111a16]">
     <div class="mx-auto max-w-7xl px-4 sm:px-6">
         <div class="relative overflow-hidden rounded-[2rem] bg-[#173529] px-6 py-14 text-white sm:px-10 sm:py-16 lg:px-14">
             <div aria-hidden="true" class="pointer-events-none absolute -left-20 -top-28 size-80 rounded-full border-[55px] border-white/[0.035]"></div>
