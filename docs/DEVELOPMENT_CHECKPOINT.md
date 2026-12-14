@@ -1228,3 +1228,106 @@ Finish the remaining static pass over workspace/dashboard shared components and 
 Continue the static design reconciliation across remaining dashboard/workspace/organization/branch page exceptions and shared components. Keep all page acceptance states pending until route/role/props mapping and responsive, RTL, Light/Dark, keyboard and screen-reader coverage are evidenced. After implementation work is complete, run the consolidated build/type/lint, frontend/backend, browser/accessibility and defensive security validation on the exact final development SHA. Keep `main` unchanged; do not merge or create a PR.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Application-wide main landmark reconciliation (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `f392d06658eccf4cc2fbfb2434c10fad9b9fe79f` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous implementation checkpoint HEAD:** `81bf28a4d69fd7566c72de34a605adf989eb3b8e`.
+**Compare result:** 69 commits ahead from the previous checkpoint; 69 changed paths in the compare result (66 page files, one workspace component, and two design/status docs plus this checkpoint).
+
+### Completed in this slice
+- Audited the Inertia layout resolver and confirmed the default authenticated route chain is `AppLayout` → `AppSidebarLayout` → `AppContent`, where `AppContent` already renders the page's main landmark.
+- Replaced redundant page-level `<main>` wrappers with neutral `<div>` wrappers in 66 authenticated React pages. Existing class names, page content, RTL direction, responsive utility classes, and print-preview class names were preserved.
+- Retained the standalone public landing page main landmark; auth and AI entry pages without nested main wrappers were not modified.
+- Included the cheque and payroll print preview wrappers after confirming the print CSS does not depend on the element selector.
+- Continued Persian UI terminology cleanup in `WorkspaceCard.tsx` and `WorkspaceOwnershipRequests.tsx`.
+- Updated the HIG task and status documents. Page visual/design acceptance remains pending; this landmark correction does not mark any page as fully redesigned.
+
+### Files changed since the previous implementation checkpoint
+
+**Workspace and finance/payroll/project/branch pages**
+- `resources/js/pages/workspaces/api-tokens/index.tsx`
+- `resources/js/pages/workspaces/bank-reconciliation/index.tsx`
+- `resources/js/pages/workspaces/branches/index.tsx`
+- `resources/js/pages/workspaces/branches/members/index.tsx`
+- `resources/js/pages/workspaces/branches/reports/index.tsx`
+- `resources/js/pages/workspaces/branches/transfers/index.tsx`
+- `resources/js/pages/workspaces/budgets/index.tsx`
+- `resources/js/pages/workspaces/cheques/aging.tsx`
+- `resources/js/pages/workspaces/cheques/index.tsx`
+- `resources/js/pages/workspaces/cheques/print.tsx`
+- `resources/js/pages/workspaces/cheques/reminders.tsx`
+- `resources/js/pages/workspaces/create.tsx`
+- `resources/js/pages/workspaces/data-exchange/import.tsx`
+- `resources/js/pages/workspaces/data-exchange/index.tsx`
+- `resources/js/pages/workspaces/financial-accounts/index.tsx`
+- `resources/js/pages/workspaces/financial-analytics/index.tsx`
+- `resources/js/pages/workspaces/financial-balances/index.tsx`
+- `resources/js/pages/workspaces/financial-module-unavailable.tsx`
+- `resources/js/pages/workspaces/financial-payables/index.tsx`
+- `resources/js/pages/workspaces/financial-receivables/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+- `resources/js/pages/workspaces/ledger/index.tsx`
+- `resources/js/pages/workspaces/loyalty/index.tsx`
+- `resources/js/pages/workspaces/loyalty/member.tsx`
+- `resources/js/pages/workspaces/manufacturing/index.tsx`
+- `resources/js/pages/workspaces/manufacturing/order.tsx`
+- `resources/js/pages/workspaces/organization/edit.tsx`
+- `resources/js/pages/workspaces/payroll/components.tsx`
+- `resources/js/pages/workspaces/payroll/contract-revisions.tsx`
+- `resources/js/pages/workspaces/payroll/corrections/index.tsx`
+- `resources/js/pages/workspaces/payroll/index.tsx`
+- `resources/js/pages/workspaces/payroll/reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/slips/show.tsx`
+- `resources/js/pages/workspaces/payroll/time-entries/index.tsx`
+- `resources/js/pages/workspaces/projects/index.tsx`
+- `resources/js/pages/workspaces/projects/report.tsx`
+- `resources/js/pages/workspaces/projects/show.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `resources/js/pages/workspaces/sms/index.tsx`
+- `resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx`
+- `resources/js/pages/workspaces/tax-invoices/index.tsx`
+- `resources/js/pages/workspaces/tax-invoices/submissions/show.tsx`
+- `resources/js/pages/workspaces/webhooks/index.tsx`
+
+**Admin Growth, invitation/plans and vertical pages**
+- `resources/js/pages/admin/growth/agent/index.tsx`
+- `resources/js/pages/admin/growth/campaigns/index.tsx`
+- `resources/js/pages/admin/growth/content/index.tsx`
+- `resources/js/pages/admin/growth/dashboard.tsx`
+- `resources/js/pages/admin/growth/demos/index.tsx`
+- `resources/js/pages/admin/growth/experiments/index.tsx`
+- `resources/js/pages/admin/growth/industries/index.tsx`
+- `resources/js/pages/admin/growth/leads/index.tsx`
+- `resources/js/pages/admin/growth/media/index.tsx`
+- `resources/js/pages/admin/growth/plans/index.tsx`
+- `resources/js/pages/invitations/show.tsx`
+- `resources/js/pages/plans/index.tsx`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `resources/js/pages/verticals/gaming/reservations/index.tsx`
+- `resources/js/pages/verticals/gaming/waitlist/index.tsx`
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `resources/js/pages/verticals/restaurant/live/index.tsx`
+- `resources/js/pages/verticals/restaurant/orders/index.tsx`
+- `resources/js/pages/verticals/restaurant/reservations/index.tsx`
+- `resources/js/pages/verticals/store/live/index.tsx`
+- `resources/js/pages/verticals/store/live/purchase-payments/index.tsx`
+- `resources/js/pages/verticals/store/variants/index.tsx`
+
+**Shared component and documentation**
+- `resources/js/components/workspaces/core/WorkspaceCard.tsx`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source review: all 131 React page inventory entries were traversed by their page-family paths for page-level main wrappers; 66 redundant authenticated wrappers were corrected. The standalone public `welcome.tsx` main landmark remains intentional.
+- No local build, lint, type-check, tests, browser checks, keyboard/screen-reader review or security review were run in this slice, per the requested order.
+- GitHub Actions automatically triggered during the commit stream; the latest observed run set at the time of inspection was attached to source HEAD `4548a1942eb34241b44e400db525adab6bf75263`: security audit and workspace browser were in progress, tests pending, Growth validation queued. These are not final exact-HEAD validation results.
+
+### Next action
+Continue the design implementation and static reconciliation for the remaining shared UI components and page-family exceptions. Next prioritize a page-by-page visual/system pass on workspace and vertical modules, while recording route/Controller/middleware/Policy/props/API mapping and preserving all server behavior. Do not mark pages accepted from structural changes alone. After implementation is complete, run the consolidated exact-final-SHA build/type/lint, frontend/backend, browser/accessibility and defensive security validation. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
