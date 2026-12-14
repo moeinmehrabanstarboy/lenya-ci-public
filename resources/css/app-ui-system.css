@@ -1725,3 +1725,35 @@ input[type='range'] {
         transition: none !important;
     }
 }
+
+
+/* Persian calendar popover and its month controls. */
+[data-slot='persian-date-calendar'] {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.persian-date-calendar-header {
+    border-bottom: 1px solid var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+}
+
+[data-slot='persian-date-calendar'] [aria-current='date']:not([aria-pressed='true']) {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+[data-slot='persian-date-calendar'] button:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-slot='persian-date-calendar'] button {
+        transition: none !important;
+    }
+}
