@@ -320,3 +320,8 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 ## Shared toggle touch target — 2026-12-14
 - Shared Toggle and ToggleGroup item controls now use the same 44px minimum height as the other interactive primitives. The ToggleGroup-specific rule already enforced 44px; the shared base rule no longer leaves the standalone Toggle at 40px.
 - No interaction state, value, callback, or business behavior changed. Browser and accessibility verification remains pending.
+
+
+## Workspace member status contrast — 2026-12-14
+- Fixed the workspace members header live-status text to use `--lenya-color-content-secondary`; the previous hard-coded pale text was inherited from the retired dark-green hero and could be low-contrast on the neutral Lenya surface.
+- No member permissions, status updates, or live-region behavior changed. Full contrast measurement remains pending.
