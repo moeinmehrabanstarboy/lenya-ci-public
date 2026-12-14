@@ -36,8 +36,8 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
             />
 
             {canDeleteAccount ? (
-                <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                    <div className="relative space-y-0.5 text-red-700 dark:text-red-100">
+                <div className="lenya-account-delete-warning space-y-4 rounded-lg border p-4">
+                    <div className="lenya-account-delete-warning-copy relative space-y-0.5">
                         <p className="font-medium">هشدار</p>
                         <p className="text-sm">
                             با احتیاط ادامه دهید؛ این عملیات قابل بازگشت نیست.
@@ -132,7 +132,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                     </Dialog>
                 </div>
             ) : (
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
+                <div className="lenya-account-delete-blocked rounded-lg border p-4">
                     <p className="font-medium">
                         حذف حساب در حال حاضر امکان‌پذیر نیست
                     </p>
