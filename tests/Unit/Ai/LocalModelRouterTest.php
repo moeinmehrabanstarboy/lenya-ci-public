@@ -347,4 +347,4 @@ class LocalModelRouterTest extends TestCase
         Http::assertSentCount(1);
     }
 
-}
+} 
