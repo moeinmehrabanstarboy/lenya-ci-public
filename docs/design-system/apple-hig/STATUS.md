@@ -336,3 +336,9 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Shared Checkbox now exposes a 44px square interactive hit target while preserving the familiar compact 18px visual mark via a centered pseudo-element.
 - Checked and indeterminate states use the semantic interactive token; the check mark uses the canvas token so it adapts to light/dark theme contrast. Disabled/focus behavior remains on the existing Radix root.
 - No form values, state handling, callbacks or server behavior changed. Visual alignment, keyboard and screen-reader verification remain pending.
+
+
+## Workspace lifecycle confirmations — 2026-12-14
+- Workspace restore and archive actions now use the shared Dialog, DialogTitle and DialogDescription primitives instead of browser-native `window.confirm` prompts.
+- The original restore/archive endpoints, permission guards, preserved-data messaging, pending state and mutation callbacks remain unchanged. The archive action still requires an explicit confirmation; no archive or restore request is sent merely by opening or dismissing the dialog.
+- Focus management, Escape dismissal, keyboard and screen-reader behavior remain pending final browser QA.
