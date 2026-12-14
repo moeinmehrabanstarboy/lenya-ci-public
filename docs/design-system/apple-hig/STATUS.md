@@ -274,3 +274,11 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Removed its nonfunctional search button instead of leaving an inert action in the tab order. Existing dashboard, documentation and repository links remain available; their destinations are unchanged.
 - Fixed public solutions mega-menu selectors to scope from `body.lenya-public-site`, the real portal root. The panel/item/close controls retain the token surfaces, focus affordances and reduced-motion treatment after portal relocation.
 - No tests or accessibility scans have been run; final browser verification remains outstanding.
+
+
+## Authentication shell variants and global theme root — implementation progress
+- AuthSimple, AuthCard and AuthSplit now share the same Lenya auth brand/panel/heading/control vocabulary; the split variant uses responsive tokenized surfaces rather than its old hard-coded zinc panel.
+- Split-layout brand marks use the semantic interactive token in both desktop and mobile layouts.
+- The global Inertia Blade document no longer emits duplicate `class` attributes for dark mode; its initial HTML background now resolves from `--lenya-color-canvas` for both light and dark themes.
+- Authentication routes, form payloads, validation, password/passkey/two-factor behavior and CSRF flows were not changed.
+- No tests or accessibility scans have been run; final auth browser QA remains outstanding.
