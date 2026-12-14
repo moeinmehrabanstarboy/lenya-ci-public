@@ -717,3 +717,111 @@
     background: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
 }
+
+
+/* Workspace branch management: consistent data and form surfaces. */
+.workspace-branches-page {
+    max-width: 76rem;
+}
+
+.workspace-branches-header,
+.workspace-branches-form,
+.workspace-branches-list {
+    min-width: 0;
+}
+
+.workspace-branches-header {
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.workspace-branches-header h1,
+.workspace-branches-list h2 {
+    color: var(--lenya-color-content);
+    font-weight: 700;
+}
+
+.workspace-branches-quota,
+.workspace-branches-feedback {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface-secondary);
+    line-height: 1.9;
+}
+
+.workspace-branches-form {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+}
+
+.workspace-branches-toolbar {
+    min-width: 0;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface-secondary);
+    padding: 0.75rem;
+}
+
+.workspace-branches-toolbar input,
+.workspace-branches-toolbar select,
+.workspace-branches-form select,
+.workspace-branches-form textarea {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.workspace-branches-no-results {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.workspace-branches-pagination {
+    border-color: var(--lenya-color-border);
+}
+
+.workspace-branches-delete {
+    border-color: color-mix(in srgb, var(--lenya-color-danger) 36%, var(--lenya-color-border));
+    background: color-mix(in srgb, var(--lenya-color-danger) 6%, var(--lenya-color-surface));
+}
+
+.workspace-branch-card {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+    transition:
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.workspace-branch-card:hover {
+    border-color: color-mix(in srgb, var(--lenya-color-interactive) 38%, var(--lenya-color-border));
+}
+
+.workspace-branch-card:focus-within {
+    border-color: var(--lenya-color-interactive);
+}
+
+@media (max-width: 639px) {
+    .workspace-branches-header {
+        border-radius: var(--lenya-radius-card);
+    }
+
+    .workspace-branches-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .workspace-branches-toolbar > * {
+        min-width: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .workspace-branch-card {
+        transition: none !important;
+    }
+}
