@@ -219,3 +219,14 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Refine the operations dashboard hero and header.
 - [ ] Review project, manufacturing, payroll and operations pages at all breakpoints and themes.
 - [ ] Include project WBS/contract flows, manufacturing orders, payroll calculations, inventory/sales/purchase/shift workflows in the final test and security phase.
+
+
+## Store, Gaming, Hospitality, Restaurant and Personal Finance — 2026-12-14
+- [x] Align the Store overview and purchase-payment page with the shared Workspace command shell.
+- [x] Reuse the token-based OperationsLivePage shell across Store catalog, inventory, sales, customers, orders, purchasing and cash-register flows.
+- [x] Align Gaming and Hospitality live overview pages with the shared Workspace command shell.
+- [x] Align Restaurant live overview and order page with the shared Workspace command shell.
+- [x] Refine the shared Personal Finance shell used by dashboard, accounts, transactions, budgets, goals, recurring, calendar and reports.
+- [ ] Continue remaining vertical subpages and admin/public/auth page families.
+- [ ] Complete visual, responsive, RTL/LTR, keyboard and screen-reader review for all migrated verticals.
+- [ ] Run consolidated business-flow regression and security tests in the final phase.
