@@ -1236,3 +1236,97 @@
         transition: none !important;
     }
 }
+
+
+/* Growth administration: shared page hierarchy and data surfaces. */
+.admin-growth-page {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: clamp(1rem, 2.2vw, 1.5rem);
+    color: var(--lenya-color-content);
+}
+
+.admin-growth-page-header {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.admin-growth-page-header h1 {
+    color: var(--lenya-color-content);
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+    font-weight: 750;
+    line-height: 1.5;
+}
+
+.admin-growth-page-header p {
+    color: var(--lenya-color-content-secondary);
+    line-height: 1.9;
+}
+
+.admin-growth-page-header a:not([data-slot='button']) {
+    color: var(--lenya-color-interactive);
+    text-underline-offset: 3px;
+}
+
+.admin-growth-page > section:not([class*='grid']) {
+    min-width: 0;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+    box-shadow: none;
+}
+
+.admin-growth-page :where(
+    article.rounded-xl,
+    article.rounded-2xl,
+    section.rounded-xl,
+    section.rounded-2xl,
+    div.rounded-xl
+) {
+    border-color: var(--lenya-color-border);
+}
+
+.admin-growth-page :where(
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea
+) {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.admin-growth-page :where(input, select, textarea):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--lenya-color-interactive) 70%, transparent);
+    outline-offset: 2px;
+}
+
+.admin-growth-page :where(button, [data-slot='button']) {
+    transition:
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+@media (max-width: 639px) {
+    .admin-growth-page-header {
+        border-radius: var(--lenya-radius-card);
+        align-items: flex-start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-growth-page :where(button, [data-slot='button']) {
+        transition: none !important;
+    }
+}
