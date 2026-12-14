@@ -9,18 +9,18 @@
     <meta name="robots" content="index,follow">
     @vite(['resources/css/app.css', 'resources/css/growth-landing.css', 'resources/js/growth-landing-form.ts'])
 </head>
-<body class="min-h-screen bg-slate-950 text-white antialiased">
-    <header class="border-b border-white/10">
+<body class="growth-public-landing min-h-screen antialiased">
+    <header class="growth-public-header border-b">
         <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
             <a href="/" class="text-2xl font-black tracking-tight">lenya<span class="text-emerald-400">.</span></a>
             <a href="#request-demo" class="rounded-full bg-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-300">درخواست مشاوره</a>
         </div>
     </header>
 
-    <main>
-        <section class="relative overflow-hidden border-b border-white/10">
+    <main class="growth-public-main">
+        <section class="growth-public-hero relative overflow-hidden border-b">
             <div class="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(16,185,129,.2),transparent_35%)]"></div>
-            <div class="relative mx-auto grid max-w-7xl gap-12 px-6 py-24 lg:grid-cols-[1.2fr_.8fr] lg:items-center">
+            <div class="growth-public-hero-grid relative mx-auto grid max-w-7xl gap-12 px-6 py-24 lg:grid-cols-[1.2fr_.8fr] lg:items-center">
                 <div>
                     <p class="mb-5 text-sm font-bold tracking-widest text-emerald-300">{{ $industry->name_fa }}</p>
                     <h1 id="growth-hero-title" class="max-w-3xl text-4xl font-black leading-tight sm:text-6xl">{{ $page->title }}</h1>
@@ -29,7 +29,7 @@
                     @endif
                     <a id="growth-primary-cta" href="#request-demo" class="mt-9 inline-flex rounded-full bg-emerald-400 px-7 py-4 font-bold text-slate-950 transition hover:-translate-y-1 hover:bg-emerald-300">تجربه دمو و دریافت مشاوره</a>
                 </div>
-                <div class="rounded-[2rem] border border-white/10 bg-white/5 p-8 shadow-2xl shadow-emerald-950/30">
+                <div class="growth-public-hero-aside rounded-[2rem] border p-8">
                     <div class="mb-6 flex items-center gap-3"><span class="size-3 rounded-full bg-emerald-400"></span><span class="text-sm text-slate-300">مدیریت هوشمند، متناسب با صنعت شما</span></div>
                     <p class="text-2xl font-bold leading-relaxed">از داده‌های پراکنده تا تصمیم‌های روشن؛ جریان کارتان را یکپارچه کنید.</p>
                     <p class="mt-5 leading-8 text-slate-400">{{ $industry->description }}</p>
@@ -38,7 +38,7 @@
         </section>
 
         @foreach(($page->sections ?? []) as $section)
-            <section class="mx-auto max-w-7xl px-6 py-16">
+            <section class="growth-public-section mx-auto max-w-7xl px-6 py-16">
                 @if(!empty($section['media_asset_id']) && isset($publicMediaUrls[$section['media_asset_id']]))
                     <figure class="mb-8 overflow-hidden rounded-3xl border border-white/10 bg-white/5">
                         <img
@@ -64,7 +64,7 @@
                 @if(!empty($section['items']) && is_array($section['items']))
                     <div class="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                         @foreach($section['items'] as $item)
-                            <article class="rounded-2xl border border-white/10 bg-white/[.04] p-6">
+                            <article class="growth-public-card rounded-2xl border p-6">
                                 <h3 class="font-bold">{{ $item['title'] ?? '' }}</h3>
                                 <p class="mt-3 leading-7 text-slate-400">{{ $item['body'] ?? '' }}</p>
                             </article>
@@ -74,7 +74,7 @@
             </section>
         @endforeach
 
-        <section id="request-demo" class="border-t border-white/10 bg-slate-900/70">
+        <section id="request-demo" class="growth-public-request border-t">
             <div class="mx-auto grid max-w-7xl gap-12 px-6 py-20 lg:grid-cols-2">
                 <div>
                     <p class="text-sm font-bold text-emerald-300">شروع یک تجربه بهتر</p>
@@ -179,7 +179,7 @@
         </div>
     </dialog>
 
-    <div id="growth-consent" class="fixed inset-x-4 bottom-4 z-50 mx-auto hidden max-w-3xl rounded-2xl border border-white/15 bg-slate-900 p-5 shadow-2xl" role="dialog" aria-labelledby="growth-consent-title" aria-describedby="growth-consent-description">
+    <div id="growth-consent" class="growth-consent-banner fixed inset-x-4 bottom-4 z-50 mx-auto hidden max-w-3xl rounded-2xl border p-5 shadow-2xl" role="dialog" aria-labelledby="growth-consent-title" aria-describedby="growth-consent-description">
         <h2 id="growth-consent-title" class="font-bold">تنظیمات حریم خصوصی</h2>
         <p id="growth-consent-description" class="mt-2 text-sm leading-7 text-slate-300">برای سنجش عملکرد این صفحه، رویدادهای ناشناس مانند بازدید و کلیک ثبت می‌شوند. می‌توانید این رهگیری اختیاری را بپذیرید یا رد کنید.</p>
         <div class="mt-4 flex flex-wrap gap-3">
