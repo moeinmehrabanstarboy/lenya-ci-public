@@ -121,7 +121,10 @@ export default function ManufacturingPrerequisiteGuideDialog({
                                     <div className="min-w-0 space-y-1.5">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="text-xs font-semibold tabular-nums text-muted-foreground">
-                                                {('0' + (index + 1)).replace(/^0(?=\d$)/, '۰')}
+                                                {(index + 1).toLocaleString('fa-IR', {
+                                                    minimumIntegerDigits: 2,
+                                                    useGrouping: false,
+                                                })}
                                             </span>
                                             <h3 className="font-semibold">{step.title}</h3>
                                             <Badge
