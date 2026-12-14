@@ -512,8 +512,7 @@ void test('manufacturing dashboard guides empty product, BOM, warehouse and line
     assert.match(dialog, /max-h-\[88dvh\]/);
     assert.match(dialog, /bg-gradient-to-br/);
     assert.match(dialog, /statusLabel\[step\.status\]/);
-    assert.match(dialog, /target="_blank"/);
-    assert.match(dialog, /rel="noopener noreferrer"/);
+    assert.match(dialog, /openWorkflowDestination/);
 });
 
 void test('manufacturing inventory reservation failures open a guided, auditable stock-intake path', () => {
@@ -595,4 +594,28 @@ void test('manufacturing direct-cost form guides missing financial account and e
     assert.match(page, /props\.expenseCategories\.length === 0/);
     assert.match(page, /ثبت هزینه در دفترکل/);
     assert.match(page, /<ManufacturingPrerequisiteGuideDialog/);
+});
+
+void test('guided prerequisite navigation preserves the unfinished operation and provides a one-click return path', () => {
+    const dialog = read(
+        'resources/js/components/workspaces/manufacturing/prerequisite-guide-dialog.tsx',
+    );
+    const helper = read('resources/js/lib/workflow-return.ts');
+    const banner = read(
+        'resources/js/components/workspaces/WorkflowReturnBanner.tsx',
+    );
+    const layout = read('resources/js/layouts/app-layout.tsx');
+
+    assert.match(dialog, /openWorkflowDestination/);
+    assert.doesNotMatch(dialog, /target="_blank"/);
+    assert.match(dialog, /صفحهٔ فعلی و اطلاعات/);
+    assert.match(helper, /window\.location\.pathname/);
+    assert.match(helper, /window\.location\.search/);
+    assert.match(helper, /window\.location\.hash/);
+    assert.match(helper, /targetWindow\.opener = null/);
+    assert.match(helper, /BroadcastChannel/);
+    assert.match(helper, /window\.open\(/);
+    assert.match(banner, /بازگشت به عملیات قبلی/);
+    assert.match(banner, /requestWorkflowReturn\(context\)/);
+    assert.match(layout, /<WorkflowReturnBanner\s*\/>/);
 });
