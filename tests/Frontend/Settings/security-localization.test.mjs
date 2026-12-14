@@ -12,8 +12,12 @@ const security = {
     twoFactor: read('../../../resources/js/components/manage-two-factor.tsx'),
     passkeys: read('../../../resources/js/components/manage-passkeys.tsx'),
     passkeyItem: read('../../../resources/js/components/passkey-item.tsx'),
-    passkeyRegister: read('../../../resources/js/components/passkey-register.tsx'),
-    recovery: read('../../../resources/js/components/two-factor-recovery-codes.tsx'),
+    passkeyRegister: read(
+        '../../../resources/js/components/passkey-register.tsx',
+    ),
+    recovery: read(
+        '../../../resources/js/components/two-factor-recovery-codes.tsx',
+    ),
     setup: read('../../../resources/js/components/two-factor-setup-modal.tsx'),
 };
 
@@ -24,8 +28,14 @@ void test('security settings are Persian RTL while password and session identifi
     assert.ok(security.page.includes('نشست‌های فعال'));
     assert.ok(security.page.includes('خروج از همه دستگاه‌ها'));
     assert.match(security.page, /SecurityController\.update\.form\(\)/);
-    assert.match(security.page, /dir="ltr"[\s\S]{0,80}autoComplete="current-password"/);
-    assert.match(security.page, /dir="ltr"[\s\S]{0,80}autoComplete="new-password"/);
+    assert.match(
+        security.page,
+        /dir="ltr"[\s\S]{0,80}autoComplete="current-password"/,
+    );
+    assert.match(
+        security.page,
+        /dir="ltr"[\s\S]{0,80}autoComplete="new-password"/,
+    );
     assert.match(security.page, /resetOnError=\{/);
 });
 
@@ -48,7 +58,11 @@ void test('account deletion remains permission-gated and requires password confi
     assert.match(security.deleteUser, /errors\.account/);
     assert.match(security.deleteUser, /confirm-delete-user-button/);
     assert.ok(security.deleteUser.includes('این عملیات قابل بازگشت نیست'));
-    assert.ok(security.deleteUser.includes('تا زمانی که حساب شما به یک فضای کاری متصل است'));
+    assert.ok(
+        security.deleteUser.includes(
+            'تا زمانی که حساب شما به یک فضای کاری متصل است',
+        ),
+    );
 });
 
 void test('two-factor settings preserve enable, disable, confirmation and recovery-code flows', () => {

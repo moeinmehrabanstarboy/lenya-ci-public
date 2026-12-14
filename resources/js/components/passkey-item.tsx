@@ -71,8 +71,8 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
                 <DialogContent>
                     <DialogTitle>حذف کلید عبور</DialogTitle>
                     <DialogDescription>
-                        آیا می‌خواهید کلید عبور «{passkey.name}» را حذف کنید؟
-                        پس از حذف، دیگر نمی‌توانید با آن وارد حساب شوید.
+                        آیا می‌خواهید کلید عبور «{passkey.name}» را حذف کنید؟ پس
+                        از حذف، دیگر نمی‌توانید با آن وارد حساب شوید.
                     </DialogDescription>
                     <DialogFooter className="gap-2">
                         <DialogClose asChild>

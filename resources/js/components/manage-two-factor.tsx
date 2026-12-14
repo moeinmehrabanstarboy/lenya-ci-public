@@ -54,8 +54,9 @@ export default function ManageTwoFactor(props: Props) {
             {twoFactorEnabled ? (
                 <div className="flex flex-col items-start justify-start space-y-4">
                     <p className="text-sm text-muted-foreground">
-                        هنگام ورود، یک کد یک‌بارمصرف امن از شما خواسته می‌شود.
-                        این کد را از برنامه احراز هویت سازگار با TOTP روی تلفن خود دریافت کنید.
+                        هنگام ورود، یک کد یک‌بارمصرف امن از شما خواسته می‌شود. این
+                        کد را از برنامه احراز هویت سازگار با TOTP روی تلفن خود
+                        دریافت کنید.
                     </p>
 
                     <div className="relative inline">
@@ -81,8 +82,9 @@ export default function ManageTwoFactor(props: Props) {
             ) : (
                 <div className="flex flex-col items-start justify-start space-y-4">
                     <p className="text-sm text-muted-foreground">
-                        با فعال‌کردن تأیید دومرحله‌ای، هنگام ورود یک کد امن از شما خواسته می‌شود.
-                        این کد را از برنامه احراز هویت سازگار با TOTP روی تلفن خود دریافت می‌کنید.
+                        با فعال‌کردن تأیید دومرحله‌ای، هنگام ورود یک کد امن از شما
+                        خواسته می‌شود. این کد را از برنامه احراز هویت سازگار با
+                        TOTP روی تلفن خود دریافت می‌کنید.
                     </p>
 
                     <div>

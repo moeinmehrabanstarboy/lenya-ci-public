@@ -53,3 +53,11 @@
 - Localized Two-Factor enable/disable/setup/OTP/recovery code interactions while preserving existing server endpoints and state handling.
 - Added a security localization frontend contract test for session, delete-account, passkey and 2FA invariants.
 - Canonical Oxfmt extraction and exact-head CI are pending; browser/accessibility review remains open.
+
+## 2026-12-14 — Security localization validation and workflow stabilization
+- Applied canonical Oxfmt output for ten Security localization files.
+- Security frontend contracts passed 11/11; full frontend contracts passed 339/339.
+- PHPUnit SQLite, purchase integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI and frontend build passed on source commit.
+- Growth, PowerShell, dependency audit and live assistant services passed.
+- Reverted the temporary Oxfmt output probe from the standard tests workflow; stable exact-head validation follows.
+- Security visual/browser and accessibility QA remains pending.

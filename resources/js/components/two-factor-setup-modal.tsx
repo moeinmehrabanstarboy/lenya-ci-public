@@ -278,8 +278,7 @@ export default function TwoFactorSetupModal({
         if (showVerificationStep) {
             return {
                 title: 'تأیید کد احراز هویت',
-                description:
-                    'کد شش‌رقمی برنامه احراز هویت خود را وارد کنید.',
+                description: 'کد شش‌رقمی برنامه احراز هویت خود را وارد کنید.',
                 buttonText: 'ادامه',
             };
         }

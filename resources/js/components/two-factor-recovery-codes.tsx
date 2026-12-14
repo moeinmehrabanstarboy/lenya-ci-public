@@ -60,8 +60,9 @@ export default function TwoFactorRecoveryCodes({
                     کدهای بازیابی تأیید دومرحله‌ای
                 </CardTitle>
                 <CardDescription>
-                    کدهای بازیابی زمانی به شما کمک می‌کنند که به دستگاه تأیید دومرحله‌ای دسترسی نداشته باشید.
-                    آن‌ها را در یک مدیر رمز عبور امن نگهداری کنید.
+                    کدهای بازیابی زمانی به شما کمک می‌کنند که به دستگاه تأیید
+                    دومرحله‌ای دسترسی نداشته باشید. آن‌ها را در یک مدیر رمز عبور
+                    امن نگهداری کنید.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -92,7 +93,8 @@ export default function TwoFactorRecoveryCodes({
                                     disabled={processing}
                                     aria-describedby="regenerate-warning"
                                 >
-                                    <RefreshCw aria-hidden="true" /> تولید دوباره کدها
+                                    <RefreshCw aria-hidden="true" /> تولید
+                                    دوباره کدها
                                 </Button>
                             )}
                         </Form>
@@ -112,7 +114,8 @@ export default function TwoFactorRecoveryCodes({
                                     ref={codesSectionRef}
                                     className="grid gap-1 rounded-lg bg-muted p-4 font-mono text-sm"
                                     role="list"
-                                    aria-label="کدهای بازیابی" dir="ltr"
+                                    aria-label="کدهای بازیابی"
+                                    dir="ltr"
                                 >
                                     {recoveryCodesList.length ? (
                                         recoveryCodesList.map((code, index) => (
@@ -145,8 +148,9 @@ export default function TwoFactorRecoveryCodes({
 
                                 <div className="text-xs text-muted-foreground select-none">
                                     <p id="regenerate-warning">
-                                        هر کد بازیابی فقط یک بار برای ورود به حساب قابل استفاده است
-                                        و پس از مصرف حذف می‌شود. برای دریافت کدهای تازه، روی{' '}
+                                        هر کد بازیابی فقط یک بار برای ورود به
+                                        حساب قابل استفاده است و پس از مصرف حذف
+                                        می‌شود. برای دریافت کدهای تازه، روی{' '}
                                         <span className="font-bold">
                                             تولید دوباره کدها
                                         </span>{' '}

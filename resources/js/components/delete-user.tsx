@@ -58,8 +58,9 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                 آیا از حذف حساب کاربری خود مطمئن هستید؟
                             </DialogTitle>
                             <DialogDescription>
-                                پس از حذف حساب، اطلاعات و منابع مرتبط با آن برای همیشه حذف می‌شوند.
-                                برای تأیید این عملیات، رمز عبور خود را وارد کنید.
+                                پس از حذف حساب، اطلاعات و منابع مرتبط با آن برای
+                                همیشه حذف می‌شوند. برای تأیید این عملیات، رمز
+                                عبور خود را وارد کنید.
                             </DialogDescription>
 
                             <Form
@@ -69,7 +70,11 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                 resetOnSuccess
                                 className="space-y-6"
                             >
-                                {({ resetAndClearErrors, processing, errors }) => (
+                                {({
+                                    resetAndClearErrors,
+                                    processing,
+                                    errors,
+                                }) => (
                                     <>
                                         <div className="grid gap-2">
                                             <Label
@@ -87,15 +92,21 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                                 autoComplete="current-password"
                                             />
 
-                                            <InputError message={errors.password} />
-                                            <InputError message={errors.account} />
+                                            <InputError
+                                                message={errors.password}
+                                            />
+                                            <InputError
+                                                message={errors.account}
+                                            />
                                         </div>
 
                                         <DialogFooter className="gap-2">
                                             <DialogClose asChild>
                                                 <Button
                                                     variant="secondary"
-                                                    onClick={() => resetAndClearErrors()}
+                                                    onClick={() =>
+                                                        resetAndClearErrors()
+                                                    }
                                                 >
                                                     انصراف
                                                 </Button>
@@ -122,10 +133,14 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                 </div>
             ) : (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
-                    <p className="font-medium">حذف حساب در حال حاضر امکان‌پذیر نیست</p>
+                    <p className="font-medium">
+                        حذف حساب در حال حاضر امکان‌پذیر نیست
+                    </p>
                     <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                        حساب شما به یک یا چند فضای کاری متصل است. برای محافظت از سوابق آن‌ها،
-                        ابتدا مالکیت‌ها را واگذار کنید و عضویت‌های فضای کاری را تعیین تکلیف کنید؛ سپس می‌توانید درخواست حذف حساب را ثبت کنید.
+                        حساب شما به یک یا چند فضای کاری متصل است. برای محافظت از
+                        سوابق آن‌ها، ابتدا مالکیت‌ها را واگذار کنید و عضویت‌های
+                        فضای کاری را تعیین تکلیف کنید؛ سپس می‌توانید درخواست حذف
+                        حساب را ثبت کنید.
                     </p>
                 </div>
             )}

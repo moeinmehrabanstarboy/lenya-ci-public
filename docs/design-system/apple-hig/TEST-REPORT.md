@@ -124,3 +124,28 @@ The current tree includes a temporary Oxfmt output step in tests workflow. Resto
 - The source parent had a standard-workflow exact-head Quality/MySQL/Security pass recorded in CI run `49387023572`, `49387023495`, `49387023438`; Assistant4 browser was still in progress at last poll.
 - Security changes and new contract tests are staged for exact-head validation. This commit temporarily injects Oxfmt output into the Quality workflow so canonical formatting can be preserved in the next commit.
 - No tests for the security slice are claimed as passed yet.
+
+
+## Settings Security — CI evidence on commit `f1bb027838a92636317bdb9975cc718ed964ce1d`
+Quality run `49388366747`:
+- Full SQLite PHPUnit: 1,217 tests / 10,170 assertions / 13 skipped; job success.
+- Purchase receipt integrity: success.
+- Workflow regression: success.
+- Migration rollback/reapply: success.
+- Wayfinder generation: success.
+- Oxfmt output for 10 touched files: success.
+- Static quality/lint: success; 267 files, no warnings/errors.
+- Public OpenAPI contract lint: success.
+- Frontend contract tests: 339 passed / 0 failed / 0 skipped.
+- Security localization tests: 11 passed / 0 failed / 0 skipped.
+- Frontend build: success.
+- SQLite loyalty regression: success.
+- Assistant4 browser, Qwen Persian inference/tool calls, Piper/Faster-Whisper: success.
+Separate workflows:
+- PowerShell/frontend contracts run `49388366778`: success.
+- Growth validation run `49388366700`: backend, frontend build/types, MySQL migrations and dependency audit: success.
+- Dependency vulnerability audit run `49388367435`: success.
+- Independent MySQL run `49388366752`: in progress at last poll; refresh conclusion.
+- Generic format jobs and gated AI staging load: skipped, not passed.
+
+The commit uses a temporary Oxfmt output step. Canonical output is now available. The next commit applies those formatted files and restores the standard workflow blob `0b943a07c8041c9459d4b635e399c07bc3244e53`. Exact-head tests after that stable commit remain required.

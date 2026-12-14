@@ -2,7 +2,7 @@
 
 **آخرین به‌روزرسانی:** 2026-12-14  
 **شاخه:** `development`  
-**HEAD پیش از برش Security:** `76039a888e10e4fb2449d336965a76408c74572a`  
+**Commit بررسی‌شده Security:** `f1bb027838a92636317bdb9975cc718ed964ce1d`  
 **وضعیت:** در حال اجرا؛ پایه Design System و چند برش محدود UI پیاده‌سازی شده‌اند.  
 **صفحات کامل و پذیرفته‌شده:** 0 از 131 — هیچ صفحه‌ای تا دریافت شواهد کامل Completed نیست.
 
@@ -13,7 +13,7 @@
 - Dashboard اولیه؛ regression نشانگر reveal رفع شده و نیازمند بازآزمایی Playwright است.
 - Auth shell فارسی/RTL و هفت صفحه احراز هویت ترجمه شدند؛ Quality/Frontend contracts/Build روی f8a7189 موفق شدند؛ browser acceptance باز است.
 - Profile و Appearance فارسی/RTL شدند؛ source CI آن‌ها موفق شده؛ browser acceptance باز است.
-- Security، DeleteUser، Sessions، Passkeys و Two-Factor در این برش فارسی/RTL شدند؛ exact-head CI و مرورگر pending.
+- Security، DeleteUser، Sessions، Passkeys و Two-Factor فارسی/RTL شدند؛ Quality، Backend، Frontend contracts و Build در CI والد موفق‌اند؛ browser QA اختصاصی pending.
 - Password visibility screen-reader labels فارسی شدند؛ آزمون screen reader و keyboard traversal pending.
 - اصلاح کنتراست kicker صفحه Growth plans با semantic success token؛ QA کامل pending.
 - Checkpoint ریشه و مستندات بازیابی.
@@ -90,3 +90,13 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Passkeys و Two-Factor UI ترجمه شدند؛ register/delete/enable/disable/confirmation/recovery flows حفظ شده‌اند.
 - تست قراردادی جدید security-localization اضافه شده است.
 - هیچ صفحه Settings هنوز پذیرفته‌شده کامل نیست؛ browser/accessibility QA pending.
+
+
+## Settings Security — نتیجه CI روی commit `f1bb027`
+- Quality success: PHPUnit 1,217 / 10,170 assertions / 13 skipped؛ purchase integrity، workflow regression، migration rollback/reapply، Wayfinder، Oxfmt/static quality، OpenAPI، Frontend contracts 339/339، Build و loyalty regression همه success.
+- Security localization contracts: 11/11 pass.
+- PowerShell/frontend contract، Growth backend/frontend/MySQL، dependency audit، Assistant4 browser، Live Qwen و Live Piper success.
+- MySQL مستقل در آخرین بررسی هنوز in progress بود.
+- Generic format jobs و gated AI staging load skipped هستند و pass محسوب نمی‌شوند.
+- Workflow موقت Oxfmt در Commit f1bb برای استخراج canonical format استفاده شده؛ در Commit تثبیت به baseline بازمی‌گردد.
+- تمام Settings Security/Passkeys/2FA/Delete Account هنوز از منظر مرورگر و accessibility نهایی پذیرفته نشده‌اند.

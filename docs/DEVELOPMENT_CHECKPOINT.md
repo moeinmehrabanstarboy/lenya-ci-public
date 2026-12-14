@@ -276,3 +276,42 @@ Commit `37a0a786299274c42c6f0ba8037198296bd1f620`:
 5. این صفحه‌ها تا انجام Browser/Accessibility acceptance کامل اعلام نشوند.
 
 قواعد ثابت: فقط `development`؛ `main` دست‌نخورده؛ هیچ Merge/PR؛ حفظ شاخه‌های تاریخی؛ عدم force push/reset مخرب.
+
+
+## Settings Security — نتیجه CI و تثبیت workflow (2026-12-14)
+
+**Commit بررسی‌شده:** `f1bb027838a92636317bdb9975cc718ed964ce1d`  
+**برچسب وضعیت:** تست‌های کد موفق؛ browser QA اختصاصی Security هنوز باز.
+
+### نتایج واقعی اجرای Quality روی f1bb027
+- Full SQLite PHPUnit: 1,217 tests، 10,170 assertions، 13 skipped؛ job success.
+- Purchase receipt integrity: success.
+- SQLite workflow regression: success.
+- SQLite migration rollback/reapply: success.
+- Wayfinder generation: success.
+- Canonical Oxfmt extraction برای 10 فایل: success.
+- Static quality و lint: success، 267 فایل بدون lint warning/error.
+- Public OpenAPI lint: success.
+- Frontend contract tests: 339 passed، 0 failed، 0 skipped.
+- Security-specific frontend contract tests: 11 passed، 0 failed، 0 skipped.
+- Frontend build: success.
+- SQLite loyalty regression: success.
+- Assistant4 browser، Live Qwen و Live Piper/Faster-Whisper: success.
+- PowerShell/frontend contract: success.
+- Growth backend، Growth frontend build/types، Growth MySQL migrations و Growth dependency audit: success.
+- Dependency vulnerability audit: success.
+- Generic format/format-commit و gated authenticated AI staging load: skipped، success حساب نشده‌اند.
+- MySQL مستقل run `49388366752` در آخرین poll هنوز in progress بود؛ نتیجه نهایی باید جداگانه بررسی شود.
+
+### تثبیت فایل‌های قالب و CI
+- Oxfmt canonical برای package.json، Security page، DeleteUser، Two-Factor، Passkeys، recovery/setup و test جدید از لاگ Action استخراج شده است.
+- در Commit تثبیت، `.github/workflows/tests.yml` به blob اصلی `0b943a07c8041c9459d4b635e399c07bc3244e53` بازمی‌گردد؛ probe تشخیصی باقی نمی‌ماند.
+- پس از Commit تثبیت، exact-head CI با workflow استاندارد باید دوباره اجرا شود؛ نتایج f1bb شواهد والد هستند و جایگزین exact-head نخواهند بود.
+
+### باقی‌مانده‌های مأموریت
+- Security، Passkeys، 2FA و Delete Account هنوز Browser/visual acceptance ندارند.
+- Responsive/RTL و Light/Dark screenshot، keyboard/focus، screen-reader و contrast review اختصاصی Settings باز هستند.
+- فهرست runtime `php artisan route:list` هنوز باید در محیط Laravel استخراج و با Route Inventory تطبیق شود.
+- هیچ‌یک از 131 صفحه به‌عنوان Completed پذیرفته نشده است.
+
+قواعد حاکمیتی: فقط `development`؛ `main` دست‌نخورده؛ Merge/PR فقط با اجازه صریح؛ شاخه‌های تاریخی حفظ شوند.

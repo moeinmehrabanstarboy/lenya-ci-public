@@ -88,5 +88,15 @@
 - [x] Localize Passkey empty/register/delete workflows; preserve WebAuthn registration and server DELETE route.
 - [x] Localize Two-Factor enable/disable/setup/OTP/recovery code workflows; preserve server endpoints and state.
 - [x] Add security localization contract for routes, forms, and permissions.
-- [ ] Oxfmt + exact-head CI + frontend build.
+- [x] Oxfmt/static quality، frontend contracts و build روی probe commit: success.
+- [ ] exact-head CI روی Commit بعد از بازگرداندن workflow استاندارد.
 - [ ] Browser QA, responsive RTL, Light/Dark, keyboard/focus and screen-reader.
+
+## Settings Security validation
+- [x] Security localization contract: 11 tests passed.
+- [x] Frontend contracts: 339 passed / 0 failed / 0 skipped on probe commit.
+- [x] PHPUnit SQLite, purchase integrity, workflow regression, migration rollback/reapply, static/Oxfmt, OpenAPI and Build: success.
+- [x] PowerShell contracts, Growth suite, dependency audit, Assistant4 browser, Qwen and Piper: success.
+- [ ] Confirm independent MySQL workflow completion.
+- [ ] Re-run CI on stable exact-head after removing formatter probe.
+- [ ] Browser/visual QA and accessibility acceptance for all Settings security flows.
