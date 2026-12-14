@@ -175,3 +175,11 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Forms, navigation links, cards and report surfaces were normalized without intentionally changing financial calculations, data contracts, endpoints or permission logic.
 - Remaining financial pages are still pending; no page is marked accepted.
 - No manual test suites or security review were run in this intermediate slice, per the updated execution order.
+
+
+## Financial page family consolidation — implementation progress
+- Shared finance styling now reaches balances, analytics, payables, receivables, bank reconciliation, tax invoices, cheque register/aging/reminders and fiscal-memory administration.
+- Tax invoice submission history now uses the same finance command surface.
+- The cheque print route remains a dedicated print layout rather than inheriting the interactive app shell.
+- Financial behavior, export URLs, form actions, posting routes and capability checks were not intentionally changed.
+- No manual tests or security review were run; they remain deferred until design/development is complete.
