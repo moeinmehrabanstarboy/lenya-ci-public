@@ -1,5 +1,5 @@
 @if ($solutions->isNotEmpty())
-    <section id="solutions" class="scroll-mt-28 bg-[#f3f7f1] py-20 sm:py-28 dark:bg-[#142019]">
+    <section id="solutions" class="landing-public-solutions scroll-mt-28 bg-[#f3f7f1] py-20 sm:py-28 dark:bg-[#142019]">
         <div class="mx-auto max-w-7xl px-4 sm:px-6">
             <div class="mx-auto max-w-3xl text-center">
                 <span class="inline-flex items-center gap-2 rounded-full border border-[#d7e8d8] bg-white/70 px-4 py-2 text-[11px] font-black text-[#34784d] dark:border-white/10 dark:bg-white/5 dark:text-[#a8e7b8]">
