@@ -117,3 +117,10 @@ The current tree includes a temporary Oxfmt output step in tests workflow. Resto
 - GitHub Actions run `49387023572` tests workflow، `49387023495` MySQL و `49387023438` dependency audit روی exact SHA 0cf5 در حال اجرا هنگام ثبت این Checkpoint بودند.
 - Source parent a831399 exact tests: quality success، 334 frontend contracts، 1217 SQLite tests / 10170 assertions / 13 skipped، frontend build success، MySQL 8.4 full suite and rollback/reapply success، Growth, PowerShell, Security, Assistant4 browser, Live Qwen and Piper success.
 - Commit 0cf5 reverts the temporary Oxfmt probe and keeps the canonical formatted Settings contract test. Exact-head status must be refreshed before declaring this stable slice fully green.
+
+
+## Settings Security — probe stage
+- Source parent: `76039a888e10e4fb2449d336965a76408c74572a`.
+- The source parent had a standard-workflow exact-head Quality/MySQL/Security pass recorded in CI run `49387023572`, `49387023495`, `49387023438`; Assistant4 browser was still in progress at last poll.
+- Security changes and new contract tests are staged for exact-head validation. This commit temporarily injects Oxfmt output into the Quality workflow so canonical formatting can be preserved in the next commit.
+- No tests for the security slice are claimed as passed yet.

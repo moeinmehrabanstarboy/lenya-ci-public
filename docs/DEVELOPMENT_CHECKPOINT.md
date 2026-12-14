@@ -244,3 +244,35 @@ Commit `37a0a786299274c42c6f0ba8037198296bd1f620`:
 2. امنیت Settings: صفحه Security، Passkeys، Two-Factor، Recovery Codes، مدیریت نشست‌ها و حذف حساب را فارسی و RTL کن؛ تمام route/form/chisel contracts را حفظ کن.
 3. Browser QA برای Profile/Appearance و سپس Security را اجرا کن.
 4. route:list runtime و مهاجرت صفحه‌به‌صفحه ادامه پیدا کند؛ هیچ صفحه/کامپوننت بدون شواهد کامل پذیرفته نشود.
+
+
+## Settings Security — برش فارسی‌سازی و حفاظت از جریان‌های حساس (2026-12-14)
+
+**HEAD مبنا:** `76039a888e10e4fb2449d336965a76408c74572a`.  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`؛ بدون تغییر.
+
+### تغییرات این برش
+- Security page: عنوان‌ها، رمز عبور، نشست‌های فعال، دستگاه‌ها، خاتمه نشست و خروج از همه دستگاه‌ها فارسی و RTL شدند؛ فیلدهای رمز LTR هستند.
+- Delete account: هشدار برگشت‌ناپذیری، Dialog تأیید، وضعیت عدم مجوز در Workspace و ورودی رمز فارسی شدند؛ `canDeleteAccount` و `ProfileController.destroy.form()` حفظ شدند.
+- Two-factor: عنوان‌ها، توضیحات، enable/disable، QR، کلید دستی، OTP، کدهای بازیابی، regenerate و وضعیت‌ها فارسی شدند.
+- Passkeys: Empty state، ثبت کلید، نام‌گذاری، حذف و پیام‌های پشتیبانی مرورگر فارسی شدند؛ APIهای ثبت و حذف حفظ شدند.
+- Session revoke/global sign-out همچنان DELETE routeهای قبلی و تأیید رمز عبور را مصرف می‌کنند.
+- Markerهای `@chisel-passkeys` و `@chisel-2fa` و شکل Props دست‌نخورده هستند.
+- تست قراردادی جدید `tests/Frontend/Settings/security-localization.test.mjs` رفتار server-side را قفل می‌کند و به frontend contracts اضافه شده است.
+
+### اعتبارسنجی پیش از Commit این برش
+- Commit پایدار والد: `0cf5d290bf6b243a1729ef84392d01154a9b46aa`.
+- Quality، Oxfmt/static quality، OpenAPI، Frontend contracts و Build در run `49387023572`: success.
+- MySQL run `49387023495`: success.
+- Dependency audit run `49387023438`: success.
+- Assistant4 browser در آخرین poll هنوز in progress؛ Qwen/Piper success.
+- این شواهد متعلق به والد است؛ Commit امنیت باید exact-head دوباره بررسی شود.
+
+### نقطه ادامه
+1. Oxfmt canonical این فایل‌ها از probe موقت CI استخراج شود.
+2. workflow به blob استاندارد `0b943a07c8041c9459d4b635e399c07bc3244e53` بازگردد؛ probe نباید باقی بماند.
+3. Frontend contracts، TypeScript، Build، PHPUnit، MySQL و Security audit روی exact final development SHA سبز شوند.
+4. مرورگر Security در موبایل/تبلت/دسکتاپ، RTL، Light/Dark، keyboard، focus و screen reader بررسی شود.
+5. این صفحه‌ها تا انجام Browser/Accessibility acceptance کامل اعلام نشوند.
+
+قواعد ثابت: فقط `development`؛ `main` دست‌نخورده؛ هیچ Merge/PR؛ حفظ شاخه‌های تاریخی؛ عدم force push/reset مخرب.

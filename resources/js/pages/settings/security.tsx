@@ -39,15 +39,16 @@ export default function Security(props: Props) {
 
     return (
         <>
-            <Head title="Security settings" />
+            <Head title="تنظیمات امنیت" />
 
-            <h1 className="sr-only">Security settings</h1>
+            <div dir="rtl" className="space-y-8">
+                <h1 className="sr-only">تنظیمات امنیت</h1>
 
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title="Update password"
-                    description="Ensure your account is using a long, random password to stay secure"
+                    title="تغییر رمز عبور"
+                    description="برای محافظت از حساب، از رمز عبوری طولانی و غیرقابل حدس استفاده کنید."
                 />
 
                 <Form
@@ -76,7 +77,7 @@ export default function Security(props: Props) {
                         <>
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">
-                                    Current password
+                                    رمز عبور فعلی
                                 </Label>
 
                                 <PasswordInput
@@ -84,23 +85,25 @@ export default function Security(props: Props) {
                                     ref={currentPasswordInput}
                                     name="current_password"
                                     className="mt-1 block w-full"
-                                    autoComplete="current-password"
-                                    placeholder="Current password"
+                                    dir="ltr"
+                                                            autoComplete="current-password"
+                                    placeholder="رمز عبور فعلی"
                                 />
 
                                 <InputError message={errors.current_password} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">New password</Label>
+                                <Label htmlFor="password">رمز عبور جدید</Label>
 
                                 <PasswordInput
                                     id="password"
                                     ref={passwordInput}
                                     name="password"
                                     className="mt-1 block w-full"
-                                    autoComplete="new-password"
-                                    placeholder="New password"
+                                    dir="ltr"
+                                                            autoComplete="new-password"
+                                    placeholder="رمز عبور جدید"
                                     passwordrules={props.passwordRules}
                                 />
 
@@ -109,15 +112,16 @@ export default function Security(props: Props) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    Confirm password
+                                    تکرار رمز عبور
                                 </Label>
 
                                 <PasswordInput
                                     id="password_confirmation"
                                     name="password_confirmation"
                                     className="mt-1 block w-full"
-                                    autoComplete="new-password"
-                                    placeholder="Confirm password"
+                                    dir="ltr"
+                                                            autoComplete="new-password"
+                                    placeholder="تکرار رمز عبور"
                                     passwordrules={props.passwordRules}
                                 />
 
@@ -131,7 +135,7 @@ export default function Security(props: Props) {
                                     disabled={processing}
                                     data-test="update-password-button"
                                 >
-                                    Save
+                                    ذخیره رمز عبور
                                 </Button>
                             </div>
                         </>
@@ -142,8 +146,8 @@ export default function Security(props: Props) {
             <section className="space-y-4">
                 <Heading
                     variant="small"
-                    title="Active sessions"
-                    description="Review devices signed in to your account and revoke sessions you no longer recognize."
+                    title="نشست‌های فعال"
+                    description="دستگاه‌های واردشده به حساب را بررسی کنید و نشست‌های ناشناس را خاتمه دهید."
                 />
 
                 {props.sessionManagementAvailable ? (
@@ -159,22 +163,22 @@ export default function Security(props: Props) {
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <p className="font-medium">
                                                     {session.isCurrent
-                                                        ? 'This device'
-                                                        : 'Signed-in device'}
+                                                        ? 'این دستگاه'
+                                                        : 'دستگاه واردشده'}
                                                 </p>
                                                 {session.isCurrent && (
                                                     <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
-                                                        Current session
+                                                        نشست فعلی
                                                     </span>
                                                 )}
                                             </div>
                                             <p className="text-sm break-words text-muted-foreground">
                                                 {session.userAgent ||
-                                                    'Unknown device'}
+                                                    'دستگاه ناشناس'}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 {session.ipAddress ||
-                                                    'Unknown IP'}{' '}
+                                                    'نشانی IP نامشخص'}{' '}
                                                 ·{' '}
                                                 {formatPersianDateTime(
                                                     session.lastActiveAt,
@@ -185,7 +189,7 @@ export default function Security(props: Props) {
                                         {!session.isCurrent && (
                                             <details className="text-sm">
                                                 <summary className="cursor-pointer font-medium text-destructive">
-                                                    Revoke session
+                                                    خاتمه نشست
                                                 </summary>
                                                 <Form
                                                     action={`/settings/sessions/${session.reference}`}
@@ -203,12 +207,13 @@ export default function Security(props: Props) {
                                                             <Label
                                                                 htmlFor={`session-password-${session.reference}`}
                                                             >
-                                                                Current password
+                                                                رمز عبور فعلی
                                                             </Label>
                                                             <PasswordInput
                                                                 id={`session-password-${session.reference}`}
                                                                 name="current_password"
-                                                                autoComplete="current-password"
+                                                                dir="ltr"
+                                                            autoComplete="current-password"
                                                             />
                                                             <InputError
                                                                 message={
@@ -235,13 +240,13 @@ export default function Security(props: Props) {
                             </div>
                         ) : (
                             <p className="text-sm text-muted-foreground">
-                                No active database-backed sessions were found.
+                                نشست فعال مبتنی بر پایگاه داده‌ای پیدا نشد.
                             </p>
                         )}
 
                         <details className="space-y-3">
                             <summary className="cursor-pointer text-sm font-medium text-destructive">
-                                Sign out all devices
+                                خروج از همه دستگاه‌ها
                             </summary>
                             <Form
                                 action="/settings/sessions"
@@ -252,12 +257,13 @@ export default function Security(props: Props) {
                                 {({ processing, errors }) => (
                                     <>
                                         <Label htmlFor="all-sessions-current-password">
-                                            Current password
+                                            رمز عبور فعلی
                                         </Label>
                                         <PasswordInput
                                             id="all-sessions-current-password"
                                             name="current_password"
-                                            autoComplete="current-password"
+                                            dir="ltr"
+                                                            autoComplete="current-password"
                                         />
                                         <InputError
                                             message={errors.current_password}
@@ -271,22 +277,20 @@ export default function Security(props: Props) {
                                                     0
                                             }
                                         >
-                                            Confirm sign out everywhere
+                                            تأیید خروج از همه دستگاه‌ها
                                         </Button>
                                     </>
                                 )}
                             </Form>
                             <p className="text-xs text-muted-foreground">
-                                This action also signs out the current device.
-                                Your current password is required.
+                                این عملیات شما را از دستگاه فعلی نیز خارج می‌کند.
+                                برای ادامه، رمز عبور فعلی لازم است.
                             </p>
                         </details>
                     </>
                 ) : (
                     <p className="text-sm text-muted-foreground">
-                        Session management is unavailable because this
-                        environment is not using Laravel's database session
-                        driver.
+                        مدیریت نشست در این محیط در دسترس نیست؛ زیرا از درایور نشست پایگاه داده Laravel استفاده نمی‌شود.
                     </p>
                 )}
             </section>
@@ -305,6 +309,7 @@ export default function Security(props: Props) {
                 passkeys={props.passkeys}
             />
             {/* @end-chisel-passkeys */}
+            </div>
         </>
     );
 }
@@ -312,7 +317,7 @@ export default function Security(props: Props) {
 Security.layout = {
     breadcrumbs: [
         {
-            title: 'Security settings',
+            title: 'تنظیمات امنیت',
             href: edit(),
         },
     ],

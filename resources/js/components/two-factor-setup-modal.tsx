@@ -104,7 +104,7 @@ function TwoFactorSetupStep({
                     <div className="relative flex w-full items-center justify-center">
                         <div className="absolute inset-0 top-1/2 h-px w-full bg-border" />
                         <span className="relative bg-card px-2 py-1">
-                            or, enter the code manually
+                            یا کد را به‌صورت دستی وارد کنید
                         </span>
                     </div>
 
@@ -118,11 +118,15 @@ function TwoFactorSetupStep({
                                 <>
                                     <input
                                         type="text"
+                                        dir="ltr"
+                                        aria-label="کلید راه‌اندازی"
                                         readOnly
                                         value={manualSetupKey}
                                         className="h-full w-full bg-background p-3 text-foreground outline-none"
                                     />
                                     <button
+                                        type="button"
+                                        aria-label="کپی کلید راه‌اندازی"
                                         onClick={() => copy(manualSetupKey)}
                                         className="border-l border-border px-3 hover:bg-muted"
                                     >
@@ -177,6 +181,8 @@ function TwoFactorVerificationStep({
                             <InputOTP
                                 id="otp"
                                 name="code"
+                                dir="ltr"
+                                aria-label="کد تأیید دومرحله‌ای"
                                 maxLength={OTP_MAX_LENGTH}
                                 onChange={setCode}
                                 disabled={processing}
@@ -210,7 +216,7 @@ function TwoFactorVerificationStep({
                                 onClick={onBack}
                                 disabled={processing}
                             >
-                                Back
+                                بازگشت
                             </Button>
                             <Button
                                 type="submit"
@@ -219,7 +225,7 @@ function TwoFactorVerificationStep({
                                     processing || code.length < OTP_MAX_LENGTH
                                 }
                             >
-                                Confirm
+                                تأیید
                             </Button>
                         </div>
                     </div>
@@ -262,27 +268,27 @@ export default function TwoFactorSetupModal({
     }>(() => {
         if (twoFactorEnabled) {
             return {
-                title: 'Two-factor authentication enabled',
+                title: 'تأیید دومرحله‌ای فعال شد',
                 description:
-                    'Two-factor authentication is now enabled. Scan the QR code or enter the setup key in your authenticator app.',
-                buttonText: 'Close',
+                    'تأیید دومرحله‌ای فعال شد. کد QR را اسکن کنید یا کلید راه‌اندازی را در برنامه احراز هویت وارد کنید.',
+                buttonText: 'بستن',
             };
         }
 
         if (showVerificationStep) {
             return {
-                title: 'Verify authentication code',
+                title: 'تأیید کد احراز هویت',
                 description:
-                    'Enter the 6-digit code from your authenticator app',
-                buttonText: 'Continue',
+                    'کد شش‌رقمی برنامه احراز هویت خود را وارد کنید.',
+                buttonText: 'ادامه',
             };
         }
 
         return {
-            title: 'Enable two-factor authentication',
+            title: 'فعال‌کردن تأیید دومرحله‌ای',
             description:
-                'To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app',
-            buttonText: 'Continue',
+                'برای تکمیل فعال‌سازی، کد QR را اسکن کنید یا کلید راه‌اندازی را در برنامه احراز هویت وارد کنید.',
+            buttonText: 'ادامه',
         };
     }, [twoFactorEnabled, showVerificationStep]);
 
@@ -324,7 +330,7 @@ export default function TwoFactorSetupModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent dir="rtl" className="sm:max-w-md">
                 <DialogHeader className="flex items-center justify-center">
                     <GridScanIcon />
                     <DialogTitle>{modalConfig.title}</DialogTitle>

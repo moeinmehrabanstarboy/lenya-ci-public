@@ -24,23 +24,23 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
     const passwordInput = useRef<HTMLInputElement>(null);
 
     return (
-        <div className="space-y-6">
+        <div dir="rtl" className="space-y-6">
             <Heading
                 variant="small"
-                title="Delete account"
+                title="حذف حساب کاربری"
                 description={
                     canDeleteAccount
-                        ? 'Delete your account after confirming your password'
-                        : 'Account deletion is unavailable while your account is linked to a workspace'
+                        ? 'پس از تأیید رمز عبور، حساب کاربری خود را حذف کنید.'
+                        : 'تا زمانی که حساب شما به یک فضای کاری متصل است، حذف آن در دسترس نیست.'
                 }
             />
 
             {canDeleteAccount ? (
                 <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
                     <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
-                        <p className="font-medium">Warning</p>
+                        <p className="font-medium">هشدار</p>
                         <p className="text-sm">
-                            Please proceed with caution, this cannot be undone.
+                            با احتیاط ادامه دهید؛ این عملیات قابل بازگشت نیست.
                         </p>
                     </div>
 
@@ -50,18 +50,16 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                 variant="destructive"
                                 data-test="delete-user-button"
                             >
-                                Delete account
+                                حذف حساب کاربری
                             </Button>
                         </DialogTrigger>
                         <DialogContent>
                             <DialogTitle>
-                                Are you sure you want to delete your account?
+                                آیا از حذف حساب کاربری خود مطمئن هستید؟
                             </DialogTitle>
                             <DialogDescription>
-                                Once your account is deleted, all of its resources
-                                and data will also be permanently deleted. Please
-                                enter your password to confirm you would like to
-                                permanently delete your account.
+                                پس از حذف حساب، اطلاعات و منابع مرتبط با آن برای همیشه حذف می‌شوند.
+                                برای تأیید این عملیات، رمز عبور خود را وارد کنید.
                             </DialogDescription>
 
                             <Form
@@ -78,14 +76,14 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                                 htmlFor="password"
                                                 className="sr-only"
                                             >
-                                                Password
+                                                رمز عبور
                                             </Label>
 
                                             <PasswordInput
                                                 id="password"
                                                 name="password"
                                                 ref={passwordInput}
-                                                placeholder="Password"
+                                                placeholder="رمز عبور"
                                                 autoComplete="current-password"
                                             />
 
@@ -99,7 +97,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                                     variant="secondary"
                                                     onClick={() => resetAndClearErrors()}
                                                 >
-                                                    Cancel
+                                                    انصراف
                                                 </Button>
                                             </DialogClose>
 
@@ -112,7 +110,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                                     type="submit"
                                                     data-test="confirm-delete-user-button"
                                                 >
-                                                    Delete account
+                                                    حذف حساب کاربری
                                                 </button>
                                             </Button>
                                         </DialogFooter>
@@ -124,10 +122,10 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                 </div>
             ) : (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
-                    <p className="font-medium">Account deletion is currently unavailable</p>
+                    <p className="font-medium">حذف حساب در حال حاضر امکان‌پذیر نیست</p>
                     <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                        Your account is linked to one or more workspaces. To protect their records,
-                        transfer any ownership and resolve your workspace memberships before deleting this account.
+                        حساب شما به یک یا چند فضای کاری متصل است. برای محافظت از سوابق آن‌ها،
+                        ابتدا مالکیت‌ها را واگذار کنید و عضویت‌های فضای کاری را تعیین تکلیف کنید؛ سپس می‌توانید درخواست حذف حساب را ثبت کنید.
                     </p>
                 </div>
             )}

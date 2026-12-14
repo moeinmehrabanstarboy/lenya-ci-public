@@ -342,6 +342,16 @@ jobs:
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
 
+      - name: Emit canonical Oxfmt output for Settings Security HIG slice
+        run: |
+          npm exec -- vp fmt package.json resources/js/pages/settings/security.tsx resources/js/components/delete-user.tsx resources/js/components/manage-two-factor.tsx resources/js/components/manage-passkeys.tsx resources/js/components/passkey-item.tsx resources/js/components/passkey-register.tsx resources/js/components/two-factor-recovery-codes.tsx resources/js/components/two-factor-setup-modal.tsx tests/Frontend/Settings/security-localization.test.mjs
+          for target in package.json resources/js/pages/settings/security.tsx resources/js/components/delete-user.tsx resources/js/components/manage-two-factor.tsx resources/js/components/manage-passkeys.tsx resources/js/components/passkey-item.tsx resources/js/components/passkey-register.tsx resources/js/components/two-factor-recovery-codes.tsx resources/js/components/two-factor-setup-modal.tsx tests/Frontend/Settings/security-localization.test.mjs; do
+            marker="$(printf '%s' "$target" | tr '/.-' '___')"
+            printf 'BEGIN_LENYA_SETTINGS_SECURITY_OXFMT_%s_BASE64\\n' "$marker"
+            base64 -w 0 "$target"
+            printf '\\nEND_LENYA_SETTINGS_SECURITY_OXFMT_%s_BASE64\\n' "$marker"
+          done
+
       - name: Run static quality checks
         run: composer ci:check:static
 

@@ -2,7 +2,7 @@
 
 **آخرین به‌روزرسانی:** 2026-12-14  
 **شاخه:** `development`  
-**آخرین HEAD تأییدشده:** `f8a71894493f6f7b1701fe445b23098105546a9d`  
+**HEAD پیش از برش Security:** `76039a888e10e4fb2449d336965a76408c74572a`  
 **وضعیت:** در حال اجرا؛ پایه Design System و چند برش محدود UI پیاده‌سازی شده‌اند.  
 **صفحات کامل و پذیرفته‌شده:** 0 از 131 — هیچ صفحه‌ای تا دریافت شواهد کامل Completed نیست.
 
@@ -12,7 +12,8 @@
 - Shared UI CSS، navigation surfaces، Breadcrumb RTL، Skeleton variants و Reduced Motion.
 - Dashboard اولیه؛ regression نشانگر reveal رفع شده و نیازمند بازآزمایی Playwright است.
 - Auth shell فارسی/RTL و هفت صفحه احراز هویت ترجمه شدند؛ Quality/Frontend contracts/Build روی f8a7189 موفق شدند؛ browser acceptance باز است.
-- Profile و Appearance فارسی/RTL شدند؛ Profile form semantics و Appearance selected state حفظ شده؛ Settings-specific CI/browser هنوز pending.
+- Profile و Appearance فارسی/RTL شدند؛ source CI آن‌ها موفق شده؛ browser acceptance باز است.
+- Security، DeleteUser، Sessions، Passkeys و Two-Factor در این برش فارسی/RTL شدند؛ exact-head CI و مرورگر pending.
 - Password visibility screen-reader labels فارسی شدند؛ آزمون screen reader و keyboard traversal pending.
 - اصلاح کنتراست kicker صفحه Growth plans با semantic success token؛ QA کامل pending.
 - Checkpoint ریشه و مستندات بازیابی.
@@ -80,3 +81,12 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Workflow probe حذف و baseline workflow restore شده است.
 - Settings Profile/Appearance partial؛ Auth/appearance RTL foundations در جا هستند.
 - Exact-head CI روی 0cf5 باید تکمیل شود؛ نتایج source SHA a831399 به‌عنوان evidence قبلی باقی می‌مانند، نه substitute for exact-head.
+
+
+## Settings Security — وضعیت این برش
+- عناوین Security، مدیریت نشست و فرم تغییر رمز فارسی شدند؛ ورودی‌های امنیتی LTR هستند.
+- لغو نشست و خروج همه دستگاه‌ها همچنان با DELETE route و تأیید رمز کار می‌کنند.
+- حذف حساب، همچنان server permission-gated و نیازمند رمز عبور است؛ هشدار برگشت‌ناپذیری واضح شده.
+- Passkeys و Two-Factor UI ترجمه شدند؛ register/delete/enable/disable/confirmation/recovery flows حفظ شده‌اند.
+- تست قراردادی جدید security-localization اضافه شده است.
+- هیچ صفحه Settings هنوز پذیرفته‌شده کامل نیست؛ browser/accessibility QA pending.

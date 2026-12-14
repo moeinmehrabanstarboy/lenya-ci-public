@@ -79,4 +79,14 @@
 - [ ] Re-run exact-head CI after restoring workflow from temporary formatter probe.
 - [ ] Browser QA: profile and appearance at mobile/tablet/desktop, RTL, Light/Dark.
 - [ ] Keyboard and screen-reader review.
-- [ ] Translate and review DeleteUser and advanced security/passkey/2FA/session interfaces.
+- [x] Persian RTL copy for Security, active sessions, DeleteUser, Passkeys, Two-Factor setup and recovery controls.
+- [x] Add security localization contract for session/delete/passkey/2FA server-action invariants.
+- [ ] Exact-head CI for Security slice; browser QA and screen-reader/keyboard acceptance.
+## Settings Security
+- [x] Persian RTL copy for Security page and session management; password inputs LTR.
+- [x] Localize DeleteUser warning/dialog while preserving server-side capability gate and password confirmation.
+- [x] Localize Passkey empty/register/delete workflows; preserve WebAuthn registration and server DELETE route.
+- [x] Localize Two-Factor enable/disable/setup/OTP/recovery code workflows; preserve server endpoints and state.
+- [x] Add security localization contract for routes, forms, and permissions.
+- [ ] Oxfmt + exact-head CI + frontend build.
+- [ ] Browser QA, responsive RTL, Light/Dark, keyboard/focus and screen-reader.

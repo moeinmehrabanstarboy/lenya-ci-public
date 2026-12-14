@@ -45,3 +45,11 @@
 - Applied canonical Oxfmt output for Settings localization contract test.
 - Restored the original tests workflow blob and removed the temporary formatting probe.
 - Recorded the stable development HEAD and exact-head CI run IDs in the root Checkpoint.
+
+## 2026-12-14 — Settings Security localization slice
+- Localized Security page, active sessions and password actions for Persian RTL while keeping sensitive values LTR.
+- Localized account deletion warning and confirmation while preserving server-side permission gate and password confirmation.
+- Localized Passkey registration, listing, empty state and deletion prompts while preserving WebAuthn and server DELETE contracts.
+- Localized Two-Factor enable/disable/setup/OTP/recovery code interactions while preserving existing server endpoints and state handling.
+- Added a security localization frontend contract test for session, delete-account, passkey and 2FA invariants.
+- Canonical Oxfmt extraction and exact-head CI are pending; browser/accessibility review remains open.
