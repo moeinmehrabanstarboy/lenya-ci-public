@@ -123,7 +123,7 @@ class ExistingPersonalTenantBackfillTest extends TestCase
         );
         $this->assertSame(
             1,
-            Workspace::query()
+            DB::table('workspaces')
                 ->where('tenant_id', $personalTenant->getKey())
                 ->where('type', 'personal')
                 ->count(),
