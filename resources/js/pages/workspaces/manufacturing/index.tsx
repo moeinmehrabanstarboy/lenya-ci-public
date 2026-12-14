@@ -1101,7 +1101,15 @@ export default function ManufacturingIndex() {
                             گردش واقعی انبار
                         </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openPrerequisiteGuide('approved-bom')}
+                        >
+                            راهنمای پیش‌نیازها
+                        </Button>
                         <Badge variant="outline">
                             {props.orders.total.toLocaleString('fa-IR')} سفارش
                         </Badge>
@@ -4357,6 +4365,16 @@ export default function ManufacturingIndex() {
                             </CardContent>
                         </Card>
                     </section>
+                )}
+                {guideContent && (
+                    <ManufacturingPrerequisiteGuideDialog
+                        open={guideOpen}
+                        onOpenChange={setGuideOpen}
+                        title={guideContent.title}
+                        description={guideContent.description}
+                        steps={guideContent.steps}
+                        footerNote="پس از ساخت هر مورد، به همین فضای کاری برگردید. اطلاعات و مجوزها دوباره از سرور بارگذاری می‌شوند؛ هیچ داده‌ای به‌صورت خودکار یا خارج از محدوده دسترسی شما ساخته نمی‌شود."
+                    />
                 )}
             </main>
         </>
