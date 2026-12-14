@@ -389,3 +389,10 @@
 .lenya-legacy-nav-active-indicator {
     background-color: var(--lenya-color-interactive);
 }
+
+
+.lenya-legacy-app-header-link.is-active {
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    font-weight: 700;
+}
