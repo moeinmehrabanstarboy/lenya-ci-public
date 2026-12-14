@@ -226,4 +226,4 @@ class OllamaChatRuntime implements LocalModelRuntime
     {
         return trim($this->configuredModel ?? (string) config('ai.runtime.model', ''));
     }
-}
+} 
