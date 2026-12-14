@@ -951,3 +951,92 @@
         padding: 1rem;
     }
 }
+
+
+/* Branch-level member, transfer and reporting pages. */
+.workspace-branch-members-page,
+.workspace-branch-transfers-page,
+.workspace-branch-reports-page {
+    max-width: 80rem;
+}
+
+.workspace-branch-members-header,
+.workspace-branch-transfers-header,
+.workspace-branch-reports-header {
+    min-width: 0;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.workspace-branch-members-header h1,
+.workspace-branch-transfers-header h1,
+.workspace-branch-reports-header h1 {
+    color: var(--lenya-color-content);
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+    font-weight: 750;
+    line-height: 1.5;
+}
+
+.workspace-branch-members-panel,
+.workspace-branch-transfers-panel,
+.workspace-branch-reports-filters {
+    min-width: 0;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+}
+
+.workspace-branch-members-page select,
+.workspace-branch-members-page input:not([type='checkbox']),
+.workspace-branch-transfers-page select,
+.workspace-branch-transfers-page input:not([type='checkbox']),
+.workspace-branch-reports-page select,
+.workspace-branch-reports-page input:not([type='checkbox']) {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.workspace-branch-member-card,
+.workspace-branch-transfer-item {
+    min-width: 0;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.workspace-branch-member-card:focus-within,
+.workspace-branch-transfer-item:focus-within {
+    border-color: var(--lenya-color-interactive);
+}
+
+.workspace-branch-members-empty,
+.workspace-branch-transfers-empty {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.workspace-branch-reports-section {
+    min-width: 0;
+}
+
+.workspace-branch-reports-grid {
+    min-width: 0;
+}
+
+@media (max-width: 639px) {
+    .workspace-branch-members-header,
+    .workspace-branch-transfers-header,
+    .workspace-branch-reports-header {
+        border-radius: var(--lenya-radius-card);
+    }
+
+    .workspace-branch-members-panel,
+    .workspace-branch-transfers-panel,
+    .workspace-branch-reports-filters {
+        padding: 1rem;
+    }
+}
