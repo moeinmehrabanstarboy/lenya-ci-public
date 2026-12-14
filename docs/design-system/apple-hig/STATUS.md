@@ -139,3 +139,13 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Diagnosed: transient Vite fallback during optimizer reload; recovery toggle locator could not find the control; setup key accessible-name selector matched both input and copy button.
 - Correction commit 88ca0d1 adds bounded Vite fallback retry/warm-up, recovery toggle CSS hook plus diagnostics/screenshot, and exact readonly-input selector.
 - Run 49400505753 queued. The 2FA workflow is not complete until the rerun and screenshot artifact are verified.
+
+
+## Dashboard / Workspace directory — implementation progress
+- Workspace directory controls now have a distinct responsive toolbar: search, sort, family filters, result count and reset action.
+- Search matching is shared across personal, owned and collaborative workspaces; shared workspace results now respect the selected sort order.
+- Filtered-empty results have a dedicated explanatory state rather than appearing as empty workspace-family groups.
+- Workspace cards, tenant switcher, quota notice, ownership-transfer request panel and empty state now consume the dashboard's Lenya token styling.
+- Existing routes, capability checks, tenant switching, restore flow, ownership-transfer confirmation/password requirement and server mutation handlers were not intentionally changed.
+- No manual test suites were run in this design slice. Full validation and the planned security review are deferred to the final phase per the updated execution order.
+- Inventory totals remain unchanged; this is a partial implementation, not page acceptance.
