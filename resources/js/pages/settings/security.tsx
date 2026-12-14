@@ -232,8 +232,7 @@ export default function Security(props: Props) {
                                                                         processing
                                                                     }
                                                                 >
-                                                                    Confirm
-                                                                    revocation
+                                                                    تأیید خاتمه نشست
                                                                 </Button>
                                                             </>
                                                         )}

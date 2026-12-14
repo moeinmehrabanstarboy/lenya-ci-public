@@ -26,7 +26,7 @@ export default function PasswordInput({
                 aria-label={
                     showPassword ? 'پنهان‌کردن رمز عبور' : 'نمایش رمز عبور'
                 }
-                tabIndex={-1}
+                aria-pressed={showPassword}
             >
                 {showPassword ? (
                     <EyeOff className="size-4" />

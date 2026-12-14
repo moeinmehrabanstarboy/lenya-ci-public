@@ -32,7 +32,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
-        <div className="lenya-settings-shell px-4 py-6">
+        <div lang="fa" dir="rtl" className="lenya-settings-shell px-4 py-6">
             <div className="lenya-settings-heading">
                 <Heading
                     title="تنظیمات حساب"
@@ -40,7 +40,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 />
             </div>
 
-            <div className="lenya-settings-layout flex flex-col lg:flex-row lg:space-x-12">
+            <div className="lenya-settings-layout flex flex-col lg:flex-row lg:gap-12">
                 <aside className="lenya-settings-sidebar w-full max-w-xl lg:w-48">
                     <nav
                         className="lenya-settings-nav flex flex-col space-y-1 space-x-0"

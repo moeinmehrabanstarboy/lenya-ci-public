@@ -113,5 +113,7 @@ void test('email verification keeps resend and logout actions inside the shared 
 void test('password visibility controls use Persian accessible names', () => {
     assert.match(authPages.passwordInput, /نمایش رمز عبور/);
     assert.match(authPages.passwordInput, /پنهان‌کردن رمز عبور/);
-    assert.match(authPages.passwordInput, /tabIndex=\{-1\}/);
+    assert.match(authPages.passwordInput, /aria-pressed=\{showPassword\}/);
+    assert.doesNotMatch(authPages.passwordInput, /tabIndex=\{-1\}/);
+    assert.match(authPages.passwordInput, /type="button"/);
 });
