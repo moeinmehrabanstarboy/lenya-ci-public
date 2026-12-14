@@ -141,7 +141,12 @@ export default function ManufacturingPrerequisiteGuideDialog({
 
                                 {step.actionLabel && step.href ? (
                                     <Button asChild size="sm" variant={ready ? 'outline' : 'default'} className="shrink-0">
-                                        <Link href={step.href} onClick={() => onOpenChange(false)}>
+                                        <Link
+                                            href={step.href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            onClick={() => onOpenChange(false)}
+                                        >
                                             {step.actionLabel}
                                             <ArrowLeft className="mr-1 size-4" />
                                         </Link>
