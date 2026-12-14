@@ -2762,15 +2762,20 @@ export default function ManufacturingIndex() {
                                                                         ]
                                                                     }
                                                                     onClick={() => {
-                                                                        const centerId = Number(
-                                                                            operationCenterValues[
-                                                                                bom.id
-                                                                            ],
-                                                                        );
+                                                                        const centerId =
+                                                                            Number(
+                                                                                operationCenterValues[
+                                                                                    bom
+                                                                                        .id
+                                                                                ],
+                                                                            );
                                                                         if (
-                                                                            centerId > 0 &&
+                                                                            centerId >
+                                                                                0 &&
                                                                             !props.workStations.some(
-                                                                                (station) =>
+                                                                                (
+                                                                                    station,
+                                                                                ) =>
                                                                                     station.work_center_id ===
                                                                                     centerId,
                                                                             )
@@ -2781,18 +2786,27 @@ export default function ManufacturingIndex() {
                                                                             );
                                                                         }
                                                                     }}
-                                                                    onKeyDown={(event) => {
-                                                                        const centerId = Number(
-                                                                            operationCenterValues[
-                                                                                bom.id
-                                                                            ],
-                                                                        );
+                                                                    onKeyDown={(
+                                                                        event,
+                                                                    ) => {
+                                                                        const centerId =
+                                                                            Number(
+                                                                                operationCenterValues[
+                                                                                    bom
+                                                                                        .id
+                                                                                ],
+                                                                            );
                                                                         if (
-                                                                            centerId > 0 &&
-                                                                            (event.key === 'Enter' ||
-                                                                                event.key === ' ') &&
+                                                                            centerId >
+                                                                                0 &&
+                                                                            (event.key ===
+                                                                                'Enter' ||
+                                                                                event.key ===
+                                                                                    ' ') &&
                                                                             !props.workStations.some(
-                                                                                (station) =>
+                                                                                (
+                                                                                    station,
+                                                                                ) =>
                                                                                     station.work_center_id ===
                                                                                     centerId,
                                                                             )
