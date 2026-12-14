@@ -371,3 +371,21 @@
         transition: none !important;
     }
 }
+
+
+.lenya-legacy-app-header-link {
+    color: var(--lenya-color-content-secondary);
+    transition:
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.lenya-legacy-app-header-link:hover,
+.lenya-legacy-app-header-link[data-active='true'] {
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-legacy-nav-active-indicator {
+    background-color: var(--lenya-color-interactive);
+}
