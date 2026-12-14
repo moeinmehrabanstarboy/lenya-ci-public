@@ -835,6 +835,20 @@ class SharedOperationsService
         }
         $warehouses = $warehousesQuery->get();
         $visibleWarehouseIds = $warehouses->pluck('id')->map(static fn ($id): int => (int) $id);
+        $guideCounts = [
+            'activeCatalogItems' => $scope(DB::table('operations_products'))
+                ->where('status', 'active')
+                ->count(),
+            'activeInventoryProducts' => $scope(DB::table('operations_products'))
+                ->where('type', 'product')
+                ->where('track_inventory', true)
+                ->where('status', 'active')
+                ->count(),
+            'activeWarehouses' => $warehouses->where('status', 'active')->count(),
+            'activeParties' => (clone $partiesQuery)
+                ->where('status', 'active')
+                ->count(),
+        ];
         $balancesQuery = DB::table('operations_stock_balances')->where('operations_stock_balances.tenant_id', $tenant->id)->where('operations_stock_balances.workspace_id', $workspace->id);
         if ($allowedBranchIds !== null) {
             $balancesQuery->whereIn('operations_stock_balances.warehouse_id', $visibleWarehouseIds);
@@ -1084,6 +1098,7 @@ class SharedOperationsService
             'canManageFinancials' => $isWorkspaceWritable && $canManageFinancials,
             'canManageInventory' => $canManageInventory,
             'inventoryManageBranchIds' => $inventoryManageBranchIds->all(),
+            'guideCounts' => $guideCounts,
             'records' => [
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
                 'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
