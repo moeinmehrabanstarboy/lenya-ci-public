@@ -167,3 +167,11 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Branch member management, branch transfers and branch reports now use consistent responsive page/panel/card/filter surfaces.
 - Existing member role controls, branch assignments, transfer actions, report filters, endpoints and server capability checks were left intact.
 - No manual test suites or security review were run; all validation remains deferred to the final phase.
+
+
+## Financial workspace foundations — implementation progress
+- Shared finance command pages now use Lenya token surfaces rather than the legacy green gradient, decorative rings and elevated shadows.
+- Financial accounts, budgets and financial reports pages use the shared command-page layer; the ledger page inherits the same updated shared styles.
+- Forms, navigation links, cards and report surfaces were normalized without intentionally changing financial calculations, data contracts, endpoints or permission logic.
+- Remaining financial pages are still pending; no page is marked accepted.
+- No manual test suites or security review were run in this intermediate slice, per the updated execution order.
