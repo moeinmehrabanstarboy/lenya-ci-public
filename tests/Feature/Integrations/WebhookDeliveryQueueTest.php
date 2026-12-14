@@ -64,7 +64,7 @@ final class WebhookDeliveryQueueTest extends TestCase
 
     public function test_endpoint_creation_is_rejected_for_an_over_quota_workspace_after_downgrade(): void
     {
-        [$owner, $tenant] = $this->business('Webhook downgrade first workspace');
+        [$owner, $tenant, $firstWorkspace] = $this->business('Webhook downgrade first workspace');
         $readOnlyWorkspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
             ['name' => 'Webhook downgrade over quota'],
@@ -72,7 +72,7 @@ final class WebhookDeliveryQueueTest extends TestCase
         );
 
         $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
-        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner, [$firstWorkspace->getKey()]);
         app(CurrentTenant::class)->set($tenant);
 
         $this->expectException(AuthorizationException::class);

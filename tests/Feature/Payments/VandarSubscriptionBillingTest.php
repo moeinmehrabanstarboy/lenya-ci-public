@@ -121,6 +121,7 @@ class VandarSubscriptionBillingTest extends TestCase
             'price_currency' => 'IRR',
             'billing_interval' => 'month',
             'is_active' => true,
+            'is_published' => true,
         ])->save();
 
         $subscription = $tenant->subscription()->firstOrFail();
@@ -257,6 +258,7 @@ class VandarSubscriptionBillingTest extends TestCase
             'price_currency' => 'IRR',
             'billing_interval' => 'month',
             'is_active' => true,
+            'is_published' => true,
         ])->save();
 
         $initialTrackId = null;

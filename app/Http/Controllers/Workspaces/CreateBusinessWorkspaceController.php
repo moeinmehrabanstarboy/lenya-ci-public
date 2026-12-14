@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\OrganizationBusinessType;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,6 +25,10 @@ class CreateBusinessWorkspaceController extends Controller
 
         abort_unless($isTenantOwner, 403);
 
-        return Inertia::render('workspaces/create');
+        return Inertia::render('workspaces/create', [
+            'workspaceProfiles' => array_values(WorkspaceProfileCatalog::all()),
+            'workspaceFamilies' => WorkspaceProfileCatalog::families(),
+            'businessTypeOptions' => OrganizationBusinessType::options(),
+        ]);
     }
 }

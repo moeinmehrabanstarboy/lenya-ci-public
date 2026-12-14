@@ -55,12 +55,27 @@ export default function WorkspaceCard({ workspace }: Props) {
     }
 
     const isPersonal = workspace.type === 'personal';
+    const roleLabel = (() => {
+        switch (workspace.role) {
+            case 'owner':
+                return 'مالک';
+            case 'admin':
+                return 'مدیر ارشد';
+            case 'manager':
+                return 'مدیر';
+            case 'member':
+                return 'همکار';
+            default:
+                return workspace.role;
+        }
+    })();
     const hasManagementLinks =
         workspace.canViewWorkspaceSettings ||
         workspace.canViewBranches ||
         workspace.canViewMembers;
     const businessType =
         workspace.organization?.business_type?.trim().toLowerCase() ?? '';
+    const profileFamily = workspace.workspaceProfile?.family ?? 'commercial';
     const canReadAnyBusinessModule =
         workspace.canReadOperations ||
         workspace.canReadManufacturing ||
@@ -94,6 +109,35 @@ export default function WorkspaceCard({ workspace }: Props) {
                 requiresBranchSetup: true,
                 icon: <Building2 aria-hidden="true" className="ml-2 size-4" />,
             };
+        }
+
+        if (profileFamily === 'industrial') {
+            return workspace.canReadManufacturing
+                ? {
+                      href: '/workspaces/' + workspace.id + '/manufacturing',
+                      requiresBranchSetup: false,
+                      label: 'ورود به پنل مدیریت تولید',
+                      icon: (
+                          <Factory aria-hidden="true" className="ml-2 size-4" />
+                      ),
+                  }
+                : null;
+        }
+
+        if (profileFamily === 'contracting') {
+            return workspace.canReadProjects
+                ? {
+                      href: '/workspaces/' + workspace.id + '/projects',
+                      requiresBranchSetup: false,
+                      label: 'ورود به مدیریت پروژه‌ها',
+                      icon: (
+                          <FolderKanban
+                              aria-hidden="true"
+                              className="ml-2 size-4"
+                          />
+                      ),
+                  }
+                : null;
         }
 
         if (['retail', 'store', 'shop', 'market'].includes(businessType)) {
@@ -203,13 +247,23 @@ export default function WorkspaceCard({ workspace }: Props) {
                                 aria-hidden="true"
                                 className="size-5"
                             />
+                        ) : profileFamily === 'industrial' ? (
+                            <Factory aria-hidden="true" className="size-5" />
+                        ) : profileFamily === 'contracting' ? (
+                            <FolderKanban
+                                aria-hidden="true"
+                                className="size-5"
+                            />
                         ) : (
                             <Store aria-hidden="true" className="size-5" />
                         )}
                     </span>
                     <div className="flex flex-wrap justify-end gap-2">
-                        <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
-                            {isPersonal ? 'شخصی' : 'کسب‌وکار'}
+                        <span className="rounded-full bg-muted px-3 py-1 text-xs text-foreground">
+                            {isPersonal
+                                ? 'شخصی · رایگان و دائمی'
+                                : (workspace.workspaceProfile?.name ??
+                                  'کسب‌وکار')}
                         </span>
                         {!isPersonal && workspace.isArchived && (
                             <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">
@@ -232,6 +286,23 @@ export default function WorkspaceCard({ workspace }: Props) {
                         : (workspace.organization?.name ??
                           'فضای مدیریت کسب‌وکار')}
                 </CardDescription>
+                {!isPersonal && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <span className="rounded-full border px-2.5 py-1">
+                            {workspace.isCollaborative
+                                ? 'فضای مشارکتی'
+                                : 'فضای متعلق به شما'}
+                        </span>
+                        {workspace.isCollaborative && (
+                            <>
+                                <span>نقش شما: {roleLabel}</span>
+                                {workspace.ownerName && (
+                                    <span>مالک: {workspace.ownerName}</span>
+                                )}
+                            </>
+                        )}
+                    </div>
+                )}
             </CardHeader>
             <CardContent className="mt-auto space-y-3">
                 {!isPersonal && workspace.isArchived && (
@@ -370,42 +441,50 @@ export default function WorkspaceCard({ workspace }: Props) {
                         </Link>
                     </Button>
                 )}
-                {!isPersonal && workspace.canReadManufacturing && (
-                    <Button asChild variant="outline" className="w-full">
-                        <Link
-                            href={
-                                '/workspaces/' + workspace.id + '/manufacturing'
-                            }
-                        >
-                            <Factory
-                                aria-hidden="true"
-                                className="ml-2 size-4"
-                            />
-                            تولید و مدیریت کارخانه
-                            <ArrowLeft
-                                aria-hidden="true"
-                                className="mr-auto size-4"
-                            />
-                        </Link>
-                    </Button>
-                )}
-                {!isPersonal && workspace.canReadProjects && (
-                    <Button asChild variant="outline" className="w-full">
-                        <Link
-                            href={'/workspaces/' + workspace.id + '/projects'}
-                        >
-                            <FolderKanban
-                                aria-hidden="true"
-                                className="ml-2 size-4"
-                            />
-                            پروژه و پیمانکاری
-                            <ArrowLeft
-                                aria-hidden="true"
-                                className="mr-auto size-4"
-                            />
-                        </Link>
-                    </Button>
-                )}
+                {!isPersonal &&
+                    profileFamily !== 'industrial' &&
+                    workspace.canReadManufacturing && (
+                        <Button asChild variant="outline" className="w-full">
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/manufacturing'
+                                }
+                            >
+                                <Factory
+                                    aria-hidden="true"
+                                    className="ml-2 size-4"
+                                />
+                                تولید و مدیریت کارخانه
+                                <ArrowLeft
+                                    aria-hidden="true"
+                                    className="mr-auto size-4"
+                                />
+                            </Link>
+                        </Button>
+                    )}
+                {!isPersonal &&
+                    profileFamily !== 'contracting' &&
+                    workspace.canReadProjects && (
+                        <Button asChild variant="outline" className="w-full">
+                            <Link
+                                href={
+                                    '/workspaces/' + workspace.id + '/projects'
+                                }
+                            >
+                                <FolderKanban
+                                    aria-hidden="true"
+                                    className="ml-2 size-4"
+                                />
+                                پروژه و پیمانکاری
+                                <ArrowLeft
+                                    aria-hidden="true"
+                                    className="mr-auto size-4"
+                                />
+                            </Link>
+                        </Button>
+                    )}
                 {!isPersonal && workspace.canViewReports && (
                     <Button asChild variant="outline" className="w-full">
                         <Link

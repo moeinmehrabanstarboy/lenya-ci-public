@@ -18,7 +18,7 @@ class StripeCheckoutService
         $priceId = (string) ($billingInterval === 'year' ? $plan->stripe_yearly_price_id : $plan->stripe_price_id);
 
         if (config('services.stripe.checkout_enabled') !== true
-            || $secret === '' || $priceId === '' || $plan->is_active !== true
+            || $secret === '' || $priceId === '' || $plan->is_active !== true || $plan->is_published !== true
             || in_array($billingInterval, ['month', 'year'], true) === false) {
             throw ValidationException::withMessages([
                 'payment' => 'پرداخت این پلن یا دوره انتخاب‌شده در Stripe پیکربندی نشده است.',

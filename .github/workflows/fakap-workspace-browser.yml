@@ -1,0 +1,111 @@
+name: fakap-workspace-browser
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - 'resources/js/pages/dashboard.tsx'
+      - 'resources/js/pages/admin/growth/plans/**'
+      - 'resources/js/components/workspaces/core/WorkspaceCard.tsx'
+      - 'resources/js/components/app-top-navigation.tsx'
+      - 'resources/js/types/tenancy.ts'
+      - 'resources/css/**'
+      - 'tests/Browser/Fakap/**'
+      - '.github/workflows/fakap-workspace-browser.yml'
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'resources/js/pages/dashboard.tsx'
+      - 'resources/js/pages/admin/growth/plans/**'
+      - 'resources/js/components/workspaces/core/WorkspaceCard.tsx'
+      - 'resources/js/components/app-top-navigation.tsx'
+      - 'resources/js/types/tenancy.ts'
+      - 'resources/css/**'
+      - 'tests/Browser/Fakap/**'
+      - '.github/workflows/fakap-workspace-browser.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fakap-workspace-browser-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: Workspace dashboard and pricing Playwright QA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      APP_ENV: testing
+      APP_URL: http://127.0.0.1:8000
+      DB_CONNECTION: sqlite
+      DB_DATABASE: database/database.sqlite
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install Laravel dependencies and prepare isolated SQLite
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate --force
+          mkdir -p database
+          touch database/database.sqlite
+          php artisan config:clear
+          php artisan migrate --force
+
+      - name: Generate Wayfinder definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm ci
+
+      - name: Install isolated browser QA dependencies
+        run: |
+          npm install --no-save --package-lock=false playwright@1.65.2 @axe-core/playwright@4.14.1
+          npx playwright install --with-deps chromium
+
+      - name: Start Vite fixture server
+        shell: bash
+        run: |
+          set -euo pipefail
+          LARAVEL_BYPASS_ENV_CHECK=1 npm run dev -- --force --host 127.0.0.1 --port 4174 > /tmp/lenya-fakap-vite.log 2>&1 &
+          for attempt in {1..60}; do
+            if grep -Eq "dependenc(y|ies) optimized:" /tmp/lenya-fakap-vite.log; then
+              sleep 2
+              if curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4174/tests/Browser/Fakap/harness.tsx >/dev/null; then
+                echo "Fakap fixture and Vite dependency graph are ready."
+                exit 0
+              fi
+            fi
+            sleep 2
+          done
+          cat /tmp/lenya-fakap-vite.log
+          exit 1
+
+      - name: Run dashboard, pricing and accessibility browser tests
+        run: node --test tests/Browser/Fakap/fakap.browser.test.mjs
+
+      - name: Show Vite logs on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/lenya-fakap-vite.log ]; then tail -n 180 /tmp/lenya-fakap-vite.log; fi

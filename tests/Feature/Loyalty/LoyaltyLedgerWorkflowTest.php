@@ -740,7 +740,7 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
         Queue::assertPushed(AwardLoyaltyCampaignJob::class);
 
         $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
-        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner, [$firstWorkspace->getKey()]);
 
         $loyalty->awardCampaign($campaignId);
 

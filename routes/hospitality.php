@@ -3,7 +3,7 @@
 use App\Http\Controllers\Workspaces\HospitalityController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,hospitality'])
     ->get('/workspaces/{workspace}/hospitality', [HospitalityController::class, 'workspaceEntry'])
     ->name('workspaces.hospitality.entry');
 

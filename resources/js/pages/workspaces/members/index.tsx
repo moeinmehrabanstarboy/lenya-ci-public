@@ -437,7 +437,10 @@ export default function WorkspaceMembers({
     return (
         <>
             <Head title={'اعضای ' + workspace.name} />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--members mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--members mx-auto max-w-5xl space-y-6 p-4 sm:p-6"
+            >
                 <div>
                     <Link
                         href="/dashboard"
@@ -457,7 +460,7 @@ export default function WorkspaceMembers({
                         اعضای فعال: {memberQuota.used.toLocaleString('fa-IR')}{' '}
                         از{' '}
                         {memberQuota.limit === null
-                            ? 'نامحدود'
+                            ? 'سقف در پلن تعیین نشده'
                             : memberQuota.limit.toLocaleString('fa-IR')}
                         {memberQuota.remaining === 0 &&
                             ' · ظرفیت تکمیل شده است'}
@@ -497,7 +500,7 @@ export default function WorkspaceMembers({
                             پذیرش فقط با حساب دارای همان ایمیل امکان‌پذیر است.
                             {memberQuota.limit === null ||
                             memberQuota.remaining === null
-                                ? ' سهمیه اعضای این فضا هنوز مشخص نیست؛ دعوت عضو تا دریافت مقدار معتبر از سرور غیرفعال است.'
+                                ? ' برای این پلن سقف جداگانه‌ای برای تعداد اعضا تعریف نشده است.'
                                 : memberQuota.remaining === 0
                                   ? ' ظرفیت اعضای این فضا تکمیل شده است؛ برای دعوت عضو جدید، ابتدا یک عضویت را غیرفعال کنید یا پلن را تغییر دهید.'
                                   : ' ظرفیت باقی‌مانده: ' +
@@ -715,7 +718,9 @@ export default function WorkspaceMembers({
                                 </p>
                                 <p className="text-xs text-muted-foreground">
                                     {roleLabel(invitation.role)} · انقضا:{' '}
-                                    {formatPersianDateTime(invitation.expiresAt)}
+                                    {formatPersianDateTime(
+                                        invitation.expiresAt,
+                                    )}
                                 </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
@@ -779,7 +784,9 @@ export default function WorkspaceMembers({
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             مهلت پذیرش:{' '}
-                                            {formatPersianDateTime(transfer.expiresAt)}
+                                            {formatPersianDateTime(
+                                                transfer.expiresAt,
+                                            )}
                                         </p>
                                     </div>
                                     <Button
@@ -1005,7 +1012,9 @@ export default function WorkspaceMembers({
                                             className="text-xs text-muted-foreground"
                                             dateTime={event.occurredAt}
                                         >
-                                            {formatPersianDateTime(event.occurredAt)}
+                                            {formatPersianDateTime(
+                                                event.occurredAt,
+                                            )}
                                         </time>
                                     </div>
                                     {event.details && (

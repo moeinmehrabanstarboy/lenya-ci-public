@@ -2,15 +2,18 @@
 
 namespace Tests\Feature\Security;
 
+use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Services\Audit\RecordAuditEvent;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class TenantSwitchTest extends TestCase
@@ -61,6 +64,65 @@ class TenantSwitchTest extends TestCase
 
         $this->assertNotNull($auditEvent);
         $this->assertSame([], json_decode($auditEvent->metadata, true, 512, JSON_THROW_ON_ERROR));
+    }
+
+    public function test_dashboard_keeps_own_personal_workspace_and_labels_collaborative_workspace_without_leaking_tenant_personal_space(): void
+    {
+        $user = User::factory()->create();
+        $personalTenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $personalWorkspace = $personalTenant->personalWorkspace()->firstOrFail();
+
+        $foreignOwner = User::factory()->create();
+        $foreignTenant = app(ProvisionPersonalTenant::class)->execute($foreignOwner);
+        $foreignTenant->users()->attach($user->getKey(), ['role' => 'member']);
+
+        app(CurrentTenant::class)->set($foreignTenant);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $foreignTenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $sharedWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $foreignOwner,
+            [
+                'name' => 'فضای همکاری',
+                'workspace_profile' => 'commercial.retail',
+            ],
+            [
+                'name' => 'سازمان همکار',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $sharedWorkspace->users()->attach($user->getKey(), [
+            'tenant_id' => $foreignTenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($user)
+            ->withSession(['current_tenant_id' => $foreignTenant->getKey()])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('dashboard')
+                ->where('tenancy.personalWorkspace.id', $personalWorkspace->getKey())
+                ->where('tenancy.personalWorkspace.name', 'فضای شخصی')
+                ->has('tenancy.workspaces', 1)
+                ->where('tenancy.workspaces.0.id', $sharedWorkspace->getKey())
+                ->where('tenancy.workspaces.0.isCollaborative', true)
+                ->where('tenancy.workspaces.0.role', 'manager')
+                ->where('tenancy.workspaces.0.ownerName', $foreignOwner->name)
+                ->where('tenancy.workspaces.0.workspaceProfileFamily', 'commercial')
+                ->missing('tenancy.workspaces.1')
+                ->missing('tenancy.personalWorkspace.tenantId')
+            );
+
+        $this->assertDatabaseMissing('workspace_user', [
+            'tenant_id' => $foreignTenant->getKey(),
+            'workspace_id' => $foreignTenant->personalWorkspace()->value('id'),
+            'user_id' => $user->getKey(),
+        ]);
     }
 
     public function test_audit_service_rejects_a_tenant_subject_outside_the_audit_context(): void
@@ -120,7 +182,7 @@ class TenantSwitchTest extends TestCase
 
         $this->actingAs($user)
             ->withSession(['current_tenant_id' => $otherTenant->getKey()])
-            ->get(route('personal-finance.index'))
+            ->get(route('workspaces.business.create'))
             ->assertForbidden()
             ->assertSessionMissing('current_tenant_id');
 

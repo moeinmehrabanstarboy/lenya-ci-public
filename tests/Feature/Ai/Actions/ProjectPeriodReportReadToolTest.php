@@ -258,10 +258,10 @@ class ProjectPeriodReportReadToolTest extends TestCase
 
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
-            ['name' => 'فضای گزارش دوره‌ای پروژه'],
+            ['name' => 'فضای گزارش دوره‌ای پروژه', 'workspace_profile' => 'contracting.company'],
             [
                 'name' => 'سازمان گزارش دوره‌ای پروژه',
-                'business_type' => 'retail',
+                'contracting_type' => 'company',
             ],
         );
         $this->workspaceContext->set($workspace);

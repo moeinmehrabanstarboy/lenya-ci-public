@@ -16,6 +16,7 @@ use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -29,6 +30,7 @@ final class ProjectAccountingService
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
+        private readonly WorkspaceProfileAccess $profileAccess,
         private readonly EntitlementService $entitlements,
         private readonly CurrencyPolicy $currencyPolicy,
         private readonly RecordAuditEvent $auditEvents,
@@ -52,6 +54,7 @@ final class ProjectAccountingService
 
         $workspace = $query->first();
         abort_unless($workspace && $workspace->isBusiness() && ! $workspace->isArchived(), 404);
+        $this->profileAccess->assertSupportsModule($workspace, 'projects');
 
         $tenantMember = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())

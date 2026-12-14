@@ -24,32 +24,69 @@ class OperationalReportsTest extends TestCase
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
         $growth = Plan::query()->where('code', 'growth')->firstOrFail();
         $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
-        $workspace = app(CreateBusinessWorkspace::class)->execute(
+        app(CurrentTenant::class)->set($tenant);
+
+        // Each vertical is a separate business Workspace with its own profile.
+        // A single Workspace cannot legitimately be a restaurant, gaming center
+        // and hotel at the same time.
+        $restaurantWorkspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
-            ['name' => 'فضای گزارش زنده چهارحوزه'],
-            ['name' => 'سازمان گزارش زنده', 'business_type' => 'retail'],
+            ['name' => 'فضای گزارش رستوران', 'workspace_profile' => 'commercial.restaurant'],
+            ['name' => 'سازمان گزارش رستوران', 'business_type' => 'restaurant'],
+        );
+        $gamingWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای گزارش گیم‌نت', 'workspace_profile' => 'commercial.gaming_center'],
+            ['name' => 'سازمان گزارش گیم‌نت', 'business_type' => 'gaming_center'],
+        );
+        $hospitalityWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای گزارش هتل', 'workspace_profile' => 'commercial.hotel'],
+            ['name' => 'سازمان گزارش هتل', 'business_type' => 'hotel'],
         );
 
-        app(CurrentTenant::class)->set($tenant);
-        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
-            'name' => 'شعبه گزارش',
-            'code' => 'RPT-BR',
+        $restaurantBranch = app(CreateBranch::class)->execute($restaurantWorkspace, $owner, [
+            'name' => 'شعبه رستوران',
+            'code' => 'RPT-REST',
             'status' => 'active',
         ]);
+        $gamingBranch = app(CreateBranch::class)->execute($gamingWorkspace, $owner, [
+            'name' => 'شعبه گیم‌نت',
+            'code' => 'RPT-GAME',
+            'status' => 'active',
+        ]);
+        $hospitalityBranch = app(CreateBranch::class)->execute($hospitalityWorkspace, $owner, [
+            'name' => 'شعبه هتل',
+            'code' => 'RPT-HOTEL',
+            'status' => 'active',
+        ]);
+
         $tenantId = (int) $tenant->getKey();
-        $workspaceId = (int) $workspace->getKey();
-        $branchId = (int) $branch->getKey();
         $actorId = (int) $owner->getKey();
-        $currency = (string) DB::table('organizations')
+        $restaurantWorkspaceId = (int) $restaurantWorkspace->getKey();
+        $gamingWorkspaceId = (int) $gamingWorkspace->getKey();
+        $hospitalityWorkspaceId = (int) $hospitalityWorkspace->getKey();
+        $restaurantBranchId = (int) $restaurantBranch->getKey();
+        $gamingBranchId = (int) $gamingBranch->getKey();
+        $hospitalityBranchId = (int) $hospitalityBranch->getKey();
+        $restaurantCurrency = (string) DB::table('organizations')
             ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
+            ->where('workspace_id', $restaurantWorkspaceId)
+            ->value('currency');
+        $gamingCurrency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $gamingWorkspaceId)
+            ->value('currency');
+        $hospitalityCurrency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $hospitalityWorkspaceId)
             ->value('currency');
         $now = now();
 
         $diningAreaId = (int) DB::table('restaurant_dining_areas')->insertGetId([
             'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
-            'branch_id' => $branchId,
+            'workspace_id' => $restaurantWorkspaceId,
+            'branch_id' => $restaurantBranchId,
             'name' => 'سالن گزارش',
             'status' => 'active',
             'created_at' => $now,
@@ -57,8 +94,8 @@ class OperationalReportsTest extends TestCase
         ]);
         $tableId = (int) DB::table('restaurant_dining_tables')->insertGetId([
             'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
-            'branch_id' => $branchId,
+            'workspace_id' => $restaurantWorkspaceId,
+            'branch_id' => $restaurantBranchId,
             'area_id' => $diningAreaId,
             'table_number' => 'R-01',
             'capacity' => 4,
@@ -69,14 +106,14 @@ class OperationalReportsTest extends TestCase
         ]);
         DB::table('restaurant_orders')->insert([
             'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
-            'branch_id' => $branchId,
+            'workspace_id' => $restaurantWorkspaceId,
+            'branch_id' => $restaurantBranchId,
             'table_id' => $tableId,
             'created_by' => $actorId,
             'channel' => 'dine_in',
             'status' => 'completed',
             'revision' => 1,
-            'currency' => $currency,
+            'currency' => $restaurantCurrency,
             'idempotency_key' => 'report-restaurant-order-0001',
             'payload_hash' => hash('sha256', 'report-restaurant-order-0001'),
             'created_at' => $now,
@@ -85,8 +122,8 @@ class OperationalReportsTest extends TestCase
 
         $stationId = (int) DB::table('gaming_stations')->insertGetId([
             'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
-            'branch_id' => $branchId,
+            'workspace_id' => $gamingWorkspaceId,
+            'branch_id' => $gamingBranchId,
             'code' => 'RPT-PC-01',
             'name' => 'ایستگاه گزارش',
             'device_type' => 'pc',
@@ -98,8 +135,8 @@ class OperationalReportsTest extends TestCase
         ]);
         DB::table('gaming_sessions')->insert([
             'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
-            'branch_id' => $branchId,
+            'workspace_id' => $gamingWorkspaceId,
+            'branch_id' => $gamingBranchId,
             'station_id' => $stationId,
             'created_by' => $actorId,
             'status' => 'completed',
@@ -117,7 +154,7 @@ class OperationalReportsTest extends TestCase
 
         $roomTypeId = (int) DB::table('hospitality_room_types')->insertGetId([
             'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
+            'workspace_id' => $hospitalityWorkspaceId,
             'code' => 'RPT-STD',
             'name' => 'اتاق گزارش',
             'capacity' => 2,
@@ -127,8 +164,8 @@ class OperationalReportsTest extends TestCase
         ]);
         $roomId = (int) DB::table('hospitality_rooms')->insertGetId([
             'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
-            'branch_id' => $branchId,
+            'workspace_id' => $hospitalityWorkspaceId,
+            'branch_id' => $hospitalityBranchId,
             'room_type_id' => $roomTypeId,
             'room_number' => 'R-101',
             'operational_status' => 'ready',
@@ -138,12 +175,12 @@ class OperationalReportsTest extends TestCase
         ]);
         $rateId = (int) DB::table('hospitality_room_rates')->insertGetId([
             'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
-            'branch_id' => $branchId,
+            'workspace_id' => $hospitalityWorkspaceId,
+            'branch_id' => $hospitalityBranchId,
             'room_type_id' => $roomTypeId,
             'name' => 'نرخ گزارش',
             'nightly_rate' => '100.0000',
-            'currency' => $currency,
+            'currency' => $hospitalityCurrency,
             'valid_from' => $now->toDateString(),
             'minimum_nights' => 1,
             'max_occupancy' => 2,
@@ -153,8 +190,8 @@ class OperationalReportsTest extends TestCase
         ]);
         DB::table('hospitality_reservations')->insert([
             'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
-            'branch_id' => $branchId,
+            'workspace_id' => $hospitalityWorkspaceId,
+            'branch_id' => $hospitalityBranchId,
             'room_type_id' => $roomTypeId,
             'room_id' => $roomId,
             'rate_id' => $rateId,
@@ -167,7 +204,7 @@ class OperationalReportsTest extends TestCase
             'nightly_rate_snapshot' => '100.0000',
             'minimum_nights_snapshot' => 1,
             'total_amount' => '100.0000',
-            'currency' => $currency,
+            'currency' => $hospitalityCurrency,
             'idempotency_key' => 'report-hospitality-reservation-0001',
             'payload_hash' => hash('sha256', 'report-hospitality-reservation-0001'),
             'created_by' => $actorId,
@@ -179,13 +216,13 @@ class OperationalReportsTest extends TestCase
             ->withSession(['current_tenant_id' => $tenantId]);
 
         $session->get(route('workspaces.restaurant.reports', [
-            'workspace' => $workspaceId,
-            'branch' => $branchId,
+            'workspace' => $restaurantWorkspaceId,
+            'branch' => $restaurantBranchId,
         ]))->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('verticals/restaurant/reports/index')
-                ->where('workspace.id', $workspaceId)
-                ->where('branch.id', $branchId)
+                ->where('workspace.id', $restaurantWorkspaceId)
+                ->where('branch.id', $restaurantBranchId)
                 ->where('metrics.0.value', '1')
                 ->where('metrics.1.value', '1')
                 ->where('metrics.3.value', '1')
@@ -194,13 +231,13 @@ class OperationalReportsTest extends TestCase
             );
 
         $session->get(route('workspaces.gaming.reports', [
-            'workspace' => $workspaceId,
-            'branch' => $branchId,
+            'workspace' => $gamingWorkspaceId,
+            'branch' => $gamingBranchId,
         ]))->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('verticals/gaming/reports/index')
-                ->where('workspace.id', $workspaceId)
-                ->where('branch.id', $branchId)
+                ->where('workspace.id', $gamingWorkspaceId)
+                ->where('branch.id', $gamingBranchId)
                 ->where('metrics.0.value', '1')
                 ->where('metrics.2.value', '1')
                 ->where('metrics.3.value', '1 ساعت')
@@ -209,13 +246,13 @@ class OperationalReportsTest extends TestCase
             );
 
         $session->get(route('workspaces.hospitality.reports', [
-            'workspace' => $workspaceId,
-            'branch' => $branchId,
+            'workspace' => $hospitalityWorkspaceId,
+            'branch' => $hospitalityBranchId,
         ]))->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('verticals/hospitality/reports/index')
-                ->where('workspace.id', $workspaceId)
-                ->where('branch.id', $branchId)
+                ->where('workspace.id', $hospitalityWorkspaceId)
+                ->where('branch.id', $hospitalityBranchId)
                 ->where('metrics.0.value', '1')
                 ->where('metrics.1.value', '0')
                 ->where('financialTotals', [])

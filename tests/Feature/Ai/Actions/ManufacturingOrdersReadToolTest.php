@@ -128,8 +128,8 @@ class ManufacturingOrdersReadToolTest extends TestCase
         ]);
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
-            ['name' => 'فضای تولید AI'],
-            ['name' => 'سازمان تولید AI', 'business_type' => 'retail'],
+            ['name' => 'فضای تولید AI', 'workspace_profile' => 'industrial.factory'],
+            ['name' => 'سازمان تولید AI', 'industry_type' => 'factory'],
         );
         $this->workspaceContext->set($workspace);
 

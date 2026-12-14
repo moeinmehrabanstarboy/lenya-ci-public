@@ -18,19 +18,26 @@ class ChangeSubscriptionPlan
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     /**
      * Apply an already-authorized plan change.
      *
      * Payment or administrative approval must be completed by the caller.
      * This service does not initiate or confirm payment.
+     *
+     * When a downgrade would leave more business workspaces than the target
+     * quota, the owner must explicitly select which existing workspaces retain
+     * write access. Archived workspaces are included in this selection and in
+     * the capacity count.
+     *
+     * @param  list<int>|null  $retainedWorkspaceIds
      */
     public function execute(
         Tenant $tenant,
         int $targetPlanId,
         User $actor,
+        ?array $retainedWorkspaceIds = null,
     ): Subscription {
         if ($this->currentTenant->id() !== (int) $tenant->getKey()) {
             throw new AuthorizationException(
@@ -42,6 +49,7 @@ class ChangeSubscriptionPlan
             $tenant,
             $targetPlanId,
             $actor,
+            $retainedWorkspaceIds,
         ): Subscription {
             $membership = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
@@ -83,69 +91,135 @@ class ChangeSubscriptionPlan
             }
 
             $currentPlan = $subscription->plan()->firstOrFail();
-            $personalFinanceEntitlement = $targetPlan->entitlements()
-                ->where('feature_key', EntitlementService::FEATURE_PERSONAL_FINANCE)
-                ->first()?->value;
+            $entitlements = app(EntitlementService::class);
+            $currentQuota = $entitlements->workspaceQuotaDefinition($currentPlan);
+            $targetQuota = $entitlements->workspaceQuotaDefinition($targetPlan);
+            $currentLimit = $currentQuota['limit'];
+            $targetLimit = $targetQuota['limit'];
+            $isDowngrade = $entitlements->isPlanDowngrade($currentPlan, $targetPlan);
+            $isCapacityDowngrade = $currentQuota['mode'] === 'multi'
+                ? $targetQuota['mode'] !== 'multi'
+                : ($targetQuota['mode'] !== 'multi'
+                    && ($targetLimit ?? 0) < ($currentLimit ?? 0));
 
-            if (
-                ! is_array($personalFinanceEntitlement)
-                || ! is_bool($personalFinanceEntitlement['enabled'] ?? null)
-            ) {
-                throw ValidationException::withMessages([
-                    'plan' => 'تنظیم قابلیت امور مالی شخصی در پلن مقصد تعریف نشده یا معتبر نیست.',
-                ]);
-            }
-
-            $businessWorkspaceCount = $tenant->workspaces()
+            $businessWorkspaceIds = Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('type', 'business')
-                ->count();
-            $businessEntitlement = $targetPlan->entitlements()
-                ->where('feature_key', EntitlementService::QUOTA_BUSINESS_WORKSPACES)
-                ->first()?->value;
+                ->orderBy('created_at')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->values();
 
-            if (! is_array($businessEntitlement)) {
-                throw ValidationException::withMessages([
-                    'plan' => 'سهمیه فضای کسب‌وکار برای پلن مقصد تعریف نشده یا معتبر نیست.',
-                ]);
-            }
-
-            if (($businessEntitlement['mode'] ?? null) === 'multi') {
-                $targetLimit = null;
-            } else {
-                $configuredLimit = $businessEntitlement['limit'] ?? null;
-
-                if (! is_int($configuredLimit) || $configuredLimit < 0) {
-                    throw ValidationException::withMessages([
-                        'plan' => 'تنظیم سهمیه فضای کسب‌وکار در پلن مقصد معتبر نیست.',
-                    ]);
-                }
-
-                $targetLimit = $configuredLimit;
-            }
-
+            $businessWorkspaceCount = $businessWorkspaceIds->count();
             $overQuotaCount = $targetLimit === null
                 ? 0
                 : max(0, $businessWorkspaceCount - $targetLimit);
 
+            $normalizedRetainedIds = null;
+
+            if ($retainedWorkspaceIds !== null) {
+                $normalizedRetainedIds = array_map(
+                    static fn (mixed $id): int => filter_var($id, FILTER_VALIDATE_INT) !== false
+                        ? (int) $id
+                        : 0,
+                    $retainedWorkspaceIds,
+                );
+
+                $selectionLimit = $targetLimit ?? $businessWorkspaceCount;
+
+                if (count($normalizedRetainedIds) !== count(array_unique($normalizedRetainedIds))
+                    || in_array(0, $normalizedRetainedIds, true)
+                    || count($normalizedRetainedIds) > $selectionLimit
+                    || array_diff($normalizedRetainedIds, $businessWorkspaceIds->all()) !== []
+                    || ($overQuotaCount === 0 && count($normalizedRetainedIds) !== $businessWorkspaceCount)) {
+                    throw ValidationException::withMessages([
+                        'retained_workspace_ids' => 'فهرست فضاهای انتخاب‌شده معتبر نیست؛ فقط فضاهای کسب‌وکاری همین حساب را تا سقف پلن مقصد انتخاب کنید.',
+                    ]);
+                }
+            }
+
+            $retainedIds = $normalizedRetainedIds ?? $businessWorkspaceIds->all();
+
+            if ($overQuotaCount > 0 && $normalizedRetainedIds === null) {
+                // A downgrade cannot silently choose which of the owner's
+                // workspaces becomes read-only.
+                if ($isDowngrade) {
+                    throw ValidationException::withMessages([
+                        'retained_workspace_ids' => 'ظرفیت پلن مقصد کمتر از فضاهای کسب‌وکاری موجود است؛ ابتدا فضاهایی را که باید فعال بمانند انتخاب کنید.',
+                    ]);
+                }
+
+                // For an internal capacity increase that is still below current
+                // usage, preserve the current writable set, then fill seats in
+                // stable creation order.
+                $currentWritableIds = app(EntitlementService::class)
+                    ->writableBusinessWorkspaceIds($tenant, false)
+                    ->all();
+                $retainedIds = $businessWorkspaceIds
+                    ->filter(fn (int $id): bool => in_array($id, $currentWritableIds, true))
+                    ->merge($businessWorkspaceIds->reject(
+                        fn (int $id): bool => in_array($id, $currentWritableIds, true),
+                    ))
+                    ->take($targetLimit ?? 0)
+                    ->values()
+                    ->all();
+            }
+
+            $readOnlyIds = array_values(array_diff($businessWorkspaceIds->all(), $retainedIds));
+
+            // A persisted selection exists only when the target capacity is
+            // exceeded. If all workspaces fit, removing the override returns
+            // to the normal quota-derived write set.
+            DB::table('subscription_workspace_selections')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('subscription_id', $subscription->getKey())
+                ->delete();
+
+            if ($readOnlyIds !== []) {
+                $selectedAt = now();
+                $selectionRows = $businessWorkspaceIds
+                    ->map(fn (int $workspaceId): array => [
+                        'tenant_id' => $tenant->getKey(),
+                        'subscription_id' => $subscription->getKey(),
+                        'workspace_id' => $workspaceId,
+                        'is_writable' => in_array($workspaceId, $retainedIds, true),
+                        'selected_by_user_id' => $actor->getKey(),
+                        'selected_at' => $selectedAt,
+                        'created_at' => $selectedAt,
+                        'updated_at' => $selectedAt,
+                    ])
+                    ->all();
+
+                if ($selectionRows !== []) {
+                    DB::table('subscription_workspace_selections')->insert($selectionRows);
+                }
+            }
+
             $subscription->plan()->associate($targetPlan);
             $subscription->save();
+
+            $eventMetadata = [
+                'change_type' => $isDowngrade ? 'downgrade' : 'upgrade',
+                'existing_business_workspaces' => $businessWorkspaceCount,
+                'target_business_workspace_limit' => $targetLimit,
+                'over_quota_business_workspaces' => $overQuotaCount,
+                'workspace_capacity_downgrade' => $isCapacityDowngrade,
+                'retained_business_workspace_ids' => $retainedIds,
+                'read_only_business_workspace_ids' => $readOnlyIds,
+            ];
 
             $subscription->events()->create([
                 'event_type' => 'plan_changed',
                 'from_plan_id' => $currentPlan->id,
                 'to_plan_id' => $targetPlan->id,
                 'actor_user_id' => $actor->id,
-                'metadata' => [
-                    'change_type' => $targetPlan->level > $currentPlan->level
-                        ? 'upgrade'
-                        : 'downgrade',
-                    'existing_business_workspaces' => $businessWorkspaceCount,
-                    'over_quota_business_workspaces' => $overQuotaCount,
-                ],
+                'metadata' => $eventMetadata,
                 'occurred_at' => now(),
             ]);
 
-            $personalWorkspace = Workspace::query()
+            $personalWorkspace = Workspace::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('type', 'personal')
                 ->firstOrFail();
@@ -159,11 +233,7 @@ class ChangeSubscriptionPlan
                 [
                     'from_plan' => $currentPlan->code,
                     'to_plan' => $targetPlan->code,
-                    'change_type' => $targetPlan->level > $currentPlan->level
-                        ? 'upgrade'
-                        : 'downgrade',
-                    'existing_business_workspaces' => $businessWorkspaceCount,
-                    'over_quota_business_workspaces' => $overQuotaCount,
+                    ...$eventMetadata,
                 ],
             );
 

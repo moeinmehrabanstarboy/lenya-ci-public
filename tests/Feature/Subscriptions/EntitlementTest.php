@@ -8,10 +8,6 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Financial\CreateFinancialAccount;
-use App\Services\Financial\CreateFinancialBudget;
-use App\Services\Financial\CreateFinancialCategory;
-use App\Services\Financial\CreatePersonalSavingGoal;
-use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Gaming\GamingCenterService;
 use App\Services\Hospitality\HospitalityService;
 use App\Services\Integrations\ApiTokenService;
@@ -19,7 +15,9 @@ use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Restaurant\RestaurantService;
+use App\Services\Subscriptions\ApplySubscriptionProviderTransition;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
+use App\Services\Subscriptions\EntitlementService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\BranchOperationTransferService;
 use App\Services\Workspaces\BuildOrganizationBranchReport;
@@ -87,7 +85,7 @@ class EntitlementTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_personal_finance_read_and_write_routes_require_the_active_plan_entitlement(): void
+    public function test_personal_finance_remains_available_when_the_business_plan_disables_its_legacy_entitlement(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
         $disabledPlan = $this->createTestPlan('test-finance-disabled', [
@@ -99,53 +97,36 @@ class EntitlementTest extends TestCase
         $this->actingAs($user)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('personal-finance.index'))
-            ->assertForbidden();
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/personal-finance/index')
+                ->where('workspace.id', DB::table('workspaces')->where('tenant_id', $tenant->getKey())->where('type', 'personal')->value('id'))
+            );
 
-        $this->post(route('personal-finance.accounts.store'), [
-            'name' => 'حساب غیرمجاز',
-            'type' => 'cash',
-            'currency' => 'EUR',
-        ])->assertForbidden();
+        $this->from(route('personal-finance.accounts.index'))
+            ->post(route('personal-finance.accounts.store'), [
+                'name' => 'حساب شخصی مستقل',
+                'type' => 'cash',
+                'currency' => 'EUR',
+            ])
+            ->assertRedirect();
 
-        $this->assertDatabaseCount('financial_accounts', 0);
+        $this->assertDatabaseHas('financial_accounts', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => DB::table('workspaces')->where('tenant_id', $tenant->getKey())->where('type', 'personal')->value('id'),
+            'name' => 'حساب شخصی مستقل',
+        ]);
     }
 
-    public function test_disabling_personal_finance_blocks_all_finance_read_and_write_routes(): void
+    public function test_personal_finance_data_remains_accessible_and_writable_after_business_plan_change(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
         $workspace = $tenant->personalWorkspace()->firstOrFail();
 
         $account = app(CreateFinancialAccount::class)->execute($workspace, $user, [
-            'name' => 'حساب یورو',
+            'name' => 'حساب شخصی موجود',
             'type' => 'bank',
             'currency' => 'EUR',
-        ]);
-        $income = app(CreateFinancialCategory::class)->execute($workspace, $user, 'income', 'درآمد');
-        $expense = app(CreateFinancialCategory::class)->execute($workspace, $user, 'expense', 'هزینه');
-
-        $entry = app(RecordFinancialTransaction::class)->execute($workspace, $user, [
-            'type' => 'income',
-            'amount' => '10.0000',
-            'currency' => 'EUR',
-            'financial_account_id' => $account->getKey(),
-            'category_id' => $income->getKey(),
-            'idempotency_key' => bin2hex(random_bytes(16)),
-            'occurred_at' => now()->toDateTimeString(),
-        ]);
-
-        $budget = app(CreateFinancialBudget::class)->execute($workspace, $user, [
-            'name' => 'بودجه آزمون',
-            'category_id' => $expense->getKey(),
-            'target_amount' => '100.0000',
-            'currency' => 'EUR',
-            'starts_on' => now()->startOfMonth()->toDateString(),
-            'ends_on' => now()->addMonth()->endOfMonth()->toDateString(),
-        ]);
-
-        $goal = app(CreatePersonalSavingGoal::class)->execute($workspace, $user, [
-            'name' => 'هدف آزمون',
-            'financial_account_id' => $account->getKey(),
-            'target_amount' => '500.0000',
         ]);
 
         $disabledPlan = $this->createTestPlan('test-finance-disabled-with-data', [
@@ -155,87 +136,32 @@ class EntitlementTest extends TestCase
         $this->assignPlan($tenant, $disabledPlan);
 
         $this->actingAs($user)
-            ->withSession(['current_tenant_id' => $tenant->getKey()]);
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('personal-finance.accounts.index'))
+            ->assertOk();
 
-        foreach ([
-            route('personal-finance.index'),
-            route('personal-finance.accounts.index'),
-            route('personal-finance.transactions.index'),
-            route('personal-finance.budgets.index'),
-            route('personal-finance.goals.index'),
-            route('personal-finance.reports.index'),
-            route('personal-finance.reports.export'),
-            route('personal-finance.calendar.index'),
-        ] as $url) {
-            $this->get($url)->assertForbidden();
-        }
+        $this->from(route('personal-finance.accounts.index'))
+            ->post(route('personal-finance.accounts.store'), [
+                'name' => 'حساب شخصی جدید',
+                'type' => 'cash',
+                'currency' => 'EUR',
+            ])
+            ->assertRedirect();
 
-        $this->post(route('personal-finance.accounts.store'), [
-            'name' => 'حساب جدید',
-            'type' => 'cash',
-            'currency' => 'EUR',
-        ])->assertForbidden();
-
-        $this->patch(route('personal-finance.accounts.update', $account), [
-            'name' => 'تغییر غیرمجاز',
-            'type' => 'bank',
-            'currency' => 'EUR',
-        ])->assertForbidden();
-
-        $this->patch(route('personal-finance.accounts.status', $account), [
-            'is_active' => false,
-        ])->assertForbidden();
-
-        $this->post(route('personal-finance.transactions.store'), [
-            'type' => 'income',
-            'amount' => '5.0000',
-            'currency' => 'EUR',
-            'financial_account_id' => $account->getKey(),
-            'category_id' => $income->getKey(),
-            'occurred_at' => now()->toDateTimeString(),
-            'idempotency_key' => bin2hex(random_bytes(16)),
-        ])->assertForbidden();
-
-        $this->post(route('personal-finance.categories.store'), [
-            'type' => 'income',
-            'name' => 'دسته غیرمجاز',
-        ])->assertForbidden();
-
-        $this->post(route('personal-finance.transactions.reverse', $entry), [
-            'reason' => 'برگشت غیرمجاز',
-        ])->assertForbidden();
-
-        $this->post(route('personal-finance.budgets.store'), [
-            'name' => 'بودجه جدید',
-            'category_id' => $expense->getKey(),
-            'target_amount' => '50.0000',
-            'currency' => 'EUR',
-            'starts_on' => now()->toDateString(),
-            'ends_on' => now()->addDays(10)->toDateString(),
-        ])->assertForbidden();
-
-        $this->patch(route('personal-finance.budgets.status', $budget), [
-            'is_active' => false,
-        ])->assertForbidden();
-
-        $this->post(route('personal-finance.goals.store'), [
-            'name' => 'هدف جدید',
-            'financial_account_id' => $account->getKey(),
-            'target_amount' => '300.0000',
-        ])->assertForbidden();
-
-        $this->patch(route('personal-finance.goals.status', $goal), [
-            'is_active' => false,
-        ])->assertForbidden();
-
-        $this->assertDatabaseCount('financial_accounts', 1);
-        $this->assertDatabaseCount('financial_categories', 2);
-        $this->assertDatabaseCount('ledger_entries', 1);
-        $this->assertDatabaseCount('financial_budgets', 1);
-        $this->assertDatabaseCount('personal_saving_goals', 1);
+        $this->assertDatabaseHas('financial_accounts', [
+            'id' => $account->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'حساب شخصی موجود',
+        ]);
+        $this->assertDatabaseHas('financial_accounts', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'حساب شخصی جدید',
+        ]);
     }
 
-    public function test_missing_personal_finance_entitlement_fails_closed(): void
+    public function test_missing_legacy_personal_finance_entitlement_does_not_disable_the_personal_workspace(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
         $missingEntitlementPlan = $this->createTestPlan('test-finance-missing', [
@@ -246,9 +172,72 @@ class EntitlementTest extends TestCase
         $this->actingAs($user)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('personal-finance.index'))
-            ->assertForbidden();
+            ->assertOk();
 
         $this->assertDatabaseCount('financial_accounts', 0);
+    }
+
+    public function test_personal_workspace_provisioning_is_idempotent_for_the_same_owner(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('personal');
+
+        $again = app(ProvisionPersonalTenant::class)->execute($user);
+
+        $this->assertSame($tenant->getKey(), $again->getKey());
+        $this->assertSame($user->getKey(), (int) $again->personal_owner_id);
+        $this->assertDatabaseCount('tenants', 1);
+        $this->assertDatabaseCount('workspaces', 1);
+        $this->assertDatabaseCount('subscriptions', 1);
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $tenant->personalWorkspace()->value('id'),
+            'type' => 'personal',
+            'personal_tenant_id' => $tenant->getKey(),
+        ]);
+    }
+
+    public function test_personal_finance_route_uses_the_users_own_personal_tenant_after_joining_another_tenant(): void
+    {
+        [$user, $personalTenant] = $this->provisionTenantWithPlan('personal');
+        [$foreignOwner, $foreignTenant] = $this->provisionTenantWithPlan('business');
+
+        $foreignTenant->users()->attach($user->getKey(), ['role' => 'member']);
+
+        $this->actingAs($user)
+            ->withSession(['current_tenant_id' => $foreignTenant->getKey()])
+            ->get(route('personal-finance.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/personal-finance/index')
+                ->where('workspace.id', DB::table('workspaces')->where('tenant_id', $personalTenant->getKey())->where('type', 'personal')->value('id'))
+            );
+
+        $this->assertDatabaseMissing('workspaces', [
+            'tenant_id' => $foreignTenant->getKey(),
+            'type' => 'personal',
+            'id' => $personalTenant->personalWorkspace()->value('id'),
+        ]);
+    }
+
+    public function test_user_cannot_use_another_users_personal_finance_entitlement(): void
+    {
+        [$ownerA] = $this->provisionTenantWithPlan('personal');
+        [$ownerB, $tenantB] = $this->provisionTenantWithPlan('personal');
+        $workspaceB = $tenantB->personalWorkspace()->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenantB);
+
+        try {
+            app(EntitlementService::class)
+                ->assertCanUsePersonalFinance($tenantB, $workspaceB, $ownerA);
+            $this->fail('A user must not access another owner personal workspace.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('tenants', [
+                'id' => $tenantB->getKey(),
+                'personal_owner_id' => $ownerB->getKey(),
+            ]);
+        } finally {
+            app(CurrentTenant::class)->set(null);
+        }
     }
 
     public function test_personal_plan_cannot_create_a_business_workspace(): void
@@ -406,7 +395,8 @@ class EntitlementTest extends TestCase
         app(ChangeSubscriptionPlan::class)->execute(
             $tenant,
             $personalPlan->id,
-            $user
+            $user,
+            [],
         );
 
         $this->assertDatabaseHas('workspaces', [
@@ -428,6 +418,246 @@ class EntitlementTest extends TestCase
         }
 
         $this->assertDatabaseCount('workspaces', 3);
+    }
+
+    public function test_downgrade_requires_owner_selection_and_persists_the_exact_writable_set(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('growth');
+        $olderWorkspace = $this->createBusinessWorkspace($user, 'فضای قدیمی');
+        $newerWorkspace = $this->createBusinessWorkspace($user, 'فضای انتخاب‌شده');
+        $subscription = $tenant->subscription()->firstOrFail();
+        $startPlan = Plan::query()->where('code', 'start')->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ChangeSubscriptionPlan::class)->execute(
+                $tenant,
+                $startPlan->getKey(),
+                $user,
+            );
+
+            $this->fail('A capacity downgrade must require explicit retained workspace selection.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('retained_workspace_ids', $exception->errors());
+        }
+
+        $this->assertSame(
+            'growth',
+            $subscription->fresh()->plan->code,
+        );
+        $this->assertDatabaseCount('subscription_workspace_selections', 0);
+        $this->assertSame(
+            0,
+            DB::table('subscription_events')
+                ->where('subscription_id', $subscription->getKey())
+                ->where('event_type', 'plan_changed')
+                ->count(),
+        );
+
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $startPlan->getKey(),
+            $user,
+            [$newerWorkspace->getKey()],
+        );
+
+        $this->assertSame('start', $subscription->fresh()->plan->code);
+        $this->assertDatabaseHas('subscription_workspace_selections', [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'workspace_id' => $olderWorkspace->getKey(),
+            'is_writable' => false,
+        ]);
+        $this->assertDatabaseHas('subscription_workspace_selections', [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'workspace_id' => $newerWorkspace->getKey(),
+            'is_writable' => true,
+        ]);
+        $this->assertSame(
+            [$newerWorkspace->getKey()],
+            app(EntitlementService::class)
+                ->writableBusinessWorkspaceIds($tenant)
+                ->all(),
+        );
+    }
+
+    public function test_paid_upgrade_preserves_owner_selection_and_fills_new_workspace_capacity(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('growth');
+        $workspaces = collect([
+            $this->createBusinessWorkspace($user, 'فضای اول'),
+            $this->createBusinessWorkspace($user, 'فضای دوم'),
+            $this->createBusinessWorkspace($user, 'فضای سوم'),
+            $this->createBusinessWorkspace($user, 'فضای چهارم'),
+        ])->values();
+
+        $subscription = $tenant->subscription()->firstOrFail();
+        $startPlan = Plan::query()->where('code', 'start')->firstOrFail();
+        $growthPlan = Plan::query()->where('code', 'growth_3')->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenant);
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $startPlan->getKey(),
+            $user,
+            [$workspaces[3]->getKey()],
+        );
+
+        $this->assertSame(
+            [$workspaces[3]->getKey()],
+            app(EntitlementService::class)
+                ->writableBusinessWorkspaceIds($tenant)
+                ->all(),
+        );
+
+        $selectedWorkspaceSelectionBeforeUpgrade = DB::table('subscription_workspace_selections')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('subscription_id', $subscription->getKey())
+            ->where('workspace_id', $workspaces[3]->getKey())
+            ->first(['selected_by_user_id', 'selected_at']);
+        $this->assertNotNull($selectedWorkspaceSelectionBeforeUpgrade);
+
+        app(ApplySubscriptionProviderTransition::class)->execute(
+            $subscription->fresh(),
+            ['plan_id' => $growthPlan->getKey()],
+            'activated',
+            [
+                'provider' => 'stripe',
+                'payment_id' => 999001,
+                'provider_transaction_id' => 'upgrade-test-transaction',
+            ],
+        );
+
+        $this->assertSame($growthPlan->getKey(), $subscription->fresh()->plan_id);
+        $this->assertSame(
+            [$workspaces[0]->getKey(), $workspaces[1]->getKey(), $workspaces[3]->getKey()],
+            app(EntitlementService::class)
+                ->writableBusinessWorkspaceIds($tenant)
+                ->all(),
+        );
+        $this->assertDatabaseHas('subscription_workspace_selections', [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'workspace_id' => $workspaces[2]->getKey(),
+            'is_writable' => false,
+        ]);
+        $this->assertDatabaseHas('subscription_workspace_selections', [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'workspace_id' => $workspaces[3]->getKey(),
+            'is_writable' => true,
+            'selected_by_user_id' => $user->getKey(),
+        ]);
+
+        $selectedWorkspaceSelectionAfterUpgrade = DB::table('subscription_workspace_selections')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('subscription_id', $subscription->getKey())
+            ->where('workspace_id', $workspaces[3]->getKey())
+            ->first(['selected_by_user_id', 'selected_at']);
+        $this->assertNotNull($selectedWorkspaceSelectionAfterUpgrade);
+        $this->assertSame(
+            (int) $selectedWorkspaceSelectionBeforeUpgrade->selected_by_user_id,
+            (int) $selectedWorkspaceSelectionAfterUpgrade->selected_by_user_id,
+        );
+        $this->assertSame(
+            (string) $selectedWorkspaceSelectionBeforeUpgrade->selected_at,
+            (string) $selectedWorkspaceSelectionAfterUpgrade->selected_at,
+        );
+    }
+
+    public function test_downgrade_rejects_a_workspace_owned_by_another_tenant(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+        $this->createBusinessWorkspace($owner, 'فضای متعلق به حساب اول');
+        [$foreignOwner, $foreignTenant] = $this->provisionTenantWithPlan('growth');
+        app(CurrentTenant::class)->set($foreignTenant);
+        $foreignWorkspace = $this->createBusinessWorkspace($foreignOwner, 'فضای متعلق به حساب دوم');
+
+        app(CurrentTenant::class)->set($tenant);
+        $startPlan = Plan::query()->where('code', 'start')->firstOrFail();
+
+        try {
+            app(ChangeSubscriptionPlan::class)->execute(
+                $tenant,
+                $startPlan->getKey(),
+                $owner,
+                [$foreignWorkspace->getKey()],
+            );
+            $this->fail('A tenant must not select a foreign workspace as retained.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('retained_workspace_ids', $exception->errors());
+        }
+
+        $this->assertSame(
+            'growth',
+            Plan::query()->whereKey(
+                DB::table('subscriptions')->where('tenant_id', $tenant->getKey())->value('plan_id'),
+            )->value('code'),
+        );
+        $this->assertDatabaseCount('subscription_workspace_selections', 0);
+    }
+
+    public function test_owner_can_downgrade_over_http_with_an_explicit_workspace_selection(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+        $olderWorkspace = $this->createBusinessWorkspace($owner, 'فضای قدیمی');
+        $newerWorkspace = $this->createBusinessWorkspace($owner, 'فضای منتخب');
+        $startPlan = Plan::query()->where('code', 'start')->firstOrFail();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->from(route('plans.index'))
+            ->post(route('subscription.downgrade'), [
+                'plan' => $startPlan->code,
+                'retained_workspace_ids' => [$newerWorkspace->getKey()],
+            ])
+            ->assertRedirect(route('plans.index'))
+            ->assertSessionHas('status', 'subscription-plan-downgraded')
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            $startPlan->getKey(),
+            DB::table('subscriptions')->where('tenant_id', $tenant->getKey())->value('plan_id'),
+        );
+        $this->assertDatabaseHas('subscription_workspace_selections', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $olderWorkspace->getKey(),
+            'is_writable' => false,
+        ]);
+        $this->assertDatabaseHas('subscription_workspace_selections', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $newerWorkspace->getKey(),
+            'is_writable' => true,
+        ]);
+    }
+
+    public function test_workspace_downgrade_endpoint_is_owner_only(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $this->createBusinessWorkspace($owner, 'فضای اول');
+        $this->createBusinessWorkspace($owner, 'فضای دوم');
+        $startPlan = Plan::query()->where('code', 'start')->firstOrFail();
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('subscription.downgrade'), [
+                'plan' => $startPlan->code,
+                'retained_workspace_ids' => [],
+            ])
+            ->assertForbidden();
+
+        $this->assertSame(
+            'growth',
+            (string) DB::table('subscriptions')
+                ->join('plans', 'plans.id', '=', 'subscriptions.plan_id')
+                ->where('subscriptions.tenant_id', $tenant->getKey())
+                ->value('plans.code'),
+        );
+        $this->assertDatabaseCount('subscription_workspace_selections', 0);
     }
 
     public function test_plan_change_rejects_malformed_target_entitlement_without_changing_subscription(): void
@@ -463,36 +693,31 @@ class EntitlementTest extends TestCase
         ]);
     }
 
-    public function test_plan_change_rejects_malformed_personal_finance_entitlement_without_changing_subscription(): void
+    public function test_plan_change_to_a_plan_without_legacy_personal_finance_entitlement_succeeds(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
         $subscription = $tenant->subscription()->firstOrFail();
-        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        $startPlan = Plan::query()->where('code', 'start')->firstOrFail();
 
-        $businessPlan->entitlements()
-            ->where('feature_key', 'personal_finance')
-            ->firstOrFail()
-            ->update(['value' => ['enabled' => 'yes']]);
+        $this->assertDatabaseMissing('plan_entitlements', [
+            'plan_id' => $startPlan->getKey(),
+            'feature_key' => 'personal_finance',
+        ]);
 
-        try {
-            app(ChangeSubscriptionPlan::class)->execute(
-                $tenant,
-                $businessPlan->getKey(),
-                $user,
-            );
-
-            $this->fail('A malformed personal finance entitlement must reject the plan change.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('plan', $exception->errors());
-        }
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $startPlan->getKey(),
+            $user,
+        );
 
         $this->assertSame(
-            Plan::query()->where('code', 'personal')->value('id'),
+            $startPlan->getKey(),
             $subscription->fresh()->plan_id,
         );
-        $this->assertDatabaseMissing('subscription_events', [
+        $this->assertDatabaseHas('subscription_events', [
             'subscription_id' => $subscription->getKey(),
             'event_type' => 'plan_changed',
+            'to_plan_id' => $startPlan->getKey(),
         ]);
     }
 
@@ -617,6 +842,7 @@ class EntitlementTest extends TestCase
             $tenant,
             $businessPlan->getKey(),
             $user,
+            [$oldestWorkspace->getKey()],
         );
 
         $this->actingAs($user)
@@ -731,7 +957,7 @@ class EntitlementTest extends TestCase
     public function test_downgraded_vertical_pages_hide_all_workspace_mutations(): void
     {
         [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
-        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
+        $retainedWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
 
         $fixtures = [];
         foreach ([
@@ -758,7 +984,7 @@ class EntitlementTest extends TestCase
 
         app(CurrentTenant::class)->set($tenant);
         $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
-        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner, [$retainedWorkspace->getKey()]);
         app(CurrentTenant::class)->set($tenant);
 
         [$restaurantWorkspace, $restaurantBranch] = $fixtures['restaurant'];
@@ -823,7 +1049,7 @@ class EntitlementTest extends TestCase
     public function test_pending_workspace_ownership_transfer_cannot_be_accepted_after_downgrade(): void
     {
         [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
-        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
+        $retainedWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
         $readOnlyWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار فقط‌خواندنی');
 
         $recipient = User::factory()->create();
@@ -843,7 +1069,7 @@ class EntitlementTest extends TestCase
         );
 
         $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
-        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner, [$retainedWorkspace->getKey()]);
         app(CurrentTenant::class)->set($tenant);
 
         try {
@@ -892,11 +1118,11 @@ class EntitlementTest extends TestCase
     public function test_read_only_workspace_allows_membership_reduction_but_blocks_access_increases(): void
     {
         [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
-        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
+        $retainedWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
         $readOnlyWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار فقط‌خواندنی');
 
         $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
-        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner, [$retainedWorkspace->getKey()]);
         app(CurrentTenant::class)->set($tenant);
 
         $existingMember = User::factory()->create();
@@ -1056,7 +1282,7 @@ class EntitlementTest extends TestCase
     {
         Notification::fake();
         [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
-        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
+        $retainedWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
         $workspace = $this->createBusinessWorkspace($owner, 'دعوت‌نامه مازاد');
 
         app(CurrentTenant::class)->set($tenant);
@@ -1081,6 +1307,7 @@ class EntitlementTest extends TestCase
             $tenant,
             $businessPlan->getKey(),
             $owner,
+            [$retainedWorkspace->getKey()],
         );
 
         try {
@@ -1128,7 +1355,7 @@ class EntitlementTest extends TestCase
             'name' => 'پلن آزمایشی',
             'tagline' => 'Test-only entitlement fixture',
             'description' => null,
-            'level' => 4,
+            'level' => ((int) Plan::query()->max('level')) + 1,
             'is_active' => true,
             'sort_order' => 99,
         ]);
@@ -1162,6 +1389,7 @@ class EntitlementTest extends TestCase
             $tenant,
             $businessPlan->getKey(),
             $user,
+            [$writableWorkspace->getKey()],
         );
 
         app(CurrentTenant::class)->set($tenant);

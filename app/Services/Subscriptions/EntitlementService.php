@@ -3,8 +3,10 @@
 namespace App\Services\Subscriptions;
 
 use App\Models\Branch;
+use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Plans\PlanPresentation;
 use App\Support\Tenancy\CurrentTenant;
@@ -18,6 +20,69 @@ class EntitlementService
     public const FEATURE_PERSONAL_FINANCE = 'personal_finance';
 
     public const QUOTA_BUSINESS_WORKSPACES = 'business_workspaces';
+
+    /**
+     * Resolve the shared business workspace capacity from a central Plan record.
+     *
+     * @return array{mode: 'none'|'limited'|'multi', limit: int|null}
+     */
+    public function workspaceQuotaDefinition(Plan $plan): array
+    {
+        $entitlements = $plan->relationLoaded('entitlements')
+            ? $plan->entitlements
+            : $plan->entitlements()->get();
+
+        $value = $entitlements
+            ->firstWhere('feature_key', self::QUOTA_BUSINESS_WORKSPACES)?->value;
+
+        if (! is_array($value)) {
+            throw ValidationException::withMessages([
+                'plan' => 'سهمیه فضای کسب‌وکار برای این پلن تعریف نشده یا معتبر نیست.',
+            ]);
+        }
+
+        if (($value['mode'] ?? null) === 'multi') {
+            return ['mode' => 'multi', 'limit' => null];
+        }
+
+        $limit = $value['limit'] ?? null;
+
+        if (! is_int($limit) || $limit < 0) {
+            throw ValidationException::withMessages([
+                'plan' => 'تنظیم سهمیه فضای کسب‌وکار برای این پلن معتبر نیست.',
+            ]);
+        }
+
+        return [
+            'mode' => $limit === 0 ? 'none' : 'limited',
+            'limit' => $limit,
+        ];
+    }
+
+    /**
+     * A downgrade is based on both product level and actual workspace capacity.
+     * This preserves correct behavior for legacy plans whose numeric levels do
+     * not describe the capacity of the new published catalog.
+     */
+    public function isPlanDowngrade(Plan $currentPlan, Plan $targetPlan): bool
+    {
+        if ((int) $targetPlan->level < (int) $currentPlan->level) {
+            return true;
+        }
+
+        $current = $this->workspaceQuotaDefinition($currentPlan);
+        $target = $this->workspaceQuotaDefinition($targetPlan);
+
+        if ($current['mode'] === 'multi') {
+            return $target['mode'] !== 'multi';
+        }
+
+        if ($target['mode'] === 'multi') {
+            return false;
+        }
+
+        return ($target['limit'] ?? 0) < ($current['limit'] ?? 0);
+    }
 
     /**
      * Resolve the authoritative subscription snapshot for the active Tenant.
@@ -62,9 +127,12 @@ class EntitlementService
             ->pluck('id')
             ->map(static fn ($id): int => (int) $id);
         $used = $businessWorkspaceIds->count();
-        $writableIds = $mode === 'multi'
-            ? $businessWorkspaceIds
-            : $businessWorkspaceIds->take($limit ?? 0)->values();
+        // Honor an owner's explicit retained-workspace selection after a
+        // downgrade. The snapshot is the shared source for dashboard cards,
+        // reports and navigation, so it must match write authorization.
+        $writableIds = $effectiveSubscription !== null
+            ? $this->writableBusinessWorkspaceIds($tenant)
+            : collect();
 
         $planPresentation = $subscription?->plan
             ? PlanPresentation::resolve($subscription->plan)
@@ -79,6 +147,7 @@ class EntitlementService
                 'plan' => $subscription->plan ? [
                     'id' => (int) $subscription->plan->getKey(),
                     'code' => $subscription->plan->code,
+                    'is_published' => (bool) $subscription->plan->is_published,
                     'name' => $planPresentation['name'],
                     'tagline' => $planPresentation['tagline'],
                     'level' => (int) $subscription->plan->level,
@@ -244,38 +313,46 @@ class EntitlementService
     /**
      * Return the current workspace member quota. The owner is included.
      *
-     * @return array{limit: int, used: int, remaining: int}
+     * @return array{limit: int|null, used: int, remaining: int|null}
      */
     public function workspaceMemberQuota(Tenant $tenant, Workspace $workspace): array
     {
         $this->assertQuotaWorkspace($tenant, $workspace);
         $subscription = $this->activeSubscription($tenant);
-        $limit = $subscription ? $this->quotaLimit((int) $subscription->plan_id, 'workspace_members') : 0;
+        $limit = $subscription ? $this->quotaLimit((int) $subscription->plan_id, 'workspace_members') : null;
         $used = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('status', 'active')
             ->count();
 
-        return ['limit' => $limit, 'used' => $used, 'remaining' => max(0, $limit - $used)];
+        return [
+            'limit' => $limit,
+            'used' => $used,
+            'remaining' => $limit === null ? null : max(0, $limit - $used),
+        ];
     }
 
     /**
      * Return the branch quota. Inactive branches still count toward the limit.
      *
-     * @return array{limit: int, used: int, remaining: int}
+     * @return array{limit: int|null, used: int, remaining: int|null}
      */
     public function workspaceBranchQuota(Tenant $tenant, Workspace $workspace): array
     {
         $this->assertQuotaWorkspace($tenant, $workspace);
         $subscription = $this->activeSubscription($tenant);
-        $limit = $subscription ? $this->quotaLimit((int) $subscription->plan_id, 'workspace_branches') : 0;
+        $limit = $subscription ? $this->quotaLimit((int) $subscription->plan_id, 'workspace_branches') : null;
         $used = Branch::withoutGlobalScopes()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->count();
 
-        return ['limit' => $limit, 'used' => $used, 'remaining' => max(0, $limit - $used)];
+        return [
+            'limit' => $limit,
+            'used' => $used,
+            'remaining' => $limit === null ? null : max(0, $limit - $used),
+        ];
     }
 
     /**
@@ -294,6 +371,11 @@ class EntitlementService
         }
 
         $limit = $this->quotaLimit((int) $subscription->plan_id, 'workspace_members');
+
+        if ($limit === null) {
+            return;
+        }
+
         $activeMembers = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -322,6 +404,11 @@ class EntitlementService
         }
 
         $limit = $this->quotaLimit((int) $subscription->plan_id, 'workspace_branches');
+
+        if ($limit === null) {
+            return;
+        }
+
         $branchCount = Branch::withoutGlobalScopes()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -345,15 +432,21 @@ class EntitlementService
         }
     }
 
-    private function quotaLimit(int $planId, string $quotaKey): int
+    private function quotaLimit(int $planId, string $quotaKey): ?int
     {
         $limit = DB::table('plan_quotas')
             ->where('plan_id', $planId)
             ->where('quota_key', $quotaKey)
             ->value('quota_limit');
 
-        if (! is_numeric($limit) || (int) $limit < 1) {
-            throw new AuthorizationException('The active plan is missing a valid quota definition.');
+        // An unset optional quota means no plan-specific limit is configured.
+        // It is distinct from an explicitly configured zero-capacity quota.
+        if ($limit === null) {
+            return null;
+        }
+
+        if (! is_numeric($limit) || (int) $limit < 0) {
+            throw new AuthorizationException('The active plan has an invalid quota definition.');
         }
 
         return (int) $limit;
@@ -386,7 +479,33 @@ class EntitlementService
         }
 
         $subscription = $subscriptionQuery->first();
-        $entitlement = $subscription?->plan?->entitlements
+
+        if (! $subscription) {
+            return collect();
+        }
+
+        $hasExplicitSelection = DB::table('subscription_workspace_selections')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('subscription_id', $subscription->getKey())
+            ->exists();
+
+        if ($hasExplicitSelection) {
+            return DB::table('subscription_workspace_selections as selection')
+                ->join('workspaces', function ($join): void {
+                    $join->on('workspaces.id', '=', 'selection.workspace_id')
+                        ->on('workspaces.tenant_id', '=', 'selection.tenant_id');
+                })
+                ->where('selection.tenant_id', $tenant->getKey())
+                ->where('selection.subscription_id', $subscription->getKey())
+                ->where('selection.is_writable', true)
+                ->where('workspaces.type', 'business')
+                ->orderBy('workspaces.created_at')
+                ->orderBy('workspaces.id')
+                ->pluck('selection.workspace_id')
+                ->map(static fn ($id): int => (int) $id);
+        }
+
+        $entitlement = $subscription->plan?->entitlements
             ->firstWhere('feature_key', self::QUOTA_BUSINESS_WORKSPACES)?->value;
 
         if (! is_array($entitlement)) {
@@ -426,42 +545,49 @@ class EntitlementService
     public function assertCanUsePersonalFinance(
         Tenant $tenant,
         Workspace $workspace,
+        User $actor,
         bool $forWrite = false,
     ): void {
         $this->assertActiveTenant($tenant);
 
         if (
-            (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            (int) $tenant->personal_owner_id !== (int) $actor->getKey()
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || (int) $workspace->personal_tenant_id !== (int) $tenant->getKey()
             || ! $workspace->isPersonal()
+            || $workspace->isArchived()
         ) {
             throw new AuthorizationException(
-                'Personal finance is only available in the active tenant personal workspace.'
+                'Personal finance is only available to the verified owner of their own personal workspace.'
             );
         }
 
-        $subscriptionQuery = Subscription::withoutGlobalScopes()
-            ->with(['plan.entitlements'])
+        $tenantOwner = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
-            ->where('status', Subscription::STATUS_ACTIVE)
-            ->where('starts_at', '<=', now())
-            ->where(function ($query): void {
-                $query->whereNull('ends_at')
-                    ->orWhere('ends_at', '>', now());
-            });
+            ->where('user_id', $actor->getKey())
+            ->where('role', 'owner');
+
+        $workspaceOwner = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('role', 'owner')
+            ->where('status', 'active');
 
         if ($forWrite) {
-            $subscriptionQuery->lockForUpdate();
+            $tenantOwner->lockForUpdate();
+            $workspaceOwner->lockForUpdate();
         }
 
-        $subscription = $subscriptionQuery->first();
-        $value = $subscription?->plan?->entitlements
-            ->firstWhere('feature_key', self::FEATURE_PERSONAL_FINANCE)?->value;
-
-        if (! is_array($value) || ($value['enabled'] ?? false) !== true) {
+        if (! $tenantOwner->exists() || ! $workspaceOwner->exists()) {
             throw new AuthorizationException(
-                'Personal finance is not included in the active subscription.'
+                'Verified personal Tenant and Workspace ownership is required.'
             );
         }
+
+        // Personal finance is a permanent base capability of the verified
+        // personal workspace. It must not depend on the paid business plan
+        // attached to the same payer Tenant.
     }
 
     /**

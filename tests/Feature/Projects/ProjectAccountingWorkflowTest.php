@@ -36,8 +36,8 @@ class ProjectAccountingWorkflowTest extends TestCase
         $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
-            ['name' => $name],
-            ['name' => $name.' سازمان', 'business_type' => 'retail'],
+            ['name' => $name, 'workspace_profile' => 'contracting.company'],
+            ['name' => $name.' سازمان', 'contracting_type' => 'company'],
         );
         app(CurrentTenant::class)->set($tenant);
 
@@ -67,8 +67,8 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
         $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
-            ['name' => 'فضای پروژه مستقل'],
-            ['name' => 'سازمان پروژه مستقل', 'business_type' => 'retail', 'currency' => $currency],
+            ['name' => 'فضای پروژه مستقل', 'workspace_profile' => 'contracting.company'],
+            ['name' => 'سازمان پروژه مستقل', 'contracting_type' => 'company', 'currency' => $currency],
         );
         app(CurrentTenant::class)->set($tenant);
         $projectOtherWorkspace = app(ProjectAccountingService::class)->createProject($otherWorkspace->getKey(), $owner, [

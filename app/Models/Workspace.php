@@ -25,6 +25,7 @@ class Workspace extends Model
     protected $fillable = [
         'tenant_id',
         'type',
+        'workspace_profile',
         'name',
         'slug',
         'personal_tenant_id',

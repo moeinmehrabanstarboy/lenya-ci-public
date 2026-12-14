@@ -19,6 +19,7 @@ Only the following branches may receive new assistant development work:
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
 | FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |
+| Fakap | Workspace families, shared pricing/subscriptions, entitlements, billing lifecycle and unified workspace dashboard | `feature/lenya-pricing-dashboard-fakap-2026-12-13` | Not opened; owner approval required |
 
 The four workstream branches are distinct and must not be used by another assistant.
 
@@ -184,3 +185,12 @@ Scope:
 The earlier Juliet experience was integrated into `development` through merged PR #132. Its branch is historical and is not authorized for further development. Preserve its branch, PR and original asset. The FAKI reference folder contains a byte-identical Git blob copy of the same original reference; neither copy may be recompressed or replaced.
 
 Keep all new FAKI changes on `feature/lenya-ai-experience-faki`. Open a reviewed PR to `development` only after exact-head checks pass; the owner-authorized mission permits integration into `development` after all acceptance criteria are met. Do not push to or merge into `main`. Preserve all existing branches and pull-request histories, and never force-push or rewrite history.
+
+
+## 16. Owner-assigned Fakap workspace pricing and dashboard workstream (2026-12-13)
+
+The project owner explicitly assigned Fakap to `feature/lenya-pricing-dashboard-fakap-2026-12-13`, created from verified `development` HEAD `15092388a9464a4b58dc6d9e97e67c75087ace08`. This is a narrow exception to the general freeze of new `feature/*` branches and applies only to this exact branch and scope.
+
+Scope: shared pricing/subscriptions and Entitlements across commercial, industrial and contracting workspace families; permanent personal workspace provisioning and isolation; payer-owned quota accounting; archived-workspace quota treatment; safe upgrade/downgrade; unified workspace dashboard and onboarding; and RTL subscription UX. The existing Tenant-owned Subscription architecture and shared payment/ledger services are authoritative; no parallel billing account or ledger may be introduced without evidence that the existing model cannot represent payer ownership. Keep current OrganizationBusinessType values and all existing business verticals. The `/ai` page, Juliet's workstream, and Jack's role-specific vertical dashboards are out of scope.
+
+Keep all work on the exact branch above. Do not commit directly to `development` or `main`; create a reviewed PR to `development` after exact-head validation. Do not merge without explicit owner approval. Preserve every existing branch and PR. Maintain durable records in `docs/coordination/fakap-workspace-pricing-dashboard/` and update the precise recovery checkpoint after every logical implementation step.

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\EnsurePersonalFinanceEntitlement;
+use App\Http\Middleware\EnsureWorkspaceProfileFamily;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireApiScope;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'tenant.current' => SetCurrentTenant::class,
             'entitlement.personal-finance' => EnsurePersonalFinanceEntitlement::class,
+            'workspace.profile' => EnsureWorkspaceProfileFamily::class,
             'api.token' => AuthenticateApiToken::class,
             'api.scope' => RequireApiScope::class,
             'sms.delivery-signature' => VerifySmsDeliveryReportSignature::class,

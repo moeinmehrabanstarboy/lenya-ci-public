@@ -1063,7 +1063,10 @@ export default function WorkspaceLedger({
                                 </div>
                             </div>
 
-                            <div className="rounded-xl border p-5">
+                            <div
+                                id="cost-centers"
+                                className="scroll-mt-24 rounded-xl border p-5"
+                            >
                                 <h2 className="mb-4 font-semibold">
                                     مراکز هزینه
                                 </h2>

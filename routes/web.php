@@ -10,6 +10,7 @@ use App\Http\Controllers\PersonalFinance\PersonalFinanceSavingGoalController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceTransactionController;
 use App\Http\Controllers\PersonalFinance\ShowPersonalFinanceDashboardController;
 use App\Http\Controllers\Plans\ShowPlansController;
+use App\Http\Controllers\Subscriptions\DowngradeSubscriptionController;
 use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
@@ -68,6 +69,10 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::get('/api/subscription/current', ShowCurrentSubscriptionController::class)
         ->middleware('throttle:60,1')
         ->name('subscription.current');
+    Route::post('/subscription/downgrade', DowngradeSubscriptionController::class)
+        ->middleware('throttle:5,1')
+        ->name('subscription.downgrade');
+
     Route::post('/subscription/cancellation', [SubscriptionCancellationController::class, 'schedule'])
         ->middleware('throttle:5,1')
         ->name('subscription.cancellation.schedule');

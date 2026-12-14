@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Input } from '@/components/ui/input';
@@ -130,9 +130,17 @@ export default function GrowthDashboard({
                                 داده‌های ثبت‌شده در Growth دنبال کنید.
                             </p>
                         </div>
-                        <span className="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-4 py-2 text-sm text-emerald-200">
-                            داده‌های واقعی سیستم
-                        </span>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <span className="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-4 py-2 text-sm text-emerald-200">
+                                داده‌های واقعی سیستم
+                            </span>
+                            <Link
+                                href="/admin/growth/plans"
+                                className="rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10"
+                            >
+                                مدیریت پلن‌ها و ظرفیت
+                            </Link>
+                        </div>
                     </div>
                 </header>
 

@@ -261,7 +261,7 @@ class OperationsConcurrencyTest extends TestCase
 
     public function test_concurrent_manufacturing_reservations_never_reserve_the_same_material_twice(): void
     {
-        [$owner, $tenant, $workspace, $branch, , $warehouseId] = $this->createScenario();
+        [$owner, $tenant, $workspace, $branch, , $warehouseId] = $this->createScenario('industrial.factory');
         app(ManageBranchMembers::class)->add(
             $branch,
             $owner,
@@ -379,7 +379,7 @@ class OperationsConcurrencyTest extends TestCase
 
     public function test_concurrent_operator_time_logs_across_orders_reject_overlaps(): void
     {
-        [$owner, $tenant, $workspace, $branch, , $warehouseId] = $this->createScenario();
+        [$owner, $tenant, $workspace, $branch, , $warehouseId] = $this->createScenario('industrial.factory');
         app(ManageBranchMembers::class)->add(
             $branch,
             $owner,
@@ -538,7 +538,7 @@ class OperationsConcurrencyTest extends TestCase
 
     public function test_concurrent_retries_create_only_one_wbs_revision(): void
     {
-        [$owner, $tenant, $workspace] = $this->createScenario();
+        [$owner, $tenant, $workspace] = $this->createProjectScenario();
         $operations = app(SharedOperationsService::class);
         $projects = app(ProjectAccountingService::class);
         $currency = strtoupper((string) DB::table('organizations')
@@ -596,7 +596,7 @@ class OperationsConcurrencyTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: int, 5: int, 6: int, 7: int, 8: string}
      */
-    private function createScenario(): array
+    private function createScenario(string $workspaceProfile = 'commercial.retail'): array
     {
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
@@ -604,10 +604,25 @@ class OperationsConcurrencyTest extends TestCase
         $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
         app(CurrentTenant::class)->set($tenant);
 
+        $workspaceData = [
+            'name' => 'Concurrent operations workspace',
+            'workspace_profile' => $workspaceProfile,
+        ];
+        $organizationData = match ($workspaceProfile) {
+            'industrial.factory' => [
+                'name' => 'Concurrent industrial organization',
+                'industry_type' => 'factory',
+            ],
+            default => [
+                'name' => 'Concurrent operations organization',
+                'business_type' => 'retail',
+            ],
+        };
+
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
-            ['name' => 'Concurrent operations workspace'],
-            ['name' => 'Concurrent operations organization', 'business_type' => 'retail'],
+            $workspaceData,
+            $organizationData,
         );
 
         $branch = app(CreateBranch::class)->execute($workspace, $owner, [
@@ -660,6 +675,40 @@ class OperationsConcurrencyTest extends TestCase
             (int) $category->getKey(),
             $currency,
         ];
+    }
+
+    /**
+     * Create a project-domain fixture with the matching contracting profile.
+     *
+     * Project accounting must not be exercised on a commercial retail profile;
+     * keeping this fixture separate also avoids granting unrelated inventory
+     * capabilities to contracting workspaces.
+     *
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function createProjectScenario(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growth->getKey(),
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            [
+                'name' => 'Concurrent contracting workspace',
+                'workspace_profile' => 'contracting.company',
+            ],
+            [
+                'name' => 'Concurrent contracting organization',
+                'contracting_type' => 'company',
+            ],
+        );
+
+        return [$owner, $tenant, $workspace];
     }
 
     /**
