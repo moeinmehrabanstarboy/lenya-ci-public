@@ -290,3 +290,17 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Ensure reduced-motion users do not receive OTP caret blinking or menu transition animation.
 - [x] Increase breadcrumb link/current-page target geometry to the standard 44px control height.
 - [ ] Verify menu focus, OTP entry and breadcrumb behavior in the final browser/accessibility stage.
+
+
+## Actual public landing, dynamic Growth pages and generated content artifacts — 2026-12-14
+- [x] Trace the real homepage route to `LandingController` and Blade layout, rather than treating the React welcome stub as the public root.
+- [x] Apply Lenya semantic surfaces/typography to the real Blade header, hero preview, stats, ecosystem, feature/industry cards, solutions, flow demo, architecture, steps, FAQ, CTA and footer.
+- [x] Apply the shared token-based public system to dynamic Growth industry landing pages and their lead form, validation, success dialog and consent banner.
+- [x] Fix the portalled solutions mega-menu token styles and retain its existing open/close/focus behavior.
+- [x] Add a keyboard skip link from the real public header to main content.
+- [x] Normalize public Blade button sizes and mobile header action targets to 44px.
+- [x] Repair literal escaped newline sequences in the generated content-artifact inline CSS.
+- [x] Improve on-screen poster/catalog toolbar controls and focus states while keeping A4 print rules unchanged.
+- [ ] Complete visual comparison for public landing Light/Dark, mobile/desktop, reduced motion and keyboard use.
+- [ ] Complete dynamic industry landing form/device/consent browser review.
+- [ ] Run the final test and security stage only after all implementation work is finished.
