@@ -133,7 +133,7 @@ export default function FinancialAnalyticsPage() {
     return (
         <>
             <Head title={'تحلیل مالی ـ ' + props.workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="financial-command-page financial-command-page--analytics mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
@@ -729,7 +729,7 @@ export default function FinancialAnalyticsPage() {
                         </div>
                     ))}
                 </section>
-            </main>
+            </div>
         </>
     );
 }
