@@ -150,3 +150,15 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [ ] Verify 2FA fixture creates no POST/PUT/PATCH/DELETE request.
 
 **Current checklist count after this section:** 48 checked / 54 unchecked = 102 items (about 47%). Page inventory remains 131 (119 pending / 12 partial / 0 accepted); component inventory remains 86 (74 pending / 12 partial / 0 accepted).
+
+
+## Dashboard / Workspace directory design slice — 2026-12-14
+- [x] Reorganize workspace search, sorting and family filters into a responsive directory toolbar.
+- [x] Apply search consistently to personal, owned and collaborative workspaces.
+- [x] Add an explicit no-results state and a reset-filters action.
+- [x] Apply the selected sort order to shared workspaces as well as owned workspaces.
+- [x] Refine WorkspaceCard hierarchy and the tenant switcher, quota notice, ownership request and empty-state surfaces using Lenya design tokens.
+- [ ] Complete visual review in Light/Dark themes and mobile/tablet/desktop widths.
+- [ ] Complete keyboard/focus and screen-reader review for the dashboard and workspace controls.
+- [ ] Run the consolidated frontend, browser, accessibility, responsive and regression test stage after design implementation is complete.
+- [ ] Complete the planned security review after the full design/development pass; preserve existing server-side authorization and ownership-transfer confirmation behavior.
