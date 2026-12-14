@@ -216,6 +216,20 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
 
     void it('keeps desktop dashboard content within the viewport and passes serious accessibility checks', async () => {
         await openFixture('dashboard');
+        await page.waitForFunction(
+            () => {
+                const accountBar = document.querySelector('.dashboard-account-bar');
+
+                return (
+                    accountBar?.classList.contains('is-dashboard-visible') &&
+                    Number.parseFloat(
+                        window.getComputedStyle(accountBar).opacity,
+                    ) >= 0.999
+                );
+            },
+            null,
+            { timeout: 10000 },
+        );
         await assertNoHorizontalOverflow();
         await assertNoSeriousAccessibilityViolations();
     });
