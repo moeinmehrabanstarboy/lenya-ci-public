@@ -72,7 +72,7 @@ export default function PayrollComponentsPage({
         <>
             <Head title={'مولفه‌های حقوق - ' + workspace.name} />
             <main
-                className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8"
+                className="workspace-command-page workspace-command-page--payroll mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8"
                 dir="rtl"
             >
                 <header className="flex flex-wrap items-center justify-between gap-3">
