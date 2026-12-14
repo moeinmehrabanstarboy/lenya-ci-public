@@ -393,3 +393,8 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Replace the native browser confirmation for workspace restore with the shared accessible Dialog primitive.
 - [x] Replace the native browser confirmation for workspace archive with the shared accessible Dialog primitive.
 - [ ] Verify focus entry/return, Escape dismissal, destructive-action clarity, loading/disabled states and keyboard/screen-reader behavior in final browser QA.
+
+
+## Checkbox validation state — 2026-12-14
+- [x] Ensure invalid Checkbox state is visible on the centered visual mark in both unchecked and checked/indeterminate states.
+- [ ] Verify error state contrast and assistive-technology announcement during final QA.
