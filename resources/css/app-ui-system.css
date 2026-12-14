@@ -1120,3 +1120,119 @@
         transition: none !important;
     }
 }
+
+
+/* Public landing and Growth admin surfaces. */
+.landing-page {
+    color: var(--lenya-color-content);
+}
+
+.landing-site-header {
+    border-color: var(--lenya-color-border);
+    background: color-mix(in srgb, var(--lenya-color-surface) 92%, transparent);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+}
+
+.landing-site-brand {
+    color: var(--lenya-color-content);
+    text-decoration: none;
+}
+
+.landing-site-nav-link {
+    color: var(--lenya-color-content-secondary);
+    text-decoration: none;
+}
+
+.landing-site-nav-link:hover,
+.landing-site-nav-link:focus-visible {
+    color: var(--lenya-color-interactive);
+}
+
+.landing-hero {
+    display: grid;
+    justify-items: center;
+    padding-block: clamp(4.5rem, 11vw, 8rem);
+}
+
+.landing-hero-eyebrow {
+    border-color: var(--lenya-color-border);
+    border-radius: 999px;
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content-secondary);
+}
+
+.landing-hero-title {
+    color: var(--lenya-color-content);
+    font-size: clamp(2.1rem, 5.2vw, 4rem);
+    font-weight: 760;
+    letter-spacing: -0.035em;
+    line-height: 1.35;
+}
+
+.landing-hero-description {
+    color: var(--lenya-color-content-secondary);
+}
+
+.landing-hero-actions [data-slot='button'][data-variant='outline'] {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.admin-growth-page {
+    color: var(--lenya-color-content);
+}
+
+.admin-growth-header {
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: none;
+}
+
+.admin-growth-kicker {
+    color: var(--lenya-color-interactive);
+}
+
+.admin-growth-title {
+    color: var(--lenya-color-content);
+    font-weight: 750;
+}
+
+.admin-growth-description {
+    color: var(--lenya-color-content-secondary);
+}
+
+.admin-growth-status {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content-secondary);
+}
+
+.admin-growth-action {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.admin-growth-action:hover {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+@media (max-width: 639px) {
+    .admin-growth-header {
+        border-radius: var(--lenya-radius-card);
+        padding: 1.1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-site-nav-link,
+    .landing-hero-actions * {
+        transition: none !important;
+    }
+}
