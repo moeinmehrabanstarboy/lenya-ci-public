@@ -198,3 +198,13 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [ ] Review financial displays in RTL, LTR technical values, Light/Dark and responsive widths.
 - [ ] Run financial calculations, ledger, permissions, export and regression tests in the final validation phase.
 - [ ] Complete the final financial authorization and tenant/branch isolation security review after design development.
+
+
+## Financial page family consolidation — 2026-12-14
+- [x] Apply the shared token-based finance surface to financial balances and analytics pages.
+- [x] Apply the shared token-based finance surface to payables and receivables pages.
+- [x] Migrate cheque register, aging and reminders pages from legacy Workspace gradient headers to the shared finance surface.
+- [x] Migrate fiscal-memory administration to the shared finance surface.
+- [x] Migrate tax invoice submission history to the shared finance surface.
+- [x] Keep the dedicated cheque print template separate from application-shell styling.
+- [ ] Complete the final financial UX review and all financial regression/accessibility/security checks after the remaining design work.
