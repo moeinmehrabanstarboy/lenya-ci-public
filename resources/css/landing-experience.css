@@ -954,7 +954,7 @@
 
 
 /* The solutions mega-menu is portalled to body; scope it from the public root. */
-.lenya-public-site .solution-menu__panel {
+.solution-menu__panel {
     border-color: var(--lenya-color-border);
     border-radius: var(--lenya-radius-panel);
     background: var(--lenya-color-surface);
@@ -962,22 +962,22 @@
     box-shadow: var(--lenya-shadow-raised);
 }
 
-.lenya-public-site .solution-menu__panel-head {
+.solution-menu__panel-head {
     border-color: var(--lenya-color-border);
 }
 
-.lenya-public-site .solution-menu__headline,
-.lenya-public-site .solution-menu__item-title {
+.solution-menu__headline,
+.solution-menu__item-title {
     color: var(--lenya-color-content);
 }
 
-.lenya-public-site .solution-menu__subline,
-.lenya-public-site .solution-menu__item-industry,
-.lenya-public-site .solution-menu__panel-foot {
+.solution-menu__subline,
+.solution-menu__item-industry,
+.solution-menu__panel-foot {
     color: var(--lenya-color-content-secondary);
 }
 
-.lenya-public-site .solution-menu__item {
+.solution-menu__item {
     min-height: 3.25rem;
     border-color: var(--lenya-color-border);
     border-radius: var(--lenya-radius-card);
@@ -985,21 +985,21 @@
     color: var(--lenya-color-content);
 }
 
-.lenya-public-site .solution-menu__item:hover,
-.lenya-public-site .solution-menu__item:focus-visible {
+.solution-menu__item:hover,
+.solution-menu__item:focus-visible {
     border-color: var(--lenya-color-interactive);
     background: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
     transform: none;
 }
 
-.lenya-public-site .solution-menu__item-index,
-.lenya-public-site .solution-menu__item-arrow,
-.lenya-public-site .solution-menu__all-link {
+.solution-menu__item-index,
+.solution-menu__item-arrow,
+.solution-menu__all-link {
     color: var(--lenya-color-interactive);
 }
 
-.lenya-public-site .solution-menu__close {
+.solution-menu__close {
     min-width: 2.75rem;
     min-height: 2.75rem;
     border-radius: var(--lenya-radius-control);
@@ -1014,7 +1014,7 @@
 @media (prefers-reduced-motion: reduce) {
     .lenya-public-site .solution-menu__panel,
     .lenya-public-site .solution-menu__item,
-    .lenya-public-site .solution-menu__close {
+    .solution-menu__close {
         animation: none !important;
         transition: none !important;
     }
