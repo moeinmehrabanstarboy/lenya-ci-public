@@ -1188,3 +1188,43 @@ Continue the final static review of remaining shared UI components and route exc
 Finish the remaining static pass over workspace/dashboard shared components and route exceptions, then stop implementation. Recheck exact HEAD and poll current-head CI. Once the source inventory is complete and no more code edits are needed, run the consolidated project validation stage followed by the defensive security review. Keep main unchanged; no merge/PR.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Dashboard landmark and workspace copy refinement (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `81bf28a4d69fd7566c72de34a605adf989eb3b8e` on `development`.
+**Latest source-code HEAD:** `ebed75327860bc0255d4b6a949df5eba440cd3fb`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous implementation checkpoint:** `1201643f91a71cd66199a21e20264a2266040e60`.
+
+### Completed since the previous implementation checkpoint
+- Continued the shared UI and vertical refinement already underway on `development`: semantic finance select surfaces, personal-finance shell tokens, workflow-return banner surface scoping, manufacturing prerequisite guide/status surfaces.
+- In `resources/js/pages/dashboard.tsx`, replaced the nested page-level `<main>` with a `<div>`. The authenticated `AppContent` already owns the main landmark, so this removes invalid nested main landmarks while preserving the dashboard wrapper class, RTL direction, CSS hooks and page content.
+- In `resources/js/components/workspaces/core/WorkspaceOwnershipRequests.tsx`, localized the ownership-transfer success feedback from mixed Persian/English wording to «مالکیت فضای کاری به شما منتقل شد».
+- Updated `docs/design-system/apple-hig/TASKS.md` and `STATUS.md` with the dashboard semantic refinement and its still-pending acceptance criteria.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/app-ui-system.css`
+- `resources/css/financial-command-page.css`
+- `resources/js/components/verticals/personal-finance/finance-select.tsx`
+- `resources/js/components/workspaces/WorkflowReturnBanner.tsx`
+- `resources/js/components/workspaces/manufacturing/prerequisite-guide-dialog.tsx`
+- `resources/js/pages/dashboard.tsx`
+- `resources/js/components/workspaces/core/WorkspaceOwnershipRequests.tsx`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation and workflow status
+- Static source review only for this slice: confirmed the authenticated shell renders the actual main landmark through `AppContent`, the dashboard now avoids nesting another main landmark, and the dashboard CSS/RTL wrapper remains intact.
+- No local build, lint, type-check, tests, browser checks, keyboard/screen-reader review or security review were run by this session; these remain deferred until implementation is complete as requested.
+- GitHub Actions automatically triggered by source pushes (not manually started as the final validation stage):
+  - On `e69ca50170ae27d586918a879c2649278d49f02c`: workspace browser success; security audit success; tests failed; Settings browser failed. Failure causes remain to be diagnosed during final validation.
+  - On `cb0a1c7305177c2580665ecf9398535016865074`: workspace browser and tests were still in progress at last poll; security audit run was cancelled after a newer push.
+  - On `ebed75327860bc0255d4b6a949df5eba440cd3fb`: tests pending and security audit in progress at last poll.
+- The latest docs-only commits advanced `development` to `81bf28a4d69fd7566c72de34a605adf989eb3b8e`; no workflow result is being claimed for that docs-only HEAD.
+
+### Next action
+Continue the static design reconciliation across remaining dashboard/workspace/organization/branch page exceptions and shared components. Keep all page acceptance states pending until route/role/props mapping and responsive, RTL, Light/Dark, keyboard and screen-reader coverage are evidenced. After implementation work is complete, run the consolidated build/type/lint, frontend/backend, browser/accessibility and defensive security validation on the exact final development SHA. Keep `main` unchanged; do not merge or create a PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
