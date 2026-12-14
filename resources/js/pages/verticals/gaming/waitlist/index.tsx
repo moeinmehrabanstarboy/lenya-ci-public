@@ -259,7 +259,7 @@ export default function GamingWaitlist() {
     return (
         <>
             <Head title={'صف انتظار گیم‌نت | ' + workspace.name + ' | لنیا'} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main dir="rtl" className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <Link
