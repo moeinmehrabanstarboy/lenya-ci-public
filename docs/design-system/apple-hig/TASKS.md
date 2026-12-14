@@ -366,3 +366,8 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Raise mobile workspace and financial command-page buttons from 42.4px to the shared 44px minimum.
 - [x] Raise financial header navigation links and finance prerequisite links to the shared 44px minimum.
 - [ ] Verify all affected controls at compact widths and with keyboard focus during final browser/accessibility acceptance.
+
+
+## Shared toggle touch target — 2026-12-14
+- [x] Raise the shared Toggle and ToggleGroup item control minimum to 44px in the authenticated application shell.
+- [ ] Verify all toggle variants, selected/disabled states and compact layouts during final browser/accessibility QA.
