@@ -60,8 +60,7 @@ const rightNavItems: NavItem[] = [
     },
 ];
 
-const activeItemStyles =
-    'lenya-legacy-app-header-link is-active';
+const activeItemStyles = 'lenya-legacy-app-header-link is-active';
 
 export function AppHeader({ breadcrumbs = [] }: Props) {
     const page = usePage();
@@ -71,7 +70,12 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
     return (
         <header dir="rtl" className="lenya-legacy-app-header">
-            <a className="lenya-app-skip-link" href="#main-content">رفتن به محتوای اصلی</a>
+            <a
+                className="lenya-app-skip-link"
+                href="#main-content"
+            >
+                رفتن به محتوای اصلی
+            </a>
             <div className="lenya-legacy-app-header-main border-b">
                 <div className="mx-auto flex h-16 items-center px-4 md:max-w-7xl">
                     {/* Mobile Menu */}
@@ -104,7 +108,11 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                                 <Link
                                                     key={item.title}
                                                     href={item.href}
-                                                    aria-current={isCurrentUrl(item.href) ? 'page' : undefined}
+                                                    aria-current={
+                                                        isCurrentUrl(item.href)
+                                                            ? 'page'
+                                                            : undefined
+                                                    }
                                                     className="flex min-h-11 items-center gap-2 rounded-xl px-3 font-medium"
                                                 >
                                                     {item.icon && (
@@ -148,7 +156,10 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
                     {/* Desktop Navigation */}
                     <div className="ml-6 hidden h-full items-center space-x-6 lg:flex">
-                        <NavigationMenu aria-label="پیمایش دسکتاپ" className="flex h-full items-stretch">
+                        <NavigationMenu
+                            aria-label="پیمایش دسکتاپ"
+                            className="flex h-full items-stretch"
+                        >
                             <NavigationMenuList className="flex h-full items-stretch space-x-2">
                                 {mainNavItems.map((item) => (
                                     <NavigationMenuItem
@@ -157,7 +168,11 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                     >
                                         <Link
                                             href={item.href}
-                                            aria-current={isCurrentUrl(item.href) ? 'page' : undefined}
+                                            aria-current={
+                                                isCurrentUrl(item.href)
+                                                    ? 'page'
+                                                    : undefined
+                                            }
                                             className={cn(
                                                 navigationMenuTriggerStyle(),
                                                 whenCurrentUrl(
