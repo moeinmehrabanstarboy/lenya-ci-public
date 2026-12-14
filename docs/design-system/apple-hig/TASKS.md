@@ -387,3 +387,9 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Expand the shared Checkbox interactive hit area to 44px while retaining an 18px visual checkbox mark.
 - [x] Use semantic surface/border/interactive tokens and theme-aware indicator contrast for unchecked, checked and indeterminate states.
 - [ ] Verify checkbox alignment in form rows, compact lists, keyboard focus, disabled/invalid states and screen-reader announcements in final QA.
+
+
+## Workspace lifecycle confirmations — 2026-12-14
+- [x] Replace the native browser confirmation for workspace restore with the shared accessible Dialog primitive.
+- [x] Replace the native browser confirmation for workspace archive with the shared accessible Dialog primitive.
+- [ ] Verify focus entry/return, Escape dismissal, destructive-action clarity, loading/disabled states and keyboard/screen-reader behavior in final browser QA.
