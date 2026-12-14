@@ -1207,6 +1207,121 @@ export default function OperationsLivePage({
                 isSameBranch(warehouse),
         ),
     );
+    const openPrerequisiteGuide = (target: OperationsGuideTarget) => {
+        setGuideTarget(target);
+        setGuideOpen(true);
+    };
+    const catalogUrl = base + '/catalog';
+    const inventoryUrl = base + '/inventory';
+    const partiesUrl = base + '/parties';
+    const inventoryProducts = products.filter(
+        (product) =>
+            product.track_inventory === true &&
+            product.status === 'active',
+    );
+    const activePartyOptions = parties.filter((party) => {
+        if (party.status !== 'active') return false;
+        if (section === 'purchasing') return party.type !== 'customer';
+        if (section === 'sales' || section === 'pos')
+            return party.type !== 'supplier';
+        return true;
+    });
+    const productGuideStep: ManufacturingGuideStep = {
+        id: 'operations-product',
+        title: 'کالای فعال با کنترل موجودی',
+        description: canManage
+            ? 'کالا یا ماده اولیه باید در کاتالوگ همین فضای کاری ثبت شده و وضعیت فعال داشته باشد. هنگام ساخت، واحد اندازه‌گیری و گزینه کنترل موجودی را متناسب با نوع کالا تنظیم کنید.'
+            : 'در محدوده دسترسی فعلی کالای قابل استفاده‌ای وجود ندارد. ثبت کالا در کاتالوگ به دسترسی مدیریت عملیات نیاز دارد؛ از مالک یا مدیر فضای کاری بخواهید کالا را ایجاد یا دسترسی لازم را فعال کند.',
+        status: inventoryProducts.length > 0 ? 'ready' : 'missing',
+        ...(canManage
+            ? { actionLabel: 'رفتن به ساخت کالا', href: catalogUrl }
+            : {}),
+    };
+    const warehouseGuideStep: ManufacturingGuideStep = {
+        id: 'operations-warehouse',
+        title: 'انبار فعال و قابل مدیریت',
+        description: canManageInventory
+            ? 'انبار باید فعال و در محدوده شعب مجاز شما باشد. ثبت ورود، خروج، انتقال و موجودی‌گیری از همین بخش انجام می‌شود.'
+            : 'انبار قابل مدیریت در محدوده شما در دسترس نیست. برای ساخت انبار یا ثبت گردش موجودی، از مالک فضای کاری بخواهید دسترسی مدیریت موجودی را فعال کند.',
+        status: inventoryWriteWarehouses.length > 0 ? 'ready' : 'missing',
+        ...(canManageInventory
+            ? { actionLabel: 'ساخت یا بررسی انبار', href: inventoryUrl }
+            : {}),
+    };
+    const partyGuideStep: ManufacturingGuideStep = {
+        id: 'operations-party',
+        title: section === 'purchasing' ? 'تأمین‌کننده فعال' : 'مشتری فعال',
+        description: canManage
+            ? 'طرف تجاری را در دفتر طرف‌حساب‌های همین فضای کاری ثبت کنید و نوع آن را متناسب با نقش مورد استفاده انتخاب کنید.'
+            : 'طرف تجاری قابل استفاده‌ای در محدوده دسترسی شما وجود ندارد. ثبت یا فعال‌سازی طرف تجاری به دسترسی مدیریت نیاز دارد.',
+        status: activePartyOptions.length > 0 ? 'ready' : 'missing',
+        ...(canManage
+            ? { actionLabel: 'رفتن به دفتر طرف‌حساب‌ها', href: partiesUrl }
+            : {}),
+    };
+    const transferWarehouseGuideStep: ManufacturingGuideStep = {
+        id: 'transfer-destination-warehouse',
+        title: 'انبار مقصد در همان شعبه',
+        description:
+            'انتقال موجودی فقط بین دو انبار فعال و قابل مدیریت در یک شعبه انجام می‌شود. برای تکمیل انتقال، یک انبار مقصد دیگر در همان شعبه انتخاب کنید یا بسازید.',
+        status: transferDestinationOptions.length > 0 ? 'ready' : 'missing',
+        ...(canManageInventory
+            ? { actionLabel: 'ساخت انبار مقصد', href: inventoryUrl }
+            : {}),
+    };
+    const guideDefinitions: Record<
+        OperationsGuideTarget,
+        {
+            title: string;
+            description: string;
+            steps: ManufacturingGuideStep[];
+            footerNote: string;
+        }
+    > = {
+        product: {
+            title: 'ابتدا کالا را در کاتالوگ تعریف کنید',
+            description:
+                'برای ادامه این عملیات، کالای فعال و قابل ردیابی باید در همین فضای کاری وجود داشته باشد. وضعیت پیش‌نیاز و مسیر ثبت آن را در ادامه ببینید.',
+            steps: [productGuideStep],
+            footerNote:
+                'پس از ثبت کالا، به همین بخش برگردید. کالاهای غیرقابل‌ردیابی یا غیرفعال در عملیات انبار و تولید قابل انتخاب نیستند.',
+        },
+        warehouse: {
+            title: 'ابتدا انبار قابل استفاده را آماده کنید',
+            description:
+                'این عملیات به یک انبار فعال و در محدوده دسترسی شما نیاز دارد. در صفحه انبار می‌توانید انبار جدید بسازید و سپس گردش موجودی را ثبت کنید.',
+            steps: [warehouseGuideStep],
+            footerNote:
+                'برای تولید، مصرف مواد را از مسیر سفارش تولید ثبت کنید تا ارتباط خروج انبار با WIP و تاریخچه سفارش حفظ شود.',
+        },
+        stock: {
+            title: 'پیش‌نیازهای ثبت ورود و خروج موجودی کامل نیست',
+            description:
+                'ثبت گردش موجودی به کالای قابل کنترل و انبار فعال نیاز دارد. موارد ناقص را تکمیل کنید و سپس ورود، خروج، انتقال یا موجودی‌گیری را ثبت کنید.',
+            steps: [productGuideStep, warehouseGuideStep],
+            footerNote:
+                'فقط ورود و خروج واقعی را ثبت کنید. مصرف مواد تولیدی باید از مسیر سفارش تولید و رسید محصول نهایی از فرم رسید همان سفارش انجام شود.',
+        },
+        'transfer-warehouse': {
+            title: 'برای انتقال، انبار مقصد در دسترس نیست',
+            description:
+                'سامانه مقصد را از میان انبارهای فعال همان شعبه انتخاب می‌کند. انبارهای شعبه دیگر در این انتقال نمایش داده نمی‌شوند.',
+            steps: [transferWarehouseGuideStep],
+            footerNote:
+                'اگر فقط یک انبار دارید، انبار دوم را با همان شعبه ثبت کنید؛ انتقال بین شعب مختلف در این فرم مجاز نیست.',
+        },
+        party: {
+            title: 'طرف تجاری موردنیاز هنوز ثبت نشده است',
+            description:
+                'برای ثبت سند خرید یا فروش، ابتدا طرف تجاری مناسب را در همین فضای کاری تعریف و فعال کنید.',
+            steps: [partyGuideStep],
+            footerNote:
+                'برای خرید، نقش تأمین‌کننده و برای فروش، نقش مشتری لازم است. رکوردهای فضای کاری دیگر در این فهرست نمایش داده نمی‌شوند.',
+        },
+    };
+    const guideContent =
+        guideTarget === null ? null : guideDefinitions[guideTarget];
+
     const orderLines = (orderId: unknown) =>
         orderItems.filter(
             (line) =>
