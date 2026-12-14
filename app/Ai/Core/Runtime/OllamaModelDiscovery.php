@@ -151,7 +151,6 @@ class OllamaModelDiscovery
         return $models[0] ?? null;
     }
 
-
     /**
      * Inspect model capabilities without returning license text or raw model metadata.
      *
@@ -268,7 +267,6 @@ class OllamaModelDiscovery
         // Ollama cloud references are not local inference artifacts.
         return preg_match('/:cloud(?:$|[-_])/i', $name) !== 1;
     }
-
 
     /**
      * @param  array<string, mixed>  $data

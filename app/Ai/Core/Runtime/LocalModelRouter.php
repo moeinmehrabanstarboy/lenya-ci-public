@@ -198,6 +198,7 @@ class LocalModelRouter implements LocalModelRuntime
             if ($model === '') {
                 if (! (bool) config('ai.runtime.model_discovery', true)) {
                     $this->discoveryStatus ??= 'unconfigured';
+
                     continue;
                 }
 
@@ -209,11 +210,13 @@ class LocalModelRouter implements LocalModelRuntime
                     $this->discoveryStatus = $exception->stableCode() === 'runtime_endpoint_rejected'
                         ? 'blocked'
                         : 'unavailable';
+
                     continue;
                 }
 
                 if ($installedModels === null) {
                     $this->discoveryStatus = 'unavailable';
+
                     continue;
                 }
 
@@ -229,6 +232,7 @@ class LocalModelRouter implements LocalModelRuntime
 
                 if ($selected === null) {
                     $this->discoveryStatus = 'model_unavailable';
+
                     continue;
                 }
 
@@ -237,6 +241,7 @@ class LocalModelRouter implements LocalModelRuntime
 
             if (! OllamaModelDiscovery::isLocalModelName($model)) {
                 $this->discoveryStatus = 'model_unavailable';
+
                 continue;
             }
 

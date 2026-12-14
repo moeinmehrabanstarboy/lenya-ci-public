@@ -201,7 +201,6 @@ class PersonalFinanceTransactionTest extends TestCase
         ]);
     }
 
-
     public function test_financial_category_metadata_repair_restores_a_missing_template_key(): void
     {
         Schema::table('financial_categories', function (Blueprint $table): void {
