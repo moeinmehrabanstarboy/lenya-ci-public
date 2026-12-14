@@ -421,7 +421,7 @@ export default function ManufacturingOrderPage() {
                 props.currency +
                 ' و در محدوده مجاز شعبه این سفارش لازم است. حساب نامرتبط با ارز یا شعبه در این فرم نمایش داده نمی‌شود.',
             status: props.financialAccounts.length > 0 ? 'ready' : 'missing',
-            ...(props.canManageFinance
+            ...(props.canManageFinance && props.canViewFinance
                 ? {
                       actionLabel: 'ساخت یا بررسی حساب مالی',
                       href:
