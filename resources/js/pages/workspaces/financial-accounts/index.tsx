@@ -181,7 +181,7 @@ export default function WorkspaceFinancialAccounts({
         <>
             <Head title={'حساب‌های مالی ـ ' + workspace.name} />
 
-            <main
+            <div
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--accounts mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
@@ -769,7 +769,7 @@ export default function WorkspaceFinancialAccounts({
                     در این مرحله فقط مشخصات حساب ثبت می‌شود؛ موجودی و گردش مالی
                     پس از راه‌اندازی دفترکل محاسبه خواهد شد.
                 </p>
-            </main>
+            </div>
         </>
     );
 }
