@@ -795,3 +795,78 @@ void test('private project document uploads expose progress and downloads verify
         /test_private_project_document_download_rejects_modified_file_and_records_integrity_event/,
     );
 });
+
+void test('AI form field errors are accessible and translated', () => {
+    const formService = compact('app/Ai/Forms/FormDraftService.php');
+    const aiClient = compact('resources/js/lib/ai/client.ts');
+    const aiTypes = compact('resources/js/lib/ai/types.ts');
+    const formCard = compact('resources/js/components/ai/form-draft-card.tsx');
+
+    assert.match(formService, /localizedValidationMessage/);
+    assert.match(formService, /باید با قالب مجاز وارد شود/);
+    assert.match(aiClient, /readonly fieldErrors: Record<string, string>/);
+    assert.match(aiClient, /item\.field/);
+    assert.match(aiTypes, /field\?: string/);
+    assert.match(formCard, /setValidationErrors/);
+    assert.match(formCard, /aria-invalid=\{Boolean\(fieldError\)\}/);
+    assert.match(formCard, /aria-describedby=\{/);
+});
+
+void test('RAG citations show safe source filenames', () => {
+    const retrieval = compact('app/Ai/Knowledge/KnowledgeRetrievalService.php');
+    const normalizer = compact('resources/js/hooks/ai/use-ai-chat.ts');
+    const types = compact('resources/js/lib/ai/types.ts');
+    const message = compact('resources/js/components/ai/assistant-message.tsx');
+
+    assert.match(
+        retrieval,
+        /'source_filename'\s*=>\s*\$source->original_filename/,
+    );
+    assert.match(
+        normalizer,
+        /sourceFilename:\s*asString\(value\.source_filename/,
+    );
+    assert.match(types, /sourceFilename\?: string \| null/);
+    assert.match(message, /فایل:\s*\{citation\.sourceFilename\}/);
+});
+
+void test('AI validation error maps ignore inherited keys', () => {
+    const client = compact('resources/js/lib/ai/client.ts');
+    const card = compact('resources/js/components/ai/form-draft-card.tsx');
+
+    assert.match(client, /Object\.create\(null\)/);
+    assert.match(client, /Object\.hasOwn\(fieldErrors, item\.field\)/);
+    assert.match(card, /Object\.keys\(reason\.fieldErrors\)/);
+});
+
+void test('AI history search is scoped and responsive', () => {
+    const controller = compact(
+        'app/Http/Controllers/Ai/Core/AiConversationController.php',
+    );
+    const client = compact('resources/js/lib/ai/client.ts');
+    const hook = compact('resources/js/hooks/ai/use-ai-chat.ts');
+    const chat = compact('resources/js/components/ai/assistant-chat.tsx');
+    const feature = compact('tests/Feature/Ai/CoreChatApiTest.php');
+
+    assert.match(
+        controller,
+        /'search' => \['sometimes', 'nullable', 'string', 'max:100'\]/,
+    );
+    assert.match(controller, /queryFor\(\$request->user\(\)\)/);
+    assert.match(controller, /where\('title', 'like'/);
+    assert.match(client, /encodeURIComponent\(query\)/);
+    assert.match(hook, /conversationLoadSequenceRef/);
+    assert.match(hook, /searchConversations/);
+    assert.match(hook, /conversationLoadSequenceRef.current \+= 1/);
+    assert.match(chat, /aria-label="جست‌وجوی عنوان گفتگوها"/);
+    assert.match(chat, /variant === 'page' \? 'xl:hidden' : ''/);
+    assert.match(chat, /historyOpen \?/);
+    assert.match(
+        feature,
+        /test_conversation_search_is_limited_to_the_authenticated_users_visible_history/,
+    );
+    assert.match(
+        feature,
+        /test_conversation_search_rejects_terms_longer_than_one_hundred_characters/,
+    );
+});

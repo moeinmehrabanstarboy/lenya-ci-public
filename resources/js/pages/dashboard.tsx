@@ -2,12 +2,16 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
     Activity,
+    Archive,
     ArrowLeft,
     Building2,
     CircleUserRound,
     Plus,
     ShieldCheck,
     Sparkles,
+    Factory,
+    FolderKanban,
+    Users,
     Store,
     Wallet,
     Workflow,
@@ -25,7 +29,12 @@ import WorkspaceTenantSwitcher from '@/components/workspaces/core/WorkspaceTenan
 import type { Tenancy, WorkspaceSummary } from '@/types';
 
 type DashboardProps = { tenancy: Tenancy };
-type WorkspaceFilter = 'all' | 'personal' | 'business';
+type WorkspaceFilter =
+    | 'all'
+    | 'commercial'
+    | 'industrial'
+    | 'contracting'
+    | 'shared';
 
 function StatCard({
     title,
@@ -65,11 +74,17 @@ function WorkspaceGroup({
     title: string;
     description: string;
     workspaces: WorkspaceSummary[];
-    kind: 'personal' | 'business';
+    kind:
+        | 'personal'
+        | 'commercial'
+        | 'industrial'
+        | 'contracting'
+        | 'shared'
+        | 'archived';
 }) {
     return (
         <section
-            className="dashboard-workspace-section space-y-4"
+            className="dashboard-workspace-section is-dashboard-visible space-y-4"
             data-dashboard-reveal
             aria-labelledby={kind + '-workspaces-title'}
         >
@@ -82,8 +97,25 @@ function WorkspaceGroup({
                                     aria-hidden="true"
                                     className="size-4"
                                 />
-                            ) : (
+                            ) : kind === 'commercial' ? (
                                 <Store aria-hidden="true" className="size-4" />
+                            ) : kind === 'industrial' ? (
+                                <Factory
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            ) : kind === 'contracting' ? (
+                                <FolderKanban
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            ) : kind === 'shared' ? (
+                                <Users aria-hidden="true" className="size-4" />
+                            ) : (
+                                <Archive
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             )}
                         </span>
                         <h2
@@ -326,22 +358,101 @@ export default function Dashboard() {
     const { tenancy } = usePage<DashboardProps>().props;
     const [workspaceFilter, setWorkspaceFilter] =
         useState<WorkspaceFilter>('all');
+    const [workspaceSearch, setWorkspaceSearch] = useState('');
+    const [workspaceSort, setWorkspaceSort] = useState<'name' | 'branches'>(
+        'name',
+    );
 
     const workspaces = tenancy.workspaces ?? [];
+    const archivedWorkspaces = tenancy.archivedWorkspaces ?? [];
     const subscription = tenancy.subscription;
     const quota = subscription?.businessWorkspace;
     const personal = useMemo(
-        () => workspaces.filter((workspace) => workspace.type === 'personal'),
-        [workspaces],
+        () =>
+            tenancy.personalWorkspace
+                ? [tenancy.personalWorkspace]
+                : workspaces.filter(
+                      (workspace) => workspace.type === 'personal',
+                  ),
+        [tenancy.personalWorkspace, workspaces],
     );
     const business = useMemo(
         () => workspaces.filter((workspace) => workspace.type === 'business'),
         [workspaces],
     );
+    const collaborativeBusiness = useMemo(
+        () =>
+            business.filter((workspace) => workspace.isCollaborative === true),
+        [business],
+    );
+    const filteredBusiness = useMemo(() => {
+        let result =
+            workspaceFilter === 'all'
+                ? business.filter(
+                      (workspace) => workspace.isCollaborative !== true,
+                  )
+                : workspaceFilter === 'shared'
+                  ? collaborativeBusiness
+                  : business.filter(
+                        (workspace) =>
+                            (workspace.workspaceProfileFamily ??
+                                workspace.workspaceProfile?.family ??
+                                'commercial') === workspaceFilter,
+                    );
+
+        const search = workspaceSearch.trim().toLocaleLowerCase('fa-IR');
+        if (search) {
+            result = result.filter((workspace) =>
+                [
+                    workspace.name,
+                    workspace.organization?.name ?? '',
+                    workspace.ownerName ?? '',
+                    workspace.workspaceProfile?.name ?? '',
+                ].some((value) =>
+                    value.toLocaleLowerCase('fa-IR').includes(search),
+                ),
+            );
+        }
+
+        return [...result].sort((a, b) =>
+            workspaceSort === 'branches'
+                ? b.branches_count - a.branches_count ||
+                  a.name.localeCompare(b.name, 'fa')
+                : a.name.localeCompare(b.name, 'fa'),
+        );
+    }, [
+        business,
+        collaborativeBusiness,
+        workspaceFilter,
+        workspaceSearch,
+        workspaceSort,
+    ]);
+    const familyWorkspaces = useMemo(
+        () => ({
+            commercial: filteredBusiness.filter(
+                (workspace) =>
+                    (workspace.workspaceProfileFamily ??
+                        workspace.workspaceProfile?.family ??
+                        'commercial') === 'commercial',
+            ),
+            industrial: filteredBusiness.filter(
+                (workspace) =>
+                    (workspace.workspaceProfileFamily ??
+                        workspace.workspaceProfile?.family) === 'industrial',
+            ),
+            contracting: filteredBusiness.filter(
+                (workspace) =>
+                    (workspace.workspaceProfileFamily ??
+                        workspace.workspaceProfile?.family) === 'contracting',
+            ),
+        }),
+        [filteredBusiness],
+    );
     const totalBranches = business.reduce(
         (total, workspace) => total + workspace.branches_count,
         0,
     );
+    const totalWorkspaceCount = personal.length + business.length;
     const canCreate = quota?.canCreate ?? false;
 
     useEffect(() => {
@@ -410,10 +521,16 @@ export default function Dashboard() {
 
     const visibleGroups = useMemo(
         () => ({
-            personal:
-                workspaceFilter === 'all' || workspaceFilter === 'personal',
-            business:
-                workspaceFilter === 'all' || workspaceFilter === 'business',
+            // The authenticated user's own personal workspace is a permanent
+            // entry point and is never hidden by business-family filters.
+            personal: true,
+            commercial:
+                workspaceFilter === 'all' || workspaceFilter === 'commercial',
+            industrial:
+                workspaceFilter === 'all' || workspaceFilter === 'industrial',
+            contracting:
+                workspaceFilter === 'all' || workspaceFilter === 'contracting',
+            shared: workspaceFilter === 'all' || workspaceFilter === 'shared',
         }),
         [workspaceFilter],
     );
@@ -423,14 +540,41 @@ export default function Dashboard() {
         label: string;
         count: number;
     }[] = [
-        { value: 'all', label: 'همه فضاها', count: workspaces.length },
-        { value: 'personal', label: 'شخصی', count: personal.length },
-        { value: 'business', label: 'کسب‌وکار', count: business.length },
+        { value: 'all', label: 'همه فضاهای کسب‌وکاری', count: business.length },
+        {
+            value: 'commercial',
+            label: 'تجاری',
+            count: business.filter(
+                (workspace) =>
+                    (workspace.workspaceProfileFamily ??
+                        workspace.workspaceProfile?.family ??
+                        'commercial') === 'commercial',
+            ).length,
+        },
+        {
+            value: 'industrial',
+            label: 'صنعتی',
+            count: familyWorkspaces.industrial.length,
+        },
+        {
+            value: 'contracting',
+            label: 'پیمانکاری',
+            count: business.filter(
+                (workspace) =>
+                    (workspace.workspaceProfileFamily ??
+                        workspace.workspaceProfile?.family) === 'contracting',
+            ).length,
+        },
+        {
+            value: 'shared',
+            label: 'مشارکتی',
+            count: collaborativeBusiness.length,
+        },
     ];
 
     return (
         <>
-            <Head title="داشبورد" />
+            <Head title="خانه Lenya" />
             <main
                 dir="rtl"
                 className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"
@@ -465,7 +609,7 @@ export default function Dashboard() {
                             <p className="dashboard-account-label">
                                 وضعیت اشتراک فعال
                             </p>
-                            <p className="mt-1 truncate text-sm font-bold">
+                            <p className="mt-1 truncate text-sm font-bold text-foreground">
                                 {subscription
                                     ? 'پلن ' +
                                       subscription.plan.name +
@@ -486,9 +630,9 @@ export default function Dashboard() {
                     className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
                 >
                     <StatCard
-                        title="کل فضاهای کاری"
-                        value={workspaces.length}
-                        caption="فضاهای در دسترس حساب"
+                        title="فضاهای کاری فعال"
+                        value={totalWorkspaceCount}
+                        caption="فضاهای قابل استفاده در حساب"
                         icon={
                             <Building2 aria-hidden="true" className="size-5" />
                         }
@@ -533,14 +677,16 @@ export default function Dashboard() {
                     currentTenantId={tenancy.currentTenant?.id ?? null}
                 />
 
-                {workspaces.length === 0 ? (
+                {totalWorkspaceCount === 0 ? (
                     <section id="workspaces" data-dashboard-reveal>
                         <WorkspaceEmptyState
-                            title="هنوز فضای کاری ندارید"
+                            title="هنوز فضای کاری فعالی ندارید"
                             description={
-                                canCreate
-                                    ? 'برای شروع، اولین فضای کسب‌وکار خود را بسازید. اطلاعات سازمان و شعب بعداً از بخش تنظیمات قابل مدیریت هستند.'
-                                    : 'برای آشنایی با امکان ایجاد فضای کسب‌وکار، پلن‌های موجود را بررسی کنید.'
+                                archivedWorkspaces.length > 0
+                                    ? 'فضاهای بایگانی‌شده در بخش جداگانه بایگانی در دسترس هستند و در صورت داشتن مجوز می‌توانید آن‌ها را بازیابی کنید.'
+                                    : canCreate
+                                      ? 'برای شروع، اولین فضای کسب‌وکار خود را بسازید. اطلاعات سازمان و شعب بعداً از بخش تنظیمات قابل مدیریت هستند.'
+                                      : 'برای آشنایی با امکان ایجاد فضای کسب‌وکار، پلن‌های موجود را بررسی کنید.'
                             }
                             actionHref={
                                 canCreate ? '/workspaces/business' : '/plans'
@@ -581,10 +727,39 @@ export default function Dashboard() {
                                     بخش‌های مجاز همان فضا دسترسی پیدا کنی.
                                 </p>
                             </div>
+                            <div className="flex flex-col gap-2 sm:flex-row">
+                                <input
+                                    type="search"
+                                    value={workspaceSearch}
+                                    onChange={(event) =>
+                                        setWorkspaceSearch(event.target.value)
+                                    }
+                                    placeholder="جست‌وجو در نام فضا، سازمان یا مالک"
+                                    aria-label="جست‌وجوی فضای کاری"
+                                    className="h-10 min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm sm:w-64 dark:border-slate-700 dark:bg-slate-900"
+                                />
+                                <select
+                                    aria-label="مرتب‌سازی فضاهای کاری"
+                                    value={workspaceSort}
+                                    onChange={(event) =>
+                                        setWorkspaceSort(
+                                            event.target.value as
+                                                | 'name'
+                                                | 'branches',
+                                        )
+                                    }
+                                    className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+                                >
+                                    <option value="name">مرتب‌سازی: نام</option>
+                                    <option value="branches">
+                                        مرتب‌سازی: تعداد شعب
+                                    </option>
+                                </select>
+                            </div>
                             <div
                                 className="flex flex-wrap gap-2"
                                 role="group"
-                                aria-label="فیلتر فضاهای کاری"
+                                aria-label="فیلتر خانواده‌های فضای کاری"
                             >
                                 {filterOptions.map((option) => (
                                     <button
@@ -613,21 +788,91 @@ export default function Dashboard() {
                             {visibleGroups.personal && (
                                 <WorkspaceGroup
                                     kind="personal"
-                                    title="فضاهای شخصی"
-                                    description="فضاهای اختصاصی مدیریت امور شخصی."
+                                    title="فضای شخصی"
+                                    description="ورودی ثابت و رایگان امور شخصی شما؛ مستقل از پلن و Tenant انتخاب‌شده."
                                     workspaces={personal}
                                 />
                             )}
-                            {visibleGroups.business && (
+                            {visibleGroups.commercial && (
                                 <WorkspaceGroup
-                                    kind="business"
-                                    title="فضاهای کسب‌وکار"
-                                    description="سازمان‌ها و شعبی که در حساب شما ثبت شده‌اند."
-                                    workspaces={business}
+                                    kind="commercial"
+                                    title="فضاهای تجاری"
+                                    description="فروشگاه، رستوران، کافه، گیم‌نت، هتل و اقامتگاه."
+                                    workspaces={familyWorkspaces.commercial}
+                                />
+                            )}
+                            {visibleGroups.industrial && (
+                                <WorkspaceGroup
+                                    kind="industrial"
+                                    title="فضاهای صنعتی"
+                                    description="کارخانه، کارگاه تولیدی، واحد تولید و مونتاژ."
+                                    workspaces={familyWorkspaces.industrial}
+                                />
+                            )}
+                            {visibleGroups.contracting && (
+                                <WorkspaceGroup
+                                    kind="contracting"
+                                    title="فضاهای پیمانکاری"
+                                    description="پیمانکار مستقل، شرکت پیمانکاری و مجموعه‌های پروژه‌محور."
+                                    workspaces={familyWorkspaces.contracting}
+                                />
+                            )}
+                            {visibleGroups.shared && (
+                                <WorkspaceGroup
+                                    kind="shared"
+                                    title="فضاهای مشارکتی"
+                                    description="فضاهایی که در آن‌ها عضو هستید اما مالک Workspace نیستید؛ نقش و مالک در هر کارت مشخص است."
+                                    workspaces={
+                                        workspaceFilter === 'shared'
+                                            ? filteredBusiness
+                                            : workspaceFilter === 'all'
+                                              ? collaborativeBusiness.filter(
+                                                    (workspace) => {
+                                                        const search =
+                                                            workspaceSearch
+                                                                .trim()
+                                                                .toLocaleLowerCase(
+                                                                    'fa-IR',
+                                                                );
+                                                        return (
+                                                            !search ||
+                                                            [
+                                                                workspace.name,
+                                                                workspace
+                                                                    .organization
+                                                                    ?.name ??
+                                                                    '',
+                                                                workspace.ownerName ??
+                                                                    '',
+                                                            ].some((value) =>
+                                                                value
+                                                                    .toLocaleLowerCase(
+                                                                        'fa-IR',
+                                                                    )
+                                                                    .includes(
+                                                                        search,
+                                                                    ),
+                                                            )
+                                                        );
+                                                    },
+                                                )
+                                              : []
+                                    }
                                 />
                             )}
                         </div>
                     </section>
+                )}
+
+                {archivedWorkspaces.length > 0 && (
+                    <WorkspaceGroup
+                        kind="archived"
+                        title="بایگانی فضاهای کاری"
+                        description={
+                            'این فضاها از فهرست فعال خارج شده‌اند. فقط مالک هر فضای کاری امکان بازیابی آن را دارد.'
+                        }
+                        workspaces={archivedWorkspaces}
+                    />
                 )}
 
                 <section
@@ -653,5 +898,5 @@ export default function Dashboard() {
 }
 
 Dashboard.layout = {
-    breadcrumbs: [{ title: 'داشبورد' }],
+    breadcrumbs: [{ title: 'خانه Lenya' }],
 };

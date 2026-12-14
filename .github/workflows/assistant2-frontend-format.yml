@@ -8,16 +8,31 @@ on:
       - assistant-2-manufacturing-project-accounting
       - assistant-2-manufacturing-costing
       - main
+      - feature/lenya-pricing-dashboard-fakap-2026-12-13
     paths:
       - 'resources/js/**'
       - 'resources/css/**'
       - 'tests/Frontend/**'
+      - 'tests/Browser/Fakap/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/assistant2-frontend-format.yml'
+  pull_request:
+    branches:
+      - development
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - 'tests/Frontend/**'
+      - 'tests/Browser/Fakap/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/assistant2-frontend-format.yml'
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: assistant-2-frontend-format-${{ github.ref }}
@@ -25,13 +40,14 @@ concurrency:
 
 jobs:
   format:
-    if: ${{ !contains(github.event.head_commit.message, '[assistant2-frontend-format]') }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[assistant2-frontend-format]') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/lenya-pricing-dashboard-fakap-2026-12-13') || (github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'assistant-2-manufacturing-project-accounting' || github.ref_name == 'assistant-2-manufacturing-costing' || github.ref_name == 'feature/lenya-pricing-dashboard-fakap-2026-12-13'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout assistant branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           fetch-depth: 0
 
       - name: Setup Node
@@ -95,6 +111,9 @@ jobs:
           git diff --check
 
       - name: Commit formatting to the assistant branch only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
@@ -105,5 +124,16 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -u
-          git commit -m "style(assistant2): apply Oxfmt [assistant2-frontend-format]"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          target_branch="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            expected_head="${{ github.event.pull_request.head.sha }}"
+            remote_head="$(git ls-remote origin "refs/heads/${target_branch}" | awk '{print $1}')"
+            test "${remote_head}" = "${expected_head}"
+          fi
+          git commit -m "style(fakap): apply Oxfmt to dashboard and pricing UI [assistant2-frontend-format]"
+          git push origin "HEAD:refs/heads/${target_branch}"
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            for workflow in tests.yml assistant2-validation.yml operations-mysql.yml payment-gateway.yml security-audit.yml assistant1-non-moadian-review.yml assistant3-memory-rag.yml; do
+              gh workflow run "${workflow}" --ref "${target_branch}" --repo "${GITHUB_REPOSITORY}"
+            done
+          fi

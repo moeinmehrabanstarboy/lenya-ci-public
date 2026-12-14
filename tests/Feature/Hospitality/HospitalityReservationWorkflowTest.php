@@ -696,6 +696,37 @@ class HospitalityReservationWorkflowTest extends TestCase
         $this->assertSame($branchId, (int) ($metadata['branch_id'] ?? 0));
     }
 
+    public function test_room_type_codes_are_generated_sequentially_when_omitted(): void
+    {
+        $fixture = $this->hospitalityFixture('هتل آزمون شناسه خودکار');
+        $owner = $fixture['owner'];
+        $tenant = $fixture['tenant'];
+        $workspace = $fixture['workspace'];
+        $branch = $fixture['branch'];
+
+        $base = [$workspace->getKey(), $branch->getKey()];
+        foreach ([
+            ['اتاق خانوادگی', 'RT-02'],
+            ['اتاق ویژه', 'RT-03'],
+        ] as [$name, $expectedCode]) {
+            $this->actingAs($owner)
+                ->withSession($fixture['session'])
+                ->post(route('workspaces.hospitality.room-types.store', $base), [
+                    'name' => $name,
+                    'capacity' => 4,
+                ])
+                ->assertRedirect()
+                ->assertSessionHasNoErrors();
+
+            $this->assertDatabaseHas('hospitality_room_types', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'code' => $expectedCode,
+                'name' => $name,
+            ]);
+        }
+    }
+
     private function hospitalityFixture(string $name): array
     {
         Carbon::setTestNow('2026-12-03 13:00:00');
@@ -733,7 +764,7 @@ class HospitalityReservationWorkflowTest extends TestCase
         $roomTypeId = (int) DB::table('hospitality_room_types')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('code', 'STD')
+            ->where('name', 'اتاق استاندارد')
             ->value('id');
 
         foreach (['101', '102'] as $roomNumber) {

@@ -339,3 +339,118 @@ faqItems.forEach((item) => {
         });
     });
 });
+
+// Click-controlled solutions mega menu. Keep the page behind the panel stationary.
+const solutionMenus = Array.from(
+    document.querySelectorAll<HTMLDetailsElement>('[data-solution-menu]'),
+);
+const solutionMenuPanels = new Map<HTMLDetailsElement, HTMLElement>();
+
+solutionMenus.forEach((menu) => {
+    const panel = menu.querySelector<HTMLElement>('[data-solution-menu-panel]');
+
+    if (!panel) return;
+
+    // The header uses backdrop-filter, which can redefine fixed-position containing blocks.
+    // Portal the panel to body so its coordinates always belong to the viewport.
+    const mainContent = document.querySelector<HTMLElement>('#main-content');
+
+    if (mainContent) {
+        document.body.insertBefore(panel, mainContent);
+    } else {
+        document.body.append(panel);
+    }
+
+    solutionMenuPanels.set(menu, panel);
+});
+
+const syncSolutionMenuState = () => {
+    const activeMenu = solutionMenus.find((menu) => menu.open);
+    const isOpen = Boolean(activeMenu);
+
+    document.documentElement.classList.toggle('solution-menu-open', isOpen);
+    document.body.classList.toggle('solution-menu-open', isOpen);
+
+    solutionMenus.forEach((menu) => {
+        const trigger = menu.querySelector<HTMLElement>(
+            '[data-solution-menu-trigger]',
+        );
+        const panel = solutionMenuPanels.get(menu);
+
+        trigger?.setAttribute('aria-expanded', String(menu.open));
+        panel?.classList.toggle('is-open', menu.open);
+
+        if (!menu.open) return;
+
+        const triggerBottom = trigger?.getBoundingClientRect().bottom ?? 0;
+        const panelTop = Math.max(8, Math.ceil(triggerBottom + 10));
+
+        panel?.style.setProperty('--solution-menu-top', panelTop + 'px');
+    });
+};
+
+solutionMenus.forEach((menu) => {
+    menu.addEventListener('toggle', () => {
+        if (menu.open) {
+            solutionMenus.forEach((otherMenu) => {
+                if (otherMenu !== menu) otherMenu.open = false;
+            });
+        }
+
+        syncSolutionMenuState();
+    });
+
+    solutionMenuPanels
+        .get(menu)
+        ?.querySelectorAll<HTMLAnchorElement>('a')
+        .forEach((link) => {
+            link.addEventListener('click', () => {
+                menu.open = false;
+                syncSolutionMenuState();
+            });
+        });
+
+    solutionMenuPanels
+        .get(menu)
+        ?.querySelector<HTMLButtonElement>('[data-solution-menu-close]')
+        ?.addEventListener('click', () => {
+            menu.open = false;
+            syncSolutionMenuState();
+            menu
+                .querySelector<HTMLElement>('[data-solution-menu-trigger]')
+                ?.focus({ preventScroll: true });
+        });
+});
+
+document.addEventListener('click', (event) => {
+    const target = event.target;
+
+    if (
+        target instanceof Element &&
+        (target.closest('[data-solution-menu]') ||
+            target.closest('[data-solution-menu-panel]'))
+    ) {
+        return;
+    }
+
+    solutionMenus.forEach((menu) => {
+        menu.open = false;
+    });
+    syncSolutionMenuState();
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+
+    const activeMenu = solutionMenus.find((menu) => menu.open);
+    if (!activeMenu) return;
+
+    event.preventDefault();
+    activeMenu.open = false;
+    syncSolutionMenuState();
+    activeMenu
+        .querySelector<HTMLElement>('[data-solution-menu-trigger]')
+        ?.focus();
+});
+
+window.addEventListener('resize', syncSolutionMenuState, { passive: true });

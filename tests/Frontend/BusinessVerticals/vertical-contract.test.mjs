@@ -1104,3 +1104,54 @@ void test('live restaurant billing uses server-issued split bills, immutable tax
     assert.match(source, /مبالغ و مالیات در هر فاکتور ثابت شده‌اند/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('gaming dashboard supplies the branch collection expected by the branch switcher', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    const switcher = read(
+        'resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx',
+    );
+
+    assert.ok(page.includes('branches: {'));
+    assert.ok(page.includes('branches={props.branches}'));
+    assert.ok(!page.includes('availableBranches'));
+    assert.ok(switcher.includes('Array.isArray(branches)'));
+    assert.ok(switcher.includes('branches.map('));
+});
+
+void test('gaming bill payments default only unambiguous destinations and explain missing finance setup', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+
+    const contracts = [
+        'function paymentAccountOptions(',
+        'account.currency === session.bill?.currency',
+        'account.branch_id === null || account.branch_id === branch.id',
+        "return accounts.length === 1 ? String(accounts[0].id) : '';",
+        'props.incomeCategories.length === 1',
+        'function paymentConfigurationNotice(',
+        '): PaymentConfigurationGuide | null',
+        'const paymentGuide = paymentConfigurationNotice(session);',
+        "title: 'حساب دریافت وجه برای این صورتحساب آماده نیست'",
+        "title: 'دسته درآمد برای ثبت پرداخت آماده نیست'",
+        "title: 'پیش‌نیازهای ثبت پرداخت کامل نیست'",
+        'یک حساب فعال با ارز «',
+        'دسته درآمد فعال در فضای کاری ایجاد کنید.',
+        'col-span-full overflow-hidden rounded-2xl',
+        '/financial-accounts',
+        '/ledger',
+        'مدیریت حساب‌های مالی',
+        'مدیریت دسته‌های مالی',
+        'paymentGuide.requiresSelection',
+        '!selectedPaymentAccountId(session)',
+        '!selectedPaymentCategoryId(session)',
+        "paymentAmounts[session.id] ?? bill?.remainingAmount ?? ''",
+        'value={selectedPaymentAccountId( session, )}',
+        'value={selectedPaymentCategoryId( session, )}',
+    ];
+
+    for (const contract of contracts) {
+        assert.ok(
+            page.includes(contract),
+            'Missing gaming payment contract: ' + contract,
+        );
+    }
+});

@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Payments;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Services\Payments\VandarCheckoutService;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class CreateCheckoutController extends Controller
 {
@@ -15,6 +17,7 @@ class CreateCheckoutController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         VandarCheckoutService $checkout,
+        EntitlementService $entitlements,
     ): RedirectResponse {
         $data = $request->validate([
             'plan' => ['required', 'string', 'exists:plans,code'],
@@ -32,7 +35,19 @@ class CreateCheckoutController extends Controller
         $plan = Plan::query()
             ->where('code', $data['plan'])
             ->where('is_active', true)
+            ->where('is_published', true)
             ->firstOrFail();
+
+        $currentSubscription = $tenant->subscription()->with('plan')->first();
+
+        if (
+            $currentSubscription?->plan
+            && $entitlements->isPlanDowngrade($currentSubscription->plan, $plan)
+        ) {
+            throw ValidationException::withMessages([
+                'plan' => 'برای تنزل پلن، از مسیر انتخاب فضاهای باقی‌مانده استفاده کنید.',
+            ]);
+        }
 
         return redirect()->away(
             $checkout->create(

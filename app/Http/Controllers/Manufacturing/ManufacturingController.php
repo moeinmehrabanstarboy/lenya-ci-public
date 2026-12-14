@@ -67,7 +67,6 @@ final class ManufacturingController extends Controller
     public function storeWorkCenter(Request $request, int $workspace): RedirectResponse
     {
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:40'],
             'name' => ['required', 'string', 'max:160'],
             'branch_id' => ['nullable', 'integer', 'min:1'],
             'minutes_per_shift' => ['required', 'integer', 'min:1', 'max:1440'],
@@ -116,7 +115,6 @@ final class ManufacturingController extends Controller
     public function storeWorkStation(Request $request, int $workspace, int $center): RedirectResponse
     {
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:40'],
             'name' => ['required', 'string', 'max:160'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
         ]);

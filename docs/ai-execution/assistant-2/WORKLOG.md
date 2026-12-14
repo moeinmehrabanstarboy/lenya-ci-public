@@ -1,0 +1,157 @@
+# WORKLOG — دستیار دوم
+
+این فایل تاریخچه append-only است. هر رکورد باید UTC، Code SHA، تغییرات، Deliverableهای تکمیل‌شده و NEXT_ACTION را ثبت کند.
+
+## 2026-12-07 — ایجاد مأموریت مستقل v2
+- Branch: ai-200-assistant-2-tools-forms
+- Base: 08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98
+- مأموریت پایدار Tools/Actions/Forms و مرزهای مالکیت ثبت شد.
+- قرارداد Integration v1 و Interfaceهای مشترک در شاخه موجود است.
+- پیشرفت اجرایی: 0٪.
+- NEXT_ACTION: مطابق STATUS.md.
+
+## 2026-12-07 — تکمیل بازنویسی مأموریت مستقل v2 و پروتکل Resume
+
+- شرح وظایف ثابت در START-HERE کامل و اختصاصی این دستیار ثبت شد.
+- PROMPT.md برای شروع سریع ایجاد شد و دستیار را ملزم می‌کند قبل از توسعه شرح وظایف کامل را بخواند.
+- STATUS.md چک‌لیست Deliverableها، درصد واقعی و NEXT_ACTION دقیق را نگه می‌دارد.
+- قرارداد INTEGRATION-CONTRACTS-v1 و Interfaceهای مشترک در هر چهار شاخه همسان ثبت شدند.
+- پروتکل توقف: Commit کد، سپس Commit جداگانه STATUS و ثبت WORKLOG؛ قبل از توقف GitHub HEAD بررسی شود.
+- پروتکل Resume: خواندن START-HERE/STATUS/WORKLOG، بررسی HEAD و Commitهای بعد از آخرین Code SHA، بازیابی تغییرات و ادامه دقیق از NEXT_ACTION؛ شروع از صفر ممنوع.
+- استقلال: وابستگی به شاخه دیگر با Adapter و Contract test حل می‌شود؛ انتظار برای Merge ممنوع.
+- وضعیت پیاده‌سازی اجرایی همچنان 0٪ است؛ فقط مأموریت و اسناد هماهنگی آماده شده‌اند.
+- تست‌های امنیتی، بار و CI جامع برای QA نهایی موکول شده‌اند.
+- NEXT_ACTION: مطابق STATUS.md همین شاخه.
+
+## 2026-12-07 — Code checkpoint 0917b421bd7d75380cb3afd6d1fe413a9c772bea
+
+- Branch: ai-200-assistant-2-tools-forms.
+- Tool Registry و Schema validator محدود با fail-closed، جلوگیری از کلید تکراری، محدودیت ورودی و خروجی، عمق و اندازه JSON اضافه شد.
+- Permission guard عضویت فعال Tenant/Workspace و Permissionهای اصلی Workspace را بررسی می‌کند.
+- ابزار finance.report.read به Service واقعی BuildFinancialReport وصل شد؛ به دلیل نبود branch-scope کامل در Base این شاخه، نقش‌های مجاز به owner/admin محدود شدند.
+- Provider، Route fragment، تست‌های Unit و مستند Tool Registry اضافه شدند.
+- تست‌ها نوشته شده‌اند اما هنوز اجرا نشده‌اند؛ برای SHA این Commit هیچ Push workflow run از GitHub برگشت داده نشد.
+- Deliverables پیشرفت: Registry 35٪، Read-only 20٪، Action 0٪، Approval 0٪، Idempotency 0٪، Forms 0٪، Audit integration 15٪، API/Docs/tests 20٪.
+- NEXT_ACTION: Action persistence و Preview/Approval/Execute، سپس write tool محدود به سرویس CreateBranch و اتصال Form Registry.
+
+
+## 2026-12-08 — تکمیل vertical slice اولیه Actions و Forms
+
+- Code commits:
+  - 15bf8927b505cc8177aa8f31dac72792f70f204d — Action persistence، encrypted payloads، scoped events و ExecutableAiToolProvider.
+  - 4a984a816fb118de043536e585f76890a4c501f2 — API اجرای Write پس از Approval و workspace.branch.create متصل به CreateBranch.
+  - 16a6356f00233839fb083783388cb782ac7ab679 — Form Registry، Draft رمزنگاری‌شده و endpointهای فرم.
+  - 3d856a6acb822babda86d3bd636a7d2729d251b5 — نمایش اثر تغییر شعبه اصلی و تکمیل missing_fields.
+  - d724930e1401a1fbd2238dc823c3301e1b369efe — تست‌های Feature و idempotency نسخه‌دار.
+  - 689e4a34e9e4a0bc10f17bd65d3f82055746c5ea — نگاشت ValidationError به API envelope استاندارد 422.
+  - 1387f77bfcfc60867f9c1cedb6804dad810cc6a4 — کنترل مجدد Permission در Approval و خواندن Action.
+  - 5641c220a0a8ce35ad30681103a4e6e9d9e78c01 — لغو Action، کنترل نرخ Tool و اصلاح Idempotency Draft.
+  - 07b79a6fc7e8a3f0b656b18e32f468f58b80c5fc — افزودن تست برای تغییر Snapshot و عدم مصرف سهمیه Preview توسط revalidation.
+  - 4a7c4f164c9388d463fe09de9ae61908095694d0 — اصلاح تست rate-limit و fail-closed برای Context کنترل نرخ.
+
+- رفتارهای اضافه‌شده:
+  - Action با وضعیت pending_approval و Snapshot hash ذخیره می‌شود.
+  - Approval به User/Workspace/Tool version/hash و expiry وصل است؛ بازبینی در Execute داده مؤثر را دوباره بررسی می‌کند.
+  - تغییر Preview بعد از تأیید، Approval قبلی را باطل می‌کند.
+  - Execute از قفل ردیف، تراکنش و idempotency استفاده می‌کند؛ نتیجه Action تکمیل‌شده در retry دوباره ساخته نمی‌شود.
+  - مجوز در Approval، Find و Execute مجدداً بررسی می‌شود؛ کاربر با عضویت لغوشده نباید نتیجه یا عملیات قبلی را دریافت کند.
+  - لغو Action برای وضعیت‌های مجاز افزوده شد؛ لغو تکراری idempotent است.
+  - rate limit مجزای Preview و Execute از مشخصات Registry اعمال می‌شود.
+  - workspace.branch.create فقط پس از Approval و از طریق سرویس واقعی CreateBranch اجرا می‌شود؛ منطق اصلی ایجاد شعبه کپی نشده است.
+  - اثر demotion شعبه اصلی و اطلاعات شعبه در Preview نمایش داده می‌شود.
+  - Form Registry فقط فرم‌های allowlist را ارائه می‌دهد؛ Draft با encrypted cast، فیلدهای ناقص، Validation جزئی، TTL، HMAC idempotency و Preview کار می‌کند.
+  - Form preview فقط Action pending_approval می‌سازد و اجرای خودکار ندارد؛ PATCH پس از Preview ممنوع است.
+  - Idempotency فرم با initial_fields_hash از تغییر داده‌های Draft جدا شده است.
+
+- تست‌های نوشته‌شده:
+  - 6 تست Unit در ToolSchemaValidatorTest.
+  - 8 تست Feature در ActionLifecycleTest.
+  - 4 تست Feature در FormDraftWorkflowTest.
+  - مجموع: 18 تست نوشته‌شده، اجرا نشده.
+
+- CI:
+  - برای push روی شاخه هنوز workflow run قابل مشاهده نبود.
+  - CI سبز اعلام نمی‌شود؛ Draft PR و تست دقیق روی MySQL 8.4/SQLite/PHP static/Security Audit لازم است.
+  - Benchmark و تست ۲۰۰ کاربر فعال انجام نشده‌اند.
+
+- وضعیت شاخه در آخرین بررسی: ai-200-assistant-2-tools-forms روی 4a7c4f164c9388d463fe09de9ae61908095694d0؛ development روی 8132e62810546ea866bd04ae9f0a5273017fde23؛ 25 ahead و 203 behind، diverged.
+- هیچ Merge/Force push/Rebase به development یا main انجام نشد. هیچ شاخه دیگری تغییر نکرد.
+- پیشرفت اجرایی تخمینی: 42٪؛ به دلیل فقط یک Read tool و یک فرم/Write tool، عدم اجرای تست‌ها و باقی‌ماندن CI، MySQL concurrency، گسترش پوشش ماژول‌ها و QA ظرفیت.
+- NEXT_ACTION: ثبت Draft PR به development، اجرای CI واقعی و رفع خطاهای دقیق همان HEAD؛ سپس گسترش Catalog واقعی ابزارها و Forms.
+
+
+## 2026-12-09 — تکمیل رفع خطاهای اختصاصی و اجرای CI دستیار دوم
+
+- **Code HEAD:** `00d17880bc70962644ab32a8e2c12a24a0843329`
+- **Dedicated Assistant 2 CI:** run `48404101003` موفق؛ 37 تست اختصاصی Unit/Feature با 130 assertion.
+- **MySQL 8.4:** همان Run تعداد 947 تست موفق، 1 Skip و 7,249 assertion؛ rollback/reapply مهاجرت‌های اخیر موفق.
+- **Operations/MySQL validation:** run `48404101128` موفق، 947 پاس، 1 Skip، 7,249 assertion.
+- **Security:** job اختصاصی A2 موفق؛ Payment/Vandar run `48404101165` موفق.
+- **Static/Frontend:** PHPStan بدون warning/lint روی 199 فایل؛ Pint روی 34 فایل؛ frontend Node tests تعداد 193 پاس؛ build انجام شد.
+- **اصلاح تست Manufacturing:** Facade دیتابیس به تست import شد و BOM قبل از ایجاد Production Order به‌درستی Approve شد؛ رفتار سرویس یا Assertion حذف نشد.
+- **اصلاح تست Forms:** آرایه چهارعضوی helper به‌شکل درست destructure شد؛ FormDraftWorkflowTest اکنون در CI موفق است.
+- **اصلاح قرارداد DECIMAL:** مقدار planned/produced quantity در ManufacturingOrdersReadTool به رشته 4 رقم اعشار normalize می‌شود تا تفاوت SQLite و MySQL باعث تغییر قرارداد ابزار نشود. تست Manufacturing read tool نیز اکنون سبز است.
+- **Full SQLite suite عمومی:** run `48404101203` شکست: 710 تست، 5,360 assertion، 5 error، 15 failure و 13 skipped. پنج Error در ProjectAccountingWorkflowTest (تکرار شناسه صورت‌وضعیت، درصد Audit مرحله پروژه، و مبلغ Release تضمین) است. 15 failure شامل 2 Financial، 10 Manufacturing و 3 Operations بوده و عمدتاً نمایش DECIMAL در SQLite را به‌صورت عدد به‌جای رشته چهاررقمی نشان می‌دهد. خطاها خارج از تست‌های اختصاصی A2 هستند و برای پذیرش کل Candidate هنوز باید ریشه‌یابی شوند.
+- **PRها:** PR اصلی #84 همچنان حفظ است؛ PR #89 برای انتقال A2 به integration candidate باز است و هنوز ادغام نشده.
+- **Progress:** حدود 82% آمادگی ماژول/70% یکپارچگی؛ این مرحله به‌عنوان 100% ثبت نمی‌شود تا A2 UI/API E2E و full-suite QA موفق شوند.
+- **NEXT ACTION:** ادغام PR #89 فقط پس از تطبیق SHAها در Candidate؛ اجرای واقعی RAG→Chat→Citation→History/Replay و Action/Form approval در Candidate؛ سپس رفع خطاهای Full SQLite و تکرار تست.
+
+## 2026-12-11 — افزودن ابزار خواندن کارکنان شعبه در development
+
+- Branch: `development`
+- Feature commit: `6a9822341204d8e6461939d581c266fce664a653` — ثبت ابزار `workspace.branch.staff.read` و اتصال به سرویس رسمی `ManageBranchMembers::listing`.
+- Test commit: `9d6f23a55b055293555d375959244803aa9d7317` — تست مالک Workspace، عضو شعبه، منع مشاهده شعبه دیگر و عدم افشای email/user_id.
+- Documentation commit: `24d02bae8cb9416ddaad82784c45a8b8a0228079`.
+- Follow-up commits: `ed93a4403ee80df263b92a06bb288d2d5eaab661` برای مرتب‌سازی PHPDoc و `ba05fe456f49234325aeeadec08957403ea8fa78` برای محدودسازی طول رشته‌های خروجی مطابق Schema.
+- رفتار امنیتی: شناسه شعبه فقط در Tenant و Workspace معتبر resolve می‌شود؛ سرویس اصلی محدوده دسترسی مدیران و اعضای شعبه را دوباره کنترل می‌کند. خروجی حداکثر ۲۰ عضو فعال دارد و فقط name/role/status/is_default را برمی‌گرداند.
+- سطح داده: ایمیل، شناسه کاربر و سایر فیلدهای تماس در DTO ابزار وجود ندارند.
+- GitHub Actions برای SHA کد `ba05fe45` آغاز شده؛ CI نهایی تا اتمام runهای آخر تأییدشده محسوب نمی‌شود.
+- NEXT_ACTION: تکمیل بررسی CI روی HEAD جدید توسعه‌یافته، رفع خطاهای احتمالی و سپس گسترش ابزارهای واقعی با سرویس‌های مجاز باقیمانده.
+
+## 2026-12-11 — افزودن فرم و Action ویرایش محدود مشخصات شعبه
+
+- Branch: `development`
+- Feature commit: `1954de7153842286c349e9d26ab5a407516758ff` — تعریف Tool با سطح ریسک medium و نیازمند Approval، اتصال Preview/Execute به سرویس رسمی `UpdateBranch`.
+- Form commit: `ca617841af26484c40627730ae29275273280a3b` — افزودن Form رسمی `workspace.branch.update`.
+- Test commit: `fb8018378b67cbe56ca5c26dd0928bae93127b95` — آزمون چرخه فرم: عدم تغییر قبل از Approval، نمایش سه تغییر مجاز، Approval، اجرای تکرارپذیر و عدم تغییر کد/وضعیت/شعبه اصلی؛ پنهان‌سازی برای نقش فاقد مجوز.
+- Documentation commits: `f02efe5da1acab2c8836d8c0ac8b04b51498c1b6`, `eb8100def060c54a4f8fedf9ed9e70378251412e`, `972ad2b51789b7a0e81d3ed018217e096d3454f0`.
+- Scope restriction: فقط name/province/city؛ هیچ داده تماس، کد شعبه، تغییر وضعیت یا انتقال main-branch از مسیر AI قابل اجرا نیست.
+- اجرای نهایی به ActionLifecycle و UpdateBranch service سپرده شده؛ Preview صرفاً خواندن است و Snapshot قبل از Execute دوباره اعتبارسنجی می‌شود.
+- CI روی SHA کد `fb8018378b67cbe56ca5c26dd0928bae93127b95`: Security Audit سبز؛ Tests و MySQL در حال اجرا/صف.
+- NEXT_ACTION: تکمیل CI و ثبت نتیجه دقیق؛ سپس ادامه گسترش Tools/Forms از سرویس‌های مجاز موجود.
+
+## 2026-12-12 — افزودن دایرکتوری شعب Workspace و تأیید CI
+
+- Branch: `development`
+- Feature commit: `ed51af623f5df29cd511ec6eecf47952844a6b74` — ابزار Read-only با کلید `workspace.branches.read`.
+- Test commit: `b96917a4ee9ebffaf943ec5aa1ef083647de0451` — جداسازی داده شعب میان دو Workspace یک Tenant، عدم افشای contact data و رد کاربر خارج از scope.
+- Documentation commits: `f80146be56dde7b2c247270f50c089d552581871`, `a13d7ebb33f0b2be5402c9771ec365d050e1d992`.
+- Scope: فقط Tenant/Workspace/Organization جاری و فقط `branches.view`; حداکثر ۱۰۰ شعبه و DTO بدون تلفن/ایمیل/نشانی/کدپستی.
+- Verified CI on code/test SHA `b96917a4`:
+  - Tests run `48933431125`: success; SQLite Full Suite, Regression, migration rollback/reapply, static quality, OpenAPI, frontend contracts/build, browser/Axe and real Action/Form E2E, live Qwen Persian + function calling + Workspace RAG/Citation/History/Replay, Piper/Whisper round-trip.
+  - MySQL 8.4 run `48933431091`: success; migrations, complete Laravel suite, rollback/reapply.
+  - Security Audit run `48933431107`: success.
+- The following documentation checkpoint commit: `90a691dd4a0662bf863658827643a44b5221d35a`.
+- Gated authenticated staging load was skipped; no production 1,000-VU capacity claim is made.
+- NEXT_ACTION: connect `workspace.branches.read` with `workspace.branch.update` form UX so the model selects a branch by visible name while the server rechecks branch scope and approval Snapshot before mutation.
+
+
+
+## 2026-12-12 — گزارش دوره‌ای پروژه و اعمال سیاست ریسک در Backend
+
+- **Branch:** `development` — مخزن `moeinmehrabanstarboy/lenya-ci-public`.
+- **Project period report:** ابزار Read-only جدید `projects.period.report.read@1.0.0` با ورودی بازه‌ی حداکثر ۳۶۶ روز، مجوزهای هم‌زمان `projects.view` و `finance.view` و DTO حداکثر ۵۰ پروژه به `ActionsToolProvider` افزوده شد. پیاده‌سازی فقط `ProjectAccountingService::periodReport` را فراخوانی می‌کند و منطق Ledger، ارز یا Branch Authorization را تکرار نمی‌کند.
+- **Test:** `ProjectPeriodReportReadToolTest` مسیرهای واقعی پروژه و Ledger را در دو شعبه می‌سازد؛ عضو شعبه فقط پروژه‌ی شعبه مجاز را می‌بیند، مالک هر دو را می‌خواند، کاربر فاقد `finance.view` رد می‌شود، بازه معکوس/بیش از ۳۶۶ روز رد می‌شود و تعداد Ledger قبل/بعد از Read ثابت می‌ماند.
+- **Currency correction:** اجرای اولیه‌ی تست با USD/EUR شکست خورد، چون سرویس رسمی ایجاد پروژه عمداً ارز هر پروژه را با ارز پایه Organization یکسان می‌خواهد. تست به‌جای تغییر اعتبارسنجی کسب‌وکار، ارز واقعی Organization را از DB می‌خواند؛ هر دو پروژه همان ارز را دارند و هیچ جمع پولی تجمیعی ساخته نمی‌شود. شرح ابزار و سند گزارش نیز با این invariant هماهنگ شدند.
+- **Backend risk enforcement:** کلاس `ToolRiskPolicy` اضافه شد. فقط ریسک‌های `low` و `medium` از مرز Approval/Execute می‌گذرند؛ مقدار `high`، `critical`، نامعتبر یا فاقد فیلد ریسک Fail-closed است. کنترل در `ActionLifecycleService::approve/execute` و `ToolRegistry::execute` انجام می‌شود، بنابراین مسیر مستقیم API یا Registry نمی‌تواند محدودیت UI را دور بزند. Preview همچنان برای نمایش اثر عمل پرریسک ممکن است؛ اجرا تا زمان عرضه‌ی step-up authorization مجاز نیست.
+- **Security tests:** تست‌های جدید Approval پرریسک از Backend، فراخوانی مستقیم Registry، رکوردی که وضعیت Approved آن از قبل ذخیره شده و تعریف Tool بدون risk را پوشش می‌دهند. Writeهای کم/متوسط قبلی حفظ شده‌اند.
+- **Forms documentation:** جدول `FORM-REGISTRY-v1.md` با سه فرم واقعی `projects.project.create`، `workspace.branch.create` و `workspace.branch.update` هماهنگ شد. فیلدهای فرم ویرایش شعبه اکنون `branch_name` و `branch_code` (در صورت ابهام نام) را توصیف می‌کنند؛ هیچ فرم اجرایی حذف نشد.
+- **Important commits:** ابزار و تست پروژه: `9abd90d60e69a578c58ca29895715a9aa05491d7`, `19c51bdc4af6ad7db7346af8d67867d82646ba97`; contract/doc: `a83436442df1f6e85c060b07e1faf3059549afa6`, `2560cf65c3eafe4b4d102e9532a296d86db19523`, `37981e9d2ec66a99ea3d38d6e5c808adbfa4252c`; test fixture correction: `453f3598783d793e6899cba69043e4076a212635`; tool description invariant: `8b6043c4e888f6bc89482be35460840582345028`. Risk policy, lifecycle/registry enforcement, security tests and related documentation are present on the same development history.
+- **SQLite and quality CI:** run `48935620386`, quality job `150508138664`, passed on behavior-equivalent SHA `453f3598783d793e6899cba69043e4076a212635`: full SQLite suite **1,138 tests / 9,408 assertions / 13 skipped / 0 failures**; SQLite regression tests; migration rollback/reapply; static quality; OpenAPI lint; frontend contract tests; frontend build; loyalty regression all passed.
+- **Security Audit:** run `48935264409` passed on SHA `8601610892612263e108dbe1152f2eda011608a5`, after backend risk enforcement was included.
+- **Not yet green on the latest feature set:** the MySQL 8.4 run `48935620384` was cancelled during final rollback/reapply after a later push; live Qwen, Browser/Axe and Piper/Whisper jobs in `48935620386` were also cancelled by later pushes. They must be retried on the tested feature SHA. The old MySQL failure was the now-corrected USD/EUR fixture; do not report MySQL post-fix as passed until a full rerun succeeds.
+- **Capacity:** gated authenticated staging load was skipped; no production 1,000-VU claim. `periodReport` materializes all grouped project rows before provider DTO truncation, so performance at very large Workspace scale remains to measure.
+- **Progress:** A2 module readiness estimated at **88%**, integration acceptance at **82%**. The estimates exclude the still-pending MySQL/live/browser reruns, complete step-up auth for High/Critical, further vertical/service catalog coverage and real authenticated capacity measurement.
+- **Main safety:** `main` remains at `e8a458e96ed9d49595469aaa0a87c5961a044729`; no merge, rebase or force-push to main and no branch/PR deletion.
+- **Checkpoint:** `STATUS.md` refreshed for this phase in commit `fbd272004aae7c0baa72dec5467ee66b08752f7f`. Historical entries in this WORKLOG are retained; this entry is append-only.
+- **NEXT_ACTION:** retry the cancelled Qwen Persian, Browser/Axe, Piper/Whisper, MySQL 8.4 and Security jobs on the tested code SHA; inspect MySQL rollback/reapply; then continue only with additional non-duplicative, permission-backed Tool/Form paths.

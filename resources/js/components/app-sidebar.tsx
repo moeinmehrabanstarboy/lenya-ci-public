@@ -6,6 +6,7 @@ import {
     ChevronsUpDown,
     FolderGit2,
     LayoutGrid,
+    Megaphone,
 } from 'lucide-react';
 
 import AppLogo from '@/components/app-logo';
@@ -54,7 +55,17 @@ const footerNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
-    const { tenancy } = usePage<{ tenancy: Tenancy }>().props;
+    const { tenancy, growth } = usePage<{
+        tenancy: Tenancy;
+        growth: { isPlatformAdmin: boolean };
+    }>().props;
+    const navItems: NavItem[] = growth.isPlatformAdmin
+        ? [...mainNavItems, {
+            title: 'بازاریابی',
+            href: '/admin/growth',
+            icon: Megaphone,
+        }]
+        : mainNavItems;
 
     const currentTenant = tenancy.currentTenant;
 
@@ -143,7 +154,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain items={navItems} />
             </SidebarContent>
 
             <SidebarFooter>

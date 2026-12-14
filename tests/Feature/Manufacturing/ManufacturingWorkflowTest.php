@@ -39,8 +39,8 @@ class ManufacturingWorkflowTest extends TestCase
         $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
-            ['name' => $name],
-            ['name' => $name.' سازمان', 'business_type' => 'retail'],
+            ['name' => $name, 'workspace_profile' => 'industrial.factory'],
+            ['name' => $name.' سازمان', 'industry_type' => 'factory'],
         );
         app(CurrentTenant::class)->set($tenant);
 
@@ -86,6 +86,67 @@ class ManufacturingWorkflowTest extends TestCase
             'type' => 'product',
             'unit' => 'عدد',
             'track_inventory' => true,
+        ]);
+    }
+
+    public function test_manufacturing_line_and_station_codes_are_generated_in_their_own_scopes(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('شناسه‌های خودکار تولید');
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(ManufacturingService::class);
+
+        $firstCenter = $service->storeWorkCenter($workspace->getKey(), $owner, [
+            'name' => 'خط مونتاژ اول',
+            'minutes_per_shift' => 480,
+            'shifts_per_day' => 1,
+            'idempotency_key' => 'auto-manufacturing-line-0001',
+        ]);
+        $secondCenter = $service->storeWorkCenter($workspace->getKey(), $owner, [
+            'name' => 'خط مونتاژ دوم',
+            'minutes_per_shift' => 480,
+            'shifts_per_day' => 1,
+            'idempotency_key' => 'auto-manufacturing-line-0002',
+        ]);
+
+        $firstStation = $service->storeWorkStation($workspace->getKey(), $firstCenter, $owner, [
+            'name' => 'ایستگاه مونتاژ اول',
+            'idempotency_key' => 'auto-manufacturing-station-001',
+        ]);
+        $secondStation = $service->storeWorkStation($workspace->getKey(), $firstCenter, $owner, [
+            'name' => 'ایستگاه مونتاژ دوم',
+            'idempotency_key' => 'auto-manufacturing-station-002',
+        ]);
+        $otherCenterStation = $service->storeWorkStation($workspace->getKey(), $secondCenter, $owner, [
+            'name' => 'ایستگاه خط دوم',
+            'idempotency_key' => 'auto-manufacturing-station-003',
+        ]);
+
+        $this->assertDatabaseHas('manufacturing_work_centers', [
+            'id' => $firstCenter,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'LINE-01',
+        ]);
+        $this->assertDatabaseHas('manufacturing_work_centers', [
+            'id' => $secondCenter,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'LINE-02',
+        ]);
+        $this->assertDatabaseHas('manufacturing_work_stations', [
+            'id' => $firstStation,
+            'work_center_id' => $firstCenter,
+            'code' => 'MST-01',
+        ]);
+        $this->assertDatabaseHas('manufacturing_work_stations', [
+            'id' => $secondStation,
+            'work_center_id' => $firstCenter,
+            'code' => 'MST-02',
+        ]);
+        $this->assertDatabaseHas('manufacturing_work_stations', [
+            'id' => $otherCenterStation,
+            'work_center_id' => $secondCenter,
+            'code' => 'MST-01',
         ]);
     }
 
@@ -322,6 +383,7 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertSame('0.5000', Decimal::add('0.0000', (string) $material->allowed_scrap_quantity));
 
         $details = $service->orderDetails($workspace->getKey(), $orderId, $owner);
+        $this->assertTrue($details['canManageFinancialReferences']);
         $projectedMaterial = collect($details['materials'])->firstWhere('id', $material->id);
         $this->assertSame('10.0000', (string) $projectedMaterial->base_required_quantity);
         $this->assertSame('10.0000', (string) $projectedMaterial->remaining_required_quantity);

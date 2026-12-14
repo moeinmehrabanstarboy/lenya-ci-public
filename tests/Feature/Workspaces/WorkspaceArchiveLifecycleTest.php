@@ -5,10 +5,10 @@ namespace Tests\Feature\Workspaces;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
-use App\Services\Workspaces\CreateBranch;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -53,7 +53,8 @@ class WorkspaceArchiveLifecycleTest extends TestCase
         $this->assertDatabaseHas('branches', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'code' => 'ARCHIVE-BRANCH',
+            'name' => 'شعبه حفظ‌شده',
+            'code' => 'BR-01',
         ]);
         $this->assertDatabaseHas('financial_accounts', [
             'tenant_id' => $tenant->getKey(),
@@ -80,6 +81,11 @@ class WorkspaceArchiveLifecycleTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('tenancy.workspaces', function ($workspaces) use ($workspace): bool {
+                    return ! collect($workspaces)->contains(
+                        fn (array $item): bool => (int) $item['id'] === (int) $workspace->getKey(),
+                    );
+                })
+                ->where('tenancy.archivedWorkspaces', function ($workspaces) use ($workspace): bool {
                     $archived = collect($workspaces)->firstWhere('id', $workspace->getKey());
 
                     return $archived !== null
@@ -113,6 +119,23 @@ class WorkspaceArchiveLifecycleTest extends TestCase
             ->assertForbidden();
 
         $this->assertNotNull($workspace->fresh()->archived_at);
+
+        $this->actingAs($admin)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.workspaces', function ($workspaces) use ($workspace): bool {
+                    return ! collect($workspaces)->contains(
+                        fn (array $item): bool => (int) $item['id'] === (int) $workspace->getKey(),
+                    );
+                })
+                ->where('tenancy.archivedWorkspaces', function ($workspaces) use ($workspace): bool {
+                    return ! collect($workspaces)->contains(
+                        fn (array $item): bool => (int) $item['id'] === (int) $workspace->getKey(),
+                    );
+                }),
+            );
     }
 
     public function test_owner_can_restore_archived_workspace_when_plan_quota_allows_it(): void

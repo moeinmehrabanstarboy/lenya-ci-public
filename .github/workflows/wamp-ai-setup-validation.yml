@@ -1,0 +1,203 @@
+name: wamp-ai-setup-validation
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - scripts/setup-wamp-ai.ps1
+      - scripts/start-local-ai-voice.ps1
+      - scripts/fix-wamp-ai-voice-config.ps1
+      - scripts/benchmark-wamp-ai.ps1
+      - scripts/download-whisper-model.py
+      - tests/Support/LiveSpeechService/test_whisper_download.py
+      - tests/Support/LiveSpeechService/audio_media.py
+      - tests/Support/LiveSpeechService/test_audio_media.py
+      - tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
+      - docs/ai-execution/WAMP-LOCAL-AI-SETUP.md
+      - .env.example
+      - package.json
+      - .github/workflows/wamp-ai-setup-validation.yml
+  pull_request:
+    branches:
+      - development
+    paths:
+      - scripts/setup-wamp-ai.ps1
+      - scripts/start-local-ai-voice.ps1
+      - scripts/fix-wamp-ai-voice-config.ps1
+      - scripts/benchmark-wamp-ai.ps1
+      - scripts/download-whisper-model.py
+      - tests/Support/LiveSpeechService/test_whisper_download.py
+      - tests/Support/LiveSpeechService/audio_media.py
+      - tests/Support/LiveSpeechService/test_audio_media.py
+      - tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs
+      - docs/ai-execution/WAMP-LOCAL-AI-SETUP.md
+      - .env.example
+      - package.json
+      - .github/workflows/wamp-ai-setup-validation.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wamp-ai-setup-validation-development
+  cancel-in-progress: false
+
+jobs:
+  powershell-and-contracts:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout development
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+
+      - name: Parse PowerShell scripts
+        shell: pwsh
+        run: |
+          $files = @(
+            'scripts/setup-wamp-ai.ps1',
+            'scripts/start-local-ai-voice.ps1',
+            'scripts/fix-wamp-ai-voice-config.ps1',
+            'scripts/benchmark-wamp-ai.ps1'
+          )
+          foreach ($file in $files) {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Join-Path $PWD $file),
+              [ref] $tokens,
+              [ref] $parseErrors
+            ) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $parseErrors | Format-List
+              throw "PowerShell parsing failed: $file"
+            }
+          }
+
+      - name: Verify official CPython 3.11.9 standalone installer and private runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $env:RUNNER_TEMP 'python-3.11.9-amd64.exe'
+          $url = 'https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe'
+          $expectedHash = '5EE42C4EEE1E6B4464BB23722F90B45303F79442DF63083F05322F1785F5FDDE'
+
+          function Invoke-ResilientDownload {
+            param([string] $Uri, [string] $Destination)
+            try {
+              if ($PSVersionTable.PSVersion.Major -lt 6) {
+                [Net.ServicePointManager]::SecurityProtocol =
+                  [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+              }
+              $null = Invoke-WebRequest -Uri $Uri -OutFile $Destination -UseBasicParsing -TimeoutSec 600
+            }
+            catch {
+              Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+              $curl = Get-Command 'curl.exe' -ErrorAction SilentlyContinue
+              if ($null -eq $curl) { throw }
+              & $curl.Source --fail --location --silent --show-error --retry 3 --connect-timeout 20 --max-time 600 --output $Destination $Uri
+              if ($LASTEXITCODE -ne 0) { throw "curl.exe failed: $LASTEXITCODE" }
+            }
+          }
+
+          Invoke-ResilientDownload -Uri $url -Destination $installer
+          $actualHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToUpperInvariant()
+          if ($actualHash -ne $expectedHash) {
+            throw 'The official CPython 3.11.9 installer failed its SHA-256 integrity check.'
+          }
+          $signature = Get-AuthenticodeSignature -FilePath $installer
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Python Software Foundation') {
+            throw 'The CPython installer Authenticode signature is not valid.'
+          }
+
+          $runtime = Join-Path $env:RUNNER_TEMP 'lenya-python-3.11'
+          New-Item -ItemType Directory -Force -Path $runtime | Out-Null
+          $arguments = @(
+            '/quiet', 'InstallAllUsers=0', 'PrependPath=0',
+            'Include_launcher=0', 'Include_test=0', 'Include_pip=1',
+            'Include_doc=0', 'Include_tcltk=0',
+            ('TargetDir="{0}"' -f $runtime)
+          )
+          $process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "Python 3.11.9 installation failed: $($process.ExitCode)"
+          }
+
+          $python = Join-Path $runtime 'python.exe'
+          if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
+            throw 'The standalone installer did not create python.exe in the private target directory.'
+          }
+          $version = & $python -c 'import sys, struct; print("%d.%d.%d;%d" % (sys.version_info.major, sys.version_info.minor, sys.version_info.micro, struct.calcsize("P") * 8))'
+          if ($LASTEXITCODE -ne 0 -or $version.Trim() -ne '3.11.9;64') {
+            throw "Expected Python 3.11.9 x64, got: $version"
+          }
+
+          & $python -m venv (Join-Path $env:RUNNER_TEMP 'lenya-voice-venv')
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Creating the test virtual environment with the provisioned runtime failed.'
+          }
+
+          & $python -m py_compile scripts\download-whisper-model.py
+          if ($LASTEXITCODE -ne 0) {
+            throw 'The Whisper model downloader Python script failed syntax validation.'
+          }
+
+          & $python tests\Support\LiveSpeechService\test_whisper_download.py
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Whisper model download retry tests failed.'
+          }
+
+          & $python tests\Support\LiveSpeechService\test_audio_media.py
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Browser audio media type tests failed.'
+          }
+
+      - name: Smoke-test safe text setup without touching the database
+        shell: pwsh
+        run: |
+          $repoRoot = $env:GITHUB_WORKSPACE
+          $testRoot = Join-Path $env:RUNNER_TEMP 'lenya-wamp-ai-setup-test'
+          New-Item -ItemType Directory -Force -Path $testRoot | Out-Null
+          Copy-Item (Join-Path $repoRoot '.env.example') (Join-Path $testRoot '.env.example')
+          Copy-Item (Join-Path $repoRoot '.env.example') (Join-Path $testRoot '.env')
+
+          & (Join-Path $repoRoot 'scripts/setup-wamp-ai.ps1') -ProjectRoot $testRoot -SkipVoice
+          if (-not $?) {
+            throw 'The safe WAMP setup smoke test failed.'
+          }
+
+          & (Join-Path $repoRoot 'scripts/fix-wamp-ai-voice-config.ps1') -ProjectRoot $testRoot -SkipConfigClear
+          if (-not $?) {
+            throw 'The safe WAMP Voice configuration repair smoke test failed.'
+          }
+
+          $localEnv = Get-Content -LiteralPath (Join-Path $testRoot '.env') -Raw
+          if ($localEnv -notmatch '(?m)^AI_RUNTIME_DRIVER=ollama$') {
+            throw 'Local Ollama runtime was not preserved/configured.'
+          }
+          if ($localEnv -notmatch '(?m)^DB_CONNECTION=sqlite$') {
+            throw 'The setup script unexpectedly changed the database connection.'
+          }
+          if ($localEnv -notmatch '(?m)^AI_VOICE_ALLOWED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000$') {
+            throw 'The WAMP repair script did not configure both exact loopback browser origins.'
+          }
+          if ($localEnv -notmatch '(?m)^AI_VOICE_ASR_URL=http://127.0.0.1:8090/asr/transcribe$') {
+            throw 'The WAMP repair script did not configure the local ASR endpoint.'
+          }
+          if ($localEnv -notmatch '(?m)^AI_VOICE_TTS_URL=http://127.0.0.1:8090/tts/synthesize$') {
+            throw 'The WAMP repair script did not configure the local TTS endpoint.'
+          }
+          if ($localEnv -notmatch '(?m)^AI_VOICE_WS_URL=ws://127.0.0.1:8090/live$') {
+            throw 'The WAMP repair script did not configure the local WebSocket endpoint.'
+          }
+          if (-not (Get-ChildItem -LiteralPath $testRoot -Filter '.env.backup-*' -File)) {
+            throw 'The setup script did not create an .env backup.'
+          }
+
+      - name: Run WAMP AI setup contracts
+        run: node --test tests/Frontend/Assistant4/wamp-local-ai-setup.test.mjs

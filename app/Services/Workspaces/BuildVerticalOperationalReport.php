@@ -96,6 +96,11 @@ final class BuildVerticalOperationalReport
         }
 
         $role = (string) $membership->role;
+        if ($vertical === 'gaming'
+            && ! $this->permissions->allows($role, 'reports.view', (int) $workspace->getKey())) {
+            throw new AuthorizationException('برای مشاهده گزارش‌های مدیریتی گیم‌نت، مجوز گزارش لازم است.');
+        }
+
         $canViewWorkspace = $this->permissions->allows($role, 'reports.view', (int) $workspace->getKey());
         $verticalPermission = match ($vertical) {
             'store', 'hospitality' => 'operations.view',

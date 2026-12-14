@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     BarChart3,
     CalendarRange,
@@ -96,9 +96,19 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                             {props.subtitle} · {props.workspace.name}
                         </p>
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <ChartNoAxesCombined className="size-5" />
-                        <span>گزارش بر اساس سوابق ثبت‌شده</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            asChild
+                        >
+                            <Link href="/dashboard">خانه Lenya</Link>
+                        </Button>
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <ChartNoAxesCombined className="size-5" />
+                            <span>گزارش بر اساس سوابق ثبت‌شده</span>
+                        </div>
                     </div>
                 </header>
 

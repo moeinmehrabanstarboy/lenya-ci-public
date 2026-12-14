@@ -340,7 +340,6 @@ final class PublicApiTokenAccessTest extends TestCase
         $response = $this->postJson(
             '/api/v1/workspaces/'.$workspace->getKey().'/products',
             [
-                'sku' => 'API-PRODUCT-001',
                 'name' => 'API created product',
                 'type' => 'product',
                 'unit' => 'piece',
@@ -351,13 +350,13 @@ final class PublicApiTokenAccessTest extends TestCase
                 'Idempotency-Key' => 'api-product-create-scope-0001',
             ],
         )->assertCreated()
-            ->assertJsonPath('data.sku', 'API-PRODUCT-001')
+            ->assertJsonPath('data.sku', 'SKU-01')
             ->assertJsonPath('data.name', 'API created product');
 
         $this->assertDatabaseHas('operations_products', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'sku' => 'API-PRODUCT-001',
+            'sku' => 'SKU-01',
             'name' => 'API created product',
         ]);
         $this->assertNotEmpty($response->json('data.id'));

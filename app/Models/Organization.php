@@ -19,6 +19,8 @@ class Organization extends Model
         'name',
         'legal_name',
         'business_type',
+        'industry_type',
+        'contracting_type',
         'registration_number',
         'tax_id',
         'email',

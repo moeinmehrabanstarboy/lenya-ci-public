@@ -8,10 +8,12 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Subscriptions\EntitlementService;
+use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +24,7 @@ final class ManufacturingService
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
+        private readonly WorkspaceProfileAccess $profileAccess,
         private readonly EntitlementService $entitlements,
         private readonly RecordAuditEvent $auditEvents,
         private readonly RecordFinancialTransaction $financialTransactions,
@@ -29,6 +32,7 @@ final class ManufacturingService
         private readonly SharedOperationsService $operations,
         private readonly ManufacturingLedgerAccountMappingService $ledgerAccountMappings,
         private readonly ManufacturingCostingLedgerService $costingLedger,
+        private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = false): array
@@ -43,6 +47,7 @@ final class ManufacturingService
         $workspace = $workspaceQuery->firstOrFail();
 
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+        $this->profileAccess->assertSupportsModule($workspace, 'manufacturing');
 
         $membership = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
@@ -1111,7 +1116,6 @@ final class ManufacturingService
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
-            $code = strtoupper(trim((string) $data['code']));
             $name = trim((string) $data['name']);
             $branchId = isset($data['branch_id']) && $data['branch_id'] !== '' ? (int) $data['branch_id'] : null;
             $minutesPerShift = filter_var($data['minutes_per_shift'] ?? 480, FILTER_VALIDATE_INT);
@@ -1123,8 +1127,8 @@ final class ManufacturingService
                 throw ValidationException::withMessages(['minutes_per_shift' => 'ظرفیت شیفت‌ها باید معتبر باشد و مجموع ظرفیت روزانه از ۱۴۴۰ دقیقه بیشتر نشود.']);
             }
 
-            if ($code === '' || $name === '' || mb_strlen($code) > 64 || mb_strlen($name) > 160) {
-                throw ValidationException::withMessages(['name' => 'کد و عنوان مرکز تولید الزامی است.']);
+            if ($name === '' || mb_strlen($name) > 160) {
+                throw ValidationException::withMessages(['name' => 'عنوان مرکز تولید معتبر الزامی است.']);
             }
 
             if ($branchId !== null) {
@@ -1151,7 +1155,6 @@ final class ManufacturingService
 
             $hash = hash('sha256', json_encode([
                 'branch_id' => $branchId,
-                'code' => $code,
                 'name' => $name,
                 'minutes_per_shift' => $minutesPerShift,
                 'shifts_per_day' => $shiftsPerDay,
@@ -1171,6 +1174,16 @@ final class ManufacturingService
 
                 return (int) $existing->id;
             }
+
+            $code = $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'workspace',
+                'manufacturing.work_center',
+                'LINE',
+                'manufacturing_work_centers',
+                'code',
+            );
 
             try {
                 $id = (int) DB::table('manufacturing_work_centers')->insertGetId([
@@ -2290,11 +2303,10 @@ final class ManufacturingService
         return DB::transaction(function () use ($workspaceId, $centerId, $actor, $data): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
-            $code = strtoupper(trim((string) ($data['code'] ?? '')));
             $name = trim((string) ($data['name'] ?? ''));
 
-            if ($code === '' || $name === '' || mb_strlen($code) > 64 || mb_strlen($name) > 160) {
-                throw ValidationException::withMessages(['name' => 'کد و عنوان ایستگاه کاری الزامی است.']);
+            if ($name === '' || mb_strlen($name) > 160) {
+                throw ValidationException::withMessages(['name' => 'عنوان ایستگاه کاری معتبر الزامی است.']);
             }
 
             $center = DB::table('manufacturing_work_centers')
@@ -2320,7 +2332,6 @@ final class ManufacturingService
 
             $hash = hash('sha256', json_encode([
                 'center_id' => $centerId,
-                'code' => $code,
                 'name' => $name,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
@@ -2338,6 +2349,17 @@ final class ManufacturingService
 
                 return (int) $existing->id;
             }
+
+            $code = $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'work-center:'.$center->id,
+                'manufacturing.work_station',
+                'MST',
+                'manufacturing_work_stations',
+                'code',
+                ['work_center_id' => (int) $center->id],
+            );
 
             $id = (int) DB::table('manufacturing_work_stations')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
@@ -5449,6 +5471,9 @@ final class ManufacturingService
             'canManage' => $canManage,
             'canViewFinance' => $canViewFinance,
             'canManageFinance' => $canManageFinance,
+            'canManageFinancialReferences' => $canManageFinance
+                && $canViewFinance
+                && in_array((string) $membership->role, ['owner', 'admin'], true),
             'directCostTotal' => $canViewFinance ? $directCostTotal : null,
             'directCostByType' => $canViewFinance ? $directCostByType : [],
             'plannedLaborCost' => $canViewFinance ? $plannedLaborCost : null,

@@ -22,6 +22,12 @@ class GamingCenterController extends Controller
     ): RedirectResponse {
         $branchId = $gaming->workspaceEntryBranchId($workspace, $request->user());
 
+        if ($branchId === null) {
+            return redirect()->route('workspaces.branches.index', [
+                'workspace' => $workspace,
+            ]);
+        }
+
         return redirect()->route('workspaces.gaming.show', [
             'workspace' => $workspace,
             'branch' => $branchId,
@@ -106,7 +112,6 @@ class GamingCenterController extends Controller
         GamingCenterService $gaming,
     ): RedirectResponse {
         $data = $request->validate([
-            'code' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'device_type' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9_-]+$/'],
             'rate_amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
@@ -128,7 +133,6 @@ class GamingCenterController extends Controller
         GamingCenterService $gaming,
     ): RedirectResponse {
         $data = $request->validate([
-            'code' => ['required', 'string', 'min:2', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'device_type' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9_-]+$/'],
             'capacity' => ['required', 'integer', 'min:1', 'max:50'],
@@ -149,7 +153,6 @@ class GamingCenterController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'expected_revision' => ['required', 'integer', 'min:1'],
-            'code' => ['required', 'string', 'min:2', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'device_type' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9_-]+$/'],
             'capacity' => ['required', 'integer', 'min:1', 'max:50'],
@@ -177,7 +180,6 @@ class GamingCenterController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'expected_revision' => ['required', 'integer', 'min:1'],
-            'code' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'device_type' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9_-]+$/'],
             'rate_amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
@@ -484,7 +486,6 @@ class GamingCenterController extends Controller
     {
         $data = $request->validate([
             'tariff_id' => ['required', 'integer', 'min:1'],
-            'code' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'included_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'package_price' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
@@ -498,7 +499,6 @@ class GamingCenterController extends Controller
     public function storeCatalogService(Request $request, int $workspace, int $branch, GamingCenterService $gaming): RedirectResponse
     {
         $data = $request->validate([
-            'code' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'category' => ['required', 'in:food,drink,accessory,rental,other'],
             'unit_name' => ['required', 'string', 'max:24'],
@@ -533,23 +533,23 @@ class GamingCenterController extends Controller
     public function paySessionBill(Request $request, int $workspace, int $branch, int $session, int $bill, GamingCenterService $gaming): RedirectResponse
     {
         $data = $request->validate([
-            'financial_account_id' => ['required', 'integer', 'min:1'],
-            'category_id' => ['required', 'integer', 'min:1'],
+            'financial_account_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'category_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
-        $entryId = $gaming->paySessionBill(
+        $gaming->paySessionBill(
             $workspace,
             $branch,
             $session,
             $bill,
             $request->user(),
-            (int) $data['financial_account_id'],
-            (int) $data['category_id'],
+            isset($data['financial_account_id']) ? (int) $data['financial_account_id'] : null,
+            isset($data['category_id']) ? (int) $data['category_id'] : null,
             (string) $data['amount'],
             $data['idempotency_key'],
         );
 
-        return back()->with('status', 'gaming-session-payment-recorded')->with('ledger_entry_id', $entryId);
+        return back()->with('status', 'gaming-session-payment-recorded');
     }
 }

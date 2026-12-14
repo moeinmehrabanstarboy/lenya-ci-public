@@ -59,6 +59,85 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_shared_operations_generate_party_unit_sku_variant_warehouse_and_price_list_codes(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('شناسه‌های خودکار عملیات');
+        app(CurrentTenant::class)->set($tenant);
+
+        $service = app(SharedOperationsService::class);
+        $unitId = $service->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+        $partyId = $service->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری با شناسه خودکار',
+            'type' => 'customer',
+        ]);
+        $productId = $service->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'auto-generated-product-sku-0001',
+            'name' => 'کالای پایه با شناسه خودکار',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $variantId = app(StoreCatalogExtensionService::class)->createVariant(
+            $workspace->getKey(),
+            $productId,
+            $owner,
+            [
+                'name' => 'رنگ قرمز',
+                'attributes' => ['رنگ' => 'قرمز'],
+                'idempotency_key' => 'auto-generated-variant-sku-0001',
+            ],
+        );
+        $warehouseId = $service->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار با شناسه خودکار',
+        ]);
+        $priceListId = app(StoreCatalogExtensionService::class)->createPriceList(
+            $workspace->getKey(),
+            $owner,
+            [
+                'name' => 'فهرست قیمت خودکار',
+                'currency' => 'IRR',
+                'idempotency_key' => 'auto-generated-price-list-0001',
+            ],
+        );
+
+        $this->assertDatabaseHas('operations_units', [
+            'id' => $unitId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'UNIT-01',
+        ]);
+        $this->assertDatabaseHas('operations_parties', [
+            'id' => $partyId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'PTY-01',
+        ]);
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sku' => 'SKU-01',
+        ]);
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $variantId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sku' => 'SKU-02',
+        ]);
+        $this->assertDatabaseHas('operations_warehouses', [
+            'id' => $warehouseId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'WH-01',
+        ]);
+        $this->assertDatabaseHas('operations_price_lists', [
+            'id' => $priceListId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'PL-01',
+        ]);
+    }
+
     public function test_operations_records_are_restricted_to_active_tenant_and_workspace(): void
     {
         [$owner, $tenantA, $workspaceA] = $this->business('فضای الف');
@@ -253,6 +332,10 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertFalse($page['canManage']);
         $this->assertTrue($page['canManageInventory']);
         $this->assertSame([$branchA->getKey()], $page['inventoryManageBranchIds']);
+        $this->assertSame(1, $page['guideCounts']['activeCatalogItems']);
+        $this->assertSame(1, $page['guideCounts']['activeInventoryProducts']);
+        $this->assertSame(1, $page['guideCounts']['activeWarehouses']);
+        $this->assertSame(0, $page['guideCounts']['activeParties']);
         $this->assertSame(
             [$warehouseA, $warehouseB],
             $page['records']['warehouses']->pluck('id')->map(static fn ($id): int => (int) $id)->sort()->values()->all(),
@@ -2034,7 +2117,7 @@ class SharedOperationsServiceTest extends TestCase
         $unitId = (int) DB::table('operations_units')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
-            ->where('code', 'PKG')
+            ->where('name', 'بسته')
             ->value('id');
         $this->assertGreaterThan(0, $unitId);
 
@@ -2054,7 +2137,7 @@ class SharedOperationsServiceTest extends TestCase
         $productId = (int) DB::table('operations_products')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
-            ->where('sku', 'CATALOG-HTTP-1')
+            ->where('barcode', '900000000001')
             ->value('id');
         $this->assertGreaterThan(0, $productId);
 
@@ -2627,13 +2710,11 @@ class SharedOperationsServiceTest extends TestCase
         [$owner, $tenant, $workspace] = $this->business('مدیریت قیمت‌نامه سازمان');
         $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه مدیر سازمان',
-            'code' => 'ORG-PRICE-A',
             'is_main' => true,
             'status' => 'active',
         ]);
         $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دوم سازمان',
-            'code' => 'ORG-PRICE-B',
             'is_main' => false,
             'status' => 'active',
         ]);
@@ -2654,7 +2735,6 @@ class SharedOperationsServiceTest extends TestCase
 
         $catalog = app(StoreCatalogExtensionService::class);
         $priceListId = $catalog->createPriceList($workspace->id, $organizationManager, [
-            'code' => 'ORG-PRICE-B',
             'name' => 'قیمت‌نامه شعبه دوم',
             'currency' => 'USD',
             'branch_id' => $branchB->id,
@@ -2671,7 +2751,7 @@ class SharedOperationsServiceTest extends TestCase
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
             'branch_id' => $branchB->id,
-            'code' => 'ORG-PRICE-B',
+            'code' => 'PL-01',
         ]);
     }
 
@@ -2758,7 +2838,6 @@ class SharedOperationsServiceTest extends TestCase
         $catalog = app(StoreCatalogExtensionService::class);
         $baseProductId = $operations->storeProduct($workspace->id, $owner, [
             'idempotency_key' => 'variant-history-base-product',
-            'sku' => 'VARIANT-HISTORY-BASE',
             'name' => 'کالای پایه تاریخی',
             'type' => 'product',
             'unit' => 'عدد',
@@ -2766,7 +2845,6 @@ class SharedOperationsServiceTest extends TestCase
         ]);
         $variantId = $catalog->createVariant($workspace->id, $baseProductId, $owner, [
             'name' => 'قرمز',
-            'sku' => 'VARIANT-HISTORY-RED',
             'barcode' => null,
             'attributes' => ['color' => 'red'],
             'idempotency_key' => 'variant-history-create-red',
@@ -2813,7 +2891,7 @@ class SharedOperationsServiceTest extends TestCase
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
             'name' => 'کالای پایه تاریخی',
-            'sku' => 'VARIANT-HISTORY-BASE',
+            'sku' => 'SKU-01',
             'revision' => 1,
         ]);
         $this->assertDatabaseHas('operations_products', [
@@ -2821,7 +2899,7 @@ class SharedOperationsServiceTest extends TestCase
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
             'name' => 'کالای پایه تاریخی — قرمز',
-            'sku' => 'VARIANT-HISTORY-RED',
+            'sku' => 'SKU-02',
             'revision' => 1,
         ]);
     }
@@ -2997,5 +3075,38 @@ class SharedOperationsServiceTest extends TestCase
             'exchange_rate' => '1.1000',
             'base_amount' => '4.4000',
         ]);
+    }
+
+    public function test_operations_dashboard_prerequisite_counts_use_active_workspace_records(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('شمارش پیش‌نیازهای داشبورد');
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->product($owner, $workspace, 'GUIDE-STOCK-ITEM');
+        app(SharedOperationsService::class)->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'guide-service-item',
+            'name' => 'خدمت آزمایشی',
+            'type' => 'service',
+            'unit' => 'بار',
+            'track_inventory' => false,
+        ]);
+        $this->warehouse($owner, $workspace, 'GUIDE-WAREHOUSE');
+        app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'طرف تجاری راهنمای داشبورد',
+            'type' => 'both',
+        ]);
+
+        $page = app(SharedOperationsService::class)->pageData(
+            $workspace->getKey(),
+            $owner,
+            'inventory',
+        );
+
+        $this->assertSame([
+            'activeCatalogItems' => 2,
+            'activeInventoryProducts' => 1,
+            'activeWarehouses' => 1,
+            'activeParties' => 1,
+        ], $page['guideCounts']);
     }
 }

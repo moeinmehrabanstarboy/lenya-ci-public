@@ -11,6 +11,7 @@ use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Integrations\SmsService;
 use App\Services\Integrations\WebhookService;
 use App\Services\Subscriptions\EntitlementService;
+use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
@@ -45,6 +46,7 @@ class HospitalityService
         private readonly ChartOfAccounts $chartOfAccounts,
         private readonly PostFinancialJournalEntry $journalEntries,
         private readonly CurrencyPolicy $currencyPolicy,
+        private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
 
     /**
@@ -241,12 +243,38 @@ class HospitalityService
             ->get(['id', 'name', 'code', 'is_main']);
     }
 
-    public function workspaceEntryBranchId(int $workspaceId, User $actor): int
+    public function workspaceEntryBranchId(int $workspaceId, User $actor): ?int
     {
         $branch = $this->accessibleBranches($workspaceId, $actor)->first();
-        abort_unless($branch, 404);
 
-        return (int) $branch->id;
+        if ($branch) {
+            return (int) $branch->id;
+        }
+
+        $tenant = $this->currentTenant->require();
+        $hasActiveWorkspaceBranch = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('status', 'active')
+            ->exists();
+
+        // A missing accessible branch is not a setup case when active branches
+        // exist but the current user has no access to them.
+        abort_if($hasActiveWorkspaceBranch, 403);
+
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        abort_unless(
+            $this->permissions->allows($workspaceRole, 'branches.view', $workspaceId),
+            403,
+        );
+
+        return null;
     }
 
     private function assertIdempotencyKey(string $key): void
@@ -1111,13 +1139,22 @@ class HospitalityService
     ): int {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, , $branch] = $this->context($workspaceId, $branchId, $actor, true);
-            $code = strtoupper(trim((string) $data['code']));
             $name = trim((string) $data['name']);
             $capacity = (int) $data['capacity'];
 
-            if (preg_match('/^[A-Z0-9._-]{2,40}$/', $code) !== 1 || $name === '' || $capacity < 1 || $capacity > 300) {
+            if ($name === '' || $capacity < 1 || $capacity > 300) {
                 throw ValidationException::withMessages(['room_type' => 'مشخصات نوع اتاق معتبر نیست.']);
             }
+
+            $code = $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'workspace',
+                'hospitality.room_type',
+                'RT',
+                'hospitality_room_types',
+                'code',
+            );
 
             $exists = DB::table('hospitality_room_types')
                 ->where('tenant_id', $tenant->getKey())

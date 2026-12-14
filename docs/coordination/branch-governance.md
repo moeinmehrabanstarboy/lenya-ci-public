@@ -1,10 +1,10 @@
 # Lenya Branch Governance and Active Workstreams
 
-**Audit date:** 2026-12-06  
+**Audit date:** 2026-12-13  
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Integration branch:** `development`  
 **Release branch:** `main`  
-**Status:** Four active workstream branches are authorized. Every other existing branch is frozen for new development.
+**Status:** The standard assistant workstreams plus the owner-assigned Growth, Jack and FAKI workstreams are authorized. Previous source branches remain preserved for audit/recovery.
 
 ## 1. Authorized active branches
 
@@ -14,14 +14,20 @@ Only the following branches may receive new assistant development work:
 |---|---|---|---|
 | 1 | Payroll, insurance, tax, cheques, bank reconciliation and liquidity | `assistant-1-compliance-operations` | No open PR at audit time |
 | 2 | Manufacturing, factory, costing, WIP and project accounting | `assistant-2-manufacturing-costing` | No open PR at audit time |
-| 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | Draft PR #68 |
-| 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux` | Draft PR #67 |
+| 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | No open PR (PR #68 closed) |
+| 3 — Growth | Platform acquisition, campaigns, CRM, analytics, experiments, demos and content | `feature/lenya-growth-platform` | Not opened; owner approval required |
+| 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
+| Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
+| FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |
+| Fakap | Workspace families, shared pricing/subscriptions, entitlements, billing lifecycle and unified workspace dashboard | `feature/lenya-pricing-dashboard-fakap-2026-12-13` | Not opened; owner approval required |
 
 The four workstream branches are distinct and must not be used by another assistant.
 
+The former Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and preserved. PR #67 is closed without merge. Its unique work is not assumed integrated; it requires selective review before any future integration.
+
 ## 2. Frozen branches
 
-Every branch in this repository other than the four authorized branches above, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
+Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform`, `feature/lenya-business-dashboards-jack`, and `feature/lenya-ai-experience-faki` branches, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
 
 This includes (but is not limited to) branches with prefixes/names such as:
 - `ai-*`
@@ -56,17 +62,17 @@ Some non-active branches still contain unique commits or have diverged from `dev
 - `assistant-1-platform-security-ci` — 17 commits ahead and 2,525 behind the audited `development` baseline.
 - `assistant-3-specialized-backend` — 91 commits ahead and 2,525 behind the audited `development` baseline.
 - `assistant-4-vertical-ux` — 42 commits ahead and 2,525 behind the audited `development` baseline.
+- `assistant-4-operations-vertical-ux` — 328 commits ahead and 920 behind current `development` HEAD `64c64926935b51bbe4928724ed3ee0f4deb4f3af`; PR #67 is closed and unmerged. Preserve its unique commits for coordinator review.
 
 Their unique work must be reconciled by the coordinator before any future integration decision. Do not resume work on them.
 
-## 5. Pull request state at audit time
+## 5. Pull request state — 2026-12-10
 
-The repository query returned exactly two open PRs, both attached to authorized active workstreams:
+- PR #67 — former Assistant 4 branch `assistant-4-operations-vertical-ux` → `development`: **closed, not merged**.
+- PR #68 — former Assistant 3 branch `assistant-3-billing-customer-ux` → `development`: **closed, not merged**.
+- PR #105 — current Assistant 4 branch `assistant-4-operations-vertical-ux-2026-12-10` → `development`: **merged** on 2026-12-10 by merge commit `64c64926935b51bbe4928724ed3ee0f4deb4f3af`.
 
-- PR #67 — Assistant 4 — Draft — `assistant-4-operations-vertical-ux` → `development`
-- PR #68 — Assistant 3 — Draft — `assistant-3-billing-customer-ux` → `development`
-
-No other open PR was returned at audit time. Keep these two drafts open while their workstreams continue. Do not merge either without coordinator review and explicit owner approval.
+Closed PRs do not imply their source branches are integrated. PR #105 is the exception documented above: its source was reviewed, exact-head CI passed, and the owner explicitly approved its merge. Preserve all source histories.
 
 ## 6. Meaning of "frozen" and branch retention
 
@@ -92,3 +98,99 @@ Every assistant must:
 ## 8. One-time coordinator integration exception — Self-TSP (2026-12-08)
 
 At the project owner's request to reconcile all non-AI branches into `development`, the coordinator created `coordinator/moadian-development-reconciliation-2026-12-08` from development HEAD `809db4b57c62fabd4b1579e72e5e9a31207a279a`. Its sole purpose is to construct and validate a reconciled Self-TSP integration candidate from PR #71. It is not an active assistant feature branch and must not be used for ongoing development. The source branch `assistant-1-moadian-self-tsp` remains preserved and frozen. The candidate must not be merged until exact-HEAD CI passes; any accepted changes go only to `development`. `main` remains untouched. External protocol conformance and production key/provider approvals remain separate blockers; sending defaults stay disabled.
+
+## 9. One-time Lenya AI integration staging exception
+
+The project owner authorized the coordinator to complete and integrate the four-assistant Lenya AI system into `development`. Because the historical source candidate `coordinator/ai-integration-final-2026-12-10` is highly divergent from the current integration branch, it must not be merged directly.
+
+The safe staging branch is `coordinator/ai-development-integration-2026-12-10`, created from the verified `development` baseline `e8a458e96ed9d49595469aaa0a87c5961a044729`. The coordinator selectively transfers the AI implementation and reconciles shared configuration while preserving all newer non-AI `development` files. Its scope is limited to this one-time AI reconciliation, validation, and a reviewed PR into `development`.
+
+The source candidate `coordinator/ai-integration-final-2026-12-10`, PR #102, PR #90, PRs #80/#81/#83/#84/#91, and all assistant source/verification branches remain preserved as historical audit/recovery refs. No frozen branch is to be deleted, rewritten, renamed, or force-pushed. The staging branch is not a general-purpose assistant workstream and should be frozen after the integration decision.
+
+Exact-head CI and security checks must pass on the staging PR before merging to `development`. Do not directly push to `development`. The `main` branch remains untouched until the project owner completes local acceptance and separately authorizes a release.
+
+
+## 10. Owner-authorized coordinator workstream — free AI API failover (2026-12-10)
+
+The project owner authorized a one-time coordinator branch `coordinator/ai-api-integration` from development HEAD `114676cdbe79107f31391b4c2a82cf210fccff53`. Its sole scope is implementing an AI API runtime that can rotate/fail over through configured free-tier model endpoints while preserving the existing Ollama runtime for private/on-premise deployments and maintaining current AI features (streaming, tool previews/approval, memory/knowledge, workspace isolation and voice boundaries).
+
+Provider free-tier quotas, supported models, pricing and terms change frequently. The implementation must not claim unlimited or permanently free service, must not silently route to paid models, and must allow operators to configure only providers/endpoints they have approved. API keys are deployment secrets and must not enter source control. Exact-head tests, security checks and a reviewed PR are required before integration into development. `main` remains untouched; preserve and freeze this branch after the integration decision.
+
+
+## 11. Owner-directed Ollama AI continuation on development (2026-12-10)
+
+The project owner explicitly instructed the coordinator to continue the original Lenya AI product roadmap directly on development, using Ollama as the local inference runtime. This specific authorization supersedes the older staging-only rule for this Ollama completion workstream.
+
+Scope and boundaries:
+- Direct commits are permitted only on development for the approved Lenya AI roadmap.
+- Keep the work local-first and do not route production prompts, workspace data, or private conversations to external AI APIs.
+- Preserve existing assistant ownership boundaries, historical branches, and all frozen refs.
+- Do not delete, rename, force-push, or rewrite existing branches.
+- main remains untouched until the owner completes local acceptance and separately authorizes a release.
+- Maintain the durable progress checkpoint at docs/ai-execution/OLLAMA-COMPLETION-CHECKPOINT.md.
+
+## 12. Owner-assigned Assistant 3 Lenya Growth workstream (2026-12-11)
+
+The project owner explicitly assigned Assistant 3 to the Lenya Growth platform workstream on `feature/lenya-growth-platform` in this repository. This is a narrow exception to the general freeze of `feature/*` branches, and it applies only to this exact branch and Growth scope.
+
+Scope: platform-level Growth acquisition and landing pages, lead CRM, campaigns and auditable spend, analytics and attribution, A/B experiments, synthetic demos, content/versioning/media workflows, and the isolated Growth Marketing Agent. Growth must remain separate from customer Tenant/Workspace ownership. Platform administration must use the explicit immutable user-ID allowlist; public tracking must remain pseudonymous and minimized; demo data must remain synthetic; Marketing Agent must not publish, send messages, mutate customer data, or invoke external side effects without a separately approved human workflow.
+
+Keep all new work on `feature/lenya-growth-platform`. Do not push directly to `development` or `main`, do not merge any branch, and do not open a non-draft integration PR until the owner authorizes that step. Preserve all branch histories. Maintain `docs/growth/DEVELOPMENT_STATUS.md` as the recovery checkpoint and update it after each logical slice. The branch currently diverges from `development` by two unrelated WAMP/Assistant 4 commits; do not import those commits into Growth without a deliberate, conflict-checked review.
+
+
+## 13. Owner-assigned Jack business dashboards workstream (2026-12-12)
+
+The project owner explicitly assigned Jack to `feature/lenya-business-dashboards-jack` for the unified Lenya Home and business-specific dashboards mission. This is a narrow exception to the general freeze of `feature/*` branches and applies only to this exact branch and scope.
+
+Scope: reposition the central dashboard as Lenya Home/workspace center; provide direct, permission-checked entry to specialized control-center dashboards for Gaming, Hospitality, Restaurant/Cafe, and Store; build role-aware owner/operator experiences; and separate limited Gaming customer invoice payment from aggregate finance visibility and finance management. Preserve existing capabilities and tenant/workspace/branch isolation.
+
+Keep all work on `feature/lenya-business-dashboards-jack`. Do not push directly to `development` or `main`, do not merge any branch or PR without explicit owner approval, and preserve all existing branches and unmerged PRs. Maintain `docs/coordination/jack-business-dashboards/STATUS.md` and `CHECKPOINT.md` after each logical step. This branch is owner-authorized and no longer falls under the general frozen `feature/*` rule for the exact scope above only.
+
+
+## 14. Owner-assigned Juliet Lenya AI Experience workstream
+
+The project owner explicitly assigned Juliet to the visual and interaction redesign of the existing Lenya AI page on `feature/lenya-ai-experience-juliet`. This is a narrow exception to the general freeze of new `feature/*` branches and applies only to this exact branch and scope.
+
+Scope:
+- Faithfully reproduce the owner-provided visual reference on `/ai`, preserving its identity, face, composition, colors, layout, panel placement and visual hierarchy.
+- Retain and integrate the existing AI backend, chat/history APIs, local ASR/TTS adapters, persistent voice transport, authentication, authorization and workspace isolation; do not build parallel implementations.
+- Deliver the three agreed experiences: Text Chat, Voice Message (no visible transcript or assistant answer text; retain playable assistant audio in history), and turn-based Live Voice (audio-only UI, no visible transcript).
+- Use an optimized static image base plus SVG/CSS for motion and effects. Avoid heavy 3D rendering and idle animation.
+- Add reference-image provenance, measured layout specification, screenshot capture, overlays/difference reports and visual-regression acceptance.
+- Preserve responsive behavior, accessibility, reduced-motion support and resource cleanup.
+
+Branch and integration boundary:
+- All Juliet development belongs exclusively on `feature/lenya-ai-experience-juliet`.
+- The branch was created from the verified `development` commit `1a055fb3b576d4f8981b8d3f47810f20e152dc8a`.
+- Do not commit directly to `development` or `main`; use a reviewed PR to `development`.
+- Do not merge any PR without explicit owner approval.
+- Preserve all existing branch refs and PRs. No force-push, deletion, rename or history rewrite.
+- Keep `main` untouched until the owner's local acceptance and separate release approval.
+- Maintain durable mission records under `docs/ai-execution/juliet/`, including a precise resume checkpoint after each logical implementation step.
+
+This exception does not authorize Juliet to change unrelated AI runtime behavior, other assistants' workstreams, Lenya Growth, Jack's dashboards, provider pricing/credentials, or product operations beyond the approved three interaction experiences.
+
+
+## 15. Owner-assigned FAKI Lenya AI Experience workstream (2026-12-13)
+
+The project owner assigned FAKI to continue the Lenya AI experience on `feature/lenya-ai-experience-faki`, created from the verified `development` HEAD `15092388a9464a4b58dc6d9e97e67c75087ace08`. This is a narrow exception to the general freeze of `feature/*` and applies only to the FAKI assistant identity and existing `/ai` experience.
+
+Scope:
+- Preserve the approved 1680×936 Lenya AI reference and its original character, crop, panel geometry, colors, lighting and composition.
+- Keep Lenya as the product/brand identity and FAKI as the assistant's name.
+- Preserve the integrated Text Chat, Voice Message and turn-based Live Voice behavior; audio privacy; authenticated history; workspace/tenant authorization; and existing backend/API contracts.
+- Do not introduce paid AI APIs, broad runtime rewrites, unrelated dashboard changes or unapproved external dependencies.
+- Maintain `docs/ai-execution/faki/` recovery records and FAKI-specific browser/visual validation.
+
+The earlier Juliet experience was integrated into `development` through merged PR #132. Its branch is historical and is not authorized for further development. Preserve its branch, PR and original asset. The FAKI reference folder contains a byte-identical Git blob copy of the same original reference; neither copy may be recompressed or replaced.
+
+Keep all new FAKI changes on `feature/lenya-ai-experience-faki`. Open a reviewed PR to `development` only after exact-head checks pass; the owner-authorized mission permits integration into `development` after all acceptance criteria are met. Do not push to or merge into `main`. Preserve all existing branches and pull-request histories, and never force-push or rewrite history.
+
+
+## 16. Owner-assigned Fakap workspace pricing and dashboard workstream (2026-12-13)
+
+The project owner explicitly assigned Fakap to `feature/lenya-pricing-dashboard-fakap-2026-12-13`, created from verified `development` HEAD `15092388a9464a4b58dc6d9e97e67c75087ace08`. This is a narrow exception to the general freeze of new `feature/*` branches and applies only to this exact branch and scope.
+
+Scope: shared pricing/subscriptions and Entitlements across commercial, industrial and contracting workspace families; permanent personal workspace provisioning and isolation; payer-owned quota accounting; archived-workspace quota treatment; safe upgrade/downgrade; unified workspace dashboard and onboarding; and RTL subscription UX. The existing Tenant-owned Subscription architecture and shared payment/ledger services are authoritative; no parallel billing account or ledger may be introduced without evidence that the existing model cannot represent payer ownership. Keep current OrganizationBusinessType values and all existing business verticals. The `/ai` page, Juliet's workstream, and Jack's role-specific vertical dashboards are out of scope.
+
+Keep all work on the exact branch above. Do not commit directly to `development` or `main`; create a reviewed PR to `development` after exact-head validation. Do not merge without explicit owner approval. Preserve every existing branch and PR. Maintain durable records in `docs/coordination/fakap-workspace-pricing-dashboard/` and update the precise recovery checkpoint after every logical implementation step.

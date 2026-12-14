@@ -255,6 +255,34 @@ class GamingCenterBranchAccessTest extends TestCase
         $this->assertSame((int) $branchA->getKey(), $page['branch']['id']);
     }
 
+    public function test_workspace_entry_does_not_redirect_to_branch_setup_when_other_active_branches_exist(): void
+    {
+        [$owner, $tenant, $workspace, $branchA, $branchB] = $this->scenario();
+        $manager = $this->addWorkspaceMember($tenant, $workspace);
+
+        app(ManageBranchMembers::class)->add(
+            $branchA,
+            $owner,
+            (int) $manager->getKey(),
+            'branch_manager',
+        );
+
+        $branchA->update(['status' => 'inactive']);
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.gaming.entry', [
+                'workspace' => $workspace->getKey(),
+            ]))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('branches', [
+            'id' => $branchB->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'active',
+        ]);
+    }
+
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: Branch}
      */

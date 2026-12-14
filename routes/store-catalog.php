@@ -3,7 +3,7 @@
 use App\Http\Controllers\Workspaces\StoreCatalogExtensionController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,store'])
     ->prefix('/workspaces/{workspace}/store-catalog')
     ->group(function (): void {
         Route::get('/', [StoreCatalogExtensionController::class, 'index'])

@@ -10,6 +10,7 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
 
 type EntryType = 'income' | 'expense' | 'transfer' | 'journal' | 'reversal';
 type PostableEntryType = Exclude<EntryType, 'reversal'>;
@@ -34,6 +35,9 @@ type Category = {
     name: string;
     type: 'income' | 'expense';
     is_active: boolean;
+    icon?: string | null;
+    color?: string | null;
+    is_system?: boolean;
 };
 type CostCenter = {
     id: number;
@@ -327,7 +331,7 @@ export default function WorkspaceLedger({
         type: 'expense' as 'income' | 'expense',
         name: '',
     });
-    const costCenter = useForm({ code: '', name: '', branch_id: '' });
+    const costCenter = useForm({ name: '', branch_id: '' });
 
     const visibleCategories = categories.filter(
         (item) => item.is_active && item.type === transaction.data.type,
@@ -394,7 +398,10 @@ export default function WorkspaceLedger({
     return (
         <>
             <Head title={'دفترکل ـ ' + workspace.name} />
-            <main dir="rtl" className="financial-command-page financial-command-page--ledger mx-auto max-w-6xl space-y-6 p-4 md:p-8">
+            <main
+                dir="rtl"
+                className="financial-command-page financial-command-page--ledger mx-auto max-w-6xl space-y-6 p-4 md:p-8"
+            >
                 <header>
                     <Link
                         href={
@@ -430,40 +437,64 @@ export default function WorkspaceLedger({
                         >
                             <Link
                                 className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={'/workspaces/' + workspace.id + '/financial-payables'}
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/financial-payables'
+                                }
                             >
                                 پرداختنی‌ها و تأمین‌کنندگان
                             </Link>
                             <Link
                                 className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={'/workspaces/' + workspace.id + '/financial-receivables'}
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/financial-receivables'
+                                }
                             >
                                 دریافتنی‌ها
                             </Link>
                             <Link
                                 className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={'/workspaces/' + workspace.id + '/bank-reconciliation'}
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/bank-reconciliation'
+                                }
                             >
                                 تطبیق بانکی
                             </Link>
                             {canViewTaxInvoices && (
                                 <Link
                                     className="rounded-md border px-3 py-2 hover:bg-muted"
-                                    href={'/workspaces/' + workspace.id + '/tax-invoices'}
+                                    href={
+                                        '/workspaces/' +
+                                        workspace.id +
+                                        '/tax-invoices'
+                                    }
                                 >
                                     صورتحساب الکترونیکی
                                 </Link>
                             )}
                             <Link
                                 className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={'/workspaces/' + workspace.id + '/financial-balances'}
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/financial-balances'
+                                }
                             >
                                 دارایی‌ها و بدهی‌ها
                             </Link>
                             {canViewReports && (
                                 <Link
                                     className="rounded-md border px-3 py-2 hover:bg-muted"
-                                    href={'/workspaces/' + workspace.id + '/financial-analytics'}
+                                    href={
+                                        '/workspaces/' +
+                                        workspace.id +
+                                        '/financial-analytics'
+                                    }
                                 >
                                     تحلیل مالی
                                 </Link>
@@ -473,16 +504,30 @@ export default function WorkspaceLedger({
                 </header>
                 {!canManage && (
                     <p className="finance-permission-notice" role="status">
-                        دفترکل در حالت فقط‌خواندنی است. برای ثبت، برگشت یا مدیریت دسته‌ها، نقش شما باید مجوز مدیریت مالی داشته باشد و فضای کاری امکان ثبت اطلاعات را داشته باشد.
+                        دفترکل در حالت فقط‌خواندنی است. برای ثبت، برگشت یا مدیریت
+                        دسته‌ها، نقش شما باید مجوز مدیریت مالی داشته باشد و فضای
+                        کاری امکان ثبت اطلاعات را داشته باشد.
                     </p>
                 )}
                 {canManage && accounts.length === 0 && (
                     <div className="finance-prerequisite-notice" role="status">
                         <div>
-                            <p className="font-semibold">برای ثبت تراکنش ابتدا یک حساب مالی بسازید.</p>
-                            <p className="mt-1 text-sm">بدون حساب فعال، ثبت درآمد، هزینه و انتقال وجه ممکن نیست.</p>
+                            <p className="font-semibold">
+                                برای ثبت تراکنش ابتدا یک حساب مالی بسازید.
+                            </p>
+                            <p className="mt-1 text-sm">
+                                بدون حساب فعال، ثبت درآمد، هزینه و انتقال وجه
+                                ممکن نیست.
+                            </p>
                         </div>
-                        <Link className="finance-prerequisite-link" href={'/workspaces/' + workspace.id + '/financial-accounts'}>
+                        <Link
+                            className="finance-prerequisite-link"
+                            href={
+                                '/workspaces/' +
+                                workspace.id +
+                                '/financial-accounts'
+                            }
+                        >
                             مدیریت حساب‌های مالی
                         </Link>
                     </div>
@@ -620,10 +665,14 @@ export default function WorkspaceLedger({
                                                 branch_id:
                                                     event.target.value === ''
                                                         ? ''
-                                                        : selected?.branch_id === null ||
-                                                            selected?.branch_id === undefined
+                                                        : selected?.branch_id ===
+                                                                null ||
+                                                            selected?.branch_id ===
+                                                                undefined
                                                           ? data.branch_id
-                                                          : String(selected.branch_id),
+                                                          : String(
+                                                                selected.branch_id,
+                                                            ),
                                                 destination_account_id: '',
                                             }));
                                         }}
@@ -690,48 +739,34 @@ export default function WorkspaceLedger({
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
-                                        <Label htmlFor="category_id">
-                                            دسته‌بندی
-                                        </Label>
-                                        <select
-                                            id="category_id"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        <FinancialCategoryPicker
+                                            categories={visibleCategories}
+                                            type={
+                                                transaction.data.type ===
+                                                'income'
+                                                    ? 'income'
+                                                    : 'expense'
+                                            }
                                             value={transaction.data.category_id}
-                                            onChange={(event) =>
+                                            onChange={(value) =>
                                                 transaction.setData(
                                                     'category_id',
-                                                    event.target.value,
+                                                    value,
                                                 )
                                             }
-                                            required
-                                        >
-                                            <option value="">
-                                                انتخاب دسته‌بندی
-                                            </option>
-                                            {visibleCategories.map((item) => (
-                                                <option
-                                                    key={item.id}
-                                                    value={item.id}
-                                                >
-                                                    {item.name}
-                                                </option>
-                                            ))}
-                                        </select>
+                                            createUrl={
+                                                '/workspaces/' +
+                                                workspace.id +
+                                                '/financial-categories'
+                                            }
+                                            canCreate={canManageWorkspaceWide}
+                                            disabled={transaction.processing}
+                                        />
                                         <InputError
                                             message={
                                                 transaction.errors.category_id
                                             }
                                         />
-                                        {visibleCategories.length === 0 && (
-                                            <p className="text-xs text-muted-foreground">
-                                                ابتدا دسته‌بندی{' '}
-                                                {transaction.data.type ===
-                                                'income'
-                                                    ? 'درآمد'
-                                                    : 'هزینه'}{' '}
-                                                را در بخش پایین بسازید.
-                                            </p>
-                                        )}
                                     </div>
                                 )}
 
@@ -742,23 +777,34 @@ export default function WorkspaceLedger({
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                         value={transaction.data.branch_id}
                                         onChange={(event) => {
-                                            const nextBranchId = event.target.value;
+                                            const nextBranchId =
+                                                event.target.value;
                                             const sourceAccountHasAnotherBranch =
-                                                sourceAccount?.branch_id !== null &&
-                                                sourceAccount?.branch_id !== undefined &&
-                                                String(sourceAccount.branch_id) !== nextBranchId;
+                                                sourceAccount?.branch_id !==
+                                                    null &&
+                                                sourceAccount?.branch_id !==
+                                                    undefined &&
+                                                String(
+                                                    sourceAccount.branch_id,
+                                                ) !== nextBranchId;
                                             const costCenterHasAnotherBranch =
-                                                selectedCostCenter?.branch_id !== null &&
-                                                selectedCostCenter?.branch_id !== undefined &&
-                                                String(selectedCostCenter.branch_id) !== nextBranchId;
+                                                selectedCostCenter?.branch_id !==
+                                                    null &&
+                                                selectedCostCenter?.branch_id !==
+                                                    undefined &&
+                                                String(
+                                                    selectedCostCenter.branch_id,
+                                                ) !== nextBranchId;
 
                                             transaction.setData((data) => ({
                                                 ...data,
                                                 branch_id: nextBranchId,
                                                 ...(sourceAccountHasAnotherBranch
                                                     ? {
-                                                          financial_account_id: '',
-                                                          destination_account_id: '',
+                                                          financial_account_id:
+                                                              '',
+                                                          destination_account_id:
+                                                              '',
                                                       }
                                                     : {}),
                                                 ...(costCenterHasAnotherBranch
@@ -809,10 +855,17 @@ export default function WorkspaceLedger({
                                                 .filter(
                                                     (center) =>
                                                         center.is_active &&
-                                                        (center.branch_id === null ||
-                                                            (transaction.data.branch_id !== '' &&
-                                                                String(center.branch_id) ===
-                                                                    transaction.data.branch_id)),
+                                                        (center.branch_id ===
+                                                            null ||
+                                                            (transaction.data
+                                                                .branch_id !==
+                                                                '' &&
+                                                                String(
+                                                                    center.branch_id,
+                                                                ) ===
+                                                                    transaction
+                                                                        .data
+                                                                        .branch_id)),
                                                 )
                                                 .map((center) => (
                                                     <option
@@ -975,7 +1028,11 @@ export default function WorkspaceLedger({
                                                     : 'هزینه'}
                                                 : {item.name}
                                             </span>
-                                            {canManageWorkspaceWide && (
+                                            {item.is_system ? (
+                                                <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
+                                                    پیش‌فرض سامانه · همیشه فعال
+                                                </span>
+                                            ) : canManageWorkspaceWide ? (
                                                 <Button
                                                     type="button"
                                                     size="sm"
@@ -1000,13 +1057,16 @@ export default function WorkspaceLedger({
                                                           ? 'غیرفعال‌سازی'
                                                           : 'فعال‌سازی'}
                                                 </Button>
-                                            )}
+                                            ) : null}
                                         </div>
                                     ))}
                                 </div>
                             </div>
 
-                            <div className="rounded-xl border p-5">
+                            <div
+                                id="cost-centers"
+                                className="scroll-mt-24 rounded-xl border p-5"
+                            >
                                 <h2 className="mb-4 font-semibold">
                                     مراکز هزینه
                                 </h2>
@@ -1014,24 +1074,10 @@ export default function WorkspaceLedger({
                                     onSubmit={submitCostCenter}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
-                                    <div className="space-y-2">
-                                        <Label htmlFor="cost_code">کد</Label>
-                                        <Input
-                                            id="cost_code"
-                                            value={costCenter.data.code}
-                                            onChange={(event) =>
-                                                costCenter.setData(
-                                                    'code',
-                                                    event.target.value.toUpperCase(),
-                                                )
-                                            }
-                                            maxLength={40}
-                                            required
-                                        />
-                                        <InputError
-                                            message={costCenter.errors.code}
-                                        />
-                                    </div>
+                                    <p className="text-sm text-muted-foreground">
+                                        شناسه مرکز هزینه پس از ثبت به‌صورت خودکار
+                                        تولید می‌شود.
+                                    </p>
                                     <div className="space-y-2">
                                         <Label htmlFor="cost_name">
                                             نام مرکز هزینه
@@ -1317,7 +1363,10 @@ export default function WorkspaceLedger({
                                         <div className="flex flex-wrap items-start justify-between gap-3">
                                             <div>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {formatPersianDateTime(entry.occurredAt, workspace.timezone)}
+                                                    {formatPersianDateTime(
+                                                        entry.occurredAt,
+                                                        workspace.timezone,
+                                                    )}
                                                 </p>
                                                 <p className="mt-1 font-medium">
                                                     {typeLabels[entry.type]}
@@ -1452,7 +1501,10 @@ export default function WorkspaceLedger({
                                                 className="border-t"
                                             >
                                                 <td className="p-3 whitespace-nowrap">
-                                                    {formatPersianDateTime(entry.occurredAt, workspace.timezone)}
+                                                    {formatPersianDateTime(
+                                                        entry.occurredAt,
+                                                        workspace.timezone,
+                                                    )}
                                                 </td>
                                                 <td className="p-3">
                                                     {typeLabels[entry.type]}

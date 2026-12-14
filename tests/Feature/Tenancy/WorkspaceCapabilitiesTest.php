@@ -3,7 +3,9 @@
 namespace Tests\Feature\Tenancy;
 
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -94,7 +96,7 @@ class WorkspaceCapabilitiesTest extends TestCase
             'name' => 'پلن فقط‌خواندنی',
             'tagline' => 'Test-only read-only plan',
             'description' => null,
-            'level' => 4,
+            'level' => ((int) Plan::query()->max('level')) + 1,
             'is_active' => true,
             'sort_order' => 99,
         ]);
@@ -167,9 +169,9 @@ class WorkspaceCapabilitiesTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace}
+     * @return array{0: User, 1: Tenant, 2: Workspace}
      */
-    public function test_personal_finance_capabilities_require_an_active_subscription(): void
+    public function test_personal_finance_capabilities_remain_available_without_an_active_subscription(): void
     {
         [$owner, $tenant] = $this->createBusinessWorkspace();
         $tenant->subscription()->firstOrFail()->update([
@@ -182,8 +184,8 @@ class WorkspaceCapabilitiesTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('tenancy.workspaces.0.type', 'personal')
-                ->where('tenancy.workspaces.0.canViewFinancialAccounts', false)
-                ->where('tenancy.workspaces.0.canManageFinancialAccounts', false));
+                ->where('tenancy.workspaces.0.canViewFinancialAccounts', true)
+                ->where('tenancy.workspaces.0.canManageFinancialAccounts', true));
     }
 
     private function createBusinessWorkspace(): array

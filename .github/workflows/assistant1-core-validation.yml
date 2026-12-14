@@ -1,0 +1,107 @@
+name: assistant1-core-validation
+
+on:
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'app/Ai/Core/**'
+      - 'app/Ai/Contracts/**'
+      - 'app/Http/Controllers/Ai/Core/**'
+      - 'app/Providers/AiServiceProvider.php'
+      - 'config/ai.php'
+      - 'routes/ai.php'
+      - 'tests/Feature/Ai/CoreChatApiTest.php'
+      - 'tests/Unit/Ai/**'
+      - 'tests/Support/FakeCurrentContextProvider.php'
+      - 'tests/Support/FakeKnowledgeContextProvider.php'
+      - 'tests/Support/FakeAiRuntime.php'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/assistant1-core-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assistant1-core-validation-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ai-core-tests:
+    name: AI Core SQLite regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run AI Core feature tests
+        run: php artisan test tests/Feature/Ai/CoreChatApiTest.php
+
+      - name: Run AI Core unit tests
+        run: |
+          php artisan test tests/Unit/Ai/AiExtensionRegistryTest.php
+          php artisan test tests/Unit/Ai/PromptComposerTest.php
+          php artisan test tests/Unit/Ai/RuntimeConcurrencyGateTest.php
+          php artisan test tests/Unit/Ai/RuntimeEndpointPolicyTest.php
+          php artisan test tests/Unit/Ai/OllamaChatRuntimeTest.php
+          php artisan test tests/Unit/Ai/LocalModelRouterTest.php
+
+  ai-core-static:
+    name: AI Core static and frontend checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --prefer-dist
+          npm ci
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan wayfinder:generate --with-form
+
+      - name: Run static, formatting, and frontend checks
+        run: composer ci:check:static

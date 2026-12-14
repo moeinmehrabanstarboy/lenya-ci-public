@@ -1,0 +1,52 @@
+name: jack-frontend-format
+
+on:
+  pull_request:
+    branches:
+      - development
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    if: ${{ github.event.pull_request.head.ref == 'feature/lenya-business-dashboards-jack' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout Jack branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Format Jack frontend changes
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/vp fmt --check \
+            resources/js/components/app-top-navigation.tsx \
+            resources/js/components/verticals/reports/operational-reports-page.tsx \
+            resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx \
+            resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx \
+            resources/js/components/workspaces/core/WorkspaceCard.tsx \
+            resources/js/components/workspaces/operations/operations-live-page.tsx \
+            resources/js/pages/dashboard.tsx \
+            resources/js/pages/verticals/gaming/live/index.tsx \
+            resources/js/pages/verticals/hospitality/live/index.tsx \
+            resources/js/pages/verticals/restaurant/live/index.tsx \
+            resources/js/components/verticals/personal-finance/financial-category-picker.tsx \
+            tests/Frontend/CoreWorkspace/core-workspace.test.mjs \
+            tests/Frontend/PersonalFinance/contract.test.mjs

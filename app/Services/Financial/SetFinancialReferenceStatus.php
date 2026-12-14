@@ -10,6 +10,7 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class SetFinancialReferenceStatus
 {
@@ -48,6 +49,12 @@ class SetFinancialReferenceStatus
                 ->whereKey($category->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($lockedCategory->is_system && ! $isActive) {
+                throw ValidationException::withMessages([
+                    'category' => 'دسته‌بندی‌های پیش‌فرض سامانه قابل غیرفعال‌سازی نیستند.',
+                ]);
+            }
 
             if ($lockedCategory->is_active !== $isActive) {
                 $before = $lockedCategory->is_active;

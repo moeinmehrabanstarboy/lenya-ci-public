@@ -41,7 +41,7 @@ class VandarSubscriptionBillingService
         }
 
         if (config('services.vandar.tax_policy_confirmed') !== true
-            || $plan->is_active !== true || (int) $plan->price_amount < 1
+            || $plan->is_active !== true || $plan->is_published !== true || (int) $plan->price_amount < 1
             || strtoupper((string) $plan->price_currency) !== 'IRR'
             || in_array($plan->billing_interval, ['month', 'year'], true) === false) {
             throw ValidationException::withMessages([

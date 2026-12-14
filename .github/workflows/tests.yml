@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - development
+      - assistant-4-operations-vertical-ux-2026-12-10-2026-12-10
       - 'feat/**'
       - assistant-3-customer-data-integrations
       - assistant-2-manufacturing-costing
@@ -62,7 +63,7 @@ permissions:
 
 jobs:
   format:
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux-2026-12-10' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -158,7 +159,7 @@ jobs:
 
   format-commit:
     needs: format
-    if: ${{ needs.format.result == 'success' && needs.format.outputs.needs_commit == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
+    if: ${{ needs.format.result == 'success' && needs.format.outputs.needs_commit == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux-2026-12-10' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -180,7 +181,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$GITHUB_HEAD_REF" in
-            assistant-4-operations-vertical-ux|assistant-4-merge-candidate) ;;
+            assistant-4-operations-vertical-ux-2026-12-10|assistant-4-merge-candidate) ;;
             *) echo "Unexpected Assistant 4 head branch: $GITHUB_HEAD_REF" >&2; exit 1 ;;
           esac
 
@@ -291,6 +292,15 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+      - name: Validate AI load-test tooling on development
+        run: |
+          php -l scripts/qa/seed-ai-load-users.php
+          node --check tests/Load/Ai/create-sessions.mjs
+          node --check tests/Load/Ai/load.js
+          node --check tests/Load/Ai/load.test.mjs
+          node --check tests/Load/Ai/create-sessions.test.mjs
+          node --test tests/Load/Ai/create-sessions.test.mjs tests/Load/Ai/load.test.mjs
+
       - name: Run full SQLite PHPUnit suite
         run: php -d memory_limit=512M vendor/bin/phpunit
 
@@ -346,3 +356,425 @@ jobs:
 
       - name: Run SQLite loyalty regression tests (separate ownership boundary)
         run: php artisan test tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php
+
+  assistant4-browser:
+    if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10' || github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10' || github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-qa-2026-12-09' || github.event.pull_request.head.ref == 'verify/assistant4-browser-candidate-2026-12-09' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09')) || (github.event_name == 'push' && (github.ref == 'refs/heads/development' || github.ref == 'refs/heads/verify/assistant4-browser-qa-2026-12-09' || github.ref == 'refs/heads/verify/assistant4-browser-candidate-2026-12-09')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact Assistant 4 PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP application dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Prepare a real Laravel AI browser fixture
+        env:
+          APP_ENV: testing
+          AI_BROWSER_QA: 'true'
+          AI_BROWSER_QA_EMAIL: assistant4-browser@example.test
+          AI_BROWSER_QA_PASSWORD: browser-qa-only-password
+        run: |
+          mkdir -p database
+          touch database/database.sqlite
+          php artisan migrate --force
+          php scripts/qa/seed-ai-browser-user.php
+
+      - name: Generate Wayfinder definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm ci
+
+      - name: Install pinned browser QA tools
+        run: npm install --no-save --package-lock=false playwright@1.65.2 @axe-core/playwright@4.14.1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start Vite fixture server
+        shell: bash
+        run: |
+          set -euo pipefail
+          LARAVEL_BYPASS_ENV_CHECK=1 npm run dev -- --host 127.0.0.1 --port 4173 > /tmp/lenya-ai-vite.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --fail --silent --show-error --connect-timeout 2 --max-time 5 http://127.0.0.1:4173/tests/Browser/Assistant4/fixture.html >/dev/null; then
+              echo "Vite fixture is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/lenya-ai-vite.log
+          exit 1
+
+      - name: Start the real Laravel API server
+        shell: bash
+        env:
+          APP_ENV: testing
+          APP_URL: http://127.0.0.1:8000
+          AI_BROWSER_QA: 'true'
+          AI_BROWSER_QA_EMAIL: assistant4-browser@example.test
+          AI_BROWSER_QA_PASSWORD: browser-qa-only-password
+        run: |
+          set -euo pipefail
+          php artisan serve --host 127.0.0.1 --port 8000 > /tmp/lenya-ai-laravel.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --fail --silent --show-error --connect-timeout 2 --max-time 5 http://127.0.0.1:8000/login >/dev/null; then
+              echo "Laravel API server is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/lenya-ai-laravel.log
+          exit 1
+
+      - name: Run Assistant 4 browser and axe validation
+        run: npm run test:browser:assistant4
+
+      - name: Check AI load-test provisioning scripts
+        run: |
+          php -l scripts/qa/seed-ai-load-users.php
+          node --check tests/Load/Ai/create-sessions.mjs
+          node --check tests/Load/Ai/load.js
+      - name: Test AI authenticated load-session provisioning
+        run: node --test tests/Load/Ai/create-sessions.test.mjs
+      - name: Check AI load runner syntax
+        run: node --check tests/Load/Ai/load.js
+      - name: Test AI load runner against isolated local API
+        run: node --test tests/Load/Ai/load.test.mjs
+
+      - name: Run unmocked browser-to-Laravel AI API validation
+        env:
+          LENYA_AI_APP_URL: http://127.0.0.1:8000
+          AI_BROWSER_QA_EMAIL: assistant4-browser@example.test
+          AI_BROWSER_QA_PASSWORD: browser-qa-only-password
+        run: node --test tests/Browser/Assistant4/assistant4.real-api.browser.test.mjs
+
+      - name: Run real action and form browser lifecycle E2E
+        env:
+          LENYA_AI_APP_URL: http://127.0.0.1:8000
+          AI_BROWSER_QA_EMAIL: assistant4-browser@example.test
+          AI_BROWSER_QA_PASSWORD: browser-qa-only-password
+        run: node --test tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs
+
+      - name: Show Vite logs on failure
+        if: failure()
+        run: cat /tmp/lenya-ai-vite.log
+      - name: Show Laravel API logs on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/lenya-ai-laravel.log ]; then cat /tmp/lenya-ai-laravel.log; fi
+          if [ -f storage/logs/laravel.log ]; then tail -n 120 storage/logs/laravel.log; fi
+
+  ai-live-qwen3:
+    if: ${{ (github.event_name == 'push' && (github.ref_name == 'development' || github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10')) }}
+    name: Live Qwen3.5 Persian inference and tool calls
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: sqlite
+      DB_DATABASE: database/database.sqlite
+      AI_RUNTIME_DRIVER: ollama
+      AI_RUNTIME_BASE_URL: http://127.0.0.1:11434
+      AI_RUNTIME_MODEL: qwen3.5:4b
+      AI_RUNTIME_THINK: 'false'
+      AI_RUNTIME_CONNECT_TIMEOUT: '5'
+      AI_RUNTIME_TIMEOUT: '180'
+      AI_RUNTIME_HEALTH_TIMEOUT: '5'
+      AI_RUNTIME_CONTEXT_TOKENS: '8192'
+      AI_RUNTIME_MAX_TOKENS: '192'
+      AI_RUNTIME_TEMPERATURE: '0'
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_KEEP_ALIVE: 10m
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Prepare Laravel environment
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          mkdir -p database
+          touch database/database.sqlite
+          php artisan key:generate --force
+          php artisan config:clear
+
+      - name: Install and start Ollama
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve > /tmp/lenya-ollama.log 2>&1 &
+          for attempt in {1..90}; do
+            if curl --fail --silent --connect-timeout 2 --max-time 5 http://127.0.0.1:11434/api/version >/dev/null; then
+              echo "Ollama API is ready."
+              break
+            fi
+            if [ "$attempt" -eq 90 ]; then
+              cat /tmp/lenya-ollama.log
+              exit 1
+            fi
+            sleep 2
+          done
+
+      - name: Pull and verify exact Qwen3.5 model
+        run: |
+          set -euo pipefail
+          ollama pull qwen3.5:4b
+          curl --fail --silent --show-error http://127.0.0.1:11434/api/tags |
+            jq -e --arg model 'qwen3.5:4b' '.models[] | select(.name == $model)' >/dev/null
+
+      - name: Run real Persian generation and function-call tests
+        run: php artisan test tests/Integration/Ai/LiveOllamaRuntimeTest.php --no-coverage
+
+      - name: Show Ollama logs on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/lenya-ollama.log ]; then tail -n 160 /tmp/lenya-ollama.log; fi
+
+  ai-live-persian-voice:
+    if: ${{ (github.event_name == 'push' && (github.ref_name == 'development' || github.ref_name == 'feat/ai-live-inference-e2e-2026-12-10')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10')) }}
+    name: Live Persian Piper and Faster-Whisper round trip
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      APP_ENV: testing
+      AI_ASR_MODEL: medium
+      PIPER_MODEL_REVISION: cafdcbdb455e4a9ab2ef18dccb3e21dce6a25ee9
+      AI_TTS_MODEL_PATH: ${{ github.workspace }}/tests/Support/LiveSpeechService/models/fa_IR-mana-medium.onnx
+      LIVE_VOICE_BASE_URL: http://127.0.0.1:8090
+      AI_VOICE_HOST: 127.0.0.1
+      AI_VOICE_PORT: '8090'
+      HF_HOME: ${{ github.workspace }}/.cache/huggingface
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Prepare Laravel environment
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan config:clear
+
+      - name: Install speech runtime dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # The live Piper/Whisper job needs Ubuntu packages only. Some hosted
+          # Ubuntu images ship an optional Microsoft feed that can return 403
+          # and make apt-get update fail although Ubuntu mirrors are healthy.
+          for source_file in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+            [ -f "$source_file" ] || continue
+            if grep -qi 'packages.microsoft.com' "$source_file"; then
+              sudo mv "$source_file" "${source_file}.lenya-disabled"
+            fi
+          done
+
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg libespeak-ng1
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r tests/Support/LiveSpeechService/requirements.txt
+          .venv/bin/python -c "from piper_tts import PiperVoice; assert callable(getattr(PiperVoice, 'synthesize_wav', None)); print('PiperVoice 1.9.0 API import OK')"
+
+      - name: Download pinned Persian Piper voice
+        shell: bash
+        run: |
+          set -euo pipefail
+          model_dir="tests/Support/LiveSpeechService/models"
+          mkdir -p "$model_dir"
+          base_url="https://huggingface.co/MahtaFetrat/Mana-Persian-Piper/resolve/${PIPER_MODEL_REVISION}"
+          curl --fail --location --retry 4 --retry-all-errors "$base_url/fa_IR-mana-medium.onnx" -o "$model_dir/fa_IR-mana-medium.onnx"
+          curl --fail --location --retry 4 --retry-all-errors "$base_url/fa_IR-mana-medium.onnx.json" -o "$model_dir/fa_IR-mana-medium.onnx.json"
+          test "$(stat -c '%s' "$model_dir/fa_IR-mana-medium.onnx")" -gt 50000000
+          test -s "$model_dir/fa_IR-mana-medium.onnx.json"
+          sha256sum "$model_dir/fa_IR-mana-medium.onnx" "$model_dir/fa_IR-mana-medium.onnx.json"
+
+      - name: Start real Piper and Faster-Whisper service
+        shell: bash
+        run: |
+          set -euo pipefail
+          nohup .venv/bin/python tests/Support/LiveSpeechService/app.py > /tmp/lenya-live-speech.log 2>&1 &
+          for attempt in {1..180}; do
+            if curl --fail --silent --connect-timeout 2 --max-time 5 http://127.0.0.1:8090/health >/tmp/lenya-live-speech-health.json; then
+              cat /tmp/lenya-live-speech-health.json
+              exit 0
+            fi
+            if [ "$attempt" -eq 180 ]; then
+              cat /tmp/lenya-live-speech.log
+              exit 1
+            fi
+            sleep 2
+          done
+
+      - name: Run real Persian Piper to Whisper round-trip test
+        run: php artisan test tests/Integration/Ai/LiveVoiceProviderTest.php --no-coverage
+
+      - name: Show speech service logs on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/lenya-live-speech.log ]; then tail -n 200 /tmp/lenya-live-speech.log; fi
+
+  ai-staging-load:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/development' && contains(github.event.head_commit.message, '[ai-staging-load]') && vars.AI_LOAD_TEST_BASE_URL != '' && vars.AI_LOAD_TEST_ALLOWED_HOST != '' }}
+    name: Gated authenticated AI staging load
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 90
+    concurrency:
+      group: lenya-ai-staging-load
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    env:
+      AI_LOAD_TEST_BASE_URL: ${{ vars.AI_LOAD_TEST_BASE_URL }}
+      AI_LOAD_TEST_ALLOWED_HOST: ${{ vars.AI_LOAD_TEST_ALLOWED_HOST }}
+      AI_LOAD_TEST_PASSWORD: ${{ secrets.AI_LOAD_TEST_PASSWORD }}
+      AI_LOAD_TEST_APPROVED_MAX_VUS: ${{ vars.AI_LOAD_TEST_APPROVED_MAX_VUS || '10' }}
+      AI_LOAD_TEST_TARGET_ENV: staging
+      AI_LOAD_TEST_ALLOW_REMOTE: 'true'
+      AI_LOAD_TEST_THINK_TIME_MS: '30000'
+      AI_LOAD_TEST_MAX_ERRORS: '0'
+      AI_LOAD_TEST_MESSAGE: 'این درخواست صرفاً برای آزمون ظرفیت staging است؛ یک پاسخ فارسی کوتاه بده.'
+      AI_LOAD_TEST_SESSIONS_FILE: /tmp/lenya-ai-load-sessions-${{ github.run_id }}.json
+      AI_LOAD_TEST_REPORT_FILE: /tmp/lenya-ai-load-report-${{ github.run_id }}.json
+
+    steps:
+      - name: Checkout the requested development commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: development
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+
+      - name: Load versioned stage request
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module - <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+
+          const request = JSON.parse(readFileSync('tests/Load/Ai/stage-request.json', 'utf8'));
+          const values = {
+            AI_LOAD_TEST_TARGET_VUS: request.target_vus,
+            AI_LOAD_TEST_DURATION_SECONDS: request.duration_seconds,
+            AI_LOAD_TEST_RAMP_UP_SECONDS: request.ramp_up_seconds,
+          };
+
+          for (const [name, value] of Object.entries(values)) {
+            if (!Number.isInteger(value)) {
+              throw new Error('Invalid integer in stage-request.json: ' + name);
+            }
+            appendFileSync(process.env.GITHUB_ENV, name + '=' + value + '\n');
+          }
+
+          console.log('Loaded the versioned AI staging load request.');
+          NODE
+
+      - name: Validate approved staging target and stage size
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${AI_LOAD_TEST_BASE_URL}" || -z "${AI_LOAD_TEST_ALLOWED_HOST}" || -z "${AI_LOAD_TEST_PASSWORD}" ]]; then
+            echo "::error::Configure AI_LOAD_TEST_BASE_URL, AI_LOAD_TEST_ALLOWED_HOST and AI_LOAD_TEST_PASSWORD in the staging Environment."
+            exit 1
+          fi
+          node --input-type=module - <<'NODE'
+          const url = new URL(process.env.AI_LOAD_TEST_BASE_URL);
+          const target = Number(process.env.AI_LOAD_TEST_TARGET_VUS);
+          const approvedMax = Number(process.env.AI_LOAD_TEST_APPROVED_MAX_VUS);
+          const duration = Number(process.env.AI_LOAD_TEST_DURATION_SECONDS);
+          const ramp = Number(process.env.AI_LOAD_TEST_RAMP_UP_SECONDS);
+          const allowedHost = process.env.AI_LOAD_TEST_ALLOWED_HOST.trim().toLowerCase();
+
+          if (url.protocol !== 'https:' ||
+              /(^|[.-])(prod|production)([.-]|$)/i.test(url.hostname)) {
+              throw new Error('The load target must be an HTTPS non-production staging host.');
+          }
+          if (url.hostname.toLowerCase() !== allowedHost) {
+              throw new Error('The load target must exactly match AI_LOAD_TEST_ALLOWED_HOST.');
+          }
+          if (!Number.isInteger(approvedMax) || approvedMax < 1 || approvedMax > 1000 ||
+              !Number.isInteger(target) || target < 1 || target > approvedMax) {
+              throw new Error('Requested stage exceeds the staging-approved VU limit.');
+          }
+          if (!Number.isInteger(duration) || duration < 60 || duration > 3600 ||
+              !Number.isInteger(ramp) || ramp < 0 || ramp > 600) {
+              throw new Error('Invalid load-stage duration or ramp-up.');
+          }
+          if (process.env.AI_LOAD_TEST_PASSWORD.length < 24) {
+              throw new Error('AI_LOAD_TEST_PASSWORD must contain at least 24 characters.');
+          }
+          console.log('Confirmed staging origin:', url.origin);
+          console.log('Approved load stage:', target, 'of', approvedMax, 'virtual users.');
+          NODE
+
+      - name: Create unique authenticated sessions
+        run: node tests/Load/Ai/create-sessions.mjs
+
+      - name: Run authenticated AI load stage
+        run: node tests/Load/Ai/load.js
+
+      - name: Upload sanitized latency report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lenya-ai-staging-load-report-${{ github.run_id }}
+          path: /tmp/lenya-ai-load-report-${{ github.run_id }}.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Remove authenticated session material
+        if: always()
+        shell: bash
+        run: rm -f -- "${AI_LOAD_TEST_SESSIONS_FILE}"

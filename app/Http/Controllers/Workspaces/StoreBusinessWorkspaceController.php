@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Workspaces\OrganizationBusinessType;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class StoreBusinessWorkspaceController extends Controller
 {
@@ -15,12 +17,54 @@ class StoreBusinessWorkspaceController extends Controller
         Request $request,
         CreateBusinessWorkspace $createBusinessWorkspace
     ): RedirectResponse {
+        // Preserve the established commercial submission contract while new
+        // clients send the explicit profile selected from the central catalog.
+        if (
+            ! filled($request->input('workspace_profile'))
+            && filled($request->input('organization.business_type'))
+        ) {
+            try {
+                $canonicalBusinessType = OrganizationBusinessType::normalize(
+                    (string) $request->input('organization.business_type'),
+                );
+                $request->merge([
+                    'workspace_profile' => 'commercial.'.$canonicalBusinessType,
+                ]);
+            } catch (ValidationException) {
+                // Let the validator return the canonical field-level error below.
+            }
+        }
+
+        $profileId = $request->input('workspace_profile');
+        $profileFamily = WorkspaceProfileCatalog::familyOf(
+            is_string($profileId) ? $profileId : null,
+        );
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
+            'workspace_profile' => ['required', 'string', Rule::in(WorkspaceProfileCatalog::ids())],
 
             'organization.name' => ['required', 'string', 'max:150'],
             'organization.legal_name' => ['nullable', 'string', 'max:200'],
-            'organization.business_type' => ['required', 'string', 'max:50', Rule::in(OrganizationBusinessType::acceptedValues())],
+            'organization.business_type' => [
+                Rule::requiredIf($profileFamily === 'commercial' && $profileId !== 'commercial.legacy'),
+                'nullable',
+                'string',
+                'max:50',
+                Rule::in(OrganizationBusinessType::acceptedValues()),
+            ],
+            'organization.industry_type' => [
+                Rule::requiredIf($profileFamily === 'industrial'),
+                'nullable',
+                'string',
+                Rule::in(WorkspaceProfileCatalog::industryTypes()),
+            ],
+            'organization.contracting_type' => [
+                Rule::requiredIf($profileFamily === 'contracting'),
+                'nullable',
+                'string',
+                Rule::in(WorkspaceProfileCatalog::contractingTypes()),
+            ],
             'organization.registration_number' => ['nullable', 'string', 'max:100'],
             'organization.tax_id' => ['nullable', 'string', 'max:100'],
             'organization.email' => ['nullable', 'email', 'max:150'],
@@ -39,6 +83,7 @@ class StoreBusinessWorkspaceController extends Controller
             $request->user(),
             [
                 'name' => $validated['name'],
+                'workspace_profile' => $validated['workspace_profile'],
             ],
             $validated['organization']
         );

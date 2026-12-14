@@ -1,0 +1,213 @@
+<?php
+
+namespace App\Ai\Memory;
+
+use App\Ai\Knowledge\AiWorkspaceAccess;
+use App\Ai\Memory\Models\AiPrivateMemory;
+use App\Ai\Memory\Models\AiWorkspaceMemory;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
+
+final class MemoryService
+{
+    private const PRIVATE_RETENTION_DAYS = 90;
+
+    private const WORKSPACE_RETENTION_DAYS = 180;
+
+    public function __construct(
+        private readonly AiWorkspaceAccess $access,
+    ) {}
+
+    /** @return array{scope: string, items: array<int, array<string, mixed>>} */
+    public function list(User $user, string $scope): array
+    {
+        $this->assertScope($scope);
+
+        if ($scope === 'private') {
+            $query = AiPrivateMemory::query()->where('user_id', $user->getKey());
+        } else {
+            $workspace = $this->access->assertCanView($user);
+            $query = AiWorkspaceMemory::query()
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey());
+
+            if (! $this->access->canManage($user)) {
+                $query->where('sensitivity', 'normal');
+            }
+        }
+
+        $items = $query->where('expires_at', '>', now())
+            ->orderByDesc('updated_at')->limit(100)->get()
+            ->map(fn (Model $memory): array => $this->present($memory, $scope))
+            ->all();
+
+        return ['scope' => $scope, 'items' => $items];
+    }
+
+    /** @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public function create(User $user, string $scope, array $data): array
+    {
+        $this->assertScope($scope);
+        $this->assertConsent($data);
+        $attributes = $this->sharedAttributes($data, $scope);
+
+        if ($scope === 'private') {
+            $memory = AiPrivateMemory::query()->create($attributes + [
+                'user_id' => $user->getKey(),
+                'conversation_id' => $data['conversation_id'] ?? null,
+            ]);
+        } else {
+            $workspace = $this->access->assertCanManage($user);
+            $memory = AiWorkspaceMemory::query()->create($attributes + [
+                'tenant_id' => $workspace->tenant_id,
+                'workspace_id' => $workspace->getKey(),
+                'created_by' => $user->getKey(),
+            ]);
+        }
+
+        return $this->present($memory, $scope);
+    }
+
+    /** @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public function update(User $user, int $memoryId, string $scope, array $data): array
+    {
+        $this->assertScope($scope);
+        $this->assertConsent($data);
+
+        if ($scope === 'private') {
+            $memory = AiPrivateMemory::query()
+                ->where('user_id', $user->getKey())
+                ->findOrFail($memoryId);
+        } else {
+            $workspace = $this->access->assertCanManage($user);
+            $memory = AiWorkspaceMemory::query()
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
+                ->findOrFail($memoryId);
+        }
+
+        $updates = [];
+        foreach (['title', 'content', 'source_type', 'source_id', 'source_title', 'sensitivity'] as $field) {
+            if (array_key_exists($field, $data)) {
+                $updates[$field] = $data[$field];
+            }
+        }
+
+        if (array_key_exists('expires_in_days', $data)) {
+            $updates['expires_at'] = now()->addDays((int) $data['expires_in_days']);
+        }
+
+        if ($updates !== []) {
+            $updates['consent_granted_at'] = now();
+            $memory->fill($updates)->save();
+        }
+
+        return $this->present($memory->fresh(), $scope);
+    }
+
+    public function delete(User $user, int $memoryId, string $scope): void
+    {
+        $this->assertScope($scope);
+
+        if ($scope === 'private') {
+            AiPrivateMemory::query()
+                ->where('user_id', $user->getKey())
+                ->findOrFail($memoryId)->delete();
+
+            return;
+        }
+
+        $workspace = $this->access->assertCanManage($user);
+        AiWorkspaceMemory::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->findOrFail($memoryId)->delete();
+    }
+
+    private function assertScope(string $scope): void
+    {
+        if (! in_array($scope, ['private', 'workspace'], true)) {
+            throw ValidationException::withMessages([
+                'scope' => 'Memory scope must be private or workspace.',
+            ]);
+        }
+    }
+
+    /** @param array<string, mixed> $data */
+    private function assertConsent(array $data): void
+    {
+        if (! in_array($data['consent'] ?? null, [true, 1, '1', 'yes', 'on'], true)) {
+            throw ValidationException::withMessages([
+                'consent' => 'Explicit consent is required before storing persistent memory.',
+            ]);
+        }
+
+        $sensitivity = $data['sensitivity'] ?? 'normal';
+
+        if ($sensitivity === 'restricted') {
+            throw ValidationException::withMessages([
+                'sensitivity' => 'Restricted secrets and credentials must not be stored in AI memory.',
+            ]);
+        }
+
+        if (! in_array($sensitivity, ['normal', 'confidential'], true)) {
+            throw ValidationException::withMessages([
+                'sensitivity' => 'Memory sensitivity must be normal or confidential.',
+            ]);
+        }
+
+        if (! in_array($data['source_type'] ?? 'manual', ['manual', 'conversation', 'document'], true)) {
+            throw ValidationException::withMessages([
+                'source_type' => 'Memory source type is invalid.',
+            ]);
+        }
+    }
+
+    /** @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function sharedAttributes(array $data, string $scope): array
+    {
+        $days = (int) ($data['expires_in_days'] ?? (
+            $scope === 'private' ? self::PRIVATE_RETENTION_DAYS : self::WORKSPACE_RETENTION_DAYS
+        ));
+        $days = max(1, min(365, $days));
+
+        return [
+            'title' => $data['title'],
+            'content' => $data['content'],
+            'source_type' => $data['source_type'] ?? 'manual',
+            'source_id' => $data['source_id'] ?? null,
+            'source_title' => $data['source_title'] ?? null,
+            'sensitivity' => $data['sensitivity'] ?? 'normal',
+            'consent_granted_at' => now(),
+            'expires_at' => now()->addDays($days),
+            'metadata' => [],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function present(Model $memory, string $scope): array
+    {
+        return [
+            'id' => (int) $memory->getKey(),
+            'scope' => $scope,
+            'title' => $memory->title,
+            'content' => $memory->content,
+            'source' => [
+                'type' => $memory->source_type,
+                'id' => $memory->source_id,
+                'title' => $memory->source_title,
+            ],
+            'sensitivity' => $memory->sensitivity,
+            'consent_granted_at' => $memory->consent_granted_at?->toISOString(),
+            'expires_at' => $memory->expires_at?->toISOString(),
+            'updated_at' => $memory->updated_at?->toISOString(),
+        ];
+    }
+}

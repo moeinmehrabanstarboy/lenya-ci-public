@@ -14,6 +14,7 @@ import {
 
 type Plan = {
     code: string;
+    isDowngrade: boolean;
     name: string;
     tagline: string;
     description: string | null;
@@ -39,9 +40,63 @@ type VandarBank = {
     logo: string;
 };
 
+type DowngradeWorkspace = {
+    id: number;
+    name: string;
+    profileName: string;
+    family: 'commercial' | 'industrial' | 'contracting';
+    isArchived: boolean;
+    organizationName: string | null;
+};
+
+type CurrentSubscription = {
+    status: string | null;
+    isEffective: boolean;
+    startsAt: string | null;
+    endsAt: string | null;
+    cancelAtPeriodEnd: boolean;
+    plan: { code: string; name: string; tagline: string | null } | null;
+    businessWorkspaceQuota: {
+        mode: 'none' | 'limited' | 'multi';
+        limit: number | null;
+        used: number;
+        remaining: number | null;
+        exceeded: boolean;
+    };
+};
+
+type SubscriptionHistoryItem = {
+    id: number;
+    eventType: string;
+    label: string;
+    fromPlanName: string | null;
+    toPlanName: string | null;
+    occurredAt: string | null;
+};
+
+type PaymentHistoryItem = {
+    id: number;
+    planName: string | null;
+    providerName: string;
+    status: string;
+    statusLabel: string;
+    amount: number;
+    currency: string;
+    billingInterval: string;
+    invoiceNumber: string | null;
+    paidAt: string | null;
+    refundedAt: string | null;
+    createdAt: string | null;
+};
+
 type Props = {
     plans: Plan[];
     currentPlanCode: string | null;
+    currentSubscription: CurrentSubscription;
+    subscriptionHistory: SubscriptionHistoryItem[];
+    paymentHistory: PaymentHistoryItem[];
+    canManageSubscription: boolean;
+    downgradeWorkspaces: DowngradeWorkspace[];
     vandarCheckoutEnabled: boolean;
     directDebitEnabled: boolean;
     directDebitBanks: VandarBank[];
@@ -59,6 +114,35 @@ function formatPlanPrice(amount: number | null, currency: string): string {
     }).format(amount / 100);
 }
 
+function formatHistoryDate(value: string | null): string {
+    if (!value) return 'ثبت نشده';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'ثبت نشده';
+
+    return new Intl.DateTimeFormat('fa-IR', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    }).format(date);
+}
+
+function subscriptionStatusLabel(
+    status: string | null,
+    isEffective: boolean,
+): string {
+    if (!status) return 'بدون اشتراک';
+    if (status === 'active' && isEffective) return 'فعال';
+    return (
+        {
+            active: 'فعال‌سازی نشده',
+            canceled: 'لغوشده',
+            cancelled: 'لغوشده',
+            expired: 'منقضی‌شده',
+            past_due: 'نیازمند پیگیری پرداخت',
+            suspended: 'متوقف‌شده',
+        }[status] ?? 'وضعیت نامشخص'
+    );
+}
+
 function businessWorkspaceText(plan: Plan): string {
     switch (plan.businessWorkspaceMode) {
         case 'none':
@@ -73,6 +157,11 @@ function businessWorkspaceText(plan: Plan): string {
 export default function PlansIndex({
     plans,
     currentPlanCode,
+    currentSubscription,
+    subscriptionHistory,
+    paymentHistory,
+    canManageSubscription,
+    downgradeWorkspaces,
     vandarCheckoutEnabled,
     directDebitEnabled,
     directDebitBanks,
@@ -105,6 +194,68 @@ export default function PlansIndex({
         plan: '',
         billing_interval: 'month',
     });
+    const downgradeForm = useForm<{
+        plan: string;
+        retained_workspace_ids: number[];
+    }>({
+        plan: '',
+        retained_workspace_ids: [],
+    });
+
+    const selectedDowngradePlan =
+        plans.find((plan) => plan.code === downgradeForm.data.plan) ?? null;
+    const retainedLimit = selectedDowngradePlan?.businessWorkspaceLimit ?? 0;
+    const retainedCount = downgradeForm.data.retained_workspace_ids.length;
+    const needsRetentionSelection = downgradeWorkspaces.length > retainedLimit;
+    const retainedSelectionValid = retainedCount <= retainedLimit;
+    const workspaceQuota = currentSubscription.businessWorkspaceQuota;
+    const workspaceUsagePercent =
+        workspaceQuota.limit !== null && workspaceQuota.limit > 0
+            ? Math.min(
+                  100,
+                  Math.round(
+                      (workspaceQuota.used / workspaceQuota.limit) * 100,
+                  ),
+              )
+            : 0;
+
+    const chooseDowngrade = (planCode: string) => {
+        const plan = plans.find((item) => item.code === planCode);
+        const limit = plan?.businessWorkspaceLimit ?? 0;
+        downgradeForm.setData({
+            plan: planCode,
+            retained_workspace_ids:
+                downgradeWorkspaces.length <= limit
+                    ? downgradeWorkspaces.map((workspace) => workspace.id)
+                    : [],
+        });
+        downgradeForm.clearErrors();
+    };
+
+    const toggleRetainedWorkspace = (workspaceId: number, checked: boolean) => {
+        const next = new Set(downgradeForm.data.retained_workspace_ids);
+        if (checked) next.add(workspaceId);
+        else next.delete(workspaceId);
+        downgradeForm.setData('retained_workspace_ids', Array.from(next));
+    };
+
+    const cancelDowngrade = () => {
+        downgradeForm.setData({ plan: '', retained_workspace_ids: [] });
+        downgradeForm.clearErrors();
+    };
+
+    const submitDowngrade = () => {
+        if (
+            !selectedDowngradePlan ||
+            !retainedSelectionValid ||
+            downgradeForm.processing
+        )
+            return;
+        downgradeForm.post('/subscription/downgrade', {
+            preserveScroll: true,
+            onSuccess: () => cancelDowngrade(),
+        });
+    };
 
     const startCheckout = (planCode: string) => {
         checkout.transform(() => ({
@@ -160,6 +311,294 @@ export default function PlansIndex({
                     </div>
                 </header>
 
+                <section
+                    className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
+                    aria-label="وضعیت اشتراک و مصرف ظرفیت"
+                >
+                    <Card className="h-full">
+                        <CardHeader>
+                            <CardTitle>وضعیت اشتراک</CardTitle>
+                            <CardDescription>
+                                وضعیت فعلی حساب و بازه اعتبار پلن
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <p className="text-xs text-muted-foreground">
+                                        پلن ثبت‌شده
+                                    </p>
+                                    <p className="mt-1 text-lg font-bold">
+                                        {currentSubscription.plan?.name ??
+                                            'اشتراکی ثبت نشده است'}
+                                    </p>
+                                    {currentSubscription.plan?.tagline && (
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            {currentSubscription.plan.tagline}
+                                        </p>
+                                    )}
+                                </div>
+                                <span
+                                    className={
+                                        currentSubscription.isEffective
+                                            ? 'rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300'
+                                            : 'rounded-full border px-3 py-1 text-xs text-muted-foreground'
+                                    }
+                                >
+                                    {subscriptionStatusLabel(
+                                        currentSubscription.status,
+                                        currentSubscription.isEffective,
+                                    )}
+                                </span>
+                            </div>
+                            <div className="grid gap-3 border-t pt-4 sm:grid-cols-2">
+                                <div>
+                                    <p className="text-xs text-muted-foreground">
+                                        شروع اعتبار
+                                    </p>
+                                    <p className="mt-1 text-sm font-medium">
+                                        {formatHistoryDate(
+                                            currentSubscription.startsAt,
+                                        )}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-muted-foreground">
+                                        پایان اعتبار
+                                    </p>
+                                    <p className="mt-1 text-sm font-medium">
+                                        {currentSubscription.endsAt
+                                            ? formatHistoryDate(
+                                                  currentSubscription.endsAt,
+                                              )
+                                            : 'بدون تاریخ پایان ثبت‌شده'}
+                                    </p>
+                                </div>
+                            </div>
+                            {currentSubscription.cancelAtPeriodEnd && (
+                                <p
+                                    className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200"
+                                    role="status"
+                                >
+                                    لغو اشتراک برای پایان دوره فعلی زمان‌بندی شده
+                                    است؛ تا آن زمان وضعیت و دسترسی مطابق اعتبار
+                                    فعلی باقی می‌ماند.
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card className="h-full">
+                        <CardHeader>
+                            <CardTitle>مصرف فضاهای کسب‌وکاری</CardTitle>
+                            <CardDescription>
+                                فضای شخصی شما رایگان است و در این سهمیه محاسبه
+                                نمی‌شود.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="flex items-end justify-between gap-3">
+                                <p className="text-2xl font-bold tabular-nums">
+                                    {workspaceQuota.used.toLocaleString(
+                                        'fa-IR',
+                                    )}
+                                    <span className="mr-1 text-sm font-normal text-muted-foreground">
+                                        {workspaceQuota.limit === null
+                                            ? 'فضا'
+                                            : 'از ' +
+                                              workspaceQuota.limit.toLocaleString(
+                                                  'fa-IR',
+                                              )}
+                                    </span>
+                                </p>
+                                <span className="text-xs text-muted-foreground">
+                                    {workspaceQuota.mode === 'none'
+                                        ? 'ظرفیت در این پلن فعال نیست'
+                                        : workspaceQuota.limit === null
+                                          ? 'ظرفیت چندفضایی'
+                                          : workspaceQuota.remaining === 0
+                                            ? 'ظرفیت تکمیل شده'
+                                            : workspaceQuota.remaining === null
+                                              ? 'ظرفیت تعریف نشده'
+                                              : workspaceQuota.remaining.toLocaleString(
+                                                    'fa-IR',
+                                                ) + ' فضای باقی‌مانده'}
+                                </span>
+                            </div>
+                            {workspaceQuota.limit !== null &&
+                                workspaceQuota.limit > 0 && (
+                                    <div
+                                        className="h-2.5 overflow-hidden rounded-full bg-muted"
+                                        role="progressbar"
+                                        aria-label="درصد مصرف ظرفیت فضاهای کسب‌وکاری"
+                                        aria-valuemin={0}
+                                        aria-valuemax={workspaceQuota.limit}
+                                        aria-valuenow={Math.min(
+                                            workspaceQuota.used,
+                                            workspaceQuota.limit,
+                                        )}
+                                    >
+                                        <div
+                                            className="h-full rounded-full bg-primary transition-[width]"
+                                            style={{
+                                                width:
+                                                    workspaceUsagePercent + '%',
+                                            }}
+                                        />
+                                    </div>
+                                )}
+                            {workspaceQuota.exceeded && (
+                                <p
+                                    className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200"
+                                    role="status"
+                                >
+                                    تعداد فضاهای موجود از ظرفیت پلن بیشتر است.
+                                    فضاهای انتخاب‌نشده فقط‌خواندنی هستند و هیچ
+                                    داده‌ای حذف نشده است.
+                                </p>
+                            )}
+                            {workspaceQuota.mode === 'none' && (
+                                <p className="text-xs leading-6 text-muted-foreground">
+                                    برای ایجاد یا فعال‌سازی فضای کسب‌وکاری، یکی از
+                                    پلن‌های دارای ظرفیت را انتخاب کنید.
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
+                </section>
+
+                {canManageSubscription && (
+                    <section
+                        className="grid gap-4 xl:grid-cols-2"
+                        aria-label="تاریخچه اشتراک و پرداخت"
+                    >
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>تاریخچه اشتراک</CardTitle>
+                                <CardDescription>
+                                    تغییرات ثبت‌شده و غیرقابل‌حذف اشتراک حساب
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {subscriptionHistory.length === 0 ? (
+                                    <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                                        هنوز رویدادی برای اشتراک ثبت نشده است.
+                                    </p>
+                                ) : (
+                                    <ol className="space-y-3">
+                                        {subscriptionHistory.map((event) => (
+                                            <li
+                                                key={event.id}
+                                                className="rounded-xl border p-3"
+                                            >
+                                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                                    <p className="text-sm font-semibold">
+                                                        {event.label}
+                                                    </p>
+                                                    <time className="text-xs text-muted-foreground">
+                                                        {formatHistoryDate(
+                                                            event.occurredAt,
+                                                        )}
+                                                    </time>
+                                                </div>
+                                                {(event.fromPlanName ||
+                                                    event.toPlanName) && (
+                                                    <p className="mt-2 text-xs text-muted-foreground">
+                                                        {event.fromPlanName ??
+                                                            'بدون پلن قبلی'}
+                                                        {' ← '}
+                                                        {event.toPlanName ??
+                                                            'بدون پلن مقصد'}
+                                                    </p>
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ol>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>تاریخچه پرداخت‌ها</CardTitle>
+                                <CardDescription>
+                                    حداکثر ۲۰ سند اخیر این حساب؛ شناسه‌های داخلی
+                                    و اطلاعات اتصال درگاه نمایش داده نمی‌شوند.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {paymentHistory.length === 0 ? (
+                                    <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                                        هنوز سند پرداختی برای این حساب ثبت نشده
+                                        است.
+                                    </p>
+                                ) : (
+                                    <ol className="space-y-3">
+                                        {paymentHistory.map((payment) => (
+                                            <li
+                                                key={payment.id}
+                                                className="rounded-xl border p-3"
+                                            >
+                                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                                    <div>
+                                                        <p className="text-sm font-semibold">
+                                                            {payment.planName ??
+                                                                'پلن اشتراک'}
+                                                        </p>
+                                                        <p className="mt-1 text-xs text-muted-foreground">
+                                                            {
+                                                                payment.providerName
+                                                            }
+                                                            {' · '}
+                                                            {
+                                                                payment.billingInterval
+                                                            }
+                                                            {payment.invoiceNumber
+                                                                ? ' · فاکتور ' +
+                                                                  payment.invoiceNumber
+                                                                : ''}
+                                                        </p>
+                                                    </div>
+                                                    <span
+                                                        className="rounded-full border px-2.5 py-1 text-xs"
+                                                        data-payment-status={
+                                                            payment.status
+                                                        }
+                                                    >
+                                                        {payment.statusLabel}
+                                                    </span>
+                                                </div>
+                                                <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
+                                                    <p className="font-bold tabular-nums">
+                                                        {formatPlanPrice(
+                                                            payment.amount,
+                                                            payment.currency,
+                                                        )}
+                                                    </p>
+                                                    <time className="text-xs text-muted-foreground">
+                                                        {formatHistoryDate(
+                                                            payment.paidAt ??
+                                                                payment.createdAt,
+                                                        )}
+                                                    </time>
+                                                </div>
+                                                {payment.refundedAt && (
+                                                    <p className="mt-2 text-xs text-muted-foreground">
+                                                        بازپرداخت:{' '}
+                                                        {formatHistoryDate(
+                                                            payment.refundedAt,
+                                                        )}
+                                                    </p>
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ol>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </section>
+                )}
+
                 {plans.length > 0 ? (
                     <>
                         <div
@@ -197,22 +636,26 @@ export default function PlansIndex({
                         <section className="grid gap-5 md:grid-cols-3">
                             {plans.map((plan) => {
                                 const isCurrent = plan.code === currentPlanCode;
+                                const isDowngrade = plan.isDowngrade;
                                 const selectedPrice =
                                     billingInterval === 'year'
                                         ? plan.yearlyPriceAmount
                                         : plan.monthlyPriceAmount;
                                 const vandarPurchasable =
-                                    billingInterval === 'year'
+                                    !isDowngrade &&
+                                    (billingInterval === 'year'
                                         ? plan.yearlyPurchasable
-                                        : plan.purchasable;
+                                        : plan.purchasable);
                                 const stripePurchasable =
-                                    billingInterval === 'year'
+                                    !isDowngrade &&
+                                    (billingInterval === 'year'
                                         ? plan.stripeYearlyPurchasable
-                                        : plan.stripeMonthlyPurchasable;
+                                        : plan.stripeMonthlyPurchasable);
                                 const directDebitPurchasable =
                                     directDebitEnabled &&
                                     plan.directDebitPurchasable &&
                                     !isCurrent &&
+                                    !isDowngrade &&
                                     billingInterval === 'month';
 
                                 return (
@@ -281,8 +724,8 @@ export default function PlansIndex({
                                                     )}
                                                     <span>
                                                         {plan.personalFinanceEnabled
-                                                            ? 'مدیریت امور مالی شخصی'
-                                                            : 'امور مالی شخصی در این پلن فعال نیست'}
+                                                            ? 'فضای شخصی و امور مالی آن، رایگان و دائمی'
+                                                            : 'فضای شخصی رایگان و دائمی'}
                                                     </span>
                                                 </div>
                                                 <div className="flex items-start gap-2">
@@ -340,34 +783,53 @@ export default function PlansIndex({
                                         </CardContent>
 
                                         <CardFooter className="flex-col items-stretch gap-2">
-                                            <Button
-                                                type="button"
-                                                variant={
-                                                    isCurrent
-                                                        ? 'outline'
-                                                        : 'default'
-                                                }
-                                                disabled={
-                                                    isCurrent ||
-                                                    !vandarPurchasable ||
-                                                    selectedPrice === null ||
-                                                    selectedPrice < 1000 ||
-                                                    checkout.processing
-                                                }
-                                                onClick={() =>
-                                                    startCheckout(plan.code)
-                                                }
-                                            >
-                                                {isCurrent
-                                                    ? 'پلن فعال'
-                                                    : !vandarCheckoutEnabled
-                                                      ? 'پرداخت پس از تأیید پذیرنده فعال می‌شود'
-                                                      : !vandarPurchasable
-                                                        ? 'پرداخت این دوره برای پلن تنظیم نشده است'
-                                                        : checkout.processing
-                                                          ? 'در حال انتقال...'
-                                                          : 'پرداخت آنلاین'}
-                                            </Button>
+                                            {isDowngrade &&
+                                            canManageSubscription ? (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        chooseDowngrade(
+                                                            plan.code,
+                                                        )
+                                                    }
+                                                >
+                                                    انتخاب فضاهای باقی‌مانده
+                                                </Button>
+                                            ) : (
+                                                <Button
+                                                    type="button"
+                                                    variant={
+                                                        isCurrent
+                                                            ? 'outline'
+                                                            : 'default'
+                                                    }
+                                                    disabled={
+                                                        isCurrent ||
+                                                        isDowngrade ||
+                                                        !vandarPurchasable ||
+                                                        selectedPrice ===
+                                                            null ||
+                                                        selectedPrice < 1000 ||
+                                                        checkout.processing
+                                                    }
+                                                    onClick={() =>
+                                                        startCheckout(plan.code)
+                                                    }
+                                                >
+                                                    {isCurrent
+                                                        ? 'پلن فعال'
+                                                        : isDowngrade
+                                                          ? 'تنزل از مسیر انتخاب فضاها'
+                                                          : !vandarCheckoutEnabled
+                                                            ? 'پرداخت پس از تأیید پذیرنده فعال می‌شود'
+                                                            : !vandarPurchasable
+                                                              ? 'پرداخت این دوره برای پلن تنظیم نشده است'
+                                                              : checkout.processing
+                                                                ? 'در حال انتقال...'
+                                                                : 'پرداخت آنلاین'}
+                                                </Button>
+                                            )}
                                             {stripePurchasable &&
                                                 !isCurrent && (
                                                     <div className="space-y-2">
@@ -536,6 +998,142 @@ export default function PlansIndex({
                                 );
                             })}
                         </section>
+
+                        {downgradeForm.data.plan && selectedDowngradePlan && (
+                            <section
+                                id="downgrade-workspace-selection"
+                                className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                                aria-labelledby="downgrade-selection-title"
+                            >
+                                <div className="space-y-1">
+                                    <h2
+                                        id="downgrade-selection-title"
+                                        className="text-lg font-bold"
+                                    >
+                                        انتخاب فضاهای قابل‌نوشتن در پلن{' '}
+                                        {selectedDowngradePlan.name}
+                                    </h2>
+                                    <p className="text-sm leading-6 text-muted-foreground">
+                                        {needsRetentionSelection
+                                            ? `تا سقف ${retainedLimit.toLocaleString('fa-IR')} فضا را انتخاب کنید. فضاهای انتخاب‌نشده فقط‌خواندنی می‌شوند؛ هیچ اطلاعاتی حذف نمی‌شود و فضاهای آرشیوشده نیز در سهمیه محاسبه می‌شوند.`
+                                            : 'تمام فضاهای فعلی در ظرفیت پلن مقصد جا می‌گیرند و پس از تنزل قابل‌نوشتن باقی می‌مانند.'}
+                                    </p>
+                                    <p
+                                        className="text-xs text-muted-foreground"
+                                        aria-live="polite"
+                                    >
+                                        {needsRetentionSelection
+                                            ? `انتخاب‌شده: ${retainedCount.toLocaleString('fa-IR')} از ${retainedLimit.toLocaleString('fa-IR')}`
+                                            : `همه ${downgradeWorkspaces.length.toLocaleString('fa-IR')} فضای موجود حفظ می‌شوند.`}
+                                    </p>
+                                </div>
+
+                                {downgradeWorkspaces.length > 0 ? (
+                                    <div className="grid gap-3 md:grid-cols-2">
+                                        {downgradeWorkspaces.map(
+                                            (workspace) => {
+                                                const checked =
+                                                    downgradeForm.data.retained_workspace_ids.includes(
+                                                        workspace.id,
+                                                    );
+                                                const blocked =
+                                                    !checked &&
+                                                    retainedCount >=
+                                                        retainedLimit;
+
+                                                return (
+                                                    <label
+                                                        key={workspace.id}
+                                                        className="flex items-start gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/40"
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={checked}
+                                                            disabled={
+                                                                !needsRetentionSelection ||
+                                                                blocked ||
+                                                                downgradeForm.processing
+                                                            }
+                                                            onChange={(event) =>
+                                                                toggleRetainedWorkspace(
+                                                                    workspace.id,
+                                                                    event.target
+                                                                        .checked,
+                                                                )
+                                                            }
+                                                            className="mt-1 size-4 shrink-0"
+                                                        />
+                                                        <span className="min-w-0 flex-1">
+                                                            <span className="flex flex-wrap items-center gap-2 font-medium">
+                                                                <span className="break-words">
+                                                                    {
+                                                                        workspace.name
+                                                                    }
+                                                                </span>
+                                                                {workspace.isArchived && (
+                                                                    <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">
+                                                                        آرشیوشده
+                                                                    </span>
+                                                                )}
+                                                            </span>
+                                                            <span className="mt-1 block text-xs text-muted-foreground">
+                                                                {
+                                                                    workspace.profileName
+                                                                }
+                                                                {workspace.organizationName
+                                                                    ? ' · ' +
+                                                                      workspace.organizationName
+                                                                    : ''}
+                                                            </span>
+                                                        </span>
+                                                    </label>
+                                                );
+                                            },
+                                        )}
+                                    </div>
+                                ) : (
+                                    <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                                        هنوز فضای کسب‌وکاری ثبت نشده است؛
+                                        می‌توانید تنزل پلن را بدون انتخاب فضا
+                                        ادامه دهید.
+                                    </p>
+                                )}
+
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <Button
+                                        type="button"
+                                        disabled={
+                                            !retainedSelectionValid ||
+                                            downgradeForm.processing
+                                        }
+                                        onClick={submitDowngrade}
+                                    >
+                                        {downgradeForm.processing
+                                            ? 'در حال ثبت...'
+                                            : 'تأیید تنزل و اعمال دسترسی‌ها'}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={cancelDowngrade}
+                                        disabled={downgradeForm.processing}
+                                    >
+                                        انصراف
+                                    </Button>
+                                </div>
+                                {Object.entries(downgradeForm.errors).map(
+                                    ([field, message]) => (
+                                        <p
+                                            key={field}
+                                            className="text-sm text-destructive"
+                                            role="alert"
+                                        >
+                                            {message}
+                                        </p>
+                                    ),
+                                )}
+                            </section>
+                        )}
                     </>
                 ) : (
                     <section
@@ -562,11 +1160,12 @@ export default function PlansIndex({
                             چطور پلن مناسب را انتخاب کنیم؟
                         </h2>
                         <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                            اگر فقط دخل‌وخرج شخصی را مدیریت می‌کنید، پلن شخصی برای
-                            شروع کافی است. اگر یک کسب‌وکار دارید، پلن کسب‌وکار
-                            فضای جداگانه آن را در اختیارتان می‌گذارد. اگر چند
-                            کسب‌وکار را اداره می‌کنید، پلن توسعه برای این مرحله
-                            طراحی شده است.
+                            هر حساب کاربری یک فضای شخصی رایگان و دائمی دارد و
+                            این فضا در هیچ پلنی از ظرفیت کسب‌وکار کم نمی‌کند.
+                            پلن‌های بالا فقط ظرفیت فضاهای کاری کسب‌وکاری را مشخص
+                            می‌کنند: شروع یک فضا، رشد سه فضا و حرفه‌ای ده فضا؛
+                            خانواده‌های تجاری، صنعتی و پیمانکاری همگی از همین
+                            سهمیه مشترک استفاده می‌کنند.
                         </p>
                         <p className="mt-2 text-sm leading-7 text-muted-foreground">
                             قیمت‌ها و دوره پرداخت از تنظیمات رسمی هر پلن خوانده

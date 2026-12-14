@@ -65,7 +65,6 @@ class StoreCatalogExtensionController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'sku' => ['required', 'string', 'max:100'],
             'barcode' => ['nullable', 'string', 'max:100'],
             'attributes' => ['sometimes', 'array', 'max:20'],
             'attributes.*' => ['required'],
@@ -87,7 +86,6 @@ class StoreCatalogExtensionController extends Controller
         $data = $request->validate([
             'expected_revision' => ['required', 'integer', 'min:1'],
             'name' => ['required', 'string', 'max:120'],
-            'sku' => ['required', 'string', 'max:80'],
             'barcode' => ['nullable', 'string', 'max:100'],
             'attributes' => ['sometimes', 'array', 'max:20'],
             'attributes.*' => ['required'],
@@ -114,7 +112,6 @@ class StoreCatalogExtensionController extends Controller
         $data = $request->validate([
             'expected_revision' => ['required', 'integer', 'min:1'],
             'name' => ['required', 'string', 'max:180'],
-            'sku' => ['required', 'string', 'max:80'],
             'barcode' => ['nullable', 'string', 'max:100'],
             'unit' => ['required', 'string', 'max:32'],
             'category_id' => ['present', 'nullable', 'integer', 'min:1'],
@@ -164,7 +161,6 @@ class StoreCatalogExtensionController extends Controller
         StoreCatalogExtensionService $store,
     ): RedirectResponse {
         $data = $request->validate([
-            'code' => ['required', 'string', 'min:2', 'max:64', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:150'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'branch_id' => ['nullable', 'integer', 'min:1'],
@@ -240,5 +236,4 @@ class StoreCatalogExtensionController extends Controller
 
         return response()->json(['released' => true]);
     }
-
 }

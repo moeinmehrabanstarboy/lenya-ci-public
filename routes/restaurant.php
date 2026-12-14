@@ -3,7 +3,7 @@
 use App\Http\Controllers\Workspaces\RestaurantController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,restaurant'])
     ->get('/workspaces/{workspace}/restaurant', [RestaurantController::class, 'workspaceEntry'])
     ->name('workspaces.restaurant.entry');
 

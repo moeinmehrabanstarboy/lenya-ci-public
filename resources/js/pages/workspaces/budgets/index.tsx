@@ -6,6 +6,8 @@ import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
+import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
@@ -188,48 +190,43 @@ export default function WorkspaceBudgets({
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="category_id">
-                                    دسته‌بندی هزینه
-                                </Label>
-                                <select
-                                    id="category_id"
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                    value={form.data.category_id}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'category_id',
-                                            event.target.value,
-                                        )
-                                    }
-                                    required
-                                >
-                                    <option value="">انتخاب دسته‌بندی</option>
-                                    {categories.map((category) => (
-                                        <option
-                                            key={category.id}
-                                            value={category.id}
-                                        >
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                <div className="space-y-2 sm:col-span-2">
+                                    <FinancialCategoryPicker
+                                        categories={categories.map(
+                                            (category) => ({
+                                                ...category,
+                                                type: 'expense' as const,
+                                            }),
+                                        )}
+                                        type="expense"
+                                        value={form.data.category_id}
+                                        onChange={(value) =>
+                                            form.setData('category_id', value)
+                                        }
+                                        createUrl={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/financial-categories'
+                                        }
+                                        canCreate={canManageWorkspaceWide}
+                                        disabled={form.processing}
+                                    />
+                                </div>
                                 <InputError message={form.errors.category_id} />
                             </div>
 
                             <div className="space-y-2">
                                 <Label htmlFor="target_amount">سقف بودجه</Label>
-                                <Input
+                                <MoneyInput
                                     id="target_amount"
-                                    inputMode="decimal"
                                     value={form.data.target_amount}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'target_amount',
-                                            event.target.value,
-                                        )
+                                    onValueChange={(value) =>
+                                        form.setData('target_amount', value)
                                     }
-                                    placeholder="مثلاً 2500.00"
+                                    currency={form.data.currency}
+                                    min="0.0001"
                                     required
+                                    placeholder="مثلاً ۲٬۵۰۰٬۰۰۰"
                                 />
                                 <InputError
                                     message={form.errors.target_amount}
@@ -443,7 +440,8 @@ export default function WorkspaceBudgets({
                                         </div>
                                     </div>
                                     <p className="mt-3 text-xs text-muted-foreground">
-                                        {formatPersianDate(budget.startsOn)} تا {formatPersianDate(budget.endsOn)}
+                                        {formatPersianDate(budget.startsOn)} تا{' '}
+                                        {formatPersianDate(budget.endsOn)}
                                     </p>
                                     {canManage && (
                                         <div className="mt-3 flex justify-end">

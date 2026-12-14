@@ -47,34 +47,61 @@ await test('business onboarding retains the existing nested payload keys', () =>
     }
 });
 
-await test('business type selection uses the supported canonical vertical catalog', () => {
+await test('business onboarding selects data-driven workspace profiles from the canonical family catalog', () => {
     const onboarding = read(pages.onboarding);
     const organization = read(pages.organization);
-    const expectedTypes = [
-        "value: 'retail'",
-        "value: 'restaurant'",
-        "value: 'cafe'",
-        "value: 'gaming_center'",
-        "value: 'hotel'",
-        "value: 'guest_house'",
-    ];
+    const businessTypes = read(
+        'app/Support/Workspaces/OrganizationBusinessType.php',
+    );
+    const profileCatalog = read(
+        'app/Support/Workspaces/WorkspaceProfileCatalog.php',
+    );
 
-    for (const value of expectedTypes) {
-        assert.ok(onboarding.includes(value), 'onboarding is missing ' + value);
+    for (const value of [
+        'retail',
+        'restaurant',
+        'cafe',
+        'gaming_center',
+        'hotel',
+        'guest_house',
+    ]) {
         assert.ok(
-            organization.includes(value),
-            'organization settings are missing ' + value,
+            businessTypes.includes("'" + value + "'"),
+            'canonical organization catalog is missing ' + value,
+        );
+        assert.ok(
+            profileCatalog.includes("'commercial." + value + "'"),
+            'workspace profile catalog is missing commercial.' + value,
         );
     }
 
-    assert.match(onboarding, /<select\s+id="business-type"\s+required/);
-    assert.match(onboarding, /businessTypeOptions\.map/);
+    for (const profile of [
+        'industrial.factory',
+        'industrial.workshop',
+        'industrial.production_unit',
+        'industrial.assembly_unit',
+        'contracting.independent',
+        'contracting.company',
+        'contracting.project_team',
+    ]) {
+        assert.ok(
+            profileCatalog.includes("'" + profile + "'"),
+            'workspace profile catalog is missing ' + profile,
+        );
+    }
+
+    assert.match(onboarding, /workspaceFamilies: WorkspaceFamilyOption\[\]/);
+    assert.match(onboarding, /workspaceProfiles: WorkspaceProfileOption\[\]/);
+    assert.match(onboarding, /id="workspace-family"/);
+    assert.match(onboarding, /id="workspace-profile"/);
+    assert.match(onboarding, /workspaceFamilies\.map/);
+    assert.match(onboarding, /familyProfiles\.map/);
+    assert.match(onboarding, /profile\.business_type \?\? ''/);
+    assert.match(onboarding, /profile\.industry_type \?\? ''/);
+    assert.match(onboarding, /profile\.contracting_type \?\? ''/);
+    assert.match(onboarding, /organization\.business_type/);
     assert.match(organization, /field\.name === 'business_type' \?/);
     assert.match(organization, /businessTypeOptions\.map/);
-    assert.match(
-        onboarding,
-        /InputError[\s\S]{0,300}organization\.business_type/,
-    );
     assert.match(organization, /form\.errors\.business_type/);
     assert.doesNotMatch(onboarding, /Field id="business-type"/);
 });
@@ -209,16 +236,235 @@ await test('branch deletion is single-flight and filtered empty states are recov
     );
 });
 
-await test('business workspace cards expose only implemented shared operations and retail entry points', () => {
-    const source = read(
+await test('business workspace cards expose the dedicated dashboard for every supported business type', () => {
+    const source = compact(
         'resources/js/components/workspaces/core/WorkspaceCard.tsx',
     );
-    assert.match(source, /\/operations'/);
-    assert.match(source, /داشبورد عملیات/);
-    assert.doesNotMatch(source, /\/operations\/parties/);
-    assert.match(source, /workspace\.canAccessStore/);
-    assert.match(source, /\/store/);
-    assert.doesNotMatch(source, /\/restaurant|\/gaming|\/hospitality/);
+
+    for (const token of [
+        'retail',
+        'restaurant',
+        'cafe',
+        'gaming_center',
+        'hotel',
+        'guest_house',
+        'workspace.canReadStore',
+        'workspace.canReadRestaurant',
+        'workspace.canReadGaming',
+        'workspace.canReadHospitality',
+        "profileFamily === 'industrial'",
+        'workspace.canReadManufacturing',
+        "'/manufacturing'",
+        "profileFamily === 'contracting'",
+        'workspace.canReadProjects',
+        "'/projects'",
+        'ورود به پنل مدیریت تولید',
+        'ورود به مدیریت پروژه‌ها',
+        'workspace.active_branches_count === 0',
+        'ایجاد شعبه اول',
+        'فعال‌سازی شعب',
+        "'/branches'",
+        "'/store'",
+        "'/restaurant'",
+        "'/gaming'",
+        "'/hospitality'",
+        'ورود به داشبورد فروشگاه',
+        'ورود به داشبورد رستوران',
+        'ورود به داشبورد کافه',
+        'ورود به داشبورد گیم‌نت',
+        'ورود به داشبورد هتل',
+        'ورود به داشبورد اقامتگاه',
+    ]) {
+        assert.ok(
+            source.includes(token),
+            'Missing business dashboard contract: ' + token,
+        );
+    }
+
+    assert.match(
+        read('routes/operations.php'),
+        /workspaces\/\{workspace\}\/store/,
+    );
+    assert.match(
+        read('routes/restaurant.php'),
+        /get\('\/workspaces\/\{workspace\}\/restaurant'/,
+    );
+    assert.match(
+        read('routes/gaming.php'),
+        /get\('\/workspaces\/\{workspace\}\/gaming'/,
+    );
+    assert.match(
+        read('routes/hospitality.php'),
+        /get\('\/workspaces\/\{workspace\}\/hospitality'/,
+    );
+
+    const inertia = compact('app/Http/Middleware/HandleInertiaRequests.php');
+
+    for (const capability of [
+        'canReadStore',
+        'canReadRestaurant',
+        'canReadGaming',
+        'canReadHospitality',
+        'canReadManufacturing',
+        'canReadProjects',
+    ]) {
+        assert.ok(
+            inertia.includes(capability),
+            'Missing server capability: ' + capability,
+        );
+    }
+
+    assert.match(source, /workspace\.isArchived/);
+    assert.match(source, /isPersonal/);
+    assert.match(source, /const roleLabel/);
+    assert.match(source, /switch \(workspace\.role\)/);
+    assert.match(source, /workspace\.isCollaborative &&/);
+    assert.doesNotMatch(source, /workspace\.role\s*===|permissions\.includes/);
+});
+
+await test('Lenya Home is named consistently and all specialized dashboards can return to it', () => {
+    const dashboard = read(pages.dashboard);
+    assert.ok(dashboard.includes('<Head title="خانه Lenya" />'));
+    assert.ok(dashboard.includes("breadcrumbs: [{ title: 'خانه Lenya' }]"));
+
+    for (const path of [
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
+        'resources/js/pages/verticals/store/live/index.tsx',
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    ]) {
+        assert.match(read(path), /<Link href="\/dashboard">خانه Lenya<\/Link>/);
+    }
+});
+
+await test('workspace cards reflect write access from each supported vertical', () => {
+    const card = compact(
+        'resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    );
+    const tenancy = compact('resources/js/types/tenancy.ts');
+
+    for (const permission of [
+        'canWriteGaming',
+        'canWriteHospitality',
+        'canWriteRestaurant',
+        'canWriteStore',
+    ]) {
+        assert.ok(
+            tenancy.includes(permission),
+            'Missing typed capability: ' + permission,
+        );
+        assert.ok(
+            card.includes('workspace.' + permission),
+            'Card ignores ' + permission,
+        );
+    }
+
+    const operations = compact(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    assert.ok(operations.includes('branches.length > 1'));
+    assert.ok(operations.includes('نمای کلی'));
+    const inertia = compact('app/Http/Middleware/HandleInertiaRequests.php');
+    assert.ok(inertia.includes('$hasAnyBranchMembership'));
+    assert.ok(inertia.includes('$hasScopedBranchManagement'));
+    assert.ok(inertia.includes("'canWriteGaming'"));
+});
+
+await test('multi-branch vertical dashboards expose only authorized branch choices', () => {
+    const switcher = compact(
+        'resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx',
+    );
+
+    assert.match(
+        switcher,
+        /if\s*\(\s*!Array\.isArray\(branches\)\s*\|\|\s*branches\.length\s*<=\s*1\s*\)\s*return\s+null/,
+    );
+    assert.ok(switcher.includes('router.get('));
+    assert.ok(switcher.includes("'/workspaces/'"));
+    assert.ok(switcher.includes("'/branches/'"));
+
+    for (const [path, vertical] of [
+        ['resources/js/pages/verticals/gaming/live/index.tsx', 'gaming'],
+        [
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+            'hospitality',
+        ],
+        [
+            'resources/js/pages/verticals/restaurant/live/index.tsx',
+            'restaurant',
+        ],
+    ]) {
+        const page = compact(path);
+        assert.ok(page.includes('WorkspaceBranchSwitcher'));
+        assert.ok(page.includes('vertical="' + vertical + '"'));
+        assert.ok(
+            page.includes(
+                vertical === 'gaming'
+                    ? 'branches={props.branches}'
+                    : 'branches={props.availableBranches}',
+            ),
+        );
+        assert.ok(page.includes('</Button> <WorkspaceBranchSwitcher'));
+    }
+});
+
+await test('Gaming operators receive only scoped invoice payment capability', () => {
+    const permissions = read(
+        'app/Support/Workspaces/WorkspacePermissionCatalog.php',
+    );
+    const gaming = read('app/Services/Gaming/GamingCenterService.php');
+    const finance = read(
+        'app/Services/Financial/RecordFinancialTransaction.php',
+    );
+    const authorization = read(
+        'app/Support/Financial/FinancialAccountAuthorization.php',
+    );
+    const reportBuilder = read(
+        'app/Services/Workspaces/BuildVerticalOperationalReport.php',
+    );
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
+    );
+
+    assert.ok(permissions.includes('gaming.payments.receive'));
+    assert.ok(permissions.includes('gaming.configuration.manage'));
+    assert.ok(
+        gaming.includes(
+            '$canReadSessionInvoices = $canViewFinance || $canReceivePayments',
+        ),
+    );
+    assert.ok(gaming.includes("'canReceivePayments' => $canReceivePayments"));
+    assert.ok(gaming.includes("'canManageFinance' => $canManageFinance"));
+    assert.ok(
+        gaming.includes("'canManageConfiguration' => $canManageConfiguration"),
+    );
+    assert.ok(gaming.includes("'canViewReports' => $canViewReports"));
+    assert.ok(gaming.includes('resolveOperatorPaymentDestination'));
+    assert.ok(
+        gaming.includes(
+            '$accounts->count() !== 1 || $categories->count() !== 1',
+        ),
+    );
+    assert.ok(finance.includes('executeForGamingPayment'));
+    assert.ok(authorization.includes('assertCanReceiveGamingPayment'));
+    assert.ok(reportBuilder.includes("$vertical === 'gaming'"));
+    assert.ok(reportBuilder.includes("'reports.view'"));
+    assert.ok(
+        controller.includes(
+            "'financial_account_id' => ['sometimes', 'nullable'",
+        ),
+    );
+    assert.ok(!controller.includes("with('ledger_entry_id'"));
+    assert.ok(
+        page.includes('props.canManageFinance && (!accountId || !categoryId)'),
+    );
+    assert.match(page, /billStatusLabel\[\s*session\.bill\s*\.status\s*\]/);
+    assert.ok(page.includes('props.canViewFinance && ('));
+    assert.ok(page.includes('props.canManageConfiguration'));
+    assert.ok(page.includes('props.canViewReports &&'));
 });
 
 await test('personal workspace cards enter the dedicated Personal Finance experience', () => {
@@ -393,7 +639,10 @@ await test('workspace cards gate navigation with server-resolved capabilities', 
         'canViewMembers',
         'canViewFinancialAccounts',
         'canReadOperations',
-        'canAccessStore',
+        'canReadStore',
+        'canReadRestaurant',
+        'canReadGaming',
+        'canReadHospitality',
         'canViewReports',
     ]) {
         assert.match(types, new RegExp(capability + ': boolean'));
@@ -402,9 +651,19 @@ await test('workspace cards gate navigation with server-resolved capabilities', 
             'WorkspaceCard must use ' + capability,
         );
     }
-    assert.match(card, /workspace\.canAccessStore/);
-    assert.match(types, /canReadRestaurant: boolean/);
-    assert.doesNotMatch(card, /workspace\.role|permissions\.includes/);
+    for (const capability of [
+        'canReadRestaurant',
+        'canReadGaming',
+        'canReadHospitality',
+    ]) {
+        assert.match(types, new RegExp(capability + ': boolean'));
+        assert.ok(card.includes('workspace.' + capability));
+    }
+    assert.match(card, /workspace\.canReadStore/);
+    assert.match(card, /const roleLabel/);
+    assert.match(card, /switch \(workspace\.role\)/);
+    assert.match(card, /workspace\.isCollaborative &&/);
+    assert.doesNotMatch(card, /workspace\.role\s*===|permissions\.includes/);
 });
 
 await test('read-only workspaces explain preserved data and disabled writes', () => {
@@ -441,7 +700,10 @@ await test('financial reports and ledger provide mobile record cards', () => {
 await test('workspace ledger renders event timestamps in the organization timezone', () => {
     const source = compact('resources/js/pages/workspaces/ledger/index.tsx');
     assert.match(source, /timezone: string/);
-    assert.match(source, /formatPersianDateTime\(entry\.occurredAt,\s*workspace\.timezone\)/);
+    assert.match(
+        source,
+        /formatPersianDateTime\(\s*entry\.occurredAt,\s*workspace\.timezone\s*,?\s*\)/,
+    );
 });
 
 await test('dashboard presents the immersive control center without replacing live tenancy contracts', () => {
@@ -667,4 +929,94 @@ await test('finance pages inherit the shared accessible command-page design', ()
     assert.match(styles, /workspace-command-page > header/);
     assert.match(styles, /workspace-command-page :where\(/);
     assert.match(styles, /prefers-reduced-motion/);
+});
+
+await test('dashboard workspace family filters keep the personal entry pinned and business groups visible after repeated changes', () => {
+    const dashboard = compact(pages.dashboard);
+    const styles = compact('resources/css/dashboard-experience.css');
+
+    assert.match(
+        dashboard,
+        /className="dashboard-workspace-section[^"]*is-dashboard-visible[^"]*"/,
+        'filtered workspace sections must be visible immediately when remounted',
+    );
+    assert.match(
+        dashboard,
+        /aria-pressed=\{\s*workspaceFilter === option\.value\s*\}/,
+        'the selected filter must remain exposed to assistive technology',
+    );
+    assert.match(
+        dashboard,
+        /onClick=\{\(\)\s*=>\s*setWorkspaceFilter\(option\.value\)\s*\}/,
+        'every filter option must remain interactive',
+    );
+    assert.match(dashboard, /personal: true/);
+    for (const family of [
+        'commercial',
+        'industrial',
+        'contracting',
+        'shared',
+    ]) {
+        assert.match(
+            dashboard,
+            new RegExp(
+                family +
+                    ": workspaceFilter === 'all' \\|\\| workspaceFilter === '" +
+                    family +
+                    "'",
+            ),
+            'filter must retain the ' +
+                family +
+                ' group for all/family selections',
+        );
+    }
+    assert.match(dashboard, /workspace\.workspaceProfileFamily/);
+    assert.match(dashboard, /collaborativeBusiness/);
+    assert.match(
+        styles,
+        /\.dashboard-motion-ready \[data-dashboard-reveal\]:not\(\.is-dashboard-visible\)/,
+        'the global reveal behavior must continue to apply to other dashboard sections',
+    );
+});
+
+await test('branchless business dashboard shortcuts open a shared setup guide without navigating or prefetching', () => {
+    const navigation = read('resources/js/components/app-top-navigation.tsx');
+    const card = read(
+        'resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    );
+    const guide = read(
+        'resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx',
+    );
+
+    for (const group of [
+        'operations',
+        'store',
+        'restaurant',
+        'gaming',
+        'hospitality',
+    ]) {
+        assert.ok(
+            navigation.includes("'" + group + "'"),
+            'Missing branch-dependent shortcut group: ' + group,
+        );
+    }
+
+    assert.match(
+        navigation,
+        /requiresActiveBranch: branchBoundGroups\.has\(group\.id\)/,
+    );
+    assert.match(navigation, /activeWorkspace\?\.active_branches_count === 0/);
+    assert.match(navigation, /event\.preventDefault\(\)/);
+    assert.match(navigation, /setBranchGuideOpen\(true\)/);
+    assert.match(navigation, /<WorkspaceBranchSetupDialog/);
+    assert.match(navigation, /prefetch=\{\s*!item\.requiresActiveBranch/);
+
+    assert.match(card, /requiresBranchSetup: true/);
+    assert.match(card, /setBranchGuideOpen\(true\)/);
+    assert.match(card, /<WorkspaceBranchSetupDialog/);
+    assert.match(guide, /workspace\.canViewBranches/);
+    assert.match(guide, /workspace\.canManageBranches/);
+    assert.match(guide, /از مالک یا مدیر فضای کاری بخواهید/);
+    assert.match(guide, /ایجاد اولین شعبه/);
+    assert.match(guide, /فعال‌سازی یا مدیریت شعب/);
 });

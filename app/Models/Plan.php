@@ -15,6 +15,7 @@ class Plan extends Model
         'description',
         'level',
         'is_active',
+        'is_published',
         'sort_order',
         'price_amount',
         'yearly_price_amount',
@@ -30,6 +31,7 @@ class Plan extends Model
         return [
             'level' => 'integer',
             'is_active' => 'boolean',
+            'is_published' => 'boolean',
             'sort_order' => 'integer',
             'price_amount' => 'integer',
             'yearly_price_amount' => 'integer',

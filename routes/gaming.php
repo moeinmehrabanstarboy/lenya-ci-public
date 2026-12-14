@@ -3,7 +3,7 @@
 use App\Http\Controllers\Workspaces\GamingCenterController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,gaming'])
     ->get('/workspaces/{workspace}/gaming', [GamingCenterController::class, 'workspaceEntry'])
     ->name('workspaces.gaming.entry');
 

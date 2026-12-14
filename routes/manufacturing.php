@@ -3,7 +3,7 @@
 use App\Http\Controllers\Manufacturing\ManufacturingController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'tenant.current'])
+Route::middleware(['auth', 'tenant.current', 'workspace.profile:industrial,manufacturing'])
     ->prefix('workspaces/{workspace}/manufacturing')
     ->name('workspaces.manufacturing.')
     ->group(function (): void {

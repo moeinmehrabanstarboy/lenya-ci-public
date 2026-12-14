@@ -76,7 +76,6 @@ class UpdateBranch
 
             $allowedFields = [
                 'name',
-                'code',
                 'phone',
                 'email',
                 'country_code',

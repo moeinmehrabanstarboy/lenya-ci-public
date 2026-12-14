@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FinanceSelect } from '@/components/verticals/personal-finance/finance-select';
+import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import {
     FinanceShell,
@@ -273,44 +275,46 @@ export default function PersonalFinanceGoals({
                             </label>
                             <label className="space-y-1 text-sm">
                                 حساب پس‌انداز
-                                <select
-                                    className="h-10 w-full rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                <FinanceSelect
                                     value={form.data.financial_account_id}
-                                    onChange={(event) =>
+                                    onValueChange={(value) =>
                                         form.setData(
                                             'financial_account_id',
-                                            event.target.value,
+                                            value,
                                         )
                                     }
+                                    ariaLabel="حساب پس‌انداز"
+                                    placeholder="انتخاب حساب پس‌انداز"
+                                    menuLabel="حساب مقصد پس‌انداز را انتخاب کنید"
                                     required
-                                >
-                                    <option value="">انتخاب حساب</option>
-                                    {accounts.map((account) => (
-                                        <option
-                                            key={account.id}
-                                            value={account.id}
-                                        >
-                                            {account.name} · {account.currency}
-                                        </option>
-                                    ))}
-                                </select>
+                                    density="compact"
+                                    options={accounts.map((account) => ({
+                                        value: String(account.id),
+                                        label: account.name,
+                                        description:
+                                            'حساب پس‌انداز · واحد پول ' +
+                                            account.currency,
+                                        metadata: account.currency,
+                                        tone: 'emerald',
+                                    }))}
+                                />
                             </label>
                             <label className="space-y-1 text-sm">
                                 مبلغ هدف
-                                <Input
-                                    type="number"
-                                    inputMode="decimal"
-                                    min="0.0001"
-                                    step="0.0001"
+                                <MoneyInput
                                     value={form.data.target_amount}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'target_amount',
-                                            event.target.value,
-                                        )
+                                    onValueChange={(value) =>
+                                        form.setData('target_amount', value)
                                     }
+                                    currency={
+                                        accounts.find(
+                                            (account) =>
+                                                String(account.id) ===
+                                                form.data.financial_account_id,
+                                        )?.currency ?? ''
+                                    }
+                                    min="0.0001"
                                     required
-                                    placeholder="0.00"
                                 />
                             </label>
                             <label className="space-y-1 text-sm">

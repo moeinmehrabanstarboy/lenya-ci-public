@@ -6,14 +6,44 @@ export type TenantSummary = {
 export type WorkspaceOrganization = {
     name: string;
     business_type: string | null;
+    industry_type?: string | null;
+    contracting_type?: string | null;
+};
+
+export type WorkspaceProfileOption = {
+    id: string;
+    family: 'commercial' | 'industrial' | 'contracting';
+    name: string;
+    name_en: string;
+    icon: string;
+    description: string;
+    primary_module: string;
+    modules: string[];
+    dashboard_path: string;
+    business_type?: string | null;
+    industry_type?: string;
+    contracting_type?: string;
+};
+
+export type WorkspaceFamilyOption = {
+    id: 'commercial' | 'industrial' | 'contracting';
+    name: string;
+    name_en: string;
+    description: string;
 };
 
 export type WorkspaceSummary = {
     id: number;
     type: 'personal' | 'business';
+    role: string;
+    ownerName?: string | null;
+    isCollaborative?: boolean;
+    workspaceProfileFamily?: 'commercial' | 'industrial' | 'contracting' | null;
+    workspaceProfile?: WorkspaceProfileOption | null;
     name: string;
     slug: string;
     branches_count: number;
+    active_branches_count: number;
     isReadOnly: boolean;
     isArchived: boolean;
     canRestore: boolean;
@@ -29,6 +59,10 @@ export type WorkspaceSummary = {
     canWriteProjects: boolean;
     canReadRestaurant: boolean;
     canWriteRestaurant: boolean;
+    canReadGaming: boolean;
+    canWriteGaming?: boolean;
+    canReadHospitality: boolean;
+    canWriteHospitality?: boolean;
     canReadStore: boolean;
     canAccessStore: boolean;
     canWriteStore: boolean;
@@ -70,7 +104,9 @@ export type WorkspaceOwnershipTransferSummary = {
 export type Tenancy = {
     currentTenant: TenantSummary | null;
     tenants: TenantSummary[];
+    personalWorkspace?: WorkspaceSummary | null;
     workspaces: WorkspaceSummary[];
+    archivedWorkspaces?: WorkspaceSummary[];
     currentWorkspaceId: number | null;
     currentWorkspace: {
         id: number;

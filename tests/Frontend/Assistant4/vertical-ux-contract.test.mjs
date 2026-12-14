@@ -63,12 +63,13 @@ void test('Finance managers can view operational financial data while settlement
     );
     assert.ok(
         gaming.includes(
-            "|| $this->permissions->allows($workspaceRole, 'finance.manage'",
+            "$canManageFinance = $this->permissions->allows($workspaceRole, 'finance.manage'",
         ),
     );
+    assert.ok(gaming.includes('$canViewFinance = $canManageFinance'));
     assert.ok(
         gaming.includes(
-            "|| $this->permissions->allows((string) $workspaceRole, 'finance.manage'",
+            "if (! $this->permissions->allows($role, 'finance.manage'",
         ),
     );
     assert.ok(hospitality.includes("'canViewFinance' => $canViewFinance"));
@@ -1874,7 +1875,9 @@ void test('Restaurant live native controls have a visible keyboard focus treatme
         }
     }
 
-    assert.equal((page.match(/<(?:input|select)\b/g) ?? []).length, 43);
+    const nativeControls = (page.match(/<(?:input|select)\b/g) ?? []).length;
+    const sharedMoneyControls = (page.match(/<MoneyInput\b/g) ?? []).length;
+    assert.equal(nativeControls + sharedMoneyControls, 44);
 });
 
 void test('Shared Operations product textareas expose visible keyboard focus', () => {
@@ -1894,4 +1897,715 @@ void test('Shared Operations product textareas expose visible keyboard focus', (
         assert.ok(className.includes('focus-visible:ring-ring'));
         assert.ok(className.includes('focus-visible:ring-offset-2'));
     }
+});
+
+void test('Lenya AI UI is registered only in its owned route fragment and React shell', () => {
+    const page = read('resources/js/pages/ai/index.tsx');
+    const experience = read(
+        'resources/js/components/ai/lenya-ai-experience.tsx',
+    );
+    const uiRoutes = read('routes/ai/ui.php');
+    const entry = read('resources/js/app.tsx');
+    const controller = read(
+        'app/Http/Controllers/Ai/Voice/AiPageController.php',
+    );
+
+    assert.ok(
+        page.includes(
+            "import LenyaAiExperience from '@/components/ai/lenya-ai-experience'",
+        ),
+    );
+    assert.ok(page.includes('return <LenyaAiExperience />'));
+    assert.ok(experience.includes('<strong>Lenya</strong>'));
+    assert.ok(experience.includes('<small>Smart Assistant</small>'));
+    assert.ok(
+        !experience.includes('aria-label="L Lenya Smart Assistant"'),
+        'The brand link must derive its accessible name from its visible text.',
+    );
+    assert.ok(
+        experience.includes(
+            "import AssistantChat from '@/components/ai/assistant-chat'",
+        ),
+    );
+    assert.ok(experience.includes('<AssistantChat'));
+    assert.ok(experience.includes('variant="panel"'));
+    assert.ok(experience.includes('experienceMode={mode}'));
+    assert.ok(uiRoutes.includes("Route::get('/ai', AiPageController::class)"));
+    assert.ok(controller.includes("Inertia::render('ai/index'"));
+    assert.ok(entry.includes('AssistantShell'));
+    assert.ok(entry.includes('AppLayout, AssistantShell'));
+    assert.ok(entry.includes('SettingsLayout, AssistantShell'));
+});
+
+void test('Chat client follows the Laravel base path in root and WAMP subdirectory installs', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const blade = read('resources/views/app.blade.php');
+
+    assert.ok(client.includes('function resolveAiApiBasePath(): string'));
+    assert.ok(client.includes('new URL(configured, window.location.href)'));
+    assert.ok(client.includes('url.origin !== window.location.origin'));
+    assert.ok(client.includes("return '/api/ai/v1'"));
+    assert.ok(blade.includes('name="ai-api-base"'));
+    assert.ok(blade.includes("url('/api/ai/v1')"));
+    assert.ok(blade.includes('name="csrf-token"'));
+    assert.ok(blade.includes('csrf_token()'));
+});
+
+void test('Chat client follows v1 endpoints, same-origin session and idempotent request contract', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    for (const endpoint of [
+        "'/bootstrap'",
+        "'/conversations'",
+        "'/voice/transcriptions'",
+        '/voice/speech',
+    ]) {
+        assert.ok(
+            client.includes(endpoint),
+            `Missing AI API route contract: ${endpoint}`,
+        );
+    }
+
+    assert.ok(client.includes('function resolveAiApiBasePath(): string'));
+    assert.ok(client.includes('meta[name="ai-api-base"]'));
+    assert.ok(client.includes('url.origin !== window.location.origin'));
+    assert.ok(client.includes("return '/api/ai/v1'"));
+    assert.ok(
+        read('resources/views/app.blade.php').includes(
+            'name="ai-api-base" content="{{ url(\'/api/ai/v1\') }}"',
+        ),
+    );
+    assert.ok(
+        read('resources/views/app.blade.php').includes(
+            'name="csrf-token" content="{{ csrf_token() }}"',
+        ),
+    );
+    assert.ok(client.includes('/actions/'));
+    assert.ok(client.includes('/form-drafts/'));
+    assert.ok(client.includes("credentials: 'same-origin'"));
+    assert.ok(client.includes('client_request_id: clientRequestId'));
+    for (const event of [
+        'message.delta',
+        'extension.started',
+        'action.preview_ready',
+        'citation',
+        'message.completed',
+        'error',
+    ]) {
+        assert.ok(
+            client.includes(event) || hook.includes(event),
+            `Missing SSE event: ${event}`,
+        );
+    }
+    assert.ok(client.includes('reader.releaseLock()'));
+});
+
+void test('Push-to-talk requires a deliberate user event and never auto-submits recognized audio', () => {
+    const voiceHook = read('resources/js/hooks/ai/use-push-to-talk.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+
+    assert.ok(voiceHook.includes('navigator.mediaDevices.getUserMedia'));
+    assert.ok(composer.includes('onPointerDown'));
+    assert.ok(composer.includes('onPointerUp'));
+    assert.ok(composer.includes('onPointerCancel'));
+    assert.ok(composer.includes('voice.startRecording()'));
+    assert.ok(voiceHook.includes('track.stop()'));
+    assert.ok(voiceHook.includes('onTranscriptRef.current(cleanTranscript)'));
+    assert.ok(composer.includes('setDraft((current)'));
+    assert.ok(composer.includes('onSubmit(content)'));
+    assert.ok(!voiceHook.includes('onSubmit('));
+    assert.ok(!voiceHook.includes('fetch('));
+});
+
+void test('Assistant TTS requires a click and leaves playback under native user control', () => {
+    const message = read('resources/js/components/ai/assistant-message.tsx');
+
+    assert.ok(message.includes('onClick={() => void prepareSpeech()}'));
+    assert.ok(message.includes('aiClient.synthesizeSpeech(message.content)'));
+    assert.ok(message.includes('<audio'));
+    assert.ok(message.includes('controls'));
+    assert.ok(message.includes('preload="none"'));
+    assert.ok(message.includes('URL.revokeObjectURL'));
+    assert.ok(!message.includes('.play()'));
+});
+
+void test('Voice backend is local-only, bounded and does not retain uploaded audio', () => {
+    const provider = read('app/Ai/Voice/LocalVoiceProvider.php');
+    const controller = read(
+        'app/Http/Controllers/Ai/Voice/VoiceController.php',
+    );
+    const routes = read('routes/ai/voice.php');
+    const config = read('config/ai_voice.php');
+
+    assert.ok(provider.includes("withOptions(['allow_redirects' => false])"));
+    assert.ok(
+        provider.includes('Only a private local voice endpoint is allowed.'),
+    );
+    assert.ok(provider.includes('isLocalHost'));
+    assert.ok(provider.includes("config('ai_voice.allowed_hosts'"));
+    assert.ok(config.includes("'allowed_hosts'"));
+    assert.ok(!provider.includes("str_ends_with($host, '.internal')"));
+    assert.ok(provider.includes('in_array($host, $allowedHosts, true)'));
+    assert.ok(provider.includes("str_starts_with($contentType, 'audio/wav')"));
+    assert.ok(
+        controller.includes(
+            "'max:'.(int) config('ai_voice.max_audio_kilobytes'",
+        ),
+    );
+    assert.ok(
+        controller.includes(
+            "'Cache-Control' => 'private, no-store, max-age=0'",
+        ),
+    );
+    assert.ok(controller.includes("'audio_retained' => false"));
+    assert.ok(routes.includes("'/voice/transcriptions'"));
+    assert.ok(routes.includes("'/voice/speech'"));
+    assert.ok(config.includes("'asr_language' => 'fa'"));
+});
+
+void test('Action preview needs explicit confirmation and form draft stays separate from execution', () => {
+    const action = read('resources/js/components/ai/action-preview-card.tsx');
+    const form = read('resources/js/components/ai/form-draft-card.tsx');
+    const client = read('resources/js/lib/ai/client.ts');
+
+    assert.ok(action.includes('checked={reviewed}'));
+    assert.ok(
+        /if \(\s*!reviewed \|\| busy \|\| !canApprove \|\| !preview\.id\s*\)/.test(
+            action,
+        ),
+    );
+    assert.ok(action.includes('await aiClient.approveAction'));
+    assert.ok(action.includes('await aiClient.executeAction'));
+    assert.ok(action.includes('preview.snapshot_hash'));
+    assert.ok(action.includes('canApprove'));
+    assert.ok(client.includes('snapshot_hash: snapshotHash'));
+    assert.ok(action.includes("responseStatus(executed) !== 'completed'"));
+    assert.ok(action.includes('requiresStrongerApproval'));
+    assert.ok(form.includes('aiClient.updateFormDraft'));
+    assert.ok(form.includes('aiClient.previewFormDraft'));
+    assert.ok(form.includes('ذخیره پیش‌نویس'));
+    assert.ok(form.includes('تکمیل و پیش‌نمایش فرم، ثبت نهایی'));
+    assert.ok(!form.includes('aiClient.executeAction'));
+});
+
+void test('Unknown action risk is fail-closed and API identifiers accept only safe primitives', () => {
+    const types = read('resources/js/lib/ai/types.ts');
+    const action = read('resources/js/components/ai/action-preview-card.tsx');
+    const chat = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    assert.ok(types.includes('risk?: string;'));
+    assert.ok(action.includes('const knownRisk'));
+    assert.ok(action.includes('!knownRisk || risk ==='));
+    assert.ok(action.includes('!hasSnapshot'));
+    assert.ok(chat.includes('function asId(value: unknown): string | null'));
+    assert.ok(chat.includes('Number.isSafeInteger(value)'));
+    assert.ok(chat.includes('const id = asId(value.id);'));
+    assert.ok(!chat.includes('id: String(value.id)'));
+});
+
+void test('Form catalog, server drafts and preview result are exposed without client-side execution', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+    const chat = read('resources/js/components/ai/assistant-chat.tsx');
+    const form = read('resources/js/components/ai/form-draft-card.tsx');
+
+    assert.ok(client.includes("this.request<T>('/forms')"));
+    assert.ok(client.includes('/forms/${encodeURIComponent(formKey)}'));
+    assert.ok(
+        client.includes('/form-drafts/${encodeURIComponent(id)}/preview'),
+    );
+    assert.ok(
+        hook.includes('async function') ||
+            hook.includes('const createFormDraft'),
+    );
+    assert.ok(hook.includes('aiClient.getFormDefinition'));
+    assert.ok(hook.includes('aiClient.createFormDraft'));
+    assert.ok(
+        hook.indexOf('getFormDefinition<unknown>') <
+            hook.indexOf('createFormDraft<unknown>'),
+    );
+    assert.ok(chat.includes('chat.loadForms()'));
+    assert.ok(chat.includes('.createFormDraft(form.key)'));
+    assert.ok(client.includes('idempotency_key: idempotencyKey'));
+    assert.ok(client.includes('body: JSON.stringify({ fields })'));
+    assert.ok(hook.includes('Object.entries(definition.fields)'));
+    assert.ok(hook.includes('draftValues[key] ?? rawField.default'));
+    assert.ok(form.includes('normalizePreview(result)'));
+    assert.ok(form.includes('<ActionPreviewCard'));
+    assert.ok(form.includes('نتیجه پیش‌نمایش سرور'));
+    assert.ok(!form.includes('aiClient.executeAction'));
+});
+
+void test('Citation navigation is restricted to server-registered same-origin targets', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const navigation = read('resources/js/lib/ai/navigation.ts');
+    const message = read('resources/js/components/ai/assistant-message.tsx');
+
+    assert.ok(client.includes("this.request<T>('/navigation/targets')"));
+    assert.ok(navigation.includes('function safeInternalHref(value: unknown)'));
+    assert.ok(navigation.includes("value.startsWith('//')"));
+    assert.ok(navigation.includes('parsed.origin !== origin'));
+    assert.ok(navigation.includes('hasControlCharacter(value)'));
+    assert.ok(navigation.includes('code < 0x20'));
+    assert.ok(navigation.includes('value.charCodeAt(index)'));
+    assert.ok(!navigation.includes('[...value]'));
+    assert.ok(!navigation.includes(String.raw`/[\\u0000-\\u001f\\u007f]/`));
+    assert.ok(navigation.includes('normalizeNavigationTargets'));
+    assert.ok(message.includes('navigationTargets.find'));
+    assert.ok(message.includes('<Link'));
+    assert.ok(message.includes('href={target.href}'));
+    assert.ok(!message.includes('href={citation.href}'));
+});
+
+void test('Push-to-talk preserves the captured media type while Live Voice uses the authenticated WebSocket protocol', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const pushHook = read('resources/js/hooks/ai/use-push-to-talk.ts');
+    const liveHook = read('resources/js/hooks/ai/use-live-voice.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+    const provider = read('app/Ai/Voice/LocalVoiceProvider.php');
+
+    assert.ok(client.includes('signal?: AbortSignal'));
+    assert.ok(client.includes('signal,'));
+    assert.ok(pushHook.includes('transcriptionControllerRef.current?.abort()'));
+    assert.ok(pushHook.includes('controller.signal'));
+    assert.ok(composer.includes("voice.status === 'transcribing'"));
+    assert.ok(composer.includes('لغو تبدیل گفتار'));
+    assert.ok(provider.includes("$options['mime_type'] ?? 'audio/webm'"));
+    assert.ok(provider.includes("'audio/ogg' => 'ogg'"));
+    assert.ok(provider.includes("'audio/mp4' => 'm4a'"));
+    assert.ok(provider.includes("'Content-Type' => $mimeType"));
+
+    assert.ok(
+        client.includes(
+            'createLiveVoiceSession(): Promise<AiLiveVoiceSession>',
+        ),
+    );
+    assert.ok(client.includes("'/voice/sessions'"));
+    assert.ok(liveHook.includes('new WebSocket('));
+    assert.ok(liveHook.includes("type: 'auth'"));
+    assert.ok(liveHook.includes("type: 'tts.synthesize'"));
+    assert.ok(liveHook.includes("type: 'tts.cancel'"));
+    assert.ok(liveHook.includes("type: 'session.stop'"));
+    assert.ok(liveHook.includes('new AudioWorkletNode('));
+    assert.ok(liveHook.includes('audioWorklet.addModule'));
+    assert.ok(liveHook.includes('bufferedAmount > SOCKET_BUFFER_LIMIT'));
+    assert.ok(composer.includes('liveVoice.partialTranscript'));
+});
+
+void test('Message submission locks before async conversation creation and preserves retry for stream errors', () => {
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    assert.ok(hook.includes('sendInProgressRef.current = true'));
+    assert.ok(hook.includes('sendInProgressRef.current = false'));
+    assert.ok(hook.includes("if (event.type === 'error')"));
+    assert.ok(hook.includes('throw new AiApiError('));
+    assert.ok(hook.includes('retryRef.current = pending'));
+});
+
+void test('Tool timeline completes with the final assistant response and floating panel supports keyboard focus', () => {
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+    const panel = read(
+        'resources/js/components/ai/assistant-floating-panel.tsx',
+    );
+    const host = read('resources/js/components/ai/assistant-host.tsx');
+
+    assert.ok(hook.includes("item.status === 'running'"));
+    assert.ok(hook.includes("status: 'completed'"));
+    assert.ok(panel.includes("querySelector<HTMLTextAreaElement>('textarea')"));
+    assert.ok(panel.includes("event.key === 'Escape'"));
+    assert.ok(
+        panel.includes("window.addEventListener('keydown', closeOnEscape)"),
+    );
+    assert.ok(
+        host.includes('triggerRef.current?.focus({ preventScroll: true })'),
+    );
+});
+
+void test('Assistant 2 approval and form APIs receive server snapshot and idempotency fields', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const action = read('resources/js/components/ai/action-preview-card.tsx');
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    assert.ok(
+        client.includes('JSON.stringify({ snapshot_hash: snapshotHash })'),
+    );
+    assert.ok(client.includes('idempotency_key: idempotencyKey'));
+    assert.ok(client.includes('JSON.stringify({ fields })'));
+    assert.ok(hook.includes('newId(),'));
+    assert.ok(hook.includes('normalizeActionPreview(payload)'));
+    assert.ok(action.includes("preview.status === 'pending_approval'"));
+    assert.ok(action.includes("responseStatus(approved) !== 'approved'"));
+    assert.ok(action.includes("responseStatus(executed) !== 'completed'"));
+});
+
+void test('Form field definitions support the server keyed object schema and preserve default values', () => {
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    assert.ok(hook.includes('Object.entries(definition.fields)'));
+    assert.ok(hook.includes('draftValues[key] ?? rawField.default'));
+    assert.ok(hook.includes("rawType === 'boolean' || rawType === 'checkbox'"));
+    assert.ok(hook.includes('item.label ?? item.key'));
+});
+
+void test('Form fields lock after the server binds an action snapshot', () => {
+    const form = read('resources/js/components/ai/form-draft-card.tsx');
+    const lockedFields =
+        form.match(
+            /disabled=\{\s*Boolean\(preview\?\.actionPreview\)\s*\|\|\s*field\.readOnly\s*\}/g,
+        ) ?? [];
+
+    assert.ok(lockedFields.length >= 4);
+    assert.ok(form.includes('Boolean(preview?.actionPreview)'));
+});
+
+void test('Memory and Knowledge API client keeps the explicit-consent contract', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+
+    assert.ok(client.includes('/memory?scope='));
+    assert.ok(client.includes("form.append('consent', '1')"));
+    assert.ok(client.includes("this.request<T>('/knowledge/query'"));
+    assert.ok(client.includes("this.request<T>('/knowledge/sources')"));
+    assert.ok(client.includes('consent: true'));
+});
+
+void test('Knowledge citation provenance preserves checksum and displays chunk reference as inert text', () => {
+    const types = read('resources/js/lib/ai/types.ts');
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+    const message = read('resources/js/components/ai/assistant-message.tsx');
+
+    assert.ok(types.includes('sourceChecksum?: string | null'));
+    assert.ok(hook.includes('value.source_checksum ?? value.sourceChecksum'));
+    assert.ok(message.includes('citation.chunkReference'));
+    assert.ok(message.includes('مرجع بخش:'));
+    assert.ok(!message.includes('dangerouslySetInnerHTML'));
+});
+
+void test('Knowledge citation payloads normalize source_title and snippet safely', () => {
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+    const navigation = read('resources/js/lib/ai/navigation.ts');
+    const message = read('resources/js/components/ai/assistant-message.tsx');
+
+    assert.ok(hook.includes('value.source_title'));
+    assert.ok(hook.includes('value.snippet'));
+    assert.ok(hook.includes('normalizeCitation'));
+    assert.ok(navigation.includes('parsed.origin !== origin'));
+    assert.ok(message.includes('navigationTargets.find'));
+    assert.ok(message.includes('citation.excerpt'));
+});
+
+void test('live voice uses explicit consent, PCM streaming, partial transcripts and chunked local TTS', () => {
+    const hook = read('resources/js/hooks/ai/use-live-voice.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+    const chat = read('resources/js/components/ai/assistant-chat.tsx');
+    const client = read('resources/js/lib/ai/client.ts');
+    const worklet = read('public/audio/voice-capture-processor.js');
+
+    assert.ok(hook.includes('navigator.mediaDevices.getUserMedia'));
+    assert.ok(hook.includes('echoCancellation: true'));
+    assert.ok(hook.includes('noiseSuppression: true'));
+    assert.ok(hook.includes('aiClient.createLiveVoiceSession()'));
+    assert.ok(hook.includes('new WebSocket('));
+    assert.ok(hook.includes('new AudioWorkletNode('));
+    assert.ok(hook.includes('audioWorklet.addModule'));
+    assert.ok(hook.includes("type === 'transcript.partial'"));
+    assert.ok(hook.includes("type === 'transcript.final'"));
+    assert.ok(hook.includes("type === 'speech.started'"));
+    assert.ok(hook.includes("type: 'tts.synthesize'"));
+    assert.ok(hook.includes("type: 'tts.cancel'"));
+    assert.ok(hook.includes("type: 'session.stop'"));
+    assert.ok(hook.includes("type: 'utterance.finish'"));
+    assert.ok(!hook.includes('startTurn(payload.text)'));
+    assert.ok(
+        hook
+            .replace(/\s+/g, '')
+            .includes('onSubmitRef.current(cleanTranscript,onDelta)'),
+    );
+    assert.ok(hook.includes('pendingTtsTextRef.current += delta'));
+    assert.ok(hook.includes('TTS_CHUNK_CHARACTERS = 1000'));
+    assert.ok(hook.includes('TTS_SESSION_CHARACTERS = 12000'));
+    assert.ok(hook.includes('SOCKET_BUFFER_LIMIT = 64 * 1024'));
+    assert.ok(hook.includes('handledUtteranceIdsRef'));
+    assert.ok(hook.includes('track.enabled = false'));
+    assert.ok(hook.includes('track.enabled = true'));
+    assert.ok(hook.includes('track.stop()'));
+    assert.ok(hook.includes('URL.revokeObjectURL(url)'));
+    assert.ok(!hook.includes('localStorage'));
+    assert.ok(!hook.includes('indexedDB'));
+    assert.ok(!hook.includes('aiClient.transcribeAudio('));
+    assert.ok(!hook.includes('aiClient.synthesizeSpeech('));
+
+    assert.ok(worklet.includes("registerProcessor('lenya-voice-capture'"));
+    assert.ok(worklet.includes('Int16Array'));
+    assert.ok(worklet.includes('frameSamples'));
+    assert.ok(composer.includes('شروع گفت‌وگوی زنده'));
+    assert.ok(composer.includes('پایان جلسه'));
+    assert.ok(composer.includes('liveVoice.partialTranscript'));
+    assert.ok(composer.includes('onClick={liveVoice.stopSession}'));
+    assert.ok(composer.includes('شروع صحبت'));
+    assert.ok(composer.includes('پایان صحبت'));
+    assert.ok(composer.includes('ارسال به دستیار'));
+    assert.ok(composer.includes('قطع پاسخ و صحبت جدید'));
+    assert.ok(chat.includes('onVoiceSubmit={chat.sendVoiceMessage}'));
+    assert.ok(client.includes('createLiveVoiceSession'));
+    assert.ok(client.includes("'/voice/sessions'"));
+});
+
+void test('live voice bounds PCM, TTS output and WebSocket session lifetime', () => {
+    const hook = read('resources/js/hooks/ai/use-live-voice.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+
+    assert.ok(hook.includes('const TTS_CHUNK_CHARACTERS = 1000'));
+    assert.ok(hook.includes('const TTS_SESSION_CHARACTERS = 12000'));
+    assert.ok(hook.includes('const SOCKET_BUFFER_LIMIT = 64 * 1024'));
+    assert.ok(hook.includes('socket.bufferedAmount > SOCKET_BUFFER_LIMIT'));
+    assert.ok(hook.includes('sessionTtsCharactersRef.current + clean.length'));
+    assert.ok(hook.includes("type: 'tts.cancel'"));
+    assert.ok(hook.includes("type: 'session.stop'"));
+    assert.ok(hook.includes("type: 'utterance.finish'"));
+    assert.ok(hook.includes('socket?.close(1000'));
+    assert.ok(hook.includes('generationRef.current += 1'));
+    assert.ok(hook.includes('clearTts()'));
+    assert.ok(hook.includes('releasePlayback()'));
+    assert.ok(hook.includes('releaseMedia()'));
+    assert.ok(
+        hook.includes(
+            'streamRef.current?.getTracks().forEach((track) => track.stop())',
+        ),
+    );
+    assert.ok(hook.includes('URL.revokeObjectURL(url)'));
+    assert.ok(composer.includes('onClick={liveVoice.stopSession}'));
+    assert.ok(composer.includes('aria-label="پایان جلسه"'));
+});
+
+void test('Live Voice microphone capture is user-initiated and releases media on socket cleanup', () => {
+    const hook = read('resources/js/hooks/ai/use-live-voice.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+
+    const startSessionIndex = hook.indexOf(
+        'const startSession = useCallback(async () =>',
+    );
+    const microphoneIndex = hook.indexOf('navigator.mediaDevices.getUserMedia');
+    const startCallIndex = composer.indexOf(
+        'onClick={() => void liveVoice.startSession()}',
+    );
+    const startButtonIndex = composer.lastIndexOf('<button', startCallIndex);
+    const startButtonEndIndex = composer.indexOf('</button>', startCallIndex);
+    const startButton = composer.slice(startButtonIndex, startButtonEndIndex);
+
+    assert.ok(startSessionIndex >= 0);
+    assert.ok(microphoneIndex > startSessionIndex);
+    assert.ok(startCallIndex > 0);
+    assert.ok(startButtonIndex >= 0);
+    assert.ok(startButtonEndIndex > startCallIndex);
+    assert.ok(startButton.includes('onClick'));
+    assert.ok(startButton.includes('aria-label="شروع گفت‌وگوی زنده"'));
+    assert.ok(!startButton.includes('liveVoice.stopSession()'));
+    assert.ok(composer.includes('onClick={liveVoice.stopSession}'));
+    assert.ok(composer.includes('aria-label="پایان جلسه"'));
+    assert.ok(hook.includes('track.enabled = false'));
+    assert.ok(hook.includes('track.enabled = true'));
+    assert.ok(hook.includes('aiClient.createLiveVoiceSession()'));
+    assert.ok(hook.includes('new WebSocket('));
+    assert.ok(
+        hook.includes("socket.send(JSON.stringify({ type: 'session.stop' }))"),
+    );
+    assert.ok(hook.includes('socket?.close(1000'));
+    assert.ok(hook.includes('track.stop()'));
+    assert.ok(hook.includes('releasePlayback()'));
+    assert.ok(hook.includes('releaseMedia()'));
+    assert.ok(hook.includes('URL.revokeObjectURL(url)'));
+    assert.ok(hook.includes('void context.close().catch(() => undefined)'));
+    assert.ok(!hook.includes('fetch('));
+});
+
+void test('Live Voice requires explicit turn boundaries and keeps audio drafts unsubmitted', () => {
+    const hook = read('resources/js/hooks/ai/use-live-voice.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+    const service = read('tests/Support/LiveSpeechService/app.py');
+    const browser = read(
+        'tests/Browser/Assistant4/assistant4.browser.test.mjs',
+    );
+
+    assert.ok(hook.includes("type: 'utterance.finish'"));
+    assert.ok(hook.includes("type === 'utterance.finished'"));
+    assert.ok(hook.includes('track.enabled = false'));
+    assert.ok(hook.includes('track.enabled = true'));
+    assert.ok(!hook.includes('startTurn(payload.text)'));
+    assert.ok(service.includes('command == "utterance.finish"'));
+    assert.ok(service.includes('"type": "utterance.finished"'));
+    assert.ok(!service.includes('silence_duration_ms ='));
+    assert.ok(!service.includes('silence_end_ms'));
+    assert.ok(composer.includes('شروع صحبت'));
+    assert.ok(composer.includes('پایان صحبت'));
+    assert.ok(composer.includes('ارسال به دستیار'));
+    assert.ok(composer.includes('قطع پاسخ و صحبت جدید'));
+    assert.ok(browser.includes('The microphone must stay muted'));
+    assert.ok(
+        browser.includes(
+            'The finalized Live Voice transcript must remain hidden while FAKI replies.',
+        ),
+    );
+});
+
+void test('Voice composer exposes push-to-talk progress and matching accessible control names', () => {
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+
+    assert.ok(
+        composer.includes('{isTextMode || isVoiceMessageMode ? ('),
+        'Push-to-talk must remain available in text and voice-message modes.',
+    );
+    assert.ok(
+        composer.includes("'برای تبدیل گفتار به متن، دکمه را نگه دارید'"),
+        'Text mode must expose its speech-to-text accessible label.',
+    );
+    assert.ok(
+        composer.includes("'برای ضبط پیام صوتی، دکمه را نگه دارید'"),
+        'Voice Message mode must expose its transcript-free recording label.',
+    );
+    assert.ok(composer.includes('در انتظار اجازه میکروفون…'));
+    assert.ok(
+        composer.includes('در حال ضبط؛ برای پایان، دکمه میکروفون را رها کنید.'),
+    );
+    assert.ok(
+        composer.includes(
+            'در حال تبدیل گفتار؛ برای لغو، دکمه میکروفون را لمس کنید.',
+        ),
+    );
+    assert.ok(composer.includes('aria-label="پایان جلسه"'));
+    assert.ok(composer.includes('aria-label="شروع گفت‌وگوی زنده"'));
+    assert.ok(composer.includes('isLiveVoiceMode && !liveVoice.active ? ('));
+});
+
+void test('Live ASR uses analysis-only VAD padding and separate partial/final VAD profiles', () => {
+    const service = read('tests/Support/LiveSpeechService/app.py');
+
+    assert.ok(
+        service.includes(
+            'def transcribe_pcm(pcm: bytes, *, partial: bool = False)',
+        ),
+    );
+    assert.ok(
+        service.includes('trailing_silence_seconds = 0.8 if partial else 1.0'),
+    );
+    assert.ok(
+        service.includes('"min_silence_duration_ms": 400 if partial else 600'),
+    );
+    assert.ok(service.includes('"speech_pad_ms": 120 if partial else 400'));
+    assert.ok(service.includes('vad_filter=True'));
+    assert.equal(service.includes('vad_filter=partial'), false);
+    assert.ok(
+        service.includes(
+            'samples = np.concatenate((samples, trailing_silence))',
+        ),
+    );
+    assert.ok(service.includes('beam_size=1 if partial else 5'));
+    assert.ok(service.includes('vad_filter=True'));
+    assert.ok(service.includes('واژه‌های تخصصی و نام‌های مرجع:'));
+    assert.ok(service.includes('transcribe_pcm, pcm, partial=True'));
+    assert.ok(service.includes('await transcribe_and_send(utterance_id, pcm)'));
+});
+
+void test('Live WebSocket keeps partial ASR fast and uses the standard beam size for final transcripts', () => {
+    const service = read('tests/Support/LiveSpeechService/app.py');
+    const websocketTest = read(
+        'tests/Support/LiveSpeechService/test_live_websocket.py',
+    );
+
+    assert.ok(service.includes('beam_size=1 if partial else 5'));
+    assert.ok(websocketTest.includes('final_wer = word_error_rate('));
+    assert.ok(websocketTest.includes('if final_wer > 0.55:'));
+    assert.ok(websocketTest.includes('partial_chars='));
+    assert.ok(websocketTest.includes('final_asr_ms='));
+    assert.ok(websocketTest.includes('REFERENCE_TEXT'));
+});
+
+void test('Live ASR enables final-turn VAD with wider speech padding', () => {
+    const service = read('tests/Support/LiveSpeechService/app.py');
+
+    assert.ok(
+        service.includes('trailing_silence_seconds = 0.8 if partial else 1.0'),
+    );
+    assert.ok(
+        service.includes('"min_silence_duration_ms": 400 if partial else 600'),
+    );
+    assert.ok(service.includes('"speech_pad_ms": 120 if partial else 400'));
+    assert.ok(service.includes('vad_filter=True'));
+    assert.equal(service.includes('vad_filter=partial'), false);
+    assert.ok(
+        service.includes(
+            'samples = np.concatenate((samples, trailing_silence))',
+        ),
+    );
+    assert.ok(service.includes('beam_size=1 if partial else 5'));
+});
+
+void test('Live WebSocket onset VAD preserves a bounded pre-roll before declaring speech started', () => {
+    const service = read('tests/Support/LiveSpeechService/app.py');
+
+    assert.ok(service.includes('pre_roll_frame_limit = 40'));
+    assert.ok(service.includes('consecutive_speech_frames_required = 6'));
+    assert.ok(service.includes('candidate_frames.append(frame)'));
+    assert.ok(
+        service.includes('if len(candidate_frames) > pre_roll_frame_limit:'),
+    );
+    assert.ok(service.includes('candidate_speech_frames += 1'));
+    assert.ok(
+        service.includes('audio_buffer.extend(b"".join(candidate_frames))'),
+    );
+    assert.ok(service.includes('speech_threshold = 0.02'));
+});
+
+void test('Persian ASR uses deterministic decoding and a shared product-domain prompt for HTTP and live speech', () => {
+    const service = read('tests/Support/LiveSpeechService/app.py');
+
+    assert.ok(service.includes('ASR_INITIAL_PROMPT = ('));
+    assert.ok(service.includes('"temperature": 0.0'));
+    assert.ok(service.includes('"condition_on_previous_text": False'));
+    assert.ok(service.includes('"initial_prompt": ASR_INITIAL_PROMPT'));
+    assert.ok(service.includes('temperature=0.0'));
+    assert.ok(service.includes('condition_on_previous_text=False'));
+    assert.ok(service.includes('initial_prompt=ASR_INITIAL_PROMPT'));
+    assert.ok(service.includes('beam_size=1 if partial else 5'));
+    assert.ok(service.includes('elapsed_audio_ms >= 3500'));
+    assert.ok(service.includes('partial_scheduled = False'));
+    assert.ok(service.includes('not partial_scheduled'));
+    assert.ok(service.includes('partial_scheduled = True'));
+});
+
+void test('Live Voice stage makes turn ownership, microphone state and the next action explicit', () => {
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+
+    for (const required of [
+        'id="lenya-live-voice-stage"',
+        'FAKI / LIVE VOICE',
+        'const liveStepLabels = isLiveVoiceMode',
+        "? ['اتصال', 'نوبت شما', 'پردازش', 'نوبت فاکی']",
+        ": ['اتصال', 'نوبت شما', 'بازبینی', 'نوبت فاکی'];",
+        'میکروفون فعال',
+        'میکروفون خاموش',
+        'شروع صحبت',
+        'پایان صحبت',
+        'متن هنوز ارسال نشده؛ آن را اصلاح کنید و بعد «ارسال به دستیار» را بزنید.',
+        'پیش‌نویس ارسال‌نشده',
+        'توقف پاسخ',
+        'قطع پاسخ و صحبت جدید',
+        'مکث یا سکوت، پیام را ارسال نمی‌کند؛ ارسال فقط با تأیید شما انجام می‌شود.',
+        'motion-reduce:animate-none',
+        'aria-live="polite"',
+    ]) {
+        assert.ok(
+            composer.includes(required),
+            `Missing Live Voice UX contract: ${required}`,
+        );
+    }
+
+    assert.ok(composer.includes('onClick={liveVoice.startSpeaking}'));
+    assert.ok(composer.includes('onClick={liveVoice.finishSpeaking}'));
+    assert.match(
+        composer,
+        /onClick=\{\s*liveVoice\.submitPendingTranscript\s*\}/,
+    );
+    assert.ok(composer.includes('onClick={liveVoice.stopResponse}'));
+    assert.ok(composer.includes('onClick={liveVoice.stopSession}'));
 });

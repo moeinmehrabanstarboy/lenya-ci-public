@@ -1,10 +1,11 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
     Activity,
     ArrowDownUp,
     Award,
     Boxes,
+    ClipboardCheck,
     ClipboardList,
     Code2,
     MessageSquareText,
@@ -16,6 +17,10 @@ import {
 
 import { Badge } from '@/components/ui/badge';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
+import { Button } from '@/components/ui/button';
+import ManufacturingPrerequisiteGuideDialog, {
+    type ManufacturingGuideStep,
+} from '@/components/workspaces/manufacturing/prerequisite-guide-dialog';
 import {
     Card,
     CardContent,
@@ -50,6 +55,12 @@ type PageProps = {
         stockLines: number;
         salesOrders: number;
         purchaseOrders: number;
+    };
+    guideCounts: {
+        activeCatalogItems: number;
+        activeInventoryProducts: number;
+        activeWarehouses: number;
+        activeParties: number;
     };
     recentSales: DashboardOrder[];
     recentPurchases: DashboardOrder[];
@@ -156,6 +167,7 @@ function OrderList({
 
 export default function OperationsDashboard() {
     const props = usePage().props as unknown as PageProps;
+    const [guideOpen, setGuideOpen] = useState(false);
     const {
         workspace,
         metrics,
@@ -165,6 +177,70 @@ export default function OperationsDashboard() {
     } = props;
     const workspaceBase = '/workspaces/' + workspace.id;
     const base = workspaceBase + '/operations';
+    const prerequisiteSteps: ManufacturingGuideStep[] = [
+        {
+            id: 'catalog-items',
+            title: 'کالا و خدمات فعال',
+            description: props.canManage
+                ? 'اقلامی که در خرید، فروش و عملیات روزانه انتخاب می‌کنید باید ابتدا در کاتالوگ همین فضای کاری ثبت و فعال شده باشند.'
+                : 'کالای فعال قابل استفاده‌ای وجود ندارد. ایجاد یا فعال‌سازی اقلام به مجوز مدیریت کاتالوگ نیاز دارد؛ از مالک یا مدیر فضای کاری درخواست دسترسی کنید.',
+            status:
+                props.guideCounts.activeCatalogItems > 0 ? 'ready' : 'missing',
+            ...(props.canManage
+                ? {
+                      actionLabel: 'رفتن به مدیریت کالا و خدمات',
+                      href: base + '/catalog',
+                  }
+                : {}),
+        },
+        {
+            id: 'inventory-products',
+            title: 'کالای قابل انبارگردانی',
+            description: props.canManage
+                ? 'برای ثبت ورود، خروج، انتقال و موجودی‌گیری، دست‌کم یک کالای فعال از نوع کالا با کنترل موجودی لازم است؛ خدمت یا کالای بدون کنترل موجودی در گردش انبار ظاهر نمی‌شود.'
+                : 'کالای فعالِ قابل انبارگردانی وجود ندارد. برای ساخت کالا یا فعال‌کردن کنترل موجودی، از مالک یا مدیر فضای کاری مجوز مدیریت کاتالوگ بخواهید.',
+            status:
+                props.guideCounts.activeInventoryProducts > 0
+                    ? 'ready'
+                    : 'missing',
+            ...(props.canManage
+                ? {
+                      actionLabel: 'ساخت یا بررسی کالای انبارگردانی',
+                      href: base + '/catalog',
+                  }
+                : {}),
+        },
+        {
+            id: 'active-warehouse',
+            title: 'انبار فعال و در دسترس',
+            description: props.canManageInventory
+                ? 'گردش موجودی فقط در انبار فعال و در محدوده شعب مجاز شما ثبت می‌شود. در صفحه انبار می‌توانید انبار مناسب را بسازید یا وضعیت آن را بررسی کنید.'
+                : 'انبار قابل مدیریت در محدوده دسترسی شما وجود ندارد. برای ایجاد انبار یا ثبت گردش موجودی، از مالک یا مدیر فضای کاری دسترسی مدیریت موجودی بخواهید.',
+            status:
+                props.guideCounts.activeWarehouses > 0 ? 'ready' : 'missing',
+            ...(props.canManageInventory
+                ? {
+                      actionLabel: 'رفتن به مدیریت انبارها',
+                      href: base + '/inventory',
+                  }
+                : {}),
+        },
+        {
+            id: 'active-party',
+            title: 'مشتری و تأمین‌کننده',
+            description: props.canManage
+                ? 'برای خرید و فروش باید طرف تجاری متناسب با نقش سند در دفتر طرف‌حساب‌ها تعریف و فعال باشد. این مورد برای ثبت گردش ساده انبار اجباری نیست.'
+                : 'طرف تجاری در فهرست فعلی موجود نیست. برای ثبت مشتری یا تأمین‌کننده، از مالک یا مدیر فضای کاری مجوز مدیریت عملیات بخواهید.',
+            status:
+                props.guideCounts.activeParties > 0 ? 'ready' : 'recommended',
+            ...(props.canManage
+                ? {
+                      actionLabel: 'رفتن به دفتر طرف‌حساب‌ها',
+                      href: base + '/parties',
+                  }
+                : {}),
+        },
+    ];
 
     const shortcuts = [
         {
@@ -274,6 +350,35 @@ export default function OperationsDashboard() {
                         اتصال زنده به عملیات Workspace
                     </Badge>
                 </header>
+
+                <Card className="overflow-hidden border-primary/15 bg-gradient-to-l from-primary/10 via-card to-card">
+                    <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                        <div className="flex min-w-0 items-start gap-3">
+                            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+                                <ClipboardCheck className="size-5" />
+                            </span>
+                            <div className="min-w-0 space-y-1">
+                                <h2 className="font-semibold">
+                                    برای شروع عملیات، پیش‌نیازها را آماده کنید
+                                </h2>
+                                <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+                                    کالا، موجودی قابل ردیابی، انبار و طرف‌های
+                                    تجاری را از همین‌جا بررسی کنید. اگر موردی ثبت
+                                    نشده باشد، راهنما شما را مستقیم به صفحه ساخت
+                                    آن می‌برد.
+                                </p>
+                            </div>
+                        </div>
+                        <Button
+                            type="button"
+                            className="shrink-0"
+                            onClick={() => setGuideOpen(true)}
+                        >
+                            بررسی پیش‌نیازها
+                            <ClipboardCheck className="mr-2 size-4" />
+                        </Button>
+                    </CardContent>
+                </Card>
 
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                     <MetricCard
@@ -428,6 +533,14 @@ export default function OperationsDashboard() {
                     </section>
                 )}
 
+                <ManufacturingPrerequisiteGuideDialog
+                    open={guideOpen}
+                    onOpenChange={setGuideOpen}
+                    title="پیش از شروع، منابع عملیاتی را آماده کنید"
+                    description="وضعیت هر پیش‌نیاز از داده‌های واقعی همین فضای کاری و محدوده دسترسی شما محاسبه شده است. مورد ناقص را انتخاب کنید تا صفحه ساخت یا مدیریت آن باز شود."
+                    steps={prerequisiteSteps}
+                    footerNote="پس از ثبت هر مورد، به همین داشبورد برگردید. اطلاعات و مجوزها دوباره از سرور دریافت می‌شوند؛ هیچ کالا، انبار یا طرف‌حسابی به‌صورت خودکار و بدون ثبت شما ساخته نخواهد شد."
+                />
                 <p className="text-xs text-muted-foreground">
                     آمار این صفحه فقط رکوردهای مجاز در Tenant، Workspace و شعب
                     قابل دسترسی را نمایش می‌دهد؛ عملیات مالی و تغییرات وضعیت از

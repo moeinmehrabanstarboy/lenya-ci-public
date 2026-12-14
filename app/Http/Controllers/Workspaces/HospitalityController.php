@@ -20,6 +20,12 @@ class HospitalityController extends Controller
     ): RedirectResponse {
         $branchId = $hospitality->workspaceEntryBranchId($workspace, $request->user());
 
+        if ($branchId === null) {
+            return redirect()->route('workspaces.branches.index', [
+                'workspace' => $workspace,
+            ]);
+        }
+
         return redirect()->route('workspaces.hospitality.show', [
             'workspace' => $workspace,
             'branch' => $branchId,
@@ -86,7 +92,6 @@ class HospitalityController extends Controller
     public function storeRoomType(Request $request, int $workspace, int $branch, HospitalityService $hospitality): RedirectResponse
     {
         $data = $request->validate([
-            'code' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'capacity' => ['required', 'integer', 'min:1', 'max:300'],
             'description' => ['nullable', 'string', 'max:1000'],

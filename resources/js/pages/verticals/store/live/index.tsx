@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
@@ -121,6 +122,9 @@ export default function StoreOperationsOverview() {
                             {workspace.name} · متصل به عملیات و حسابداری مشترک
                         </p>
                     </div>
+                    <Button type="button" variant="outline" asChild>
+                        <Link href="/dashboard">خانه Lenya</Link>
+                    </Button>
                 </header>
 
                 <section

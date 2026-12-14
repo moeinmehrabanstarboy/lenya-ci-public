@@ -63,6 +63,7 @@ class SharedOperationsController extends Controller
             'workspace' => $inventory['workspace'],
             'canManage' => $inventory['canManage'],
             'canManageInventory' => $inventory['canManageInventory'],
+            'guideCounts' => $inventory['guideCounts'],
             'canManageCustomerModules' => $canManageCustomerModules,
             'canViewApiTokens' => $canViewApiTokens,
             'metrics' => [
@@ -121,7 +122,6 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:180'],
-            'code' => ['nullable', 'string', 'max:64'],
             'type' => ['required', Rule::in(['customer', 'supplier', 'both'])],
             'phone' => ['nullable', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:190'],
@@ -135,7 +135,6 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:180'],
-            'code' => ['sometimes', 'nullable', 'string', 'max:64'],
             'type' => ['required', Rule::in(['customer', 'supplier', 'both'])],
             'phone' => ['sometimes', 'nullable', 'string', 'max:40'],
             'email' => ['sometimes', 'nullable', 'email', 'max:190'],
@@ -159,7 +158,6 @@ class SharedOperationsController extends Controller
     private function productRules(): array
     {
         return [
-            'sku' => ['required', 'string', 'max:80'],
             'barcode' => ['nullable', 'string', 'max:100'],
             'name' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:5000'],
@@ -190,7 +188,6 @@ class SharedOperationsController extends Controller
     public function storeUnit(Request $request, int $workspace): RedirectResponse
     {
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:32'],
         ]);
         $this->operations->storeUnit($workspace, $request->user(), $data);
@@ -201,7 +198,6 @@ class SharedOperationsController extends Controller
     public function updateUnit(Request $request, int $workspace, int $unit): RedirectResponse
     {
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:32'],
         ]);
         $this->operations->updateUnit($workspace, $unit, $request->user(), $data);
@@ -266,7 +262,6 @@ class SharedOperationsController extends Controller
     public function storeWarehouse(Request $request, int $workspace): RedirectResponse
     {
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:50'],
             'name' => ['required', 'string', 'max:150'],
             'branch_id' => ['nullable', 'integer'],
         ]);
@@ -278,7 +273,6 @@ class SharedOperationsController extends Controller
     private function warehouseRules(): array
     {
         return [
-            'code' => ['required', 'string', 'max:50'],
             'name' => ['required', 'string', 'max:150'],
             'branch_id' => ['nullable', 'integer'],
         ];

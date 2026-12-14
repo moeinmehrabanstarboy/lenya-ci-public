@@ -5,6 +5,7 @@ on:
     branches:
       - assistant-2-manufacturing-project-accounting
       - assistant-2-manufacturing-costing
+      - ai-200-assistant-2-tools-forms
     paths-ignore:
       - 'docs/coordination/progress/**'
   pull_request:
@@ -17,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: assistant-2-validation
+  group: assistant-2-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -66,6 +67,13 @@ jobs:
           php artisan migrate:fresh --force
           php artisan migrate:rollback --step=3 --force
           php artisan migrate --force
+
+      - name: Run Assistant 2 Actions and Forms tests on SQLite
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/rollback.sqlite
+          DB_URL: ''
+        run: php artisan test tests/Unit/Ai/Actions tests/Feature/Ai/Actions tests/Feature/Ai/Forms
 
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form

@@ -669,7 +669,6 @@ final class PublicApiController extends Controller
         }
 
         $data = $request->validate([
-            'sku' => ['required', 'string', 'max:80'],
             'barcode' => ['nullable', 'string', 'max:100'],
             'name' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:5000'],
@@ -743,7 +742,6 @@ final class PublicApiController extends Controller
         }
 
         $data = $request->validate([
-            'sku' => ['required', 'string', 'max:80'],
             'barcode' => ['nullable', 'string', 'max:100'],
             'name' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:5000'],

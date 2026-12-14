@@ -11,8 +11,7 @@ class SwitchCurrentWorkspace
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
-    ) {
-    }
+    ) {}
 
     public function execute(User $user, int $workspaceId, Request $request): void
     {
@@ -21,6 +20,7 @@ class SwitchCurrentWorkspace
         $workspace = $user->workspaces()
             ->wherePivot('tenant_id', $tenant->getKey())
             ->wherePivot('status', 'active')
+            ->whereNull('workspaces.archived_at')
             ->whereKey($workspaceId)
             ->first();
 

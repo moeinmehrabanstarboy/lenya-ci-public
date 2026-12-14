@@ -3,6 +3,7 @@
 namespace App\Services\Operations;
 
 use App\Models\AuditEvent;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\FinancialDocumentService;
@@ -12,10 +13,12 @@ use App\Services\Integrations\WebhookService;
 use App\Services\Loyalty\LoyaltyService;
 use App\Services\Manufacturing\ManufacturingCostingLedgerService;
 use App\Services\Subscriptions\EntitlementService;
+use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
 use App\Support\Operations\Decimal;
 use App\Support\Operations\WeightMeasurement;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -29,11 +32,21 @@ class SharedOperationsService
         private readonly FinancialDocumentService $financialDocuments,
         private readonly EntitlementService $entitlements,
         private readonly WorkspacePermission $permissions,
+        private readonly WorkspaceProfileAccess $profileAccess,
         private readonly ManufacturingCostingLedgerService $manufacturingCostingLedger,
+        private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
 
-    private function context(int $workspaceId, User $actor, bool $write = true, array $requiredBranchIds = [], bool $allowInactiveOrganizationWrite = false, bool $allowManufacturingPermission = false, bool $allowRestaurantPermission = false): array
-    {
+    private function context(
+        int $workspaceId,
+        User $actor,
+        bool $write = true,
+        array $requiredBranchIds = [],
+        bool $allowInactiveOrganizationWrite = false,
+        bool $allowManufacturingPermission = false,
+        bool $allowRestaurantPermission = false,
+        array $requiredProfileModules = ['operations', 'inventory'],
+    ): array {
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()->where('tenant_id', $tenant->id)->whereKey($workspaceId);
         if ($write) {
@@ -41,6 +54,7 @@ class SharedOperationsService
         }
         $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+        $this->profileAccess->assertSupportsAnyModule($workspace, $requiredProfileModules);
         $tenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $actor->id)
@@ -69,9 +83,12 @@ class SharedOperationsService
             throw new AuthorizationException('عملیات جدید در سازمان غیرفعال مجاز نیست.');
         }
 
-        $modulePermission = in_array($organization->business_type, ['retail', 'store', 'shop', 'market'], true)
-            ? 'store'
-            : 'operations';
+        $workspaceProfile = $this->profileAccess->profile($workspace);
+        $modulePermission = ($workspaceProfile['family'] ?? null) === 'contracting'
+            ? 'projects'
+            : (in_array($organization->business_type, ['retail', 'store', 'shop', 'market'], true)
+                ? 'store'
+                : 'operations');
         $requiredPermission = $modulePermission.'.'.($write ? 'manage' : 'view');
 
         $hasOperationsPermission = $this->permissions->allows($membership->role, $requiredPermission, (int) $workspace->getKey());
@@ -99,6 +116,37 @@ class SharedOperationsService
         }
 
         return [$tenant, $workspace];
+    }
+
+    /**
+     * Resolve party-directory access through the workspace's actual activity.
+     * Contracting uses the existing Projects module entitlement and permissions;
+     * commercial and industrial profiles keep their current shared-operation path.
+     *
+     * @return array{0: Tenant, 1: Workspace}
+     */
+    private function partyContext(int $workspaceId, User $actor, bool $write = false): array
+    {
+        $tenant = $this->currentTenant->require();
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->firstOrFail();
+        $profile = $this->profileAccess->profile($workspace);
+        $requiredModules = ($profile['family'] ?? null) === 'contracting'
+            ? ['projects']
+            : ['operations', 'inventory'];
+
+        return $this->context(
+            $workspaceId,
+            $actor,
+            $write,
+            [],
+            false,
+            false,
+            false,
+            $requiredModules,
+        );
     }
 
     private function canManageRequiredBranches(
@@ -350,8 +398,217 @@ class SharedOperationsService
         ]);
     }
 
+    /**
+     * Return only the party-directory data needed by its page. This route is
+     * shared with contracting workspaces, which must not receive inventory,
+     * purchasing, sales, cash-register, or financial datasets as a side effect.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function partyDirectoryData(int $workspaceId, User $actor, array $filters = []): array
+    {
+        [$tenant, $workspace] = $this->partyContext($workspaceId, $actor, false);
+        $profile = $this->profileAccess->profile($workspace);
+        $isContracting = ($profile['family'] ?? null) === 'contracting';
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['id', 'currency', 'timezone', 'business_type']);
+
+        if (! $organization) {
+            abort(404);
+        }
+
+        $modulePermission = $isContracting
+            ? 'projects'
+            : (in_array($organization->business_type, ['retail', 'store', 'shop', 'market'], true)
+                ? 'store'
+                : 'operations');
+
+        $hasAnyBranchMembership = DB::table('branch_memberships as membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'membership.workspace_id');
+            })
+            ->where('membership.tenant_id', $tenant->getKey())
+            ->where('membership.workspace_id', $workspace->getKey())
+            ->where('membership.user_id', $actor->getKey())
+            ->where('membership.status', 'active')
+            ->where('branches.status', 'active')
+            ->exists();
+
+        $canViewAllBranches = in_array($workspaceRole, ['owner', 'admin', 'manager'], true)
+            || (! $hasAnyBranchMembership
+                && $this->permissions->allows(
+                    $workspaceRole,
+                    $modulePermission.'.view',
+                    (int) $workspace->getKey(),
+                ));
+
+        $isOrganizationManager = DB::table('branch_memberships as membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'membership.workspace_id');
+            })
+            ->where('membership.tenant_id', $tenant->getKey())
+            ->where('membership.workspace_id', $workspace->getKey())
+            ->where('membership.user_id', $actor->getKey())
+            ->where('membership.role', 'organization_manager')
+            ->where('membership.status', 'active')
+            ->where('branches.status', 'active')
+            ->where('branches.organization_id', $organization->id)
+            ->exists();
+
+        if ($canViewAllBranches || $isOrganizationManager) {
+            $allowedBranchIds = null;
+        } else {
+            $allowedBranchIds = DB::table('branch_memberships as membership')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'membership.branch_id')
+                        ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                        ->on('branches.workspace_id', '=', 'membership.workspace_id');
+                })
+                ->where('membership.tenant_id', $tenant->getKey())
+                ->where('membership.workspace_id', $workspace->getKey())
+                ->where('membership.user_id', $actor->getKey())
+                ->where('membership.status', 'active')
+                ->where('branches.status', 'active')
+                ->pluck('membership.branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values();
+
+            if ($allowedBranchIds->isEmpty()) {
+                throw new AuthorizationException('برای مشاهده طرف‌های تجاری، عضویت فعال در حداقل یک شعبه لازم است.');
+            }
+        }
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        $status = in_array($filters['status'] ?? '', ['active', 'inactive'], true)
+            ? $filters['status']
+            : null;
+        $partyKind = in_array($filters['party_kind'] ?? null, ['customer', 'supplier'], true)
+            ? $filters['party_kind']
+            : null;
+
+        $partiesQuery = DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($partyKind, fn ($query) => $query->whereIn('type', [$partyKind, 'both']))
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->when($search !== '', fn ($query) => $query->where(fn ($nested) => $nested
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('code', 'like', "%{$search}%")
+                ->orWhere('phone', 'like', "%{$search}%")))
+            ->orderBy('name');
+
+        if ($allowedBranchIds !== null && $isContracting) {
+            $projectPartyReferences = function ($query) use ($allowedBranchIds): void {
+                $query->selectRaw('1')
+                    ->from('project_accounting_projects as scoped_projects')
+                    ->whereColumn('scoped_projects.tenant_id', 'operations_parties.tenant_id')
+                    ->whereColumn('scoped_projects.workspace_id', 'operations_parties.workspace_id')
+                    ->whereIn('scoped_projects.branch_id', $allowedBranchIds)
+                    ->where(function ($references): void {
+                        $references
+                            ->whereColumn('scoped_projects.client_party_id', 'operations_parties.id')
+                            ->orWhereColumn('scoped_projects.contractor_party_id', 'operations_parties.id')
+                            ->orWhereExists(function ($contracts): void {
+                                $contracts->selectRaw('1')
+                                    ->from('project_accounting_contracts as scoped_contracts')
+                                    ->whereColumn('scoped_contracts.tenant_id', 'scoped_projects.tenant_id')
+                                    ->whereColumn('scoped_contracts.workspace_id', 'scoped_projects.workspace_id')
+                                    ->whereColumn('scoped_contracts.project_id', 'scoped_projects.id')
+                                    ->whereColumn('scoped_contracts.counterparty_party_id', 'operations_parties.id');
+                            });
+                    });
+            };
+
+            $partiesQuery->whereExists($projectPartyReferences);
+        } elseif ($allowedBranchIds !== null) {
+            $salesPartyOrders = function ($query) use ($allowedBranchIds): void {
+                $query->selectRaw('1')
+                    ->from('operations_sales_orders as scoped_sales_orders')
+                    ->join('operations_warehouses as scoped_sales_warehouses', function ($join): void {
+                        $join->on('scoped_sales_warehouses.id', '=', 'scoped_sales_orders.warehouse_id')
+                            ->on('scoped_sales_warehouses.tenant_id', '=', 'scoped_sales_orders.tenant_id')
+                            ->on('scoped_sales_warehouses.workspace_id', '=', 'scoped_sales_orders.workspace_id');
+                    })
+                    ->whereColumn('scoped_sales_orders.party_id', 'operations_parties.id')
+                    ->whereColumn('scoped_sales_orders.tenant_id', 'operations_parties.tenant_id')
+                    ->whereColumn('scoped_sales_orders.workspace_id', 'operations_parties.workspace_id')
+                    ->whereIn('scoped_sales_warehouses.branch_id', $allowedBranchIds);
+            };
+            $purchasePartyOrders = function ($query) use ($allowedBranchIds): void {
+                $query->selectRaw('1')
+                    ->from('operations_purchase_orders as scoped_purchase_orders')
+                    ->join('operations_warehouses as scoped_purchase_warehouses', function ($join): void {
+                        $join->on('scoped_purchase_warehouses.id', '=', 'scoped_purchase_orders.warehouse_id')
+                            ->on('scoped_purchase_warehouses.tenant_id', '=', 'scoped_purchase_orders.tenant_id')
+                            ->on('scoped_purchase_warehouses.workspace_id', '=', 'scoped_purchase_orders.workspace_id');
+                    })
+                    ->whereColumn('scoped_purchase_orders.party_id', 'operations_parties.id')
+                    ->whereColumn('scoped_purchase_orders.tenant_id', 'operations_parties.tenant_id')
+                    ->whereColumn('scoped_purchase_orders.workspace_id', 'operations_parties.workspace_id')
+                    ->whereIn('scoped_purchase_warehouses.branch_id', $allowedBranchIds);
+            };
+
+            if ($partyKind === 'customer') {
+                $partiesQuery->whereExists($salesPartyOrders);
+            } elseif ($partyKind === 'supplier') {
+                $partiesQuery->whereExists($purchasePartyOrders);
+            } else {
+                $partiesQuery->where(function ($query) use ($salesPartyOrders, $purchasePartyOrders): void {
+                    $query->whereExists($salesPartyOrders)
+                        ->orWhereExists($purchasePartyOrders);
+                });
+            }
+        }
+
+        $parties = $partiesQuery->paginate(20)->withQueryString();
+        $isWorkspaceWritable = $this->entitlements
+            ->writableBusinessWorkspaceIds($tenant)
+            ->contains((int) $workspace->getKey());
+        $canManage = $isWorkspaceWritable
+            && $this->permissions->allows(
+                $workspaceRole,
+                $modulePermission.'.manage',
+                (int) $workspace->getKey(),
+            );
+
+        return [
+            'workspace' => [
+                'id' => $workspace->getKey(),
+                'name' => $workspace->name,
+                'currency' => strtoupper((string) ($organization->currency ?? 'IRR')),
+                'timezone' => (string) ($organization->timezone ?? 'Asia/Tehran'),
+            ],
+            'section' => 'parties',
+            'partyKind' => $partyKind,
+            'filters' => ['search' => $search, 'status' => $status],
+            'canManage' => $canManage,
+            'records' => [
+                'parties' => $parties,
+            ],
+        ];
+    }
+
     public function pageData(int $workspaceId, User $actor, string $section, array $filters = []): array
     {
+        if ($section === 'parties') {
+            return $this->partyDirectoryData($workspaceId, $actor, $filters);
+        }
+
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
         $scope = fn ($query) => $query->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id);
         $workspaceRole = DB::table('workspace_user')
@@ -576,8 +833,33 @@ class SharedOperationsService
         if ($allowedBranchIds !== null) {
             $warehousesQuery->whereIn('operations_warehouses.branch_id', $allowedBranchIds);
         }
+        $guideWarehouseQuery = (clone $warehousesQuery)
+            ->where('operations_warehouses.status', 'active');
+        if (! $canManageInventory) {
+            $guideWarehouseQuery->whereRaw('1 = 0');
+        } elseif (! $canManageWorkspaceOperations && ! $isOrganizationManager) {
+            $guideWarehouseQuery->whereIn(
+                'operations_warehouses.branch_id',
+                $inventoryManageBranchIds,
+            );
+        }
+        $guideActiveWarehousesCount = $guideWarehouseQuery->count();
         $warehouses = $warehousesQuery->get();
         $visibleWarehouseIds = $warehouses->pluck('id')->map(static fn ($id): int => (int) $id);
+        $guideCounts = [
+            'activeCatalogItems' => $scope(DB::table('operations_products'))
+                ->where('status', 'active')
+                ->count(),
+            'activeInventoryProducts' => $scope(DB::table('operations_products'))
+                ->where('type', 'product')
+                ->where('track_inventory', true)
+                ->where('status', 'active')
+                ->count(),
+            'activeWarehouses' => $guideActiveWarehousesCount,
+            'activeParties' => (clone $partiesQuery)
+                ->where('status', 'active')
+                ->count(),
+        ];
         $balancesQuery = DB::table('operations_stock_balances')->where('operations_stock_balances.tenant_id', $tenant->id)->where('operations_stock_balances.workspace_id', $workspace->id);
         if ($allowedBranchIds !== null) {
             $balancesQuery->whereIn('operations_stock_balances.warehouse_id', $visibleWarehouseIds);
@@ -827,6 +1109,7 @@ class SharedOperationsService
             'canManageFinancials' => $isWorkspaceWritable && $canManageFinancials,
             'canManageInventory' => $canManageInventory,
             'inventoryManageBranchIds' => $inventoryManageBranchIds->all(),
+            'guideCounts' => $guideCounts,
             'records' => [
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
                 'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
@@ -858,13 +1141,22 @@ class SharedOperationsService
     public function storeParty(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            [$tenant, $workspace] = $this->partyContext($workspaceId, $actor, true);
             if (DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('name', trim($data['name']))->exists()) {
                 throw ValidationException::withMessages(['name' => 'این طرف تجاری قبلاً در فضای کاری ثبت شده است.']);
             }
+            $partyCode = $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'workspace',
+                'operations.party',
+                'PTY',
+                'operations_parties',
+                'code',
+            );
             $id = DB::table('operations_parties')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id,
-                'code' => filled($data['code'] ?? null) ? trim($data['code']) : null,
+                'code' => $partyCode,
                 'name' => trim($data['name']), 'type' => $data['type'],
                 'phone' => $data['phone'] ?? null, 'email' => $data['email'] ?? null,
                 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
@@ -878,7 +1170,7 @@ class SharedOperationsService
     public function updateParty(int $workspaceId, int $partyId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $partyId, $actor, $data): void {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            [$tenant, $workspace] = $this->partyContext($workspaceId, $actor, true);
             $party = DB::table('operations_parties')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -889,9 +1181,7 @@ class SharedOperationsService
             abort_unless($party, 404);
 
             $name = trim($data['name']);
-            $code = array_key_exists('code', $data)
-                ? (filled($data['code']) ? trim($data['code']) : null)
-                : $party->code;
+            $code = (string) $party->code;
             $phone = array_key_exists('phone', $data) ? $data['phone'] : $party->phone;
             $email = array_key_exists('email', $data) ? $data['email'] : $party->email;
             $expectedRevision = (int) $data['expected_revision'];
@@ -1026,7 +1316,7 @@ class SharedOperationsService
     public function setPartyStatus(int $workspaceId, int $partyId, User $actor, string $status): void
     {
         DB::transaction(function () use ($workspaceId, $partyId, $actor, $status): void {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            [$tenant, $workspace] = $this->partyContext($workspaceId, $actor, true);
             $party = DB::table('operations_parties')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1114,8 +1404,16 @@ class SharedOperationsService
     public function storeUnit(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor);
-            $code = trim($data['code']);
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $code = $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'workspace',
+                'operations.unit',
+                'UNIT',
+                'operations_units',
+                'code',
+            );
             if (DB::table('operations_units')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('code', $code)->exists()) {
                 throw ValidationException::withMessages(['code' => 'کد واحد اندازه‌گیری قبلاً ثبت شده است.']);
             }
@@ -1143,7 +1441,7 @@ class SharedOperationsService
                 ->where('workspace_id', $workspace->id)->where('id', $unitId)->lockForUpdate()->first();
             abort_unless($unit, 404);
 
-            $code = trim($data['code']);
+            $code = (string) $unit->code;
             $name = trim($data['name']);
             $isUsed = DB::table('operations_products')->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)->where('unit_id', $unitId)->exists();
@@ -1363,7 +1661,6 @@ class SharedOperationsService
             ksort($attributes);
 
             $name = trim((string) $data['name']);
-            $sku = trim((string) $data['sku']);
             if ($existingEvent && ! $existingProduct) {
                 throw ValidationException::withMessages([
                     'idempotency_key' => 'رکورد اصلی درخواست قبلی پیدا نشد؛ از کلید جدید استفاده کنید.',
@@ -1386,7 +1683,6 @@ class SharedOperationsService
                 'actor_id' => $actor->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'name' => $name,
-                'sku' => $sku,
                 'type' => (string) $data['type'],
                 'unit' => $unit,
                 'barcode' => $barcode,
@@ -1413,9 +1709,18 @@ class SharedOperationsService
 
                 return (int) $existingEvent->product_id;
             }
-            if ($name === '' || $sku === '' || $unit === '') {
+            $sku = $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'workspace',
+                'operations.product.sku',
+                'SKU',
+                'operations_products',
+                'sku',
+            );
+            if ($name === '' || $unit === '') {
                 throw ValidationException::withMessages([
-                    'product' => 'نام، کد کالا و واحد اندازه‌گیری الزامی هستند.',
+                    'product' => 'نام و واحد اندازه‌گیری الزامی هستند.',
                 ]);
             }
             if ($categoryId !== null && ! DB::table('operations_categories')
@@ -1571,7 +1876,7 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['category_id' => 'دسته‌بندی فعال و متعلق به همین فضای کاری انتخاب کنید.']);
             }
 
-            $sku = trim((string) $data['sku']);
+            $sku = (string) $product->sku;
             $name = trim((string) $data['name']);
             $barcode = filled($data['barcode'] ?? null) ? trim((string) $data['barcode']) : null;
             $description = filled($data['description'] ?? null) ? trim((string) $data['description']) : null;
@@ -1748,12 +2053,21 @@ class SharedOperationsService
             if (! empty($data['branch_id']) && ! DB::table('branches')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) {
                 throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر نیست.']);
             }
-            if (DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('code', trim($data['code']))->exists()) {
+            $warehouseCode = $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'workspace',
+                'operations.warehouse',
+                'WH',
+                'operations_warehouses',
+                'code',
+            );
+            if (DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('code', $warehouseCode)->exists()) {
                 throw ValidationException::withMessages(['code' => 'کد انبار تکراری است.']);
             }
             $id = DB::table('operations_warehouses')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'branch_id' => $data['branch_id'] ?? null,
-                'code' => trim($data['code']), 'name' => trim($data['name']), 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+                'code' => $warehouseCode, 'name' => trim($data['name']), 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
             ]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.warehouse.created', 'operations_warehouse', $id, ['branch_id' => $data['branch_id'] ?? null]);
 
@@ -1809,7 +2123,7 @@ class SharedOperationsService
                 ->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) {
                 throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر نیست.']);
             }
-            $code = trim($data['code']);
+            $code = (string) $warehouse->code;
             if (DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
                 ->where('code', $code)->where('id', '!=', $warehouseId)->exists()) {
                 throw ValidationException::withMessages(['code' => 'کد انبار تکراری است.']);

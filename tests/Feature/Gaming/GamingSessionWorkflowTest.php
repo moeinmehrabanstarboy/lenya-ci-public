@@ -159,7 +159,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
-            ->where('code', 'WL-01')
+            ->where('name', 'ایستگاه صف انتظار')
             ->firstOrFail();
 
         $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
@@ -517,7 +517,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
-            ->where('code', 'PC-PACK')
+            ->where('name', 'ایستگاه بسته زمانی')
             ->firstOrFail();
         $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
 
@@ -880,17 +880,222 @@ class GamingSessionWorkflowTest extends TestCase
             $branch->id,
             'from' => now()->subDay()->toDateString(),
             'to' => now()->addDay()->toDateString(),
-        ]))
-            ->assertOk()
-            ->assertJsonPath('canViewFinance', false)
-            ->assertJsonPath('financial', null)
-            ->assertJsonPath('summary.completedSessions', 1);
+        ]))->assertForbidden();
 
         $this->assertDatabaseHas('gaming_session_bills', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'session_id' => $session->id,
         ]);
+    }
+
+    public function test_operator_can_receive_a_gaming_invoice_without_finance_visibility_or_management(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $station, $session] = $this->activeSessionFixture();
+        $tenantSession = ['current_tenant_id' => $tenant->getKey()];
+
+        $this->actingAs($owner)->withSession($tenantSession)
+            ->patch(route('workspaces.gaming.sessions.end', [
+                $workspace->getKey(),
+                $branch->id,
+                $session->id,
+            ]), [
+                'expected_revision' => 1,
+                'idempotency_key' => 'gaming-operator-invoice-end-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $bill = DB::table('gaming_session_bills')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('session_id', $session->id)
+            ->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenant);
+        DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['is_active' => false]);
+        DB::table('financial_categories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'income')
+            ->update(['is_active' => false]);
+
+        app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق شعبه اصلی',
+            'type' => 'cash',
+            'currency' => (string) $bill->currency,
+            'branch_id' => $branch->id,
+        ]);
+        app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد نشست گیم‌نت',
+        );
+        app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق دوم شعبه اصلی',
+            'type' => 'cash',
+            'currency' => (string) $bill->currency,
+            'branch_id' => $branch->id,
+        ]);
+        app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'سایر درآمدهای گیم‌نت',
+        );
+
+        $operator = User::factory()->create();
+        $tenant->users()->attach($operator->getKey(), ['role' => 'member']);
+        $roleKey = 'gaming-payment-operator-test';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'اپراتور دریافت وجه',
+            'permissions' => json_encode([
+                'gaming.view',
+                'gaming.manage',
+                'gaming.payments.receive',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $workspace->users()->attach($operator->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $roleKey,
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->id,
+            'user_id' => $operator->getKey(),
+            'role' => 'operator',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($operator)->withSession($tenantSession)
+            ->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
+            ->assertOk()
+            ->assertJsonPath('canViewFinance', false)
+            ->assertJsonPath('canManageFinance', false)
+            ->assertJsonPath('canReceivePayments', true)
+            ->assertJsonPath('canManageConfiguration', false)
+            ->assertJsonPath('canViewReports', false)
+            ->assertJsonPath('canSettle', true)
+            ->assertJsonPath('sessions.0.chargeAmount', null)
+            ->assertJsonPath('sessions.0.currency', null)
+            ->assertJsonPath('sessions.0.bill.totalAmount', (string) $bill->total_amount)
+            ->assertJsonPath('sessions.0.bill.paidAmount', (string) $bill->paid_amount)
+            ->assertJsonPath('sessions.0.bill.remainingAmount', '10.0000')
+            ->assertJsonMissingPath('sessions.0.bill.items')
+            ->assertJsonPath('sessions.0.payment', null)
+            ->assertJsonPath('sessions.0.payments', [])
+            ->assertJsonPath('financialAccounts', [])
+            ->assertJsonPath('incomeCategories', []);
+
+        $this->post(route('workspaces.gaming.tariffs.store', [
+            $workspace->getKey(),
+            $branch->id,
+        ]), [
+            'code' => 'OPERATOR-RATE',
+            'name' => 'تعرفه غیرمجاز اپراتور',
+            'device_type' => 'pc',
+            'rate_amount' => '12.0000',
+            'currency' => (string) $bill->currency,
+            'billing_unit_minutes' => 60,
+            'minimum_units' => 1,
+            'idempotency_key' => 'gaming-operator-tariff-denied-01',
+        ])->assertForbidden();
+
+        $this->post(route('workspaces.gaming.stations.store', [
+            $workspace->getKey(),
+            $branch->id,
+        ]), [
+            'idempotency_key' => 'gaming-operator-station-denied-01',
+            'code' => 'OPERATOR-PC',
+            'name' => 'ایستگاه غیرمجاز اپراتور',
+            'device_type' => 'pc',
+            'capacity' => 1,
+        ])->assertForbidden();
+        $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+            $bill->id,
+        ]), [
+            'amount' => (string) $bill->total_amount,
+            'idempotency_key' => 'gaming-operator-payment-ambiguous-01',
+        ])->assertSessionHasErrors('payment_configuration');
+
+        $this->assertDatabaseCount('gaming_session_payments', 0);
+        $this->assertDatabaseCount('ledger_entries', 0);
+
+        DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('name', 'صندوق دوم شعبه اصلی')
+            ->update(['is_active' => false]);
+        DB::table('financial_categories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'سایر درآمدهای گیم‌نت')
+            ->update(['is_active' => false]);
+
+        $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+            $bill->id,
+        ]), [
+            'amount' => (string) $bill->total_amount,
+            'idempotency_key' => 'gaming-operator-payment-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
+
+        $this->post(route('workspaces.gaming.sessions.bills.payments.store', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+            $bill->id,
+        ]), [
+            'amount' => (string) $bill->total_amount,
+            'idempotency_key' => 'gaming-operator-payment-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('ledger_entry_id');
+
+        $this->assertDatabaseHas('gaming_session_bills', [
+            'id' => $bill->id,
+            'paid_amount' => (string) $bill->total_amount,
+            'status' => 'settled',
+        ]);
+        $this->assertDatabaseCount('gaming_session_payments', 1);
+        $this->assertDatabaseCount('ledger_entries', 1);
+        $this->assertAuditEventBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->id,
+            'gaming.session.bill_paid',
+            $bill->id,
+        );
+
+        $this->get(route('workspaces.gaming.reports.data', [
+            $workspace->getKey(),
+            $branch->id,
+            'from' => now()->subDay()->toDateString(),
+            'to' => now()->addDay()->toDateString(),
+        ]))->assertForbidden();
+
+        $this->get(route('workspaces.gaming.reports', [
+            $workspace->getKey(),
+            $branch->id,
+        ]))->assertForbidden();
     }
 
     public function test_billiard_and_playstation_sessions_require_and_persist_winner_and_loser(): void
@@ -919,7 +1124,7 @@ class GamingSessionWorkflowTest extends TestCase
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)
-                ->where('code', $case['code'])
+                ->where('name', $case['type'] === 'billiard' ? 'میز بیلیارد شماره یک' : 'پلی‌استیشن شماره یک')
                 ->firstOrFail();
 
             $this->post(route('workspaces.gaming.tariffs.store', [$workspace->getKey(), $branch->id]), [
@@ -937,7 +1142,7 @@ class GamingSessionWorkflowTest extends TestCase
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)
-                ->where('code', 'RATE-'.strtoupper($case['type']))
+                ->where('name', 'تعرفه '.$case['type'])
                 ->value('id');
 
             $this->post(route('workspaces.gaming.sessions.start', [
@@ -1092,7 +1297,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
-            ->where('code', 'PS-CORRECT-01')
+            ->where('name', 'پلی‌استیشن اصلاح نتیجه')
             ->firstOrFail();
 
         $this->post(route('workspaces.gaming.tariffs.store', [$workspace->getKey(), $branch->id]), [
@@ -1110,7 +1315,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
-            ->where('code', 'RATE-PS-CORRECT')
+            ->where('name', 'تعرفه اصلاح نتیجه')
             ->value('id');
 
         $this->post(route('workspaces.gaming.sessions.start', [
@@ -1450,6 +1655,185 @@ class GamingSessionWorkflowTest extends TestCase
             ->firstOrFail();
 
         return [$owner, $tenant, $workspace, $branch, $station, $session];
+    }
+
+    public function test_station_and_tariff_codes_are_generated_per_device_type_and_branch(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+        $session = ['current_tenant_id' => $tenant->getKey()];
+
+        $createStation = function (int $branchId, string $key, string $name, string $deviceType) use ($owner, $session, $workspace): void {
+            $this->actingAs($owner)
+                ->withSession($session)
+                ->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branchId]), [
+                    'idempotency_key' => $key,
+                    'name' => $name,
+                    'device_type' => $deviceType,
+                    'capacity' => 1,
+                ])
+                ->assertRedirect()
+                ->assertSessionHasNoErrors();
+        };
+
+        $createStation((int) $branch->getKey(), 'auto-gaming-pc-station-0001', 'رایانه خودکار اول', 'pc');
+        $createStation((int) $branch->getKey(), 'auto-gaming-pc-station-0002', 'رایانه خودکار دوم', 'pc');
+        $createStation((int) $branch->getKey(), 'auto-gaming-con-station-01', 'کنسول خودکار اول', 'console');
+        $createStation((int) $branch->getKey(), 'auto-gaming-ps-station-0001', 'پلی‌استیشن خودکار', 'playstation');
+        $createStation((int) $branch->getKey(), 'auto-gaming-bil-station-001', 'بیلیارد خودکار', 'billiard');
+        $createStation((int) $branch->getKey(), 'auto-gaming-sim-station-001', 'شبیه‌ساز خودکار', 'simulator');
+
+        foreach ([
+            ['PC-01', 'رایانه خودکار اول'],
+            ['PC-02', 'رایانه خودکار دوم'],
+            ['CON-01', 'کنسول خودکار اول'],
+            ['PS-01', 'پلی‌استیشن خودکار'],
+            ['BIL-01', 'بیلیارد خودکار'],
+            ['SIM-01', 'شبیه‌ساز خودکار'],
+        ] as [$code, $name]) {
+            $this->assertDatabaseHas('gaming_stations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'code' => $code,
+                'name' => $name,
+            ]);
+        }
+
+        // A manually-created legacy code must advance the sequence instead of colliding.
+        $createStation((int) $branch->getKey(), 'legacy-gaming-pc-station-0001', 'رایانه کد قدیمی', 'pc');
+        $legacyStation = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('name', 'رایانه کد قدیمی')
+            ->firstOrFail();
+
+        DB::table('gaming_stations')
+            ->where('id', $legacyStation->id)
+            ->update(['code' => 'PC-07']);
+
+        $createStation((int) $branch->getKey(), 'auto-gaming-pc-station-0003', 'رایانه پس از کد قدیمی', 'pc');
+        $this->assertDatabaseHas('gaming_stations', [
+            'id' => $legacyStation->id,
+            'code' => 'PC-07',
+        ]);
+        $this->assertDatabaseHas('gaming_stations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'code' => 'PC-08',
+            'name' => 'رایانه پس از کد قدیمی',
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم',
+            'code' => 'SECOND',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+        $createStation((int) $secondBranch->getKey(), 'auto-gaming-second-branch-pc-01', 'رایانه شعبه دوم', 'pc');
+        $this->assertDatabaseHas('gaming_stations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $secondBranch->getKey(),
+            'code' => 'PC-01',
+            'name' => 'رایانه شعبه دوم',
+        ]);
+
+        $createStation((int) $branch->getKey(), 'auto-gaming-custom-type-001', 'دستگاه آرکید', 'arcade');
+        $createStation((int) $branch->getKey(), 'auto-gaming-custom-type-002', 'دستگاه واقعیت مجازی', 'vr');
+
+        $customCodes = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->whereIn('name', ['دستگاه آرکید', 'دستگاه واقعیت مجازی'])
+            ->orderBy('name')
+            ->pluck('code')
+            ->all();
+
+        $this->assertCount(2, $customCodes);
+        $this->assertNotSame($customCodes[0], $customCodes[1]);
+        $this->assertStringStartsWith('DEV-', $customCodes[0]);
+        $this->assertStringStartsWith('DEV-', $customCodes[1]);
+
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency');
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(GamingCenterService::class);
+
+        $tariffOne = $service->createTariff((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'name' => 'تعرفه رایانه اول',
+            'device_type' => 'pc',
+            'rate_amount' => '10',
+            'currency' => $currency,
+            'billing_unit_minutes' => 60,
+            'minimum_units' => 1,
+            'idempotency_key' => 'auto-gaming-pc-tariff-0001',
+        ]);
+        $tariffTwo = $service->createTariff((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'name' => 'تعرفه رایانه دوم',
+            'device_type' => 'pc',
+            'rate_amount' => '12',
+            'currency' => $currency,
+            'billing_unit_minutes' => 60,
+            'minimum_units' => 1,
+            'idempotency_key' => 'auto-gaming-pc-tariff-0002',
+        ]);
+        $consoleTariff = $service->createTariff((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'name' => 'تعرفه کنسول',
+            'device_type' => 'console',
+            'rate_amount' => '15',
+            'currency' => $currency,
+            'billing_unit_minutes' => 60,
+            'minimum_units' => 1,
+            'idempotency_key' => 'auto-gaming-console-tariff-01',
+        ]);
+
+        $this->assertDatabaseHas('gaming_tariffs', ['id' => $tariffOne, 'code' => 'TAR-PC-01']);
+        $this->assertDatabaseHas('gaming_tariffs', ['id' => $tariffTwo, 'code' => 'TAR-PC-02']);
+        $this->assertDatabaseHas('gaming_tariffs', ['id' => $consoleTariff, 'code' => 'TAR-CON-01']);
+        $pcPackageOne = $service->createTimePackage((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'tariff_id' => $tariffOne,
+            'name' => 'بسته رایانه اول',
+            'included_minutes' => 120,
+            'package_price' => '20',
+            'idempotency_key' => 'auto-gaming-pc-package-0001',
+        ]);
+        $pcPackageTwo = $service->createTimePackage((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'tariff_id' => $tariffTwo,
+            'name' => 'بسته رایانه دوم',
+            'included_minutes' => 180,
+            'package_price' => '25',
+            'idempotency_key' => 'auto-gaming-pc-package-0002',
+        ]);
+        $consolePackage = $service->createTimePackage((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'tariff_id' => $consoleTariff,
+            'name' => 'بسته کنسول',
+            'included_minutes' => 90,
+            'package_price' => '18',
+            'idempotency_key' => 'auto-gaming-console-package-001',
+        ]);
+
+        $this->assertDatabaseHas('gaming_time_packages', ['id' => $pcPackageOne, 'code' => 'PKG-PC-01']);
+        $this->assertDatabaseHas('gaming_time_packages', ['id' => $pcPackageTwo, 'code' => 'PKG-PC-02']);
+        $this->assertDatabaseHas('gaming_time_packages', ['id' => $consolePackage, 'code' => 'PKG-CON-01']);
+
+        $catalogService = $service->createCatalogService((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'name' => 'نوشیدنی آزمایشی',
+            'category' => 'drink',
+            'unit_name' => 'عدد',
+            'unit_price' => '5',
+            'idempotency_key' => 'auto-gaming-catalog-service-001',
+        ]);
+        $this->assertDatabaseHas('gaming_catalog_services', [
+            'id' => $catalogService,
+            'branch_id' => $branch->getKey(),
+            'code' => 'SVC-01',
+        ]);
     }
 
     private function createTariff(User $owner, Tenant $tenant, int $workspaceId, int $branchId): int

@@ -483,9 +483,31 @@ class VandarCheckoutTest extends TestCase
             'price_currency' => 'IRR',
             'billing_interval' => 'month',
             'is_active' => true,
+            'is_published' => true,
         ])->save();
 
         return [$user, $tenant, $plan];
+    }
+
+    public function test_unpublished_legacy_plan_cannot_create_a_new_vandar_payment(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+        ]);
+
+        [, $tenant, $plan] = $this->billingContext();
+        $plan->forceFill(['is_published' => false])->save();
+
+        Http::preventStrayRequests();
+
+        try {
+            app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
+            $this->fail('An unpublished plan must not create a checkout payment.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('payments', 0);
+            Http::assertNothingSent();
+        }
     }
 
     public function test_vandar_checkout_is_disabled_until_the_owner_approves_provider_activation(): void

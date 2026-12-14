@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Boxes,
     Layers,
@@ -27,6 +27,10 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import ManufacturingPrerequisiteGuideDialog, {
+    type ManufacturingGuideStep,
+} from '@/components/workspaces/manufacturing/prerequisite-guide-dialog';
+import { MoneyInput } from '@/components/ui/money-input';
 import { compareDecimalAmounts, remainingDecimalAmount } from '@/lib/finance';
 
 type Section =
@@ -38,6 +42,14 @@ type Section =
     | 'cash-register'
     | 'pos';
 type PartyKind = 'customer' | 'supplier';
+type OperationsGuideTarget =
+    | 'product'
+    | 'inventory-product'
+    | 'warehouse'
+    | 'stock'
+    | 'transfer-warehouse'
+    | 'party'
+    | 'branch';
 type Row = Record<string, unknown> & {
     id?: number | string;
     branch_id?: number | string | null;
@@ -91,37 +103,44 @@ const sectionMeta: Record<
     { description: string; icon: ReactNode; shortLabel: string }
 > = {
     parties: {
-        description: 'مشتری‌ها و تأمین‌کننده‌ها را یک‌جا نگه دارید؛ اطلاعات را سریع ثبت و بعداً به‌سادگی پیدا کنید.',
+        description:
+            'مشتری‌ها و تأمین‌کننده‌ها را یک‌جا نگه دارید؛ اطلاعات را سریع ثبت و بعداً به‌سادگی پیدا کنید.',
         icon: <Users aria-hidden="true" className="size-7" />,
         shortLabel: 'طرف حساب',
     },
     catalog: {
-        description: 'کالا و خدمات، دسته‌بندی‌ها و واحدهای اندازه‌گیری را مرتب و آماده استفاده در اسناد نگه دارید.',
+        description:
+            'کالا و خدمات، دسته‌بندی‌ها و واحدهای اندازه‌گیری را مرتب و آماده استفاده در اسناد نگه دارید.',
         icon: <Package aria-hidden="true" className="size-7" />,
         shortLabel: 'کالا و خدمات',
     },
     inventory: {
-        description: 'مانده انبار، گردش کالا، انتقال و موجودی‌گیری را در یک نمای روشن مدیریت کنید.',
+        description:
+            'مانده انبار، گردش کالا، انتقال و موجودی‌گیری را در یک نمای روشن مدیریت کنید.',
         icon: <Boxes aria-hidden="true" className="size-7" />,
         shortLabel: 'موجودی',
     },
     purchasing: {
-        description: 'سفارش خرید را با چند قلم کالا ثبت کنید و وضعیت دریافت و برگشت را پیگیری کنید.',
+        description:
+            'سفارش خرید را با چند قلم کالا ثبت کنید و وضعیت دریافت و برگشت را پیگیری کنید.',
         icon: <ShoppingCart aria-hidden="true" className="size-7" />,
         shortLabel: 'خرید',
     },
     sales: {
-        description: 'فروش‌ها و برگشت‌ها را سریع ثبت کنید و اسناد هر سفارش را یک‌جا ببینید.',
+        description:
+            'فروش‌ها و برگشت‌ها را سریع ثبت کنید و اسناد هر سفارش را یک‌جا ببینید.',
         icon: <ReceiptText aria-hidden="true" className="size-7" />,
         shortLabel: 'فروش',
     },
     'cash-register': {
-        description: 'شیفت صندوق را باز کنید، دریافت و پرداخت را ثبت کنید و مانده را شفاف ببینید.',
+        description:
+            'شیفت صندوق را باز کنید، دریافت و پرداخت را ثبت کنید و مانده را شفاف ببینید.',
         icon: <Wallet aria-hidden="true" className="size-7" />,
         shortLabel: 'صندوق',
     },
     pos: {
-        description: 'فروش حضوری را با انتخاب کالا، قیمت‌نامه و حساب دریافت در کمترین مرحله انجام دهید.',
+        description:
+            'فروش حضوری را با انتخاب کالا، قیمت‌نامه و حساب دریافت در کمترین مرحله انجام دهید.',
         icon: <ScanLine aria-hidden="true" className="size-7" />,
         shortLabel: 'فروش سریع',
     },
@@ -222,8 +241,11 @@ function Field({
     required = false,
     placeholder,
     min,
+    max,
     step,
     readOnly = false,
+    money = false,
+    currency,
 }: {
     label: string;
     value: string;
@@ -232,28 +254,59 @@ function Field({
     required?: boolean;
     placeholder?: string;
     min?: number;
+    max?: number | string;
     step?: number | 'any';
     readOnly?: boolean;
+    money?: boolean;
+    currency?: string;
 }) {
     return (
         <label className="operations-field grid min-w-0 gap-1.5 text-sm">
             <span className="operations-field-label">
                 {label}
-                {required ? <span className="operations-required" aria-hidden="true"> *</span> : null}
+                {required ? (
+                    <span className="operations-required" aria-hidden="true">
+                        {' '}
+                        *
+                    </span>
+                ) : null}
             </span>
-            <Input
-                type={type}
-                required={required}
-                min={min}
-                step={step}
-                inputMode={type === 'number' ? 'decimal' : type === 'email' ? 'email' : undefined}
-                dir={type === 'number' || type === 'email' ? 'ltr' : 'auto'}
-                className={type === 'number' || type === 'email' ? 'operations-field-input text-left tabular-nums' : 'operations-field-input'}
-                value={value}
-                placeholder={placeholder ?? `ورود ${label}`}
-                readOnly={readOnly}
-                onChange={(event) => onChange(event.target.value)}
-            />
+            {money ? (
+                <MoneyInput
+                    value={value}
+                    onValueChange={onChange}
+                    currency={currency}
+                    min={min}
+                    max={max}
+                    required={required}
+                    readOnly={readOnly}
+                    placeholder={placeholder ?? `ورود ${label}`}
+                />
+            ) : (
+                <Input
+                    type={type}
+                    required={required}
+                    min={min}
+                    step={step}
+                    inputMode={
+                        type === 'number'
+                            ? 'decimal'
+                            : type === 'email'
+                              ? 'email'
+                              : undefined
+                    }
+                    dir={type === 'number' || type === 'email' ? 'ltr' : 'auto'}
+                    className={
+                        type === 'number' || type === 'email'
+                            ? 'operations-field-input text-left tabular-nums'
+                            : 'operations-field-input'
+                    }
+                    value={value}
+                    placeholder={placeholder ?? `ورود ${label}`}
+                    readOnly={readOnly}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            )}
         </label>
     );
 }
@@ -264,6 +317,7 @@ function SelectField({
     options,
     required = false,
     disabled = false,
+    onEmptyClick,
 }: {
     label: string;
     value: string;
@@ -271,21 +325,45 @@ function SelectField({
     options: { value: string; label: string }[];
     required?: boolean;
     disabled?: boolean;
+    onEmptyClick?: () => void;
 }) {
     return (
         <label className="operations-field grid min-w-0 gap-1.5 text-sm">
             <span className="operations-field-label">
                 {label}
-                {required ? <span className="operations-required" aria-hidden="true"> *</span> : null}
+                {required ? (
+                    <span className="operations-required" aria-hidden="true">
+                        {' '}
+                        *
+                    </span>
+                ) : null}
             </span>
             <select
                 required={required}
                 disabled={disabled}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
+                onClick={() => {
+                    if (!disabled && options.length === 0) onEmptyClick?.();
+                }}
+                onKeyDown={(event) => {
+                    if (
+                        !disabled &&
+                        options.length === 0 &&
+                        onEmptyClick &&
+                        (event.key === 'Enter' || event.key === ' ')
+                    ) {
+                        event.preventDefault();
+                        onEmptyClick();
+                    }
+                }}
                 className="operations-field-select h-11 w-full rounded-xl border border-input bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
-                <option value="">انتخاب کنید…</option>
+                <option value="">
+                    {options.length === 0 && onEmptyClick
+                        ? 'موردی موجود نیست؛ برای راهنما کلیک کنید'
+                        : 'انتخاب کنید…'}
+                </option>
                 {options.map((option) => (
                     <option key={option.value} value={option.value}>
                         {option.label}
@@ -310,16 +388,25 @@ function DataTable({
                 <span className="operations-empty-icon" aria-hidden="true">
                     <Layers className="size-6" />
                 </span>
-                <strong className="text-sm font-bold text-foreground">{empty}</strong>
-                <span className="text-xs">وقتی موردی برای نمایش وجود داشته باشد، اطلاعات آن را اینجا می‌بینید.</span>
+                <strong className="text-sm font-bold text-foreground">
+                    {empty}
+                </strong>
+                <span className="text-xs">
+                    وقتی موردی برای نمایش وجود داشته باشد، اطلاعات آن را اینجا
+                    می‌بینید.
+                </span>
             </div>
         );
 
     return (
         <div className="operations-data-table space-y-3">
             <div className="operations-table-summary">
-                <span className="text-xs text-muted-foreground">تعداد در این صفحه</span>
-                <span className="operations-table-count">{data.length.toLocaleString('fa-IR')} مورد</span>
+                <span className="text-xs text-muted-foreground">
+                    تعداد در این صفحه
+                </span>
+                <span className="operations-table-count">
+                    {data.length.toLocaleString('fa-IR')} مورد
+                </span>
             </div>
             <div className="operations-data-table-desktop hidden overflow-x-auto rounded-xl border md:block">
                 <table className="w-full min-w-[640px] text-right text-sm">
@@ -357,7 +444,10 @@ function DataTable({
 
             <div className="operations-data-table-mobile divide-y rounded-xl border md:hidden">
                 {data.map((row, i) => (
-                    <article key={String(row.id ?? i)} className="operations-record-card p-4">
+                    <article
+                        key={String(row.id ?? i)}
+                        className="operations-record-card p-4"
+                    >
                         <dl className="space-y-3">
                             {columns.map((col) => (
                                 <div
@@ -434,11 +524,15 @@ function Lines({
     onChange,
     products,
     priceMap = null,
+    currency,
+    onProductMissing,
 }: {
     value: DraftLine[];
     onChange: (next: DraftLine[]) => void;
     products: Row[];
     priceMap?: Record<number, string> | null;
+    currency: string;
+    onProductMissing?: () => void;
 }) {
     const usesPriceList = priceMap !== null;
     const availableProducts = usesPriceList
@@ -509,6 +603,7 @@ function Lines({
                                 }}
                                 options={options}
                                 required
+                                onEmptyClick={onProductMissing}
                             />
                             <Field
                                 label={
@@ -539,7 +634,8 @@ function Lines({
                                 }
                                 type="number"
                                 min={0}
-                                step="any"
+                                money
+                                currency={currency}
                                 value={line.unit_price}
                                 onChange={(v) =>
                                     changeLine(index, { unit_price: v })
@@ -892,6 +988,9 @@ export default function OperationsLivePage({
         incomeCategories = rows(records.incomeCategories),
         expenseCategories = rows(records.expenseCategories);
     const [values, setValues] = useState<Record<string, string>>({});
+    const [guideTarget, setGuideTarget] =
+        useState<OperationsGuideTarget | null>(null);
+    const [guideOpen, setGuideOpen] = useState(false);
     const [lineItems, setLineItems] = useState<DraftLine[]>([
         { product_id: '', quantity: '1', unit_price: '' },
     ]);
@@ -1086,7 +1185,9 @@ export default function OperationsLivePage({
                     <CardDescription>{description}</CardDescription>
                 </div>
             </CardHeader>
-            <CardContent className="operations-panel-content">{children}</CardContent>
+            <CardContent className="operations-panel-content">
+                {children}
+            </CardContent>
         </Card>
     );
     const optionRows = (source: Row[]) => toOptions(source);
@@ -1111,6 +1212,168 @@ export default function OperationsLivePage({
                 isSameBranch(warehouse),
         ),
     );
+    const openPrerequisiteGuide = (target: OperationsGuideTarget) => {
+        setGuideTarget(target);
+        setGuideOpen(true);
+    };
+    const catalogUrl = base + '/catalog';
+    const inventoryUrl = base + '/inventory';
+    const partiesUrl = base + '/parties';
+    const inventoryProducts = products.filter(
+        (product) =>
+            Boolean(product.track_inventory) && product.status === 'active',
+    );
+    const activeCatalogItems = products.filter(
+        (product) => product.status === 'active',
+    );
+    const activePartyOptions = parties.filter((party) => {
+        if (party.status !== 'active') return false;
+        if (section === 'purchasing') return party.type !== 'customer';
+        if (section === 'sales' || section === 'pos')
+            return party.type !== 'supplier';
+        if (section === 'parties' && partyKind === 'customer')
+            return party.type !== 'supplier';
+        if (section === 'parties' && partyKind === 'supplier')
+            return party.type !== 'customer';
+        return true;
+    });
+    const productGuideStep: ManufacturingGuideStep = {
+        id: 'operations-product',
+        title: 'کالا یا خدمت فعال',
+        description: canManage
+            ? 'کالا یا خدمت باید در کاتالوگ همین فضای کاری ثبت و فعال شده باشد. برای کالاهای انبارگردانی، کنترل موجودی را نیز فعال کنید.'
+            : 'در محدوده دسترسی فعلی کالای قابل استفاده‌ای وجود ندارد. ثبت کالا در کاتالوگ به دسترسی مدیریت عملیات نیاز دارد؛ از مالک یا مدیر فضای کاری بخواهید کالا را ایجاد یا دسترسی لازم را فعال کند.',
+        status: activeCatalogItems.length > 0 ? 'ready' : 'missing',
+        ...(canManage
+            ? { actionLabel: 'رفتن به ساخت کالا', href: catalogUrl }
+            : {}),
+    };
+    const inventoryProductGuideStep: ManufacturingGuideStep = {
+        id: 'operations-inventory-product',
+        title: 'کالای فعال با کنترل موجودی',
+        description: canManage
+            ? 'برای ورود، خروج، انتقال یا شمارش موجودی باید کالای فعال با امکان کنترل موجودی در کاتالوگ تعریف شده باشد.'
+            : 'کالای قابل انبارگردانی در محدوده دسترسی شما وجود ندارد. ثبت کالا و فعال‌کردن کنترل موجودی به دسترسی مدیریت کاتالوگ نیاز دارد.',
+        status: inventoryProducts.length > 0 ? 'ready' : 'missing',
+        ...(canManage
+            ? { actionLabel: 'رفتن به ساخت کالای انبارگردانی', href: catalogUrl }
+            : {}),
+    };
+    const warehouseGuideStep: ManufacturingGuideStep = {
+        id: 'operations-warehouse',
+        title: 'انبار فعال و قابل مدیریت',
+        description: canManageInventory
+            ? 'انبار باید فعال و در محدوده شعب مجاز شما باشد. ثبت ورود، خروج، انتقال و موجودی‌گیری از همین بخش انجام می‌شود.'
+            : 'انبار قابل مدیریت در محدوده شما در دسترس نیست. برای ساخت انبار یا ثبت گردش موجودی، از مالک فضای کاری بخواهید دسترسی مدیریت موجودی را فعال کند.',
+        status: inventoryWriteWarehouses.length > 0 ? 'ready' : 'missing',
+        ...(canManageInventory
+            ? { actionLabel: 'ساخت یا بررسی انبار', href: inventoryUrl }
+            : {}),
+    };
+    const branchGuideStep: ManufacturingGuideStep = {
+        id: 'operations-branch',
+        title: 'شعبه مجاز برای انبار',
+        description: canManage
+            ? 'انبار شعبه‌ای باید به یک شعبه فعال همین فضای کاری متصل شود. شعبه را از بخش مدیریت شعب ایجاد یا فعال کنید.'
+            : 'برای ثبت انبار به یک شعبه اختصاص‌یافته نیاز است، اما شعبه‌ای در محدوده دسترسی فعلی شما موجود نیست. مالک یا مدیر فضای کاری باید شعبه را ایجاد کند یا دسترسی شما را به آن بدهد.',
+        status: inventoryWriteBranches.length > 0 ? 'ready' : 'missing',
+        ...(canManage
+            ? {
+                  actionLabel: 'مدیریت شعب',
+                  href: '/workspaces/' + workspaceId + '/branches',
+              }
+            : {}),
+    };
+    const partyGuideStep: ManufacturingGuideStep = {
+        id: 'operations-party',
+        title: section === 'purchasing' ? 'تأمین‌کننده فعال' : 'مشتری فعال',
+        description: canManage
+            ? 'طرف تجاری را در دفتر طرف‌حساب‌های همین فضای کاری ثبت کنید و نوع آن را متناسب با نقش مورد استفاده انتخاب کنید.'
+            : 'طرف تجاری قابل استفاده‌ای در محدوده دسترسی شما وجود ندارد. ثبت یا فعال‌سازی طرف تجاری به دسترسی مدیریت نیاز دارد.',
+        status: activePartyOptions.length > 0 ? 'ready' : 'missing',
+        ...(canManage
+            ? { actionLabel: 'رفتن به دفتر طرف‌حساب‌ها', href: partiesUrl }
+            : {}),
+    };
+    const transferWarehouseGuideStep: ManufacturingGuideStep = {
+        id: 'transfer-destination-warehouse',
+        title: 'انبار مقصد در همان شعبه',
+        description:
+            'انتقال موجودی فقط بین دو انبار فعال و قابل مدیریت در یک شعبه انجام می‌شود. برای تکمیل انتقال، یک انبار مقصد دیگر در همان شعبه انتخاب کنید یا بسازید.',
+        status: transferDestinationOptions.length > 0 ? 'ready' : 'missing',
+        ...(canManageInventory
+            ? { actionLabel: 'ساخت انبار مقصد', href: inventoryUrl }
+            : {}),
+    };
+    const guideDefinitions: Record<
+        OperationsGuideTarget,
+        {
+            title: string;
+            description: string;
+            steps: ManufacturingGuideStep[];
+            footerNote: string;
+        }
+    > = {
+        product: {
+            title: 'ابتدا کالا را در کاتالوگ تعریف کنید',
+            description:
+                'برای ادامه این عملیات، کالای فعال و قابل ردیابی باید در همین فضای کاری وجود داشته باشد. وضعیت پیش‌نیاز و مسیر ثبت آن را در ادامه ببینید.',
+            steps: [productGuideStep],
+            footerNote:
+                'پس از ثبت کالا، به همین بخش برگردید. کالاهای غیرقابل‌ردیابی یا غیرفعال در عملیات انبار و تولید قابل انتخاب نیستند.',
+        },
+        warehouse: {
+            title: 'ابتدا انبار قابل استفاده را آماده کنید',
+            description:
+                'این عملیات به یک انبار فعال و در محدوده دسترسی شما نیاز دارد. در صفحه انبار می‌توانید انبار جدید بسازید و سپس گردش موجودی را ثبت کنید.',
+            steps: [warehouseGuideStep],
+            footerNote:
+                'برای تولید، مصرف مواد را از مسیر سفارش تولید ثبت کنید تا ارتباط خروج انبار با WIP و تاریخچه سفارش حفظ شود.',
+        },
+        'inventory-product': {
+            title: 'ابتدا کالای قابل انبارگردانی را تعریف کنید',
+            description:
+                'در فهرست فعلی کالای فعال با کنترل موجودی وجود ندارد. چنین کالایی برای ثبت گردش ورود و خروج، انتقال و موجودی‌گیری لازم است.',
+            steps: [inventoryProductGuideStep],
+            footerNote:
+                'در ساخت کالا، نوع قلم را «کالا» و کنترل موجودی را فعال کنید. خدمت یا کالای بدون کنترل موجودی در گردش انبار نمایش داده نمی‌شود.',
+        },
+        stock: {
+            title: 'پیش‌نیازهای ثبت ورود و خروج موجودی کامل نیست',
+            description:
+                'ثبت گردش موجودی به کالای قابل کنترل و انبار فعال نیاز دارد. موارد ناقص را تکمیل کنید و سپس ورود، خروج، انتقال یا موجودی‌گیری را ثبت کنید.',
+            steps: [inventoryProductGuideStep, warehouseGuideStep],
+            footerNote:
+                'فقط ورود و خروج واقعی را ثبت کنید. مصرف مواد تولیدی باید از مسیر سفارش تولید و رسید محصول نهایی از فرم رسید همان سفارش انجام شود.',
+        },
+        'transfer-warehouse': {
+            title: 'برای انتقال، انبار مقصد در دسترس نیست',
+            description:
+                'سامانه مقصد را از میان انبارهای فعال همان شعبه انتخاب می‌کند. انبارهای شعبه دیگر در این انتقال نمایش داده نمی‌شوند.',
+            steps: [transferWarehouseGuideStep],
+            footerNote:
+                'اگر فقط یک انبار دارید، انبار دوم را با همان شعبه ثبت کنید؛ انتقال بین شعب مختلف در این فرم مجاز نیست.',
+        },
+        party: {
+            title: 'طرف تجاری موردنیاز هنوز ثبت نشده است',
+            description:
+                'برای ثبت سند خرید یا فروش، ابتدا طرف تجاری مناسب را در همین فضای کاری تعریف و فعال کنید.',
+            steps: [partyGuideStep],
+            footerNote:
+                'برای خرید، نقش تأمین‌کننده و برای فروش، نقش مشتری لازم است. رکوردهای فضای کاری دیگر در این فهرست نمایش داده نمی‌شوند.',
+        },
+        branch: {
+            title: 'برای ساخت انبار، شعبهٔ مجاز لازم است',
+            description:
+                'این فرم برای کاربران شعبه‌ای به انتخاب شعبه نیاز دارد. اگر هنوز شعبه‌ای ندارید یا در فهرست شما نمایش داده نمی‌شود، ابتدا آن را در محدوده فضای کاری آماده کنید.',
+            steps: [branchGuideStep],
+            footerNote:
+                'دسترسی شعبه‌ای را نمی‌توان از این پنجره دور زد. در صورت نداشتن مجوز مدیریت شعب، از مالک فضای کاری بخواهید دسترسی مناسب را فراهم کند.',
+        },
+    };
+    const guideContent =
+        guideTarget === null ? null : guideDefinitions[guideTarget];
+
     const orderLines = (orderId: unknown) =>
         orderItems.filter(
             (line) =>
@@ -1182,11 +1445,10 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('name', v)}
                                 required
                             />
-                            <Field
-                                label="کد / شناسه"
-                                value={val('code')}
-                                onChange={(v) => set('code', v)}
-                            />
+                            <p className="text-xs text-muted-foreground">
+                                شناسه طرف تجاری پس از ثبت به‌صورت خودکار تولید
+                                می‌شود.
+                            </p>
                             <SelectField
                                 label="نوع"
                                 value={val('type', defaultPartyType)}
@@ -1353,9 +1615,6 @@ export default function OperationsLivePage({
                                                       name: val(
                                                           'edit_party_name',
                                                       ),
-                                                      code: val(
-                                                          'edit_party_code',
-                                                      ),
                                                       type: val(
                                                           'edit_party_type',
                                                       ),
@@ -1392,13 +1651,7 @@ export default function OperationsLivePage({
                                               }
                                               required
                                           />
-                                          <Field
-                                              label="کد / شناسه"
-                                              value={val('edit_party_code')}
-                                              onChange={(value) =>
-                                                  set('edit_party_code', value)
-                                              }
-                                          />
+
                                           <SelectField
                                               label="نوع"
                                               value={val(
@@ -1493,10 +1746,6 @@ export default function OperationsLivePage({
                                                                     scalarString(
                                                                         row.name,
                                                                     ),
-                                                                edit_party_code:
-                                                                    scalarString(
-                                                                        row.code,
-                                                                    ),
                                                                 edit_party_type:
                                                                     scalarString(
                                                                         row.type,
@@ -1583,7 +1832,6 @@ export default function OperationsLivePage({
                                             ? '/catalog/units/' + editingUnitId
                                             : '/catalog/units',
                                         {
-                                            code: val('unit_code'),
                                             name: val('unit_name'),
                                         },
                                         editingUnitId ? 'patch' : 'post',
@@ -1592,13 +1840,10 @@ export default function OperationsLivePage({
                                 }}
                                 className="grid gap-3 md:grid-cols-3"
                             >
-                                <Field
-                                    label="کد واحد"
-                                    value={val('unit_code')}
-                                    onChange={(v) => set('unit_code', v)}
-                                    required
-                                    placeholder="مثلاً pcs یا kg"
-                                />
+                                <p className="text-xs text-muted-foreground">
+                                    شناسه واحد اندازه‌گیری به‌صورت خودکار تولید
+                                    می‌شود.
+                                </p>
                                 <Field
                                     label="نام واحد"
                                     value={val('unit_name')}
@@ -1646,10 +1891,6 @@ export default function OperationsLivePage({
                                                     onClick={() => {
                                                         setEditingUnitId(
                                                             Number(row.id),
-                                                        );
-                                                        set(
-                                                            'unit_code',
-                                                            display(row.code),
                                                         );
                                                         set(
                                                             'unit_name',
@@ -1819,7 +2060,6 @@ export default function OperationsLivePage({
                                               ),
                                           }
                                         : {}),
-                                    sku: val('sku'),
                                     barcode: val('barcode') || null,
                                     name: val('name'),
                                     idempotency_key: key(),
@@ -1850,12 +2090,10 @@ export default function OperationsLivePage({
                             }}
                             className="grid gap-3 md:grid-cols-3"
                         >
-                            <Field
-                                label="کد کالا (SKU)"
-                                value={val('sku')}
-                                onChange={(v) => set('sku', v)}
-                                required
-                            />
+                            <p className="text-xs text-muted-foreground">
+                                SKU به‌صورت خودکار هنگام ثبت کالا یا خدمت تولید
+                                می‌شود.
+                            </p>
                             <Field
                                 label="بارکد"
                                 value={val('barcode')}
@@ -2093,10 +2331,6 @@ export default function OperationsLivePage({
                                                             Number(row.id),
                                                         );
                                                         set(
-                                                            'sku',
-                                                            display(row.sku),
-                                                        );
-                                                        set(
                                                             'barcode',
                                                             display(
                                                                 row.barcode,
@@ -2227,7 +2461,6 @@ export default function OperationsLivePage({
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 const data = {
-                                    code: val('warehouse_code'),
                                     name: val('warehouse_name'),
                                     branch_id: val('warehouse_branch_id')
                                         ? Number(val('warehouse_branch_id'))
@@ -2245,12 +2478,9 @@ export default function OperationsLivePage({
                             }}
                             className="grid gap-3 md:grid-cols-3"
                         >
-                            <Field
-                                label="کد انبار"
-                                value={val('warehouse_code')}
-                                onChange={(v) => set('warehouse_code', v)}
-                                required
-                            />
+                            <p className="text-xs text-muted-foreground">
+                                شناسه انبار به‌صورت خودکار تولید می‌شود.
+                            </p>
                             <Field
                                 label="نام انبار"
                                 value={val('warehouse_name')}
@@ -2263,6 +2493,11 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('warehouse_branch_id', v)}
                                 options={optionRows(inventoryWriteBranches)}
                                 required={!canManage}
+                                onEmptyClick={
+                                    !canManage
+                                        ? () => openPrerequisiteGuide('branch')
+                                        : undefined
+                                }
                                 disabled={
                                     editingWarehouseId !== null && !canManage
                                 }
@@ -2316,10 +2551,6 @@ export default function OperationsLivePage({
                                                 onClick={() => {
                                                     setEditingWarehouseId(
                                                         Number(row.id),
-                                                    );
-                                                    set(
-                                                        'warehouse_code',
-                                                        display(row.code),
                                                     );
                                                     set(
                                                         'warehouse_name',
@@ -2406,6 +2637,9 @@ export default function OperationsLivePage({
                                     ),
                                 )}
                                 required
+                                onEmptyClick={() =>
+                                    openPrerequisiteGuide('inventory-product')
+                                }
                             />
                             <SelectField
                                 label="انبار"
@@ -2413,6 +2647,9 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('warehouse_id', v)}
                                 options={optionRows(inventoryWriteWarehouses)}
                                 required
+                                onEmptyClick={() =>
+                                    openPrerequisiteGuide('warehouse')
+                                }
                             />
                             <SelectField
                                 label="نوع گردش"
@@ -2468,7 +2705,11 @@ export default function OperationsLivePage({
                                         }
                                         type="number"
                                         min={0.0001}
-                                        step="any"
+                                        money
+                                        currency={val(
+                                            'valuation_currency',
+                                            props.workspace.currency,
+                                        )}
                                         value={val('opening_unit_cost')}
                                         onChange={(v) =>
                                             set('opening_unit_cost', v)
@@ -2543,6 +2784,9 @@ export default function OperationsLivePage({
                                     ),
                                 )}
                                 required
+                                onEmptyClick={() =>
+                                    openPrerequisiteGuide('inventory-product')
+                                }
                             />
                             <SelectField
                                 label="از انبار"
@@ -2554,6 +2798,9 @@ export default function OperationsLivePage({
                                 }}
                                 options={optionRows(inventoryWriteWarehouses)}
                                 required
+                                onEmptyClick={() =>
+                                    openPrerequisiteGuide('warehouse')
+                                }
                             />
                             <SelectField
                                 label="به انبار"
@@ -2561,6 +2808,9 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('to_warehouse_id', v)}
                                 options={transferDestinationOptions}
                                 required
+                                onEmptyClick={() =>
+                                    openPrerequisiteGuide('transfer-warehouse')
+                                }
                             />
                             <Field
                                 label="مقدار"
@@ -2648,6 +2898,9 @@ export default function OperationsLivePage({
                                             inventoryWriteWarehouses,
                                         )}
                                         required
+                                        onEmptyClick={() =>
+                                            openPrerequisiteGuide('warehouse')
+                                        }
                                     />
                                     <Field
                                         label="علت موجودی‌گیری"
@@ -2698,6 +2951,11 @@ export default function OperationsLivePage({
                                                 }
                                                 options={optionRows(choices)}
                                                 required
+                                                onEmptyClick={() =>
+                                                    openPrerequisiteGuide(
+                                                        'inventory-product',
+                                                    )
+                                                }
                                             />
                                             <Field
                                                 label="مقدار شمارش‌شده"
@@ -3006,6 +3264,9 @@ export default function OperationsLivePage({
                                                     : p.type !== 'supplier'),
                                         ),
                                     )}
+                                    onEmptyClick={() =>
+                                        openPrerequisiteGuide('party')
+                                    }
                                 />
                                 <SelectField
                                     label="انبار"
@@ -3028,6 +3289,9 @@ export default function OperationsLivePage({
                                         ),
                                     )}
                                     required
+                                    onEmptyClick={() =>
+                                        openPrerequisiteGuide('warehouse')
+                                    }
                                 />
                                 <Field
                                     label="واحد پول (کد ISO)"
@@ -3134,6 +3398,10 @@ export default function OperationsLivePage({
                             <Lines
                                 value={lineItems}
                                 onChange={setLineItems}
+                                currency={val(
+                                    'currency',
+                                    props.workspace.currency,
+                                )}
                                 products={products.filter(
                                     (p) => p.status === 'active',
                                 )}
@@ -3141,6 +3409,9 @@ export default function OperationsLivePage({
                                     section === 'pos'
                                         ? selectedPosPriceMap
                                         : null
+                                }
+                                onProductMissing={() =>
+                                    openPrerequisiteGuide('product')
                                 }
                             />
                             <Button disabled={!canManage || processing}>
@@ -3783,23 +4054,26 @@ export default function OperationsLivePage({
                                                                     مبلغ دریافتی
                                                                     از
                                                                     تأمین‌کننده
-                                                                    <Input
-                                                                        type="number"
-                                                                        min="0"
-                                                                        step="0.0001"
+                                                                    <MoneyInput
                                                                         value={val(
                                                                             `purchase_return_refund_amount_${row.id}`,
                                                                         )}
-                                                                        onChange={(
-                                                                            event,
+                                                                        onValueChange={(
+                                                                            value,
                                                                         ) =>
                                                                             set(
                                                                                 `purchase_return_refund_amount_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
+                                                                                value,
                                                                             )
                                                                         }
+                                                                        currency={scalarString(
+                                                                            row.currency,
+                                                                            props
+                                                                                .workspace
+                                                                                .currency,
+                                                                        )}
+                                                                        min="0"
+                                                                        density="compact"
                                                                     />
                                                                 </label>
                                                                 <label className="grid gap-1 text-xs">
@@ -4217,23 +4491,26 @@ export default function OperationsLivePage({
                                                                     مبلغ
                                                                     بازپرداخت به
                                                                     مشتری
-                                                                    <Input
-                                                                        type="number"
-                                                                        min="0"
-                                                                        step="0.0001"
+                                                                    <MoneyInput
                                                                         value={val(
                                                                             `sale_return_refund_amount_${row.id}`,
                                                                         )}
-                                                                        onChange={(
-                                                                            event,
+                                                                        onValueChange={(
+                                                                            value,
                                                                         ) =>
                                                                             set(
                                                                                 `sale_return_refund_amount_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
+                                                                                value,
                                                                             )
                                                                         }
+                                                                        currency={scalarString(
+                                                                            row.currency,
+                                                                            props
+                                                                                .workspace
+                                                                                .currency,
+                                                                        )}
+                                                                        min="0"
+                                                                        density="compact"
                                                                     />
                                                                 </label>
                                                                 <label className="grid gap-1 text-xs">
@@ -4621,7 +4898,8 @@ export default function OperationsLivePage({
                                 value={val('opening_amount')}
                                 onChange={(v) => set('opening_amount', v)}
                                 min={0}
-                                step={0.0001}
+                                money
+                                currency={props.workspace.currency}
                                 required
                             />
                             <Button
@@ -4676,7 +4954,11 @@ export default function OperationsLivePage({
                                 value={val('amount')}
                                 onChange={(v) => set('amount', v)}
                                 min={0.0001}
-                                step={0.0001}
+                                money
+                                currency={val(
+                                    'currency',
+                                    props.workspace.currency,
+                                )}
                                 required
                             />
                             <Field
@@ -4738,20 +5020,22 @@ export default function OperationsLivePage({
                                     render: (row) =>
                                         row.status === 'open' ? (
                                             <div className="flex items-center gap-2">
-                                                <Input
+                                                <MoneyInput
                                                     aria-label="موجودی پایان شیفت"
-                                                    type="number"
-                                                    min="0"
-                                                    step="0.0001"
                                                     value={val(
                                                         `close_${row.id}`,
                                                     )}
-                                                    onChange={(e) =>
+                                                    onValueChange={(value) =>
                                                         set(
                                                             `close_${row.id}`,
-                                                            e.target.value,
+                                                            value,
                                                         )
                                                     }
+                                                    currency={
+                                                        props.workspace.currency
+                                                    }
+                                                    min="0"
+                                                    density="compact"
                                                     placeholder="موجودی پایان"
                                                 />
                                                 <Button
@@ -4801,30 +5085,87 @@ export default function OperationsLivePage({
                         <div className="min-w-0">
                             <div className="operations-page-eyebrow">
                                 <span className="operations-live-indicator" />
-                                مرکز عملیات روزانه <span aria-hidden="true">/</span> {props.workspace?.name}
+                                مرکز عملیات روزانه{' '}
+                                <span aria-hidden="true">/</span>{' '}
+                                {props.workspace?.name}
                             </div>
                             <div className="mt-3 flex items-center gap-3">
-                                <span className="operations-page-icon" aria-hidden="true">
+                                <span
+                                    className="operations-page-icon"
+                                    aria-hidden="true"
+                                >
                                     {sectionMeta[section].icon}
                                 </span>
-                                <h1 className="text-2xl font-black">{pageTitle}</h1>
+                                <h1 className="text-2xl font-black">
+                                    {pageTitle}
+                                </h1>
                             </div>
                             <p className="operations-page-description mt-2 text-sm text-muted-foreground">
                                 {sectionMeta[section].description}
                             </p>
                         </div>
                         <div className="operations-page-status flex flex-wrap items-center gap-2">
+                            <Button
+                                size="sm"
+                                type="button"
+                                variant="outline"
+                                asChild
+                            >
+                                <Link href="/dashboard">خانه Lenya</Link>
+                            </Button>
+                            {[
+                                'catalog',
+                                'inventory',
+                                'parties',
+                                'purchasing',
+                                'sales',
+                                'pos',
+                            ].includes(section) && (
+                                <Button
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        openPrerequisiteGuide(
+                                            section === 'catalog'
+                                                ? 'product'
+                                                : section === 'parties'
+                                                  ? 'party'
+                                                  : section === 'purchasing' ||
+                                                      section === 'sales' ||
+                                                      section === 'pos'
+                                                    ? 'party'
+                                                    : 'stock',
+                                        )
+                                    }
+                                >
+                                    راهنمای پیش‌نیازها
+                                </Button>
+                            )}
                             <Badge variant="outline">اطلاعات فضای کاری</Badge>
-                            <Badge variant={
-                                canManage ||
-                                (section === 'inventory' && canManageInventory) ||
-                                (section === 'cash-register' && canManageFinancials)
-                                    ? 'default'
-                                    : 'secondary'
-                            }>
+                            {branches.length > 1 && (
+                                <Badge variant="secondary">
+                                    نمای کلی{' '}
+                                    {branches.length.toLocaleString('fa-IR')}{' '}
+                                    شعبه مجاز
+                                </Badge>
+                            )}
+                            <Badge
+                                variant={
+                                    canManage ||
+                                    (section === 'inventory' &&
+                                        canManageInventory) ||
+                                    (section === 'cash-register' &&
+                                        canManageFinancials)
+                                        ? 'default'
+                                        : 'secondary'
+                                }
+                            >
                                 {canManage ||
-                                (section === 'inventory' && canManageInventory) ||
-                                (section === 'cash-register' && canManageFinancials)
+                                (section === 'inventory' &&
+                                    canManageInventory) ||
+                                (section === 'cash-register' &&
+                                    canManageFinancials)
                                     ? 'امکان ثبت عملیات'
                                     : 'دسترسی مشاهده'}
                             </Badge>
@@ -4872,6 +5213,16 @@ export default function OperationsLivePage({
                     </div>
                 ) : null}
                 {content}
+                {guideContent && (
+                    <ManufacturingPrerequisiteGuideDialog
+                        open={guideOpen}
+                        onOpenChange={setGuideOpen}
+                        title={guideContent.title}
+                        description={guideContent.description}
+                        steps={guideContent.steps}
+                        footerNote={guideContent.footerNote}
+                    />
+                )}
             </div>
         </>
     );

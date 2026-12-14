@@ -20,6 +20,7 @@ class CreateBranch
         private readonly WorkspaceAuthorization $authorization,
         private readonly EntitlementService $entitlements,
         private readonly RecordAuditEvent $auditEvents,
+        private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
 
     public function execute(
@@ -127,12 +128,23 @@ class CreateBranch
                 }
             }
 
+            $branchCode = $this->resourceCodes->next(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                'organization:'.$organization->getKey(),
+                'workspace.branch',
+                'BR',
+                'branches',
+                'code',
+                ['organization_id' => (int) $organization->getKey()],
+            );
+
             $branch = Branch::create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'organization_id' => $organization->getKey(),
                 'name' => $data['name'],
-                'code' => $data['code'],
+                'code' => $branchCode,
                 'phone' => $data['phone'] ?? null,
                 'email' => $data['email'] ?? null,
                 'country_code' => $data['country_code'] ?? 'IR',

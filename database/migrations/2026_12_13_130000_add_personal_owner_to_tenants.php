@@ -1,0 +1,97 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        // A business-only Tenant is not the owner's personal Tenant. Backfill
+        // only records that already contain a personal Workspace; detached or
+        // business-only legacy Tenants remain unchanged. Missing personal
+        // Tenants for existing users are provisioned in the following data migration.
+        $duplicates = DB::table('tenants')
+            ->join('workspaces', function ($join): void {
+                $join->on('workspaces.tenant_id', '=', 'tenants.id')
+                    ->where('workspaces.type', '=', 'personal');
+            })
+            ->select('tenants.created_by')
+            ->groupBy('tenants.created_by')
+            ->havingRaw('COUNT(DISTINCT tenants.id) > 1')
+            ->first();
+
+        if ($duplicates !== null) {
+            throw new RuntimeException(
+                'Cannot establish unique personal workspace ownership: user ID '
+                .$duplicates->created_by
+                .' owns more than one Tenant containing a personal Workspace. Resolve this ambiguity before retrying.'
+            );
+        }
+
+        $personalTenants = DB::table('tenants')
+            ->join('workspaces', function ($join): void {
+                $join->on('workspaces.tenant_id', '=', 'tenants.id')
+                    ->where('workspaces.type', '=', 'personal');
+            })
+            ->get([
+                'tenants.id as tenant_id',
+                'tenants.created_by as user_id',
+                'workspaces.id as workspace_id',
+                'workspaces.personal_tenant_id',
+            ]);
+
+        foreach ($personalTenants as $record) {
+            $tenantOwner = DB::table('tenant_user')
+                ->where('tenant_id', $record->tenant_id)
+                ->where('user_id', $record->user_id)
+                ->where('role', 'owner')
+                ->exists();
+
+            $workspaceOwner = DB::table('workspace_user')
+                ->where('tenant_id', $record->tenant_id)
+                ->where('workspace_id', $record->workspace_id)
+                ->where('user_id', $record->user_id)
+                ->where('role', 'owner')
+                ->where('status', 'active')
+                ->exists();
+
+            if (
+                (int) $record->personal_tenant_id !== (int) $record->tenant_id
+                || ! $tenantOwner
+                || ! $workspaceOwner
+            ) {
+                throw new RuntimeException(
+                    'Cannot establish personal workspace owner for Tenant ID '
+                    .$record->tenant_id
+                    .'. The creator, Tenant owner, Workspace owner or personal_tenant_id relationship is ambiguous. Repair this record before retrying.'
+                );
+            }
+        }
+
+        Schema::table('tenants', function (Blueprint $table): void {
+            $table->foreignId('personal_owner_id')
+                ->nullable()
+                ->unique('tenants_personal_owner_unique')
+                ->constrained('users')
+                ->restrictOnDelete();
+        });
+
+        foreach ($personalTenants as $record) {
+            DB::table('tenants')
+                ->where('id', $record->tenant_id)
+                ->update(['personal_owner_id' => $record->user_id]);
+        }
+    }
+
+    public function down(): void
+    {
+        Schema::table('tenants', function (Blueprint $table): void {
+            $table->dropForeign(['personal_owner_id']);
+            $table->dropUnique('tenants_personal_owner_unique');
+            $table->dropColumn('personal_owner_id');
+        });
+    }
+};

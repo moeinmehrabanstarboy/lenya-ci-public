@@ -148,7 +148,7 @@ class ConcurrentPlanQuotaTest extends TestCase
         $racingBranches = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->whereIn('code', ['QUOTA-RACE-A', 'QUOTA-RACE-B'])
+            ->whereIn('name', ['Quota race branch A', 'Quota race branch B'])
             ->count();
 
         $this->assertSame(1, $racingBranches);
