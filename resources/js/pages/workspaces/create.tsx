@@ -273,7 +273,7 @@ export default function CreateBusinessWorkspace() {
     return (
         <>
             <Head title="ایجاد فضای کسب‌وکار" />
-            <main
+            <div
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--finance workspace-onboarding-page mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6 lg:p-8"
             >
@@ -828,7 +828,7 @@ export default function CreateBusinessWorkspace() {
                         </div>
                     </form>
                 )}
-            </main>
+            </div>
         </>
     );
 }
