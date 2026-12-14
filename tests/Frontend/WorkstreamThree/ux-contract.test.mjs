@@ -571,10 +571,12 @@ void test('manufacturing direct-cost form guides missing financial account and e
     const service = read('app/Services/Manufacturing/ManufacturingService.php');
 
     assert.match(page, /canManageFinancialReferences: boolean/);
+    assert.match(page, /props\.canManageFinance && props\.canViewFinance/);
     assert.match(
         service,
         /'canManageFinancialReferences' => \$canManageFinance/,
     );
+    assert.match(service, /\$canManageFinance\s*&&\s*\$canViewFinance/);
     assert.match(page, /costPrerequisiteGuideOpen/);
     assert.match(page, /costPrerequisiteSteps/);
     assert.match(page, /financial-accounts/);
