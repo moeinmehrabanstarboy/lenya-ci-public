@@ -109,7 +109,7 @@ export default function DataImportReview({
     return (
         <>
             <Head title={'بازبینی Import ـ ' + record.original_name} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main dir="rtl" className="workspace-command-page workspace-command-page--data-exchange-import mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h1 className="text-2xl font-bold">
