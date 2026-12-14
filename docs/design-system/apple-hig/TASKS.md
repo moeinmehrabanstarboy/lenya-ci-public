@@ -282,3 +282,11 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Align Persian calendar popover surface/header with semantic tokens and accessible focus indication.
 - [x] Ensure reduced-motion behavior for shared OTP, navigation and calendar controls.
 - [ ] Include these primitive states in final responsive, keyboard and accessibility verification.
+
+
+## Remaining shared menu and motion behavior — 2026-12-14
+- [x] Apply semantic token surfaces to NavigationMenu content and viewport.
+- [x] Add explicit keyboard focus styling to NavigationMenu triggers and links.
+- [x] Ensure reduced-motion users do not receive OTP caret blinking or menu transition animation.
+- [x] Increase breadcrumb link/current-page target geometry to the standard 44px control height.
+- [ ] Verify menu focus, OTP entry and breadcrumb behavior in the final browser/accessibility stage.
