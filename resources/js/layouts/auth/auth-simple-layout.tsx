@@ -9,7 +9,11 @@ export default function AuthSimpleLayout({
     description,
 }: AuthLayoutProps) {
     return (
-        <main lang="fa" dir="rtl" className="lenya-auth-shell flex min-h-svh flex-col items-center justify-center">
+        <main
+            lang="fa"
+            dir="rtl"
+            className="lenya-auth-shell flex min-h-svh flex-col items-center justify-center"
+        >
             <div className="lenya-auth-frame">
                 <Link
                     href={home()}

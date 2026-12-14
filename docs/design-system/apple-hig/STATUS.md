@@ -2,7 +2,7 @@
 
 **آخرین به‌روزرسانی:** 2026-12-14  
 **شاخه:** `development`  
-**HEAD پیش از Auth localization:** `37a0a786299274c42c6f0ba8037198296bd1f620`  
+**HEAD پیش از اصلاح Assert/فرمت Auth:** `2a10b6bb24bf7dab6dab0fdf67fa28c0160d0513`  
 **وضعیت:** در حال اجرا؛ پایه Design System و چند برش محدود UI پیاده‌سازی شده‌اند.  
 **صفحات کامل و پذیرفته‌شده:** 0 از 131 — هیچ صفحه‌ای تا دریافت شواهد کامل Completed نیست.
 
@@ -11,7 +11,7 @@
 - HIG application matrix و design tokens پایه Light/Dark.
 - Shared UI CSS، navigation surfaces، Breadcrumb RTL، Skeleton variants و Reduced Motion.
 - Dashboard اولیه؛ regression نشانگر reveal رفع شده و نیازمند بازآزمایی Playwright است.
-- Auth shell فارسی/RTL و هفت صفحه احراز هویت ترجمه شدند؛ تست exact-head و پذیرش مرورگر هنوز pending.
+- Auth shell فارسی/RTL و هفت صفحه احراز هویت ترجمه شدند؛ assertion جهت اصلاح شده و Register دیگر Layout تودرتو ندارد؛ exact-head CI و پذیرش مرورگر هنوز pending.
 - Password visibility screen-reader labels فارسی شدند؛ آزمون screen reader و keyboard traversal pending.
 - اصلاح کنتراست kicker صفحه Growth plans با semantic success token؛ QA کامل pending.
 - Checkpoint ریشه و مستندات بازیابی.
@@ -50,3 +50,12 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - RTL در shell، LTR در ایمیل/رمز، labels برای Passkey/OTP، status semantics و فرم‌های موجود حفظ شدند.
 - تست قراردادی جدید به `npm run test:frontend:contracts` اضافه شده است.
 - Oxfmt و CI exact-head این برش هنوز باید اجرا و تأیید شوند؛ visual/browser acceptance باز است.
+
+
+## نتیجه CI تشخیصی Auth — Commit `2a10b6b`
+- PHPUnit کامل، integrity، workflow regression، migration rollback/reapply، Wayfinder، Oxfmt/static quality و OpenAPI lint: success.
+- Frontend contracts: 330/331 passed؛ فقط تست Shell به‌خاطر فرض یک‌خطی بودن lang/dir fail شد. Assertion اصلاح شده.
+- Frontend build به علت failure تست skipped شد و هنوز success نیست.
+- PowerShell contracts، Fakap browser Playwright، Growth frontend build/types، Growth backend tests، Growth MySQL migrations، Dependency audit: success.
+- MySQL مستقل و چند job زنده در آخرین بررسی pending/in progress بودند.
+- Workflow formatting probe موقت در commit تشخیصی است؛ برگرداندن آن در commit اصلاحی الزامی است.

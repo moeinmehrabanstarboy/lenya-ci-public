@@ -54,3 +54,11 @@
 - [ ] اجرای Auth localization contract در CI exact-head
 - [ ] Browser QA برای 360px/768px/1280px، RTL/LTR fields و Light/Dark
 - [ ] Keyboard/screen reader و validation/error/loading states
+
+## Auth Localization — وضعیت فعلی
+- [x] Persian copy و RTL در Auth shell و صفحات login/register/forgot/reset/confirm/2FA/verify email
+- [x] LTR برای ایمیل/رمز عبور
+- [x] Passkey/OTP labels و accessible password visibility names به فارسی
+- [x] حذف AuthLayout تودرتو در Register و استفاده از global app layout
+- [ ] exact-head Frontend contract tests و Build روی نسخه بدون probe
+- [ ] Browser, responsive, RTL/LTR fields, Light/Dark, keyboard/screen reader acceptance

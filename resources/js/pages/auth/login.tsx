@@ -89,7 +89,9 @@ export default function Login({ status, canResetPassword }: Props) {
                                     name="remember"
                                     tabIndex={3}
                                 />
-                                <Label htmlFor="remember">مرا به خاطر بسپار</Label>
+                                <Label htmlFor="remember">
+                                    مرا به خاطر بسپار
+                                </Label>
                             </div>
 
                             <Button
@@ -117,7 +119,11 @@ export default function Login({ status, canResetPassword }: Props) {
             </Form>
 
             {status && (
-                <div role="status" aria-live="polite" className="lenya-auth-status mb-4 text-center text-sm font-medium">
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className="lenya-auth-status mb-4 text-center text-sm font-medium"
+                >
                     {status}
                 </div>
             )}

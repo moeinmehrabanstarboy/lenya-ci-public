@@ -322,11 +322,8 @@
 
 .lenya-auth-panel [data-slot='input']:focus-visible {
     border-color: var(--lenya-color-interactive);
-    box-shadow: 0 0 0 3px color-mix(
-        in srgb,
-        var(--lenya-color-interactive) 18%,
-        transparent
-    );
+    box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--lenya-color-interactive) 18%, transparent);
 }
 
 .lenya-auth-panel [data-slot='input'][aria-invalid='true'] {

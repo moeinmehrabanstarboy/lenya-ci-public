@@ -46,7 +46,7 @@
 | `resources/js/components/passkey-item.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/passkey-register.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/passkey-verify.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/password-input.tsx` | نام دسترس‌پذیر نمایش/پنهان‌کردن رمز فارسی شد؛ پذیرش کامل و سایر حالات pending |
+| `resources/js/components/password-input.tsx` | نام دسترس‌پذیر نمایش/پنهان‌کردن رمز فارسی شد؛ keyboard/screen reader و پذیرش کامل pending |
 | `resources/js/components/text-link.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/two-factor-recovery-codes.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/two-factor-setup-modal.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |

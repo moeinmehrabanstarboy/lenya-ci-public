@@ -27,12 +27,16 @@ export default function VerifyEmail({ email, status }: Props) {
                 </div>
 
                 <div className="space-y-2">
-                    <h2 className="text-xl font-bold">آدرس ایمیل خود را تأیید کنید</h2>
+                    <h2 className="text-xl font-bold">
+                        آدرس ایمیل خود را تأیید کنید
+                    </h2>
                     <p className="text-sm leading-7 text-muted-foreground">
-                        برای محافظت از حساب و فعال‌شدن دسترسی به فضای کاری،
-                        پیوند تأیید را از ایمیل خود باز کنید.
+                        برای محافظت از حساب و فعال‌شدن دسترسی به فضای کاری، پیوند
+                        تأیید را از ایمیل خود باز کنید.
                     </p>
-                    <p className="font-medium" dir="ltr">{email}</p>
+                    <p className="font-medium" dir="ltr">
+                        {email}
+                    </p>
                 </div>
 
                 {status === 'verification-link-sent' && (
@@ -50,7 +54,11 @@ export default function VerifyEmail({ email, status }: Props) {
                     className="space-y-3"
                     aria-label="ارسال دوباره ایمیل تأیید"
                 >
-                    <Button type="submit" className="w-full" disabled={form.processing}>
+                    <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={form.processing}
+                    >
                         <RefreshCw aria-hidden="true" className="me-2 size-4" />
                         ارسال دوباره پیوند تأیید
                     </Button>

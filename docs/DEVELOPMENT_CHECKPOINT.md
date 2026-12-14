@@ -109,7 +109,7 @@
 
 ## ادامه مأموریت — برش فارسی‌سازی Auth (2026-12-14)
 
-**HEAD مبنا:** `37a0a786299274c42c6f0ba8037198296bd1f620`.  
+**HEAD پیش از اصلاح Auth و بازیابی قالب:** `2a10b6bb24bf7dab6dab0fdf67fa28c0160d0513`.  
 **main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`؛ بدون تغییر.
 
 ### تغییرات اجرایی این برش
@@ -140,3 +140,29 @@ Commit `37a0a786299274c42c6f0ba8037198296bd1f620`:
 5. این صفحات حتی پس از عبور تست قراردادی نیز Completed اعلام نشوند تا مرورگر و accessibility audit انجام شود.
 
 قواعد ثابت: فقط development، main دست‌نخورده، بدون Merge/PR، حفظ همه شاخه‌های تاریخی.
+
+
+## نتیجه اجرای تشخیصی Auth — 2026-12-14
+
+- Commit اجرا: `2a10b6bb24bf7dab6dab0fdf67fa28c0160d0513`.
+- HEAD توسعه پیش از اصلاح نهایی Auth؛ این Commit شامل یک probe موقت Oxfmt در workflow است. در Commit بعدی باید workflow دقیقاً به نسخه پایه `0b943a07c8041c9459d4b635e399c07bc3244e53` بازگردد.
+- PHPUnit کامل، purchase integrity، workflow regression، rollback/reapply migrations، Wayfinder، Oxfmt/static quality و OpenAPI contract lint: success.
+- frontend contract tests: 330 passed / 1 failed. شکست فقط assertion تست Shell بود که `lang="fa"` و `dir="rtl"` را در یک خط فرض می‌کرد؛ تست به بررسی مستقل دو ویژگی تغییر کرده است.
+- Build پس از failure تست Frontend skipped شد؛ success محسوب نمی‌شود.
+- PowerShell/frontend contract run `49383022858`: success.
+- Fakap Workspace Dashboard Playwright run `49383022824`: success.
+- Growth frontend build/types، backend tests، MySQL migrations و dependency audit: success.
+- Security audit run `49383022942`: success.
+- MySQL run `49383023044` و Live Qwen/Assistant4 browser در آخرین poll هنوز در جریان بودند؛ وضعیت نهایی باید جداگانه بررسی شود.
+- Formatter خروجی canonical 12 فایل را تولید کرده است. فایل‌ها از لاگ Action استخراج شده‌اند؛ در Commit اصلاحی workflow به baseline بازگردانده می‌شود.
+
+### اصلاحات Auth پس از اجرای تشخیصی
+- Assertion Shell جداگانه `lang="fa"` و `dir="rtl"` را بررسی می‌کند تا به line wrapping وابسته نباشد.
+- Register از فراخوانی داخلی AuthLayout خارج شده و از AuthLayout پیش‌فرض `app.tsx` به‌همراه `Register.layout` استفاده می‌کند؛ Form، route و payload دست‌نخورده هستند.
+- تست قرارداد اکنون عدم تودرتویی AuthLayout و حفظ `store.form()` را بررسی می‌کند.
+
+## نقطه ادامه
+1. نسخه canonical فایل‌های Oxfmt را در درخت Git بنشان و workflow probe را حذف کن.
+2. exact-head CI را روی Commit بدون probe اجرا کن؛ باید Frontend contract tests و Build نیز success شوند.
+3. اگر تست شکست خورد، بر اساس log همان SHA اصلاح کن.
+4. سپس QA واقعی Auth در مرورگر، موبایل، RTL/LTR، Light/Dark، focus و screen reader انجام شود.

@@ -210,9 +210,10 @@ void test('the central dashboard uses semantic surfaces and restrained reveal mo
     assert.match(dashboardPage, /IntersectionObserver/);
     assert.match(dashboardPage, /data-dashboard-reveal/);
     assert.match(dashboardPage, /is-dashboard-visible/);
-    const accountBar = dashboardPage
-        .split('className="dashboard-account-bar"')[1]
-        ?.slice(0, 180) ?? '';
+    const accountBar =
+        dashboardPage
+            .split('className="dashboard-account-bar"')[1]
+            ?.slice(0, 180) ?? '';
     assert.ok(accountBar.includes('data-dashboard-reveal'));
     assert.match(dashboardCss, /opacity 180ms/);
 });

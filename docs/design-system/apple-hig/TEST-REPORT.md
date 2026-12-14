@@ -59,3 +59,23 @@ Skipped/cancelled/not-run tests are never reported as passed. No local Windows/W
 - Static quality failed only because Oxfmt reported `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`; OpenAPI, frontend contracts and build were skipped after that failure.
 - The redundant long dashboard regex assertion has been removed in the next source blob. Auth localization changes have new contract coverage and require an exact-head rerun.
 
+
+
+## Run `49383023049` — Commit `2a10b6bb` (تشخیصی)
+- PHPUnit full suite: success.
+- Purchase receipt integrity: success.
+- SQLite workflow regression: success.
+- SQLite migration rollback/reapply: success.
+- Wayfinder generation: success.
+- Canonical Oxfmt output for 12 Auth/Design System files: generated.
+- Static quality checks: success.
+- Public OpenAPI contract lint: success.
+- Frontend contract tests: 330 passed / 1 failed. Only failure: test expected `lang="fa" dir="rtl"` on one line; Oxfmt puts attributes on separate lines. The test has been corrected to check each attribute independently.
+- Frontend build: skipped after failed contract test; not passed.
+- Separate PowerShell/frontend contract run `49383022858`: success.
+- Workspace dashboard/pricing Playwright run `49383022824`: success.
+- Growth frontend build/types, Growth backend tests, Growth MySQL migrations and dependency audit: success.
+- Dependency audit run `49383022942`: success.
+- MySQL run `49383023044`, Live Qwen and Assistant4 browser were in progress at last poll; check final status before writing a terminal result.
+
+The workflow file contains a temporary Oxfmt output probe in this diagnostic commit. Restore it to baseline blob `0b943a07c8041c9459d4b635e399c07bc3244e53` after applying canonical formatted files. Run all checks again on the resulting exact development head; skipped jobs are not passed.

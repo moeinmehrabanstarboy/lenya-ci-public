@@ -22,3 +22,10 @@
 - Kept email/password inputs LTR and preserved server routes, request payloads, validation, Passkey/2FA behavior and logout/resend actions.
 - Added an Auth localization frontend contract test and registered it in the frontend contract suite.
 - Oxfmt and exact-head CI evidence are pending.
+
+## 2026-12-14 — Auth test/structure correction
+- Corrected the Auth shell contract to evaluate RTL language/direction attributes independently of formatter line wrapping.
+- Removed the nested AuthLayout wrapper from Register and assigned page layout metadata to the shared application AuthLayout.
+- Added a contract asserting Register uses the shared layout once and preserves the registration form contract.
+- Applied canonical Oxfmt output for the current Auth presentation files; exact-head build/contract validation remains pending.
+- The workflow's Oxfmt output probe is temporary and must be reverted immediately after canonical files are committed.

@@ -342,16 +342,6 @@ jobs:
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
 
-      - name: Emit canonical Oxfmt output for Auth HIG slice
-        run: |
-          npm exec -- vp fmt resources/css/lenya-design-system.css resources/js/components/password-input.tsx resources/js/layouts/auth/auth-simple-layout.tsx resources/js/pages/auth/login.tsx resources/js/pages/auth/register.tsx resources/js/pages/auth/forgot-password.tsx resources/js/pages/auth/reset-password.tsx resources/js/pages/auth/confirm-password.tsx resources/js/pages/auth/two-factor-challenge.tsx resources/js/pages/auth/verify-email.tsx tests/Frontend/DesignSystem/lenya-design-system.test.mjs tests/Frontend/Auth/auth-localization.test.mjs
-          for target in resources/css/lenya-design-system.css resources/js/components/password-input.tsx resources/js/layouts/auth/auth-simple-layout.tsx resources/js/pages/auth/login.tsx resources/js/pages/auth/register.tsx resources/js/pages/auth/forgot-password.tsx resources/js/pages/auth/reset-password.tsx resources/js/pages/auth/confirm-password.tsx resources/js/pages/auth/two-factor-challenge.tsx resources/js/pages/auth/verify-email.tsx tests/Frontend/DesignSystem/lenya-design-system.test.mjs tests/Frontend/Auth/auth-localization.test.mjs; do
-            marker="$(printf '%s' "$target" | tr '/.-' '___')"
-            printf 'BEGIN_LENYA_AUTH_OXFMT_%s_BASE64\\n' "$marker"
-            base64 -w 0 "$target"
-            printf '\\nEND_LENYA_AUTH_OXFMT_%s_BASE64\\n' "$marker"
-          done
-
       - name: Run static quality checks
         run: composer ci:check:static
 

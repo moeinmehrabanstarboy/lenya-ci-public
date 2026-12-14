@@ -15,7 +15,11 @@ export default function ForgotPassword({ status }: { status?: string }) {
             <Head title="بازیابی رمز عبور" />
 
             {status && (
-                <div role="status" aria-live="polite" className="lenya-auth-status mb-4 text-center text-sm font-medium">
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className="lenya-auth-status mb-4 text-center text-sm font-medium"
+                >
                     {status}
                 </div>
             )}
@@ -66,5 +70,6 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
 ForgotPassword.layout = {
     title: 'بازیابی رمز عبور',
-    description: 'ایمیل حساب خود را وارد کنید تا پیوند بازنشانی برایتان ارسال شود.',
+    description:
+        'ایمیل حساب خود را وارد کنید تا پیوند بازنشانی برایتان ارسال شود.',
 };
