@@ -72,4 +72,4 @@ Detailed counts and job IDs are in TEST-REPORT.md.
 
 ## Release boundary
 
-PR #141 remains open and unmerged. The feature branch is 218 commits ahead of development and 0 behind it. The main branch is identical to its protected baseline SHA e8a458e96ed9d49595469aaa0a87c5961a044729.
+PR #141 remains open and unmerged. The feature branch includes the latest development synchronization and was 224 commits ahead / 0 behind at the last comparison before these final documentation-only checkpoint corrections. The main branch is identical to its protected baseline SHA e8a458e96ed9d49595469aaa0a87c5961a044729.
