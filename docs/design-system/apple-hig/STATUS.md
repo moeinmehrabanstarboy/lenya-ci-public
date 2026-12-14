@@ -266,3 +266,11 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - User account actions are localized in Persian and use consistent RTL icon spacing; command shortcut copy now documents Ctrl/⌘ + K.
 - Workspace/tenant/branch switching requests and role/capability gates were not changed.
 - No tests or accessibility scans have been executed; final browser verification remains outstanding.
+
+
+## Alternate authenticated header and portal-layer reconciliation — implementation progress
+- Both authenticated app header layouts now use semantic surface, border, active-state and focus styles with 44px touch targets.
+- The legacy AppHeader mobile sheet opens from the right in RTL, carries an independent styling class after portal rendering, and has accessible menu/user labels and current-page semantics.
+- Removed its nonfunctional search button instead of leaving an inert action in the tab order. Existing dashboard, documentation and repository links remain available; their destinations are unchanged.
+- Fixed public solutions mega-menu selectors to scope from `body.lenya-public-site`, the real portal root. The panel/item/close controls retain the token surfaces, focus affordances and reduced-motion treatment after portal relocation.
+- No tests or accessibility scans have been run; final browser verification remains outstanding.
