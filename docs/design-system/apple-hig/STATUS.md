@@ -300,3 +300,12 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Workspace ownership-transfer success feedback now uses consistent Persian terminology («فضای کاری»).
 - No route, tenancy, role/capability, ownership-transfer, request payload, or mutation behavior changed.
 - Static source review confirms the dashboard wrapper change is limited to semantic structure and retains the existing dashboard CSS class and RTL direction. Tests and browser/accessibility QA remain deferred to the final validation stage.
+
+
+## Shared application landmark audit — 2026-12-14
+- Static inspection of the page layout resolver confirmed that the default authenticated pages render through `AppLayout` → `AppSidebarLayout` → `AppContent`, which already supplies the main landmark.
+- Replaced nested page-level `<main>` wrappers in 66 React pages with neutral `<div>` wrappers while preserving their existing class names, RTL attributes, contents and CSS hooks. This includes workspace/finance/payroll/project/tax/branch pages, admin Growth pages, invitation/plans and affected vertical pages.
+- The standalone public `welcome.tsx` main landmark was retained because that route bypasses the authenticated shell. Auth and AI entry pages without nested main wrappers were not changed.
+- Cheque and payroll print preview wrappers retain their `lenya-print-preview` classes and print utility classes; no print styling selectors were found that depend on the `main` element.
+- Two additional workspace UI copy strings were localized from mixed English/Persian terminology to «فضای کاری».
+- No route, controller, permissions, API, form payload, tenant/workspace mutation or business logic was changed. No tests or browser/accessibility acceptance were run; all page redesign acceptance remains pending.
