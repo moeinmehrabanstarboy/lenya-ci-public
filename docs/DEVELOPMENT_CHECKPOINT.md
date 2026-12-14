@@ -1481,3 +1481,35 @@ Continue the systematic HIG review of shared status/alert, filter, pagination, t
 Continue the shared UI primitive review (radio, switch, segmented controls, date/calendar, select, dialogs/sheets and alerts), then review page-family surfaces and route/props mapping. Verify component layout impacts before acceptance. Run consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Workspace lifecycle confirmation dialogs (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `e4f0339959d123faf6fef6406da2af83aea68aca`.
+**Latest source-code HEAD:** `a5ccb2bc72612d2fbccc228e05556d0da0faea7d`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `cdd273a8e988b3ac79ed3698ad17a7cf63e60faf`.
+
+### Completed in this slice
+- Replaced the browser-native restore confirmation in `WorkspaceCard.tsx` with the shared Dialog, DialogTitle and DialogDescription primitives.
+- Replaced the browser-native archive confirmation in `workspaces/settings/edit.tsx` with the same shared Dialog primitives.
+- Preserved permission guards, endpoint paths, request payloads, preserve-scroll behavior, pending state, and the original warning that archived data is retained. Opening or dismissing either dialog does not send a mutation request.
+- Static source review confirms neither component retains `window.confirm` and both dialogs provide accessible title/description structure.
+- Updated HIG task/status documentation; focus management, Escape, keyboard and screen-reader behavior remain pending browser QA.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/app-ui-system.css`
+- `resources/js/components/workspaces/core/WorkspaceCard.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source inspection only. No local build, lint, type-check, tests, browser checks, keyboard/screen-reader review or security review were run by this session.
+- GitHub Actions automatically triggered on source HEAD `a5ccb2bc72612d2fbccc228e05556d0da0faea7d`: Security Audit and Tests in progress at last poll; Workspace Browser from the immediately preceding source commit was still in progress. These are not final exact-HEAD validation results.
+
+### Next action
+Continue replacing remaining browser-native confirmations and reviewing shared dialogs/alerts where this improves consistency without changing mutation semantics. Then continue the visual/page-family pass and route/props mapping. Run the consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
