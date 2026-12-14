@@ -71,7 +71,9 @@ class ExistingPersonalTenantBackfillTest extends TestCase
         $migration->up();
 
         $personalTenant = $owner->personalTenant()->firstOrFail();
+        app(CurrentTenant::class)->set($personalTenant);
         $personalWorkspace = $personalTenant->personalWorkspace()->firstOrFail();
+        app(CurrentTenant::class)->set(null);
 
         $this->assertNotSame($businessTenant->getKey(), $personalTenant->getKey());
         $this->assertSame(
