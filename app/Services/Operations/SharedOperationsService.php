@@ -833,6 +833,15 @@ class SharedOperationsService
         if ($allowedBranchIds !== null) {
             $warehousesQuery->whereIn('operations_warehouses.branch_id', $allowedBranchIds);
         }
+        $guideWarehouseQuery = (clone $warehousesQuery)
+            ->where('operations_warehouses.status', 'active');
+        if (! $canManageWorkspaceOperations && ! $isOrganizationManager) {
+            $guideWarehouseQuery->whereIn(
+                'operations_warehouses.branch_id',
+                $inventoryManageBranchIds,
+            );
+        }
+        $guideActiveWarehousesCount = $guideWarehouseQuery->count();
         $warehouses = $warehousesQuery->get();
         $visibleWarehouseIds = $warehouses->pluck('id')->map(static fn ($id): int => (int) $id);
         $guideCounts = [
@@ -844,7 +853,7 @@ class SharedOperationsService
                 ->where('track_inventory', true)
                 ->where('status', 'active')
                 ->count(),
-            'activeWarehouses' => $warehouses->where('status', 'active')->count(),
+            'activeWarehouses' => $guideActiveWarehousesCount,
             'activeParties' => (clone $partiesQuery)
                 ->where('status', 'active')
                 ->count(),
