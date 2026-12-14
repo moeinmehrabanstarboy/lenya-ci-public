@@ -128,7 +128,7 @@ function TwoFactorSetupStep({
                                         type="button"
                                         aria-label="کپی کلید راه‌اندازی"
                                         onClick={() => copy(manualSetupKey)}
-                                        className="border-l border-border px-3 hover:bg-muted"
+                                        className="lenya-two-factor-copy-control flex min-h-11 min-w-11 items-center justify-center border-s border-border px-3 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                     >
                                         <IconComponent className="w-4" />
                                     </button>
