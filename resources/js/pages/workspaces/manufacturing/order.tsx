@@ -626,7 +626,7 @@ export default function ManufacturingOrderPage() {
     return (
         <>
             <Head title={'سفارش تولید ' + order.order_number} />
-            <main
+            <div
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--manufacturing mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
@@ -2387,7 +2387,7 @@ export default function ManufacturingOrderPage() {
                     steps={costPrerequisiteSteps}
                     footerNote="بعد از ایجاد یا فعال‌سازی منابع، دوباره به سفارش تولید برگردید. حساب مالی باید با ارز سفارش سازگار باشد؛ دسته هزینه مرجع سراسری است و دسترسی شعبه‌ای اجازه ساخت یا تغییر آن را نمی‌دهد."
                 />
-            </main>
+            </div>
         </>
     );
 }
