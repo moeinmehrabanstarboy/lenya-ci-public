@@ -304,3 +304,14 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [ ] Complete visual comparison for public landing Light/Dark, mobile/desktop, reduced motion and keyboard use.
 - [ ] Complete dynamic industry landing form/device/consent browser review.
 - [ ] Run the final test and security stage only after all implementation work is finished.
+
+
+## Authenticated application chrome and navigation — 2026-12-14
+- [x] Raise top navigation shortcuts, command center, tenant selector and user menu controls to the shared 44px geometry.
+- [x] Add visible focus treatment to top navigation tenant/user controls and preserve active-route states.
+- [x] Normalize workspace and branch native select switchers to Lenya semantic controls and 44px targets.
+- [x] Align the sidebar-layout top bar, trigger and context selector with semantic surfaces.
+- [x] Add a skip-to-main link to the authenticated application shell and ensure the main content target is focusable.
+- [x] Localize account menu actions and improve icon alignment in RTL.
+- [x] Clarify the keyboard shortcut for both Control and Command platforms.
+- [ ] Verify keyboard, focus-return, workspace/tenant switching, command-center search and mobile layout in final browser QA.
