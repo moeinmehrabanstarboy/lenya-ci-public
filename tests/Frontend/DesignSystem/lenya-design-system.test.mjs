@@ -163,13 +163,12 @@ void test('the central dashboard uses semantic surfaces and restrained reveal mo
     assert.match(dashboardCss, /prefers-reduced-motion:\s*reduce/);
     assert.doesNotMatch(
         dashboardCss,
-        /backdrop-filter|filter:\s*blur|@keyframes|animation:\s*(?!none)/,
+        /backdrop-filter|filter:\s*blur|@keyframes|animation:\s*(?!none\b)[^;]+;/,
     );
     assert.match(dashboardPage, /IntersectionObserver/);
     assert.match(dashboardPage, /data-dashboard-reveal/);
     assert.match(dashboardPage, /is-dashboard-visible/);
     assert.match(dashboardCss, /opacity 180ms/);
-    assert.doesNotMatch(dashboardCss, /filter:\\s*blur|@keyframes/);
 });
 
 void test('dashboard filters, personal entry, shared workspaces, quota and archive remain available', () => {
