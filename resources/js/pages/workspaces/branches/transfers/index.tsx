@@ -230,7 +230,7 @@ export default function BranchTransfersPage({
     return (
         <>
             <Head title={'انتقال عملیات ' + branch.name} />
-            <main dir="rtl" className="workspace-branch-transfers-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+            <div dir="rtl" className="workspace-branch-transfers-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
                 <header className="workspace-branch-transfers-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <Link href={'/workspaces'} className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
@@ -416,7 +416,7 @@ export default function BranchTransfersPage({
                         </div>
                     )}
                 </section>
-            </main>
+            </div>
         </>
     );
 }
