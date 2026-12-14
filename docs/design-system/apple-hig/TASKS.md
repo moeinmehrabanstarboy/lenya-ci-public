@@ -208,3 +208,14 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Migrate tax invoice submission history to the shared finance surface.
 - [x] Keep the dedicated cheque print template separate from application-shell styling.
 - [ ] Complete the final financial UX review and all financial regression/accessibility/security checks after the remaining design work.
+
+
+## Projects, manufacturing, payroll and operations — 2026-12-14
+- [x] Apply the shared Workspace command shell to project detail and reporting pages.
+- [x] Apply the shared Workspace command shell to manufacturing order detail.
+- [x] Apply the shared Workspace command shell to payroll index, reports, components, contract revisions, corrections and time entries.
+- [x] Unify all Workspace command-page headers on neutral Lenya token surfaces, including existing project/manufacturing overview pages.
+- [x] Replace the legacy green-gradient operations live header, nav, cards, forms and tables with neutral Lenya surfaces.
+- [x] Refine the operations dashboard hero and header.
+- [ ] Review project, manufacturing, payroll and operations pages at all breakpoints and themes.
+- [ ] Include project WBS/contract flows, manufacturing orders, payroll calculations, inventory/sales/purchase/shift workflows in the final test and security phase.
