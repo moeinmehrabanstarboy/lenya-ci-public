@@ -158,3 +158,12 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Branch card styling was normalized without changing route destinations or capability-controlled actions.
 - Shared quota notice and empty-state styling was moved to global app UI tokens so those reusable components are not dependent on Dashboard-only CSS.
 - No manual test suites or security review were run in this intermediate slice; they remain deferred to the final phase.
+
+
+## Workspace administration and branch subpages — implementation progress
+- Organization settings now use shared token surfaces for page header, sections, review values and form layout.
+- Workspace settings and archive confirmation area use consistent surface and warning styling.
+- Workspace member administration has consistent page header, invite/role panels, member rows, activity/history surfaces and empty states.
+- Branch member management, branch transfers and branch reports now use consistent responsive page/panel/card/filter surfaces.
+- Existing member role controls, branch assignments, transfer actions, report filters, endpoints and server capability checks were left intact.
+- No manual test suites or security review were run; all validation remains deferred to the final phase.
