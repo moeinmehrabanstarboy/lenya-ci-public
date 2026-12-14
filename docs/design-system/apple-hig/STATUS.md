@@ -325,3 +325,8 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 ## Workspace member status contrast — 2026-12-14
 - Fixed the workspace members header live-status text to use `--lenya-color-content-secondary`; the previous hard-coded pale text was inherited from the retired dark-green hero and could be low-contrast on the neutral Lenya surface.
 - No member permissions, status updates, or live-region behavior changed. Full contrast measurement remains pending.
+
+
+## Branch pagination touch target — 2026-12-14
+- Added a shared style for `.workspace-branches-pagination` links: 44px minimum height, inline-flex alignment, semantic border/text colors and interactive hover state. Existing link destinations and Inertia preserve-scroll behavior are unchanged.
+- Final responsive, keyboard and screen-reader QA remains pending.
