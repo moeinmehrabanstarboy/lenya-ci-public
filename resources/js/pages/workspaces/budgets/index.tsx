@@ -131,7 +131,7 @@ export default function WorkspaceBudgets({
     return (
         <>
             <Head title={'بودجه‌بندی ـ ' + workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--budgets mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
@@ -474,7 +474,7 @@ export default function WorkspaceBudgets({
                     مصرف واقعی از هزینه‌های ثبت‌شده در دفترکل محاسبه می‌شود؛ ثبت‌های
                     معکوس از مصرف کسر می‌شوند.
                 </p>
-            </main>
+            </div>
         </>
     );
 }
