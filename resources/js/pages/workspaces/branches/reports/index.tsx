@@ -186,7 +186,7 @@ export default function OrganizationBranchReport({
     return (
         <>
             <Head title={'گزارش شعب ـ ' + organization.name} />
-            <main dir="rtl" className="workspace-branch-reports-page mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div dir="rtl" className="workspace-branch-reports-page mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="workspace-branch-reports-header space-y-3">
                     <Link
                         href={'/workspaces/' + workspace.id + '/branches'}
@@ -856,7 +856,7 @@ export default function OrganizationBranchReport({
                     سفارش‌های خرید به‌صورت تعداد و وضعیت گزارش می‌شوند و مقدار آن‌ها
                     به‌عنوان هزینه قطعی تلقی نشده است.
                 </p>
-            </main>
+            </div>
         </>
     );
 }
