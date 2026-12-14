@@ -385,3 +385,113 @@
         width: 100%;
     }
 }
+
+
+/* Final Lenya surface layer replaces the legacy green finance hero. */
+.financial-command-page > header {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: none;
+}
+
+.financial-command-page > header::after {
+    display: none;
+}
+
+.financial-command-page > header :where(h1, h2) {
+    color: var(--lenya-color-content);
+    font-weight: 750;
+    letter-spacing: normal;
+}
+
+.financial-command-page > header :where(p) {
+    color: var(--lenya-color-content-secondary);
+}
+
+.financial-command-page > header :where(a) {
+    color: var(--lenya-color-interactive);
+    text-decoration-color: transparent;
+}
+
+.financial-command-page > header :where(a:hover) {
+    color: var(--lenya-color-interactive-hover);
+    text-decoration: underline;
+}
+
+.financial-command-page > header [data-slot='button'][data-variant='outline'] {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.financial-command-page > header nav a {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content-secondary);
+    transition:
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.financial-command-page > header nav a:hover {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    transform: none;
+}
+
+.financial-command-page > section:not([class*='grid']) {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+    box-shadow: none;
+}
+
+.financial-command-page :where(
+    [data-slot='card'],
+    article.rounded-xl,
+    section.rounded-xl,
+    form.rounded-xl,
+    div.rounded-xl
+) {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background-color: var(--lenya-color-surface);
+    box-shadow: none;
+}
+
+.financial-command-page :where(
+    [data-slot='card'],
+    article.rounded-xl,
+    section.rounded-xl,
+    form.rounded-xl
+):has(a:hover, button:hover) {
+    border-color: color-mix(in srgb, var(--lenya-color-interactive) 34%, var(--lenya-color-border));
+    box-shadow: none;
+    transform: none;
+}
+
+.financial-command-page :where(input, select, textarea) {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.financial-command-page :where(label) {
+    color: var(--lenya-color-content);
+    font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .financial-command-page *,
+    .financial-command-page *::before,
+    .financial-command-page *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
