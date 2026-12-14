@@ -559,3 +559,38 @@ Continue the next page/component family from the existing 131-page inventory and
 Continue through the remaining Workspace management pages from `ROUTE-INVENTORY.md` (members, organization settings, workspace settings and branch sub-pages), then move to the next page family. Keep tests and the planned security review for the final phase only.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Workspace administration and branch subpages (2026-12-14)
+
+**Code HEAD at completion:** `cccb1deb05ca0cca900a43b8ec6a5ba7cc77208d` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+
+### Completed in this slice
+- Refined `resources/js/pages/workspaces/organization/edit.tsx` and `settings/edit.tsx` using shared token-based page headers, form surfaces and review cards.
+- Refined `resources/js/pages/workspaces/members/index.tsx`: member administration header, invitation/role panels, member rows, status feedback and empty states.
+- Refined branch subpages:
+  - `resources/js/pages/workspaces/branches/members/index.tsx`
+  - `resources/js/pages/workspaces/branches/transfers/index.tsx`
+  - `resources/js/pages/workspaces/branches/reports/index.tsx`
+- Extended `resources/css/app-ui-system.css` with reusable Workspace organization/settings/member and branch subpage styles.
+- No route, endpoint, data contract or authorization behavior was intentionally changed.
+
+### Files changed in this slice
+- `resources/js/pages/workspaces/organization/edit.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `resources/js/pages/workspaces/members/index.tsx`
+- `resources/js/pages/workspaces/branches/members/index.tsx`
+- `resources/js/pages/workspaces/branches/transfers/index.tsx`
+- `resources/js/pages/workspaces/branches/reports/index.tsx`
+- `resources/css/app-ui-system.css`
+
+### Validation status
+- No manual tests were run in this intermediate slice per the updated execution order.
+- No visual, responsive, keyboard, screen-reader or security acceptance is claimed.
+- Final tests must explicitly cover member role/assignment workflows, branch member actions, branch transfer state transitions and report filters. Security review must include authorization boundaries and tenant/workspace/branch isolation.
+
+### Next action
+Continue the Workspace inventory (remaining branch routes, workspace settings and financial workspace pages) before the final test/security phase. Maintain the current branch and checkpoint; do not merge.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
