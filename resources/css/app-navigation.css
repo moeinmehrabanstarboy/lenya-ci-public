@@ -396,3 +396,28 @@
     color: var(--lenya-color-interactive);
     font-weight: 700;
 }
+
+
+/* Mobile Sheet is portalled to body: its own class owns its surface styling. */
+.lenya-legacy-app-header-sheet {
+    border-color: var(--lenya-color-border);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.lenya-legacy-app-header-sheet a {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    color: var(--lenya-color-content);
+}
+
+.lenya-legacy-app-header-sheet a:hover,
+.lenya-legacy-app-header-sheet a:focus-visible {
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-legacy-app-header-sheet :where(a, button):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
