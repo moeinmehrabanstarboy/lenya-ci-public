@@ -27,7 +27,7 @@
 .lenya-app-nav-link {
     position: relative;
     display: inline-flex;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     align-items: center;
     gap: 0.55rem;
     border: 1px solid transparent;
@@ -51,6 +51,8 @@
 
 .lenya-app-nav-link:focus-visible,
 .lenya-command-trigger:focus-visible,
+.lenya-nav-tenant:focus-visible,
+.lenya-nav-user:focus-visible,
 .lenya-command-card:focus-visible {
     outline: 2px solid var(--lenya-color-interactive);
     outline-offset: 3px;
@@ -100,6 +102,7 @@
 
 .lenya-nav-tenant,
 .lenya-nav-user {
+    min-height: 2.75rem;
     border-color: var(--lenya-color-border);
     transition:
         border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
