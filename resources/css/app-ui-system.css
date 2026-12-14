@@ -1524,3 +1524,63 @@
         color: var(--lenya-color-interactive);
     }
 }
+
+
+/* Shared control geometry: consistent 44px interaction targets and token radii. */
+:where(
+    [data-slot='button'],
+    [data-slot='input'],
+    [data-slot='select-trigger'],
+    [data-slot='toggle']
+) {
+    border-radius: var(--lenya-radius-control);
+}
+
+[data-slot='button'],
+[data-slot='toggle'] {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+}
+
+[data-slot='button'] {
+    font-weight: 650;
+    transition:
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        box-shadow var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+[data-slot='input'],
+[data-slot='select-trigger'] {
+    min-height: 2.75rem;
+}
+
+[data-slot='checkbox'] {
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 0.35rem;
+}
+
+[data-slot='select-content'],
+[data-slot='dialog-content'] {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+}
+
+input[type='range'] {
+    accent-color: var(--lenya-color-interactive);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(
+        [data-slot='button'],
+        [data-slot='toggle'],
+        [data-slot='select-trigger'],
+        [data-slot='select-content'],
+        [data-slot='dialog-content']
+    ) {
+        transition: none !important;
+        animation: none !important;
+    }
+}
