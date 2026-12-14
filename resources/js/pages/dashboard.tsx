@@ -314,10 +314,17 @@ export default function Dashboard() {
     );
     const filteredSharedBusiness = useMemo(
         () =>
-            collaborativeBusiness.filter((workspace) =>
-                matchesWorkspaceSearch(workspace, normalizedWorkspaceSearch),
-            ),
-        [collaborativeBusiness, normalizedWorkspaceSearch],
+            [...collaborativeBusiness]
+                .filter((workspace) =>
+                    matchesWorkspaceSearch(workspace, normalizedWorkspaceSearch),
+                )
+                .sort((a, b) =>
+                    workspaceSort === 'branches'
+                        ? b.branches_count - a.branches_count ||
+                          a.name.localeCompare(b.name, 'fa')
+                        : a.name.localeCompare(b.name, 'fa'),
+                ),
+        [collaborativeBusiness, normalizedWorkspaceSearch, workspaceSort],
     );
     const filteredBusiness = useMemo(() => {
         let result =
