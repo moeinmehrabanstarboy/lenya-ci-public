@@ -1757,3 +1757,47 @@ input[type='range'] {
         transition: none !important;
     }
 }
+
+
+/* Navigation menus are distinct popovers, not unstyled browser overlays. */
+:where(
+    [data-slot='navigation-menu-content'],
+    [data-slot='navigation-menu-viewport']
+) {
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+[data-slot='navigation-menu-trigger']:focus-visible,
+[data-slot='navigation-menu-link']:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+[data-slot='navigation-menu-link']:hover,
+[data-slot='navigation-menu-link'][data-active='true'] {
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+[data-slot='breadcrumb-link'],
+[data-slot='breadcrumb-page'] {
+    min-height: 2.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-caret-blink {
+        animation: none !important;
+    }
+
+    :where(
+        [data-slot='navigation-menu-content'],
+        [data-slot='navigation-menu-viewport']
+    ) {
+        animation: none !important;
+        transition: none !important;
+    }
+}
