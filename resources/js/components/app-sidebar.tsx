@@ -83,8 +83,8 @@ export function AppSidebar() {
     }
 
     return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
+        <Sidebar collapsible="icon" variant="inset" className="lenya-app-sidebar">
+            <SidebarHeader className="lenya-app-sidebar-header">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
@@ -102,7 +102,7 @@ export function AppSidebar() {
                                         size="lg"
                                         tooltip={currentTenant.name}
                                     >
-                                        <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                                        <div className="lenya-sidebar-tenant-mark flex aspect-square size-8 items-center justify-center rounded-lg">
                                             <Building2 className="size-4" />
                                         </div>
 
@@ -156,11 +156,11 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent>
+            <SidebarContent className="lenya-app-sidebar-content">
                 <NavMain items={navItems} />
             </SidebarContent>
 
-            <SidebarFooter>
+            <SidebarFooter className="lenya-app-sidebar-footer">
                 <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
