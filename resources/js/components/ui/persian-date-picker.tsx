@@ -179,7 +179,7 @@ function DateCalendar({
                         type="button"
                         onClick={() => moveMonth(-1)}
                         aria-label="ماه قبل"
-                        className="rounded-lg p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="flex min-h-10 min-w-10 items-center justify-center rounded-xl p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         <ChevronRight className="size-4" />
                     </button>
@@ -195,7 +195,7 @@ function DateCalendar({
                         type="button"
                         onClick={() => moveMonth(1)}
                         aria-label="ماه بعد"
-                        className="rounded-lg p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="flex min-h-10 min-w-10 items-center justify-center rounded-xl p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         <ChevronLeft className="size-4" />
                     </button>
@@ -249,7 +249,7 @@ function DateCalendar({
                             aria-current={today ? 'date' : undefined}
                             onClick={() => choose(day)}
                             className={cn(
-                                'flex aspect-square items-center justify-center rounded-lg text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                'flex min-h-10 aspect-square items-center justify-center rounded-lg text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                 selected
                                     ? 'bg-primary font-bold text-primary-foreground shadow-sm'
                                     : today
@@ -269,14 +269,14 @@ function DateCalendar({
                     type="button"
                     disabled={!isInRange(todayGregorian)}
                     onClick={() => onSelect(todayGregorian)}
-                    className="rounded-lg px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="min-h-10 rounded-lg px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                     امروز
                 </button>
                 <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-lg px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted"
+                    className="min-h-10 rounded-lg px-4 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted"
                 >
                     بستن
                 </button>
@@ -544,7 +544,7 @@ function PersianDateField({
                 aria-haspopup={readOnly ? undefined : 'dialog'}
                 aria-expanded={open && !disabled && !readOnly}
                 onClick={() => setOpen((current) => !current)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+                className="absolute right-1 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
             >
                 <CalendarDays className="size-4" />
             </button>
