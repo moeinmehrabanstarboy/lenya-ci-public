@@ -1028,7 +1028,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                                 <Zap className="size-3.5 text-primary" />
-                                میانبر صفحه‌کلید: Ctrl + K
+                                میانبر صفحه‌کلید: Ctrl / ⌘ + K
                             </span>
                         </div>
                     </div>
