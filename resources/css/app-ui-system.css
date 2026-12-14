@@ -1801,3 +1801,59 @@ input[type='range'] {
         transition: none !important;
     }
 }
+
+
+/* Workspace and branch context switchers are high-frequency navigation controls. */
+.lenya-workspace-switch-select,
+.lenya-branch-switcher {
+    min-height: 2.75rem;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.lenya-workspace-switch-select {
+    max-width: min(16rem, 42vw);
+}
+
+.lenya-workspace-switch-select:focus-visible,
+.lenya-branch-switch-select:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.lenya-workspace-switch-select:disabled {
+    opacity: 0.65;
+}
+
+.lenya-branch-switcher {
+    padding-block: 0.2rem;
+    background: var(--lenya-color-surface-secondary);
+}
+
+.lenya-branch-switch-select {
+    max-width: min(12rem, 40vw);
+    min-height: 2.75rem;
+    border: 0;
+    border-radius: var(--lenya-radius-control);
+    color: var(--lenya-color-content);
+}
+
+@media (max-width: 639px) {
+    .lenya-workspace-switch-select {
+        max-width: min(11rem, 38vw);
+    }
+
+    .lenya-branch-switcher {
+        max-width: 100%;
+        flex-wrap: wrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-workspace-switch-select,
+    .lenya-branch-switch-select {
+        transition: none !important;
+    }
+}
