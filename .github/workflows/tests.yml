@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - development
+      - feature/lenya-apple-hig-design-system-2026-12-13
       - assistant-4-operations-vertical-ux-2026-12-10-2026-12-10
       - 'feat/**'
       - assistant-3-customer-data-integrations

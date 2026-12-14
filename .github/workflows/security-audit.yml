@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - development
+      - feature/lenya-apple-hig-design-system-2026-12-13
       - feature/faki-dynamic-react-interface
       - assistant-3-customer-data-integrations
       - assistant-1-compliance-operations

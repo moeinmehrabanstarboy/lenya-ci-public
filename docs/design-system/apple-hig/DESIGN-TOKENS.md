@@ -31,8 +31,20 @@
 | `--lenya-font-size-title` | 20px |
 | `--lenya-line-height-body` | 1.85 |
 | `--lenya-line-height-heading` | 1.5 |
+| `--lenya-letter-spacing-tight` | -0.01em; only for suitable Latin/short labels, not Persian body text |
 
 برای مقدار مالی/شناسه، tabular numerals در محل مناسب بررسی شود. Letter spacing فارسی به‌صورت پیش‌فرض منفی نشود.
+
+## Opacity, Blur & Icons
+| Token | مقدار | استفاده |
+|---|---:|---|
+| `--lenya-opacity-muted` | 0.72 | محتوای ثانویه در صورت نیاز و با حفظ کنتراست |
+| `--lenya-opacity-disabled` | 0.48 | فقط کنترل غیرفعال؛ نه متن ضروری |
+| `--lenya-blur-overlay` | 10px | overlay محدود و اختیاری؛ نه سطح محتوا |
+| `--lenya-icon-size-sm` | 16px | آیکون کوچک |
+| `--lenya-icon-size-md` | 20px | کنترل معمول |
+| `--lenya-icon-size-lg` | 24px | کنترل برجسته |
+| `--lenya-icon-size-xl` | 32px | نشانه بزرگ |
 
 ## Spacing
 `--lenya-space-1..16` به ترتیب: 4، 8، 12، 16، 20، 24، 32، 40، 48 و 64 پیکسل.

@@ -26,6 +26,14 @@
     --lenya-font-size-title: 1.25rem;
     --lenya-line-height-body: 1.85;
     --lenya-line-height-heading: 1.5;
+    --lenya-letter-spacing-tight: -0.01em;
+    --lenya-opacity-muted: 0.72;
+    --lenya-opacity-disabled: 0.48;
+    --lenya-blur-overlay: 10px;
+    --lenya-icon-size-sm: 1rem;
+    --lenya-icon-size-md: 1.25rem;
+    --lenya-icon-size-lg: 1.5rem;
+    --lenya-icon-size-xl: 2rem;
 
     --lenya-space-1: 0.25rem;
     --lenya-space-2: 0.5rem;
@@ -131,6 +139,11 @@
     }
 }
 
+/* Static fallback also keeps the skeleton legible when motion is reduced. */
+.lenya-skeleton {
+    background-color: var(--muted);
+}
+
 /* Shape-aware skeleton primitives; consumers provide semantic dimensions. */
 .lenya-skeleton--text {
     min-height: 0.8em;
@@ -160,7 +173,4 @@
         animation: none !important;
     }
 
-    .lenya-focus-ring {
-        scroll-behavior: auto;
-    }
 }
