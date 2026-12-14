@@ -161,9 +161,10 @@ void test('the central dashboard uses semantic surfaces and restrained reveal mo
     );
     assert.match(dashboardCss, /--lenya-color-interactive/);
     assert.match(dashboardCss, /prefers-reduced-motion:\s*reduce/);
+    assert.match(dashboardCss, /animation:\s*none\s*!important/);
     assert.doesNotMatch(
         dashboardCss,
-        /backdrop-filter|filter:\s*blur|@keyframes|animation:\s*(?!none\b)[^;]+;/,
+        /backdrop-filter|filter:\s*blur|@keyframes/,
     );
     assert.match(dashboardPage, /IntersectionObserver/);
     assert.match(dashboardPage, /data-dashboard-reveal/);
