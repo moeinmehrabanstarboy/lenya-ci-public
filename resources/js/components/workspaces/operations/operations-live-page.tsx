@@ -1230,6 +1230,10 @@ export default function OperationsLivePage({
         if (section === 'purchasing') return party.type !== 'customer';
         if (section === 'sales' || section === 'pos')
             return party.type !== 'supplier';
+        if (section === 'parties' && partyKind === 'customer')
+            return party.type !== 'supplier';
+        if (section === 'parties' && partyKind === 'supplier')
+            return party.type !== 'customer';
         return true;
     });
     const productGuideStep: ManufacturingGuideStep = {
