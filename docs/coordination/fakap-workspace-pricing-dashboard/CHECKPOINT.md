@@ -86,3 +86,30 @@ No test failure remains on the validated code SHA. Earlier runs on older/cancell
 ## Stop point
 
 The implementation and exact-head remote CI are complete on source SHA 4166921. The task is stopped at owner review, local visual acceptance and commercial decisions—not at implementation or test recovery.
+
+## Follow-up checkpoint — contracting party-directory 403 resolved
+
+**Last validated application head:** `61c45a5b5e1b9bbd516a5c5987add2d7d561d6ad`
+
+### Exact issue and fix
+- Symptom: opening the party directory from the Employer / Lead Contractor popup returned 403 because `/operations/parties` inherited the `operations|inventory` profile/plan gate.
+- Contracting profiles use Projects and Project Accounting. The party directory is now allowed through the Projects entitlement for contracting profiles.
+- Its data response is party-only, and branch-scoped access uses project/contract references within permitted branches.
+- Other Operations/Inventory routes remain locked behind `operations|inventory`.
+
+### Verified remote checks
+- SQLite: 1,216 passed / 13 skipped / 10,164 assertions.
+- Operations MySQL 8.4: 1,215 passed / 1 skipped / 9,631 assertions; migrations rolled back and reapplied.
+- Assistant 2 MySQL 8.4: 1,215 passed / 1 skipped / 9,631 assertions; migrations rolled back and reapplied.
+- Fakap browser: 7/7.
+- Static quality, frontend contracts/build, security, Assistant 1/3 and Vandar: passed.
+- Exact run IDs and detail are in TEST-REPORT.md.
+
+### Resume instructions
+1. Fetch the feature branch and compare local HEAD with the new exact head above.
+2. Review the latest source files and this checkpoint before changing anything.
+3. Do not merge PR #141 without explicit owner approval.
+4. Keep main unchanged pending owner local acceptance and release approval.
+
+### Remaining owner action
+Pull the feature branch locally, then verify both Employer and Lead Contractor links from the project popup. Confirm that registration works and that inventory routes remain forbidden for the contracting profile. The local visual/app acceptance has not been performed by the owner yet.

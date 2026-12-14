@@ -73,3 +73,29 @@ Detailed counts and job IDs are in TEST-REPORT.md.
 ## Release boundary
 
 PR #141 remains open and unmerged. The feature branch includes the latest development synchronization and was 224 commits ahead / 0 behind at the last comparison before these final documentation-only checkpoint corrections. The main branch is identical to its protected baseline SHA e8a458e96ed9d49595469aaa0a87c5961a044729.
+
+## Follow-up — contracting party directory 403 fixed (2026-12-14)
+
+### Root cause
+The Employer / Lead Contractor setup popup navigated to `/workspaces/{workspace}/operations/parties`. That route was nested inside a middleware group requiring `operations|inventory`, while contracting profiles and their subscription entitlements expose `projects` and `project_accounting`. The request was therefore rejected before the party-directory controller could run.
+
+### Resolution
+- Split the shared party directory routes from the broader Operations/Inventory route group.
+- The party directory now accepts the Projects entitlement for contracting profiles; commercial/industrial profiles continue to use their existing Operations/Inventory access.
+- GET, create, update and activation-status actions resolve the same profile-aware permission context.
+- Contracting party-directory responses contain only the party records and the minimum page metadata. They do not return stock, warehouse, purchasing, sales or financial datasets.
+- Branch-scoped contracting members are restricted to parties already referenced by projects/contracts in their allowed branches. Workspace owners/managers retain Workspace-wide directory access.
+- Inventory, purchasing, sales, catalog and cash-register endpoints remain behind the strict `operations|inventory` profile gate.
+
+### Exact-head validation
+Current source head: `61c45a5b5e1b9bbd516a5c5987add2d7d561d6ad`.
+
+Successful CI on this head:
+- Tests workflow: **1,216 passed, 13 skipped, 10,164 assertions**; SQLite migration rollback/reapply, workflow regressions, static quality, OpenAPI lint, frontend contracts and production build all passed. Run: `49195042432`.
+- Fakap Playwright: **7 passed, 0 failed**. Run: `49195042445`.
+- Assistant 2: quality, frontend build, security, payment and MySQL 8.4 all passed; MySQL suite **1,215 passed, 1 skipped, 9,631 assertions**, with migration rollback/reapply. Run: `49195042450`.
+- Operations MySQL 8.4: migrations, full suite **1,215 passed, 1 skipped, 9,631 assertions**, and migration rollback/reapply passed. Run: `49195042417`.
+- Security audit, Assistant 1, Assistant 3 and Vandar payment validation passed. Runs: `49195042426`, `49195042449`, `49195042443`, `49195042421`.
+- Assistant 2 frontend formatter passed. Run: `49195042436`.
+
+PR #141 remains open and unmerged, targeting `development`. `main` remains unchanged at `e8a458e96ed9d49595469aaa0a87c5961a044729`. Owner local acceptance is still required.

@@ -52,3 +52,11 @@
 - PR #141 remains open and unmerged because repository policy requires explicit owner approval.
 - Local owner acceptance and a real-app tablet/RTL visual pass remain outstanding.
 - Commercial prices, payment provider IDs, optional member/branch quotas and Enterprise publication remain unconfigured until owner approval.
+
+### Contracting party directory access correction
+- Fixed the 403 on the Employer / Lead Contractor popup destination. The party directory now uses the Projects entitlement for contracting workspaces instead of requiring Operations/Inventory.
+- Split `/operations/parties` and its create/update/status actions from the Operations/Inventory route group; the other operational routes remain restricted.
+- Added a dedicated party-only data response, preventing contracting users from receiving inventory, warehouse, purchasing, sales or financial data as a side effect.
+- Enforced project-branch visibility for branch-scoped users.
+- Added a regression test that opens the contracting party directory, creates a customer record, and confirms inventory routes remain forbidden.
+- Validated on exact head `61c45a5b5e1b9bbd516a5c5987add2d7d561d6ad`; Tests 1,216 passed / 13 skipped, MySQL suites 1,215 passed / 1 skipped each, Fakap Playwright 7/7, security and payment workflows passed.

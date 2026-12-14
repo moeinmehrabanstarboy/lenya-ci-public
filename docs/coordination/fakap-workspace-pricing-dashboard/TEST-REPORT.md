@@ -72,3 +72,34 @@ GitHub Actions performed remote CI. A local checkout and local developer-machine
 - The validated application code on source SHA 4166921 has passed all applicable remote CI and security workflows.
 - PR #141 remains open and not merged. The repository instructions require explicit owner approval before merge.
 - Main remains untouched pending owner local acceptance and release approval.
+
+## Contracting party-directory 403 regression — exact head
+
+**Source head:** `61c45a5b5e1b9bbd516a5c5987add2d7d561d6ad`
+
+### Added regression coverage
+`WorkspaceProfileFamilyEnforcementTest::test_contracting_workspace_can_open_and_manage_party_directory_without_access_to_inventory_routes` verifies:
+1. A contracting.company Workspace can GET `/workspaces/{id}/operations/parties` using its Projects entitlement.
+2. The Inertia page receives the party paginator but no product, warehouse or account datasets.
+3. The owner can create a customer record in that same Tenant/Workspace.
+4. The same Workspace still receives 403 for `/operations/inventory`.
+
+### Exact-head CI results
+| Workflow | Result |
+|---|---|
+| Tests / SQLite | 1,216 passed; 13 skipped; 10,164 assertions |
+| SQLite migration rollback/reapply | Passed |
+| Static quality / PHP Pint / ESLint / TypeScript / Oxfmt | Passed |
+| OpenAPI lint / frontend contracts / frontend build | Passed |
+| Fakap Playwright | 7 passed; 0 failed |
+| Assistant 2 MySQL 8.4 | 1,215 passed; 1 skipped; 9,631 assertions; rollback/reapply passed |
+| Operations MySQL 8.4 | 1,215 passed; 1 skipped; 9,631 assertions; rollback/reapply passed |
+| Security audit | Passed |
+| Assistant 1 regression | Passed |
+| Assistant 3 Memory/RAG | Passed |
+| Vandar payment | Passed |
+| Assistant 2 frontend formatter | Passed |
+
+Run IDs: Tests `49195042432`; Fakap Browser `49195042445`; Assistant 2 `49195042450`; Operations MySQL `49195042417`; Security `49195042426`; Assistant 1 `49195042449`; Assistant 3 `49195042443`; Vandar `49195042421`; frontend formatter `49195042436`.
+
+No local developer-machine test is claimed. The owner must still verify the page locally before accepting the feature. PR #141 remains open and unmerged; main remains unchanged.
