@@ -495,3 +495,133 @@
         animation: none !important;
     }
 }
+
+
+/* Personal Finance owns a dedicated shell; align it with the same Lenya surfaces. */
+.personal-finance-shell {
+    min-width: 0;
+    color: var(--lenya-color-content);
+    font-family: var(--lenya-font-family);
+}
+
+.personal-finance-sidebar {
+    min-width: 0;
+    border-color: var(--lenya-color-border);
+}
+
+.personal-finance-brand {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.personal-finance-brand > div:first-child {
+    border: 1px solid color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 24%,
+        var(--lenya-color-border)
+    );
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.personal-finance-nav {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background-color: var(--lenya-color-surface);
+}
+
+.personal-finance-nav-link {
+    min-height: 2.75rem;
+    min-width: 0;
+    border: 1px solid transparent;
+    border-radius: var(--lenya-radius-control);
+    color: var(--lenya-color-content-secondary);
+    transition:
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.personal-finance-nav-link:hover {
+    border-color: var(--lenya-color-border);
+    background-color: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.personal-finance-nav-link.is-active,
+.personal-finance-nav-link[aria-current='page'] {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 24%,
+        var(--lenya-color-border)
+    );
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    font-weight: 700;
+}
+
+.personal-finance-nav-link:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.personal-finance-content {
+    min-width: 0;
+}
+
+.personal-finance-page-header {
+    min-width: 0;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background-color: var(--lenya-color-surface);
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.personal-finance-page-header h1 {
+    color: var(--lenya-color-content);
+    font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+    font-weight: 750;
+    line-height: var(--lenya-line-height-heading);
+}
+
+.personal-finance-page-header p {
+    color: var(--lenya-color-content-secondary);
+    line-height: var(--lenya-line-height-body);
+}
+
+.personal-finance-content > [role='note'] {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background-color: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content-secondary);
+}
+
+.personal-finance-footer {
+    border-color: var(--lenya-color-border);
+    color: var(--lenya-color-content-secondary);
+}
+
+@media (max-width: 1279px) {
+    .personal-finance-sidebar {
+        position: static;
+    }
+}
+
+@media (max-width: 639px) {
+    .personal-finance-page-header {
+        border-radius: var(--lenya-radius-card);
+        align-items: flex-start;
+    }
+
+    .personal-finance-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .personal-finance-nav-link {
+        transition: none !important;
+    }
+}
