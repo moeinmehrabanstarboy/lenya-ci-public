@@ -73,7 +73,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
     return (
         <>
             <Head title={props.title + ' | لنیا'} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main dir="rtl" className="workspace-command-page workspace-command-page--reports mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <p className="sr-only" aria-live="polite" aria-atomic="true">
                     {announcement}
                 </p>
