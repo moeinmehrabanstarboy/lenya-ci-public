@@ -90,7 +90,7 @@
 
 .financial-command-page > header nav a {
     display: inline-flex;
-    min-height: 2.45rem;
+    min-height: 2.75rem;
     align-items: center;
     justify-content: center;
     border: 1px solid rgb(223 244 228 / 24%);
@@ -301,7 +301,7 @@
     }
 
     .financial-command-page :where(button, [data-slot='button']) {
-        min-height: 2.65rem;
+        min-height: 2.75rem;
     }
 
     .financial-command-page--analytics > form {
@@ -354,7 +354,7 @@
 
 .financial-command-page .finance-prerequisite-link {
     display: inline-flex;
-    min-height: 2.55rem;
+    min-height: 2.75rem;
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
