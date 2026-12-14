@@ -185,3 +185,16 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [ ] Review all updated Workspace pages in Light/Dark, RTL and responsive widths.
 - [ ] Complete keyboard and screen-reader review for role selectors, membership actions, branch transfers and report filters.
 - [ ] Include all these flows in the consolidated final tests and security review; no intermediate tests.
+
+
+## Financial workspace foundations — 2026-12-14
+- [x] Replace legacy green-gradient finance hero with a calm token-based surface across the shared financial command page.
+- [x] Align shared financial cards, forms, navigation links and table surfaces with Lenya semantic tokens.
+- [x] Migrate financial accounts page to the shared financial command surface.
+- [x] Migrate budgets page to the shared financial command surface.
+- [x] Migrate financial reports page to the shared financial command surface.
+- [x] Apply the shared finance surface to the existing ledger page through its established root class.
+- [ ] Continue remaining financial pages: balances, analytics, payables, receivables, cheques, bank reconciliation and tax invoices.
+- [ ] Review financial displays in RTL, LTR technical values, Light/Dark and responsive widths.
+- [ ] Run financial calculations, ledger, permissions, export and regression tests in the final validation phase.
+- [ ] Complete the final financial authorization and tenant/branch isolation security review after design development.
