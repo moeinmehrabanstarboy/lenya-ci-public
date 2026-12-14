@@ -24,6 +24,14 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import WorkspaceBranchSetupDialog from '@/components/workspaces/core/WorkspaceBranchSetupDialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import type { WorkspaceSummary } from '@/types';
 
 type Props = { workspace: WorkspaceSummary };
@@ -31,18 +39,12 @@ type Props = { workspace: WorkspaceSummary };
 export default function WorkspaceCard({ workspace }: Props) {
     const [restoring, setRestoring] = useState(false);
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
+    const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
 
     function restoreWorkspace() {
         if (!workspace.canRestore || restoring) return;
-        if (
-            !window.confirm(
-                'فضای کاری «' +
-                    workspace.name +
-                    '» دوباره فعال شود؟ داده‌های قبلی بدون حذف حفظ شده‌اند.',
-            )
-        )
-            return;
 
+        setRestoreDialogOpen(false);
         setRestoring(true);
         router.post(
             '/workspaces/' + workspace.id + '/restore',
@@ -319,7 +321,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                             <Button
                                 className="w-full"
                                 disabled={restoring}
-                                onClick={restoreWorkspace}
+                                onClick={() => setRestoreDialogOpen(true)}
                             >
                                 {restoring
                                     ? 'در حال بازیابی...'
@@ -588,6 +590,33 @@ export default function WorkspaceCard({ workspace }: Props) {
                 onOpenChange={setBranchGuideOpen}
                 workspace={workspace}
             />
+            <Dialog open={restoreDialogOpen} onOpenChange={setRestoreDialogOpen}>
+                <DialogContent dir="rtl" className="sm:max-w-md">
+                    <DialogHeader className="text-right">
+                        <DialogTitle>بازیابی فضای کاری؟</DialogTitle>
+                        <DialogDescription className="leading-7">
+                            فضای کاری «{workspace.name}» دوباره فعال شود؟ داده‌های قبلی حفظ شده‌اند و حذف نخواهند شد.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={restoring}
+                            onClick={() => setRestoreDialogOpen(false)}
+                        >
+                            انصراف
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={restoring}
+                            onClick={restoreWorkspace}
+                        >
+                            {restoring ? 'در حال بازیابی...' : 'بازیابی فضای کاری'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </Card>
     );
 }
