@@ -27,7 +27,9 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
-import ManufacturingPrerequisiteGuideDialog from '@/components/workspaces/manufacturing/prerequisite-guide-dialog';
+import ManufacturingPrerequisiteGuideDialog, {
+    type ManufacturingGuideStep,
+} from '@/components/workspaces/manufacturing/prerequisite-guide-dialog';
 
 type Order = {
     id: number;
