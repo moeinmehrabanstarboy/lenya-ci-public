@@ -217,3 +217,10 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - 58 page source files have direct presentation edits in this development slice. The remaining 73 are not unaccounted work: they use existing shared layouts/components, canonical re-export paths, or intentionally specialized print/auth/settings shells.
 - The special cheque and payroll document previews now have token-based on-screen framing; physical print output remains separated through screen-only CSS and existing print classes.
 - This is implementation and static source reconciliation only. It does not claim per-page visual acceptance, successful builds, functional regression results or security acceptance.
+
+
+## Global shared components — implementation progress
+- Shared buttons, form inputs, select triggers, toggles, checkboxes, select/dialog surfaces and native range inputs now use the Lenya control geometry, semantic radii, focus system and reduced-motion behavior.
+- Standard interactive targets now have a 44px minimum where practical; checkbox glyph sizing remains compact while its label can retain a comfortable hit area.
+- The full static page inventory is reconciled: 131 pages total, 58 directly changed page files, and 73 unchanged files classified as existing shared-shell/re-export/specialized layout pages.
+- Visual QA and regression/security acceptance remain outstanding; no test suite has been run yet.
