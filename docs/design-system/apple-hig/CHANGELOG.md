@@ -61,3 +61,10 @@
 - Growth, PowerShell, dependency audit and live assistant services passed.
 - Reverted the temporary Oxfmt output probe from the standard tests workflow; stable exact-head validation follows.
 - Security visual/browser and accessibility QA remains pending.
+
+## 2026-12-14 — Stable Security exact-head validation
+- Applied canonical Oxfmt output for all Security presentation files and their frontend contract test.
+- Restored the standard tests workflow; no temporary formatter probe remains.
+- Exact-head Quality, 339 Frontend contracts, 11 Security contracts, Build and SQLite regression suites passed on `bb25743`.
+- Independent MySQL 8.4 migrations/full Laravel suite/rollback-reapply and dependency audit passed.
+- Browser Settings/axe acceptance remains pending.

@@ -100,3 +100,12 @@
 - [ ] Confirm independent MySQL workflow completion.
 - [ ] Re-run CI on stable exact-head after removing formatter probe.
 - [ ] Browser/visual QA and accessibility acceptance for all Settings security flows.
+
+## Security exact-head validation
+- [x] Oxfmt/static quality, OpenAPI, Wayfinder and frontend build on `bb25743`.
+- [x] Full SQLite suite, purchase integrity, workflow regression and migration rollback/reapply.
+- [x] 339 frontend contracts and 11 Settings Security contracts.
+- [x] MySQL 8.4 full Laravel suite and migration rollback/reapply.
+- [x] Dependency audit, Assistant4 browser, Live Qwen and Live Piper.
+- [ ] Dedicated Settings Playwright/axe QA at mobile/tablet/desktop, RTL/LTR and Light/Dark.
+- [ ] Keyboard and screen reader review on Settings flows.

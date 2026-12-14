@@ -315,3 +315,51 @@ Commit `37a0a786299274c42c6f0ba8037198296bd1f620`:
 - هیچ‌یک از 131 صفحه به‌عنوان Completed پذیرفته نشده است.
 
 قواعد حاکمیتی: فقط `development`؛ `main` دست‌نخورده؛ Merge/PR فقط با اجازه صریح؛ شاخه‌های تاریخی حفظ شوند.
+
+
+## Checkpoint تثبیت Security — exact-head تأییدشده (2026-12-14)
+
+**آخرین Commit توسعه:** `bb2574316695f44e21338ec5c9c41075a0d1f366`  
+**والد:** `f1bb027838a92636317bdb9975cc718ed964ce1d`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**Workflow:** `.github/workflows/tests.yml` به blob استاندارد `0b943a07c8041c9459d4b635e399c07bc3244e53` بازگشته است؛ probe موقت باقی نمانده.
+
+### تست‌های exact-head روی bb25743
+
+Tests workflow run `49389630443`:
+- Full SQLite PHPUnit: 1,217 tests، 10,170 assertions، 13 skipped؛ job success.
+- Purchase receipt integrity: success.
+- SQLite workflow regression: success.
+- SQLite migration rollback/reapply: success.
+- Wayfinder generation: success.
+- Oxfmt/static quality: success.
+- Public OpenAPI contract lint: success.
+- Frontend contract tests: 339 passed، 0 failed، 0 skipped.
+- Settings Security localization tests: 11 passed، 0 failed، 0 skipped.
+- Frontend build: success.
+- SQLite loyalty regression: success.
+- Assistant4 browser: success.
+- Live Qwen3.5 Persian inference/tool calls: success.
+- Live Piper/Faster-Whisper round trip: success.
+- Gated authenticated AI staging load، generic `format` و `format-commit`: skipped؛ پاس محسوب نشده‌اند.
+
+Independent MySQL run `49389630410`:
+- MySQL 8.4 migrations: success.
+- Complete Laravel suite against MySQL 8.4: success.
+- Latest MySQL migration rollback/reapply: success.
+
+Dependency security audit run `49389630495`: success.
+
+### ارزیابی پذیرش UI
+- رفتارهای حساس Security/Privacy با contract tests پوشش داده شده‌اند؛ هیچ backend route، permission gate، payload یا chisel marker تغییر نکرده است.
+- Browser QA اختصاصی Settings/Security هنوز اجرا نشده است؛ Playwright مرورگر داشبورد روی این Commit trigger نشده، چون مسیرهای تغییرکرده خارج از triggerهای workflow داشبورد هستند.
+- Responsive/RTL و Light/Dark، keyboard/focus، screen reader، contrast و snapshot مرورگر برای Settings هنوز pending است.
+- صفحات پذیرفته‌شده کامل: **0 از 131**؛ تست‌های قراردادی به‌تنهایی پذیرش بصری یک صفحه محسوب نمی‌شوند.
+
+### اقدام بعدی
+1. ساخت Settings Browser QA مبتنی بر Playwright برای Profile، Appearance، Security، Delete Account confirmation، Passkeys و 2FA در fixture مستقل با داده‌های mock؛ بدون اتصال به سرویس زنده یا تغییر دسترسی واقعی.
+2. تست موبایل/تبلت/دسکتاپ، overflow، RTL/LTR input، Light/Dark و axe WCAG A/AA.
+3. CI دقیق این test suite را روی development سبز کن و نتیجه را در Checkpoint ثبت کن.
+4. سپس از Settings به صفحات Workspace/Home و سایر دسته‌ها برو؛ هر صفحه با حفظ route/props/permissions و شواهد مستقل پذیرش شود.
+
+**قواعد:** فقط development؛ main دست‌نخورده؛ هیچ Merge/PR؛ حفظ شاخه‌های تاریخی؛ عدم force push/reset مخرب.

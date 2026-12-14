@@ -149,3 +149,25 @@ Separate workflows:
 - Generic format jobs and gated AI staging load: skipped, not passed.
 
 The commit uses a temporary Oxfmt output step. Canonical output is now available. The next commit applies those formatted files and restores the standard workflow blob `0b943a07c8041c9459d4b635e399c07bc3244e53`. Exact-head tests after that stable commit remain required.
+
+
+## Stable exact-head validation — Commit `bb2574316695f44e21338ec5c9c41075a0d1f366`
+
+Tests workflow `49389630443`:
+- SQLite PHPUnit: 1,217 tests / 10,170 assertions / 13 skipped; job success.
+- Purchase integrity, workflow regression, migration rollback/reapply: success.
+- Wayfinder, Oxfmt/static quality, OpenAPI lint: success.
+- Frontend contract tests: 339 passed / 0 failed / 0 skipped.
+- Settings Security localization contracts: 11 passed / 0 failed.
+- Frontend build and SQLite loyalty regression: success.
+- Assistant4 browser, Live Qwen3.5 Persian and Live Piper/Faster-Whisper: success.
+- Generic format/format-commit and gated staging load skipped.
+
+Independent MySQL run `49389630410`:
+- Migrations against MySQL 8.4: success.
+- Complete Laravel suite against MySQL 8.4: success.
+- Latest MySQL migrations rollback/reapply: success.
+
+Dependency vulnerability audit run `49389630495`: success.
+
+The standard workflow was restored before this Commit; there is no Oxfmt diagnostic probe in the final tree. Dedicated Settings browser/axe QA remains unrun and must not be implied by these source-contract tests.
