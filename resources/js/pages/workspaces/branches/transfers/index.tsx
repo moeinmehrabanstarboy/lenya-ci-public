@@ -230,8 +230,8 @@ export default function BranchTransfersPage({
     return (
         <>
             <Head title={'انتقال عملیات ' + branch.name} />
-            <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
-                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <main dir="rtl" className="workspace-branch-transfers-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+                <header className="workspace-branch-transfers-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <Link href={'/workspaces'} className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
                             <ArrowRight aria-hidden="true" className="size-4" />بازگشت
@@ -248,7 +248,7 @@ export default function BranchTransfersPage({
                 {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">{notice}</p>}
 
                 {canCreate && (
-                    <section className="rounded-xl border bg-card p-4 sm:p-6">
+                    <section className="workspace-branch-transfers-panel rounded-xl border bg-card p-4 sm:p-6">
                         <div className="mb-5">
                             <h2 className="font-semibold">ایجاد پیش‌نویس انتقال موجودی</h2>
                             <p className="mt-1 text-sm text-muted-foreground">انبار مبدأ باید متعلق به این شعبه و انبار مقصد متعلق به شعبه انتخاب‌شده باشد.</p>
@@ -291,7 +291,7 @@ export default function BranchTransfersPage({
                                 {form.data.items.map((item, index) => {
                                     const targetWarehouses = destinationWarehouses.filter((warehouse) => warehouse.branch_id === form.data.destination_branch_id);
                                     return (
-                                        <div key={index} className="rounded-lg border p-3">
+                                        <div key={index} className="workspace-branch-transfer-item rounded-lg border p-3">
                                             <div className="mb-3 flex items-center justify-between">
                                                 <p className="text-sm font-medium">قلم {index + 1}</p>
                                                 {form.data.items.length > 1 && <Button type="button" size="sm" variant="ghost" onClick={() => form.setData('items', form.data.items.filter((_, current) => current !== index))}>حذف قلم</Button>}
@@ -338,7 +338,7 @@ export default function BranchTransfersPage({
                     </section>
                 )}
 
-                <section className="space-y-4">
+                <section className="workspace-branch-transfers-list space-y-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <h2 className="text-lg font-semibold">تاریخچه انتقال‌ها ({transfers.total.toLocaleString('fa-IR')})</h2>
@@ -355,7 +355,7 @@ export default function BranchTransfersPage({
                     </div>
 
                     {transfers.data.length === 0 ? (
-                        <div className="rounded-xl border border-dashed p-8 text-center">
+                        <div className="workspace-branch-transfers-empty rounded-xl border border-dashed p-8 text-center">
                             <ClipboardList aria-hidden="true" className="mx-auto size-8 text-muted-foreground" />
                             <p className="mt-3 font-medium">انتقالی برای نمایش وجود ندارد</p>
                             <p className="mt-1 text-sm text-muted-foreground">با ثبت یک پیش‌نویس، گردش‌کار انتقال بین شعب آغاز می‌شود.</p>
