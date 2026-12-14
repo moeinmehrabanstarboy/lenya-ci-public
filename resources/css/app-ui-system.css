@@ -1661,3 +1661,33 @@ input[type='range'] {
         transition: none !important;
     }
 }
+
+
+/* Dismiss controls in modal/sheet surfaces use comfortable touch targets. */
+:where(
+    [data-slot='dialog-internal-close'],
+    [data-slot='sheet-internal-close']
+) {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border-radius: var(--lenya-radius-control);
+}
+
+:where(
+    [data-slot='dialog-internal-close'],
+    [data-slot='sheet-internal-close']
+):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(
+        [data-slot='dialog-internal-close'],
+        [data-slot='sheet-internal-close']
+    ) {
+        transition: none !important;
+    }
+}
