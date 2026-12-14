@@ -138,9 +138,9 @@ void test('legacy navigation repository links point to the canonical public Leny
 });
 
 void test('the current breadcrumb is announced as a page, not a disabled link', () => {
-    const currentPage = breadcrumbPrimitive.match(
-        /function BreadcrumbPage[\\s\\S]*?function BreadcrumbSeparator/,
-    )?.[0] ?? '';
+    const currentPage = breadcrumbPrimitive
+        .split('function BreadcrumbPage')[1]
+        ?.split('function BreadcrumbSeparator')[0] ?? '';
 
     assert.match(currentPage, /aria-current="page"/);
     assert.doesNotMatch(currentPage, /role="link"|aria-disabled/);
