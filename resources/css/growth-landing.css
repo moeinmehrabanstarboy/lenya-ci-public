@@ -841,3 +841,18 @@
         animation: none !important;
     }
 }
+
+
+.growth-public-landing .growth-lead-field__label {
+    color: var(--lenya-color-content);
+}
+
+.growth-public-landing .growth-lead-field__control[aria-invalid='true'] {
+    border-color: var(--lenya-color-danger);
+    box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--lenya-color-danger) 14%, transparent);
+}
+
+.growth-public-landing .growth-lead-field__error {
+    color: var(--lenya-color-danger);
+}
