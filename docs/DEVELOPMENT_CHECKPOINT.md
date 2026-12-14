@@ -1094,3 +1094,35 @@ Continue design-only review of any remaining shared app layout and page-family e
 Continue static design reconciliation for remaining shared UI components and route exceptions, then stop code changes before the final test stage. Once implementation is complete, run the consolidated build/type/lint, frontend/PHP, responsive/browser/keyboard/accessibility tests, then the defensive security review. Preserve `main` and do not merge.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Authentication layout variants and global document theme (2026-12-14)
+
+**Code HEAD at implementation completion:** 60515efd15ff91d732c212bd18168a7cafcf2208 on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Changes since prior code checkpoint `61e77ba56a29a43371df7fa2f870f8d12deea7cf`:** 7 files in the compare result (includes checkpoint/task/status docs).
+
+### Completed in this slice
+- Updated `resources/js/layouts/auth/auth-card-layout.tsx` to reuse the Lenya auth shell, frame, brand mark and panel/heading styling. Added a descriptive label for its home link and a labelled auth title.
+- Updated `resources/js/layouts/auth/auth-split-layout.tsx` to use the same semantic shell and responsive panel; replaced the older hard-coded zinc/white split treatment with tokenized neutral surfaces and brand color. The mobile form remains a full-width centered panel, and desktop split remains two-column.
+- Updated `resources/css/lenya-design-system.css` with the Card/Split variant tokens and semantic logo mark color. Existing simple-auth variant remains canonical and unchanged.
+- Updated `resources/views/app.blade.php`:
+  - removed duplicate Blade `@class(['dark' => ...])` directive that emitted duplicate `class` attributes on the document root;
+  - switched the initial HTML background from hard-coded light/dark OKLCH values to `var(--lenya-color-canvas)`, which follows the active theme tokens.
+- No login/register/reset/confirm/two-factor/passkey form logic, endpoints, validation rules or CSRF handling were changed.
+
+### Files changed in this slice
+- `resources/js/layouts/auth/auth-card-layout.tsx`
+- `resources/js/layouts/auth/auth-split-layout.tsx`
+- `resources/css/lenya-design-system.css`
+- `resources/views/app.blade.php`
+
+### Validation status
+- Static source checks confirmed the three auth layouts use the shared design language, the duplicate root dark class is gone, and the changed CSS brace balance is zero.
+- No build, type-check, tests, browser checks, keyboard/screen-reader scans or security reviews have been run in this slice.
+- Final authentication QA must cover light/dark modes, RTL layout, mobile safe-area/scrolling, password visibility, passkey/2FA, recovery-code toggle, error/status feedback and tab order.
+
+### Next action
+Continue the final static review of remaining shared UI components and route exceptions. Once implementation design is complete, run the consolidated build/type/lint, frontend/PHP and browser/accessibility tests, then the defensive security review. Keep `main` untouched and do not merge.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
