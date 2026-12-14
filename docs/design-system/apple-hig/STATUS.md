@@ -238,3 +238,10 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - InputOTP slots now use 44px geometry; segmented ToggleGroup items, NavigationMenu triggers/links and breadcrumbs receive consistent minimum interaction height.
 - Persian calendar popover/header use Lenya semantic surfaces and focus styles; date navigation, day selection, Today/Close and calendar trigger are sized for touch.
 - The UI primitive pass is implementation-only. No tests, builds, accessibility checks or security review have been run.
+
+
+## Remaining shared menu and motion behavior — implementation progress
+- NavigationMenu popovers and viewports now use Lenya surface/border/shadow tokens, with visible keyboard focus.
+- OTP caret blinking and navigation-menu animation are disabled under reduced-motion preferences.
+- Breadcrumb links/current-page containers have 44px target geometry.
+- No navigation route, menu item, OTP value behavior or breadcrumb destination was changed; final testing is still pending.
