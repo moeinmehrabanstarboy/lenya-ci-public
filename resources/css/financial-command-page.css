@@ -625,3 +625,43 @@
         transition: none !important;
     }
 }
+
+
+/* FinanceSelect surfaces follow the same neutral field and portal language. */
+.lenya-finance-select-trigger {
+    min-height: 2.75rem;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: none;
+}
+
+.lenya-finance-select-trigger:hover {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-surface);
+    box-shadow: none;
+}
+
+.lenya-finance-select-trigger:focus-visible {
+    border-color: var(--lenya-color-interactive);
+    outline: 2px solid color-mix(in srgb, var(--lenya-color-interactive) 28%, transparent);
+    outline-offset: 2px;
+}
+
+.lenya-finance-select-content {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.lenya-finance-select-content [data-slot='select-item'] {
+    border-radius: var(--lenya-radius-control);
+}
+
+.lenya-finance-select-content [data-slot='select-item']:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: -2px;
+}
