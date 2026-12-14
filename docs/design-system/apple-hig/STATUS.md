@@ -256,3 +256,13 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Generated poster/catalog preview toolbar and outer screen frame were refined, literal escaped newline characters in inline CSS were converted to actual line breaks, and focus states were added. Print-specific page size, poster/catalog measurements and print hiding rules were left untouched.
 - No landing route, lead POST, CSRF field, consent storage, tracking events, public media URL, experiment selection, or server rendering logic was changed.
 - No tests, builds, browser checks or security review have been run in this design slice.
+
+
+## Authenticated application chrome — implementation progress
+- The shared authenticated app header now has 44px top navigation links, command-center, tenant and user targets; tenant/user focus rings use semantic tokens.
+- WorkspaceSwitcher and WorkspaceBranchSwitcher now use semantic surface, border, focus and 44px native select controls.
+- Sidebar-layout top bar and SidebarTrigger use the same semantic navigation styling.
+- Authenticated pages have a skip link to the actual main landmark rendered by SidebarInset/AppContent, with a focusable target.
+- User account actions are localized in Persian and use consistent RTL icon spacing; command shortcut copy now documents Ctrl/⌘ + K.
+- Workspace/tenant/branch switching requests and role/capability gates were not changed.
+- No tests or accessibility scans have been executed; final browser verification remains outstanding.
