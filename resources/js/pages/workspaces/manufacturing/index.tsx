@@ -1667,6 +1667,7 @@ export default function ManufacturingIndex() {
                                                 );
                                             }}
                                             required
+                                            onEmptyClick={() => openPrerequisiteGuide('finished-product')}
                                             options={props.products.map(
                                                 (item) => ({
                                                     value: String(item.id),
@@ -1691,6 +1692,7 @@ export default function ManufacturingIndex() {
                                                 )
                                             }
                                             required
+                                            onEmptyClick={() => openPrerequisiteGuide('approved-bom')}
                                             options={approvedBoms
                                                 .filter(
                                                     (bom) =>
@@ -1720,6 +1722,7 @@ export default function ManufacturingIndex() {
                                                 )
                                             }
                                             required
+                                            onEmptyClick={() => openPrerequisiteGuide('warehouse')}
                                             options={props.warehouses.map(
                                                 (item) => ({
                                                     value: String(item.id),
@@ -1742,6 +1745,7 @@ export default function ManufacturingIndex() {
                                                     v,
                                                 )
                                             }
+                                            onEmptyClick={() => openPrerequisiteGuide('work-center')}
                                             options={props.workCenters.map(
                                                 (item) => ({
                                                     value: String(item.id),
@@ -2153,6 +2157,7 @@ export default function ManufacturingIndex() {
                                                         v,
                                                     )
                                                 }
+                                                onEmptyClick={() => openPrerequisiteGuide('finished-product')}
                                                 options={props.products.map(
                                                     (item) => ({
                                                         value: String(item.id),
@@ -2304,6 +2309,7 @@ export default function ManufacturingIndex() {
                                                                     },
                                                                 );
                                                             }}
+                                                            onEmptyClick={() => openPrerequisiteGuide('material')}
                                                             options={props.products
                                                                 .filter(
                                                                     (product) =>
@@ -2658,6 +2664,7 @@ export default function ManufacturingIndex() {
                                                                         }),
                                                                     );
                                                                 }}
+                                                                onEmptyClick={() => openPrerequisiteGuide('work-center')}
                                                                 options={props.workCenters.map(
                                                                     (
                                                                         center,
