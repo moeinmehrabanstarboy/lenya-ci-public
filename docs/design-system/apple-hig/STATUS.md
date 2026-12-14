@@ -342,3 +342,8 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Workspace restore and archive actions now use the shared Dialog, DialogTitle and DialogDescription primitives instead of browser-native `window.confirm` prompts.
 - The original restore/archive endpoints, permission guards, preserved-data messaging, pending state and mutation callbacks remain unchanged. The archive action still requires an explicit confirmation; no archive or restore request is sent merely by opening or dismissing the dialog.
 - Focus management, Escape dismissal, keyboard and screen-reader behavior remain pending final browser QA.
+
+
+## Checkbox validation state — 2026-12-14
+- Added semantic danger-token border treatment for invalid Checkbox state, including checked and indeterminate visuals; the focus ring and existing `aria-invalid` semantics remain intact.
+- No form validation logic changed. Contrast and announcement verification remain pending.
