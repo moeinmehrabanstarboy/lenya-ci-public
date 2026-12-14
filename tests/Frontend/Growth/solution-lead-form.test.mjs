@@ -19,7 +19,7 @@ void test('solution lead form keeps all existing lead fields and anti-spam metad
     const view = read('resources/views/growth/landing-page.blade.php');
 
     assert.ok(view.includes('data-growth-lead-form'));
-    assert.ok(view.includes("@csrf"));
+    assert.ok(view.includes('@csrf'));
     assert.ok(view.includes('name="industry_id"'));
     assert.ok(view.includes('name="campaign"'));
     assert.ok(view.includes('name="website"'));
@@ -31,7 +31,11 @@ void test('solution lead form keeps all existing lead fields and anti-spam metad
     assert.ok(view.includes('data-growth-field'));
     assert.ok(view.includes('data-error-for="email"'));
     assert.ok(view.includes('data-error-for="phone"'));
-    assert.ok(view.includes('اطلاعات تماس شما فقط برای پیگیری همین درخواست استفاده می‌شود.'));
+    assert.ok(
+        view.includes(
+            'اطلاعات تماس شما فقط برای پیگیری همین درخواست استفاده می‌شود.',
+        ),
+    );
 });
 
 void test('successful submission uses an accessible thank-you dialog instead of an inline-only notice', () => {
@@ -47,7 +51,7 @@ void test('successful submission uses an accessible thank-you dialog instead of 
     assert.ok(view.includes('data-growth-dialog-close'));
     assert.ok(script.includes('dialog.showModal()'));
     assert.ok(script.includes("dialog.addEventListener('close'"));
-    assert.ok(script.includes("closeButton?.focus({ preventScroll: true })"));
+    assert.ok(script.includes('closeButton?.focus({ preventScroll: true })'));
     assert.ok(styles.includes('.growth-success-dialog::backdrop'));
     const dialogStart = styles.indexOf('.growth-success-dialog {');
     const dialogEnd = styles.indexOf('\n}', dialogStart);
@@ -67,11 +71,11 @@ void test('lead submission is asynchronous, preserves the current page and handl
     assert.ok(script.includes('event.preventDefault()'));
     assert.ok(script.includes('new FormData(form)'));
     assert.ok(script.includes("Accept: 'application/json'"));
-    assert.ok(script.includes("response.status === 422"));
+    assert.ok(script.includes('response.status === 422'));
     assert.ok(script.includes('showValidationErrors(payload.errors)'));
     assert.ok(script.includes("setAttribute('aria-invalid', 'true')"));
     assert.ok(script.includes("new CustomEvent('growth:submitted'"));
-    assert.ok(script.includes("form.dispatchEvent("));
+    assert.ok(script.includes('form.dispatchEvent('));
     assert.ok(!script.includes('window.location.href'));
     assert.ok(!script.includes('window.location.assign'));
 });

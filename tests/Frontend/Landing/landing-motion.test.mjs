@@ -188,10 +188,9 @@ void test('solutions mega menu is click-controlled, compact on mobile, and locks
             "querySelector<HTMLButtonElement>('[data-solution-menu-close]')",
         ),
     );
-    assert.ok(script.includes("focus({ preventScroll: true })"));
+    assert.ok(script.includes('focus({ preventScroll: true })'));
     assert.ok(!header.includes('role="listitem"'));
 });
-
 
 void test('mobile solutions menu keeps comfortable spacing, soft corners and an independently scrollable list', () => {
     const styles = read('resources/css/landing.css');
@@ -202,5 +201,7 @@ void test('mobile solutions menu keeps comfortable spacing, soft corners and an 
     assert.ok(styles.includes('overscroll-behavior: contain;'));
     assert.ok(styles.includes('border-radius: 1.2rem;'));
     assert.ok(styles.includes('-webkit-line-clamp: 2'));
-    assert.ok(styles.includes('@media (max-height: 640px) and (max-width: 1279px)'));
+    assert.ok(
+        styles.includes('@media (max-height: 640px) and (max-width: 1279px)'),
+    );
 });

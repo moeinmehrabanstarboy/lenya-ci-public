@@ -416,9 +416,9 @@ solutionMenus.forEach((menu) => {
         ?.addEventListener('click', () => {
             menu.open = false;
             syncSolutionMenuState();
-            menu
-                .querySelector<HTMLElement>('[data-solution-menu-trigger]')
-                ?.focus({ preventScroll: true });
+            menu.querySelector<HTMLElement>(
+                '[data-solution-menu-trigger]',
+            )?.focus({ preventScroll: true });
         });
 });
 

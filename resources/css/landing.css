@@ -940,7 +940,6 @@ body.solution-menu-open::before {
     }
 }
 
-
 /* Mobile solutions menu: restore the spacious, softly rounded desktop feel. */
 @media (max-width: 1279px) {
     .solution-menu--mobile .solution-menu__panel--mobile {

@@ -6,9 +6,7 @@ type LeadSubmissionResponse = {
     errors?: Record<string, string[]>;
 };
 
-const form = document.querySelector<HTMLFormElement>(
-    '[data-growth-lead-form]',
-);
+const form = document.querySelector<HTMLFormElement>('[data-growth-lead-form]');
 const dialog = document.querySelector<HTMLDialogElement>(
     '[data-growth-success-dialog]',
 );
@@ -17,9 +15,7 @@ if (form && dialog) {
     const submitButton = form.querySelector<HTMLButtonElement>(
         '[data-growth-submit]',
     );
-    const submitLabel = form.querySelector<HTMLElement>(
-        '[data-submit-label]',
-    );
+    const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]');
     const feedback = form.querySelector<HTMLElement>(
         '[data-growth-form-feedback]',
     );
@@ -40,9 +36,11 @@ if (form && dialog) {
         submitLabel?.textContent?.trim() ?? 'ثبت درخواست دمو';
 
     const clearErrors = () => {
-        form.querySelectorAll<HTMLElement>('[data-error-for]').forEach((item) => {
-            item.textContent = '';
-        });
+        form.querySelectorAll<HTMLElement>('[data-error-for]').forEach(
+            (item) => {
+                item.textContent = '';
+            },
+        );
 
         form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
             '[data-growth-field]',
@@ -80,9 +78,7 @@ if (form && dialog) {
         closeButton?.focus({ preventScroll: true });
     };
 
-    const showValidationErrors = (
-        errors: Record<string, string[]>,
-    ) => {
+    const showValidationErrors = (errors: Record<string, string[]>) => {
         clearErrors();
 
         Object.entries(errors).forEach(([name, messages]) => {
