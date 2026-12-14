@@ -2856,6 +2856,7 @@ export default function OperationsLivePage({
                                             inventoryWriteWarehouses,
                                         )}
                                         required
+                                        onEmptyClick={() => openPrerequisiteGuide('warehouse')}
                                     />
                                     <Field
                                         label="علت موجودی‌گیری"
@@ -3238,6 +3239,7 @@ export default function OperationsLivePage({
                                         ),
                                     )}
                                     required
+                                    onEmptyClick={() => openPrerequisiteGuide('warehouse')}
                                 />
                                 <Field
                                     label="واحد پول (کد ISO)"
