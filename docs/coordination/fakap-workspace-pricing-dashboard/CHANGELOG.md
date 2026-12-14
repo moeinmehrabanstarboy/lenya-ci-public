@@ -1,25 +1,23 @@
 # Fakap — Changelog
 
-## 2026-12-13
+## 2026-12-13 — Mission implementation and exact-head verification
 
 ### Governance and branch lifecycle
-- Created `feature/lenya-pricing-dashboard-fakap-2026-12-13` from the exact initial development SHA.
-- Registered Fakap scope and branch ownership.
-- Used ordinary merges only; no force-push or history rewrite.
-- Preserved development gaming and FAKI changes through PR-based branch synchronization.
-- PR #141 remains open and unmerged to development.
-- PR #148 merged the latest development gaming payment setup guide into the Fakap feature branch with a regular merge commit e62926a.
-- Kept main unchanged at e8a458e.
+- Created and preserved feature/lenya-pricing-dashboard-fakap-2026-12-13 from development using ordinary Git history operations only.
+- Registered Fakap scope and branch ownership; preserved other branches and workstreams.
+- Synchronized the feature branch with development using regular merge commits; no force-push or history rewrite.
+- PR #141 remains open and unmerged pending explicit owner approval.
+- Kept main unchanged at e8a458e96ed9d49595469aaa0a87c5961a044729.
 
 ### Personal workspace and finance
 - Added verified personal Tenant owner and guarded migration preflight.
 - Made personal Tenant/Workspace provisioning idempotent and concurrency-aware.
-- Made personal finance owner-specific and independent from current business Tenant context.
+- Made Personal Finance owner-specific and independent from current business Tenant context.
 - Added regression coverage for personal ownership, tenant switching and collaborative workspace privacy.
 
 ### Pricing and entitlements
 - Added published Start (1), Growth (3) and Professional (10) shared business-workspace plans.
-- Added separate unpublished Enterprise catalogue placeholder with no unbounded capacity.
+- Added a separate unpublished Enterprise catalogue placeholder with no unbounded capacity; allowlisted admins can configure finite capacity and modules before publication.
 - Preserved legacy plan rows and existing subscriber contracts.
 - Kept amounts and provider IDs unset.
 - Added profile/module entitlement checks and the unified WorkspaceProfileCatalog module allow-list.
@@ -42,9 +40,15 @@
 - Added family/profile onboarding and server-side capacity checks before persistent creation.
 - Added subscription usage, payment and transition information driven by the central backend catalogue.
 
-### CI and regression correction
-- Corrected old downgrade and plan-page assertions and profile-compatible AI fixtures.
-- Added plan administration regression coverage.
-- Exact-head run 49176055987 initially failed at PHP formatting only: import ordering in the plan catalogue migration and routes/growth.php.
-- Fixed migration import ordering in 092a56b and Growth route ordering in 1167f8c.
-- Fresh exact-head workflows for 1167f8c are in progress/pending; see TEST-REPORT.md. No unrun test is marked as passed.
+### Exact-head CI recovery
+- Source commit 1167f8c was the previous recovery point at 82% progress; resumed from its branch and PR instead of recreating work.
+- c8000f9 corrected the Axe timing issue by waiting for the dashboard reveal to finish; no production colors or accessibility thresholds were weakened.
+- d3fef2a applied Oxfmt formatting to the Fakap browser test.
+- 4166921 removed the temporary duplicate browser job from tests.yml after confirming the dedicated fakap-workspace-browser.yml already covered the assigned branch.
+- Exact-head source SHA 4166921 passed the main SQLite test/quality workflow, both MySQL 8.4 full suites and rollback/reapply, Fakap Browser, payment, security, Assistant 1/2/3 and frontend formatter workflows.
+- Detailed totals and run IDs are recorded in TEST-REPORT.md.
+
+### Owner-controlled release boundary
+- PR #141 remains open and unmerged because repository policy requires explicit owner approval.
+- Local owner acceptance and a real-app tablet/RTL visual pass remain outstanding.
+- Commercial prices, payment provider IDs, optional member/branch quotas and Enterprise publication remain unconfigured until owner approval.
