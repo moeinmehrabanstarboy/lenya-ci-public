@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
+import ManufacturingPrerequisiteGuideDialog from '@/components/workspaces/manufacturing/prerequisite-guide-dialog';
 
 type Order = {
     id: number;
@@ -319,6 +320,10 @@ export default function ManufacturingOrderPage() {
     const props = usePage().props as unknown as Props;
     const { order } = props;
     const [wipVarianceReason, setWipVarianceReason] = useState('');
+    const [stockGuideOpen, setStockGuideOpen] = useState(false);
+    const [stockGuideMessage, setStockGuideMessage] = useState(
+        'برای رزرو مواد، موجودی آزاد کافی در انبار سفارش ثبت نشده است.',
+    );
     const [selectedWipEntryId, setSelectedWipEntryId] = useState<number | null>(
         null,
     );
@@ -414,6 +419,19 @@ export default function ManufacturingOrderPage() {
             preserveScroll: true,
             onSuccess: () =>
                 reserveForm.setData('idempotency_key', key('mfg-reserve')),
+            onError: (errors) => {
+                const message = Object.values(errors)
+                    .map((value) => String(value))
+                    .join(' ');
+                if (
+                    /موجودی ثبت‌شده|موجودی آزاد|کالا یا انبار فعال|محدوده شعبه/.test(
+                        message,
+                    )
+                ) {
+                    setStockGuideMessage(message);
+                    setStockGuideOpen(true);
+                }
+            },
         });
     }
     function consume(event: FormEvent<HTMLFormElement>) {
@@ -1003,8 +1021,10 @@ export default function ManufacturingOrderPage() {
                                         </Button>
                                         <InputError
                                             message={
-                                                reserveForm.errors
-                                                    .idempotency_key
+                                                reserveForm.errors.quantity ||
+                                                reserveForm.errors.warehouse_id ||
+                                                reserveForm.errors.product_id ||
+                                                reserveForm.errors.idempotency_key
                                             }
                                         />
                                     </form>
@@ -2227,6 +2247,48 @@ export default function ManufacturingOrderPage() {
                         </div>
                     </CardContent>
                 </Card>
+                <ManufacturingPrerequisiteGuideDialog
+                    open={stockGuideOpen}
+                    onOpenChange={setStockGuideOpen}
+                    title="برای رزرو مواد، موجودی انبار کافی نیست"
+                    description="سفارش و فرمول شما ثبت شده‌اند، اما رزرو فقط وقتی انجام می‌شود که موجودی آزاد مواد در انبار انتخاب‌شده کافی باشد. علت شناسایی‌شده: " + stockGuideMessage
+                    steps={[
+                        {
+                            id: 'material-stock-in',
+                            title: 'ثبت ورود مواد اولیه در انبار سفارش',
+                            description:
+                                'از صفحه انبار، همان کالای ماده اولیه و انبار سفارش را انتخاب و مقدار دریافتی واقعی را با جهت «ورود» ثبت کنید. اگر ردیف موجودی وجود ندارد، ثبت اولین ورود آن را ایجاد می‌کند.',
+                            status: 'missing',
+                            actionLabel: 'رفتن به ورود و خروج انبار',
+                            href:
+                                '/workspaces/' +
+                                props.workspaceId +
+                                '/operations/inventory',
+                        },
+                        {
+                            id: 'reserve-again',
+                            title: 'بازگشت و رزرو دوباره مواد',
+                            description:
+                                'پس از ثبت ورود، به همین سفارش برگردید و «رزرو مواد از موجودی واقعی» را دوباره اجرا کنید. سامانه فقط مقدار آزاد پس از کسر رزروهای قبلی را محاسبه می‌کند.',
+                            status: 'recommended',
+                        },
+                        {
+                            id: 'production-issue',
+                            title: 'ثبت خروج مواد از مسیر تولید',
+                            description:
+                                'برای مواد مصرف‌شده، از فرم «ثبت مصرف مواد» همین سفارش استفاده کنید؛ خروج دستی انبار، رویداد مصرف و بهای ساخت در جریان (WIP) را به سفارش تولید متصل نمی‌کند.',
+                            status: 'ready',
+                        },
+                        {
+                            id: 'finished-output',
+                            title: 'ثبت ورود محصول نهایی',
+                            description:
+                                'پس از تولید، رسید محصول نهایی را از بخش مربوط در همین سفارش ثبت کنید تا ورود کالای ساخته‌شده و گردش WIP با هم ثبت شوند.',
+                            status: 'recommended',
+                        },
+                    ]}
+                    footerNote="راهنما به انبار همین فضای کاری هدایت می‌کند. کالا، انبار و مقدار را کنترل کنید و فقط موجودی واقعی را ثبت کنید؛ سپس به سفارش برگردید."
+                />
             </main>
         </>
     );
