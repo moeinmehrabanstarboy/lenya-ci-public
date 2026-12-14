@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
 import {
     after,
     afterEach,
@@ -77,6 +78,17 @@ async function openSettings(
     }
 
     return page;
+}
+
+const screenshotDirectory = 'artifacts/settings-browser';
+
+async function captureSettingsScreenshot(name) {
+    await mkdir(screenshotDirectory, { recursive: true });
+    await page.screenshot({
+        path: screenshotDirectory + '/' + name + '.png',
+        fullPage: true,
+        animations: 'disabled',
+    });
 }
 
 async function assertNoHorizontalOverflow() {
@@ -182,6 +194,7 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
             );
 
             await assertNoHorizontalOverflow();
+            await captureSettingsScreenshot('settings-' + pageName);
             await context.close();
             context = undefined;
             page = undefined;
@@ -248,6 +261,7 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
 
         await dark.click();
         assert.equal(await dark.getAttribute('aria-pressed'), 'true');
+        await captureSettingsScreenshot('appearance-dark');
         assert.equal(
             await page.evaluate(() =>
                 document.documentElement.classList.contains('dark'),
@@ -383,6 +397,92 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
                 page = undefined;
             }
         }
+    });
+
+
+    void it('reveals and hides only the mock recovery codes and keeps them LTR', async () => {
+        await openSettings('two-factor-recovery');
+
+        await page.getByRole('heading', { name: 'آزمون کدهای بازیابی' }).waitFor();
+        const reveal = page.getByRole('button', {
+            name: 'نمایش کدهای بازیابی',
+        });
+        const section = page.locator('#recovery-codes-section');
+
+        assert.equal(await reveal.getAttribute('aria-expanded'), 'false');
+        assert.equal(await section.getAttribute('aria-hidden'), 'true');
+
+        await reveal.click();
+        assert.equal(await reveal.getAttribute('aria-expanded'), 'true');
+        assert.equal(await section.getAttribute('aria-hidden'), 'false');
+
+        const codes = page.getByRole('list', { name: 'کدهای بازیابی' });
+        assert.equal(await codes.getAttribute('dir'), 'ltr');
+        assert.equal(await codes.getByRole('listitem').count(), 4);
+        await page.getByText('DEMO-RECOVERY-01', { exact: true }).waitFor();
+        await page.getByText('DEMO-RECOVERY-04', { exact: true }).waitFor();
+        await page
+            .getByRole('button', { name: /تولید دوباره کدها/ })
+            .waitFor();
+
+        await captureSettingsScreenshot('two-factor-recovery-visible');
+        await assertNoSeriousAccessibilityViolations();
+
+        const hide = page.getByRole('button', {
+            name: 'پنهان‌کردن کدهای بازیابی',
+        });
+        await hide.click();
+        assert.equal(await hide.getAttribute('aria-expanded'), 'false');
+        assert.equal(await section.getAttribute('aria-hidden'), 'true');
+        assert.equal(await section.getAttribute('aria-hidden'), 'true');
+    });
+
+    void it('walks through mock 2FA setup and six-digit OTP input without submission', async () => {
+        await openSettings('two-factor-setup');
+
+        const dialog = page.getByRole('dialog');
+        await dialog.waitFor({ state: 'visible' });
+        await dialog
+            .getByRole('heading', { name: 'فعال‌کردن تأیید دومرحله‌ای' })
+            .waitFor();
+
+        await dialog.locator('svg[aria-label="کد QR آزمایشی"]').waitFor();
+        const setupKey = dialog.getByLabel('کلید راه‌اندازی');
+        assert.equal(await setupKey.getAttribute('dir'), 'ltr');
+        assert.equal(
+            await setupKey.inputValue(),
+            'DEMO-ONLY-2FA-SETUP-KEY',
+        );
+        await captureSettingsScreenshot('two-factor-setup');
+        await assertNoSeriousAccessibilityViolations();
+
+        await dialog.getByRole('button', { name: 'ادامه' }).click();
+        await dialog
+            .getByRole('heading', { name: 'تأیید کد احراز هویت' })
+            .waitFor();
+
+        const otp = dialog.locator('#otp');
+        await otp.waitFor();
+        assert.equal(await otp.getAttribute('dir'), 'ltr');
+
+        const verify = dialog.getByRole('button', {
+            name: 'تأیید',
+            exact: true,
+        });
+        assert.equal(await verify.isDisabled(), true);
+
+        await otp.fill('12345');
+        assert.equal(await verify.isDisabled(), true);
+        await otp.fill('123456');
+        assert.equal(await verify.isDisabled(), false);
+
+        await assertNoSeriousAccessibilityViolations();
+        await captureSettingsScreenshot('two-factor-otp-filled');
+
+        await dialog.getByRole('button', { name: 'بازگشت' }).click();
+        await dialog
+            .getByRole('heading', { name: 'فعال‌کردن تأیید دومرحله‌ای' })
+            .waitFor();
     });
 
     void it('passes serious WCAG A/AA checks on Profile, Appearance and Security', async () => {

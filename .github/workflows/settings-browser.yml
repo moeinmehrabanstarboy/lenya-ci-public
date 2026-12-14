@@ -115,6 +115,16 @@ jobs:
       - name: Run Settings browser, responsive and accessibility tests
         run: npm run test:browser:settings
 
+
+      - name: Upload Settings browser screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: settings-browser-screenshots-${{ github.run_id }}
+          path: artifacts/settings-browser/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Show Vite logs on failure
         if: failure()
         run: |
