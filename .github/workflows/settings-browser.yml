@@ -102,8 +102,10 @@ jobs:
           for attempt in {1..60}; do
             if grep -Eq "dependenc(y|ies) optimized:" /tmp/lenya-settings-vite.log; then
               sleep 2
-              if curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4174/tests/Browser/Settings/harness.tsx >/dev/null; then
-                echo "Settings fixture and Vite dependency graph are ready."
+              if curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4174/tests/Browser/Settings/fixture.html >/dev/null && \
+                curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4174/tests/Browser/Settings/harness.tsx >/dev/null; then
+                sleep 5
+                echo "Settings HTML fixture, module graph and Vite optimizer are ready."
                 exit 0
               fi
             fi

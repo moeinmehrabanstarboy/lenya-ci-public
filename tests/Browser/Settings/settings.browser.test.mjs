@@ -54,30 +54,51 @@ async function openSettings(
         params.set('deleteAccount', 'true');
     }
 
-    await page.goto(fixtureUrl + '?' + params.toString());
+    const url = fixtureUrl + '?' + params.toString();
+    let lastFailure;
 
-    try {
-        await page.locator('#settings-browser-main .lenya-settings-shell').waitFor({
-            state: 'visible',
-            timeout: 15000,
-        });
-    } catch (error) {
-        const diagnostic = await page.evaluate(() => ({
-            body: document.body.innerText.slice(0, 1800),
-            appMarkup: document.querySelector('#app')?.innerHTML.slice(0, 1400),
-        }));
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+        if (attempt === 0) {
+            await page.goto(url);
+        } else {
+            await page.waitForTimeout(1000 * attempt);
+            await page.reload();
+        }
 
-        throw new Error(
-            'Settings fixture failed to render: ' +
-                JSON.stringify({
-                    pageErrors,
-                    diagnostic,
-                    cause: String(error),
-                }),
-        );
+        try {
+            await page
+                .locator('#settings-browser-main .lenya-settings-shell')
+                .waitFor({
+                    state: 'visible',
+                    timeout: 10000,
+                });
+
+            return page;
+        } catch (error) {
+            lastFailure = error;
+            const diagnostic = await page.evaluate(() => ({
+                body: document.body.innerText.slice(0, 1800),
+                appMarkup: document.querySelector('#app')?.innerHTML.slice(0, 1400),
+            }));
+
+            const isViteFallback = diagnostic.body.includes(
+                'This is the Vite development server',
+            );
+
+            if (!isViteFallback || attempt === 2) {
+                throw new Error(
+                    'Settings fixture failed to render: ' +
+                        JSON.stringify({
+                            pageErrors,
+                            diagnostic,
+                            cause: String(error),
+                        }),
+                );
+            }
+        }
     }
 
-    return page;
+    throw new Error('Settings fixture did not become ready: ' + String(lastFailure));
 }
 
 const screenshotDirectory = 'artifacts/settings-browser';
@@ -402,13 +423,21 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
 
     void it('reveals and hides only the mock recovery codes and keeps them LTR', async () => {
         await openSettings('two-factor-recovery');
+        await captureSettingsScreenshot('two-factor-recovery-initial');
 
         await page.getByRole('heading', { name: 'آزمون کدهای بازیابی' }).waitFor();
-        const reveal = page.getByRole('button', {
-            name: 'نمایش کدهای بازیابی',
-        });
+        const reveal = page.locator(
+            'button[aria-controls="recovery-codes-section"]',
+        );
         const section = page.locator('#recovery-codes-section');
 
+        assert.equal(
+            await reveal.count(),
+            1,
+            'Recovery-code toggle missing. Rendered content: ' +
+                (await page.locator('#settings-browser-main').innerText()),
+        );
+        assert.equal((await reveal.innerText()).trim(), 'نمایش کدهای بازیابی');
         assert.equal(await reveal.getAttribute('aria-expanded'), 'false');
         assert.equal(await section.getAttribute('aria-hidden'), 'true');
 
@@ -447,7 +476,9 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
             .waitFor();
 
         await dialog.locator('svg[aria-label="کد QR آزمایشی"]').waitFor();
-        const setupKey = dialog.getByLabel('کلید راه‌اندازی');
+        const setupKey = dialog.locator(
+            'input[aria-label="کلید راه‌اندازی"]',
+        );
         assert.equal(await setupKey.getAttribute('dir'), 'ltr');
         assert.equal(
             await setupKey.inputValue(),
