@@ -1,4 +1,4 @@
-<footer class="border-t border-[#e4eae2] bg-[#f3f6f1] dark:border-white/10 dark:bg-[#0e1712]">
+<footer class="landing-public-footer border-t border-[#e4eae2] bg-[#f3f6f1] dark:border-white/10 dark:bg-[#0e1712]">
     <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 sm:py-16 md:grid-cols-[1.5fr_1fr_1fr]">
         <div>
             <a href="{{ route('home') }}" class="inline-flex items-center gap-3 text-lg font-black text-[#1d3024] dark:text-white">
