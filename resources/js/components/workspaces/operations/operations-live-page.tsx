@@ -27,6 +27,9 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import ManufacturingPrerequisiteGuideDialog, {
+    type ManufacturingGuideStep,
+} from '@/components/workspaces/manufacturing/prerequisite-guide-dialog';
 import { MoneyInput } from '@/components/ui/money-input';
 import { compareDecimalAmounts, remainingDecimalAmount } from '@/lib/finance';
 
@@ -39,6 +42,12 @@ type Section =
     | 'cash-register'
     | 'pos';
 type PartyKind = 'customer' | 'supplier';
+type OperationsGuideTarget =
+    | 'product'
+    | 'warehouse'
+    | 'stock'
+    | 'transfer-warehouse'
+    | 'party';
 type Row = Record<string, unknown> & {
     id?: number | string;
     branch_id?: number | string | null;
@@ -306,6 +315,7 @@ function SelectField({
     options,
     required = false,
     disabled = false,
+    onEmptyClick,
 }: {
     label: string;
     value: string;
@@ -313,6 +323,7 @@ function SelectField({
     options: { value: string; label: string }[];
     required?: boolean;
     disabled?: boolean;
+    onEmptyClick?: () => void;
 }) {
     return (
         <label className="operations-field grid min-w-0 gap-1.5 text-sm">
@@ -330,9 +341,27 @@ function SelectField({
                 disabled={disabled}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
+                onClick={() => {
+                    if (!disabled && options.length === 0) onEmptyClick?.();
+                }}
+                onKeyDown={(event) => {
+                    if (
+                        !disabled &&
+                        options.length === 0 &&
+                        onEmptyClick &&
+                        (event.key === 'Enter' || event.key === ' ')
+                    ) {
+                        event.preventDefault();
+                        onEmptyClick();
+                    }
+                }}
                 className="operations-field-select h-11 w-full rounded-xl border border-input bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
-                <option value="">انتخاب کنید…</option>
+                <option value="">
+                    {options.length === 0 && onEmptyClick
+                        ? 'موردی موجود نیست؛ برای راهنما کلیک کنید'
+                        : 'انتخاب کنید…'}
+                </option>
                 {options.map((option) => (
                     <option key={option.value} value={option.value}>
                         {option.label}
@@ -954,6 +983,9 @@ export default function OperationsLivePage({
         incomeCategories = rows(records.incomeCategories),
         expenseCategories = rows(records.expenseCategories);
     const [values, setValues] = useState<Record<string, string>>({});
+    const [guideTarget, setGuideTarget] =
+        useState<OperationsGuideTarget | null>(null);
+    const [guideOpen, setGuideOpen] = useState(false);
     const [lineItems, setLineItems] = useState<DraftLine[]>([
         { product_id: '', quantity: '1', unit_price: '' },
     ]);
