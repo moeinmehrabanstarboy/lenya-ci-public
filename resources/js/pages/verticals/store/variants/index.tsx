@@ -763,7 +763,7 @@ export default function StoreVariants() {
     return (
         <>
             <Head title="تنوع و قیمت‌گذاری کالا | لنیا" />
-            <main dir="rtl" className="workspace-command-page workspace-command-page--store mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div dir="rtl" className="workspace-command-page workspace-command-page--store mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h1 className="text-2xl font-bold">
@@ -2465,7 +2465,7 @@ export default function StoreVariants() {
                     بارکد در محدوده همین Workspace یکتا است؛ ایجاد و ویرایش کالای
                     پایه و تنوع همگی از کنترل تکرار سمت سرور عبور می‌کنند.
                 </p>
-            </main>
+            </div>
         </>
     );
 }
