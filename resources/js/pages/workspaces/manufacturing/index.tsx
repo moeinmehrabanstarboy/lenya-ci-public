@@ -1098,7 +1098,7 @@ export default function ManufacturingIndex() {
     return (
         <>
             <Head title={'تولید و کارخانه · ' + workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--manufacturing mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
@@ -4493,7 +4493,7 @@ export default function ManufacturingIndex() {
                         footerNote="پس از ساخت هر مورد، به همین فضای کاری برگردید. اطلاعات و مجوزها دوباره از سرور بارگذاری می‌شوند؛ هیچ داده‌ای به‌صورت خودکار یا خارج از محدوده دسترسی شما ساخته نمی‌شود."
                     />
                 )}
-            </main>
+            </div>
         </>
     );
 }
