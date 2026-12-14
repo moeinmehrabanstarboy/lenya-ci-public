@@ -67,11 +67,11 @@
 
         <div class="flex shrink-0 items-center gap-2 sm:gap-3">
             @auth
-                <x-landing.button :href="route('dashboard')" size="sm" class="!h-10 !rounded-xl !bg-[#173b2e] !px-4 !text-white !shadow-md !shadow-emerald-950/10 hover:!bg-[#205541]">ورود به داشبورد <span aria-hidden="true">←</span></x-landing.button>
+                <x-landing.button :href="route('dashboard')" size="sm" class="!h-11 !rounded-xl !bg-[#173b2e] !px-4 !text-white !shadow-md !shadow-emerald-950/10 hover:!bg-[#205541]">ورود به داشبورد <span aria-hidden="true">←</span></x-landing.button>
             @else
-                <x-landing.button :href="route('login')" variant="ghost" size="sm" class="!h-10 !rounded-xl !px-3 !text-[#47564d] dark:!text-[#d4ded7]">ورود</x-landing.button>
+                <x-landing.button :href="route('login')" variant="ghost" size="sm" class="!h-11 !rounded-xl !px-3 !text-[#47564d] dark:!text-[#d4ded7]">ورود</x-landing.button>
                 @if ($canRegister)
-                    <x-landing.button :href="route('register')" size="sm" class="!h-10 !rounded-xl !bg-[#173b2e] !px-4 !text-white !shadow-md !shadow-emerald-950/10 hover:!bg-[#205541]">ساخت حساب <span aria-hidden="true">←</span></x-landing.button>
+                    <x-landing.button :href="route('register')" size="sm" class="!h-11 !rounded-xl !bg-[#173b2e] !px-4 !text-white !shadow-md !shadow-emerald-950/10 hover:!bg-[#205541]">ساخت حساب <span aria-hidden="true">←</span></x-landing.button>
                 @endif
             @endauth
         </div>
