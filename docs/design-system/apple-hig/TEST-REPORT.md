@@ -11,10 +11,10 @@ Commit: `9a2d5dfe78c617566c88bd812be6adb8f7cadc10`
 
 این نتایج فقط وضعیت مبنای development هستند؛ تست تغییرات شاخه Apple HIG نیستند.
 
-## Branch CI — SHA `b3cb957575684bf2a3ab216294ba8a9db87c0963`
+## Branch CI — SHA `a2f711ff78c221059bf04bcab8e42d62c1bdbbaa`
 Run IDs:
-- tests: `49213512365`
-- security-audit: `49213512343`
+- tests: `49214202090`
+- security-audit: `49214202095`
 
 نتایج:
 - Dependency vulnerability audit: success
@@ -22,14 +22,15 @@ Run IDs:
 - SQLite purchase receipt integrity tests: success
 - SQLite workflow regression tests: success
 - SQLite migration rollback and reapply: success
-- npm ci و Wayfinder generation: success
-- Static quality (`composer ci:check:static`): failure
+- npm ci: success؛ 0 آسیب‌پذیری گزارش‌شده در audit نصب npm
+- Wayfinder TypeScript/action generation: success
+- `vp check --no-fmt`: success — بدون warning یا lint error در 263 فایل
 
-علت شکست static quality:
-- پنج هشدار `typescript(no-floating-promises)` روی پنج فراخوانی `node:test` در فایل تست جدید.
-- گزارش Linter: 0 errors و 5 warnings؛ اسکریپت با exit code 1 متوقف شد.
-- Frontend contract tests، OpenAPI lint و build به دلیل توقف پیشین skipped شدند.
-- اصلاح: همه callbackهای تست با `void test(...)` ثبت شده‌اند تا Promiseهای برگشتی به‌صورت صریح مدیریت شوند. این اصلاح هنوز نیازمند تأیید روی SHA بعدی است.
+نتیجه فرمت:
+- `vp fmt --check` به علت یک فایل جدید `tests/Frontend/DesignSystem/lenya-design-system.test.mjs` شکست خورد.
+- لاگ: فقط همان فایل گزارش Format issues داد؛ تنظیمات Oxfmt در `vite.config.ts` با printWidth=80، tabWidth=4، singleQuote و semi حفظ شده‌اند.
+- فایل تست در Commit بعدی با الگوی فرمت تست‌های فعلی مخزن بازآرایی شد. این اصلاح هنوز نیازمند تأیید CI است.
+- Frontend contract tests و build به علت توقف در فرمت روی SHA قبلی اجرا نشدند؛ نباید سبز گزارش شوند.
 
 ## Branch implementation
 - Design token foundations و import به app.css ثبت شده‌اند.

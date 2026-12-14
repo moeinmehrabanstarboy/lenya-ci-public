@@ -59,7 +59,10 @@ void test('light and dark themes define their own interactive and semantic surfa
     assert.match(designSystem, /:root\s*\{[^}]*color-scheme:\s*light/s);
     assert.match(designSystem, /\.dark\s*\{[^}]*color-scheme:\s*dark/s);
     assert.match(designSystem, /--lenya-color-interactive-hover:/);
-    assert.match(designSystem, /--lenya-color-danger:\s*var\(--destructive\)/);
+    assert.match(
+        designSystem,
+        /--lenya-color-danger:\s*var\(--destructive\)/,
+    );
 });
 
 void test('motion and skeleton styles respect reduced-motion preferences', () => {
@@ -69,7 +72,10 @@ void test('motion and skeleton styles respect reduced-motion preferences', () =>
     assert.match(designSystem, /\.lenya-skeleton--avatar/);
     assert.match(designSystem, /\.lenya-skeleton--card/);
     assert.match(designSystem, /\.lenya-skeleton--row/);
-    assert.doesNotMatch(designSystem, /animation:\s*[^;]*infinite[^;]*;[^}]*prefers-reduced-motion/s);
+    assert.doesNotMatch(
+        designSystem,
+        /animation:\s*[^;]*infinite[^;]*;[^}]*prefers-reduced-motion/s,
+    );
 });
 
 void test('motion utilities are opt-in and avoid global page-wide animation rules', () => {
@@ -80,15 +86,20 @@ void test('motion utilities are opt-in and avoid global page-wide animation rule
 
 void test('the shared Skeleton primitive exposes semantic shapes and reduced-motion-safe styling', () => {
     for (const variant of ['text', 'avatar', 'card', 'row']) {
-        assert.match(skeletonComponent, new RegExp(`\\b${variant}: "lenya-skeleton--${variant}"`));
-        assert.match(designSystem, new RegExp(`\\.lenya-skeleton--${variant}\\b`));
+        assert.ok(
+            skeletonComponent.includes(
+                `${variant}: "lenya-skeleton--${variant}"`,
+            ),
+        );
+        assert.ok(designSystem.includes(`.lenya-skeleton--${variant}`));
     }
     assert.match(skeletonComponent, /aria-hidden="true"/);
     assert.doesNotMatch(skeletonComponent, /animate-pulse/);
 });
 
 void test('legacy navigation repository links point to the canonical public Lenya repository', () => {
-    const canonicalRepository = 'https://github.com/moeinmehrabanstarboy/lenya-ci-public';
+    const canonicalRepository =
+        'https://github.com/moeinmehrabanstarboy/lenya-ci-public';
     assert.ok(appSidebar.includes(canonicalRepository));
     assert.ok(appHeader.includes(canonicalRepository));
     assert.doesNotMatch(appSidebar, /moeinmehrabanstarboy\/lenya-project/);

@@ -38,12 +38,13 @@
 - هیچ صفحه‌ای Completed محسوب نمی‌شود.
 
 ## CI — آخرین اجرای بررسی‌شده
-Commit `b3cb957575684bf2a3ab216294ba8a9db87c0963`:
+Commit `a2f711ff78c221059bf04bcab8e42d62c1bdbbaa`:
 - `security-audit`: success
-- Full PHPUnit، purchase receipt integrity، SQLite workflow regression و migration rollback/reapply: success
-- `composer ci:check:static`: failure به علت پنج هشدار `no-floating-promises` در تست Node تازه‌اضافه‌شده.
-- تست‌ها با `void test(...)` اصلاح شده‌اند؛ باید روی Commit بعدی مجدداً از CI تأیید شوند.
-- Frontend contract tests و build به علت توقف پیش از آن مرحله روی SHA قبلی اجرا نشدند.
+- Full PHPUnit، تست integrity پرداخت، تست‌های گردش عملیات، rollback/reapply مهاجرت‌ها: success
+- npm ci، تولید Wayfinder و `vp check --no-fmt`: success؛ Lint بدون warning/error در 263 فایل.
+- `vp fmt --check`: فقط فایل تست جدید را به‌دلیل فرمت نامنطبق رد کرد.
+- تست‌های Frontend contract و Build به‌علت توقف در مرحله فرمت اجرا نشدند.
+- فایل تست طبق تنظیمات Oxfmt و سبک تست‌های موجود بازآرایی شده؛ باید در Commit بعدی تأیید شود.
 
 ## خارج از معیار تکمیل فعلی
 - هیچ صفحه‌ای به‌طور کامل مهاجرت نکرده است.
@@ -55,4 +56,4 @@ Commit `b3cb957575684bf2a3ab216294ba8a9db87c0963`:
 ## Commitهای ثبت‌شده
 - `26553004e429f56aa3229013d67396494b5f6263` — `feat(design): establish Apple HIG design foundations and inventories`
 - `b3cb957575684bf2a3ab216294ba8a9db87c0963` — `ci(design): validate Apple HIG branch on push`
-- برش Skeleton/Navigation و رفع هشدارهای تست در Commit جاری این فایل ثبت شده است؛ SHA نهایی باید از GitHub branch head خوانده شود.
+- `a2f711ff78c221059bf04bcab8e42d62c1bdbbaa` — `fix(design): migrate skeleton primitive and correct navigation links`
