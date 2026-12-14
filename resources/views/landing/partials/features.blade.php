@@ -1,4 +1,4 @@
-<section id="features" class="scroll-mt-28 bg-[#fbfcf9] py-20 sm:py-28 dark:bg-[#111a16]">
+<section id="features" class="landing-public-features scroll-mt-28 bg-[#fbfcf9] py-20 sm:py-28 dark:bg-[#111a16]">
     <div class="mx-auto max-w-7xl px-4 sm:px-6">
         <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div class="max-w-2xl">
@@ -29,7 +29,7 @@
         </div>
     </div>
 
-    <div id="businesses" class="mx-auto mt-24 max-w-7xl scroll-mt-28 px-4 sm:px-6 sm:mt-32">
+    <div id="businesses" class="landing-public-industries mx-auto mt-24 max-w-7xl scroll-mt-28 px-4 sm:px-6 sm:mt-32">
         <div class="rounded-[2rem] border border-[#e3eae1] bg-[#f1f5ef] p-6 sm:p-9 lg:p-11 dark:border-white/10 dark:bg-[#17251d]">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
