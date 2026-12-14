@@ -177,7 +177,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
             ]}
         >
             <Head title="مدیریت کمپین‌ها | Lenya Growth" />
-            <main dir="rtl" className="admin-growth-page admin-growth-page--campaigns space-y-6 p-4 sm:p-6 lg:p-8">
+            <div dir="rtl" className="admin-growth-page admin-growth-page--campaigns space-y-6 p-4 sm:p-6 lg:p-8">
                 <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p className="text-sm font-bold text-emerald-600">
@@ -954,7 +954,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                         )}
                     </div>
                 </section>
-            </main>
+            </div>
         </AppLayout>
     );
 }
