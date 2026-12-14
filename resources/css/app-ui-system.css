@@ -1691,3 +1691,37 @@ input[type='range'] {
         transition: none !important;
     }
 }
+
+
+/* Segmented controls and navigation-menu items use the same touch geometry. */
+[data-slot='toggle-group-item'] {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+}
+
+[data-slot='navigation-menu-trigger'] {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+}
+
+[data-slot='navigation-menu-link'] {
+    min-height: 2.75rem;
+    justify-content: center;
+    border-radius: var(--lenya-radius-control);
+}
+
+[data-slot='breadcrumb-link'],
+[data-slot='breadcrumb-page'] {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    border-radius: var(--lenya-radius-control);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-slot='toggle-group-item'],
+    [data-slot='navigation-menu-trigger'],
+    [data-slot='navigation-menu-link'] {
+        transition: none !important;
+    }
+}
