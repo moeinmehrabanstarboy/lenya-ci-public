@@ -90,23 +90,30 @@ jobs:
       - name: Install application dependencies
         run: npm ci
 
-      - name: Format Settings browser suite in the CI workspace
-        run: ./node_modules/.bin/vp fmt tests/Browser/Settings/settings.browser.test.mjs
+      - name: Format Settings browser fixture and test suite in the CI workspace
+        run: ./node_modules/.bin/vp fmt tests/Browser/Settings/settings.browser.test.mjs tests/Browser/Settings/fixture.html
 
-      - name: Upload canonical Settings browser test source
+      - name: Upload canonical Settings browser sources
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: settings-browser-formatted-source-${{ github.run_id }}
-          path: tests/Browser/Settings/settings.browser.test.mjs
+          path: |
+            tests/Browser/Settings/settings.browser.test.mjs
+            tests/Browser/Settings/fixture.html
           if-no-files-found: error
           retention-days: 3
 
-      - name: Expose canonical formatted source for branch synchronization
+      - name: Expose canonical formatted sources for branch synchronization
         run: |
-          printf '%s\\n' 'BEGIN_SETTINGS_BROWSER_TEST_BASE64'
+          echo 'BEGIN_SETTINGS_BROWSER_TEST_BASE64'
           base64 -w 0 tests/Browser/Settings/settings.browser.test.mjs
-          printf '\\n%s\\n' 'END_SETTINGS_BROWSER_TEST_BASE64'
+          echo
+          echo 'END_SETTINGS_BROWSER_TEST_BASE64'
+          echo 'BEGIN_SETTINGS_BROWSER_FIXTURE_BASE64'
+          base64 -w 0 tests/Browser/Settings/fixture.html
+          echo
+          echo 'END_SETTINGS_BROWSER_FIXTURE_BASE64'
 
       - name: Install isolated browser QA dependencies
         run: |
@@ -117,12 +124,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          LARAVEL_BYPASS_ENV_CHECK=1 npm run dev -- --force --host 127.0.0.1 --port 4174 > /tmp/lenya-settings-vite.log 2>&1 &
+          LARAVEL_BYPASS_ENV_CHECK=1 npm run dev -- --force --cors --host 127.0.0.1 --port 4174 > /tmp/lenya-settings-vite.log 2>&1 &
           php -S 127.0.0.1:4175 -t . > /tmp/lenya-settings-fixture.log 2>&1 &
           for attempt in {1..60}; do
             if grep -Eq "dependenc(y|ies) optimized:" /tmp/lenya-settings-vite.log && \
               curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4175/tests/Browser/Settings/fixture.html | grep -q 'harness.tsx' && \
-              curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4174/tests/Browser/Settings/harness.tsx >/dev/null; then
+              curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4174/tests/Browser/Settings/harness.tsx >/dev/null && \
+              curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4174/@react-refresh >/dev/null; then
               sleep 8
               echo "Static Settings HTML and Vite TSX module servers are ready."
               exit 0
