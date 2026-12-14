@@ -11,4 +11,14 @@
 - کلاس‌های پایه focus، motion و skeleton شکل‌محور اضافه شدند؛ Reduced Motion رعایت شد.
 - تست قراردادی Node و ثبت آن در frontend contracts انجام شد.
 - Branch governance و AGENTS برای مأموریت Apple HIG ثبت شدند.
-- Triggerهای push تست و امنیت برای شاخه اختصاصی اضافه شدند.
+
+## Commit b3cb957 — CI triggers
+- Triggerهای push تست و امنیت فقط برای شاخه اختصاصی مأموریت افزوده شدند.
+- Workflow امنیتی روی HEAD شاخه موفق شد.
+- اجرای تست‌های Backend موفق بود؛ static quality در تست Node جدید پنج هشدار no-floating-promises پیدا کرد و مراحل Frontend/build اجرا نشدند.
+
+## برش بعدی — Skeleton و Navigation
+- Skeleton مشترک به variantهای text/avatar/card/row و fallback قابل استفاده با Reduced Motion تبدیل شد.
+- لینک مخزن در AppSidebar و AppHeader به مخزن رسمی جاری Lenya اصلاح و برچسب فارسی AppSidebar تصحیح شد.
+- تست قرارداد برای Skeleton، توکن‌های کامل‌تر و مقصد لینک‌ها گسترش یافت؛ Promiseهای callback تست با `void test(...)` مدیریت شدند.
+- Route Inventory از روی درخت واقعی کامل شد: `routes/settings.php` و ۱۰ اعلان آن اضافه شدند؛ total static declarations = 545.

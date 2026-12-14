@@ -9,12 +9,24 @@ const designSystem = readFileSync(
     fromRoot('../../../resources/css/lenya-design-system.css'),
     'utf8',
 );
+const skeletonComponent = readFileSync(
+    fromRoot('../../../resources/js/components/ui/skeleton.tsx'),
+    'utf8',
+);
+const appSidebar = readFileSync(
+    fromRoot('../../../resources/js/components/app-sidebar.tsx'),
+    'utf8',
+);
+const appHeader = readFileSync(
+    fromRoot('../../../resources/js/components/app-header.tsx'),
+    'utf8',
+);
 
-test('the Lenya design-system foundation is loaded by the primary stylesheet', () => {
+void test('the Lenya design-system foundation is loaded by the primary stylesheet', () => {
     assert.match(appCss, /@import\s+['"]\.\/lenya-design-system\.css['"]/);
 });
 
-test('semantic tokens cover surfaces, content, status, typography and layout', () => {
+void test('semantic tokens cover surfaces, content, status, typography and layout', () => {
     for (const token of [
         '--lenya-color-canvas',
         '--lenya-color-surface',
@@ -25,6 +37,14 @@ test('semantic tokens cover surfaces, content, status, typography and layout', (
         '--lenya-color-danger',
         '--lenya-font-family',
         '--lenya-line-height-body',
+        '--lenya-letter-spacing-tight',
+        '--lenya-opacity-muted',
+        '--lenya-opacity-disabled',
+        '--lenya-blur-overlay',
+        '--lenya-icon-size-sm',
+        '--lenya-icon-size-md',
+        '--lenya-icon-size-lg',
+        '--lenya-icon-size-xl',
         '--lenya-space-4',
         '--lenya-radius-card',
         '--lenya-shadow-raised',
@@ -35,14 +55,14 @@ test('semantic tokens cover surfaces, content, status, typography and layout', (
     }
 });
 
-test('light and dark themes define their own interactive and semantic surfaces', () => {
+void test('light and dark themes define their own interactive and semantic surfaces', () => {
     assert.match(designSystem, /:root\s*\{[^}]*color-scheme:\s*light/s);
     assert.match(designSystem, /\.dark\s*\{[^}]*color-scheme:\s*dark/s);
     assert.match(designSystem, /--lenya-color-interactive-hover:/);
     assert.match(designSystem, /--lenya-color-danger:\s*var\(--destructive\)/);
 });
 
-test('motion and skeleton styles respect reduced-motion preferences', () => {
+void test('motion and skeleton styles respect reduced-motion preferences', () => {
     assert.match(designSystem, /prefers-reduced-motion:\s*no-preference/);
     assert.match(designSystem, /prefers-reduced-motion:\s*reduce/);
     assert.match(designSystem, /\.lenya-skeleton--text/);
@@ -52,8 +72,25 @@ test('motion and skeleton styles respect reduced-motion preferences', () => {
     assert.doesNotMatch(designSystem, /animation:\s*[^;]*infinite[^;]*;[^}]*prefers-reduced-motion/s);
 });
 
-test('motion utilities are opt-in and avoid global page-wide animation rules', () => {
+void test('motion utilities are opt-in and avoid global page-wide animation rules', () => {
     assert.match(designSystem, /\.lenya-motion-enter/);
     assert.match(designSystem, /\.lenya-motion-fade/);
     assert.doesNotMatch(designSystem, /(^|\n)\s*\*\s*\{[^}]*animation\s*:/s);
+});
+
+void test('the shared Skeleton primitive exposes semantic shapes and reduced-motion-safe styling', () => {
+    for (const variant of ['text', 'avatar', 'card', 'row']) {
+        assert.match(skeletonComponent, new RegExp(`\\b${variant}: "lenya-skeleton--${variant}"`));
+        assert.match(designSystem, new RegExp(`\\.lenya-skeleton--${variant}\\b`));
+    }
+    assert.match(skeletonComponent, /aria-hidden="true"/);
+    assert.doesNotMatch(skeletonComponent, /animate-pulse/);
+});
+
+void test('legacy navigation repository links point to the canonical public Lenya repository', () => {
+    const canonicalRepository = 'https://github.com/moeinmehrabanstarboy/lenya-ci-public';
+    assert.ok(appSidebar.includes(canonicalRepository));
+    assert.ok(appHeader.includes(canonicalRepository));
+    assert.doesNotMatch(appSidebar, /moeinmehrabanstarboy\/lenya-project/);
+    assert.doesNotMatch(appHeader, /laravel\/react-starter-kit/);
 });

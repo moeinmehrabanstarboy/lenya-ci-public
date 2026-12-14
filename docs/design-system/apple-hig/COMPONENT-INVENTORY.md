@@ -71,7 +71,7 @@
 | `resources/js/components/ui/separator.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ui/sheet.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ui/sidebar.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/ui/skeleton.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/skeleton.tsx` | primitive پایه مهاجرت شد؛ تست و بازبینی بصری در انتظار |
 | `resources/js/components/ui/sonner.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ui/spinner.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ui/toggle-group.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |

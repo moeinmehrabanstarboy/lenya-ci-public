@@ -3,7 +3,7 @@
 ## دامنه استخراج
 - 29 فایل PHP زیر `routes/`
 - 131 صفحه React در `resources/js/pages/`
-- 535 اعلان مستقیم `Route::...` در اسکن متنی اولیه روی فایل‌های Route
+- 545 اعلان مستقیم `Route::...` در اسکن متنی اولیه روی فایل‌های Route
 - این شمارش static است، نه جایگزین `php artisan route:list`. Prefix، middleware، group، macro و route registrar باید در runtime resolve شوند.
 
 ## فایل‌های Route
@@ -30,6 +30,7 @@
 - `routes/personal-finance-recurring.php`
 - `routes/projects.php`
 - `routes/restaurant.php`
+- `routes/settings.php`
 - `routes/sms.php`
 - `routes/store-catalog.php`
 - `routes/vertical-reports.php`
@@ -60,6 +61,7 @@
 | `routes/personal-finance-recurring.php` | 6 | قواعد و occurrence تراکنش‌های تکرارشونده |
 | `routes/projects.php` | 28 | پروژه، قرارداد، WBS، پیشرفت، گردش مالی و اسناد |
 | `routes/restaurant.php` | 35 | میز، سفارش، آشپزخانه، رزرو، منو، انبار و پرداخت |
+| `routes/settings.php` | 10 | پروفایل، امنیت، گذرواژه، نشست‌ها، ظاهر و passkey discovery |
 | `routes/sms.php` | 8 | تنظیمات، قالب، رضایت و ارسال پیامک |
 | `routes/store-catalog.php` | 11 | محصول، تنوع، فهرست قیمت و رزرو موجودی |
 | `routes/web.php` | 89 | صفحه اصلی، داشبورد، مالی شخصی، اشتراک، Workspace، شعبه و اعضا |

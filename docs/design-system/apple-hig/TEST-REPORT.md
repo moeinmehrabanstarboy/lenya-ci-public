@@ -1,9 +1,9 @@
 # Test Report
 
-## Baseline (development)
+## Baseline — development
 Commit: `9a2d5dfe78c617566c88bd812be6adb8f7cadc10`
 
-در GitHub Actions آخرین وضعیت قابل مشاهده روی این SHA:
+آخرین وضعیت Actions مشاهده‌شده در مبنا:
 - `tests`: success
 - `security-audit`: success
 - `ai-browser-validation`: success
@@ -11,15 +11,34 @@ Commit: `9a2d5dfe78c617566c88bd812be6adb8f7cadc10`
 
 این نتایج فقط وضعیت مبنای development هستند؛ تست تغییرات شاخه Apple HIG نیستند.
 
-## Branch changes — Commit `26553004e429f56aa3229013d67396494b5f6263`
-- CSS foundations و import آن در app.css ثبت شده‌اند.
-- تست Node قرارداد Design System به `test:frontend:contracts` افزوده شده است.
-- push trigger در workflowهای tests و security-audit برای همین شاخه به‌صورت دقیق اضافه شده است.
-- نتیجه تست شاخه هنوز در GitHub Actions تأیید نشده است.
-- Build، TypeScript، full frontend contracts، Laravel tests، Pint، browser/visual regression، responsive/RTL و security: تا زمان اجرای workflow pending هستند.
+## Branch CI — SHA `b3cb957575684bf2a3ab216294ba8a9db87c0963`
+Run IDs:
+- tests: `49213512365`
+- security-audit: `49213512343`
+
+نتایج:
+- Dependency vulnerability audit: success
+- Full SQLite PHPUnit suite: success
+- SQLite purchase receipt integrity tests: success
+- SQLite workflow regression tests: success
+- SQLite migration rollback and reapply: success
+- npm ci و Wayfinder generation: success
+- Static quality (`composer ci:check:static`): failure
+
+علت شکست static quality:
+- پنج هشدار `typescript(no-floating-promises)` روی پنج فراخوانی `node:test` در فایل تست جدید.
+- گزارش Linter: 0 errors و 5 warnings؛ اسکریپت با exit code 1 متوقف شد.
+- Frontend contract tests، OpenAPI lint و build به دلیل توقف پیشین skipped شدند.
+- اصلاح: همه callbackهای تست با `void test(...)` ثبت شده‌اند تا Promiseهای برگشتی به‌صورت صریح مدیریت شوند. این اصلاح هنوز نیازمند تأیید روی SHA بعدی است.
+
+## Branch implementation
+- Design token foundations و import به app.css ثبت شده‌اند.
+- Skeleton دارای variantهای text/avatar/card/row و Reduced Motion support است.
+- دو URL قدیمی مخزن در AppSidebar و AppHeader اصلاح شده‌اند.
+- Route inventory شامل هر 29 فایل و 545 اعلان static است.
 
 ## محدودیت اجرایی
-محیط این اجرا Git، Node 22 و PHP 8.4 دارد، اما Composer نصب نیست و دسترسی DNS به GitHub از Container در دسترس نبود؛ بنابراین clone پروژه و اجرای وابستگی‌ها/Build محلی ممکن نشد. هیچ ادعایی درباره اجرای محلی Laravel، MySQL یا مرورگر روی دستگاه کاربر ثبت نمی‌شود. تست معتبر باید از Actions روی SHA دقیق همین شاخه بیاید.
+از این محیط clone مستقیم از GitHub به دلیل عدم دسترسی DNS به github.com ممکن نشد و Composer نیز در Container نصب نیست. اجرای محلی WAMP/Windows کاربر نیز از این محیط قابل اجرا نیست. بنابراین تست معتبر پروژه از GitHub Actions روی SHA دقیق شاخه ثبت می‌شود؛ هیچ ادعایی درباره اجرای Laravel/MySQL/Browser روی دستگاه کاربر نشده است.
 
 ## Acceptance record
-هر آزمایش باید با SHA دقیق، فرمان، Exit Code و خلاصه نتیجه ثبت شود. تست ناموفق خارج از دامنه نیز باید مستند شود، نه حذف یا مخفی.
+برای هر تست، SHA دقیق، workflow/run ID، نتیجه و لاگ مرتبط ثبت شود. تست ناموفق خارج از دامنه نیز باید مستند و از خطاهای ناشی از همین مأموریت تفکیک شود.

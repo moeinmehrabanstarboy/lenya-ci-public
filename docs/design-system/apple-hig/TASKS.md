@@ -5,8 +5,9 @@
 - [x] شاخه اختصاصی از development ساخته شود.
 - [x] درخت پروژه و تعداد صفحات/کامپوننت‌ها/Routeها استخراج شود.
 - [x] نسخه‌های واقعی وابستگی‌ها و Theme/فونت بررسی شود.
-- [ ] شاخه در AGENTS.md و branch-governance.md ثبت شود.
-- [ ] مستندات مأموریت و Checkpoint در شاخه Commit شود.
+- [x] شاخه در AGENTS.md و branch-governance.md ثبت شود.
+- [x] مستندات مأموریت و Checkpoint در شاخه Commit شود.
+- [x] عدد Route static با فایل routes/settings.php تصحیح شود.
 
 ## استانداردهای طراحی
 - [ ] ماتریس HIG به الگوهای Lenya و RTL تبدیل شود.
@@ -20,7 +21,8 @@
 - [ ] Input، Select، Checkbox، Radio، Switch، Date/Time و Currency Input
 - [ ] Card، Table، Data Grid، Filters، Sorting و Pagination
 - [ ] Alert، Toast، Dialog، Sheet، Popover و Tooltip
-- [ ] Skeleton، Spinner، Progress، Empty و Error states
+- [x] Skeleton پایه با variantهای text/avatar/card/row پیاده‌سازی شد؛ تست بصری و پذیرش CI pending است.
+- [ ] Spinner، Progress، Empty و Error states
 - [ ] تمام اجزای اختصاصی در Component Inventory تعیین تکلیف شوند.
 
 ## مهاجرت محصول
@@ -42,10 +44,10 @@
 
 ## کنترل کیفیت
 - [ ] Route runtime export با `php artisan route:list` ذخیره شود.
-- [ ] لینک‌های داخلی و مقصدهای URL مستقیم بررسی شوند.
+- [ ] لینک‌های داخلی و مقصدهای URL مستقیم بررسی شوند؛ دو مقصد لینک مخزن legacy در AppSidebar و AppHeader اصلاح شدند.
 - [ ] مالک/اپراتور و سایر نقش‌ها با تست‌های منفی کنترل شوند.
 - [ ] Tenant/Workspace/Branch isolation بررسی شود.
-- [ ] تست‌های Node، TypeScript، Laravel و Frontend اجرا شوند.
+- [ ] تست‌های Node، TypeScript، Laravel و Frontend اجرا شوند؛ Backend CI قبلی موفق، static quality به علت هشدار تست جدید شکست خورده و اصلاح شده است.
 - [ ] Playwright/Browser و Screenshot Regression اجرا شوند.
 - [ ] تست Responsive، RTL، Scroll، Reduced Motion و کنتراست انجام شود.
 - [ ] Bundle، CLS، CPU و انیمیشن اندازه‌گیری شوند.
