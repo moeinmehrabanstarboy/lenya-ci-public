@@ -86,4 +86,4 @@ class PruneGrowthMediaAssets extends Command
 
         return self::SUCCESS;
     }
-}
+} 
