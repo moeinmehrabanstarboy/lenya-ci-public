@@ -243,7 +243,7 @@ function Field({
     placeholder?: string;
 }) {
     return (
-        <label className="grid min-w-0 gap-1.5 text-sm">
+        <label className="workspace-command-page workspace-command-page--manufacturing grid min-w-0 gap-1.5 text-sm">
             <span className="font-medium">{label}</span>
             {type === 'date' || type === 'datetime-local' || type === 'time' ? (
                 <PersianDateInput
