@@ -9,6 +9,10 @@ const designSystem = readFileSync(
     fromRoot('../../../resources/css/lenya-design-system.css'),
     'utf8',
 );
+const appUiSystem = readFileSync(
+    fromRoot('../../../resources/css/app-ui-system.css'),
+    'utf8',
+);
 const navigationCss = readFileSync(
     fromRoot('../../../resources/css/app-navigation.css'),
     'utf8',
@@ -210,5 +214,68 @@ void test('workspace cards preserve financial, branch, vertical and read-only ac
             workspaceCard.includes(contract),
             `Missing workspace-card contract: ${contract}`,
         );
+    }
+});
+
+
+void test('shared application surfaces and controls follow semantic HIG tokens', () => {
+    for (const token of [
+        '--lenya-color-canvas',
+        '--lenya-color-surface',
+        '--lenya-color-content',
+        '--lenya-color-interactive',
+        '--lenya-color-danger',
+        '--lenya-radius-control',
+        '--lenya-radius-card',
+        '--lenya-duration-fast',
+        '--lenya-easing-standard',
+    ]) {
+        assert.ok(appUiSystem.includes(token), `Missing shared UI token: ${token}`);
+    }
+
+    for (const slot of [
+        'card',
+        'input',
+        'select-trigger',
+        'select-content',
+        'dropdown-menu-content',
+        'checkbox',
+        'toggle',
+        'toggle-group-item',
+        'dialog-content',
+        'sheet-content',
+        'tooltip-content',
+        'alert',
+        'badge',
+    ]) {
+        assert.ok(appUiSystem.includes(`data-slot="${slot}"`), `Missing shared slot: ${slot}`);
+    }
+
+    assert.match(appUiSystem, /:focus-visible/);
+    assert.match(appUiSystem, /aria-invalid/);
+    assert.match(appUiSystem, /prefers-reduced-motion:\s*reduce/);
+    assert.doesNotMatch(
+        appUiSystem,
+        /radial-gradient|linear-gradient|translateY\(|letter-spacing:\s*-/,
+    );
+});
+
+void test('shared utility classes keep their existing application contracts', () => {
+    for (const utility of [
+        'lenya-page-heading',
+        'lenya-page-actions',
+        'lenya-form-actions',
+        'lenya-toolbar-actions',
+        'lenya-form-grid',
+        'lenya-form-field',
+        'lenya-form-field--full',
+        'lenya-form-section',
+        'lenya-filter-bar',
+        'lenya-table-shell',
+        'lenya-empty-state',
+        'lenya-metric-grid',
+        'lenya-interactive-card',
+    ]) {
+        assert.ok(appUiSystem.includes(`.${utility}`), `Missing shared utility: ${utility}`);
     }
 });

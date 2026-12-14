@@ -343,12 +343,15 @@ jobs:
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
 
-      - name: Emit canonical Oxfmt output for design-system contract
+      - name: Emit canonical Oxfmt output for shared UI system
         run: |
-          npm exec -- vp fmt tests/Frontend/DesignSystem/lenya-design-system.test.mjs
-          printf '%s\\n' 'BEGIN_LENYA_OXFMT_BASE64'
-          base64 -w 0 tests/Frontend/DesignSystem/lenya-design-system.test.mjs
-          printf '%s\\n' 'END_LENYA_OXFMT_BASE64'
+          npm exec -- vp fmt tests/Frontend/DesignSystem/lenya-design-system.test.mjs resources/css/app-ui-system.css
+          for target in tests/Frontend/DesignSystem/lenya-design-system.test.mjs resources/css/app-ui-system.css; do
+            marker="$(printf '%s' "$target" | tr '/.-' '___')"
+            printf 'BEGIN_LENYA_OXFMT_%s_BASE64\\n' "$marker"
+            base64 -w 0 "$target"
+            printf '\\nEND_LENYA_OXFMT_%s_BASE64\\n' "$marker"
+          done
 
       - name: Run static quality checks
         run: composer ci:check:static
