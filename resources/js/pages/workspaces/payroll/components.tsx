@@ -71,7 +71,7 @@ export default function PayrollComponentsPage({
     return (
         <>
             <Head title={'مولفه‌های حقوق - ' + workspace.name} />
-            <main
+            <div
                 className="workspace-command-page workspace-command-page--payroll mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8"
                 dir="rtl"
             >
@@ -278,7 +278,7 @@ export default function PayrollComponentsPage({
                         </div>
                     )}
                 </section>
-            </main>
+            </div>
         </>
     );
 }
