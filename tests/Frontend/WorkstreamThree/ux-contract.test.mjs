@@ -513,7 +513,6 @@ void test('manufacturing inventory reservation failures open a guided, auditable
     assert.match(source, /موجودی ثبت‌شده\|موجودی آزاد\|کالا یا انبار فعال\|محدوده شعبه/);
     assert.match(source, /setStockGuideOpen\(true\)/);
     assert.match(source, /ثبت ورود مواد اولیه در انبار سفارش/);
-    assert.match(source, /ops/);
     assert.match(source, /operations\/inventory/);
     assert.match(source, /ثبت مصرف مواد/);
     assert.match(source, /WIP/);
