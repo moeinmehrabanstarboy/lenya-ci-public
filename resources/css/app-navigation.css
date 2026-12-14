@@ -1,4 +1,4 @@
-/* Lenya's product navigation — clear hierarchy, restrained materials, and RTL-safe spacing. */
+/* Product navigation: clear hierarchy, restrained materials, RTL-aware spacing. */
 .lenya-app-nav {
     position: relative;
     isolation: isolate;
@@ -39,7 +39,8 @@
     white-space: nowrap;
     transition:
         color var(--lenya-duration-fast) var(--lenya-easing-standard),
-        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast)
+            var(--lenya-easing-standard),
         border-color var(--lenya-duration-fast) var(--lenya-easing-standard);
 }
 
@@ -67,13 +68,18 @@
     background-color: var(--lenya-color-surface);
     box-shadow: none;
     transition:
-        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast)
+            var(--lenya-easing-standard),
         border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
         color var(--lenya-duration-fast) var(--lenya-easing-standard);
 }
 
 .lenya-command-trigger:hover {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 28%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 28%,
+        var(--lenya-color-border)
+    );
     background-color: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
 }
@@ -99,12 +105,17 @@
     border-color: var(--lenya-color-border);
     transition:
         border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
-        background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+        background-color var(--lenya-duration-fast)
+            var(--lenya-easing-standard);
 }
 
 .lenya-nav-tenant:hover,
 .lenya-nav-user:hover {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 28%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 28%,
+        var(--lenya-color-border)
+    );
     background-color: var(--lenya-color-surface-secondary);
 }
 
@@ -171,7 +182,12 @@
 
 .lenya-command-search-wrap:focus-within {
     border-color: var(--lenya-color-interactive);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lenya-color-interactive) 14%, transparent);
+    box-shadow: 0 0 0 3px
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 14%,
+            transparent
+        );
 }
 
 .lenya-command-card {
@@ -180,22 +196,35 @@
     background-color: var(--lenya-color-surface);
     transition:
         border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
-        background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+        background-color var(--lenya-duration-fast)
+            var(--lenya-easing-standard);
 }
 
 .lenya-command-card:hover,
 .lenya-command-card:focus-visible {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 38%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 38%,
+        var(--lenya-color-border)
+    );
     background-color: var(--lenya-color-interactive-soft);
 }
 
 .lenya-command-card.is-active {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 48%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 48%,
+        var(--lenya-color-border)
+    );
     background-color: var(--lenya-color-interactive-soft);
 }
 
 .lenya-command-icon {
-    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 16%, var(--lenya-color-border));
+    border: 1px solid color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 16%,
+        var(--lenya-color-border)
+    );
     background-color: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
 }
