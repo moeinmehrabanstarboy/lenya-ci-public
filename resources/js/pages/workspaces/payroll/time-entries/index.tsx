@@ -144,7 +144,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
     return (
         <>
             <Head title={'کارکرد و مرخصی ـ ' + props.workspace.name} />
-            <main dir="rtl" className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div dir="rtl" className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="space-y-2">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/payroll'}
@@ -540,7 +540,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                         </article>
                     ))}
                 </section>
-            </main>
+            </div>
         </>
     );
 }
