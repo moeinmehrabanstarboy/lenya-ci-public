@@ -345,4 +345,4 @@ class OllamaModelDiscovery
 
         return Cache::store(is_string($storeName) && $storeName !== '' ? $storeName : null);
     }
-}
+} 
