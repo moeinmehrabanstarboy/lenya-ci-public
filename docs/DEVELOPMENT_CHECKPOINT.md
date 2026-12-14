@@ -454,3 +454,30 @@ Settings Browser run `49399230198`:
 
 ### Next action
 Inspect run `49400505753`; resolve any residual 2FA fixture, OTP, accessibility or screenshot issues. Verify the artifact contains the expected visual captures and that no mutating request was made. Then update TEST-REPORT and TASKS with actual results.
+
+
+## Resume checkpoint — Settings browser stabilization on development (2026-12-14)
+
+**Latest code HEAD verified:** `0f9bc756bd29cdf53368c2302cdf4449c2268b55` (`development`).
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`; compare against `main` is identical (0 ahead / 0 behind). No merge or PR was performed.
+
+### Work since the previous checkpoint
+- The previous exact-head run on `88ca0d1` completed with Settings Browser failure (3/10 failures) and Quality failure caused by the unformatted browser test file; MySQL and security audit passed.
+- Browser failures were traced to Vite serving its fallback page during dependency optimization, a contrast issue in the delete-account dialog description, and a brittle recovery-code accessible-name locator.
+- The current development branch includes follow-up fixes: the delete-account description uses foreground text; the recovery-code test uses the stable `aria-controls` hook; and the Settings HTML fixture is served separately by PHP on port 4175 while Vite serves the TSX module on port 4174. The retry/warm-up race was removed.
+- The Settings workflow now formats the browser test in the CI workspace and uploads the canonical formatted source for synchronization. No production mutation is exercised by the fixture.
+
+### Exact-head validation in progress for `0f9bc75`
+- Settings Browser run `49403590938`: in progress; fixture startup completed and Playwright suite is running.
+- Main Tests run `49403590927`: in progress. At checkpoint time, the Piper/Faster-Whisper round-trip job succeeded; SQLite PHPUnit and other browser/live inference jobs were still running. Generic `format` and `format-commit` plus gated authenticated staging load were skipped, not passed.
+- Independent MySQL run `49403590944`: in progress; migrations completed and full Laravel suite running.
+- Security audit run `49403590923`: success.
+- Do not report the branch as fully green until every required run above reaches a terminal conclusion and all failures are inspected.
+
+### Next action
+1. Poll runs `49403590938`, `49403590927`, and `49403590944` to completion; inspect exact failing job logs if any.
+2. Verify Settings screenshots artifact and that the mutation guard observed no POST/PUT/PATCH/DELETE request.
+3. If CI formatting remains the only failure, retrieve the canonical formatted test source from the Settings workflow artifact/log and commit that source on `development`; rerun exact-head Quality and Settings Browser.
+4. Update `STATUS.md`, `TASKS.md`, and `TEST-REPORT.md` with actual final results, then resume keyboard/screen-reader evidence and the next page family.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; preserve historical branches.
