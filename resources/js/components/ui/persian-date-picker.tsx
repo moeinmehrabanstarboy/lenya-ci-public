@@ -170,10 +170,11 @@ function DateCalendar({
     return (
         <div
             role="dialog"
+            data-slot="persian-date-calendar"
             aria-label="تقویم خورشیدی"
             className="absolute right-0 top-[calc(100%+0.5rem)] z-[70] w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl"
         >
-            <div className="bg-gradient-to-l from-primary/15 via-primary/5 to-transparent p-3">
+            <div className="persian-date-calendar-header p-3">
                 <div className="flex items-center justify-between gap-2">
                     <button
                         type="button"
