@@ -1,6 +1,6 @@
 # Fakap — Implementation Roadmap
 
-All implementation is confined to `feature/lenya-pricing-dashboard-fakap-2026-12-13`. Integration target is `development`; `main` must stay unchanged until owner local acceptance.
+All implementation is confined to feature/lenya-pricing-dashboard-fakap-2026-12-13. Integration target is development; main must stay unchanged until owner local acceptance. The application source candidate 4166921 passed all applicable exact-head CI workflows.
 
 ## A — Repository discovery and baseline
 - [x] Verify repository, branch, remote heads, permissions and PR ownership.
@@ -17,7 +17,7 @@ All implementation is confined to `feature/lenya-pricing-dashboard-fakap-2026-12
 - [x] Define Tenant as payer account using the existing one-subscription-per-tenant architecture.
 - [x] Add deterministic personal owner relation and fail-closed migration behavior.
 - [x] Preserve legacy plan contracts; add a separate published catalogue.
-- [x] Define finite Enterprise capacity and separate optional member/branch entitlements.
+- [x] Define finite Enterprise capacity configuration and separate optional member/branch entitlements.
 - [x] Define owner-selected downgrade retention and read-only over-capacity behavior.
 
 ## C — Backend domain and billing
@@ -29,7 +29,7 @@ All implementation is confined to `feature/lenya-pricing-dashboard-fakap-2026-12
 - [x] Add Start/Growth/Professional (1/3/10) and an unpublished Enterprise placeholder.
 - [x] Add plan/module entitlements and profile-module compatibility enforcement.
 - [x] Preserve active legacy plan definitions and paid subscriber contracts.
-- [x] Add platform-admin controls for finite caps and modules on the new catalogue only.
+- [x] Add platform-admin controls for finite caps and modules on the new catalogue, including unpublished Enterprise.
 - [x] Protect plan changes during active subscriptions and uncertain payment states.
 - [x] Reuse current Vandar/Stripe adapter, Payment ledger and webhook models.
 - [x] Implement owner-selected downgrade and provider-driven upgrade reconciliation.
@@ -55,17 +55,19 @@ All implementation is confined to `feature/lenya-pricing-dashboard-fakap-2026-12
 - [x] Keep optional member/branch caps visually unconfigured when no policy is approved.
 - [x] Add secure upgrade/downgrade journeys and non-intrusive capacity guidance.
 - [x] Add platform-admin plan quota/module control page.
-- [x] Record at least five current product design references and Lenya-specific adaptations.
-- [ ] Complete visual/responsive/accessibility review on desktop, tablet and mobile.
+- [x] Record six design references and Lenya-specific adaptations.
 - [x] Keep /ai and Juliet design/voice outside the mission.
+- [ ] TODO Manual visual pass on real app across tablet/mobile RTL, empty/error/loading states and pixel-level comparison.
 
 ## G — Quality and integration
-- [x] Add backend and frontend contract regression coverage for quota, isolation, downgrade and profiles.
-- [ ] Complete exact-head SQLite and static-quality workflow after formatting corrections.
-- [ ] Complete exact-head MySQL 8.4 migration/test/rollback workflow.
-- [ ] Complete exact-head payment, webhook, dependency-security and Assistant 1/2/3 workflows.
-- [ ] Complete exact-head TypeScript, frontend contracts, format and production build.
-- [ ] Perform browser/responsive/accessibility checks; the current Assistant 4 browser workflow excludes the Fakap branch.
-- [ ] Review the final PR #141 diff after development synchronization.
-- [ ] Merge only after exact-head checks pass and the owner explicitly approves.
-- [ ] Keep main unchanged until owner local acceptance.
+- [x] Backend and frontend contract regression coverage for quota, isolation, downgrade and profiles.
+- [x] Exact-head full SQLite suite, workflow regressions and migration rollback/reapply.
+- [x] Exact-head full MySQL 8.4 suite in Operations workflow, including migration rollback/reapply.
+- [x] Exact-head full MySQL 8.4 suite in Assistant 2 workflow, including migration rollback/reapply.
+- [x] Exact-head payment gateway, webhook, dependency-security and Assistant 1/2/3 workflows.
+- [x] Exact-head TypeScript, frontend contracts, format, OpenAPI lint and production build.
+- [x] Fakap Browser desktop/mobile/plan/accessibility checks (7/7).
+- [x] Review final feature diff and refresh PR validation evidence.
+- [ ] BLOCKED Merge PR #141 only after explicit owner approval, as required by repository rules.
+- [ ] BLOCKED Owner local acceptance before any main release.
+- [ ] BLOCKED Configure prices, provider IDs and optional member/branch policies only after commercial approval.
