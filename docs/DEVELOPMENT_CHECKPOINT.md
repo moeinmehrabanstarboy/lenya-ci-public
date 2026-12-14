@@ -959,3 +959,62 @@ Continue design-only review of shared primitives and remaining exception pages. 
 Continue the final visual/source review of shared page components; then complete the full test suite followed by the defensive security review. Preserve the user's requested execution order and keep main untouched.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Actual public landing, Growth pages and content artifact previews (2026-12-14)
+
+**Code HEAD at completion:** 41fc1d2d09f502229515c8e38e75a44818536839 on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Change comparison from the initial development checkpoint:** 108 tracked files total; 58 React page source files directly modified, 16 Blade view files modified, 10 CSS stylesheets modified. The 131-page React inventory remains reconciled; page count is not a visual acceptance score.
+
+### Critical route/source clarification
+- `routes/web.php` maps `/` to `LandingController`.
+- `app/Http/Controllers/LandingController.php` renders `landing.index` using `resources/views/layouts/landing.blade.php` and Blade partials.
+- Therefore the React `resources/js/pages/welcome.tsx` is not the canonical public homepage. The actual Blade homepage has now been included in this design pass.
+- Dynamic public industry pages are rendered by `GrowthLandingPageController` using `resources/views/growth/landing-page.blade.php`.
+
+### Completed in this slice
+- Updated the actual public layout `resources/views/layouts/landing.blade.php` with the Lenya public-site body scope, semantic inline canvas/selection/focus variables and a keyboard skip-to-main link.
+- Scoped Blade sections with the shared public classes:
+  - `resources/views/landing/partials/header.blade.php`
+  - `hero.blade.php`, `stats.blade.php`, `ecosystem.blade.php`, `features.blade.php`, `solutions.blade.php`, `flow-demo.blade.php`, `architecture.blade.php`, `steps.blade.php`, `faq.blade.php`, `cta.blade.php`, `footer.blade.php`
+- Updated `resources/css/landing-experience.css` to normalize the real landing page's header, hero preview, stats, ecosystem, feature/industry cards, solution cards, flow, architecture, FAQ, CTA, footer and portalled solutions mega-menu using Lenya tokens. The mega-menu panel is moved to `document.body`; the body itself has the `lenya-public-site` class, so the scoped portalled-panel selectors continue to match.
+- Updated dynamic `resources/views/growth/landing-page.blade.php` with scoped Growth public classes and `resources/css/growth-landing.css` with token-based header, hero, content cards, request section, lead form, validation feedback, success dialog and consent banner styles.
+- Normalized the reusable public Blade button sizes (44px/48px) and header auth/dashboard actions.
+- Added a keyboard skip link and ensured mobile section navigation links receive 44px touch targets.
+- Repaired three literal backslash-n text sequences embedded in `resources/views/growth/content-artifact.blade.php` inline CSS; they now become real CSS line breaks. Improved only the screen toolbar/frame and keyboard focus; `@media print`, A4 dimensions, page breaks and poster/catalog print layout remain unchanged.
+- No public routes, controller queries, lead submission endpoints, CSRF fields, media URLs, experiment selection, consent storage/tracking event logic or business behavior were changed.
+
+### Files changed in this slice
+- `resources/views/layouts/landing.blade.php`
+- `resources/views/landing/partials/header.blade.php`
+- `resources/views/landing/partials/hero.blade.php`
+- `resources/views/landing/partials/stats.blade.php`
+- `resources/views/landing/partials/ecosystem.blade.php`
+- `resources/views/landing/partials/features.blade.php`
+- `resources/views/landing/partials/solutions.blade.php`
+- `resources/views/landing/partials/flow-demo.blade.php`
+- `resources/views/landing/partials/architecture.blade.php`
+- `resources/views/landing/partials/steps.blade.php`
+- `resources/views/landing/partials/faq.blade.php`
+- `resources/views/landing/partials/cta.blade.php`
+- `resources/views/landing/partials/footer.blade.php`
+- `resources/views/components/landing/button.blade.php`
+- `resources/views/growth/landing-page.blade.php`
+- `resources/views/growth/content-artifact.blade.php`
+- `resources/css/landing-experience.css`
+- `resources/css/growth-landing.css`
+
+### Validation status
+- No tests, builds, browser checks, accessibility scans or security reviews were run in this slice, per the user's explicit requested order.
+- Static source checks confirmed the three escaped CSS newline sequences were removed and print rules for A4 portrait/zero page margin, poster/catalog sizing, and screen toolbar hiding remained present.
+- This is not a substitute for browser/print verification. Final checks must cover:
+  - true `/` Blade public landing, mobile and desktop menu, industry preview selection, FAQ accordions, flow demo, scroll progress and reduced motion;
+  - published Growth landing routes, CSRF-protected lead form, field errors/status feedback, success dialog and opt-in consent/tracking behavior (use sandbox/mocks, no live contact submissions);
+  - generated artifact screen toolbar, poster/catalog previews and print/PDF page dimensions.
+- Do not claim the pages have passed visual or accessibility QA yet.
+
+### Next action
+Continue design-only reconciliation of any remaining shared component or page exceptions. Once implementation design is complete, run the consolidated build/type/lint, PHP/frontend/browser/accessibility test stage, followed by the defensive security review. Do not execute live lead submissions, financial postings, provider submissions or production mutations during QA.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
