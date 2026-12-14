@@ -338,3 +338,53 @@
 .lenya-auth-status {
     color: var(--lenya-color-success);
 }
+
+
+/* Native controls used by authentication flows share the same control shape. */
+.lenya-auth-panel :where(
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea
+) {
+    min-height: 2.75rem;
+    max-width: 100%;
+    border: 1px solid var(--lenya-border-subtle);
+    border-radius: var(--lenya-radius-control);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.lenya-auth-panel :where(textarea) {
+    min-height: 6rem;
+}
+
+.lenya-auth-panel :where(a:not([data-slot='button'])) {
+    color: var(--lenya-color-interactive);
+    text-underline-offset: 3px;
+}
+
+.lenya-auth-panel :where(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.lenya-auth-panel [role='alert'] {
+    color: var(--lenya-color-danger);
+    line-height: var(--lenya-line-height-body);
+}
+
+@media (max-width: 420px) {
+    .lenya-auth-shell {
+        align-items: flex-start;
+        padding: 1rem;
+    }
+
+    .lenya-auth-frame {
+        gap: 1rem;
+    }
+
+    .lenya-auth-panel {
+        border-radius: var(--lenya-radius-card);
+        padding: 1.15rem;
+    }
+}
