@@ -145,7 +145,7 @@ export default function BranchMembersPage({
     return (
         <>
             <Head title={'کارکنان ' + branch.name} />
-            <main dir="rtl" className="workspace-branch-members-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+            <div dir="rtl" className="workspace-branch-members-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
                 <header className="workspace-branch-members-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <Link href="/dashboard" className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
@@ -307,7 +307,7 @@ export default function BranchMembersPage({
                         </div>
                     )}
                 </section>
-            </main>
+            </div>
         </>
     );
 }
