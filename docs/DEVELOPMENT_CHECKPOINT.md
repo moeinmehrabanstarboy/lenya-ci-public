@@ -1126,3 +1126,65 @@ Continue static design reconciliation for remaining shared UI components and rou
 Continue the final static review of remaining shared UI components and route exceptions. Once implementation design is complete, run the consolidated build/type/lint, frontend/PHP and browser/accessibility tests, then the defensive security review. Keep `main` untouched and do not merge.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Shared auth/account controls and remaining UI primitives (2026-12-14)
+
+**Code HEAD at implementation completion:** 1201643f91a71cd66199a21e20264a2266040e60 on development.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Files changed since the preceding auth-layout checkpoint 976d657ee2e7a5a6ad509965a896de640bb26534:** 19 source/CSS files in the direct compare, plus no route/controller/business-logic changes.
+
+### Completed in this slice
+- Updated common account/security UI:
+  - password-input.tsx: 44px visibility control, logical pe-12 and end-0/rounded inline-end positioning for RTL and LTR fields.
+  - input-error.tsx: semantic danger token; text-link.tsx and heading.tsx: shared text/focus hierarchy.
+  - appearance-tabs.tsx: semantic surface/active states with 44px targets.
+  - app-logo.tsx: semantic brand mark and RTL-aligned wordmark.
+  - passkey-verify.tsx and alert-error.tsx: localized fallback/error copy.
+  - delete-user.tsx: semantic warning/blocked-state classes only; deletion eligibility and confirmation flow unchanged.
+  - manage-passkeys.tsx, passkey-item.tsx, passkey-register.tsx: tokenized list, empty state and registration form surface/responsive rows.
+  - two-factor-recovery-codes.tsx: scrollIntoView chooses instant behavior for reduced-motion users.
+  - two-factor-setup-modal.tsx: manual setup-key copy control uses 44px target and semantic border/focus.
+- Updated UI primitives:
+  - spinner.tsx: Persian accessible status label and reduced-motion animation suppression.
+  - navigation-menu.tsx: reduced-motion chevron transition suppression.
+  - sheet.tsx: localized close label.
+  - app-ui-system.css: passkey/security surfaces; semantic form/heading/brand/appearance colors; SelectItem and scroll controls get 44px targets; Sheet overlay/content and Select portal animations/transitions are disabled for reduced-motion users.
+- Previously reviewed shared components remain covered by earlier checkpoint slices: OTP slots, Persian calendar, Dialog/Sheet dismiss targets, cards, dropdown, navigation menu, workspace/branch/tenant switches, sidebar, public mobile menu and route shells.
+- No account deletion, ownership transfer, passkey registration/removal, 2FA enable/disable, recovery-code generation, route, request payload, validation or CSRF behavior was intentionally changed.
+
+### Files changed since preceding checkpoint
+- resources/css/app-ui-system.css
+- resources/js/components/alert-error.tsx
+- resources/js/components/app-logo.tsx
+- resources/js/components/app-top-navigation.tsx
+- resources/js/components/appearance-tabs.tsx
+- resources/js/components/delete-user.tsx
+- resources/js/components/heading.tsx
+- resources/js/components/input-error.tsx
+- resources/js/components/manage-passkeys.tsx
+- resources/js/components/passkey-item.tsx
+- resources/js/components/passkey-register.tsx
+- resources/js/components/passkey-verify.tsx
+- resources/js/components/password-input.tsx
+- resources/js/components/text-link.tsx
+- resources/js/components/two-factor-recovery-codes.tsx
+- resources/js/components/two-factor-setup-modal.tsx
+- resources/js/components/ui/navigation-menu.tsx
+- resources/js/components/ui/sheet.tsx
+- resources/js/components/ui/spinner.tsx
+
+### Validation status
+- Static source checks: changed CSS brace balances are zero; RTL/LTR password control uses logical padding/placement; Sheet and select portal style hooks are present; reduced-motion behavior is in place for recovery reveal, spinner, navigation chevron and Sheet/Select overlays; no routes/controllers or auth handlers were edited in this slice.
+- Current HEAD 1201643 GitHub Actions:
+  - Security audit run 49416379144: in progress at last poll.
+  - Tests run 49416379043: in progress; format, gated staging-load and format-commit jobs were skipped (not passed); live Piper, Qwen3.5, assistant browser and quality jobs were still running.
+  - Workspace browser run 49416379036: in progress.
+  - Settings browser run 49416379021: pending with no jobs at last poll.
+- No local build/type/lint, PHP/frontend suite, complete browser checks, screen-reader/keyboard audit or security review has been independently run from this session.
+- Do not claim visual/accessibility acceptance until the current-head workflows and final manual/browser coverage complete.
+
+### Next action
+Finish the remaining static pass over workspace/dashboard shared components and route exceptions, then stop implementation. Recheck exact HEAD and poll current-head CI. Once the source inventory is complete and no more code edits are needed, run the consolidated project validation stage followed by the defensive security review. Keep main unchanged; no merge/PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
