@@ -149,3 +149,12 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Existing routes, capability checks, tenant switching, restore flow, ownership-transfer confirmation/password requirement and server mutation handlers were not intentionally changed.
 - No manual test suites were run in this design slice. Full validation and the planned security review are deferred to the final phase per the updated execution order.
 - Inventory totals remain unchanged; this is a partial implementation, not page acceptance.
+
+
+## Workspace onboarding and branch management — implementation progress
+- Business workspace creation now uses a calm token-based header, clearer step hierarchy, consistent section surfaces and a structured review summary.
+- The six-step flow, existing form field mapping, local validation, server validation routing, and final POST target were preserved.
+- Branch management now has a consistent page header, quota/feedback surfaces, form panel, filter toolbar, list, pagination and delete-confirmation surface.
+- Branch card styling was normalized without changing route destinations or capability-controlled actions.
+- Shared quota notice and empty-state styling was moved to global app UI tokens so those reusable components are not dependent on Dashboard-only CSS.
+- No manual test suites or security review were run in this intermediate slice; they remain deferred to the final phase.
