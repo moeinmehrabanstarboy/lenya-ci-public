@@ -5037,6 +5037,26 @@ export default function OperationsLivePage({
                             >
                                 <Link href="/dashboard">خانه Lenya</Link>
                             </Button>
+                            {['catalog', 'inventory', 'parties', 'purchasing', 'sales', 'pos'].includes(section) && (
+                                <Button
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        openPrerequisiteGuide(
+                                            section === 'catalog'
+                                                ? 'product'
+                                                : section === 'parties'
+                                                  ? 'party'
+                                                  : section === 'purchasing' || section === 'sales' || section === 'pos'
+                                                    ? 'party'
+                                                    : 'stock',
+                                        )
+                                    }
+                                >
+                                    راهنمای پیش‌نیازها
+                                </Button>
+                            )}
                             <Badge variant="outline">اطلاعات فضای کاری</Badge>
                             {branches.length > 1 && (
                                 <Badge variant="secondary">
@@ -5108,6 +5128,16 @@ export default function OperationsLivePage({
                     </div>
                 ) : null}
                 {content}
+                {guideContent && (
+                    <ManufacturingPrerequisiteGuideDialog
+                        open={guideOpen}
+                        onOpenChange={setGuideOpen}
+                        title={guideContent.title}
+                        description={guideContent.description}
+                        steps={guideContent.steps}
+                        footerNote={guideContent.footerNote}
+                    />
+                )}
             </div>
         </>
     );
