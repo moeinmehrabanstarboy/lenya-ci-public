@@ -713,3 +713,36 @@ Continue the remaining Workspace page inventory and vertical product pages. Run 
 Continue the remaining page inventory (remaining Workspace modules, vertical products, public/auth pages and admin Growth/AI) before final tests and security review. Keep all work on `development`.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Store, vertical live pages and Personal Finance (2026-12-14)
+
+**Code HEAD at completion:** `b19bedb3c81d1840d4f1d65e47435bc9bc9ad453` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+
+### Completed
+- Store overview `resources/js/pages/verticals/store/live/index.tsx` and purchase payment `.../store/live/purchase-payments/index.tsx` now use the shared Workspace command shell.
+- Store's catalog, inventory, purchasing, sales, customers and orders modules reuse `OperationsLivePage`, which inherits the updated Operations token styles.
+- Gaming live overview, Hospitality live overview, Restaurant live overview and Restaurant orders pages now use the shared Workspace command shell.
+- Personal Finance shared shell `resources/js/components/verticals/personal-finance/finance-kit.tsx` now provides token-based brand, nav, selected navigation, page header and footer styles for eight personal finance pages.
+- Dedicated re-export pages and existing business logic were not rewritten; no financial calculations or access checks were intentionally changed.
+
+### Files changed
+- `resources/js/pages/verticals/store/live/index.tsx`
+- `resources/js/pages/verticals/store/live/purchase-payments/index.tsx`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `resources/js/pages/verticals/restaurant/live/index.tsx`
+- `resources/js/pages/verticals/restaurant/orders/index.tsx`
+- `resources/js/components/verticals/personal-finance/finance-kit.tsx`
+- `resources/css/app-ui-system.css`
+
+### Validation status
+- No manual tests were run in this intermediate slice per the requested order.
+- No vertical business-flow, financial, visual or accessibility acceptance is claimed.
+- Final tests must cover Store purchases/payments/stock, Gaming sessions/stations/reservations, Hospitality rooms/reservations/check-in/folio, Restaurant orders/floor/billing and Personal Finance ledger/budgets/goals/recurring. Security review must include workspace/branch scope and payment/stock action authorization.
+
+### Next action
+Continue the remaining pages: other Store/vertical subpages, public/auth, admin Growth and AI. Keep tests and security review deferred until all design/development is complete.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
