@@ -3,6 +3,7 @@
 namespace App\Services\Operations;
 
 use App\Models\AuditEvent;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\FinancialDocumentService;
@@ -122,7 +123,7 @@ class SharedOperationsService
      * Contracting uses the existing Projects module entitlement and permissions;
      * commercial and industrial profiles keep their current shared-operation path.
      *
-     * @return array{0: \App\Models\Tenant, 1: Workspace}
+     * @return array{0: Tenant, 1: Workspace}
      */
     private function partyContext(int $workspaceId, User $actor, bool $write = false): array
     {
