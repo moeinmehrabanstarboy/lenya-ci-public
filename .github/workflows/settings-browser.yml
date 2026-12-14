@@ -53,6 +53,7 @@ jobs:
       APP_URL: http://127.0.0.1:8000
       DB_CONNECTION: sqlite
       DB_DATABASE: database/database.sqlite
+      LENYA_SETTINGS_BROWSER_URL: http://127.0.0.1:4175/tests/Browser/Settings/fixture.html
     steps:
       - name: Checkout development revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -101,29 +102,35 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+      - name: Expose canonical formatted source for branch synchronization
+        run: |
+          printf '%s\\n' 'BEGIN_SETTINGS_BROWSER_TEST_BASE64'
+          base64 -w 0 tests/Browser/Settings/settings.browser.test.mjs
+          printf '\\n%s\\n' 'END_SETTINGS_BROWSER_TEST_BASE64'
+
       - name: Install isolated browser QA dependencies
         run: |
           npm install --no-save --package-lock=false playwright@1.65.2 @axe-core/playwright@4.14.1
           npx playwright install --with-deps chromium
 
-      - name: Start Vite Settings fixture server
+      - name: Start Vite module server and isolated static fixture server
         shell: bash
         run: |
           set -euo pipefail
           LARAVEL_BYPASS_ENV_CHECK=1 npm run dev -- --force --host 127.0.0.1 --port 4174 > /tmp/lenya-settings-vite.log 2>&1 &
+          php -S 127.0.0.1:4175 -t . > /tmp/lenya-settings-fixture.log 2>&1 &
           for attempt in {1..60}; do
-            if grep -Eq "dependenc(y|ies) optimized:" /tmp/lenya-settings-vite.log; then
-              sleep 2
-              if curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4174/tests/Browser/Settings/fixture.html >/dev/null && \
-                curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4174/tests/Browser/Settings/harness.tsx >/dev/null; then
-                sleep 5
-                echo "Settings HTML fixture, module graph and Vite optimizer are ready."
-                exit 0
-              fi
+            if grep -Eq "dependenc(y|ies) optimized:" /tmp/lenya-settings-vite.log && \
+              curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4175/tests/Browser/Settings/fixture.html | grep -q 'harness.tsx' && \
+              curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4174/tests/Browser/Settings/harness.tsx >/dev/null; then
+              sleep 8
+              echo "Static Settings HTML and Vite TSX module servers are ready."
+              exit 0
             fi
             sleep 2
           done
           cat /tmp/lenya-settings-vite.log
+          cat /tmp/lenya-settings-fixture.log
           exit 1
 
       - name: Run Settings browser, responsive and accessibility tests
@@ -138,6 +145,11 @@ jobs:
           path: artifacts/settings-browser/
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Show isolated fixture logs on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/lenya-settings-fixture.log ]; then tail -n 120 /tmp/lenya-settings-fixture.log; fi
 
       - name: Show Vite logs on failure
         if: failure()

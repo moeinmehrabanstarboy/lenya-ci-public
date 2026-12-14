@@ -14,7 +14,7 @@ import { chromium } from 'playwright';
 
 const fixtureUrl =
     process.env.LENYA_SETTINGS_BROWSER_URL ??
-    'http://127.0.0.1:4174/tests/Browser/Settings/fixture.html';
+    'http://127.0.0.1:4175/tests/Browser/Settings/fixture.html';
 
 let browser;
 let context;
@@ -156,55 +156,6 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
             headless: true,
             args: ['--no-sandbox'],
         });
-
-        const warmupContext = await browser.newContext({
-            viewport: { width: 1365, height: 900 },
-            colorScheme: 'light',
-        });
-        await warmupContext.addInitScript(() => {
-            localStorage.setItem('appearance', 'light');
-        });
-        const warmupPage = await warmupContext.newPage();
-        let warmed = false;
-        let lastDiagnostic = '';
-
-        for (let attempt = 0; attempt < 6; attempt += 1) {
-            try {
-                await warmupPage.goto(fixtureUrl + '?page=appearance', {
-                    waitUntil: 'domcontentloaded',
-                    timeout: 20000,
-                });
-                await warmupPage
-                    .locator('#settings-browser-main .lenya-settings-shell')
-                    .waitFor({ state: 'visible', timeout: 6000 });
-
-                // One successful reload forces Vite's initial optimizer/HMR cycle
-                // to finish before the isolated test contexts are created.
-                await warmupPage.reload({
-                    waitUntil: 'domcontentloaded',
-                    timeout: 20000,
-                });
-                await warmupPage
-                    .locator('#settings-browser-main .lenya-settings-shell')
-                    .waitFor({ state: 'visible', timeout: 10000 });
-                warmed = true;
-                break;
-            } catch {
-                lastDiagnostic = await warmupPage
-                    .locator('body')
-                    .innerText()
-                    .catch(() => 'No Vite response body was available.');
-                await warmupPage.waitForTimeout(2000 + attempt * 1000);
-            }
-        }
-
-        await warmupContext.close();
-
-        assert.ok(
-            warmed,
-            'The Settings browser fixture did not survive the initial Vite optimizer reload: ' +
-                lastDiagnostic,
-        );
     });
 
     after(async () => {
