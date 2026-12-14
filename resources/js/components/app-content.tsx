@@ -17,7 +17,7 @@ export function AppContent({
 
     if (variant === 'sidebar') {
         return (
-            <SidebarInset className={contentClassName} {...props}>
+            <SidebarInset id="main-content" tabIndex={-1} className={contentClassName} {...props}>
                 {children}
             </SidebarInset>
         );
@@ -25,6 +25,8 @@ export function AppContent({
 
     return (
         <main
+            id="main-content"
+            tabIndex={-1}
             className={cn(
                 'lenya-app-content mx-auto flex h-full w-full max-w-7xl flex-1 flex-col gap-4 rounded-xl',
                 className,
