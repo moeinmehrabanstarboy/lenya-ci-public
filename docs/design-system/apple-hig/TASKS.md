@@ -334,3 +334,14 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Remove the duplicate dark-mode class directive from the global Inertia Blade shell.
 - [x] Use the semantic canvas token for the initial application HTML background.
 - [ ] Verify all three auth layout variants at compact widths, both color schemes and keyboard/screen-reader states.
+
+
+## Shared auth and remaining UI primitives — 2026-12-14
+- [x] Apply semantic states to account-deletion warning and blocked states without changing account deletion behavior.
+- [x] Normalize passkey empty/list/registration surfaces and responsive passkey row layout.
+- [x] Localize default feedback and spinner status copy in Persian.
+- [x] Align password visibility button and input padding with inline-end so both RTL and LTR fields work.
+- [x] Align form errors, text links, headings, app logo and appearance tabs to semantic tokens; appearance controls use 44px targets.
+- [x] Respect reduced-motion preference in recovery-code reveal scrolling, spinner, navigation chevron and sheet/select portal animation.
+- [x] Raise SelectItem and select scroll controls to 44px targets; localize the generic Sheet close label.
+- [ ] Verify login/passkey/2FA, password visibility, ownership transfer confirmation, passkey removal, select menus and reduced-motion behavior in final browser QA.
