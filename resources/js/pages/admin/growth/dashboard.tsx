@@ -114,29 +114,29 @@ export default function GrowthDashboard({
     return (
         <AppLayout breadcrumbs={[{ title: 'رشد لنیا', href: '/admin/growth' }]}>
             <Head title="داشبورد رشد لنیا" />
-            <main dir="rtl" className="space-y-8 p-4 sm:p-6 lg:p-8">
-                <header className="relative overflow-hidden rounded-[2rem] bg-slate-950 p-7 text-white sm:p-10">
-                    <div className="pointer-events-none absolute -top-20 -left-12 size-72 rounded-full bg-emerald-400/20 blur-3xl" />
+            <main dir="rtl" className="admin-growth-page space-y-8 p-4 sm:p-6 lg:p-8">
+                <header className="admin-growth-header relative overflow-hidden rounded-[2rem] p-7 sm:p-10">
+                    
                     <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
                         <div>
-                            <p className="text-sm font-bold tracking-widest text-emerald-300">
+                            <p className="admin-growth-kicker text-sm font-bold tracking-widest">
                                 LENYA GROWTH / CONTROL CENTER
                             </p>
-                            <h1 className="mt-4 text-3xl font-black sm:text-4xl">
+                            <h1 className="admin-growth-title mt-4 text-3xl font-black sm:text-4xl">
                                 مرکز فرمان رشد
                             </h1>
-                            <p className="mt-3 max-w-2xl leading-8 text-slate-300">
+                            <p className="admin-growth-description mt-3 max-w-2xl leading-8">
                                 عملکرد جذب، سرنخ‌ها و تبدیل مشتری را بر پایه
                                 داده‌های ثبت‌شده در Growth دنبال کنید.
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
-                            <span className="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-4 py-2 text-sm text-emerald-200">
+                            <span className="admin-growth-status rounded-full border px-4 py-2 text-sm">
                                 داده‌های واقعی سیستم
                             </span>
                             <Link
                                 href="/admin/growth/plans"
-                                className="rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10"
+                                className="admin-growth-action rounded-full border px-4 py-2 text-sm font-semibold transition"
                             >
                                 مدیریت پلن‌ها و ظرفیت
                             </Link>
