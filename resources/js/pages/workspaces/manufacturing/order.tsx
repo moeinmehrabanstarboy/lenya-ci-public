@@ -418,8 +418,7 @@ export default function ManufacturingOrderPage() {
                 'برای ثبت هزینه دستمزد یا سربار، حسابی فعال با ارز ' +
                 props.currency +
                 ' و در محدوده مجاز شعبه این سفارش لازم است. حساب نامرتبط با ارز یا شعبه در این فرم نمایش داده نمی‌شود.',
-            status:
-                props.financialAccounts.length > 0 ? 'ready' : 'missing',
+            status: props.financialAccounts.length > 0 ? 'ready' : 'missing',
             ...(props.canManageFinance
                 ? {
                       actionLabel: 'ساخت یا بررسی حساب مالی',
@@ -436,15 +435,11 @@ export default function ManufacturingOrderPage() {
             description: props.canManageFinancialReferences
                 ? 'دسته هزینه از مراجع مالی سراسری فضای کاری انتخاب می‌شود. در صورت نبود دسته فعال، آن را در دفترکل ایجاد و سپس به سفارش برگردید.'
                 : 'دسته‌های مالی مرجع مشترک همه شعب هستند و ایجاد آن‌ها فقط با مجوز مالک یا مدیر فضای کاری انجام می‌شود. از مدیر بخواهید یک دسته هزینه فعال ایجاد کند.',
-            status:
-                props.expenseCategories.length > 0 ? 'ready' : 'missing',
+            status: props.expenseCategories.length > 0 ? 'ready' : 'missing',
             ...(props.canManageFinancialReferences
                 ? {
                       actionLabel: 'ساخت یا بررسی دسته هزینه',
-                      href:
-                          '/workspaces/' +
-                          props.workspaceId +
-                          '/ledger',
+                      href: '/workspaces/' + props.workspaceId + '/ledger',
                   }
                 : {}),
         },
@@ -1744,7 +1739,9 @@ export default function ManufacturingOrderPage() {
                                 props.expenseCategories.length === 0) && (
                                 <div className="flex flex-col gap-2 rounded-xl border border-dashed bg-muted/30 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                                     <p className="leading-6 text-muted-foreground">
-                                        پیش‌نیاز ثبت هزینه کامل نیست. فهرست خالی حساب یا دسته هزینه را انتخاب کنید تا راهنمای ساخت آن باز شود.
+                                        پیش‌نیاز ثبت هزینه کامل نیست. فهرست خالی
+                                        حساب یا دسته هزینه را انتخاب کنید تا
+                                        راهنمای ساخت آن باز شود.
                                     </p>
                                     <Button
                                         type="button"
@@ -1762,122 +1759,120 @@ export default function ManufacturingOrderPage() {
                                 onSubmit={recordCost}
                                 className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
                             >
-                                    <SelectField
-                                        label="نوع هزینه"
-                                        value={costForm.data.cost_type}
-                                        onChange={(v) =>
-                                            costForm.setData('cost_type', v)
+                                <SelectField
+                                    label="نوع هزینه"
+                                    value={costForm.data.cost_type}
+                                    onChange={(v) =>
+                                        costForm.setData('cost_type', v)
+                                    }
+                                    options={[
+                                        {
+                                            value: 'labor',
+                                            label: 'دستمزد مستقیم',
+                                        },
+                                        {
+                                            value: 'overhead',
+                                            label: 'سربار تولید',
+                                        },
+                                        {
+                                            value: 'operation',
+                                            label: 'هزینه مرحله',
+                                        },
+                                        {
+                                            value: 'scrap',
+                                            label: 'هزینه ضایعات',
+                                        },
+                                        {
+                                            value: 'other',
+                                            label: 'سایر هزینه‌ها',
+                                        },
+                                    ]}
+                                />
+                                <Field
+                                    label="مبلغ"
+                                    type="number"
+                                    min="0.0001"
+                                    step="0.0001"
+                                    required
+                                    value={costForm.data.amount}
+                                    onChange={(v) =>
+                                        costForm.setData('amount', v)
+                                    }
+                                />
+                                <SelectField
+                                    label="حساب مالی"
+                                    required
+                                    value={costForm.data.financial_account_id}
+                                    onChange={(v) =>
+                                        costForm.setData(
+                                            'financial_account_id',
+                                            v,
+                                        )
+                                    }
+                                    options={props.financialAccounts.map(
+                                        (account) => ({
+                                            value: String(account.id),
+                                            label: account.name,
+                                        }),
+                                    )}
+                                    onEmptyClick={() =>
+                                        setCostPrerequisiteGuideOpen(true)
+                                    }
+                                />
+                                <SelectField
+                                    label="دسته هزینه"
+                                    required
+                                    value={costForm.data.category_id}
+                                    onChange={(v) =>
+                                        costForm.setData('category_id', v)
+                                    }
+                                    options={props.expenseCategories.map(
+                                        (category) => ({
+                                            value: String(category.id),
+                                            label: category.name,
+                                        }),
+                                    )}
+                                    onEmptyClick={() =>
+                                        setCostPrerequisiteGuideOpen(true)
+                                    }
+                                />
+                                <Field
+                                    label="شرح"
+                                    required
+                                    value={costForm.data.description}
+                                    onChange={(v) =>
+                                        costForm.setData('description', v)
+                                    }
+                                />
+                                <Field
+                                    label="تاریخ"
+                                    type="datetime-local"
+                                    required
+                                    value={costForm.data.occurred_at}
+                                    onChange={(v) =>
+                                        costForm.setData('occurred_at', v)
+                                    }
+                                />
+                                <div className="flex items-end">
+                                    <Button
+                                        disabled={
+                                            costForm.processing ||
+                                            props.financialAccounts.length ===
+                                                0 ||
+                                            props.expenseCategories.length === 0
                                         }
-                                        options={[
-                                            {
-                                                value: 'labor',
-                                                label: 'دستمزد مستقیم',
-                                            },
-                                            {
-                                                value: 'overhead',
-                                                label: 'سربار تولید',
-                                            },
-                                            {
-                                                value: 'operation',
-                                                label: 'هزینه مرحله',
-                                            },
-                                            {
-                                                value: 'scrap',
-                                                label: 'هزینه ضایعات',
-                                            },
-                                            {
-                                                value: 'other',
-                                                label: 'سایر هزینه‌ها',
-                                            },
-                                        ]}
-                                    />
-                                    <Field
-                                        label="مبلغ"
-                                        type="number"
-                                        min="0.0001"
-                                        step="0.0001"
-                                        required
-                                        value={costForm.data.amount}
-                                        onChange={(v) =>
-                                            costForm.setData('amount', v)
-                                        }
-                                    />
-                                    <SelectField
-                                        label="حساب مالی"
-                                        required
-                                        value={
-                                            costForm.data.financial_account_id
-                                        }
-                                        onChange={(v) =>
-                                            costForm.setData(
-                                                'financial_account_id',
-                                                v,
-                                            )
-                                        }
-                                        options={props.financialAccounts.map(
-                                            (account) => ({
-                                                value: String(account.id),
-                                                label: account.name,
-                                            }),
-                                        )}
-                                        onEmptyClick={() =>
-                                            setCostPrerequisiteGuideOpen(true)
-                                        }
-                                    />
-                                    <SelectField
-                                        label="دسته هزینه"
-                                        required
-                                        value={costForm.data.category_id}
-                                        onChange={(v) =>
-                                            costForm.setData('category_id', v)
-                                        }
-                                        options={props.expenseCategories.map(
-                                            (category) => ({
-                                                value: String(category.id),
-                                                label: category.name,
-                                            }),
-                                        )}
-                                        onEmptyClick={() =>
-                                            setCostPrerequisiteGuideOpen(true)
-                                        }
-                                    />
-                                    <Field
-                                        label="شرح"
-                                        required
-                                        value={costForm.data.description}
-                                        onChange={(v) =>
-                                            costForm.setData('description', v)
-                                        }
-                                    />
-                                    <Field
-                                        label="تاریخ"
-                                        type="datetime-local"
-                                        required
-                                        value={costForm.data.occurred_at}
-                                        onChange={(v) =>
-                                            costForm.setData('occurred_at', v)
-                                        }
-                                    />
-                                    <div className="flex items-end">
-                                        <Button
-                                            disabled={
-                                                costForm.processing ||
-                                                props.financialAccounts.length === 0 ||
-                                                props.expenseCategories.length === 0
-                                            }
-                                        >
-                                            ثبت هزینه در دفترکل
-                                        </Button>
-                                    </div>
-                                    <InputError
-                                        message={
-                                            costForm.errors.amount ||
-                                            costForm.errors
-                                                .financial_account_id ||
-                                            costForm.errors.category_id ||
-                                            costForm.errors.idempotency_key
-                                        }
-                                    />
+                                    >
+                                        ثبت هزینه در دفترکل
+                                    </Button>
+                                </div>
+                                <InputError
+                                    message={
+                                        costForm.errors.amount ||
+                                        costForm.errors.financial_account_id ||
+                                        costForm.errors.category_id ||
+                                        costForm.errors.idempotency_key
+                                    }
+                                />
                             </form>
                         </CardContent>
                     </Card>
