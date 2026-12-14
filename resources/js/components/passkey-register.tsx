@@ -75,7 +75,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
     return (
         <form
             onSubmit={handleSubmit}
-            className="space-y-4 rounded-lg border border-border bg-muted/50 p-4"
+            className="lenya-passkey-registration-form space-y-4 rounded-xl border p-4"
         >
             <div className="grid gap-2">
                 <Label htmlFor="passkey-name">نام کلید عبور</Label>
@@ -85,7 +85,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="برای نمونه: لپ‌تاپ، تلفن همراه"
-                    className="mt-1 block w-full border-foreground/20"
+                    className="mt-1 block w-full"
                     autoFocus
                 />
                 <p className="text-xs text-muted-foreground">
