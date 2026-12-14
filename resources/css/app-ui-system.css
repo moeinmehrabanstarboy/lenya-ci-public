@@ -1348,8 +1348,8 @@
 
 .landing-mobile-menu-trigger {
     display: inline-grid;
-    width: 2.65rem;
-    height: 2.65rem;
+    width: 2.75rem;
+    height: 2.75rem;
     flex: 0 0 auto;
     place-items: center;
     border: 1px solid var(--lenya-color-border);
