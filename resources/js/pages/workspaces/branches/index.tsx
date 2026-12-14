@@ -245,9 +245,9 @@ export default function WorkspaceBranches({
             <Head title={'مدیریت شعب ' + workspace.name} />
             <main
                 dir="rtl"
-                className="workspace-command-page workspace-command-page--branches mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--branches workspace-branches-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <header className="workspace-branches-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <Link
                             href="/dashboard"
@@ -303,7 +303,7 @@ export default function WorkspaceBranches({
                 </header>
 
                 <p
-                    className="rounded-lg border bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+                    className="workspace-branches-quota rounded-lg border px-4 py-3 text-sm text-muted-foreground"
                     aria-live="polite"
                 >
                     {branchQuota.limit === null
@@ -329,7 +329,7 @@ export default function WorkspaceBranches({
                             feedback.type === 'alert' ? 'assertive' : 'polite'
                         }
                         aria-atomic="true"
-                        className="rounded-lg border bg-muted/40 px-4 py-3 text-sm"
+                        className="workspace-branches-feedback rounded-lg border px-4 py-3 text-sm"
                     >
                         {feedback.message}
                     </p>
@@ -338,7 +338,7 @@ export default function WorkspaceBranches({
                 {canManageBranches && (
                     <section
                         id="branch-form"
-                        className="scroll-mt-6 rounded-xl border bg-card p-4 sm:p-6"
+                        className="workspace-branches-form scroll-mt-6 rounded-xl border bg-card p-4 sm:p-6"
                     >
                         <div className="mb-5">
                             <h2 className="font-semibold">
@@ -494,7 +494,7 @@ export default function WorkspaceBranches({
                     </section>
                 )}
 
-                <section className="space-y-4">
+                <section className="workspace-branches-list space-y-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <h2 className="text-lg font-semibold">
@@ -513,7 +513,7 @@ export default function WorkspaceBranches({
                                 از {branches.total.toLocaleString('fa-IR')} شعبه
                             </p>
                         </div>
-                        <div className="grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_10rem_auto]">
+                        <div className="workspace-branches-toolbar grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_10rem_auto]">
                             <div className="relative">
                                 <Search
                                     aria-hidden="true"
@@ -560,7 +560,7 @@ export default function WorkspaceBranches({
                             description="برای مدیریت چند موقعیت کاری، اولین شعبه را اضافه کنید. در صورت ایجاد خودکار شعبه اصلی، آن شعبه در فهرست مشخص می‌شود."
                         />
                     ) : visibleBranches.length === 0 ? (
-                        <div className="rounded-xl border border-dashed p-8 text-center">
+                        <div className="workspace-branches-no-results rounded-xl border border-dashed p-8 text-center">
                             <p className="font-medium">نتیجه‌ای پیدا نشد</p>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 عبارت جست‌وجو یا فیلتر وضعیت را تغییر دهید.
@@ -592,7 +592,7 @@ export default function WorkspaceBranches({
                     )}
 
                     {branches.last_page > 1 && (
-                        <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="workspace-branches-pagination flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
                             <p className="text-sm text-muted-foreground">
                                 صفحه{' '}
                                 {branches.current_page.toLocaleString('fa-IR')}{' '}
@@ -627,7 +627,7 @@ export default function WorkspaceBranches({
                         role="group"
                         aria-labelledby="delete-branch-title"
                         aria-describedby="delete-branch-description"
-                        className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 sm:p-5"
+                        className="workspace-branches-delete rounded-xl border border-destructive/30 bg-destructive/5 p-4 sm:p-5"
                     >
                         <h2 id="delete-branch-title" className="font-semibold">
                             تأیید حذف شعبه
