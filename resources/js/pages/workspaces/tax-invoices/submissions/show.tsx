@@ -261,7 +261,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
     return (
         <>
             <Head title={'پیگیری صورتحساب #' + item.id} />
-            <main dir="rtl" className="financial-command-page financial-command-page--tax-submission mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+            <div dir="rtl" className="financial-command-page financial-command-page--tax-submission mx-auto max-w-5xl space-y-6 p-4 md:p-8">
                 <header className="space-y-2">
                     <Link
                         href={
@@ -950,7 +950,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                         </ol>
                     )}
                 </section>
-            </main>
+            </div>
         </>
     );
 }
