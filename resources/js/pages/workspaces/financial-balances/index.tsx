@@ -57,7 +57,7 @@ export default function FinancialBalancesPage() {
     return (
         <>
             <Head title={'دارایی‌ها و بدهی‌ها ـ ' + props.workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="financial-command-page financial-command-page--balances mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
@@ -266,7 +266,7 @@ export default function FinancialBalancesPage() {
                         </article>
                     ))}
                 </section>
-            </main>
+            </div>
         </>
     );
 }
