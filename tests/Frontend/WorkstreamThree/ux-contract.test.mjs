@@ -579,7 +579,7 @@ void test('manufacturing direct-cost form guides missing financial account and e
     assert.match(page, /costPrerequisiteGuideOpen/);
     assert.match(page, /costPrerequisiteSteps/);
     assert.match(page, /financial-accounts/);
-    assert.match(page, /'/ + props\.workspaceId \+ '/ledger/);
+    assert.ok(page.includes("props.workspaceId + '/ledger'"));
     assert.match(page, /setCostPrerequisiteGuideOpen\(true\)/);
     assert.match(page, /props\.financialAccounts\.length === 0/);
     assert.match(page, /props\.expenseCategories\.length === 0/);
