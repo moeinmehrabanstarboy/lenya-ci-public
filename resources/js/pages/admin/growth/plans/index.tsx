@@ -252,7 +252,7 @@ export default function GrowthPlans({ plans, availableModules }: Props) {
             ]}
         >
             <Head title="مدیریت ظرفیت پلن‌ها | Lenya" />
-            <main dir="rtl" className="admin-growth-page admin-growth-page--plans space-y-6 p-4 sm:p-6 lg:p-8">
+            <div dir="rtl" className="admin-growth-page admin-growth-page--plans space-y-6 p-4 sm:p-6 lg:p-8">
                 <header className="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p className="text-sm font-bold tracking-widest text-[var(--lenya-color-success)]">
@@ -292,7 +292,7 @@ export default function GrowthPlans({ plans, availableModules }: Props) {
                         />
                     ))}
                 </section>
-            </main>
+            </div>
         </AppLayout>
     );
 }
