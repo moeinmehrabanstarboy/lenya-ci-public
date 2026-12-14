@@ -911,3 +911,27 @@
     background: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
 }
+
+
+.growth-public-footer {
+    border-color: var(--lenya-color-border);
+    background-color: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content-secondary);
+}
+
+.growth-public-footer a {
+    min-height: 2.75rem;
+    color: var(--lenya-color-interactive);
+    text-underline-offset: 3px;
+}
+
+.growth-public-footer a:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+    .growth-public-footer {
+        padding-inline: 1rem;
+    }
+}
