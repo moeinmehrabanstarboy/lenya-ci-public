@@ -282,3 +282,14 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - The global Inertia Blade document no longer emits duplicate `class` attributes for dark mode; its initial HTML background now resolves from `--lenya-color-canvas` for both light and dark themes.
 - Authentication routes, form payloads, validation, password/passkey/two-factor behavior and CSRF flows were not changed.
 - No tests or accessibility scans have been run; final auth browser QA remains outstanding.
+
+
+## Shared auth and remaining UI primitives — implementation progress
+- Shared password visibility controls use logical end positioning/padding and 44px targets for both RTL and LTR forms.
+- InputError, TextLink, Heading, AppLogo and AppearanceToggleTab now use semantic Lenya color/typography/surface tokens; appearance tabs have 44px targets.
+- Account-deletion warning/blocked states, passkey list/empty/registration forms and two-factor setup copy controls use semantic colors and consistent geometry.
+- Passkey fallback text, generic errors, spinner status and Sheet close label are localized.
+- Recovery-code reveal scrolling now uses instant behavior under reduced motion. Spinner animation and navigation chevron respect reduced motion, and Sheet overlay/content plus Select portal/item transitions are disabled when requested.
+- Select menu items and scroll controls now have 44px minimum height.
+- No account deletion, ownership transfer, passkey, 2FA, recovery-code generation, validation, or routing behavior was intentionally changed.
+- No tests or accessibility scans have been run in this implementation slice.
