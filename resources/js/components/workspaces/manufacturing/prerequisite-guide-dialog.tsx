@@ -51,7 +51,9 @@ export default function ManufacturingPrerequisiteGuideDialog({
     steps,
     footerNote = 'پس از تکمیل موارد لازم، به همین صفحه برگردید و عملیات را ادامه دهید.',
 }: Props) {
-    const missingCount = steps.filter((step) => step.status === 'missing').length;
+    const missingCount = steps.filter(
+        (step) => step.status === 'missing',
+    ).length;
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -59,14 +61,17 @@ export default function ManufacturingPrerequisiteGuideDialog({
                 dir="rtl"
                 className="max-h-[88dvh] w-[calc(100%-1.25rem)] max-w-2xl gap-0 overflow-y-auto rounded-3xl border-border/70 p-0 shadow-2xl"
             >
-                <div className="relative overflow-hidden border-b bg-gradient-to-br from-sky-500/10 via-indigo-500/10 to-violet-500/10 px-5 pb-5 pt-6 sm:px-7 sm:pt-7">
-                    <div className="pointer-events-none absolute -left-12 -top-16 size-44 rounded-full bg-sky-400/10 blur-3xl" />
+                <div className="relative overflow-hidden border-b bg-gradient-to-br from-sky-500/10 via-indigo-500/10 to-violet-500/10 px-5 pt-6 pb-5 sm:px-7 sm:pt-7">
+                    <div className="pointer-events-none absolute -top-16 -left-12 size-44 rounded-full bg-sky-400/10 blur-3xl" />
                     <div className="relative flex items-start gap-4">
                         <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-primary/15 bg-background/80 text-primary shadow-sm">
                             <ClipboardCheck className="size-6" />
                         </span>
                         <div className="min-w-0 space-y-2 pl-7">
-                            <Badge variant="outline" className="gap-1.5 border-primary/20 bg-background/70">
+                            <Badge
+                                variant="outline"
+                                className="gap-1.5 border-primary/20 bg-background/70"
+                            >
                                 <ListChecks className="size-3.5" />
                                 راهنمای آماده‌سازی عملیات
                             </Badge>
@@ -79,13 +84,20 @@ export default function ManufacturingPrerequisiteGuideDialog({
                                 </DialogDescription>
                             </DialogHeader>
                             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                                <Badge variant={missingCount > 0 ? 'secondary' : 'default'}>
+                                <Badge
+                                    variant={
+                                        missingCount > 0
+                                            ? 'secondary'
+                                            : 'default'
+                                    }
+                                >
                                     {missingCount > 0
                                         ? `${missingCount.toLocaleString('fa-IR')} پیش‌نیاز باقی‌مانده`
                                         : 'پیش‌نیاز ضروری باقی نمانده'}
                                 </Badge>
                                 <span className="text-muted-foreground">
-                                    این راهنما شما را به محل ثبت هر مورد هدایت می‌کند.
+                                    این راهنما شما را به محل ثبت هر مورد هدایت
+                                    می‌کند.
                                 </span>
                             </div>
                         </div>
@@ -120,15 +132,26 @@ export default function ManufacturingPrerequisiteGuideDialog({
                                     </span>
                                     <div className="min-w-0 space-y-1.5">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span className="text-xs font-semibold tabular-nums text-muted-foreground">
-                                                {(index + 1).toLocaleString('fa-IR', {
-                                                    minimumIntegerDigits: 2,
-                                                    useGrouping: false,
-                                                })}
+                                            <span className="text-xs font-semibold text-muted-foreground tabular-nums">
+                                                {(index + 1).toLocaleString(
+                                                    'fa-IR',
+                                                    {
+                                                        minimumIntegerDigits: 2,
+                                                        useGrouping: false,
+                                                    },
+                                                )}
                                             </span>
-                                            <h3 className="font-semibold">{step.title}</h3>
+                                            <h3 className="font-semibold">
+                                                {step.title}
+                                            </h3>
                                             <Badge
-                                                variant={ready ? 'default' : recommended ? 'outline' : 'secondary'}
+                                                variant={
+                                                    ready
+                                                        ? 'default'
+                                                        : recommended
+                                                          ? 'outline'
+                                                          : 'secondary'
+                                                }
                                             >
                                                 {statusLabel[step.status]}
                                             </Badge>
@@ -140,7 +163,12 @@ export default function ManufacturingPrerequisiteGuideDialog({
                                 </div>
 
                                 {step.actionLabel && step.href ? (
-                                    <Button asChild size="sm" variant={ready ? 'outline' : 'default'} className="shrink-0">
+                                    <Button
+                                        asChild
+                                        size="sm"
+                                        variant={ready ? 'outline' : 'default'}
+                                        className="shrink-0"
+                                    >
                                         <Link
                                             href={step.href}
                                             target="_blank"
@@ -176,7 +204,11 @@ export default function ManufacturingPrerequisiteGuideDialog({
                 </div>
 
                 <DialogFooter className="border-t bg-muted/20 px-5 py-4 sm:px-7">
-                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => onOpenChange(false)}
+                    >
                         متوجه شدم
                     </Button>
                 </DialogFooter>

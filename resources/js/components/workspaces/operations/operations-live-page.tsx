@@ -2637,7 +2637,9 @@ export default function OperationsLivePage({
                                     ),
                                 )}
                                 required
-                                onEmptyClick={() => openPrerequisiteGuide('inventory-product')}
+                                onEmptyClick={() =>
+                                    openPrerequisiteGuide('inventory-product')
+                                }
                             />
                             <SelectField
                                 label="انبار"
@@ -2645,7 +2647,9 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('warehouse_id', v)}
                                 options={optionRows(inventoryWriteWarehouses)}
                                 required
-                                onEmptyClick={() => openPrerequisiteGuide('warehouse')}
+                                onEmptyClick={() =>
+                                    openPrerequisiteGuide('warehouse')
+                                }
                             />
                             <SelectField
                                 label="نوع گردش"
@@ -2780,7 +2784,9 @@ export default function OperationsLivePage({
                                     ),
                                 )}
                                 required
-                                onEmptyClick={() => openPrerequisiteGuide('inventory-product')}
+                                onEmptyClick={() =>
+                                    openPrerequisiteGuide('inventory-product')
+                                }
                             />
                             <SelectField
                                 label="از انبار"
@@ -2792,7 +2798,9 @@ export default function OperationsLivePage({
                                 }}
                                 options={optionRows(inventoryWriteWarehouses)}
                                 required
-                                onEmptyClick={() => openPrerequisiteGuide('warehouse')}
+                                onEmptyClick={() =>
+                                    openPrerequisiteGuide('warehouse')
+                                }
                             />
                             <SelectField
                                 label="به انبار"
@@ -2800,7 +2808,9 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('to_warehouse_id', v)}
                                 options={transferDestinationOptions}
                                 required
-                                onEmptyClick={() => openPrerequisiteGuide('transfer-warehouse')}
+                                onEmptyClick={() =>
+                                    openPrerequisiteGuide('transfer-warehouse')
+                                }
                             />
                             <Field
                                 label="مقدار"
@@ -2888,7 +2898,9 @@ export default function OperationsLivePage({
                                             inventoryWriteWarehouses,
                                         )}
                                         required
-                                        onEmptyClick={() => openPrerequisiteGuide('warehouse')}
+                                        onEmptyClick={() =>
+                                            openPrerequisiteGuide('warehouse')
+                                        }
                                     />
                                     <Field
                                         label="علت موجودی‌گیری"
@@ -2939,7 +2951,11 @@ export default function OperationsLivePage({
                                                 }
                                                 options={optionRows(choices)}
                                                 required
-                                                onEmptyClick={() => openPrerequisiteGuide('inventory-product')}
+                                                onEmptyClick={() =>
+                                                    openPrerequisiteGuide(
+                                                        'inventory-product',
+                                                    )
+                                                }
                                             />
                                             <Field
                                                 label="مقدار شمارش‌شده"
@@ -3248,7 +3264,9 @@ export default function OperationsLivePage({
                                                     : p.type !== 'supplier'),
                                         ),
                                     )}
-                                    onEmptyClick={() => openPrerequisiteGuide('party')}
+                                    onEmptyClick={() =>
+                                        openPrerequisiteGuide('party')
+                                    }
                                 />
                                 <SelectField
                                     label="انبار"
@@ -3271,7 +3289,9 @@ export default function OperationsLivePage({
                                         ),
                                     )}
                                     required
-                                    onEmptyClick={() => openPrerequisiteGuide('warehouse')}
+                                    onEmptyClick={() =>
+                                        openPrerequisiteGuide('warehouse')
+                                    }
                                 />
                                 <Field
                                     label="واحد پول (کد ISO)"
@@ -5093,7 +5113,14 @@ export default function OperationsLivePage({
                             >
                                 <Link href="/dashboard">خانه Lenya</Link>
                             </Button>
-                            {['catalog', 'inventory', 'parties', 'purchasing', 'sales', 'pos'].includes(section) && (
+                            {[
+                                'catalog',
+                                'inventory',
+                                'parties',
+                                'purchasing',
+                                'sales',
+                                'pos',
+                            ].includes(section) && (
                                 <Button
                                     size="sm"
                                     type="button"
@@ -5104,7 +5131,9 @@ export default function OperationsLivePage({
                                                 ? 'product'
                                                 : section === 'parties'
                                                   ? 'party'
-                                                  : section === 'purchasing' || section === 'sales' || section === 'pos'
+                                                  : section === 'purchasing' ||
+                                                      section === 'sales' ||
+                                                      section === 'pos'
                                                     ? 'party'
                                                     : 'stock',
                                         )

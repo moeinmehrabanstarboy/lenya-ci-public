@@ -1022,9 +1022,11 @@ export default function ManufacturingOrderPage() {
                                         <InputError
                                             message={
                                                 reserveForm.errors.quantity ||
-                                                reserveForm.errors.warehouse_id ||
+                                                reserveForm.errors
+                                                    .warehouse_id ||
                                                 reserveForm.errors.product_id ||
-                                                reserveForm.errors.idempotency_key
+                                                reserveForm.errors
+                                                    .idempotency_key
                                             }
                                         />
                                     </form>

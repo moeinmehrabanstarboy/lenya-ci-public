@@ -480,7 +480,6 @@ void test('project creation opens guided setup dialogs for missing contractor re
     assert.match(operationsPage, /ثبت تأمین‌کننده/);
 });
 
-
 void test('manufacturing dashboard guides empty product, BOM, warehouse and line prerequisites with a responsive dialog', () => {
     const source = read(
         'resources/js/pages/workspaces/manufacturing/index.tsx',
@@ -496,7 +495,10 @@ void test('manufacturing dashboard guides empty product, BOM, warehouse and line
     assert.match(source, /openPrerequisiteGuide\('work-center'\)/);
     assert.match(source, /matchingApprovedBoms/);
     assert.match(source, /materialCandidates/);
-    assert.match(source, /status: props\.workCenters\.length > 0 \? 'ready' : 'recommended'/);
+    assert.match(
+        source,
+        /status: props\.workCenters\.length > 0 \? 'ready' : 'recommended'/,
+    );
     assert.match(source, /<ManufacturingPrerequisiteGuideDialog/);
     assert.match(dialog, /max-h-\[88dvh\]/);
     assert.match(dialog, /bg-gradient-to-br/);
@@ -510,7 +512,10 @@ void test('manufacturing inventory reservation failures open a guided, auditable
         'resources/js/pages/workspaces/manufacturing/order.tsx',
     );
     assert.match(source, /onError: \(errors\) =>/);
-    assert.match(source, /موجودی ثبت‌شده\|موجودی آزاد\|کالا یا انبار فعال\|محدوده شعبه/);
+    assert.match(
+        source,
+        /موجودی ثبت‌شده\|موجودی آزاد\|کالا یا انبار فعال\|محدوده شعبه/,
+    );
     assert.match(source, /setStockGuideOpen\(true\)/);
     assert.match(source, /ثبت ورود مواد اولیه در انبار سفارش/);
     assert.match(source, /operations\/inventory/);
@@ -528,7 +533,10 @@ void test('shared operations empty selectors guide catalog goods, stock movement
     assert.match(source, /openPrerequisiteGuide\('warehouse'\)/);
     assert.match(source, /openPrerequisiteGuide\('transfer-warehouse'\)/);
     assert.match(source, /openPrerequisiteGuide\('party'\)/);
-    assert.match(source, /onProductMissing=\{\(\) => openPrerequisiteGuide\('product'\)\}/);
+    assert.match(
+        source,
+        /onProductMissing=\{\(\) => openPrerequisiteGuide\('product'\)\}/,
+    );
     assert.match(source, /const inventoryProductGuideStep/);
     assert.match(source, /const transferWarehouseGuideStep/);
     assert.match(source, /const guideDefinitions/);
