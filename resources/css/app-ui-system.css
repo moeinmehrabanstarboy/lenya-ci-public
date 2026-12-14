@@ -1475,3 +1475,52 @@
         transition: none !important;
     }
 }
+
+
+/* Screen-only preview styling; physical print output remains untouched. */
+@media screen {
+    .lenya-print-preview {
+        min-width: 0;
+        color: var(--lenya-color-content);
+    }
+
+    .lenya-print-preview > article {
+        border: 1px solid var(--lenya-color-border);
+        border-radius: var(--lenya-radius-panel);
+        background: var(--lenya-color-surface);
+        box-shadow: var(--lenya-shadow-raised);
+    }
+
+    .lenya-print-preview > article :where(h1, h2, h3) {
+        color: var(--lenya-color-content);
+    }
+
+    .lenya-print-preview > article :where(p, dt, small) {
+        line-height: 1.9;
+    }
+
+    .lenya-print-preview > article :where(table) {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .lenya-print-preview > article :where(th) {
+        background: var(--lenya-color-surface-secondary);
+        color: var(--lenya-color-content-secondary);
+        font-weight: 700;
+    }
+
+    .lenya-print-preview > article :where(th, td) {
+        border-color: var(--lenya-color-border);
+    }
+
+    .lenya-print-preview > article :where(.bg-muted\/40) {
+        background: var(--lenya-color-surface-secondary);
+    }
+
+    .lenya-print-preview > div:first-child :where(a) {
+        color: var(--lenya-color-interactive);
+    }
+}
