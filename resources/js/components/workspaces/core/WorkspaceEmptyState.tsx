@@ -11,8 +11,8 @@ type Props = {
 
 export default function WorkspaceEmptyState({ title, description, actionHref, actionLabel }: Props) {
     return (
-        <section aria-labelledby="workspace-empty-title" className="rounded-2xl border border-dashed bg-card px-5 py-12 text-center">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+        <section aria-labelledby="workspace-empty-title" className="dashboard-empty-state rounded-2xl border border-dashed bg-card px-5 py-12 text-center">
+            <div className="dashboard-empty-state-icon mx-auto flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
                 <Building2 aria-hidden="true" className="size-7" />
             </div>
             <h2 id="workspace-empty-title" className="mt-4 text-lg font-semibold">{title}</h2>
