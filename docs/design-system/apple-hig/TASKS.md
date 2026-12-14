@@ -381,3 +381,9 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 ## Branch pagination touch target — 2026-12-14
 - [x] Align branch list previous/next pagination links to the shared 44px touch target and semantic hover/focus surface tokens.
 - [ ] Verify pagination at mobile/desktop widths, keyboard traversal and screen-reader announcements in final browser QA.
+
+
+## Checkbox touch target — 2026-12-14
+- [x] Expand the shared Checkbox interactive hit area to 44px while retaining an 18px visual checkbox mark.
+- [x] Use semantic surface/border/interactive tokens and theme-aware indicator contrast for unchecked, checked and indeterminate states.
+- [ ] Verify checkbox alignment in form rows, compact lists, keyboard focus, disabled/invalid states and screen-reader announcements in final QA.
