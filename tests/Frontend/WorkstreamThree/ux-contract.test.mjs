@@ -535,7 +535,7 @@ void test('shared operations empty selectors guide catalog goods, stock movement
     assert.match(source, /openPrerequisiteGuide\('party'\)/);
     assert.match(
         source,
-        /onProductMissing=\{\(\) => openPrerequisiteGuide\('product'\)\}/,
+        /onProductMissing=\{\(\)\s*=>\s*openPrerequisiteGuide\('product'\)\s*\}/,
     );
     assert.match(source, /const inventoryProductGuideStep/);
     assert.match(source, /const transferWarehouseGuideStep/);
