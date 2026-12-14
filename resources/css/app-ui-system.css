@@ -1980,3 +1980,100 @@ input[type='range'] {
         transition: none !important;
     }
 }
+
+
+/* Account protection, recovery codes and passkey management surfaces. */
+.lenya-account-delete-warning {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-danger) 34%,
+        var(--lenya-color-border)
+    );
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-danger) 6%,
+        var(--lenya-color-surface)
+    );
+}
+
+.lenya-account-delete-warning-copy {
+    color: var(--lenya-color-danger);
+}
+
+.lenya-account-delete-blocked {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-warning) 42%,
+        var(--lenya-color-border)
+    );
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-warning) 7%,
+        var(--lenya-color-surface)
+    );
+}
+
+.lenya-account-delete-blocked > p:first-child {
+    color: var(--lenya-color-content);
+}
+
+.lenya-passkey-list {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+}
+
+.lenya-passkey-item {
+    min-width: 0;
+    border-color: var(--lenya-color-border);
+}
+
+.lenya-passkey-empty-state {
+    color: var(--lenya-color-content);
+}
+
+.lenya-passkey-empty-icon {
+    border: 1px solid var(--lenya-color-border);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-passkey-registration-form {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.lenya-passkey-registration-form input {
+    min-height: 2.75rem;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.lenya-two-factor-copy-control {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.lenya-two-factor-copy-control:hover {
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-two-factor-copy-control:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.lenya-recovery-codes-region {
+    border-radius: var(--lenya-radius-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-recovery-codes-region {
+        transition: none !important;
+    }
+}
