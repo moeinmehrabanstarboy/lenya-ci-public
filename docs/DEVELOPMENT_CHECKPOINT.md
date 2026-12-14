@@ -936,3 +936,26 @@ Continue the final design-only shared-component review and reconcile any additio
 Continue design-only review of shared primitives and remaining exception pages. When development is complete, run the consolidated test stage, followed by the defensive security review. Keep main untouched and do not merge without explicit permission.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Shared navigation and motion refinements (2026-12-14)
+
+**Code HEAD at completion:** 55ac42f4b04c74a1527d031a5252b3710646ce45 on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+
+### Completed in this slice
+- Updated `resources/css/app-ui-system.css` to normalize NavigationMenu content/viewport surfaces, keyboard focus rings, hover/active states, breadcrumb target height and reduced-motion behavior for OTP caret blink and menu animation.
+- Existing menu links and destinations, breadcrumb hrefs, OTP input behavior and authentication state were not changed.
+- This is the final shared primitive presentation pass currently in progress; final page-by-page visual QA and validation remain outstanding.
+
+### Files changed
+- `resources/css/app-ui-system.css`
+
+### Validation status
+- No tests, builds, browser checks, accessibility scans or security reviews were run in this slice.
+- Final stage must verify NavigationMenu focus/keyboard interactions, breadcrumb navigation, OTP entry, and reduced-motion behavior.
+
+### Next action
+Continue the final visual/source review of shared page components; then complete the full test suite followed by the defensive security review. Preserve the user's requested execution order and keep main untouched.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
