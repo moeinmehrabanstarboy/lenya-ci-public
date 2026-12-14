@@ -1392,3 +1392,33 @@ Continue the systematic HIG review of shared command-page components and page-fa
 Continue the systematic review of shared controls and page-family exceptions. Audit remaining status/alert, filter, pagination, table and responsive interaction surfaces against the same token and 44px geometry; then continue visual redesign and route/props mapping. Run the consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Workspace member status contrast correction (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `e855f1183506ea519ce26850706accfbe92850b1`.
+**Latest source-code HEAD:** `e1b8ae54c63ad95da7d3ea5162f88e17f071f502`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `6ea29f0247f9e05a13d3400bce994adea639f4b1`.
+
+### Completed in this slice
+- Fixed the workspace members header live-status text color in `workspace-command-page.css`: replaced a hard-coded pale-on-dark color inherited from the retired green hero with `var(--lenya-color-content-secondary)` for the neutral light/dark surface.
+- Updated the HIG task/status documents. No member state, live-region, role or permission behavior changed.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/app-ui-system.css`
+- `resources/css/workspace-command-page.css`
+- `resources/css/financial-command-page.css`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source review found and corrected the remaining high-specificity legacy color override on the neutral workspace member header.
+- No local build, lint, type-check, tests, browser checks, contrast measurements, keyboard/screen-reader review or security review were run by this session; those remain deferred until implementation is complete.
+- GitHub Actions automatically triggered on source HEAD `e1b8ae54c63ad95da7d3ea5162f88e17f071f502`: Security Audit in progress; Tests, Settings Browser and Workspace Browser pending at last poll. These are not final exact-HEAD validation results.
+
+### Next action
+Continue the static design-system audit of shared status/alert, filter, pagination, table and responsive interaction surfaces. Measure and resolve remaining hard-coded colors or undersized targets without changing product behavior. Then complete page-family redesign and route/props mapping before final tests and defensive security review. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
