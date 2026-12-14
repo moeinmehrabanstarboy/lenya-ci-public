@@ -522,3 +522,40 @@ Complete page and component design/development first. Defer the consolidated tes
 Continue the next page/component family from the existing 131-page inventory and HIG matrix. Keep all work on `development`, update this checkpoint after each substantial slice, and defer final tests/security review until the design/development inventory is complete.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Workspace onboarding and branch management design (2026-12-14)
+
+**Code HEAD at completion of this slice:** `1e3f9647abfa5776aeb0d4d7b356fb3907241183` on `development`.
+**Previous code slice:** `0e61fbc4ec18e11ad215e81226bcd9cfd319b51f`.
+**main HEAD:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged on recheck).
+
+### Completed in this slice
+- Redesigned `resources/js/pages/workspaces/create.tsx` presentation: token-based hero, page hierarchy, stepper, section cards, review summary and form actions. Existing six-step state machine, validation and POST route were preserved.
+- Updated `resources/js/components/workspaces/core/OrganizationSection.tsx` and `WorkspaceOnboardingStepper.tsx` with reusable onboarding classes.
+- Refined `resources/js/pages/workspaces/branches/index.tsx` presentation for header, quota, feedback, create/edit form, filters, branch list, pagination and delete confirmation. Existing actions and endpoints were not intentionally changed.
+- Refined `resources/js/components/workspaces/core/BranchCard.tsx`.
+- Promoted shared quota and empty-state styling to `resources/css/app-ui-system.css`, preventing reusable components from depending on Dashboard-only stylesheet imports.
+- Continued the previous Dashboard/Workspace directory slice; no new API, data model, route or permission behavior was introduced.
+
+### Additional files changed
+- `resources/js/pages/workspaces/create.tsx`
+- `resources/js/components/workspaces/core/OrganizationSection.tsx`
+- `resources/js/components/workspaces/core/WorkspaceOnboardingStepper.tsx`
+- `resources/js/pages/workspaces/branches/index.tsx`
+- `resources/js/components/workspaces/core/BranchCard.tsx`
+- `resources/css/app-ui-system.css`
+- `resources/js/components/workspaces/core/WorkspaceQuotaNotice.tsx`
+- `resources/js/components/workspaces/core/WorkspaceEmptyState.tsx`
+- `resources/css/dashboard-experience.css`
+
+### Validation status
+- No manual tests were run in this intermediate slice, by explicit user instruction.
+- No browser, responsive, keyboard, screen-reader or security acceptance is claimed.
+- Final validation must include the onboarding step transitions and server validation mapping, branch CRUD/filters/pagination and main-branch replacement behavior, along with the full project regression and security review.
+- Preserve the no-mutation boundary for test fixtures; do not execute live create/delete/ownership operations during visual QA.
+
+### Next action
+Continue through the remaining Workspace management pages from `ROUTE-INVENTORY.md` (members, organization settings, workspace settings and branch sub-pages), then move to the next page family. Keep tests and the planned security review for the final phase only.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
