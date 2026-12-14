@@ -49,7 +49,7 @@ export default function EditWorkspaceSettings({ workspace, canArchive }: Props) 
     return (
         <>
             <Head title={'تنظیمات ' + workspace.name} />
-            <main dir="rtl" className="workspace-command-page workspace-command-page--settings workspace-settings-page mx-auto max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8">
+            <div dir="rtl" className="workspace-command-page workspace-command-page--settings workspace-settings-page mx-auto max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8">
                 <header className="workspace-settings-header space-y-2">
                     <Button variant="ghost" asChild className="-mr-3">
                         <Link href="/dashboard">
@@ -113,7 +113,7 @@ export default function EditWorkspaceSettings({ workspace, canArchive }: Props) 
                         </Button>
                     </section>
                 )}
-            </main>
+            </div>
         </>
     );
 }
