@@ -1,75 +1,74 @@
 # Fakap — Test and Validation Report
 
-Report date: 2026-12-13 23:06 UTC
+Report timestamp: 2026-12-13 16:27 -08:00 (2026-12-14 00:27 UTC).
 
 ## Validation target
 
 - Repository: moeinmehrabanstarboy/lenya-ci-public
-- Feature source SHA: 1167f8ccd57bb040970bd6517a8212b99c0c18f3
-- PR #141: open; feature -> development; not merged.
-- PR base / development SHA: b9a4b3f635aa04f77ce4ef4f700ce9f7ab8b3738
+- Branch: feature/lenya-pricing-dashboard-fakap-2026-12-13
+- Validated application source SHA: 4166921daa5d6c04bd71a8f7700c9e5d815d3787
+- PR #141: open, feature -> development, not merged.
+- Development SHA: 9fa5dc1f17e243845979df6fa1a669ed09770ac8
 - Main SHA: e8a458e96ed9d49595469aaa0a87c5961a044729 (unchanged).
-- Latest development was synchronized through PR #148 (merge commit e62926a).
 
-## Fresh workflow state for exact source SHA 1167f8ccd57bb040970bd6517a8212b99c0c18f3
+## Exact-head GitHub Actions
 
-| Workflow | Run ID | Latest observed state |
+| Workflow | Run ID | Result |
 |---|---:|---|
-| tests (SQLite/static/frontend) | 49176570443 | PENDING |
-| operations MySQL 8.4 | 49176570490 | PENDING |
-| security dependency audit | 49176570441 | QUEUED |
-| Assistant 1 non-Moadian suites | 49176570483 | PENDING |
-| Assistant 2 validation | 49176570410 | PENDING |
-| Vandar/payment gateway | 49176570390 | QUEUED |
-| Assistant 3 memory/RAG | 49176570414 | IN_PROGRESS |
-| Assistant 2 frontend format | 49176570412 | PENDING |
-| Jack frontend formatter | 49176570583 | SKIPPED by branch conditions, not a failure |
+| tests (SQLite/static/frontend/build) | 49184182684 | SUCCESS |
+| Fakap workspace browser | 49184182700 | SUCCESS |
+| operations MySQL 8.4 | 49184182749 | SUCCESS |
+| assistant-2 validation (SQLite/quality/payment/MySQL) | 49184182713 | SUCCESS |
+| payment gateway | 49184182680 | SUCCESS |
+| security audit | 49184182756 | SUCCESS |
+| assistant 1 non-Moadian regression | 49184182704 | SUCCESS |
+| assistant 3 Memory/RAG | 49184182739 | SUCCESS |
+| assistant 2 frontend formatter | 49184182710 | SUCCESS |
+| Jack frontend formatter | 49184182725 | SKIPPED by branch condition; not required for Fakap |
 
-## Failure found and corrected
+## Test counts and results
 
-Run 49176055987 on source SHA 6264773 completed with failure at the `Run static quality checks` step. The failure was specifically PHP Pint import ordering in:
-- database/migrations/2026_12_13_140000_create_shared_workspace_subscription_catalog.php
-- routes/growth.php
+- Main SQLite Laravel suite: 1,213 passed, 0 failed, 13 skipped; 10,121 assertions.
+- SQLite purchase/receipt integrity, workflow regression and migration rollback/reapply: passed.
+- SQLite Loyalty regression: 8 passed, 57 assertions.
+- Fakap Playwright: 7 tests, 7 passed, 0 failed, 0 cancelled, 0 skipped. Coverage includes dashboard/filter behavior, persistent personal space, collaborative/archive distinctions, mobile scroll overflow, desktop Axe accessibility, plans and finite quota display.
+- Operations MySQL 8.4 full Laravel suite: 1,212 passed, 0 failed, 1 skipped; 9,588 assertions. Migrations succeeded and the three new Fakap migrations rolled back and reapplied successfully.
+- Assistant 2 MySQL 8.4 full Laravel suite: 1,212 passed, 0 failed, 1 skipped; 9,588 assertions. Migrations succeeded and the three new Fakap migrations rolled back and reapplied successfully.
+- Assistant 1 regression: 124 passed, 865 assertions; its SQLite migrations rolled back/reapplied.
+- Assistant 2 SQLite/regression: 67 passed, 402 assertions. Actions/Forms, receipt integrity, migration rollback/reapply, static quality, frontend contracts and build all passed.
+- Assistant 3 Memory/RAG: 38 passed, 300 assertions, including private/workspace isolation, ingestion/retrieval/citations, retention/pruning and migration checks.
+- Vandar payment integration: 42 passed, 241 assertions; payment formatting passed.
+- npm audit reported 0 vulnerabilities; Composer audit also passed.
+- PHP static checks/Pint, ESLint, TypeScript/Wayfinder generation, Oxfmt, OpenAPI lint, frontend contract tests and production frontend build all passed.
 
-No PHPUnit, MySQL or frontend build failure was reported by that run because static quality exited before those later steps. Corrective commits:
-- 092a56b: sorted the new migration's App/Illuminate imports.
-- 1167f8c: sorted GrowthPlanCatalogController among the Growth route imports.
+## Relevant job IDs
 
-Fresh runs for 1167f8c are the current acceptance source. Do not reuse the previous SHA's PASS statuses for the new source head.
+- Main SQLite/static/build job: 151303853768.
+- Fakap browser job: 151303852869.
+- Operations MySQL job: 151303959707.
+- Assistant 2 MySQL job: 151303950731.
+- Assistant 2 quality job: 151303950312.
+- Assistant 2 payment job: 151303950695.
+- Vandar payment job: 151303852430.
+- Security audit job: 151303852787.
+- Assistant 1 job: 151303852480.
+- Memory/RAG job: 151303853112.
 
-## Earlier validations (historical only; not current-head acceptance)
+## Fixes discovered during validation
 
-On SHA 6264773, the following separate workflows completed successfully:
-- security dependency audit, run 49176056013
-- Assistant 3 memory/RAG, run 49176055957
-- Assistant 1 non-Moadian feature suites, run 49176056048
-- Assistant 2 frontend format, run 49176055999
-- payment gateway, run 49176056047
-
-The tests run 49176055987 failed at static PHP formatting. Operations MySQL run 49176056033 was cancelled after the branch advanced. These results are not treated as exact-current-head acceptance.
-
-## Coverage added
-
-- Owner-specific personal Workspace and Personal Finance access across Tenant switching.
-- Idempotent personal Tenant/Workspace provisioning and ambiguous legacy-owner preflight.
-- Business Workspace count/selection including archived spaces and exclusion of foreign memberships.
-- Explicit downgrade selection, invalid foreign Tenant IDs and owner-only downgrade route.
-- Paid upgrade reconciliation preserving prior owner selection.
-- Profile-family enforcement at route/service level, including manufacturing, contracting and AI actions/forms.
-- Platform admin plan configuration allowlist, finite capacity, optional quotas, legacy plan exclusion, active subscriber lock and uncertain-payment lock.
+- The desktop Axe check initially observed text while the dashboard reveal animation was between opacity states, producing temporary contrast failures. The test now waits for the account bar's final visible state before measuring. Production colors and WCAG criteria were not weakened.
+- The browser test file was formatted with Oxfmt after the initial static-quality run reported formatting only. Subsequent exact-head Static Quality and formatter workflows passed.
+- A temporary duplicate Fakap browser job was added to the general tests workflow, then removed after confirming the dedicated fakap-workspace-browser workflow already covers this branch. The final workflow design runs one Fakap browser job only.
+- Earlier MySQL runs on older commits were cancelled while the complete test suite was running and had cleanup errors. The exact-head Operations and Assistant 2 MySQL runs on 4166921 both completed successfully, including rollback/reapply; the old cancelled-run errors are not current failures.
 
 ## Browser and local execution limits
 
-The repository's Assistant 4 browser job is conditionally limited to Assistant 4 branches; for Fakap it is skipped by workflow condition. No Fakap-specific browser/responsive workflow has been observed. The exact responsive/RTL/scroll/accessibility review remains TODO.
+The Fakap Playwright job renders the actual dashboard and plans React components through a dedicated fixture harness. It is not a full authenticated Laravel browser session and does not provide pixel-perfect screenshot comparison. Tablet visual review and owner inspection of real-app RTL/empty/error/loading states remain manual acceptance items.
 
-The shell environment could not establish a local repository checkout. Therefore local PHPUnit, MySQL, TypeScript, ESLint/Oxfmt, production build and browser test results are not claimed. GitHub Actions are used for remote validation; owner local acceptance is still required.
+GitHub Actions performed remote CI. A local checkout and local developer-machine execution were not available in this execution environment; local PHPUnit/MySQL/TypeScript/build/browser execution is not claimed. The project owner's local acceptance remains required before main release.
 
-## Acceptance conditions before merge
+## Acceptance state
 
-1. All required exact-head jobs pass on the final source candidate.
-2. Inspect every failed log and rerun after corrections.
-3. Confirm MySQL migrations, full tests and rollback/reapply.
-4. Confirm payment signatures/idempotency and tenant/workspace selection tests.
-5. Review the final PR diff against current development.
-6. Merge PR #141 only after explicit owner approval.
-7. Leave main untouched until local acceptance.
+- The validated application code on source SHA 4166921 has passed all applicable remote CI and security workflows.
+- PR #141 remains open and not merged. The repository instructions require explicit owner approval before merge.
+- Main remains untouched pending owner local acceptance and release approval.
