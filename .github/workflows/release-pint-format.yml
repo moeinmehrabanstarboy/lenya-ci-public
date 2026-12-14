@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   format:
-    if: \${{ !contains(github.event.head_commit.message || '', '[release-pint]') }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[release-pint]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -44,9 +44,9 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin development
           base_sha="$(git merge-base origin/development HEAD)"
-          mapfile -t files < <(git diff --name-only --diff-filter=ACMR "\${base_sha}...HEAD" -- '*.php')
-          if (("\${#files[@]}" > 0)); then
-            vendor/bin/pint "\${files[@]}"
+          mapfile -t files < <(git diff --name-only --diff-filter=ACMR "${base_sha}...HEAD" -- '*.php')
+          if (("${#files[@]}" > 0)); then
+            vendor/bin/pint "${files[@]}"
           fi
           git diff --check
 
@@ -62,4 +62,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -u
           git commit -m "style(release): apply Laravel Pint [release-pint]"
-          git push origin "HEAD:\${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
