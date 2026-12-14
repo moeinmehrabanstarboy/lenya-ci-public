@@ -9,6 +9,14 @@ const designSystem = readFileSync(
     fromRoot('../../../resources/css/lenya-design-system.css'),
     'utf8',
 );
+const navigationCss = readFileSync(
+    fromRoot('../../../resources/css/app-navigation.css'),
+    'utf8',
+);
+const navigationComponent = readFileSync(
+    fromRoot('../../../resources/js/components/app-top-navigation.tsx'),
+    'utf8',
+);
 const skeletonComponent = readFileSync(
     fromRoot('../../../resources/js/components/ui/skeleton.tsx'),
     'utf8',
@@ -104,4 +112,24 @@ void test('legacy navigation repository links point to the canonical public Leny
     assert.ok(appHeader.includes(canonicalRepository));
     assert.doesNotMatch(appSidebar, /moeinmehrabanstarboy\/lenya-project/);
     assert.doesNotMatch(appHeader, /laravel\/react-starter-kit/);
+});
+
+
+void test('the application navigation uses restrained semantic surfaces and motion', () => {
+    assert.match(navigationCss, /\.lenya-app-nav\s*\{/);
+    assert.match(navigationCss, /background-color:\s*var\(--lenya-color-canvas\)/);
+    assert.match(navigationCss, /\.lenya-app-nav-link\.is-active/);
+    assert.match(navigationCss, /\.lenya-command-card:hover/);
+    assert.match(navigationCss, /prefers-reduced-motion:\s*reduce/);
+    assert.doesNotMatch(navigationCss, /backdrop-filter|linear-gradient|radial-gradient/);
+    assert.doesNotMatch(navigationCss, /transform:\s*translate/);
+});
+
+void test('navigation retains permission-aware shortcuts and branch setup', () => {
+    assert.match(navigationComponent, /buildShortcutGroups\(activeWorkspace, canCreateWorkspace\)/);
+    assert.match(navigationComponent, /workspace\.canViewFinancialAccounts/);
+    assert.match(navigationComponent, /workspace\.canViewReports/);
+    assert.match(navigationComponent, /requiresActiveBranch/);
+    assert.match(navigationComponent, /WorkspaceBranchSetupDialog/);
+    assert.match(navigationComponent, /router\.post\('\/tenant\/switch'/);
 });

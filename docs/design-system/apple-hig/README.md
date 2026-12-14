@@ -29,6 +29,9 @@ HIG رسمی مرجع تعیین‌کننده است. سند GitHub فقط تح�
 ## معماری فعلی که باید حفظ شود
 Laravel 13، Inertia 3، React 19، TypeScript، Tailwind CSS 4، Radix UI/shadcn primitives، Lucide و Vite Plus. نسخه‌ها از فایل‌های `composer.json` و `package.json` در مبنای کار استخراج شده‌اند؛ ارتقای وابستگی در دامنه این مرحله نیست. فونت فارسی موجود Yekan حفظ می‌شود.
 
+## ماتریس تطبیق HIG
+- HIG-APPLICATION-MATRIX.md: تبدیل دستورالعمل‌های رسمی Apple به قواعد اجرایی و شواهد تست مخصوص Lenya، SaaS و RTL.
+
 ## ساختار
 - `DESIGN-TOKENS.md`: توکن‌های پایه و معنایی
 - `MOTION-SYSTEM.md`: حرکت، Loading و Reduced Motion
