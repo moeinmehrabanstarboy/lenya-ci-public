@@ -27,10 +27,8 @@ void test('authentication layout uses the shared Lenya surface and a labelled he
 });
 
 void test('settings navigation exposes the current page and preserves named routes', () => {
-    assert.match(
-        settingsLayout,
-        /aria-current=\{active \? 'page' : undefined\}/,
-    );
+    assert.ok(settingsLayout.includes('aria-current={'));
+    assert.ok(settingsLayout.includes("active ? 'page' : undefined"));
     assert.match(settingsLayout, /isCurrentOrParentUrl\(item\.href\)/);
     assert.match(settingsLayout, /editSecurity\(\)/);
     assert.match(settingsLayout, /editAppearance\(\)/);

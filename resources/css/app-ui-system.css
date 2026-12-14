@@ -30,49 +30,48 @@
 }
 
 /* Keyboard focus remains visible on every interactive primitive. */
-.lenya-app-content :where(
-    a,
-    button,
-    input,
-    select,
-    textarea,
-    [role="button"],
-    [role="combobox"],
-    [role="checkbox"],
-    [role="radio"],
-    [role="switch"],
-    [role="tab"],
-    [data-slot="toggle"],
-    [data-slot="toggle-group-item"]
-) {
+.lenya-app-content
+    :where(
+        a,
+        button,
+        input,
+        select,
+        textarea,
+        [role='button'],
+        [role='combobox'],
+        [role='checkbox'],
+        [role='radio'],
+        [role='switch'],
+        [role='tab'],
+        [data-slot='toggle'],
+        [data-slot='toggle-group-item']
+    ) {
     -webkit-tap-highlight-color: transparent;
 }
 
-.lenya-app-content :where(
-    a,
-    button,
-    input,
-    select,
-    textarea,
-    [role="button"],
-    [role="combobox"],
-    [role="checkbox"],
-    [role="radio"],
-    [role="switch"],
-    [role="tab"],
-    [data-slot="toggle"],
-    [data-slot="toggle-group-item"]
-):focus-visible {
-    outline: 2px solid color-mix(
-        in srgb,
-        var(--lenya-color-interactive) 70%,
-        transparent
-    );
+.lenya-app-content
+    :where(
+        a,
+        button,
+        input,
+        select,
+        textarea,
+        [role='button'],
+        [role='combobox'],
+        [role='checkbox'],
+        [role='radio'],
+        [role='switch'],
+        [role='tab'],
+        [data-slot='toggle'],
+        [data-slot='toggle-group-item']
+    ):focus-visible {
+    outline: 2px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 70%, transparent);
     outline-offset: 3px;
 }
 
 /* Stable information surfaces. */
-.lenya-app-content [data-slot="card"] {
+.lenya-app-content [data-slot='card'] {
     min-width: 0;
     border-color: var(--lenya-color-border);
     border-radius: var(--lenya-radius-card);
@@ -80,11 +79,10 @@
     box-shadow: none;
     transition:
         border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
-        background-color var(--lenya-duration-fast)
-            var(--lenya-easing-standard);
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
 }
 
-.lenya-app-content [data-slot="card"]:has(a:hover, button:hover) {
+.lenya-app-content [data-slot='card']:has(a:hover, button:hover) {
     border-color: color-mix(
         in srgb,
         var(--lenya-color-interactive) 32%,
@@ -95,28 +93,28 @@
     transform: none;
 }
 
-.lenya-app-content [data-slot="card-header"] {
+.lenya-app-content [data-slot='card-header'] {
     gap: 0.6rem;
 }
 
-.lenya-app-content [data-slot="card-title"] {
+.lenya-app-content [data-slot='card-title'] {
     color: var(--lenya-color-content);
     font-size: 1rem;
     font-weight: 650;
     line-height: 1.65;
 }
 
-.lenya-app-content [data-slot="card-description"] {
+.lenya-app-content [data-slot='card-description'] {
     color: var(--lenya-color-content-secondary);
     line-height: 1.9;
 }
 
-.lenya-app-content [data-slot="card-content"] {
+.lenya-app-content [data-slot='card-content'] {
     min-width: 0;
 }
 
 /* Form labels and controls. */
-.lenya-app-content [data-slot="label"],
+.lenya-app-content [data-slot='label'],
 .lenya-app-content label {
     color: var(--lenya-color-content);
     font-size: 0.8125rem;
@@ -124,13 +122,14 @@
     line-height: 1.8;
 }
 
-.lenya-app-content :where(
-    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-    textarea,
-    select
-),
-.lenya-app-content [data-slot="input"],
-.lenya-app-content [data-slot="select-trigger"] {
+.lenya-app-content
+    :where(
+        input:not([type='checkbox']):not([type='radio']):not([type='file']),
+        textarea,
+        select
+    ),
+.lenya-app-content [data-slot='input'],
+.lenya-app-content [data-slot='select-trigger'] {
     min-height: var(--lenya-control-height);
     border-color: var(--lenya-color-border);
     border-radius: var(--lenya-control-radius);
@@ -141,17 +140,14 @@
     box-shadow: none;
     transition:
         border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
-        background-color var(--lenya-duration-fast)
-            var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
         box-shadow var(--lenya-duration-fast) var(--lenya-easing-standard);
 }
 
-.lenya-app-content :where(
-    input,
-    textarea,
-    select,
-    [data-slot="select-trigger"]
-):hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+.lenya-app-content
+    :where(input, textarea, select, [data-slot='select-trigger']):hover:not(
+        :disabled
+    ):not([aria-disabled='true']):not([data-disabled]) {
     border-color: color-mix(
         in srgb,
         var(--lenya-color-interactive) 34%,
@@ -160,25 +156,23 @@
     background-color: var(--lenya-color-surface);
 }
 
-.lenya-app-content :where(
-    input,
-    textarea,
-    select,
-    [data-slot="select-trigger"]
-):focus-visible {
+.lenya-app-content
+    :where(
+        input,
+        textarea,
+        select,
+        [data-slot='select-trigger']
+    ):focus-visible {
     border-color: var(--lenya-color-interactive);
-    outline: 2px solid color-mix(
-        in srgb,
-        var(--lenya-color-interactive) 22%,
-        transparent
-    );
+    outline: 2px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
     outline-offset: 1px;
     background-color: var(--lenya-color-surface);
     box-shadow: none;
 }
 
 .lenya-app-content :where(input, textarea, select):disabled,
-.lenya-app-content [data-slot="select-trigger"][data-disabled] {
+.lenya-app-content [data-slot='select-trigger'][data-disabled] {
     cursor: not-allowed;
     background-color: var(--lenya-color-surface-secondary);
     opacity: var(--lenya-opacity-disabled);
@@ -195,27 +189,28 @@
     resize: vertical;
 }
 
-.lenya-app-content :where(input[type="checkbox"], input[type="radio"]),
-.lenya-app-content [data-slot="checkbox"] {
+.lenya-app-content :where(input[type='checkbox'], input[type='radio']),
+.lenya-app-content [data-slot='checkbox'] {
     accent-color: var(--lenya-color-interactive);
 }
 
-.lenya-app-content [data-slot="checkbox"] {
+.lenya-app-content [data-slot='checkbox'] {
     border-radius: 0.35rem;
 }
 
-.lenya-app-content [aria-invalid="true"],
-.lenya-app-content [data-invalid="true"],
+.lenya-app-content [aria-invalid='true'],
+.lenya-app-content [data-invalid='true'],
 .lenya-app-content :where(input, textarea, select):invalid {
     border-color: var(--lenya-color-danger);
 }
 
-.lenya-app-content :where(
-    input,
-    textarea,
-    select,
-    [data-slot="select-trigger"]
-)[aria-invalid="true"]:focus-visible {
+.lenya-app-content
+    :where(
+        input,
+        textarea,
+        select,
+        [data-slot='select-trigger']
+    )[aria-invalid='true']:focus-visible {
     outline-color: color-mix(
         in srgb,
         var(--lenya-color-danger) 25%,
@@ -224,8 +219,8 @@
 }
 
 /* Radix menus, selects, toggles, dialogs, sheets and tooltips. */
-[data-slot="select-content"],
-[data-slot="dropdown-menu-content"] {
+[data-slot='select-content'],
+[data-slot='dropdown-menu-content'] {
     border-color: var(--lenya-color-border);
     border-radius: var(--lenya-radius-card);
     background-color: var(--lenya-color-surface);
@@ -233,66 +228,65 @@
     backdrop-filter: none;
 }
 
-[data-slot="select-item"],
-[data-slot="dropdown-menu-item"],
-[data-slot="dropdown-menu-checkbox-item"],
-[data-slot="dropdown-menu-radio-item"] {
+[data-slot='select-item'],
+[data-slot='dropdown-menu-item'],
+[data-slot='dropdown-menu-checkbox-item'],
+[data-slot='dropdown-menu-radio-item'] {
     min-height: 2.75rem;
     border-radius: var(--lenya-radius-control);
     line-height: 1.7;
 }
 
-[data-slot="select-item"][data-highlighted],
-[data-slot^="dropdown-menu-"][data-highlighted] {
+[data-slot='select-item'][data-highlighted],
+[data-slot^='dropdown-menu-'][data-highlighted] {
     background-color: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-content);
 }
 
-.lenya-app-content [data-slot="toggle"],
-.lenya-app-content [data-slot="toggle-group-item"] {
+.lenya-app-content [data-slot='toggle'],
+.lenya-app-content [data-slot='toggle-group-item'] {
     min-height: 2.5rem;
     border-radius: var(--lenya-radius-control);
     transition:
         color var(--lenya-duration-fast) var(--lenya-easing-standard),
-        background-color var(--lenya-duration-fast)
-            var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
         border-color var(--lenya-duration-fast) var(--lenya-easing-standard);
 }
 
-.lenya-app-content [data-slot="toggle"][data-state="on"],
-.lenya-app-content [data-slot="toggle-group-item"][data-state="on"] {
+.lenya-app-content [data-slot='toggle'][data-state='on'],
+.lenya-app-content [data-slot='toggle-group-item'][data-state='on'] {
     background-color: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
 }
 
-[data-slot="dialog-content"],
-[data-slot="sheet-content"] {
+[data-slot='dialog-content'],
+[data-slot='sheet-content'] {
     border-color: var(--lenya-color-border);
     border-radius: var(--lenya-radius-sheet);
     background-color: var(--lenya-color-surface);
     box-shadow: var(--lenya-shadow-raised);
 }
 
-[data-slot="dialog-overlay"],
-[data-slot="sheet-overlay"] {
+[data-slot='dialog-overlay'],
+[data-slot='sheet-overlay'] {
     background-color: rgb(15 23 42 / 48%);
 }
 
-[data-slot="dialog-title"],
-[data-slot="sheet-title"] {
+[data-slot='dialog-title'],
+[data-slot='sheet-title'] {
     color: var(--lenya-color-content);
     font-size: 1.125rem;
     font-weight: 650;
     line-height: 1.7;
 }
 
-[data-slot="dialog-description"],
-[data-slot="sheet-description"] {
+[data-slot='dialog-description'],
+[data-slot='sheet-description'] {
     color: var(--lenya-color-content-secondary);
     line-height: 1.85;
 }
 
-[data-slot="tooltip-content"] {
+[data-slot='tooltip-content'] {
     border: 1px solid var(--lenya-color-border);
     border-radius: var(--lenya-radius-control);
     background-color: var(--lenya-color-content);
@@ -300,19 +294,18 @@
     box-shadow: var(--lenya-shadow-raised);
 }
 
-.lenya-app-content [data-slot="alert"] {
+.lenya-app-content [data-slot='alert'] {
     border-radius: var(--lenya-radius-card);
     line-height: 1.85;
 }
 
-.lenya-app-content [data-slot="alert-title"] {
+.lenya-app-content [data-slot='alert-title'] {
     font-weight: 650;
     letter-spacing: normal;
 }
 
-
 /* Buttons keep their semantic color variants but share one control geometry. */
-.lenya-app-content [data-slot="button"] {
+.lenya-app-content [data-slot='button'] {
     min-height: 2.75rem;
     border-radius: var(--lenya-radius-control);
     font-weight: 650;
@@ -320,21 +313,20 @@
     box-shadow: none;
     transition:
         color var(--lenya-duration-fast) var(--lenya-easing-standard),
-        background-color var(--lenya-duration-fast)
-            var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
         border-color var(--lenya-duration-fast) var(--lenya-easing-standard);
 }
 
-.lenya-app-content [data-slot="button"]:not(:disabled):hover,
-.lenya-app-content [data-slot="button"]:not(:disabled):active {
+.lenya-app-content [data-slot='button']:not(:disabled):hover,
+.lenya-app-content [data-slot='button']:not(:disabled):active {
     transform: none;
 }
 
-.lenya-app-content [data-slot="button"]:not(:disabled):active {
+.lenya-app-content [data-slot='button']:not(:disabled):active {
     opacity: 0.88;
 }
 
-.lenya-app-content [data-slot="badge"] {
+.lenya-app-content [data-slot='badge'] {
     min-height: 1.55rem;
     border-radius: 999px;
     padding-inline: 0.62rem;
@@ -342,7 +334,7 @@
     line-height: 1.45;
 }
 
-.lenya-app-content [role="status"][aria-label="Loading"] {
+.lenya-app-content [role='status'][aria-label='Loading'] {
     color: var(--lenya-color-interactive);
 }
 
@@ -375,8 +367,7 @@
 }
 
 .lenya-app-content table tbody tr {
-    transition:
-        background-color var(--lenya-duration-fast)
+    transition: background-color var(--lenya-duration-fast)
         var(--lenya-easing-standard);
 }
 
@@ -391,15 +382,16 @@
 .lenya-app-content :where(.overflow-x-auto) {
     overscroll-behavior-inline: contain;
     scrollbar-color: color-mix(
-        in srgb,
-        var(--lenya-color-content-secondary) 32%,
-        transparent
-    ) transparent;
+            in srgb,
+            var(--lenya-color-content-secondary) 32%,
+            transparent
+        )
+        transparent;
     scrollbar-width: thin;
 }
 
 .lenya-app-content hr,
-.lenya-app-content [data-slot="separator"] {
+.lenya-app-content [data-slot='separator'] {
     border-color: var(--lenya-color-border);
 }
 
@@ -489,8 +481,7 @@
 .lenya-interactive-card {
     transition:
         border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
-        background-color var(--lenya-duration-fast)
-            var(--lenya-easing-standard);
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
 }
 
 .lenya-interactive-card:hover {
@@ -528,8 +519,8 @@
         padding: 0.7rem 0.75rem;
     }
 
-    [data-slot="dialog-content"],
-    [data-slot="sheet-content"] {
+    [data-slot='dialog-content'],
+    [data-slot='sheet-content'] {
         border-radius: var(--lenya-radius-card);
     }
 }
@@ -538,8 +529,8 @@
     .lenya-app-content *,
     .lenya-app-content *::before,
     .lenya-app-content *::after,
-    [data-slot="dialog-content"],
-    [data-slot="sheet-content"],
+    [data-slot='dialog-content'],
+    [data-slot='sheet-content'],
     .lenya-interactive-card {
         scroll-behavior: auto !important;
         animation: none !important;

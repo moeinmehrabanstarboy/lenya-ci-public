@@ -29,6 +29,10 @@ const dashboardPage = readFileSync(
     fromRoot('../../../resources/js/pages/dashboard.tsx'),
     'utf8',
 );
+const growthPlans = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/growth/plans/index.tsx'),
+    'utf8',
+);
 const workspaceCard = readFileSync(
     fromRoot(
         '../../../resources/js/components/workspaces/core/WorkspaceCard.tsx',
@@ -138,18 +142,28 @@ void test('legacy navigation repository links point to the canonical public Leny
 });
 
 void test('the current breadcrumb is announced as a page, not a disabled link', () => {
-    const currentPage = breadcrumbPrimitive
-        .split('function BreadcrumbPage')[1]
-        ?.split('function BreadcrumbSeparator')[0] ?? '';
+    const currentPage =
+        breadcrumbPrimitive
+            .split('function BreadcrumbPage')[1]
+            ?.split('function BreadcrumbSeparator')[0] ?? '';
 
     assert.match(currentPage, /aria-current="page"/);
     assert.doesNotMatch(currentPage, /role="link"|aria-disabled/);
 });
 
 void test('breadcrumbs expose a localized RTL trail and direction-aware separators', () => {
-    assert.match(breadcrumbsComponent, /<Breadcrumb dir="rtl" aria-label="مسیر صفحه">/);
-    assert.match(breadcrumbsComponent, /import \{ ChevronLeft \} from 'lucide-react'/);
-    assert.match(breadcrumbsComponent, /<BreadcrumbSeparator>\s*<ChevronLeft aria-hidden="true" \/>\s*<\/BreadcrumbSeparator>/);
+    assert.match(
+        breadcrumbsComponent,
+        /<Breadcrumb dir="rtl" aria-label="مسیر صفحه">/,
+    );
+    assert.match(
+        breadcrumbsComponent,
+        /import \{ ChevronLeft \} from 'lucide-react'/,
+    );
+    assert.match(
+        breadcrumbsComponent,
+        /<BreadcrumbSeparator>\s*<ChevronLeft aria-hidden="true" \/>\s*<\/BreadcrumbSeparator>/,
+    );
 });
 
 void test('the application navigation uses restrained semantic surfaces and motion', () => {
@@ -196,6 +210,14 @@ void test('the central dashboard uses semantic surfaces and restrained reveal mo
     assert.match(dashboardPage, /IntersectionObserver/);
     assert.match(dashboardPage, /data-dashboard-reveal/);
     assert.match(dashboardPage, /is-dashboard-visible/);
+    const accountBar = dashboardPage
+        .split('className="dashboard-account-bar"')[1]
+        ?.slice(0, 180) ?? '';
+    assert.ok(accountBar.includes('data-dashboard-reveal'));
+    assert.match(
+        dashboardPage,
+        /className="dashboard-account-bar"[\\s\\S]{0,160}data-dashboard-reveal/,
+    );
     assert.match(dashboardCss, /opacity 180ms/);
 });
 
@@ -240,7 +262,6 @@ void test('workspace cards preserve financial, branch, vertical and read-only ac
     }
 });
 
-
 void test('shared application surfaces and controls follow semantic HIG tokens', () => {
     for (const token of [
         '--lenya-color-canvas',
@@ -253,7 +274,10 @@ void test('shared application surfaces and controls follow semantic HIG tokens',
         '--lenya-duration-fast',
         '--lenya-easing-standard',
     ]) {
-        assert.ok(appUiSystem.includes(token), `Missing shared UI token: ${token}`);
+        assert.ok(
+            appUiSystem.includes(token),
+            `Missing shared UI token: ${token}`,
+        );
     }
 
     for (const slot of [
@@ -274,7 +298,7 @@ void test('shared application surfaces and controls follow semantic HIG tokens',
     ]) {
         assert.match(
             appUiSystem,
-            new RegExp("data-slot=['\"]" + slot + "['\"]"),
+            new RegExp('data-slot=[\'"]' + slot + '[\'"]'),
             `Missing shared slot: ${slot}`,
         );
     }
@@ -304,6 +328,13 @@ void test('shared utility classes keep their existing application contracts', ()
         'lenya-metric-grid',
         'lenya-interactive-card',
     ]) {
-        assert.ok(appUiSystem.includes(`.${utility}`), `Missing shared utility: ${utility}`);
+        assert.ok(
+            appUiSystem.includes(`.${utility}`),
+            `Missing shared utility: ${utility}`,
+        );
     }
+});
+
+void test('growth plan status labels use the semantic success token', () => {
+    assert.ok(growthPlans.includes('text-[var(--lenya-color-success)]'));
 });

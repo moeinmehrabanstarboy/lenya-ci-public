@@ -1,42 +1,44 @@
 # وضعیت مأموریت Apple HIG
 
 **آخرین به‌روزرسانی:** 2026-12-14  
-**شاخه توسعه:** `development`  
-**Commit مبنای انتقال این برش:** `9a2d5dfe78c617566c88bd812be6adb8f7cadc10`  
-**وضعیت:** در حال اجرا — برش Design System و Shared UI foundation ثبت می‌شود.  
-**پیشرفت:** فقط پایه‌گذاری و نخستین بازطراحی محدود انجام شده؛ کل مأموریت تکمیل نشده است.
+**شاخه:** `development`  
+**HEAD پیش از برش اصلاحی:** `a43ea791f923cad4b279a3b8bc074ce7a3bcf9a0`  
+**وضعیت:** در حال اجرا؛ پایه Design System و چند برش محدود UI پیاده‌سازی شده‌اند.  
+**صفحات کامل و پذیرفته‌شده:** 0 از 131 — هیچ صفحه‌ای تا دریافت شواهد کامل Completed نیست.
 
-## تکمیل‌شده در این برش
-- موجودی اولیه 131 صفحه، 86 فایل کامپوننت، 29 فایل Route و 545 اعلان static ثبت شد.
-- ماتریس Apple HIG برای SaaS فارسی/RTL تدوین شد.
-- توکن‌های افزایشی semantic برای Light/Dark، رنگ، تایپوگرافی، فاصله، شکل، elevation، motion و breakpoint در کد اضافه شد.
-- Shared UI CSS و navigation surfaces بهبود یافت.
-- Breadcrumb در RTL و aria-current page بهبود یافت.
-- Skeleton variantهای text/avatar/card/row و Reduced Motion دریافت کرد.
-- داشبورد یک برش بصری اولیه دریافت کرد؛ هنوز پذیرش کامل نشده است.
-- تست قراردادی Design System به مجموعه frontend contract اضافه شد.
-- دو لینک مقصد Repository قدیمی به مخزن رسمی جاری Lenya اصلاح شد.
+## انجام‌شده
+- فهرست اولیه 131 صفحه، 86 component file و 29 route file.
+- HIG application matrix و design tokens پایه Light/Dark.
+- Shared UI CSS، navigation surfaces، Breadcrumb RTL، Skeleton variants و Reduced Motion.
+- Dashboard اولیه؛ regression نشانگر reveal رفع شده و نیازمند بازآزمایی Playwright است.
+- Auth shared shell و Settings shared navigation؛ صفحه‌های مستقل و فرم‌ها pending.
+- اصلاح کنتراست kicker صفحه Growth plans با semantic success token؛ QA کامل pending.
+- Checkpoint ریشه و مستندات بازیابی.
 
-## موجودی
+## شمارش و وضعیت
 | دارایی | تعداد | وضعیت |
 |---|---:|---|
-| صفحات React | 131 | فهرست شده؛ 130 در انتظار و Dashboard نیمه‌کاره |
-| فایل‌های Component | 86 | فهرست شده؛ هیچ‌کدام هنوز مهاجرت کامل و بصری‌پذیرفته نشده |
-| فایل‌های Route | 29 | فهرست شده؛ runtime map باز |
-| اعلان‌های static Route | 545 | تخمینی static، نه تعداد نهایی Laravel |
-| صفحات بازطراحی کامل | 0 | هنوز هیچ صفحه‌ای Completed نیست |
+| صفحات React | 131 | موجودی کامل اولیه؛ مهاجرت/پذیرش نهایی انجام نشده |
+| کامپوننت‌ها | 86 | موجودی کامل اولیه؛ 0 پذیرفته‌شده |
+| فایل‌های Route | 29 | موجودی static؛ runtime route:list باز |
+| اعلان‌های static Route | 545 | نیازمند تطبیق با Laravel runtime |
+| صفحات کامل | 0 | هیچ صفحه‌ای Completed نیست |
 
 ## وضعیت فازها
-- Inventory: فهرست اولیه کامل؛ ردیابی دقیق Controller/Policy/API و route:list باز.
-- HIG Matrix: تدوین شده؛ ارزیابی مستندات در برابر معیارهای اجرایی باز.
-- Design System: پایه Tokens و CSS اضافه شده؛ بررسی بصری رنگ/کنتراست/Light-Dark باز.
-- Shared Components: Breadcrumb/Skeleton و استایل‌های پایه partial؛ سایر کنترل‌ها باز.
-- Pages: Dashboard partial؛ باقی صفحات pending.
-- Motion: Reduced Motion در CSS پایه لحاظ شده؛ بررسی مرورگر باز.
-- Copy/Content، جامعیت رفتار و QA نهایی: pending.
+- Inventory: فهرست اولیه ثبت شده؛ route/controller/policy mapping و route:list باز.
+- HIG Matrix: ماتریس اجرایی ثبت شده؛ ارزیابی سراسری هنوز باز.
+- Design System: توکن‌های پایه در کد؛ contrast و paired Light/Dark visuals باز.
+- Components: Breadcrumb/Skeleton و استایل پایه partial؛ 0 از 86 پذیرفته‌شده.
+- Pages: Dashboard/Auth/Settings/Growth plans برش‌های محدود؛ 0 صفحه کامل.
+- Motion: Reduced Motion پایه؛ مرور واقعی مرورگر باز.
+- Copy/Content: ممیزی کامل متن‌ها انجام نشده.
+- Behavior/QA: تست‌های قراردادی موجود؛ regression/permissions/browser سراسری باز.
 
 ## تست
-شواهد منبع پیش از انتقال: Quality run `49373942167` و Security audit `49373941957` روی SHA `ec0ab875e4715debe273510175b2ede66912d49f` موفق بودند. Frontend contracts و build نیز در quality موفق بودند. تست‌های ویژه Browser/AI/Voice در همان run skipped بودند. CI روی Commit انتقال‌یافته development باید جداگانه green شود.
+- روی `a43ea791`: PHPUnit و migrations و OpenAPI lint موفق؛ static quality و format موفق؛ frontend contracts با 322/323 شکست assertion داشت. Build skipped.
+- روی `b3b0362`: MySQL/Growth/PowerShell contracts/dep audit موفق؛ quality به‌خاطر format شکست خورد؛ Fakap Playwright دو مورد failure داشت که علت و اصلاح‌شان در Checkpoint ثبت شده.
+- Runهای source feature branch، جایگزین exact-head development نیستند.
+- تست‌های skipped هرگز success محسوب نمی‌شوند.
 
 ## اقدام بعدی
-CI دقیق development را بررسی کن؛ سپس Route runtime map و مرورگر واقعی را تکمیل و Dashboard/Navigation را از نظر responsive، RTL، keyboard، reduced motion و permissions بپذیر؛ بعد صفحات را به‌صورت مرحله‌ای مهاجرت بده.
+CI برش اصلاحی را دقیقاً روی SHA جدید development بررسی کن؛ سپس route runtime، مرورگر RTL/responsive، کنتراست و صفحه‌به‌صفحه مهاجرت را ادامه بده.

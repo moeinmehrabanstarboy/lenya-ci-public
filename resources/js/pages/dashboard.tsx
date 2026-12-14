@@ -493,6 +493,7 @@ export default function Dashboard() {
                 <section
                     className="dashboard-account-bar"
                     aria-label="تنظیمات فضای حساب و اشتراک"
+                    data-dashboard-reveal
                 >
                     <div className="dashboard-account-switcher">
                         <div className="dashboard-account-icon">

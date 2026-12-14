@@ -19,7 +19,9 @@ export default function AuthSimpleLayout({
                     <span className="lenya-auth-brand-mark">
                         <AppLogoIcon className="size-7 fill-current" />
                     </span>
-                    <span className="text-lg font-bold tracking-tight">Lenya</span>
+                    <span className="text-lg font-bold tracking-tight">
+                        Lenya
+                    </span>
                 </Link>
 
                 <section

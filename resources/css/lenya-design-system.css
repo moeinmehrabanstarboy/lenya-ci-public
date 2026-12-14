@@ -87,15 +87,18 @@
 /* Motion utilities are opt-in. Prefer opacity/transform and short durations. */
 @media (prefers-reduced-motion: no-preference) {
     .lenya-motion-enter {
-        animation: lenya-motion-enter var(--lenya-duration-enter) var(--lenya-easing-enter) both;
+        animation: lenya-motion-enter var(--lenya-duration-enter)
+            var(--lenya-easing-enter) both;
     }
 
     .lenya-motion-fade {
-        animation: lenya-motion-fade var(--lenya-duration-standard) var(--lenya-easing-standard) both;
+        animation: lenya-motion-fade var(--lenya-duration-standard)
+            var(--lenya-easing-standard) both;
     }
 
     .lenya-motion-stagger > * {
-        animation: lenya-motion-enter var(--lenya-duration-enter) var(--lenya-easing-enter) both;
+        animation: lenya-motion-enter var(--lenya-duration-enter)
+            var(--lenya-easing-enter) both;
         animation-delay: calc(var(--lenya-motion-index, 0) * 40ms);
     }
 
@@ -172,7 +175,6 @@
     .lenya-skeleton {
         animation: none !important;
     }
-
 }
 
 /* Authentication surfaces: focused, quiet and responsive. */

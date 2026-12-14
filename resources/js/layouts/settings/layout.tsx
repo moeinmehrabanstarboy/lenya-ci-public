@@ -62,7 +62,9 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 >
                                     <Link
                                         href={item.href}
-                                        aria-current={active ? 'page' : undefined}
+                                        aria-current={
+                                            active ? 'page' : undefined
+                                        }
                                     >
                                         {item.icon && (
                                             <item.icon className="h-4 w-4" />

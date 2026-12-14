@@ -1,30 +1,46 @@
-# Test Report
+# Test Report — Apple HIG Redesign
 
-## آخرین تست معتبر منبع قبل از انتقال
-Source branch: `feature/lenya-apple-hig-design-system-2026-12-13`  
-Source SHA: `ec0ab875e4715debe273510175b2ede66912d49f`
+## Commit / run evidence
+- Development base at mission start: `9a2d5dfe78c617566c88bd812be6adb8f7cadc10`.
+- Initial design implementation: `c8ff2c011d27f29ffab6a8b9bc4d11413d8d8275`.
+- Auth/Settings layout implementation: `b3b0362812775b17fdfe58d2b5afc8e140e96794`.
+- Formatter diagnostic commit (temporary workflow change): `a43ea791f923cad4b279a3b8bc074ce7a3bcf9a0`; workflow restored in corrective patch.
 
-### GitHub Actions
-- Quality run: `49373942167` — success.
-- Dependency vulnerability audit: `49373941957` — success.
-- Full SQLite PHPUnit suite: success.
-- Purchase receipt integrity and workflow regression: success.
+## Development CI
+### Run `49380542211` — diagnostic snapshot
+- PHPUnit full suite: success.
+- Purchase receipt integrity: success.
+- Workflow regression tests: success.
 - SQLite migration rollback/reapply: success.
-- npm install and Wayfinder generation: success.
-- Static quality checks: success.
-- Frontend contract tests: success.
-- Frontend build: success.
-- AI staging load, live inference, live voice, Assistant 4 browser, format jobs: skipped (not counted as passed).
+- Wayfinder generation: success.
+- `composer ci:check:static` (including Oxfmt formatting): success after canonical formatting output was generated.
+- OpenAPI contract lint: success.
+- Frontend contract tests: 322 passed / 1 failed. The only failure was the new Settings layout assertion assuming a single-line JSX attribute; the implementation is valid and the assertion has been corrected to handle formatted JSX.
+- Frontend build: skipped after frontend test failure; not passed.
+- Assistant4 browser, Live Qwen and Live Piper: success.
+- AI staging load and separate format jobs: skipped, not passed.
 
-این نتایج فقط روی SHA منبع اجرا شدند. پس از انتقال کد به development، باید Actions روی SHA جدید همان شاخه بررسی شود؛ نتیجه قبلی جایگزین تست exact-head نیست.
+### Run `49379500333` / companion jobs — Commit `b3b0362`
+- MySQL/Growth suite `49379500350`: backend tests, frontend build/types, Growth dependency audit success.
+- MySQL migrations job `49379500605`: success.
+- PowerShell/frontend contracts `49379500427`: success.
+- Dependency vulnerability audit `49379500454`: success.
+- Assistant4 browser, Live Qwen and Live Piper: success.
+- Quality job failed because three files needed Oxfmt canonical formatting.
+- Workspace dashboard/pricing Playwright `49379500431`: failed two subtests. One was a regression caused by the removed `data-dashboard-reveal` marker on the account bar; this has been restored. The other was a WCAG contrast violation on the Growth plans kicker (`#009966` / 3.65:1); changed to semantic `--lenya-color-success` (the token is intended to provide sufficient contrast; axe rerun pending).
 
-## موارد اجرا نشده/باز
-- Browser screenshot/visual regression برای کل صفحات.
-- Responsive/RTL و جفت Light/Dark screenshots برای تمام صفحات.
-- Accessibility audit با screen reader و کنتراست کامل.
-- Route runtime export و ردیابی مجوزها.
-- تست دستی WAMP/Windows کاربر.
-- Performance profiling روی دستگاه ضعیف و بررسی CLS/CPU.
+### Run `49379045688` / security `49379045552` — Commit `c8ff2c0`
+- Quality failed on Oxfmt for four files.
+- Dependency vulnerability audit success.
+- Formatting corrections are carried in the current patch.
 
-## ثبت شواهد
-برای هر اجرای بعدی SHA، run ID، نام job، conclusion و لینک/log ثبت شود. skipped، cancelled یا test-not-run نباید success گزارش شود.
+## Exact-head acceptance still required
+After this corrective commit, rerun and verify:
+- Quality / Oxfmt / TypeScript / Frontend contract tests / Build
+- Full PHPUnit and migration checks
+- Security/dependency audit
+- MySQL and Growth CI
+- Workspace dashboard/pricing Playwright (including axe contrast and reveal)
+- RTL/responsive/browser review
+
+Skipped/cancelled/not-run tests are never reported as passed. No local Windows/WAMP tests are claimed from this environment.

@@ -1,9 +1,16 @@
 # Changelog
 
-## 2026-12-14 — انتقال برش پایه به development
-- ادامه مأموریت بر اساس دستور مالک مستقیماً روی شاخه development ثبت می‌شود؛ main و همه شاخه‌های تاریخی دست‌نخورده می‌مانند.
-- Design tokens و CSS مشترک از snapshot بازبینی‌شده منبع کپی شد؛ هیچ merge یا تغییر تاریخچه‌ای انجام نشد.
-- Navigation، Dashboard، Breadcrumb و Skeleton در سطح اولیه بهبود یافتند.
-- تست قرارداد Design System به frontend contract script اضافه شد.
-- Inventory و HIG matrix در مسیرهای اصلی docs نیز قرار گرفتند.
-- CI قبلی منبع موفق بود؛ اجرای دقیق SHA جدید development همچنان لازم است.
+## 2026-12-14 — Corrective UI/QA slice
+- Applied canonical Oxfmt output for shared UI CSS and Auth/Settings layouts.
+- Applied canonical formatting to CoreWorkspace and Design System frontend contract tests.
+- Restored `data-dashboard-reveal` on the dashboard account bar after Playwright detected its removal.
+- Updated the Growth plans kicker to semantic success color token to address a WCAG contrast violation.
+- Corrected the Auth/Settings contract assertion to support Oxfmt's multi-line JSX formatting.
+- Added regression assertions for the dashboard reveal marker and semantic Growth success token.
+- Restored `.github/workflows/tests.yml` to its pre-diagnostic version; temporary formatter probe is not retained.
+- Updated root and workstream Checkpoints, Inventory, Status, Tasks and Test Report. No page is considered fully redesigned or accepted yet.
+
+## 2026-12-14 — Initial transfer to development
+- Added HIG design-token foundation, shared UI and navigation baseline, Breadcrumb/Skeleton foundation and initial dashboard slice.
+- Added 131-page inventory, HIG matrix and durable recovery records.
+- Added owner-authorized continuation rule for this mission on development only.

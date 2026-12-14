@@ -255,7 +255,7 @@ export default function GrowthPlans({ plans, availableModules }: Props) {
             <main dir="rtl" className="space-y-6 p-4 sm:p-6 lg:p-8">
                 <header className="flex flex-wrap items-end justify-between gap-4">
                     <div>
-                        <p className="text-sm font-bold tracking-widest text-emerald-600">
+                        <p className="text-sm font-bold tracking-widest text-[var(--lenya-color-success)]">
                             LENYA BILLING / PLAN CONTROL
                         </p>
                         <h1 className="mt-2 text-3xl font-black">

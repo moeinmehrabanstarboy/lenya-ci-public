@@ -342,16 +342,6 @@ jobs:
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
 
-      - name: Emit canonical Oxfmt output for HIG presentation files
-        run: |
-          npm exec -- vp fmt resources/css/lenya-design-system.css resources/js/layouts/auth/auth-simple-layout.tsx resources/js/layouts/settings/layout.tsx
-          for target in resources/css/lenya-design-system.css resources/js/layouts/auth/auth-simple-layout.tsx resources/js/layouts/settings/layout.tsx; do
-            marker="$(printf '%s' "$target" | tr '/.-' '___')"
-            printf 'BEGIN_LENYA_HIG_OXFMT_%s_BASE64\\n' "$marker"
-            base64 -w 0 "$target"
-            printf '\\nEND_LENYA_HIG_OXFMT_%s_BASE64\\n' "$marker"
-          done
-
       - name: Run static quality checks
         run: composer ci:check:static
 

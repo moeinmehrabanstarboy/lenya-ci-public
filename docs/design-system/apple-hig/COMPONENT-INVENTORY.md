@@ -4,8 +4,9 @@
 
 ## وضعیت
 - Inventoried: 86
-- Migration complete: 0
+- Migration complete and accepted: 0
 - Behavior/accessibility audit complete: 0
+- Breadcrumb and Skeleton: partial foundation only; visual and keyboard acceptance pending.
 - Shared UI primitives در `components/ui` اولویت پایه‌اند.
 - همه آیتم‌ها باید با حالت‌های default/hover/focus/active/disabled/loading/success/error/selected متناسب با ماهیتشان بررسی شوند.
 
@@ -31,7 +32,7 @@
 | `resources/js/components/app-sidebar.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/app-top-navigation.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/appearance-tabs.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/breadcrumbs.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/breadcrumbs.tsx` | برش RTL/جهت separator؛ پذیرش بصری و کیبورد pending |
 | `resources/js/components/delete-user.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/heading.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/input-error.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
@@ -52,7 +53,7 @@
 | `resources/js/components/ui/alert.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ui/avatar.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ui/badge.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/ui/breadcrumb.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/breadcrumb.tsx` | aria-current page و RTL partial؛ پذیرش کامل pending |
 | `resources/js/components/ui/button.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ui/card.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ui/checkbox.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
@@ -71,7 +72,7 @@
 | `resources/js/components/ui/separator.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ui/sheet.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ui/sidebar.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/ui/skeleton.tsx` | primitive پایه مهاجرت شد؛ تست و بازبینی بصری در انتظار |
+| `resources/js/components/ui/skeleton.tsx` | variantهای شکل‌محور و Reduced Motion partial؛ پذیرش بصری pending |
 | `resources/js/components/ui/sonner.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ui/spinner.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ui/toggle-group.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |

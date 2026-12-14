@@ -3,92 +3,105 @@
 **به‌روزرسانی:** 2026-12-14  
 **مخزن:** `moeinmehrabanstarboy/lenya-ci-public`  
 **شاخه مجاز این مأموریت:** `development`  
-**Commit مبنای آغاز این برش:** `9a2d5dfe78c617566c88bd812be6adb8f7cadc10`  
-**Commit منبع کد طراحیِ بازبینی‌شده:** `ec0ab875e4715debe273510175b2ede66912d49f` در شاخه منبع حفظ‌شده `feature/lenya-apple-hig-design-system-2026-12-13`. این شاخه Merge یا بازنویسی نشده است.
+**HEAD قبل از برش اصلاحی:** `a43ea791f923cad4b279a3b8bc074ce7a3bcf9a0`  
+**HEAD اولیه مأموریت:** `9a2d5dfe78c617566c88bd812be6adb8f7cadc10`  
+**SHA شاخه main در آخرین بررسی:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
 
-## وضعیت Git
+## وضعیت Git و حاکمیت
+- همه Commitهای مأموریت فقط روی `development` ثبت شده‌اند.
+- Commitهای توسعه: `c8ff2c011d27f29ffab6a8b9bc4d11413d8d8275` (پایه Design System/Inventory)، `b3b0362812775b17fdfe58d2b5afc8e140e96794` (Auth/Settings)، `a43ea791f923cad4b279a3b8bc074ce7a3bcf9a0` (پروب تشخیصی Oxfmt).
+- Commit `a43ea79` به‌صورت موقت یک گام تشخیصی در `.github/workflows/tests.yml` داشت تا خروجی canonical Oxfmt از CI دریافت شود. در برش اصلاحی، workflow به نسخه قبل از پروب بازگردانده می‌شود؛ نباید تغییری دائمی در CI باقی بماند.
+- شاخه منبع `feature/lenya-apple-hig-design-system-2026-12-13` با HEAD `ec0ab875e4715debe273510175b2ede66912d49f` برای ممیزی/بازیابی حفظ شده و Merge یا بازنویسی نشده است.
+- هیچ Merge یا Pull Requestی انجام نشده است. هیچ Force Push/Reset مخرب انجام نشده است.
+- دستور حاکمیتی موجود در `AGENTS.md` و `docs/coordination/branch-governance.md` برای همین مأموریت، ادامه مستقیم روی `development` را به‌عنوان دستور خاص مالک ثبت می‌کند. این استثنا مربوط به Apple HIG redesign است و دامنه شاخه‌های سایر دستیاران را تغییر نمی‌دهد.
 
-- HEAD شاخه `development` پیش از این برش: `9a2d5dfe78c617566c88bd812be6adb8f7cadc10`.
-- HEAD شاخه `main` هنگام شروع: `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`.
-- آخرین مقایسه: فقط `development` و شاخه منبع طراحی مورد بررسی بودند؛ شاخه منبع 22 Commit جلوتر و 0 Commit عقب‌تر از development بود.
-- هیچ تغییری روی `main`، هیچ Merge و هیچ تغییر تاریخچه‌ای انجام نشده است.
-- این Checkpoint باید همراه کد در Commit جاری قرار گیرد؛ SHA نهایی را از ref واقعی `development` پس از ثبت Commit بخوان.
-
-## دامنه بررسی‌شده
-
-- درخت Git: 1,960 ورودی.
+## موجودی تأییدشده
+- درخت Git هنگام ممیزی اولیه: 1,960 ورودی.
 - صفحات React/TypeScript: 131.
 - فایل‌های کامپوننت: 86.
 - فایل‌های Route: 29.
-- اعلان‌های مستقیم Route در اسکن static: 545؛ runtime هنوز با `php artisan route:list` تطبیق نشده است.
-- پشته موجود: Laravel 13، Inertia 3، React 19، TypeScript، Tailwind CSS 4، Radix UI/shadcn، Lucide و Vite Plus.
-- فونت فارسی موجود Yekan حفظ می‌شود.
+- اعلان‌های مستقیم `Route::...` در اسکن static: 545.
+- 545 تعداد اعلان‌های static است، نه تعداد Routeهای نهایی Laravel؛ اجرای runtime `php artisan route:list` هنوز باید در CI/محیط Laravel استخراج و با Inventory تطبیق داده شود.
+- پشته حفظ‌شده: Laravel 13، Inertia 3، React 19، TypeScript، Tailwind CSS 4، Radix UI/shadcn، Lucide و Vite Plus. فونت فارسی Yekan حفظ می‌شود.
 
-## پیاده‌سازی این برش
+## پیاده‌سازی انجام‌شده
+- توکن‌های semantic افزایشی برای Light/Dark، رنگ، typography، spacing، radius، elevation، blur، icon size، breakpoint و motion.
+- CSS پایه مشترک برای سطح‌ها، کنترل‌ها، focus، disabled، reduced motion و Skeleton.
+- Navigation مشترک با active state، surface و transitionهای سبک‌تر.
+- Breadcrumb RTL، جهت separator و aria-current page.
+- Skeletonهای شکل‌محور text/avatar/card/row.
+- برش اولیه Dashboard؛ نوار حساب به سازوکار reveal بازگردانده می‌شود تا Regression مرورگر رفع شود.
+- پوسته Auth مشترک با عنوان صفحه labelشده و ظاهر هماهنگ؛ فرم‌ها و منطق ورود/ثبت‌نام تغییر داده نشده‌اند.
+- Layout تنظیمات حساب با navigation فارسی و `aria-current`؛ Routeها و فرم‌های profile/security/appearance حفظ شده‌اند.
+- متن kicker در صفحه مدیریت پلن‌های Growth به توکن semantic success تغییر کرده تا کنتراست WCAG بهبود یابد؛ منطق Growth تغییر نکرده است.
+- تست‌های قرارداد Design System، Core Workspace و Auth/Settings.
 
-- توکن‌های معنایی افزایشی برای رنگ، Light/Dark، تایپوگرافی، فاصله، Radius، Elevation، Blur، آیکون، Breakpoint و Motion.
-- استایل‌های مشترک semantic برای سطح‌ها و کنترل‌ها، با Focus/Disabled/Reduced Motion.
-- بازآرایی CSS ناوبری به سطح‌های آرام‌تر و وضعیت active/focus روشن؛ رفتار جست‌وجو، میان‌برهای دسترسی‌محور، Tenant/Workspace switch و Branch setup باید حفظ شود.
-- برش اولیه داشبورد؛ صفحه هنوز پذیرفته‌شده نیست.
-- Breadcrumb با جهت RTL و اعلان صفحه جاری برای دسترس‌پذیری.
-- Skeleton شکل‌محور برای text/avatar/card/row و fallback بدون حرکت.
-- تست‌های قراردادی Design System و Core Workspace.
-- دو مقصد لینک مخزن در Header/Sidebar به مخزن عمومی فعلی اصلاح شده‌اند.
+## وضعیت پذیرش صفحات و کامپوننت‌ها
+- صفحات کامل و پذیرش‌شده: **0 از 131**.
+- Dashboard: برش بصری اولیه و اصلاح reveal؛ پذیرش responsive/RTL/Light-Dark/keyboard/visual regression هنوز باز است.
+- Auth: فقط پوسته مشترک؛ هر صفحه و فرم به‌صورت مستقل باید بررسی و آزمون شود.
+- Settings: فقط Layout و navigation مشترک؛ فرم‌های پروفایل، امنیت، passkey، 2FA و ظاهر هنوز نیازمند مهاجرت/آزمون هستند.
+- Growth plans: فقط اصلاح کنتراست یک متن؛ صفحه تکمیل‌شده محسوب نمی‌شود.
+- Breadcrumb/Skeleton: foundation partial؛ هیچ‌کدام پذیرش کامل component-level نگرفته‌اند.
+- کامپوننت‌های کاملاً مهاجرت‌یافته و پذیرفته‌شده: 0 از 86.
 
-## وضعیت معیارهای پذیرش
+## نتایج CI واقعی
 
-| فاز | وضعیت |
-|---|---|
-| 1 — Inventory | موجودی 131 صفحه/86 کامپوننت/29 Route فایل ثبت شده؛ نگاشت runtime و Policyها باز است |
-| 2 — HIG Matrix | ماتریس اجرایی ثبت شده؛ تست کامل معیارها باز است |
-| 3 — Design System | توکن‌ها در کد پیاده‌سازی شده؛ کنتراست/Light-Dark بصری نهایی باز است |
-| 4 — Shared Components | Breadcrumb و Skeleton برش اولیه؛ بقیه کامپوننت‌ها باز |
-| 5 — Pages | Dashboard برش مقدماتی؛ 0 صفحه پذیرش کامل |
-| 6 — Motion | Reduced Motion و Motion opt-in اضافه شده؛ مرور مرورگر باز |
-| 7 — Copy | بازبینی سراسری متن‌ها انجام نشده |
-| 8 — Behavior | تست‌های قراردادی موجود؛ QA کامل نقش/داده/Route باز |
-| 9 — QA | CI منبع قبلی موفق؛ اجرای CI روی HEAD جدید development پس از ثبت لازم است |
-| 10 — Handoff | آماده نیست |
+### Commit `c8ff2c0`
+- Quality run `49379045688`: شکست فقط در format check؛ چهار فایل نیازمند Oxfmt بودند.
+- Dependency audit run `49379045552`: success.
+- این run را green حساب نکن.
 
-## تست‌ها و شواهد قبلی
+### Commit `b3b0362`
+- Quality run `49379500333`: شکست در format check سه فایل تازه Auth/Settings و Design System.
+- MySQL/Growth run `49379500350`: backend tests، frontend build/types و dependency audit موفق.
+- MySQL workflow run `49379500605`: success.
+- PowerShell/frontend contract run `49379500427`: success.
+- Assistant4 browser، Live Qwen و Live Piper در همان اجرای بررسی‌شده success.
+- Workspace dashboard/pricing Playwright run `49379500431`: شکست در دو مورد؛ timeout به‌علت حذف شدن `data-dashboard-reveal` از نوار حساب (Regression این مأموریت) و کنتراست ناکافی `#009966` در kicker صفحه Growth plans. هر دو در برش اصلاحی اصلاح شده‌اند؛ نتیجه بازآزمایی هنوز وجود ندارد.
+- برخی jobهای جداگانه AI staging و format در آن run skipped بودند؛ موفق محسوب نمی‌شوند.
 
-روی Commit منبع طراحی `ec0ab875e4715debe273510175b2ede66912d49f`:
-- GitHub Actions Quality run `49373942167`: موفق؛ Full SQLite PHPUnit، تست‌های integrity و workflow، rollback/reapply migrations، npm install، Wayfinder، static quality، frontend contract tests و frontend build همگی success.
-- Dependency vulnerability audit run `49373941957`: موفق.
-- Jobهای AI staging، live voice، assistant4-browser و format-commit/format در آن run به‌صورت skipped ثبت شده‌اند؛ موفق تلقی نمی‌شوند.
-- این نتایج مربوط به Commit منبع هستند؛ تأیید نهایی پس از انتقال روی HEAD جدید development باید جداگانه بررسی شود.
+### Commit تشخیصی `a43ea79`
+- PHPUnit کامل، purchase receipt integrity، workflow regression و rollback/reapply migrations موفق.
+- Wayfinder generation، lint/static quality و OpenAPI contract lint موفق؛ پروب Oxfmt نسخه canonical سه فایل CSS/TSX را تولید کرد.
+- Frontend contract tests: 322 passed / 1 failed. شکست فقط assertion تست Auth/Settings بود که JSX را به‌صورت تک‌خطی فرض کرده بود؛ assertion اصلاح شده است.
+- Build پس از failure تست Frontend skipped شد؛ success محسوب نمی‌شود.
+- Assistant4 browser، Live Qwen و Live Piper موفق؛ format/format-commit و AI staging load در این run skipped.
+- این run به‌علت workflow probe و تست شکست‌خورده، پذیرش نهایی نیست.
 
-## فایل‌های این برش
-
+## فایل‌های اصلی این برش
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/UI_PAGE_INVENTORY.md`
+- `docs/HIG-APPLICATION-MATRIX.md`
+- `docs/design-system/apple-hig/*`
 - `resources/css/lenya-design-system.css`
-- `resources/css/app.css`
 - `resources/css/app-ui-system.css`
 - `resources/css/app-navigation.css`
 - `resources/css/dashboard-experience.css`
-- `resources/js/components/app-header.tsx`
-- `resources/js/components/app-sidebar.tsx`
+- `resources/js/layouts/auth/auth-simple-layout.tsx`
+- `resources/js/layouts/settings/layout.tsx`
+- `resources/js/pages/dashboard.tsx`
+- `resources/js/pages/admin/growth/plans/index.tsx`
 - `resources/js/components/breadcrumbs.tsx`
 - `resources/js/components/ui/breadcrumb.tsx`
 - `resources/js/components/ui/skeleton.tsx`
-- `resources/js/pages/dashboard.tsx`
+- `tests/Frontend/DesignSystem/*`
 - `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`
-- `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`
-- `package.json` (ثبت Design System test در frontend contracts)
-- مستندات Design System، Inventory، HIG Matrix و Checkpoint.
 
-## مشکلات و محدودیت‌ها
-
-- این محیط امکان اجرای محلی Windows/WAMP کاربر را ندارد؛ تست معتبر باید از Actions روی Commit دقیق development تأیید شود.
-- Route runtime export، تست مرورگر/Visual Regression، screenshot در عرض‌های مختلف، contrast audit، آزمون screen reader و تست cross-tenant/workspace/branch کامل نشده‌اند.
-- هیچ صفحه‌ای را پیش از شواهد بالا Completed اعلام نکن.
+## موانع و موارد باز
+- Route runtime export با `php artisan route:list` هنوز ایجاد/مقایسه نشده است.
+- مرورگر واقعی و screenshot regression برای همه 131 صفحه انجام نشده است.
+- Responsive/RTL و Light/Dark بصری، contrast audit سراسری، screen reader، keyboard traversal و test cross-tenant/workspace/branch کامل نشده‌اند.
+- TypeScript/build روی Commit نهایی برش اصلاحی باید دوباره سبز شود.
+- هیچ صفحه‌ای پیش از شواهد تست و بازبینی واقعی Completed اعلام نشود.
 
 ## اقدام دقیق بعدی
+1. ref جاری development و main را دوباره بخوان.
+2. CI را روی Commit اصلاحی exact-head بررسی کن؛ به‌خصوص quality/frontend contracts/build و Fakap dashboard Playwright.
+3. اگر تستی شکست خورد، log دقیق را بررسی و فقط علت واقعی را اصلاح کن.
+4. Route runtime list را در CI/محیطی با Composer dependencies استخراج و به `docs/design-system/apple-hig/ROUTE-INVENTORY.md` اضافه کن.
+5. مرورگر RTL/Responsive/Light-Dark Dashboard و Auth/Settings را اجرا کن.
+6. سپس صفحه‌ها را با اولویت Auth/Settings، Workspace/Home و صفحات مالی، عمودی و اداری مرحله‌ای مهاجرت بده.
+7. این Checkpoint، STATUS، TASKS، TEST-REPORT و CHANGELOG پس از هر برش به‌روز شوند.
 
-1. ref شاخه development را بخوان و SHA جدید را ثبت کن.
-2. Actions مربوط به همان SHA را بررسی کن؛ شکست‌ها را از log واقعی رفع کن.
-3. Route runtime export با `php artisan route:list` در محیطی که PHP/Composer dependencies دارد تولید و با Inventory مقایسه شود.
-4. پوسته ناوبری/Breadcrumb/Skeleton/Dashboard را در مرورگر، RTL، Light/Dark و responsive بررسی کن.
-5. سپس اولین دسته صفحه Auth/Settings را با تست و Checkpoint مستقل شروع کن.
-6. در پایان هر برش، این فایل، STATUS، TASKS، TEST-REPORT و CHANGELOG را به‌روز کن.
-
-**قواعد غیرقابل‌تغییر:** فقط `development`؛ `main` دست‌نخورده؛ هیچ Merge یا Pull Request بدون اجازه؛ حفظ همه شاخه‌های تاریخی؛ عدم Force Push/Reset مخرب.
+**قواعد:** فقط `development`؛ `main` کاملاً دست‌نخورده؛ هیچ Merge یا PR بدون اجازه مالک؛ حفظ تمام شاخه‌های تاریخی؛ عدم force push، reset مخرب و حذف تغییرات ناشناخته.
