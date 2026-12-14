@@ -243,7 +243,7 @@ export default function WorkspaceBranches({
     return (
         <>
             <Head title={'مدیریت شعب ' + workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--branches workspace-branches-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
@@ -721,7 +721,7 @@ export default function WorkspaceBranches({
                         )}
                     </section>
                 )}
-            </main>
+            </div>
         </>
     );
 }
