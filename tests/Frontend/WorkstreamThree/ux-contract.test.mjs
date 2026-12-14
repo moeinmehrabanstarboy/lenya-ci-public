@@ -469,10 +469,7 @@ void test('project creation opens guided setup dialogs for missing contractor re
     assert.match(page, /\/ledger#cost-centers/);
     assert.match(page, /target="_blank"/);
     assert.match(page, /rel="noopener noreferrer"/);
-    assert.match(
-        page,
-        /router\.reload\(\{ only: \['parties', 'costCenters'\]/,
-    );
+    assert.match(page, /router\.reload\(\{ only: \['parties', 'costCenters'\]/);
     assert.match(page, /canViewPartnerDirectory/);
     assert.match(page, /canManageFinance/);
     assert.match(page, /!props\.canManageFinance \|\| !props\.canViewFinance/);
