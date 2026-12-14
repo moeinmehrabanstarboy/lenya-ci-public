@@ -156,6 +156,55 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
             headless: true,
             args: ['--no-sandbox'],
         });
+
+        const warmupContext = await browser.newContext({
+            viewport: { width: 1365, height: 900 },
+            colorScheme: 'light',
+        });
+        await warmupContext.addInitScript(() => {
+            localStorage.setItem('appearance', 'light');
+        });
+        const warmupPage = await warmupContext.newPage();
+        let warmed = false;
+        let lastDiagnostic = '';
+
+        for (let attempt = 0; attempt < 6; attempt += 1) {
+            try {
+                await warmupPage.goto(fixtureUrl + '?page=appearance', {
+                    waitUntil: 'domcontentloaded',
+                    timeout: 20000,
+                });
+                await warmupPage
+                    .locator('#settings-browser-main .lenya-settings-shell')
+                    .waitFor({ state: 'visible', timeout: 6000 });
+
+                // One successful reload forces Vite's initial optimizer/HMR cycle
+                // to finish before the isolated test contexts are created.
+                await warmupPage.reload({
+                    waitUntil: 'domcontentloaded',
+                    timeout: 20000,
+                });
+                await warmupPage
+                    .locator('#settings-browser-main .lenya-settings-shell')
+                    .waitFor({ state: 'visible', timeout: 10000 });
+                warmed = true;
+                break;
+            } catch {
+                lastDiagnostic = await warmupPage
+                    .locator('body')
+                    .innerText()
+                    .catch(() => 'No Vite response body was available.');
+                await warmupPage.waitForTimeout(2000 + attempt * 1000);
+            }
+        }
+
+        await warmupContext.close();
+
+        assert.ok(
+            warmed,
+            'The Settings browser fixture did not survive the initial Vite optimizer reload: ' +
+                lastDiagnostic,
+        );
     });
 
     after(async () => {
@@ -457,12 +506,28 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
         await captureSettingsScreenshot('two-factor-recovery-visible');
         await assertNoSeriousAccessibilityViolations();
 
-        const hide = page.getByRole('button', {
-            name: 'پنهان‌کردن کدهای بازیابی',
+        await page.waitForFunction(() => {
+            const toggle = document.querySelector(
+                'button[aria-controls="recovery-codes-section"]',
+            );
+
+            return (
+                toggle?.getAttribute('aria-expanded') === 'true' &&
+                toggle.innerText.includes('پنهان‌کردن')
+            );
         });
-        await hide.click();
-        assert.equal(await hide.getAttribute('aria-expanded'), 'false');
-        assert.equal(await section.getAttribute('aria-hidden'), 'true');
+        await reveal.click();
+        await page.waitForFunction(() => {
+            const toggle = document.querySelector(
+                'button[aria-controls="recovery-codes-section"]',
+            );
+
+            return (
+                toggle?.getAttribute('aria-expanded') === 'false' &&
+                toggle.innerText.includes('نمایش')
+            );
+        });
+        assert.equal(await reveal.getAttribute('aria-expanded'), 'false');
         assert.equal(await section.getAttribute('aria-hidden'), 'true');
     });
 

@@ -57,7 +57,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                             <DialogTitle>
                                 آیا از حذف حساب کاربری خود مطمئن هستید؟
                             </DialogTitle>
-                            <DialogDescription>
+                            <DialogDescription className="text-foreground">
                                 پس از حذف حساب، اطلاعات و منابع مرتبط با آن برای
                                 همیشه حذف می‌شوند. برای تأیید این عملیات، رمز
                                 عبور خود را وارد کنید.
