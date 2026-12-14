@@ -439,7 +439,7 @@ function Field({
     placeholder?: string;
 }) {
     return (
-        <label className="grid min-w-0 gap-1.5 text-sm">
+        <label className="workspace-command-page workspace-command-page--projects grid min-w-0 gap-1.5 text-sm">
             <span className="font-medium">{label}</span>
             <Input
                 type={type as 'date' | 'datetime-local' | 'time'}
