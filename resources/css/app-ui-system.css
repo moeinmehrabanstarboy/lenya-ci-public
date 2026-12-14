@@ -245,7 +245,7 @@
 
 .lenya-app-content [data-slot='toggle'],
 .lenya-app-content [data-slot='toggle-group-item'] {
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     border-radius: var(--lenya-radius-control);
     transition:
         color var(--lenya-duration-fast) var(--lenya-easing-standard),
