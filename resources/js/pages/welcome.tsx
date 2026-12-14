@@ -13,7 +13,7 @@ export default function Welcome({ canRegister = true }: WelcomeProps) {
 
             <Header canRegister={canRegister} />
 
-            <main>
+            <main className="landing-page">
                 <Hero canRegister={canRegister} />
             </main>
         </>
