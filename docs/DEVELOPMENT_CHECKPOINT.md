@@ -1054,3 +1054,43 @@ Continue design-only reconciliation of any remaining shared component or page ex
 Continue design-only review of any remaining shared app layout and page-family exceptions. After the implementation inventory is complete, run the consolidated project test/build/accessibility phase followed by the defensive security review. Keep `main` untouched and do not merge.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Alternate authenticated header and portal-layer fixes (2026-12-14)
+
+**Code HEAD at start of checkpoint:** 61e77ba56a29a43371df7fa2f870f8d12deea7cf on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Changes since prior code checkpoint `ed01c90cdd690086fab808c26fd2ed7e6ef855f2`:** 17 commits; 8 files in the compare result (includes checkpoint/status/task docs).
+
+### Completed in this slice
+- Finished the alternate authenticated `AppHeader` layout and its CSS:
+  - 44px mobile menu, desktop links, external link icons and profile trigger;
+  - moved the mobile Sheet to the right for RTL and gave its portalled content a direct `lenya-legacy-app-header-sheet` class;
+  - tokenized its portalled Sheet surface, links, focus/hover behavior;
+  - added a skip-to-main link and kept the shared `#main-content` target from `AppContent`;
+  - localized dashboard/documentation/menu labels, added accessible labels/current-page semantics and a stable navigation key;
+  - removed the inert Search button, which had no action, rather than leaving a dead control in the tab order.
+- Aligned alternate desktop active state and underline with the semantic Lenya interactive token.
+- Fixed the public landing solutions mega-menu portal styles. Its panel is moved to `document.body` by `resources/js/landing.ts`; the public body has `lenya-public-site`, so the token and reduced-motion selectors now correctly use `body.lenya-public-site .solution-menu-*`.
+- Confirmed the real public Blade layout loads `app.css`, `landing.css`, then `landing-experience.css`; the semantic landing overrides are loaded after the original landing motion stylesheet.
+- Static checks on the latest fetched sources: changed CSS brace balances are zero; the alternate header no longer contains the inert Search control and includes the skip link, RTL right-side sheet and desktop navigation label.
+
+### Files changed since prior checkpoint
+- `resources/js/components/app-header.tsx`
+- `resources/css/app-navigation.css`
+- `resources/css/landing-experience.css`
+- `resources/css/growth-landing.css`
+- `resources/views/growth/landing-page.blade.php`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+
+### Validation status
+- No local build, lint, type checks, tests, browser checks, accessibility scans or security review have been run in this slice.
+- GitHub Actions runs on the prior code head were repeatedly superseded as development commits were pushed. A current-head run set existed on `61e77ba` with tests and browser jobs pending and security audit in progress; these must be rechecked after the checkpoint commit.
+- No production actions or live workspace/tenant switching were triggered.
+
+### Next action
+Continue static design reconciliation for remaining shared UI components and route exceptions, then stop code changes before the final test stage. Once implementation is complete, run the consolidated build/type/lint, frontend/PHP, responsive/browser/keyboard/accessibility tests, then the defensive security review. Preserve `main` and do not merge.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
