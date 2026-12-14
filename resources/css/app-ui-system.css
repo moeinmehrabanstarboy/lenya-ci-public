@@ -537,3 +537,149 @@
         transition: none !important;
     }
 }
+
+
+/* Workspace creation flow: neutral, structured and responsive. */
+.workspace-onboarding-page {
+    max-width: 68rem;
+}
+
+.workspace-onboarding-hero {
+    display: grid;
+    gap: 0.6rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    padding: clamp(1.25rem, 3vw, 2rem);
+    background: var(--lenya-color-surface);
+}
+
+.workspace-onboarding-back {
+    width: fit-content;
+    justify-self: start;
+    color: var(--lenya-color-content-secondary);
+}
+
+.workspace-onboarding-eyebrow {
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 999px;
+    padding: 0.35rem 0.7rem;
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    font-size: 0.75rem;
+    font-weight: 650;
+}
+
+.workspace-onboarding-title {
+    color: var(--lenya-color-content);
+    font-size: clamp(1.55rem, 3.5vw, 2rem);
+    font-weight: 750;
+    line-height: 1.5;
+}
+
+.workspace-onboarding-description {
+    max-width: 48rem;
+    color: var(--lenya-color-content-secondary);
+}
+
+.workspace-onboarding-blocked {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+}
+
+.workspace-onboarding-form {
+    min-width: 0;
+}
+
+.workspace-onboarding-step-list {
+    gap: 0.55rem;
+}
+
+.workspace-onboarding-step {
+    min-height: 3.75rem;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content-secondary);
+    transition:
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.workspace-onboarding-step[aria-current='step'] {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-content);
+}
+
+.workspace-onboarding-step:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.workspace-onboarding-step-number {
+    border: 1px solid var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.workspace-onboarding-step[aria-current='step'] .workspace-onboarding-step-number {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive);
+    color: white;
+}
+
+.workspace-onboarding-section {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+    padding: clamp(1rem, 2.4vw, 1.5rem);
+}
+
+.workspace-onboarding-select {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.workspace-onboarding-profile-note {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.workspace-onboarding-review-item {
+    border: 1px solid var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.workspace-onboarding-actions {
+    border-top: 1px solid var(--lenya-color-border);
+    padding-top: 1rem;
+}
+
+.workspace-onboarding-progress {
+    color: var(--lenya-color-content-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 639px) {
+    .workspace-onboarding-hero {
+        border-radius: var(--lenya-radius-card);
+    }
+
+    .workspace-onboarding-step-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .workspace-onboarding-step {
+        transition: none !important;
+    }
+}
