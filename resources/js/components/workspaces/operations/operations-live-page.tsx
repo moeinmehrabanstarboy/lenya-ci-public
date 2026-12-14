@@ -44,6 +44,7 @@ type Section =
 type PartyKind = 'customer' | 'supplier';
 type OperationsGuideTarget =
     | 'product'
+    | 'inventory-product'
     | 'warehouse'
     | 'stock'
     | 'transfer-warehouse'
@@ -1219,8 +1220,10 @@ export default function OperationsLivePage({
     const partiesUrl = base + '/parties';
     const inventoryProducts = products.filter(
         (product) =>
-            product.track_inventory === true &&
-            product.status === 'active',
+            Boolean(product.track_inventory) && product.status === 'active',
+    );
+    const activeCatalogItems = products.filter(
+        (product) => product.status === 'active',
     );
     const activePartyOptions = parties.filter((party) => {
         if (party.status !== 'active') return false;
@@ -1231,13 +1234,24 @@ export default function OperationsLivePage({
     });
     const productGuideStep: ManufacturingGuideStep = {
         id: 'operations-product',
-        title: 'کالای فعال با کنترل موجودی',
+        title: 'کالا یا خدمت فعال',
         description: canManage
-            ? 'کالا یا ماده اولیه باید در کاتالوگ همین فضای کاری ثبت شده و وضعیت فعال داشته باشد. هنگام ساخت، واحد اندازه‌گیری و گزینه کنترل موجودی را متناسب با نوع کالا تنظیم کنید.'
+            ? 'کالا یا خدمت باید در کاتالوگ همین فضای کاری ثبت و فعال شده باشد. برای کالاهای انبارگردانی، کنترل موجودی را نیز فعال کنید.'
             : 'در محدوده دسترسی فعلی کالای قابل استفاده‌ای وجود ندارد. ثبت کالا در کاتالوگ به دسترسی مدیریت عملیات نیاز دارد؛ از مالک یا مدیر فضای کاری بخواهید کالا را ایجاد یا دسترسی لازم را فعال کند.',
-        status: inventoryProducts.length > 0 ? 'ready' : 'missing',
+        status: activeCatalogItems.length > 0 ? 'ready' : 'missing',
         ...(canManage
             ? { actionLabel: 'رفتن به ساخت کالا', href: catalogUrl }
+            : {}),
+    };
+    const inventoryProductGuideStep: ManufacturingGuideStep = {
+        id: 'operations-inventory-product',
+        title: 'کالای فعال با کنترل موجودی',
+        description: canManage
+            ? 'برای ورود، خروج، انتقال یا شمارش موجودی باید کالای فعال با امکان کنترل موجودی در کاتالوگ تعریف شده باشد.'
+            : 'کالای قابل انبارگردانی در محدوده دسترسی شما وجود ندارد. ثبت کالا و فعال‌کردن کنترل موجودی به دسترسی مدیریت کاتالوگ نیاز دارد.',
+        status: inventoryProducts.length > 0 ? 'ready' : 'missing',
+        ...(canManage
+            ? { actionLabel: 'رفتن به ساخت کالای انبارگردانی', href: catalogUrl }
             : {}),
     };
     const warehouseGuideStep: ManufacturingGuideStep = {
@@ -1297,11 +1311,19 @@ export default function OperationsLivePage({
             footerNote:
                 'برای تولید، مصرف مواد را از مسیر سفارش تولید ثبت کنید تا ارتباط خروج انبار با WIP و تاریخچه سفارش حفظ شود.',
         },
+        'inventory-product': {
+            title: 'ابتدا کالای قابل انبارگردانی را تعریف کنید',
+            description:
+                'در فهرست فعلی کالای فعال با کنترل موجودی وجود ندارد. چنین کالایی برای ثبت گردش ورود و خروج، انتقال و موجودی‌گیری لازم است.',
+            steps: [inventoryProductGuideStep],
+            footerNote:
+                'در ساخت کالا، نوع قلم را «کالا» و کنترل موجودی را فعال کنید. خدمت یا کالای بدون کنترل موجودی در گردش انبار نمایش داده نمی‌شود.',
+        },
         stock: {
             title: 'پیش‌نیازهای ثبت ورود و خروج موجودی کامل نیست',
             description:
                 'ثبت گردش موجودی به کالای قابل کنترل و انبار فعال نیاز دارد. موارد ناقص را تکمیل کنید و سپس ورود، خروج، انتقال یا موجودی‌گیری را ثبت کنید.',
-            steps: [productGuideStep, warehouseGuideStep],
+            steps: [inventoryProductGuideStep, warehouseGuideStep],
             footerNote:
                 'فقط ورود و خروج واقعی را ثبت کنید. مصرف مواد تولیدی باید از مسیر سفارش تولید و رسید محصول نهایی از فرم رسید همان سفارش انجام شود.',
         },
@@ -2583,7 +2605,7 @@ export default function OperationsLivePage({
                                     ),
                                 )}
                                 required
-                                onEmptyClick={() => openPrerequisiteGuide('product')}
+                                onEmptyClick={() => openPrerequisiteGuide('inventory-product')}
                             />
                             <SelectField
                                 label="انبار"
@@ -2726,7 +2748,7 @@ export default function OperationsLivePage({
                                     ),
                                 )}
                                 required
-                                onEmptyClick={() => openPrerequisiteGuide('product')}
+                                onEmptyClick={() => openPrerequisiteGuide('inventory-product')}
                             />
                             <SelectField
                                 label="از انبار"
@@ -2884,7 +2906,7 @@ export default function OperationsLivePage({
                                                 }
                                                 options={optionRows(choices)}
                                                 required
-                                                onEmptyClick={() => openPrerequisiteGuide('product')}
+                                                onEmptyClick={() => openPrerequisiteGuide('inventory-product')}
                                             />
                                             <Field
                                                 label="مقدار شمارش‌شده"
