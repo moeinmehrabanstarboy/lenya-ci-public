@@ -309,3 +309,9 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Cheque and payroll print preview wrappers retain their `lenya-print-preview` classes and print utility classes; no print styling selectors were found that depend on the `main` element.
 - Two additional workspace UI copy strings were localized from mixed English/Persian terminology to «فضای کاری».
 - No route, controller, permissions, API, form payload, tenant/workspace mutation or business logic was changed. No tests or browser/accessibility acceptance were run; all page redesign acceptance remains pending.
+
+
+## Command-page touch target reconciliation — 2026-12-14
+- Workspace and financial command-page mobile buttons now retain the shared 44px minimum target instead of shrinking below it.
+- Financial header navigation links and prerequisite links also use the 44px minimum.
+- No route, form behavior, permission, API or business logic changed. Responsive and keyboard verification remains pending for the final validation stage.
