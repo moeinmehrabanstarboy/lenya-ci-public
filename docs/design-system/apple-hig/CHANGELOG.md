@@ -84,3 +84,9 @@
 - Added Playwright coverage of recovery-code reveal/hide and QR/manual-key-to-OTP navigation; no submission or backend mutation.
 - Added screenshot capture for Settings visual states and CI artifact upload.
 - Validation for commit `c46cc0769c36e6f74d130b227fe79fc2568efe96` queued; exact results will be appended after CI.
+
+## 2026-12-14 — Correct first mocked 2FA browser run
+- First expanded browser run: 7/10 passed; failures isolated to a transient Vite welcome fallback and two brittle selectors.
+- Added bounded Vite retry/module warm-up, explicit recovery toggle locator with rendered-content diagnostics, and exact selector for the manual setup-key input.
+- Captures initial recovery UI to improve diagnostics and screenshot artifact coverage.
+- Corrective commit: `88ca0d113837d706204deab569108de5d0a1d960`; rerun queued.

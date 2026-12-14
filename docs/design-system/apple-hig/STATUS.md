@@ -132,3 +132,10 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Exact-head browser and standard CI are queued; no success claim until results complete.
 - Reconciled inventory: 131 pages (119 waiting / 12 partial / 0 accepted); 86 components (74 waiting / 12 partial / 0 accepted).
 - Reconciled checklist before this stage: 44 checked / 53 unchecked = 97 total (~45%); stale 42/52 entry is superseded.
+
+
+## Mock 2FA browser test correction — exact rerun pending
+- First 10-test run on c46cc07: 7 pass / 3 fail / 0 skipped.
+- Diagnosed: transient Vite fallback during optimizer reload; recovery toggle locator could not find the control; setup key accessible-name selector matched both input and copy button.
+- Correction commit 88ca0d1 adds bounded Vite fallback retry/warm-up, recovery toggle CSS hook plus diagnostics/screenshot, and exact readonly-input selector.
+- Run 49400505753 queued. The 2FA workflow is not complete until the rerun and screenshot artifact are verified.

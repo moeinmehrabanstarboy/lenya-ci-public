@@ -141,3 +141,12 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [ ] Establish screenshot comparison baselines across Light/Dark and responsive viewports.
 
 **Reconciled checklist count before this follow-on section:** 44 checked / 53 unchecked = 97 (about 45%). The earlier appended 42/52 figure was an arithmetic mismatch and is superseded.
+
+
+## Mock 2FA browser correction cycle
+- [x] Record first 10-test run result (7 passed / 3 failed / 0 skipped) and isolate all three causes.
+- [x] Add Vite fallback retry, exact input selector and recovery-state diagnostics/screenshot in `88ca0d1`.
+- [ ] Pass the exact-head 10-test browser suite on run `49400505753` and verify the full screenshot artifact.
+- [ ] Verify 2FA fixture creates no POST/PUT/PATCH/DELETE request.
+
+**Current checklist count after this section:** 48 checked / 54 unchecked = 102 items (about 47%). Page inventory remains 131 (119 pending / 12 partial / 0 accepted); component inventory remains 86 (74 pending / 12 partial / 0 accepted).

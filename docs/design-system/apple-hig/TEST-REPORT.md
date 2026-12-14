@@ -204,3 +204,12 @@ Acceptance limits: mock fixtures only; no live Passkey or 2FA mutation, session 
 - OTP is never submitted; recovery code regeneration is never clicked. The POST/PUT/PATCH/DELETE mutation guard remains active.
 - Added deterministic PNG screenshots and a GitHub Actions artifact upload step.
 - Exact-head Settings browser validation and main CI were queued at report time. Results pending.
+
+
+## Mock 2FA first browser run and selector/startup correction
+Run `49399230198` on commit `c46cc07`:
+- 10 tests / 7 passed / 3 failed / 0 skipped.
+- Settings browser environment and screenshots upload step completed; artifact `16811213228` uploaded but included only an appearance-dark image because the run stopped before additional screenshot states.
+- Failure details: Vite welcome fallback on the initial navigation; recovery toggle accessible-name locator did not find its target; setup key label locator matched both readonly textbox and its copy button.
+- Commit `88ca0d1` adds a bounded Vite retry, warms the actual HTML fixture, uses an explicit recovery toggle selector with DOM diagnostics, and targets the readonly setup-key input directly.
+- New exact-head run `49400505753` is queued; no success claim until its test and artifact results complete.

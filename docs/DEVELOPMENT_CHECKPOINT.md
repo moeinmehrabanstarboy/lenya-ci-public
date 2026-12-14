@@ -435,3 +435,22 @@ The current `TASKS.md` checklist before this follow-on slice has 44 checked / 53
 3. Then continue keyboard/screen-reader evidence and move to the remaining Workspace/Home page family.
 
 **Governance:** development only; no main change; no merge/PR; no force push/reset.
+
+
+## Correction cycle for mocked 2FA browser tests — 2026-12-14
+
+### First run on `c46cc0769c36e6f74d130b227fe79fc2568efe96`
+Settings Browser run `49399230198`:
+- 10 tests: 7 passed / 3 failed / 0 skipped.
+- Fail 1: initial navigation received the Vite welcome fallback while dependency optimization/HMR was changing. This is a startup race; no component exception was reported in that attempt.
+- Fail 8: the recovery-code button was not found through its accessible-name locator. Added an initial screenshot and detailed rendered-content assertion; use the stable `aria-controls="recovery-codes-section"` hook while retaining a text assertion.
+- Fail 9: `getByLabel("کلید راه‌اندازی")` matched both the readonly input and the copy button because the copy button's accessible name contains that phrase. Replaced with the exact input selector `input[aria-label="کلید راه‌اندازی"]`.
+- Screenshot artifact `settings-browser-screenshots-49399230198` uploaded successfully (artifact ID `16811213228`); incomplete run produced only `appearance-dark.png`, so it is not a full visual evidence set.
+
+### Corrective commit
+- `88ca0d113837d706204deab569108de5d0a1d960`: added a bounded retry for the transient Vite fallback, warms both the HTML fixture and module entry before browser tests, uses a stable recovery toggle selector, adds rendered-content diagnostics and captures the initial recovery state.
+- Exact-head rerun `49400505753` was queued at checkpoint time. No pass claim yet.
+- Current code and docs remain on development only. Main remains `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`.
+
+### Next action
+Inspect run `49400505753`; resolve any residual 2FA fixture, OTP, accessibility or screenshot issues. Verify the artifact contains the expected visual captures and that no mutating request was made. Then update TEST-REPORT and TASKS with actual results.
