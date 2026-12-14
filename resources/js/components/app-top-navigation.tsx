@@ -873,7 +873,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                     <SheetHeader className="lenya-command-hero border-b border-white/10 px-6 pt-10 pb-6 text-right sm:px-8">
                         <span className="lenya-command-eyebrow">
                             <Command className="size-3.5" />
-                            LENYA COMMAND CENTER
+                            مرکز فرمان لنیا
                         </span>
                         <SheetTitle className="mt-3 text-right text-2xl font-black tracking-tight text-white sm:text-3xl">
                             همه ابزارها، یک دسترسی
