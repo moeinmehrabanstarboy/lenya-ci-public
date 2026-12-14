@@ -244,3 +244,13 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Improve AI full-screen keyboard focus and reduced-motion behavior without changing its distinct dark experience.
 - [ ] Complete visual QA for all 131 pages, including responsive breakpoints, Light/Dark, RTL/LTR values, content density and reduced motion.
 - [ ] Complete the consolidated test suite and security review as the final stage only.
+
+
+## Final page inventory reconciliation and print previews — 2026-12-14
+- [x] Reconcile all 131 React page files against the route/page inventory.
+- [x] Confirm untouched pages use an established shared shell, canonical re-export, dedicated auth/settings layout or specialized screen.
+- [x] Preserve canonical live page routing for Gaming, Hospitality, Restaurant and Store alias pages rather than duplicating presentation code.
+- [x] Add screen-only Lenya preview styling to cheque print and payroll slip pages while retaining their print-specific layout and print utility classes.
+- [x] Remove duplicate operations dashboard spacing introduced by the shell refinement.
+- [ ] Complete per-page visual QA and functional interaction review.
+- [ ] Run consolidated tests, then the defensive security review, as the final stage.
