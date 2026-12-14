@@ -259,3 +259,40 @@
         transition: none !important;
     }
 }
+
+
+/* Authenticated app skip link clears the shared navigation for keyboard users. */
+.lenya-app-skip-link {
+    position: fixed;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 100;
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    padding: 0.55rem 1rem;
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-shadow-raised);
+    transform: translateY(-160%);
+    transition: transform var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.lenya-app-skip-link:focus {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+    transform: translateY(0);
+}
+
+#main-content:focus {
+    outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-app-skip-link {
+        transition: none !important;
+    }
+}
