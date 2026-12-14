@@ -471,7 +471,7 @@ void test('project creation opens guided setup dialogs for missing contractor re
     assert.match(page, /rel="noopener noreferrer"/);
     assert.match(
         page,
-        /router\.reload\(\{ only: \['parties', 'costCenters'\], preserveState: true, preserveScroll: true/,
+        /router\.reload\(\{ only: \['parties', 'costCenters'\], preserveScroll: true/,
     );
     assert.match(page, /canViewPartnerDirectory/);
     assert.match(page, /canManageFinance/);
