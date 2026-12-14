@@ -1,4 +1,5 @@
-import { Link } from '@inertiajs/react';
+import { useState } from 'react';
+
 import {
     ArrowLeft,
     CheckCircle2,
@@ -9,6 +10,7 @@ import {
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { openWorkflowDestination } from '@/lib/workflow-return';
 import {
     Dialog,
     DialogContent,
@@ -51,6 +53,7 @@ export default function ManufacturingPrerequisiteGuideDialog({
     steps,
     footerNote = 'پس از تکمیل موارد لازم، به همین صفحه برگردید و عملیات را ادامه دهید.',
 }: Props) {
+    const [launchError, setLaunchError] = useState(false);
     const missingCount = steps.filter(
         (step) => step.status === 'missing',
     ).length;
@@ -164,20 +167,26 @@ export default function ManufacturingPrerequisiteGuideDialog({
 
                                 {step.actionLabel && step.href ? (
                                     <Button
-                                        asChild
+                                        type="button"
                                         size="sm"
                                         variant={ready ? 'outline' : 'default'}
                                         className="shrink-0"
+                                        onClick={() => {
+                                            const opened = openWorkflowDestination(
+                                                step.href!,
+                                                step.title,
+                                            );
+
+                                            if (opened) {
+                                                setLaunchError(false);
+                                                onOpenChange(false);
+                                            } else {
+                                                setLaunchError(true);
+                                            }
+                                        }}
                                     >
-                                        <Link
-                                            href={step.href}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            onClick={() => onOpenChange(false)}
-                                        >
-                                            {step.actionLabel}
-                                            <ArrowLeft className="mr-1 size-4" />
-                                        </Link>
+                                        {step.actionLabel}
+                                        <ArrowLeft className="mr-1 size-4" />
                                     </Button>
                                 ) : step.actionLabel && step.onAction ? (
                                     <Button
@@ -198,8 +207,23 @@ export default function ManufacturingPrerequisiteGuideDialog({
                         );
                     })}
 
-                    <div className="rounded-2xl border border-dashed bg-muted/30 px-4 py-3 text-sm leading-6 text-muted-foreground">
-                        {footerNote}
+                    <div className="space-y-2 rounded-2xl border border-dashed bg-muted/30 px-4 py-3 text-sm leading-6 text-muted-foreground">
+                        <p>{footerNote}</p>
+                        <p>
+                            مقصد در برگهٔ جدید باز می‌شود؛ صفحهٔ فعلی و اطلاعات
+                            واردشده حفظ می‌شوند. پس از ساخت، دکمهٔ «بازگشت به
+                            عملیات قبلی» را در بالای صفحهٔ مقصد بزنید.
+                        </p>
+                        {launchError && (
+                            <p
+                                role="alert"
+                                className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+                            >
+                                برگهٔ مقصد باز نشد. اجازهٔ بازشدن برگهٔ جدید را
+                                در مرورگر بررسی کنید و دوباره تلاش کنید؛ صفحهٔ
+                                فعلی و اطلاعات شما دست‌نخورده می‌ماند.
+                            </p>
+                        )}
                     </div>
                 </div>
 
