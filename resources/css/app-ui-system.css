@@ -1040,3 +1040,83 @@
         padding: 1rem;
     }
 }
+
+
+/* Shared Personal Finance shell for all eight finance pages. */
+.personal-finance-shell {
+    color: var(--lenya-color-content);
+}
+
+.personal-finance-sidebar {
+    min-width: 0;
+}
+
+.personal-finance-brand,
+.personal-finance-nav {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+}
+
+.personal-finance-brand > div:first-child {
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.personal-finance-nav {
+    gap: 0.35rem;
+    padding: 0.5rem;
+}
+
+.personal-finance-nav-link {
+    border: 1px solid transparent;
+    border-radius: var(--lenya-radius-control);
+    color: var(--lenya-color-content-secondary);
+    transition:
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.personal-finance-nav-link:hover {
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.personal-finance-nav-link.is-active {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    font-weight: 700;
+}
+
+.personal-finance-page-header {
+    min-width: 0;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.personal-finance-page-header h1 {
+    color: var(--lenya-color-content);
+    font-weight: 750;
+}
+
+.personal-finance-footer {
+    border-color: var(--lenya-color-border);
+    color: var(--lenya-color-content-secondary);
+}
+
+@media (max-width: 639px) {
+    .personal-finance-page-header {
+        border-radius: var(--lenya-radius-card);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .personal-finance-nav-link {
+        transition: none !important;
+    }
+}
