@@ -544,3 +544,27 @@ void test('shared operations empty selectors guide catalog goods, stock movement
     assert.match(source, /ورود و خروج/);
     assert.match(source, /انتقال موجودی/);
 });
+
+void test('operations overview provides a prominent prerequisite guide backed by workspace-scoped readiness counts', () => {
+    const page = read('resources/js/pages/workspaces/operations/index.tsx');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
+    const service = read(
+        'app/Services/Operations/SharedOperationsService.php',
+    );
+
+    assert.match(page, /برای شروع عملیات، پیش‌نیازها را آماده کنید/);
+    assert.match(page, /setGuideOpen\(true\)/);
+    assert.match(page, /activeCatalogItems/);
+    assert.match(page, /activeInventoryProducts/);
+    assert.match(page, /activeWarehouses/);
+    assert.match(page, /activeParties/);
+    assert.match(page, /<ManufacturingPrerequisiteGuideDialog/);
+    assert.match(controller, /'guideCounts' => \$inventory\['guideCounts'\]/);
+    assert.match(service, /'activeCatalogItems' =>/);
+    assert.match(service, /'activeInventoryProducts' =>/);
+    assert.match(service, /'activeWarehouses' =>/);
+    assert.match(service, /'activeParties' =>/);
+});
+
