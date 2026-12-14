@@ -49,8 +49,8 @@ const mainNavItems: NavItem[] = [
 
 const rightNavItems: NavItem[] = [
     {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
+        title: 'مخزن پروژه',
+        href: 'https://github.com/moeinmehrabanstarboy/lenya-ci-public',
         icon: Folder,
     },
     {

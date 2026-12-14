@@ -1,0 +1,108 @@
+# Component Inventory
+
+مبنای فهرست: درخت Git شاخه development در شروع مأموریت. 86 فایل کامپوننت React/TypeScript شناسایی شد. «ثبت‌شده» به معنی بررسی نهایی یا مهاجرت موفق نیست.
+
+## وضعیت
+- Inventoried: 86
+- Migration complete: 0
+- Behavior/accessibility audit complete: 0
+- Shared UI primitives در `components/ui` اولویت پایه‌اند.
+- همه آیتم‌ها باید با حالت‌های default/hover/focus/active/disabled/loading/success/error/selected متناسب با ماهیتشان بررسی شوند.
+
+## فهرست کامل
+| فایل | وضعیت |
+|---|---|
+| `resources/js/components/ai/action-preview-card.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ai/assistant-chat.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ai/assistant-composer.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ai/assistant-context-panel.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ai/assistant-floating-panel.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ai/assistant-host.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ai/assistant-message.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ai/form-draft-card.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ai/lenya-ai-experience.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/alert-error.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/app-content.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/app-header.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/app-logo-icon.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/app-logo.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/app-shell.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/app-sidebar-header.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/app-sidebar.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/app-top-navigation.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/appearance-tabs.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/breadcrumbs.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/delete-user.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/heading.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/input-error.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/landing/header.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/landing/hero.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/manage-passkeys.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/manage-two-factor.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/nav-footer.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/nav-main.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/nav-user.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/passkey-item.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/passkey-register.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/passkey-verify.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/password-input.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/text-link.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/two-factor-recovery-codes.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/two-factor-setup-modal.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/alert.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/avatar.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/badge.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/breadcrumb.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/button.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/card.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/checkbox.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/collapsible.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/dialog.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/dropdown-menu.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/icon.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/input-otp.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/input.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/label.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/money-input.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/navigation-menu.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/persian-date-picker.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/placeholder-pattern.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/select.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/separator.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/sheet.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/sidebar.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/skeleton.tsx` | primitive پایه مهاجرت شد؛ تست و بازبینی بصری در انتظار |
+| `resources/js/components/ui/sonner.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/spinner.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/toggle-group.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/toggle.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/ui/tooltip.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/user-info.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/user-menu-content.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/verticals/personal-finance/finance-kit.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/verticals/personal-finance/finance-select.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/verticals/personal-finance/financial-category-picker.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/verticals/reports/operational-reports-page.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/WorkflowReturnBanner.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/core/BranchCard.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/core/OrganizationSection.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/core/WorkspaceCard.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/core/WorkspaceEmptyState.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/core/WorkspaceOnboardingStepper.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/core/WorkspaceOwnershipRequests.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/core/WorkspaceQuotaNotice.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/core/WorkspaceSwitcher.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/core/WorkspaceTenantSwitcher.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/manufacturing/prerequisite-guide-dialog.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/operations/operations-kit.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/operations/operations-live-page.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+
+## گروه‌بندی و ترتیب بررسی
+1. Shell & Navigation: `app-shell`، `app-content`، `app-header`، `app-sidebar`، `app-top-navigation`، `breadcrumbs` و nav components.
+2. Shared primitives: `components/ui/*` شامل Button/Card/Input/Select/Dialog/Sheet/Sidebar/Tooltip/Toast/Skeleton/Spinner.
+3. Forms & Identity: OTP، MoneyInput، PersianDatePicker، password/passkey/two-factor.
+4. Workspace: Workspace/Branch Switcher، Cards، Setup Dialog، Ownership Requests، Quota Notice و Onboarding.
+5. Business/Finance: finance kits، reports، operations kit/live page.
+6. AI/Landing: فهرست کامپوننت‌های تخصصی؛ منطق و API آن‌ها خارج از بازطراحی بصری تغییر نمی‌کند مگر نیازمند تصمیم جدا باشد.

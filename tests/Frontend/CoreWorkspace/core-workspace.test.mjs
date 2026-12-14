@@ -715,7 +715,7 @@ await test('dashboard presents the immersive control center without replacing li
 
     for (const token of [
         'DashboardHero',
-        'dashboard-network-scene',
+        'dashboard-hero-copy',
         'dashboard-hero-footer',
         'WorkspaceTenantSwitcher',
         'WorkspaceQuotaNotice',
@@ -843,12 +843,15 @@ await test('product-wide UI system styles all shared operational primitives', ()
 
     assert.match(appStyles, /@import '\.\/app-ui-system\.css';/);
     assert.match(content, /lenya-app-content/);
+    for (const slot of ['card', 'input', 'select-trigger', 'button', 'badge']) {
+        assert.match(
+            styles,
+            new RegExp("\\[data-slot=['\"]" + slot + "['\"]\\]"),
+            'Missing UI system contract: ' + slot,
+        );
+    }
+
     for (const token of [
-        '[data-slot="card"]',
-        '[data-slot="input"]',
-        '[data-slot="select-trigger"]',
-        '[data-slot="button"]',
-        '[data-slot="badge"]',
         'table thead th',
         'table tbody tr:hover',
         '.lenya-form-grid',

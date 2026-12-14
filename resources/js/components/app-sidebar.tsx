@@ -48,8 +48,8 @@ const footerNavItems: NavItem[] = [
         icon: BookOpen,
     },
     {
-        title: 'مخزن پروه',
-        href: 'https://github.com/moeinmehrabanstarboy/lenya-project',
+        title: 'مخزن پروژه',
+        href: 'https://github.com/moeinmehrabanstarboy/lenya-ci-public',
         icon: FolderGit2,
     },
 ];

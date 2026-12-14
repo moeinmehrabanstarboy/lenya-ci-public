@@ -1,70 +1,113 @@
-/* Lenya product-wide UI system: consistent surfaces, controls and operational data. */
+/* Shared application surfaces and controls use Lenya semantic tokens. */
 .lenya-app-content {
-    --lenya-control-height: 2.85rem;
-    --lenya-control-radius: 0.82rem;
-    --lenya-surface-shadow: 0 12px 34px -28px rgb(15 23 42 / 28%);
+    --lenya-control-height: 2.75rem;
+    --lenya-control-radius: var(--lenya-radius-control);
     position: relative;
     min-width: 0;
     isolation: isolate;
-    background:
-        radial-gradient(ellipse at 4% 0%, color-mix(in srgb, var(--primary) 4%, transparent), transparent 34rem),
-        radial-gradient(ellipse at 100% 22%, color-mix(in srgb, var(--chart-2) 4%, transparent), transparent 30rem);
+    background-color: var(--lenya-color-canvas);
+    color: var(--lenya-color-content);
+    font-family: var(--lenya-font-family);
 }
 
 .lenya-app-content :where(h1, h2, h3) {
+    letter-spacing: normal;
     text-wrap: pretty;
-    letter-spacing: -0.025em;
 }
 
 .lenya-app-content :where(h1) {
-    font-weight: 900;
-    line-height: 1.45;
+    font-weight: 750;
+    line-height: var(--lenya-line-height-heading);
 }
 
 .lenya-app-content :where(h2) {
-    font-weight: 850;
-    line-height: 1.55;
+    font-weight: 650;
+    line-height: var(--lenya-line-height-heading);
 }
 
 .lenya-app-content :where(p) {
     text-wrap: pretty;
 }
 
-.lenya-app-content :where(a, button, input, select, textarea, [role="button"], [role="combobox"]) {
+/* Keyboard focus remains visible on every interactive primitive. */
+.lenya-app-content :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    [role="button"],
+    [role="combobox"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="switch"],
+    [role="tab"],
+    [data-slot="toggle"],
+    [data-slot="toggle-group-item"]
+) {
     -webkit-tap-highlight-color: transparent;
 }
 
-.lenya-app-content :where(a:focus-visible, button:focus-visible, [role="button"]:focus-visible, [role="combobox"]:focus-visible) {
-    outline: 3px solid color-mix(in srgb, var(--ring) 70%, transparent);
+.lenya-app-content :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    [role="button"],
+    [role="combobox"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="switch"],
+    [role="tab"],
+    [data-slot="toggle"],
+    [data-slot="toggle-group-item"]
+):focus-visible {
+    outline: 2px solid color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 70%,
+        transparent
+    );
     outline-offset: 3px;
 }
 
-/* Surfaces and cards */
+/* Stable information surfaces. */
 .lenya-app-content [data-slot="card"] {
     min-width: 0;
-    border-color: color-mix(in srgb, var(--border) 82%, transparent);
-    border-radius: 1.2rem;
-    background: linear-gradient(145deg, color-mix(in srgb, var(--card) 98%, var(--muted)), var(--card));
-    box-shadow: var(--lenya-surface-shadow);
-    transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background-color: var(--lenya-color-surface);
+    box-shadow: none;
+    transition:
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast)
+            var(--lenya-easing-standard);
 }
 
 .lenya-app-content [data-slot="card"]:has(a:hover, button:hover) {
-    border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
-    box-shadow: 0 18px 42px -30px color-mix(in srgb, var(--primary) 30%, transparent);
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 32%,
+        var(--lenya-color-border)
+    );
+    background-color: var(--lenya-color-surface);
+    box-shadow: none;
+    transform: none;
 }
 
 .lenya-app-content [data-slot="card-header"] {
-    gap: 0.55rem;
+    gap: 0.6rem;
 }
 
 .lenya-app-content [data-slot="card-title"] {
+    color: var(--lenya-color-content);
     font-size: 1rem;
-    font-weight: 850;
+    font-weight: 650;
     line-height: 1.65;
 }
 
 .lenya-app-content [data-slot="card-description"] {
+    color: var(--lenya-color-content-secondary);
     line-height: 1.9;
 }
 
@@ -72,12 +115,12 @@
     min-width: 0;
 }
 
-/* Inputs, selects, textareas and labels */
+/* Form labels and controls. */
 .lenya-app-content [data-slot="label"],
 .lenya-app-content label {
-    color: var(--foreground);
-    font-size: 0.82rem;
-    font-weight: 750;
+    color: var(--lenya-color-content);
+    font-size: 0.8125rem;
+    font-weight: 600;
     line-height: 1.8;
 }
 
@@ -89,40 +132,61 @@
 .lenya-app-content [data-slot="input"],
 .lenya-app-content [data-slot="select-trigger"] {
     min-height: var(--lenya-control-height);
-    border-color: color-mix(in srgb, var(--border) 88%, var(--foreground));
+    border-color: var(--lenya-color-border);
     border-radius: var(--lenya-control-radius);
-    background-color: color-mix(in srgb, var(--card) 94%, var(--muted));
-    color: var(--foreground);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
     font-size: 0.875rem;
     line-height: 1.7;
-    box-shadow: inset 0 1px 1px rgb(15 23 42 / 2%);
-    transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+    box-shadow: none;
+    transition:
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast)
+            var(--lenya-easing-standard),
+        box-shadow var(--lenya-duration-fast) var(--lenya-easing-standard);
 }
 
-.lenya-app-content :where(input, textarea, select, [data-slot="select-trigger"]):hover:not(:disabled):not([aria-disabled="true"]) {
-    border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
-    background-color: var(--card);
+.lenya-app-content :where(
+    input,
+    textarea,
+    select,
+    [data-slot="select-trigger"]
+):hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 34%,
+        var(--lenya-color-border)
+    );
+    background-color: var(--lenya-color-surface);
 }
 
-.lenya-app-content :where(input, textarea, select, [data-slot="select-trigger"]):focus,
-.lenya-app-content :where(input, textarea, select, [data-slot="select-trigger"]):focus-visible {
-    border-color: color-mix(in srgb, var(--primary) 65%, var(--border));
-    outline: none;
-    background-color: var(--card);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 11%, transparent);
+.lenya-app-content :where(
+    input,
+    textarea,
+    select,
+    [data-slot="select-trigger"]
+):focus-visible {
+    border-color: var(--lenya-color-interactive);
+    outline: 2px solid color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 22%,
+        transparent
+    );
+    outline-offset: 1px;
+    background-color: var(--lenya-color-surface);
+    box-shadow: none;
 }
 
 .lenya-app-content :where(input, textarea, select):disabled,
 .lenya-app-content [data-slot="select-trigger"][data-disabled] {
     cursor: not-allowed;
-    background: var(--muted);
-    opacity: 0.62;
+    background-color: var(--lenya-color-surface-secondary);
+    opacity: var(--lenya-opacity-disabled);
 }
 
-.lenya-app-content :where(input)::placeholder,
-.lenya-app-content :where(textarea)::placeholder {
-    color: color-mix(in srgb, var(--muted-foreground) 78%, transparent);
-    opacity: 1;
+.lenya-app-content :where(input, textarea)::placeholder {
+    color: var(--lenya-color-content-secondary);
+    opacity: 0.82;
 }
 
 .lenya-app-content textarea {
@@ -131,79 +195,163 @@
     resize: vertical;
 }
 
-.lenya-app-content input[type="checkbox"],
-.lenya-app-content input[type="radio"],
+.lenya-app-content :where(input[type="checkbox"], input[type="radio"]),
 .lenya-app-content [data-slot="checkbox"] {
-    accent-color: var(--primary);
+    accent-color: var(--lenya-color-interactive);
 }
 
 .lenya-app-content [data-slot="checkbox"] {
-    border-radius: 0.38rem;
+    border-radius: 0.35rem;
 }
 
-.lenya-app-content [data-slot="select-content"],
-.lenya-app-content [data-slot="dropdown-menu-content"] {
-    border-color: var(--border);
-    border-radius: 0.9rem;
-    background: var(--popover);
-    box-shadow: 0 20px 55px -30px rgb(2 6 23 / 42%);
+.lenya-app-content [aria-invalid="true"],
+.lenya-app-content [data-invalid="true"],
+.lenya-app-content :where(input, textarea, select):invalid {
+    border-color: var(--lenya-color-danger);
 }
 
-.lenya-app-content [data-slot="select-item"],
-.lenya-app-content [data-slot="dropdown-menu-item"] {
-    min-height: 2.45rem;
-    border-radius: 0.58rem;
+.lenya-app-content :where(
+    input,
+    textarea,
+    select,
+    [data-slot="select-trigger"]
+)[aria-invalid="true"]:focus-visible {
+    outline-color: color-mix(
+        in srgb,
+        var(--lenya-color-danger) 25%,
+        transparent
+    );
+}
+
+/* Radix menus, selects, toggles, dialogs, sheets and tooltips. */
+[data-slot="select-content"],
+[data-slot="dropdown-menu-content"] {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background-color: var(--lenya-color-surface);
+    box-shadow: var(--lenya-shadow-raised);
+    backdrop-filter: none;
+}
+
+[data-slot="select-item"],
+[data-slot="dropdown-menu-item"],
+[data-slot="dropdown-menu-checkbox-item"],
+[data-slot="dropdown-menu-radio-item"] {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
     line-height: 1.7;
 }
 
-/* Actions and status */
-.lenya-app-content [data-slot="button"] {
-    min-height: 2.55rem;
-    border-radius: 0.78rem;
-    font-weight: 750;
-    letter-spacing: -0.01em;
-    transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease, border-color 160ms ease;
+[data-slot="select-item"][data-highlighted],
+[data-slot^="dropdown-menu-"][data-highlighted] {
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-content);
 }
 
-.lenya-app-content [data-slot="button"]:not(:disabled):hover {
-    transform: translateY(-1px);
+.lenya-app-content [data-slot="toggle"],
+.lenya-app-content [data-slot="toggle-group-item"] {
+    min-height: 2.5rem;
+    border-radius: var(--lenya-radius-control);
+    transition:
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast)
+            var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.lenya-app-content [data-slot="toggle"][data-state="on"],
+.lenya-app-content [data-slot="toggle-group-item"][data-state="on"] {
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+[data-slot="dialog-content"],
+[data-slot="sheet-content"] {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-sheet);
+    background-color: var(--lenya-color-surface);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+[data-slot="dialog-overlay"],
+[data-slot="sheet-overlay"] {
+    background-color: rgb(15 23 42 / 48%);
+}
+
+[data-slot="dialog-title"],
+[data-slot="sheet-title"] {
+    color: var(--lenya-color-content);
+    font-size: 1.125rem;
+    font-weight: 650;
+    line-height: 1.7;
+}
+
+[data-slot="dialog-description"],
+[data-slot="sheet-description"] {
+    color: var(--lenya-color-content-secondary);
+    line-height: 1.85;
+}
+
+[data-slot="tooltip-content"] {
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background-color: var(--lenya-color-content);
+    color: var(--lenya-color-canvas);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.lenya-app-content [data-slot="alert"] {
+    border-radius: var(--lenya-radius-card);
+    line-height: 1.85;
+}
+
+.lenya-app-content [data-slot="alert-title"] {
+    font-weight: 650;
+    letter-spacing: normal;
+}
+
+
+/* Buttons keep their semantic color variants but share one control geometry. */
+.lenya-app-content [data-slot="button"] {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    font-weight: 650;
+    letter-spacing: normal;
+    box-shadow: none;
+    transition:
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast)
+            var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.lenya-app-content [data-slot="button"]:not(:disabled):hover,
+.lenya-app-content [data-slot="button"]:not(:disabled):active {
+    transform: none;
 }
 
 .lenya-app-content [data-slot="button"]:not(:disabled):active {
-    transform: translateY(0) scale(0.985);
-}
-
-.lenya-app-content [data-slot="button"][data-variant="default"],
-.lenya-app-content [data-slot="button"].bg-primary {
-    box-shadow: 0 7px 18px -12px color-mix(in srgb, var(--primary) 72%, transparent);
+    opacity: 0.88;
 }
 
 .lenya-app-content [data-slot="badge"] {
     min-height: 1.55rem;
     border-radius: 999px;
     padding-inline: 0.62rem;
-    font-weight: 750;
+    font-weight: 600;
     line-height: 1.45;
 }
 
-.lenya-app-content [data-slot="alert"] {
-    border-radius: 0.95rem;
-    line-height: 1.85;
+.lenya-app-content [role="status"][aria-label="Loading"] {
+    color: var(--lenya-color-interactive);
 }
 
-.lenya-app-content [data-slot="dialog-content"],
-.lenya-app-content [data-slot="sheet-content"] {
-    border-color: color-mix(in srgb, var(--border) 86%, transparent);
-    border-radius: 1.25rem;
-    box-shadow: 0 28px 90px -42px rgb(2 6 23 / 48%);
-}
-
-/* Operational tables and repeatable records */
+/* Tables and operational records. */
 .lenya-app-content table {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: 0.84rem;
+    font-size: 0.875rem;
     line-height: 1.85;
 }
 
@@ -211,27 +359,29 @@
     position: sticky;
     z-index: 1;
     top: 0;
-    padding: 0.9rem 1rem;
-    border-bottom: 1px solid var(--border);
-    background: color-mix(in srgb, var(--muted) 74%, var(--card));
-    color: var(--muted-foreground);
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--lenya-color-border);
+    background-color: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content-secondary);
     font-size: 0.75rem;
-    font-weight: 850;
+    font-weight: 650;
     white-space: nowrap;
 }
 
 .lenya-app-content table tbody td {
-    padding: 0.85rem 1rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--lenya-color-border);
     vertical-align: middle;
 }
 
 .lenya-app-content table tbody tr {
-    transition: background-color 140ms ease;
+    transition:
+        background-color var(--lenya-duration-fast)
+        var(--lenya-easing-standard);
 }
 
 .lenya-app-content table tbody tr:hover {
-    background: color-mix(in srgb, var(--primary) 4%, var(--card));
+    background-color: var(--lenya-color-interactive-soft);
 }
 
 .lenya-app-content table tbody tr:last-child td {
@@ -239,16 +389,21 @@
 }
 
 .lenya-app-content :where(.overflow-x-auto) {
-    scrollbar-color: color-mix(in srgb, var(--muted-foreground) 32%, transparent) transparent;
+    overscroll-behavior-inline: contain;
+    scrollbar-color: color-mix(
+        in srgb,
+        var(--lenya-color-content-secondary) 32%,
+        transparent
+    ) transparent;
     scrollbar-width: thin;
 }
 
 .lenya-app-content hr,
 .lenya-app-content [data-slot="separator"] {
-    border-color: color-mix(in srgb, var(--border) 78%, transparent);
+    border-color: var(--lenya-color-border);
 }
 
-/* Optional composition utilities for complex workflows and data-heavy pages */
+/* Reusable layout primitives retained for existing pages. */
 .lenya-page-heading {
     display: flex;
     flex-wrap: wrap;
@@ -269,14 +424,14 @@
 .lenya-form-grid {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 1.1rem;
+    gap: 1rem;
 }
 
 .lenya-form-field {
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 0.48rem;
+    gap: 0.5rem;
     grid-column: span 6 / span 6;
 }
 
@@ -286,11 +441,11 @@
 
 .lenya-form-section {
     display: grid;
-    gap: 1.15rem;
-    border: 1px solid var(--border);
-    border-radius: 1.15rem;
+    gap: 1rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
     padding: clamp(1rem, 2.2vw, 1.5rem);
-    background: color-mix(in srgb, var(--card) 96%, var(--muted));
+    background-color: var(--lenya-color-surface);
 }
 
 .lenya-filter-bar {
@@ -298,17 +453,18 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 1rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
     padding: 0.85rem;
-    background: color-mix(in srgb, var(--card) 94%, var(--muted));
+    background-color: var(--lenya-color-surface-secondary);
 }
 
 .lenya-table-shell {
     overflow: auto;
-    border: 1px solid var(--border);
-    border-radius: 1rem;
-    background: var(--card);
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background-color: var(--lenya-color-surface);
+    overscroll-behavior-inline: contain;
 }
 
 .lenya-empty-state {
@@ -317,10 +473,10 @@
     place-items: center;
     align-content: center;
     gap: 0.7rem;
-    border: 1px dashed color-mix(in srgb, var(--border) 80%, var(--muted-foreground));
-    border-radius: 1.15rem;
+    border: 1px dashed var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
     padding: 2rem;
-    background: color-mix(in srgb, var(--muted) 32%, transparent);
+    background-color: var(--lenya-color-surface-secondary);
     text-align: center;
 }
 
@@ -331,13 +487,26 @@
 }
 
 .lenya-interactive-card {
-    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    transition:
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast)
+            var(--lenya-easing-standard);
 }
 
 .lenya-interactive-card:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
-    box-shadow: 0 18px 36px -28px color-mix(in srgb, var(--primary) 42%, transparent);
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 32%,
+        var(--lenya-color-border)
+    );
+    background-color: var(--lenya-color-surface);
+    box-shadow: none;
+    transform: none;
+}
+
+.lenya-app-content [data-numeric],
+.lenya-app-content .tabular-nums {
+    font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 640px) {
@@ -351,7 +520,7 @@
     }
 
     .lenya-app-content table {
-        font-size: 0.78rem;
+        font-size: 0.8125rem;
     }
 
     .lenya-app-content table thead th,
@@ -359,17 +528,21 @@
         padding: 0.7rem 0.75rem;
     }
 
-    .lenya-app-content [data-slot="card"] {
-        border-radius: 1rem;
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"] {
+        border-radius: var(--lenya-radius-card);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .lenya-app-content *,
+    .lenya-app-content *::before,
+    .lenya-app-content *::after,
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"],
     .lenya-interactive-card {
         scroll-behavior: auto !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+        animation: none !important;
+        transition: none !important;
     }
 }
