@@ -25,7 +25,7 @@ export default function WorkflowReturnBanner() {
             role="status"
             aria-live="polite"
             aria-label="مسیر بازگشت به عملیات قبلی"
-            className="sticky top-2 z-40 mb-5 flex flex-col gap-3 rounded-2xl border border-primary/20 bg-gradient-to-l from-primary/10 via-background to-indigo-500/5 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5"
+            className="lenya-workflow-return-banner sticky top-2 z-40 mb-5 flex flex-col gap-3 rounded-2xl border p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5"
         >
             <div className="flex min-w-0 items-start gap-3">
                 <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-primary/15 bg-background/80 text-primary shadow-sm">
