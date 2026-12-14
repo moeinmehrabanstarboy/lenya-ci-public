@@ -330,3 +330,9 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 ## Branch pagination touch target — 2026-12-14
 - Added a shared style for `.workspace-branches-pagination` links: 44px minimum height, inline-flex alignment, semantic border/text colors and interactive hover state. Existing link destinations and Inertia preserve-scroll behavior are unchanged.
 - Final responsive, keyboard and screen-reader QA remains pending.
+
+
+## Checkbox touch target — 2026-12-14
+- Shared Checkbox now exposes a 44px square interactive hit target while preserving the familiar compact 18px visual mark via a centered pseudo-element.
+- Checked and indeterminate states use the semantic interactive token; the check mark uses the canvas token so it adapts to light/dark theme contrast. Disabled/focus behavior remains on the existing Radix root.
+- No form values, state handling, callbacks or server behavior changed. Visual alignment, keyboard and screen-reader verification remain pending.
