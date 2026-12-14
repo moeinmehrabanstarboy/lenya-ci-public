@@ -805,3 +805,41 @@ Continue the remaining pages: other Store/vertical subpages, public/auth, admin 
 Continue the final static inventory reconciliation for remaining exceptions (especially special print screens and pages that intentionally reuse shared live components). Once design/development is complete, run the consolidated tests followed by the defensive security review. Do not start that final phase until implementation inventory is complete.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — 131-page inventory reconciliation and print preview refinement (2026-12-14)
+
+**Code HEAD at completion:** a209f6f39411155544ea94c84910322a98a33c48 on development.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Static React inventory:** 131 page files. Git comparison from the initial development checkpoint shows 58 directly changed page files; the 73 unchanged files were reviewed and classified as existing shared-layout users, canonical re-export pages, or dedicated shell/print pages. No page was deleted or route rewritten as part of this styling pass.
+
+### Completed in this slice
+- Reconciled the remaining 75 pages that were not directly changed in the prior code comparison:
+  - Auth pages use the shared Lenya auth layout and now inherit the native-control/focus refinements.
+  - Settings pages use the shared Lenya settings layout.
+  - AI page re-exports the customized Lenya AI experience.
+  - Plans page uses the shared Workspace command shell.
+  - Gaming and Hospitality legacy route files mostly re-export the canonical live pages; their live pages use the shared Workspace/Operations shell. Reports reuse OperationalReportsPage.
+  - Personal Finance pages all use the shared FinanceShell.
+  - Restaurant and Store aliases reuse canonical live operations pages; reports reuse OperationalReportsPage.
+  - Remaining Workspace financial pages already use the shared financial command CSS; Operations children reuse OperationsLivePage; Manufacturing/Projects use Workspace command shell.
+- Added screen-only preview styling to `resources/js/pages/workspaces/cheques/print.tsx` and `resources/js/pages/workspaces/payroll/slips/show.tsx`, preserving existing `print:` utility classes and page-specific print sizing.
+- Corrected the Operations dashboard shell CSS to avoid duplicate spacing next to the existing `space-y` utility.
+- Updated `docs/design-system/apple-hig/TASKS.md` and `STATUS.md` to reflect the full static inventory review.
+
+### Additional files changed in this slice
+- `resources/js/pages/workspaces/cheques/print.tsx`
+- `resources/js/pages/workspaces/payroll/slips/show.tsx`
+- `resources/css/app-ui-system.css`
+- `resources/css/operations-workspace.css`
+
+### Validation status
+- No tests, builds, browser checks, accessibility scans or security review were run, per the user's explicit requested order.
+- Static inventory reconciliation is complete; full visual review is not complete and no page acceptance is claimed.
+- Final stage remains: format/type/lint/build checks; frontend and PHP regression suites; migration/database variants; Playwright responsive/RTL/Light-Dark; accessibility/keyboard/reduced-motion; then security review for auth, tenant/workspace/branch isolation, financial and operational mutations, uploads/exports, AI and external integrations.
+- Any external/live side effects in tests must be mocked or sandboxed; do not trigger real financial postings, provider submissions or production mutations.
+
+### Next action
+Continue design-only review of remaining shared UI components and page-level exceptions. Once implementation design is complete, proceed with the consolidated testing stage and then the defensive security review. Do not merge or create a PR without explicit authorization.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
