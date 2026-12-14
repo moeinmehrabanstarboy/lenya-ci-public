@@ -2,8 +2,8 @@
 
 namespace App\Ai\Core\Runtime;
 
-use Illuminate\Http\Client\ConnectionException;
 use GuzzleHttp\Psr7\Exception\TimeoutException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 class OllamaChatRuntime implements LocalModelRuntime
@@ -226,4 +226,4 @@ class OllamaChatRuntime implements LocalModelRuntime
     {
         return trim($this->configuredModel ?? (string) config('ai.runtime.model', ''));
     }
-} 
+}

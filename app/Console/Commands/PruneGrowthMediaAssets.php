@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\Growth\GrowthAuditLog;
-use App\Models\Growth\GrowthMediaAsset;
 use App\Models\Growth\GrowthLandingPage;
+use App\Models\Growth\GrowthMediaAsset;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -39,8 +39,7 @@ class PruneGrowthMediaAssets extends Command
                     ->whereNotNull('published_at')
                     ->get(['sections'])
                     ->contains(fn (GrowthLandingPage $page): bool => collect($page->sections ?? [])
-                        ->contains(fn ($section): bool =>
-                            is_array($section)
+                        ->contains(fn ($section): bool => is_array($section)
                             && isset($section['media_asset_id'])
                             && (int) $section['media_asset_id'] === (int) $asset->id
                         ));
@@ -86,4 +85,4 @@ class PruneGrowthMediaAssets extends Command
 
         return self::SUCCESS;
     }
-} 
+}

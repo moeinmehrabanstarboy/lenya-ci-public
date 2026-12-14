@@ -346,5 +346,4 @@ class LocalModelRouterTest extends TestCase
         $this->assertSame('unavailable', $health['status']);
         Http::assertSentCount(1);
     }
-
-} 
+}
