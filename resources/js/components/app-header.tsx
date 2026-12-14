@@ -104,6 +104,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                                 <Link
                                                     key={item.title}
                                                     href={item.href}
+                                                    aria-current={isCurrentUrl(item.href) ? 'page' : undefined}
                                                     className="flex min-h-11 items-center gap-2 rounded-xl px-3 font-medium"
                                                 >
                                                     {item.icon && (
@@ -139,6 +140,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                     <Link
                         href={dashboard()}
                         prefetch
+                        aria-label="رفتن به داشبورد لنیا"
                         className="flex items-center space-x-2"
                     >
                         <AppLogo />
@@ -150,11 +152,12 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                             <NavigationMenuList className="flex h-full items-stretch space-x-2">
                                 {mainNavItems.map((item, index) => (
                                     <NavigationMenuItem
-                                        key={index}
+                                        key={item.title}
                                         className="relative flex h-full items-center"
                                     >
                                         <Link
                                             href={item.href}
+                                            aria-current={isCurrentUrl(item.href) ? 'page' : undefined}
                                             className={cn(
                                                 navigationMenuTriggerStyle(),
                                                 whenCurrentUrl(
