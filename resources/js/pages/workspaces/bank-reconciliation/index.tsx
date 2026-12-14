@@ -190,7 +190,7 @@ export default function BankReconciliationPage() {
     return (
         <>
             <Head title={'تطبیق بانکی ـ ' + props.workspace.name} />
-            <main dir="rtl" className="financial-command-page financial-command-page--bank mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div dir="rtl" className="financial-command-page financial-command-page--bank mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="space-y-2">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/ledger'}
@@ -562,7 +562,7 @@ export default function BankReconciliationPage() {
                         </button>
                     ))}
                 </nav>
-            </main>
+            </div>
         </>
     );
 }
