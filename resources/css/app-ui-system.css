@@ -2106,3 +2106,39 @@ input[type='range'] {
         transition: none !important;
     }
 }
+
+
+/* Workflow return surface is informative, not an alert or destructive action. */
+.lenya-workflow-return-banner {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.lenya-workflow-return-banner > div:first-child > span:first-child {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-workflow-return-banner h2 {
+    color: var(--lenya-color-content);
+}
+
+.lenya-workflow-return-banner p {
+    color: var(--lenya-color-content-secondary);
+}
+
+.lenya-workflow-return-banner :where(button, a):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-workflow-return-banner * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
