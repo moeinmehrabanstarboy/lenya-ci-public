@@ -825,3 +825,58 @@
         transition: none !important;
     }
 }
+
+
+/* Workspace organization and settings pages. */
+.workspace-organization-page,
+.workspace-settings-page {
+    max-width: 76rem;
+}
+
+.workspace-organization-header,
+.workspace-settings-header {
+    min-width: 0;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.workspace-organization-header h1,
+.workspace-settings-header h1 {
+    color: var(--lenya-color-content);
+    font-size: clamp(1.45rem, 3vw, 1.9rem);
+    font-weight: 750;
+    line-height: 1.5;
+}
+
+.workspace-organization-form,
+.workspace-settings-form {
+    min-width: 0;
+}
+
+.workspace-organization-review-item {
+    min-width: 0;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.workspace-settings-form {
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+}
+
+.workspace-settings-archive {
+    border-color: color-mix(in srgb, var(--lenya-color-danger) 36%, var(--lenya-color-border));
+    border-radius: var(--lenya-radius-card);
+    background: color-mix(in srgb, var(--lenya-color-danger) 6%, var(--lenya-color-surface));
+}
+
+@media (max-width: 639px) {
+    .workspace-organization-header,
+    .workspace-settings-header {
+        border-radius: var(--lenya-radius-card);
+    }
+}
