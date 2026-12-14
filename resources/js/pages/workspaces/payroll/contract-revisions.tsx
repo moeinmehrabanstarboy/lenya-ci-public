@@ -208,7 +208,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
     return (
         <>
             <Head title={'اصلاح قراردادها ـ ' + props.workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
+            <main dir="rtl" className="workspace-command-page workspace-command-page--payroll mx-auto max-w-6xl space-y-6 p-4 md:p-8">
                 <header className="space-y-2">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/payroll'}
