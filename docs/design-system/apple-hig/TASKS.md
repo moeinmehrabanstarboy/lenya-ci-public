@@ -162,3 +162,14 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [ ] Complete keyboard/focus and screen-reader review for the dashboard and workspace controls.
 - [ ] Run the consolidated frontend, browser, accessibility, responsive and regression test stage after design implementation is complete.
 - [ ] Complete the planned security review after the full design/development pass; preserve existing server-side authorization and ownership-transfer confirmation behavior.
+
+
+## Workspace onboarding and branch management design slice — 2026-12-14
+- [x] Replace legacy slate-gradient onboarding header with a token-based Lenya surface and clear step-by-step hierarchy.
+- [x] Refine onboarding stepper, organization sections, review summary and form action surfaces.
+- [x] Apply shared workspace quota and empty-state tokens globally so they remain consistent outside Dashboard.
+- [x] Refine branch management header, quota/feedback surfaces, form, filters, list, pagination and delete-confirmation presentation.
+- [x] Refine branch cards with consistent borders, surfaces and focus-within feedback.
+- [ ] Review the complete onboarding flow and branch management page in Light/Dark and mobile/tablet/desktop.
+- [ ] Complete keyboard and screen-reader review for all stepper and branch-management controls.
+- [ ] Include both flows in the consolidated final test and security phase; no intermediate test execution.
