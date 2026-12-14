@@ -252,7 +252,7 @@ void test('shared application surfaces and controls follow semantic HIG tokens',
         assert.match(
             appUiSystem,
             new RegExp("data-slot=['\"]" + slot + "['\"]"),
-            \`Missing shared slot: \${slot}\`,
+            `Missing shared slot: ${slot}`,
         );
     }
 
