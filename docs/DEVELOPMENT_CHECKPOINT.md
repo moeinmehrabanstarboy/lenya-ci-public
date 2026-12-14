@@ -481,3 +481,44 @@ Inspect run `49400505753`; resolve any residual 2FA fixture, OTP, accessibility 
 4. Update `STATUS.md`, `TASKS.md`, and `TEST-REPORT.md` with actual final results, then resume keyboard/screen-reader evidence and the next page family.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; preserve historical branches.
+
+
+## Resume checkpoint — Dashboard / Workspace directory design slice (2026-12-14)
+
+**Code HEAD at completion of this slice:** `0e61fbc4ec18e11ad215e81226bcd9cfd319b51f` on `development`.
+**Previous durable checkpoint:** `b768852df921a685924ac63ec42a86b71cee0465`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged). No merge, PR or main-branch write was performed.
+
+### User's updated execution order
+Complete page and component design/development first. Defer the consolidated test suite and the planned security review to the final phase. Do not start manual tests during intermediate design slices. GitHub Actions that may be automatically triggered by branch commits are not counted as deliberate validation; inspect and report them only in the final validation phase.
+
+### Completed in this slice
+- Reworked `resources/js/pages/dashboard.tsx`: added responsive workspace toolbar, shared search matching for personal/owned/collaborative workspaces, result count, explicit no-results state and reset action.
+- Shared workspaces now follow the selected name/branch-count sorting mode.
+- Refined `resources/js/components/workspaces/core/WorkspaceCard.tsx` visual hierarchy and spacing.
+- Refined `WorkspaceQuotaNotice.tsx`, `WorkspaceOwnershipRequests.tsx`, `WorkspaceTenantSwitcher.tsx` and `WorkspaceEmptyState.tsx` with dashboard-scoped presentation classes.
+- Extended `resources/css/dashboard-experience.css` with responsive toolbar, results, card, quota, ownership, tenant and empty-state styling.
+- Existing route targets, capability-based links, restore action, tenant switch endpoint and ownership-transfer password confirmation were preserved; no intentional business/API/security behavior change was made.
+
+### Files changed
+- `resources/js/pages/dashboard.tsx`
+- `resources/js/components/workspaces/core/WorkspaceCard.tsx`
+- `resources/js/components/workspaces/core/WorkspaceQuotaNotice.tsx`
+- `resources/js/components/workspaces/core/WorkspaceOwnershipRequests.tsx`
+- `resources/js/components/workspaces/core/WorkspaceTenantSwitcher.tsx`
+- `resources/js/components/workspaces/core/WorkspaceEmptyState.tsx`
+- `resources/css/dashboard-experience.css`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- No manual tests were run in this intermediate slice, by explicit user instruction.
+- No visual acceptance, keyboard/screen-reader acceptance, or security review is claimed.
+- The previous CI runs documented above belong to the Settings stabilization slice and are not validation of the Dashboard changes.
+- Final phase must run formatting/type/build, frontend contracts, PHPUnit/SQLite, MySQL/migrations where applicable, Playwright/axe, responsive/RTL/Light-Dark, screenshot review and the security review; record exact results and failures.
+
+### Next action
+Continue the next page/component family from the existing 131-page inventory and HIG matrix. Keep all work on `development`, update this checkpoint after each substantial slice, and defer final tests/security review until the design/development inventory is complete.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
