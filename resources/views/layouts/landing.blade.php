@@ -20,11 +20,11 @@
         </script>
 
         <style>
-            html { background-color: #f7f8f4; scroll-behavior: smooth; scroll-padding-top: 7rem; }
-            html.dark { background-color: #111a16; }
+            html { background-color: var(--lenya-color-canvas); scroll-behavior: smooth; scroll-padding-top: 7rem; }
+            html.dark { background-color: var(--lenya-color-canvas); }
             body { min-width: 320px; }
-            ::selection { background: rgba(91, 174, 111, .28); }
-            :focus-visible { outline: 3px solid #65a978; outline-offset: 3px; }
+            ::selection { background: color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent); }
+            :focus-visible { outline: 2px solid var(--lenya-color-interactive); outline-offset: 3px; }
             @media (prefers-reduced-motion: reduce) {
                 *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
             }
@@ -34,9 +34,9 @@
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         @vite(['resources/css/app.css', 'resources/css/landing.css', 'resources/css/landing-experience.css', 'resources/js/landing.ts', 'resources/js/landing-experience.ts'])
     </head>
-    <body data-landing-page class="landing-page bg-[#f7f8f4] font-sans text-[#172820] antialiased dark:bg-[#111a16] dark:text-[#eef5ef]">
+    <body data-landing-page class="landing-page lenya-public-site font-sans antialiased">
         @include('landing.partials.header')
-        <main id="main-content">
+        <main id="main-content" class="lenya-public-main">
             @yield('content')
         </main>
         @include('landing.partials.footer')
