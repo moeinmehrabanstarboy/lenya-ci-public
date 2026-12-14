@@ -325,3 +325,12 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Remove the inert search button that had no action or route.
 - [x] Correct the public landing mega-menu portalled selectors so token styling and reduced-motion behavior apply after the panel is moved to body.
 - [ ] Verify both app header variants and the public portalled menus in browser QA.
+
+
+## Remaining authentication shell variants and root theme cleanup — 2026-12-14
+- [x] Align the legacy Card auth layout with the shared Lenya auth panel, brand, heading and responsive frame.
+- [x] Align the Split auth layout with the shared tokenized shell, surface panel and responsive mobile variant.
+- [x] Replace hard-coded split-layout logo colors with the semantic interactive token.
+- [x] Remove the duplicate dark-mode class directive from the global Inertia Blade shell.
+- [x] Use the semantic canvas token for the initial application HTML background.
+- [ ] Verify all three auth layout variants at compact widths, both color schemes and keyboard/screen-reader states.
