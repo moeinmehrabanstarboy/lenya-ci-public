@@ -80,13 +80,14 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                 <Button
                                     variant="ghost"
                                     size="icon"
+                                    aria-label="باز کردن منوی ناوبری"
                                     className="mr-2 h-11 w-11 rounded-xl"
                                 >
                                     <Menu className="h-5 w-5" />
                                 </Button>
                             </SheetTrigger>
                             <SheetContent
-                                side="left"
+                                side="right"
                                 className="flex h-full w-64 flex-col items-stretch justify-between bg-sidebar"
                             >
                                 <SheetTitle className="sr-only">
@@ -159,7 +160,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                                     item.href,
                                                     activeItemStyles,
                                                 ),
-                                                'h-11 min-h-11 cursor-pointer rounded-xl px-3',
+                                                'lenya-legacy-app-header-link h-11 min-h-11 cursor-pointer rounded-xl px-3',
                                             )}
                                         >
                                             {item.icon && (
@@ -168,7 +169,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                             {item.title}
                                         </Link>
                                         {isCurrentUrl(item.href) && (
-                                            <div className="absolute bottom-0 left-0 h-0.5 w-full translate-y-px bg-black dark:bg-white"></div>
+                                            <div className="lenya-legacy-nav-active-indicator absolute bottom-0 left-0 h-0.5 w-full translate-y-px"></div>
                                         )}
                                     </NavigationMenuItem>
                                 ))}
@@ -205,6 +206,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                             <DropdownMenuTrigger asChild>
                                 <Button
                                     variant="ghost"
+                                    aria-label="منوی حساب کاربری"
                                     className="size-11 rounded-full p-1"
                                 >
                                     <Avatar className="size-8 overflow-hidden rounded-full">
