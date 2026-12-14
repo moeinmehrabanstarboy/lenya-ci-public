@@ -252,4 +252,4 @@ class PersonalFinanceTransactionTest extends TestCase
 
         return [$owner, $workspace, $cash, $bank, $income, $expense];
     }
-}
+} 
