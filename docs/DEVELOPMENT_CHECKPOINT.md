@@ -1451,3 +1451,33 @@ Continue the static design-system audit of shared status/alert, filter, paginati
 Continue the systematic HIG review of shared status/alert, filter, pagination, table and responsive interaction surfaces, then continue page-family redesign and route/props mapping. Preserve all server behavior. Run the consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Shared Checkbox hit-area refinement (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `cdd273a8e988b3ac79ed3698ad17a7cf63e60faf`.
+**Latest source-code HEAD:** `f1254242958d6f37cd38d2e23654c7f682fb74a4`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `66f016982c700f6a6d048009ebc8cffbf54e8de7`.
+
+### Completed in this slice
+- Expanded the shared Radix Checkbox root to a 44px square interactive hit target while keeping its visual checkbox at 18px, centered through a pseudo-element.
+- Applied semantic border/surface/interactive tokens for unchecked, checked and indeterminate visuals; the check mark uses the canvas token to remain theme-aware.
+- Retained existing Radix checked/disabled/invalid/focus semantics and did not change form state or callbacks.
+- Static CSS validation: balanced brace count (0 difference) and verified the final checkbox selector block after edits.
+- Updated HIG task/status documentation; form-row alignment and keyboard/screen-reader verification remain pending.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/app-ui-system.css`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source/CSS review only; no local build, lint, type-check, tests, browser checks, keyboard/screen-reader review or security review were run by this session.
+- GitHub Actions automatically triggered on source HEAD `f1254242958d6f37cd38d2e23654c7f682fb74a4`: Workspace Browser and Security Audit in progress; Tests and Settings Browser pending at last poll. These are not final exact-HEAD validation results.
+
+### Next action
+Continue the shared UI primitive review (radio, switch, segmented controls, date/calendar, select, dialogs/sheets and alerts), then review page-family surfaces and route/props mapping. Verify component layout impacts before acceptance. Run consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
