@@ -109,3 +109,9 @@
 - [x] Dependency audit, Assistant4 browser, Live Qwen and Live Piper.
 - [ ] Dedicated Settings Playwright/axe QA at mobile/tablet/desktop, RTL/LTR and Light/Dark.
 - [ ] Keyboard and screen reader review on Settings flows.
+
+## Snapshot شمارش پیشرفت — 2026-12-14
+- Checklist items: 38 checked / 49 unchecked (87 کل، 44% تکمیل چک‌لیست).
+- UI pages: 12 مورد partial، 119 مورد هنوز در انتظار، 0 مورد پذیرفته‌شده کامل از 131.
+- Components: 12 مورد تغییر partial، 74 مورد در انتظار، 0 مورد پذیرفته‌شده کامل از 86.
+- آخرین exact-head CI کد روی `bb25743` موفق؛ Browser/Accessibility Settings همچنان باز.
