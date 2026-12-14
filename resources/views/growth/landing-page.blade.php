@@ -260,6 +260,6 @@
         })();
     </script>
 
-    <footer class="border-t border-white/10 px-6 py-8 text-center text-sm text-slate-500">© {{ date('Y') }} Lenya — مدیریت روشن، رشد پایدار</footer>
+    <footer class="growth-public-footer border-t px-6 py-8 text-center text-sm">© {{ date('Y') }} Lenya — مدیریت روشن، رشد پایدار</footer>
 </body>
 </html>
