@@ -310,6 +310,30 @@
     letter-spacing: normal;
 }
 
+
+/* Buttons keep their semantic color variants but share one control geometry. */
+.lenya-app-content [data-slot="button"] {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    font-weight: 650;
+    letter-spacing: normal;
+    box-shadow: none;
+    transition:
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast)
+            var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.lenya-app-content [data-slot="button"]:not(:disabled):hover,
+.lenya-app-content [data-slot="button"]:not(:disabled):active {
+    transform: none;
+}
+
+.lenya-app-content [data-slot="button"]:not(:disabled):active {
+    opacity: 0.88;
+}
+
 .lenya-app-content [data-slot="badge"] {
     min-height: 1.55rem;
     border-radius: 999px;

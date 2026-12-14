@@ -345,8 +345,8 @@ jobs:
 
       - name: Emit canonical Oxfmt output for shared UI system
         run: |
-          npm exec -- vp fmt tests/Frontend/DesignSystem/lenya-design-system.test.mjs resources/css/app-ui-system.css
-          for target in tests/Frontend/DesignSystem/lenya-design-system.test.mjs resources/css/app-ui-system.css; do
+          npm exec -- vp fmt tests/Frontend/DesignSystem/lenya-design-system.test.mjs tests/Frontend/CoreWorkspace/core-workspace.test.mjs resources/css/app-ui-system.css
+          for target in tests/Frontend/DesignSystem/lenya-design-system.test.mjs tests/Frontend/CoreWorkspace/core-workspace.test.mjs resources/css/app-ui-system.css; do
             marker="$(printf '%s' "$target" | tr '/.-' '___')"
             printf 'BEGIN_LENYA_OXFMT_%s_BASE64\\n' "$marker"
             base64 -w 0 "$target"

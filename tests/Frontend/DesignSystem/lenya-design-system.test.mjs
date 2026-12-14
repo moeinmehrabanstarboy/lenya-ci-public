@@ -236,6 +236,7 @@ void test('shared application surfaces and controls follow semantic HIG tokens',
     for (const slot of [
         'card',
         'input',
+        'button',
         'select-trigger',
         'select-content',
         'dropdown-menu-content',
@@ -248,7 +249,11 @@ void test('shared application surfaces and controls follow semantic HIG tokens',
         'alert',
         'badge',
     ]) {
-        assert.ok(appUiSystem.includes(`data-slot="${slot}"`), `Missing shared slot: ${slot}`);
+        assert.match(
+            appUiSystem,
+            new RegExp("data-slot=['\"]" + slot + "['\"]"),
+            \`Missing shared slot: \${slot}\`,
+        );
     }
 
     assert.match(appUiSystem, /:focus-visible/);
