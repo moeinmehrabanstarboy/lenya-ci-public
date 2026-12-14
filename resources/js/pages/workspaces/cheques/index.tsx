@@ -246,7 +246,7 @@ export default function WorkspaceChequesPage() {
     return (
         <>
             <Head title={'چک و دسته‌چک ـ ' + props.workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--cheques mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
@@ -1263,7 +1263,7 @@ export default function WorkspaceChequesPage() {
                         </button>
                     </div>
                 </nav>
-            </main>
+            </div>
         </>
     );
 }
