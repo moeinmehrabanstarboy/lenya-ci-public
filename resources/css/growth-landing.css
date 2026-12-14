@@ -856,3 +856,58 @@
 .growth-public-landing .growth-lead-field__error {
     color: var(--lenya-color-danger);
 }
+
+
+/* Light-surface lead form typography, status semantics and helper accents. */
+.growth-public-landing .growth-lead-form__header {
+    border-bottom-color: var(--lenya-color-border);
+}
+
+.growth-public-landing .growth-lead-form__eyebrow,
+.growth-public-landing .growth-success-dialog__eyebrow {
+    color: var(--lenya-color-interactive);
+}
+
+.growth-public-landing .growth-lead-form__eyebrow::before {
+    background: var(--lenya-color-interactive);
+    box-shadow: 0 0 0 0.28rem
+        color-mix(in srgb, var(--lenya-color-interactive) 14%, transparent);
+}
+
+.growth-public-landing .growth-lead-form__step {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-interactive-soft);
+}
+
+.growth-public-landing .growth-lead-form__step strong {
+    color: var(--lenya-color-interactive);
+}
+
+.growth-public-landing .growth-lead-form__step span {
+    color: var(--lenya-color-content-secondary);
+}
+
+.growth-public-landing .growth-lead-form__privacy svg {
+    color: var(--lenya-color-interactive);
+}
+
+.growth-public-landing .growth-lead-form__feedback[role='alert'] {
+    border-color: color-mix(in srgb, var(--lenya-color-danger) 32%, var(--lenya-color-border));
+    background: color-mix(in srgb, var(--lenya-color-danger) 7%, var(--lenya-color-surface));
+    color: var(--lenya-color-danger);
+}
+
+.growth-public-landing .growth-lead-form__feedback[role='status'] {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.growth-public-landing .growth-success-dialog__eyebrow {
+    color: var(--lenya-color-interactive);
+}
+
+.growth-public-landing .growth-success-dialog__symbol {
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
