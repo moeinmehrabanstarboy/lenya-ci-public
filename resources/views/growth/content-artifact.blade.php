@@ -73,6 +73,8 @@
             .catalog-section { break-inside: avoid; }
             .catalog-footer { padding: 8mm 16mm; }
         }
+        .screen-actions :where(button, a):focus-visible { outline: 2px solid #28774b; outline-offset: 3px; }
+        @media (prefers-reduced-motion: reduce) { .screen-actions :where(button, a) { transition: none !important; } }
     </style>
 </head>
 <body>
