@@ -452,3 +452,33 @@ void test('public API routes stay aligned with OpenAPI operations and required s
     assert.match(callback, /^\s*security:\s*\[\s*\]/m);
     assert.match(callback, /HMAC-SHA256/);
 });
+
+
+void test('project creation opens guided setup dialogs for missing contractor references and preserves the draft while refreshing choices', () => {
+    const page = read('resources/js/pages/workspaces/projects/index.tsx');
+    const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
+    const operationsPage = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+
+    assert.match(page, /DialogContent/);
+    assert.match(page, /aria-haspopup="dialog"/);
+    assert.match(page, /setSetupDialog\('client'\)/);
+    assert.match(page, /setSetupDialog\('contractor'\)/);
+    assert.match(page, /setSetupDialog\('cost_center'\)/);
+    assert.match(page, /\/operations\/parties/);
+    assert.match(page, /\/ledger#cost-centers/);
+    assert.match(page, /target="_blank"/);
+    assert.match(page, /rel="noopener noreferrer"/);
+    assert.match(
+        page,
+        /router\.reload\(\{ only: \['parties', 'costCenters'\], preserveState: true, preserveScroll: true/,
+    );
+    assert.match(page, /canViewPartnerDirectory/);
+    assert.match(page, /canManageFinance/);
+    assert.match(page, /به‌روزرسانی فهرست/);
+    assert.match(page, /بازگشت به فرم پروژه/);
+    assert.match(ledger, /id="cost-centers"/);
+    assert.match(operationsPage, /ثبت طرف تجاری/);
+    assert.match(operationsPage, /ثبت تأمین‌کننده/);
+});
