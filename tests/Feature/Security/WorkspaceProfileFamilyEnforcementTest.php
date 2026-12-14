@@ -11,6 +11,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as AssertableInertia;
 use Tests\TestCase;
 
 final class WorkspaceProfileFamilyEnforcementTest extends TestCase
@@ -138,6 +139,48 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
                 'workspace_profile' => 'industrial.factory',
             ]);
         }
+    }
+
+    public function test_contracting_workspace_can_open_and_manage_party_directory_without_access_to_inventory_routes(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createProfileWorkspace(
+            'دفتر طرف‌حساب پیمانکاری',
+            'contracting.company',
+            ['contracting_type' => 'company'],
+        );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get('/workspaces/'.$workspace->getKey().'/operations/parties')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('workspaces/operations/parties/index')
+                ->where('section', 'parties')
+                ->where('canManage', true)
+                ->has('records.parties.data', 0)
+                ->missing('records.products')
+                ->missing('records.warehouses')
+                ->missing('records.accounts'));
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post('/workspaces/'.$workspace->getKey().'/operations/parties', [
+                'name' => 'کارفرمای پروژه آزمایشی',
+                'type' => 'customer',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('operations_parties', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'کارفرمای پروژه آزمایشی',
+            'type' => 'customer',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get('/workspaces/'.$workspace->getKey().'/operations/inventory')
+            ->assertForbidden();
     }
 
     public function test_module_routes_reject_workspace_families_that_do_not_support_them(): void
