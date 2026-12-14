@@ -2583,6 +2583,7 @@ export default function OperationsLivePage({
                                     ),
                                 )}
                                 required
+                                onEmptyClick={() => openPrerequisiteGuide('product')}
                             />
                             <SelectField
                                 label="انبار"
@@ -2590,6 +2591,7 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('warehouse_id', v)}
                                 options={optionRows(inventoryWriteWarehouses)}
                                 required
+                                onEmptyClick={() => openPrerequisiteGuide('warehouse')}
                             />
                             <SelectField
                                 label="نوع گردش"
@@ -2724,6 +2726,7 @@ export default function OperationsLivePage({
                                     ),
                                 )}
                                 required
+                                onEmptyClick={() => openPrerequisiteGuide('product')}
                             />
                             <SelectField
                                 label="از انبار"
@@ -2735,6 +2738,7 @@ export default function OperationsLivePage({
                                 }}
                                 options={optionRows(inventoryWriteWarehouses)}
                                 required
+                                onEmptyClick={() => openPrerequisiteGuide('warehouse')}
                             />
                             <SelectField
                                 label="به انبار"
@@ -2742,6 +2746,7 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('to_warehouse_id', v)}
                                 options={transferDestinationOptions}
                                 required
+                                onEmptyClick={() => openPrerequisiteGuide('transfer-warehouse')}
                             />
                             <Field
                                 label="مقدار"
@@ -2879,6 +2884,7 @@ export default function OperationsLivePage({
                                                 }
                                                 options={optionRows(choices)}
                                                 required
+                                                onEmptyClick={() => openPrerequisiteGuide('product')}
                                             />
                                             <Field
                                                 label="مقدار شمارش‌شده"
@@ -3187,6 +3193,7 @@ export default function OperationsLivePage({
                                                     : p.type !== 'supplier'),
                                         ),
                                     )}
+                                    onEmptyClick={() => openPrerequisiteGuide('party')}
                                 />
                                 <SelectField
                                     label="انبار"
