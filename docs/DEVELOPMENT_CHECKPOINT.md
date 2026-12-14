@@ -902,3 +902,37 @@ Continue design-only review of remaining shared UI components and route exceptio
 Continue the final design-only shared-component review and reconcile any additional remaining UI primitives. Keep the final test and security stage deferred until implementation is complete.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Shared primitive details and Persian calendar surface (2026-12-14)
+
+**Code HEAD at completion:** feba7308b2e442d08da6198651313fe411a6f87f on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+
+### Completed in this slice
+- Updated `resources/css/money-input.css`: moved the money input shell to neutral Lenya surface/border/radius tokens; removed the decorative glow; added 44px native input height, including compact density; focus uses the semantic interactive token.
+- Updated `resources/js/components/ui/input-otp.tsx` to use 44px one-time-code slots.
+- Updated `resources/css/app-ui-system.css` to provide 44px minimum targets for ToggleGroup, NavigationMenu triggers/links and breadcrumbs, plus consistent surfaces for shared Cards, Dropdowns, Sheets, Dialogs, tooltips and alerts.
+- Updated `resources/js/components/ui/persian-date-picker.tsx` and `app-ui-system.css` to apply token-based calendar popover/header styling and explicit focus feedback. Month navigation, date cells, Today/Close and calendar trigger use 44px minimum target geometry.
+- Added 44px target and visible focus styles for internal Dialog/Sheet dismiss buttons through named data slots in:
+  - `resources/js/components/ui/dialog.tsx`
+  - `resources/js/components/ui/sheet.tsx`
+- No data logic, validation boundaries, date conversion, monetary parsing, form submissions or business routes were intentionally changed.
+
+### Files changed
+- `resources/css/money-input.css`
+- `resources/js/components/ui/input-otp.tsx`
+- `resources/js/components/ui/persian-date-picker.tsx`
+- `resources/js/components/ui/dialog.tsx`
+- `resources/js/components/ui/sheet.tsx`
+- `resources/css/app-ui-system.css`
+
+### Validation status
+- No tests, builds, browser checks, accessibility scans or security reviews were run in this slice, per the requested order.
+- Final QA must verify money entry formatting/compact mode, OTP input, toggle group selection, navigation menu, Persian datepicker selection/range/keyboard, and Dialog/Sheet close/focus return at responsive breakpoints.
+- Avoid claiming HIG acceptance before keyboard and screen-reader testing confirms the new target geometry and focus states.
+
+### Next action
+Continue design-only review of shared primitives and remaining exception pages. When development is complete, run the consolidated test stage, followed by the defensive security review. Keep main untouched and do not merge without explicit permission.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
