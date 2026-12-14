@@ -2251,7 +2251,10 @@ export default function ManufacturingOrderPage() {
                     open={stockGuideOpen}
                     onOpenChange={setStockGuideOpen}
                     title="برای رزرو مواد، موجودی انبار کافی نیست"
-                    description="سفارش و فرمول شما ثبت شده‌اند، اما رزرو فقط وقتی انجام می‌شود که موجودی آزاد مواد در انبار انتخاب‌شده کافی باشد. علت شناسایی‌شده: " + stockGuideMessage
+                    description={
+                        'سفارش و فرمول شما ثبت شده‌اند، اما رزرو فقط وقتی انجام می‌شود که موجودی آزاد مواد در انبار انتخاب‌شده کافی باشد. علت شناسایی‌شده: ' +
+                        stockGuideMessage
+                    }
                     steps={[
                         {
                             id: 'material-stock-in',
