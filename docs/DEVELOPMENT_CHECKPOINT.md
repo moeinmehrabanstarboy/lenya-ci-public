@@ -875,3 +875,30 @@ Continue design-only review of remaining shared UI components and page-level exc
 Continue design-only review of remaining shared UI components and route exceptions. Once implementation design is complete, run the consolidated project validation suite, then the defensive security review; update this checkpoint with actual outcomes. Keep main untouched and do not merge.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Persian calendar and modal dismiss controls (2026-12-14)
+
+**Code HEAD at completion:** 2b70d8180d821abfa01a276353e14adefe07b3f1 on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+
+### Completed in this slice
+- Updated `resources/js/components/ui/persian-date-picker.tsx` so month navigation, date cells, Today/Close actions and the calendar trigger have 44px minimum targets.
+- Updated `resources/js/components/ui/dialog.tsx` and `sheet.tsx` to mark their internal dismiss buttons with stable data slots.
+- Updated `resources/css/app-ui-system.css` to give Dialog/Sheet dismiss buttons 44px square hit areas, token radii and visible focus rings with reduced-motion support.
+- These are presentation-only changes. Calendar range behavior, date parsing/formatting, Dialog/Sheet open state, form actions and endpoints were not intentionally changed.
+
+### Files changed
+- `resources/js/components/ui/persian-date-picker.tsx`
+- `resources/js/components/ui/dialog.tsx`
+- `resources/js/components/ui/sheet.tsx`
+- `resources/css/app-ui-system.css`
+
+### Validation status
+- No tests, builds, browser checks, accessibility scans or security reviews were run in this slice.
+- Final QA must verify date-picker selection and range boundaries, keyboard navigation, modal/sheet close behavior, focus return and 44px target interaction at small breakpoints.
+
+### Next action
+Continue the final design-only shared-component review and reconcile any additional remaining UI primitives. Keep the final test and security stage deferred until implementation is complete.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
