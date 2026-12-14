@@ -191,3 +191,11 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Operations live pages share a token-based neutral header, module navigation, form surfaces, line-item cards, tables and feedback; the operations dashboard received a matching page header and prerequisite-guide panel.
 - Existing domain workflows, route destinations, posting actions and capability gates were not intentionally changed.
 - No manual tests or security review were run; all validation remains deferred to the final phase.
+
+
+## Store, Gaming, Hospitality, Restaurant and Personal Finance — implementation progress
+- Store overview and purchase-payment page now inherit the neutral shared Workspace shell; operational Store modules reuse the updated OperationsLivePage and Operations CSS.
+- Gaming and Hospitality live overview pages and Restaurant live overview/orders pages now use the shared command-page shell.
+- Personal Finance's eight pages share an updated FinanceShell with token-based brand, navigation, active state, page header and footer styling.
+- Existing route re-exports, business calculations, state transitions and authorization checks were not intentionally changed.
+- No manual tests or security review were run; all validation remains deferred until the end of design/development.
