@@ -439,7 +439,7 @@ function Field({
     placeholder?: string;
 }) {
     return (
-        <label className="workspace-command-page workspace-command-page--projects grid min-w-0 gap-1.5 text-sm">
+        <label className="grid min-w-0 gap-1.5 text-sm">
             <span className="font-medium">{label}</span>
             <Input
                 type={type as 'date' | 'datetime-local' | 'time'}
@@ -1041,7 +1041,7 @@ export default function ProjectShow() {
             <Head title={project.title + ' · پروژه'} />
             <main
                 dir="rtl"
-                className="mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--projects mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
                 <header className="space-y-2">
                     <Link
