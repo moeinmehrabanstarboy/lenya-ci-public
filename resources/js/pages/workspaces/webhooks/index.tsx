@@ -108,7 +108,7 @@ export default function WebhooksIndex({
     return (
         <>
             <Head title={'Webhookهای خروجی ـ ' + workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main dir="rtl" className="workspace-command-page workspace-command-page--webhooks mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header>
                     <h1 className="text-2xl font-bold">
                         اتصال‌های Webhook خروجی
