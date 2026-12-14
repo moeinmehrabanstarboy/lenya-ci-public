@@ -20,6 +20,9 @@ import {
     formatPersianDateTime,
 } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
+import ManufacturingPrerequisiteGuideDialog, {
+    type ManufacturingGuideStep,
+} from '@/components/workspaces/manufacturing/prerequisite-guide-dialog';
 
 type Product = {
     id: number;
@@ -264,6 +267,14 @@ type BomOperationFormPayload = {
     overhead_rate: string;
     idempotency_key: string;
 };
+type GuideTarget =
+    | 'finished-product'
+    | 'material'
+    | 'approved-bom'
+    | 'warehouse'
+    | 'work-center'
+    | 'work-station';
+
 type OrderForm = {
     product_id: string;
     bom_id: string;
@@ -348,12 +359,14 @@ function SelectField({
     onChange,
     options,
     required = false,
+    onEmptyClick,
 }: {
     label: string;
     value: string;
     onChange: (value: string) => void;
     options: { value: string; label: string }[];
     required?: boolean;
+    onEmptyClick?: () => void;
 }) {
     return (
         <label className="grid min-w-0 gap-1.5 text-sm">
@@ -362,9 +375,26 @@ function SelectField({
                 required={required}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
+                onClick={() => {
+                    if (options.length === 0) onEmptyClick?.();
+                }}
+                onKeyDown={(event) => {
+                    if (
+                        options.length === 0 &&
+                        onEmptyClick &&
+                        (event.key === 'Enter' || event.key === ' ')
+                    ) {
+                        event.preventDefault();
+                        onEmptyClick();
+                    }
+                }}
                 className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-                <option value="">انتخاب کنید</option>
+                <option value="">
+                    {options.length === 0 && onEmptyClick
+                        ? 'موردی ثبت نشده؛ برای راهنما کلیک کنید'
+                        : 'انتخاب کنید'}
+                </option>
                 {options.map((option) => (
                     <option key={option.value} value={option.value}>
                         {option.label}
@@ -454,6 +484,8 @@ export default function ManufacturingIndex() {
     const [activeTab, setActiveTab] = useState<'orders' | 'boms' | 'centers'>(
         'orders',
     );
+    const [guideTarget, setGuideTarget] = useState<GuideTarget | null>(null);
+    const [guideOpen, setGuideOpen] = useState(false);
     const [selectedCenter, setSelectedCenter] = useState('');
     const [calendarDrafts, setCalendarDrafts] = useState<
         Record<number, WorkCenterCalendarDay[]>
