@@ -3109,6 +3109,4 @@ class SharedOperationsServiceTest extends TestCase
             'activeParties' => 1,
         ], $page['guideCounts']);
     }
-
-
 }
