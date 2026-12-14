@@ -43,7 +43,7 @@ export default function WorkspaceSwitcher({
     }
 
     return (
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="lenya-workspace-switcher flex min-w-0 items-center gap-2">
             <label htmlFor="active-workspace" className="sr-only">
                 فضای کاری فعال
             </label>
@@ -54,7 +54,7 @@ export default function WorkspaceSwitcher({
                     disabled={workspaces.length < 2 || switching}
                     onChange={(event) => switchWorkspace(event.target.value)}
                     aria-describedby="workspace-switch-help"
-                    className="h-9 max-w-52 appearance-none rounded-md border bg-background py-1 pr-3 pl-8 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70 sm:max-w-64"
+                    className="lenya-workspace-switch-select min-h-11 h-11 max-w-52 appearance-none rounded-xl border py-1 pr-3 pl-8 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70 sm:max-w-64"
                 >
                     {workspaces.map((workspace) => (
                         <option key={workspace.id} value={String(workspace.id)}>
