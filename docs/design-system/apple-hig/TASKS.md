@@ -230,3 +230,17 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [ ] Continue remaining vertical subpages and admin/public/auth page families.
 - [ ] Complete visual, responsive, RTL/LTR, keyboard and screen-reader review for all migrated verticals.
 - [ ] Run consolidated business-flow regression and security tests in the final phase.
+
+
+## Public, admin, navigation and remaining vertical/workspace shells — 2026-12-14
+- [x] Apply the shared Growth admin surface to agent, campaigns, content, demos, experiments, industries, leads, media and plans pages.
+- [x] Normalize Growth page headers, controls, cards and responsive hierarchy with Lenya tokens.
+- [x] Extend token-based styling to workspace API tokens, data exchange/import, loyalty, SMS, webhooks and invitation acceptance.
+- [x] Extend the shared Workspace shell to Gaming reservations/waitlist, Restaurant reservations, Store variants and shared operational reports.
+- [x] Preserve existing re-export pages that already resolve to the canonical Gaming, Hospitality, Restaurant and Store live workspace components.
+- [x] Extend the Personal Finance and authentication shells for native controls, keyboard focus and compact-screen spacing.
+- [x] Add an accessible mobile navigation menu to the public landing header, including Escape dismissal and 44px touch targets.
+- [x] Refine the app sidebar, active navigation, mobile sidebar sheet and Persian section label.
+- [x] Improve AI full-screen keyboard focus and reduced-motion behavior without changing its distinct dark experience.
+- [ ] Complete visual QA for all 131 pages, including responsive breakpoints, Light/Dark, RTL/LTR values, content density and reduced motion.
+- [ ] Complete the consolidated test suite and security review as the final stage only.
