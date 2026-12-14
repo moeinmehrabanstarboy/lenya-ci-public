@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
+import { Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { dashboard, login, register } from '@/routes';
 
@@ -10,6 +12,7 @@ const links = [
 
 export default function Header({ canRegister }: { canRegister: boolean }) {
     const { auth } = usePage().props;
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     return (
         <header className="landing-site-header sticky top-0 z-50 border-b bg-background/80 backdrop-blur">
@@ -30,7 +33,17 @@ export default function Header({ canRegister }: { canRegister: boolean }) {
                     ))}
                 </nav>
 
-                <div className="flex items-center gap-2">
+                <div className="landing-site-header-actions flex items-center gap-2">
+                    <button
+                        type="button"
+                        className="landing-mobile-menu-trigger md:hidden"
+                        aria-label={mobileMenuOpen ? 'بستن منوی ناوبری' : 'بازکردن منوی ناوبری'}
+                        aria-expanded={mobileMenuOpen}
+                        aria-controls="landing-mobile-nav"
+                        onClick={() => setMobileMenuOpen((open) => !open)}
+                    >
+                        {mobileMenuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+                    </button>
                     {auth.user ? (
                         <Button asChild size="sm">
                             <Link href={dashboard()}>داشبورد</Link>
@@ -50,6 +63,22 @@ export default function Header({ canRegister }: { canRegister: boolean }) {
                     )}
                 </div>
             </div>
+            <nav
+                id="landing-mobile-nav"
+                aria-label="ناوبری اصلی"
+                className={`landing-mobile-nav md:hidden ${mobileMenuOpen ? 'is-open' : ''}`}
+                hidden={!mobileMenuOpen}
+            >
+                {links.map((link) => (
+                    <a
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                    >
+                        {link.label}
+                    </a>
+                ))}
+            </nav>
         </header>
     );
 }
