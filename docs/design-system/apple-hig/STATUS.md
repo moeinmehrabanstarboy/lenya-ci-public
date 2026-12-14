@@ -245,3 +245,14 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - OTP caret blinking and navigation-menu animation are disabled under reduced-motion preferences.
 - Breadcrumb links/current-page containers have 44px target geometry.
 - No navigation route, menu item, OTP value behavior or breadcrumb destination was changed; final testing is still pending.
+
+
+## Actual public landing, dynamic Growth pages and generated artifacts — implementation progress
+- Corrected scope: the canonical public homepage is a Blade page rendered by `LandingController` and `resources/views/layouts/landing.blade.php`; the React `welcome.tsx` page is not the true root.
+- Actual Blade landing sections now have token-based neutral surfaces, consistent typographic hierarchy, responsive cards, focus states and reduced-motion behavior. Existing sections, data and demo interactions were preserved.
+- Dynamic public industry pages now use token-based page/header/section/card styling; the lead form, field validation, feedback, success dialog and consent banner were normalized.
+- The solutions mega-menu is moved to `document.body` at runtime; its CSS uses the public site's root scope, so its portalled panel remains styled. Existing menu logic, route links and click/Escape close behavior were not rewritten.
+- Added a public skip-to-main link and raised the public Blade button/header action targets to 44px.
+- Generated poster/catalog preview toolbar and outer screen frame were refined, literal escaped newline characters in inline CSS were converted to actual line breaks, and focus states were added. Print-specific page size, poster/catalog measurements and print hiding rules were left untouched.
+- No landing route, lead POST, CSRF field, consent storage, tracking events, public media URL, experiment selection, or server rendering logic was changed.
+- No tests, builds, browser checks or security review have been run in this design slice.
