@@ -45,7 +45,8 @@ function configuration() {
     if (
         !local &&
         (!allowedHostValue ||
-            baseUrl.hostname.toLowerCase() !== allowedHostValue.trim().toLowerCase())
+            baseUrl.hostname.toLowerCase() !==
+                allowedHostValue.trim().toLowerCase())
     ) {
         throw new Error(
             'Remote AI load-test host must exactly match AI_LOAD_TEST_ALLOWED_HOST.',
@@ -53,15 +54,25 @@ function configuration() {
     }
 
     if (!Number.isInteger(targetVus) || targetVus < 1 || targetVus > 1000) {
-        throw new Error('AI_LOAD_TEST_TARGET_VUS must be an integer from 1 to 1000.');
+        throw new Error(
+            'AI_LOAD_TEST_TARGET_VUS must be an integer from 1 to 1000.',
+        );
     }
 
-    if (!Number.isInteger(loginConcurrency) || loginConcurrency < 1 || loginConcurrency > 50) {
-        throw new Error('AI_LOAD_TEST_LOGIN_CONCURRENCY must be an integer from 1 to 50.');
+    if (
+        !Number.isInteger(loginConcurrency) ||
+        loginConcurrency < 1 ||
+        loginConcurrency > 50
+    ) {
+        throw new Error(
+            'AI_LOAD_TEST_LOGIN_CONCURRENCY must be an integer from 1 to 50.',
+        );
     }
 
     if (secret.length < 24) {
-        throw new Error('AI_LOAD_TEST_PASSWORD must contain at least 24 characters.');
+        throw new Error(
+            'AI_LOAD_TEST_PASSWORD must contain at least 24 characters.',
+        );
     }
 
     return { baseUrl, local };
@@ -276,9 +287,7 @@ async function main() {
 
 main().catch((error) => {
     process.stderr.write(
-        'AI load-test session preparation failed: ' +
-            error.message +
-            '\n',
+        'AI load-test session preparation failed: ' + error.message + '\n',
     );
     process.exitCode = 1;
 });

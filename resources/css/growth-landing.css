@@ -4,8 +4,16 @@
     isolation: isolate;
     overflow: hidden;
     background:
-        radial-gradient(ellipse at 9% 12%, rgb(16 185 129 / 12%), transparent 34%),
-        radial-gradient(ellipse at 90% 85%, rgb(52 211 153 / 8%), transparent 32%),
+        radial-gradient(
+            ellipse at 9% 12%,
+            rgb(16 185 129 / 12%),
+            transparent 34%
+        ),
+        radial-gradient(
+            ellipse at 90% 85%,
+            rgb(52 211 153 / 8%),
+            transparent 32%
+        ),
         rgb(15 23 42 / 92%);
 }
 
@@ -45,7 +53,11 @@
     border: 1px solid rgb(203 213 225 / 14%);
     border-radius: 2rem;
     background:
-        radial-gradient(ellipse at 100% 0%, rgb(16 185 129 / 11%), transparent 34%),
+        radial-gradient(
+            ellipse at 100% 0%,
+            rgb(16 185 129 / 11%),
+            transparent 34%
+        ),
         linear-gradient(150deg, rgb(30 41 59 / 98%), rgb(8 18 31 / 99%));
     padding: clamp(1.25rem, 3.8vw, 2.1rem);
     box-shadow:
@@ -59,7 +71,12 @@
     right: 2rem;
     left: 2rem;
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgb(110 231 183 / 58%), transparent);
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgb(110 231 183 / 58%),
+        transparent
+    );
     content: '';
     pointer-events: none;
 }
@@ -166,7 +183,11 @@
     min-height: 3.35rem;
     border: 1px solid rgb(148 163 184 / 19%);
     border-radius: 1rem;
-    background: linear-gradient(145deg, rgb(255 255 255 / 5%), rgb(255 255 255 / 2%));
+    background: linear-gradient(
+        145deg,
+        rgb(255 255 255 / 5%),
+        rgb(255 255 255 / 2%)
+    );
     padding: 0.85rem 1rem;
     color: #f8fafc;
     font: inherit;
@@ -361,7 +382,11 @@
     border: 1px solid rgb(167 243 208 / 20%);
     border-radius: inherit;
     background:
-        radial-gradient(ellipse at 50% 0%, rgb(16 185 129 / 20%), transparent 48%),
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgb(16 185 129 / 20%),
+            transparent 48%
+        ),
         linear-gradient(145deg, #172b2a, #0b1720 76%);
     padding: clamp(1.5rem, 5vw, 2.4rem);
     text-align: center;
@@ -389,7 +414,11 @@
     place-items: center;
     border: 1px solid rgb(167 243 208 / 42%);
     border-radius: 1.55rem;
-    background: linear-gradient(145deg, rgb(52 211 153 / 24%), rgb(16 185 129 / 9%));
+    background: linear-gradient(
+        145deg,
+        rgb(52 211 153 / 24%),
+        rgb(16 185 129 / 9%)
+    );
     color: #a7f3d0;
     box-shadow:
         0 0 0 0.55rem rgb(52 211 153 / 7%),

@@ -60,11 +60,14 @@ export function AppSidebar() {
         growth: { isPlatformAdmin: boolean };
     }>().props;
     const navItems: NavItem[] = growth.isPlatformAdmin
-        ? [...mainNavItems, {
-            title: 'بازاریابی',
-            href: '/admin/growth',
-            icon: Megaphone,
-        }]
+        ? [
+              ...mainNavItems,
+              {
+                  title: 'بازاریابی',
+                  href: '/admin/growth',
+                  icon: Megaphone,
+              },
+          ]
         : mainNavItems;
 
     const currentTenant = tenancy.currentTenant;

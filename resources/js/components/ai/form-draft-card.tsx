@@ -115,8 +115,9 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     const [busy, setBusy] = useState<'save' | 'preview' | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [validationErrors, setValidationErrors] =
-        useState<Record<string, string>>({});
+    const [validationErrors, setValidationErrors] = useState<
+        Record<string, string>
+    >({});
     const [preview, setPreview] = useState<AiFormPreviewResult | null>(null);
 
     useEffect(() => {
@@ -174,10 +175,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
 
             const submittedValues = Object.fromEntries(submittedEntries);
 
-            await aiClient.updateFormDraft(
-                String(draft.id),
-                submittedValues,
-            );
+            await aiClient.updateFormDraft(String(draft.id), submittedValues);
             setPersistedValues(values);
 
             if (showPreview) {
@@ -254,15 +252,12 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 {draft.fields.map((field) => {
                     const value = values[field.key] ?? '';
                     const fieldId = `ai-field-${draft.id}-${field.key}`;
-                    const fieldErrorId =
-                        `ai-field-error-${draft.id}-${field.key}`;
+                    const fieldErrorId = `ai-field-error-${draft.id}-${field.key}`;
                     const fieldError =
                         validationErrors[field.key] ??
                         field.error ??
                         draft.validationErrors?.[field.key];
-                    const describedBy = fieldError
-                        ? fieldErrorId
-                        : undefined;
+                    const describedBy = fieldError ? fieldErrorId : undefined;
 
                     return (
                         <div key={field.key} className="grid gap-1.5">

@@ -40,10 +40,14 @@ class LenyaVoiceCaptureProcessor extends AudioWorkletProcessor {
             const fraction = this.position - index;
             const left = this.inputBuffer[index];
             const right = this.inputBuffer[index + 1];
-            const sample = Math.max(-1, Math.min(1, left + (right - left) * fraction));
-            const integer = sample < 0
-                ? Math.round(sample * 32768)
-                : Math.round(sample * 32767);
+            const sample = Math.max(
+                -1,
+                Math.min(1, left + (right - left) * fraction),
+            );
+            const integer =
+                sample < 0
+                    ? Math.round(sample * 32768)
+                    : Math.round(sample * 32767);
 
             this.frame[this.frameOffset] = integer;
             this.frameOffset += 1;
