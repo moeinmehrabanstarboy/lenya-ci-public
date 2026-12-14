@@ -1052,3 +1052,32 @@
         transition: none !important;
     }
 }
+
+
+/* Scrollable small-screen section navigation keeps each link a full touch target. */
+.landing-public-header nav[aria-label='پیوندهای صفحه'] {
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--lenya-color-border) transparent;
+}
+
+.landing-public-header nav[aria-label='پیوندهای صفحه'] a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--lenya-radius-control);
+    padding-inline: 0.55rem;
+}
+
+.landing-public-header nav[aria-label='پیوندهای صفحه'] a:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-public-header nav[aria-label='پیوندهای صفحه'] a {
+        transition: none !important;
+    }
+}
