@@ -332,7 +332,10 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertFalse($page['canManage']);
         $this->assertTrue($page['canManageInventory']);
         $this->assertSame([$branchA->getKey()], $page['inventoryManageBranchIds']);
+        $this->assertSame(1, $page['guideCounts']['activeCatalogItems']);
+        $this->assertSame(1, $page['guideCounts']['activeInventoryProducts']);
         $this->assertSame(1, $page['guideCounts']['activeWarehouses']);
+        $this->assertSame(0, $page['guideCounts']['activeParties']);
         $this->assertSame(
             [$warehouseA, $warehouseB],
             $page['records']['warehouses']->pluck('id')->map(static fn ($id): int => (int) $id)->sort()->values()->all(),
