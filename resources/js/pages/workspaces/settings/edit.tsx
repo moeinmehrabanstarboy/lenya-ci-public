@@ -49,8 +49,8 @@ export default function EditWorkspaceSettings({ workspace, canArchive }: Props) 
     return (
         <>
             <Head title={'تنظیمات ' + workspace.name} />
-            <main dir="rtl" className="workspace-command-page workspace-command-page--settings mx-auto max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8">
-                <header className="space-y-2">
+            <main dir="rtl" className="workspace-command-page workspace-command-page--settings workspace-settings-page mx-auto max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8">
+                <header className="workspace-settings-header space-y-2">
                     <Button variant="ghost" asChild className="-mr-3">
                         <Link href="/dashboard">
                             <ArrowRight aria-hidden="true" className="ml-2 size-4" />
@@ -63,7 +63,7 @@ export default function EditWorkspaceSettings({ workspace, canArchive }: Props) 
                     </p>
                 </header>
 
-                <form onSubmit={submit} className="space-y-5 rounded-xl border bg-card p-5 sm:p-6">
+                <form onSubmit={submit} className="workspace-settings-form space-y-5 rounded-xl border bg-card p-5 sm:p-6">
                     <div className="space-y-2">
                         <Label htmlFor="workspace-name">نام فضای کاری</Label>
                         <Input
@@ -101,7 +101,7 @@ export default function EditWorkspaceSettings({ workspace, canArchive }: Props) 
                 </form>
 
                 {canArchive && (
-                    <section className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5">
+                    <section className="workspace-settings-archive space-y-3 rounded-xl border border-destructive/30 p-5">
                         <div>
                             <h2 className="font-semibold">بایگانی فضای کاری</h2>
                             <p className="mt-1 text-sm leading-6 text-muted-foreground">
