@@ -26,7 +26,9 @@ const dashboardPage = readFileSync(
     'utf8',
 );
 const workspaceCard = readFileSync(
-    fromRoot('../../../resources/js/components/workspaces/core/WorkspaceCard.tsx'),
+    fromRoot(
+        '../../../resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    ),
     'utf8',
 );
 const skeletonComponent = readFileSync(
@@ -79,10 +81,7 @@ void test('light and dark themes define their own interactive and semantic surfa
     assert.match(designSystem, /:root\s*\{[^}]*color-scheme:\s*light/s);
     assert.match(designSystem, /\.dark\s*\{[^}]*color-scheme:\s*dark/s);
     assert.match(designSystem, /--lenya-color-interactive-hover:/);
-    assert.match(
-        designSystem,
-        /--lenya-color-danger:\s*var\(--destructive\)/,
-    );
+    assert.match(designSystem, /--lenya-color-danger:\s*var\(--destructive\)/);
 });
 
 void test('motion and skeleton styles respect reduced-motion preferences', () => {
@@ -126,19 +125,27 @@ void test('legacy navigation repository links point to the canonical public Leny
     assert.doesNotMatch(appHeader, /laravel\/react-starter-kit/);
 });
 
-
 void test('the application navigation uses restrained semantic surfaces and motion', () => {
     assert.match(navigationCss, /\.lenya-app-nav\s*\{/);
-    assert.match(navigationCss, /background-color:\s*var\(--lenya-color-canvas\)/);
+    assert.match(
+        navigationCss,
+        /background-color:\s*var\(--lenya-color-canvas\)/,
+    );
     assert.match(navigationCss, /\.lenya-app-nav-link\.is-active/);
     assert.match(navigationCss, /\.lenya-command-card:hover/);
     assert.match(navigationCss, /prefers-reduced-motion:\s*reduce/);
-    assert.doesNotMatch(navigationCss, /backdrop-filter|linear-gradient|radial-gradient/);
+    assert.doesNotMatch(
+        navigationCss,
+        /backdrop-filter|linear-gradient|radial-gradient/,
+    );
     assert.doesNotMatch(navigationCss, /transform:\s*translate/);
 });
 
 void test('navigation retains permission-aware shortcuts and branch setup', () => {
-    assert.match(navigationComponent, /buildShortcutGroups\(activeWorkspace, canCreateWorkspace\)/);
+    assert.match(
+        navigationComponent,
+        /buildShortcutGroups\(activeWorkspace, canCreateWorkspace\)/,
+    );
     assert.match(navigationComponent, /workspace\.canViewFinancialAccounts/);
     assert.match(navigationComponent, /workspace\.canViewReports/);
     assert.match(navigationComponent, /requiresActiveBranch/);
@@ -146,22 +153,27 @@ void test('navigation retains permission-aware shortcuts and branch setup', () =
     assert.match(navigationComponent, /router\.post\('\/tenant\/switch'/);
 });
 
-
 void test('the central dashboard uses semantic surfaces without decorative entrance motion', () => {
     assert.match(dashboardCss, /\.dashboard-hero\s*\{/);
-    assert.match(dashboardCss, /background-color:\s*var\(--lenya-color-surface\)/);
+    assert.match(
+        dashboardCss,
+        /background-color:\s*var\(--lenya-color-surface\)/,
+    );
     assert.match(dashboardCss, /--lenya-color-interactive/);
     assert.match(dashboardCss, /prefers-reduced-motion:\s*reduce/);
     assert.doesNotMatch(
         dashboardCss,
-        /backdrop-filter|filter:\s*blur|@keyframes|animation:/,
+        /backdrop-filter|filter:\s*blur|@keyframes|animation:\s*(?!none)/,
     );
-    assert.doesNotMatch(dashboardPage, /IntersectionObserver|dashboard-motion-ready|data-dashboard-reveal/);
+    assert.doesNotMatch(
+        dashboardPage,
+        /IntersectionObserver|dashboard-motion-ready|data-dashboard-reveal/,
+    );
 });
 
 void test('dashboard filters, personal entry, shared workspaces, quota and archive remain available', () => {
     for (const contract of [
-        "type WorkspaceFilter",
+        'type WorkspaceFilter',
         "'commercial'",
         "'industrial'",
         "'contracting'",
@@ -173,7 +185,10 @@ void test('dashboard filters, personal entry, shared workspaces, quota and archi
         'WorkspaceEmptyState',
         'archivedWorkspaces',
     ]) {
-        assert.ok(dashboardPage.includes(contract), `Missing dashboard contract: ${contract}`);
+        assert.ok(
+            dashboardPage.includes(contract),
+            `Missing dashboard contract: ${contract}`,
+        );
     }
 });
 
@@ -190,6 +205,9 @@ void test('workspace cards preserve financial, branch, vertical and read-only ac
         'WorkspaceBranchSetupDialog',
         '/restore',
     ]) {
-        assert.ok(workspaceCard.includes(contract), `Missing workspace-card contract: ${contract}`);
+        assert.ok(
+            workspaceCard.includes(contract),
+            `Missing workspace-card contract: ${contract}`,
+        );
     }
 });

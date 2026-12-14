@@ -360,7 +360,6 @@ export default function Dashboard() {
     const totalWorkspaceCount = personal.length + business.length;
     const canCreate = quota?.canCreate ?? false;
 
-
     useEffect(() => {
         const elements = Array.from(
             document.querySelectorAll<HTMLElement>(
@@ -783,8 +782,10 @@ export default function Dashboard() {
                     />
                 )}
 
-                <section className="dashboard-security-note"
-                    data-dashboard-reveal>
+                <section
+                    className="dashboard-security-note"
+                    data-dashboard-reveal
+                >
                     <span className="dashboard-security-icon">
                         <ShieldCheck aria-hidden="true" className="size-5" />
                     </span>

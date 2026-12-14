@@ -391,7 +391,6 @@
     direction: ltr;
 }
 
-
 .dashboard-motion-ready [data-dashboard-reveal]:not(.is-dashboard-visible) {
     opacity: 0;
     transform: translate3d(0, 0.35rem, 0);
