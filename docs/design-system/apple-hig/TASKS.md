@@ -29,7 +29,7 @@
 ## مهاجرت صفحه‌ها
 - [ ] Public/Landing و Auth (متن و RTL هفت صفحه Auth یکپارچه شد؛ تست و مرورگر/دسترس‌پذیری pending)
 - [ ] Dashboard/Lenya Home و Workspace/Organization/Branch (Dashboard partial؛ Playwright pending)
-- [ ] Settings/Membership/Roles/Permissions (Layout partial؛ فرم و مجوزها pending)
+- [ ] Settings/Membership/Roles/Permissions (Layout partial؛ Profile/Appearance copy + selected state partial; Security/Membership and browser QA pending)
 - [ ] Plans/Subscription/Entitlements (Growth kicker contrast partial؛ کل صفحه pending)
 - [ ] Personal Finance و Business Finance
 - [ ] Gaming/Hospitality/Restaurant/Store
@@ -62,3 +62,12 @@
 - [x] حذف AuthLayout تودرتو در Register و استفاده از global app layout
 - [ ] exact-head Frontend contract tests و Build روی نسخه بدون probe
 - [ ] Browser, responsive, RTL/LTR fields, Light/Dark, keyboard/screen reader acceptance
+
+## Settings Profile & Appearance
+- [x] ترجمه متن Profile و جهت فیلدهای نام/email/password
+- [x] حفظ update form، verification resend، error state و DeleteUser capability prop
+- [x] فارسی‌سازی Appearance page، Light/Dark/System labels
+- [x] aria-pressed و button type برای theme controls
+- [ ] Settings localization contract + exact-head CI
+- [ ] Browser QA: responsive, RTL, Light/Dark, keyboard/focus, screen reader
+- [ ] Security page, Passkeys, 2FA, recovery codes, sessions and delete-account dialog

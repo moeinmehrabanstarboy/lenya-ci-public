@@ -166,3 +166,34 @@ Commit `37a0a786299274c42c6f0ba8037198296bd1f620`:
 2. exact-head CI را روی Commit بدون probe اجرا کن؛ باید Frontend contract tests و Build نیز success شوند.
 3. اگر تست شکست خورد، بر اساس log همان SHA اصلاح کن.
 4. سپس QA واقعی Auth در مرورگر، موبایل، RTL/LTR، Light/Dark، focus و screen reader انجام شود.
+
+
+## Settings — برش پروفایل و ظاهر (2026-12-14)
+
+**مبنای این برش:** `f8a71894493f6f7b1701fe445b23098105546a9d` روی `development`.
+
+### تغییرات
+- صفحه Profile فارسی و RTL شد؛ نام فارسی/RTL و ایمیل/رمز عبور LTR باقی می‌مانند.
+- برچسب‌های Name/Email/Current password/Save به فارسی تبدیل شدند؛ پیام تأیید ایمیل با `role=status` و `aria-live=polite` اعلام می‌شود.
+- مسیر `ProfileController.update.form()`، مقادیر `auth.user`، validation errors، ارسال مجدد verification و شرط `canDeleteAccount` حفظ شدند.
+- صفحه Appearance و مسیر breadcrumb فارسی شدند.
+- کلیدهای Light/Dark/System به «روشن/تاریک/پیروی از سیستم» تبدیل شدند؛ هر گزینه `aria-pressed`، `type=button` و آیکون تزئینی `aria-hidden` دارد.
+- منطق `useAppearance()` و `updateAppearance(value)` تغییری نکرده است.
+- DeleteUser، Security page، Passkeys و Two-Factor management هنوز در انتظار مهاجرت اختصاصی‌اند؛ صفحه Profile هنوز Completed نیست.
+
+### CI قبلی روی Commit `f8a7189`
+- Quality: success.
+- SQLite PHPUnit: 1,217 tests / 10,170 assertions / 13 skipped؛ job success.
+- Frontend contract tests: 332 passed / 0 failed.
+- Wayfinder, static quality/Oxfmt, OpenAPI lint, frontend build: success.
+- Fakap dashboard/pricing Playwright: success.
+- Dependency audit: success.
+- Assistant4 browser, Live Qwen and Live Piper: success.
+- MySQL run `49384283793`: MySQL 8.4 migrations success؛ complete Laravel suite در آخرین poll هنوز in progress بود و باید دوباره بررسی شود.
+- AI staging-load و generic format jobs در workflow skipped بودند؛ نباید به‌عنوان success ثبت شوند.
+
+### کارهای باز
+- تست دقیق profile/appearance localization contracts پس از Commit این slice.
+- Build/TypeScript/Lint و browser QA روی exact Settings SHA.
+- Light/Dark screenshots، keyboard/focus، screen reader، responsive/RTL.
+- Delete account confirmation UI، Passkeys، Two-Factor setup/recovery و Active sessions در مرحله Security باقی می‌مانند.

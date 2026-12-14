@@ -2,7 +2,7 @@
 
 **آخرین به‌روزرسانی:** 2026-12-14  
 **شاخه:** `development`  
-**HEAD پیش از اصلاح Assert/فرمت Auth:** `2a10b6bb24bf7dab6dab0fdf67fa28c0160d0513`  
+**آخرین HEAD تأییدشده:** `f8a71894493f6f7b1701fe445b23098105546a9d`  
 **وضعیت:** در حال اجرا؛ پایه Design System و چند برش محدود UI پیاده‌سازی شده‌اند.  
 **صفحات کامل و پذیرفته‌شده:** 0 از 131 — هیچ صفحه‌ای تا دریافت شواهد کامل Completed نیست.
 
@@ -11,7 +11,8 @@
 - HIG application matrix و design tokens پایه Light/Dark.
 - Shared UI CSS، navigation surfaces، Breadcrumb RTL، Skeleton variants و Reduced Motion.
 - Dashboard اولیه؛ regression نشانگر reveal رفع شده و نیازمند بازآزمایی Playwright است.
-- Auth shell فارسی/RTL و هفت صفحه احراز هویت ترجمه شدند؛ assertion جهت اصلاح شده و Register دیگر Layout تودرتو ندارد؛ exact-head CI و پذیرش مرورگر هنوز pending.
+- Auth shell فارسی/RTL و هفت صفحه احراز هویت ترجمه شدند؛ Quality/Frontend contracts/Build روی f8a7189 موفق شدند؛ browser acceptance باز است.
+- Profile و Appearance فارسی/RTL شدند؛ Profile form semantics و Appearance selected state حفظ شده؛ Settings-specific CI/browser هنوز pending.
 - Password visibility screen-reader labels فارسی شدند؛ آزمون screen reader و keyboard traversal pending.
 - اصلاح کنتراست kicker صفحه Growth plans با semantic success token؛ QA کامل pending.
 - Checkpoint ریشه و مستندات بازیابی.
@@ -59,3 +60,10 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - PowerShell contracts، Fakap browser Playwright، Growth frontend build/types، Growth backend tests، Growth MySQL migrations، Dependency audit: success.
 - MySQL مستقل و چند job زنده در آخرین بررسی pending/in progress بودند.
 - Workflow formatting probe موقت در commit تشخیصی است؛ برگرداندن آن در commit اصلاحی الزامی است.
+
+## Settings Profile/Appearance — وضعیت
+- Profile fields فارسی شدند، name RTL و email/password LTR است.
+- ProfileController، resend verification، error handling و DeleteUser permission prop حفظ شدند.
+- Appearance content و breadcrumb فارسی؛ Light/Dark/System labels و aria-pressed اضافه شد.
+- این دو صفحه هنوز فقط partial هستند؛ visual/keyboard/browser/Light-Dark acceptance pending است.
+- Security, Passkeys, 2FA and DeleteUser copy remain pending.

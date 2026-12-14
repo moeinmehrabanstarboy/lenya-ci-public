@@ -29,3 +29,10 @@
 - Added a contract asserting Register uses the shared layout once and preserves the registration form contract.
 - Applied canonical Oxfmt output for the current Auth presentation files; exact-head build/contract validation remains pending.
 - The workflow's Oxfmt output probe is temporary and must be reverted immediately after canonical files are committed.
+
+## 2026-12-14 — Settings Profile and Appearance slice
+- Localized Profile labels, descriptions, name/email/password fields, and email verification status.
+- Preserved ProfileController update form, current user defaults, verification resend, validation errors and DeleteUser permission contract.
+- Localized Appearance page and its Light/Dark/System choices.
+- Added RTL, logical spacing, focus visibility, semantic pressed state and decorative icon hiding to the theme selector.
+- Added Settings localization contract coverage; exact-head CI and browser QA pending.

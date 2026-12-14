@@ -79,3 +79,18 @@ Skipped/cancelled/not-run tests are never reported as passed. No local Windows/W
 - MySQL run `49383023044`, Live Qwen and Assistant4 browser were in progress at last poll; check final status before writing a terminal result.
 
 The workflow file contains a temporary Oxfmt output probe in this diagnostic commit. Restore it to baseline blob `0b943a07c8041c9459d4b635e399c07bc3244e53` after applying canonical formatted files. Run all checks again on the resulting exact development head; skipped jobs are not passed.
+
+## Commit `f8a71894493f6f7b1701fe445b23098105546a9d` — exact-head confirmation
+- Quality job: success.
+- SQLite PHPUnit: 1,217 tests, 10,170 assertions, 13 skipped; job success.
+- Frontend contract tests: 332 passed, 0 failed.
+- Wayfinder generation, static quality/Oxfmt, OpenAPI contract lint and frontend build: success.
+- Workspace dashboard/pricing Playwright: success.
+- Dependency vulnerability audit: success.
+- Assistant4 browser, Live Qwen and Live Persian Piper/Faster-Whisper: success.
+- MySQL 8.4 migration step: success; independent full MySQL Laravel test suite was still running at last poll.
+- AI staging load and generic format jobs: skipped (not passed).
+
+## Settings Profile/Appearance work (source SHA `f8a7189`)
+- Profile/Appearance code and a new frontend contract test are added in the next development commit.
+- Exact-head test/build/browser validation is pending.

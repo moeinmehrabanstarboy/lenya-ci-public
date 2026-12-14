@@ -31,7 +31,7 @@
 | `resources/js/components/app-sidebar-header.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/app-sidebar.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/app-top-navigation.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/appearance-tabs.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/appearance-tabs.tsx` | برچسب‌های فارسی و aria-pressed اضافه شد؛ visual/keyboard QA باز |
 | `resources/js/components/breadcrumbs.tsx` | برش RTL/جهت separator؛ پذیرش بصری و کیبورد pending |
 | `resources/js/components/delete-user.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/heading.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
