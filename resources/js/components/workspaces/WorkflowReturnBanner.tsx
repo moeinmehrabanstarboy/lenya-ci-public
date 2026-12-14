@@ -43,8 +43,8 @@ export default function WorkflowReturnBanner() {
                     </div>
                     <p className="text-sm leading-6 text-muted-foreground">
                         پس از تکمیل «{context.destinationLabel}»، برای ادامه
-                        همان کار به صفحهٔ قبلی برگردید. تب قبلی باز مانده و
-                        فرم نیمه‌تمام، فیلترها و محل فعلی شما حفظ شده‌اند.
+                        همان کار به صفحهٔ قبلی برگردید. تب قبلی باز مانده و فرم
+                        نیمه‌تمام، فیلترها و محل فعلی شما حفظ شده‌اند.
                     </p>
                 </div>
             </div>

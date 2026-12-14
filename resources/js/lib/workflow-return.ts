@@ -69,7 +69,8 @@ function parseContext(raw: string | null): WorkflowReturnContext | null {
             !createdAt ||
             Date.now() - createdAt > CONTEXT_MAX_AGE_MS ||
             createdAt > Date.now() + 60_000
-        ) return null;
+        )
+            return null;
 
         return { channelId, returnTo, destinationLabel, createdAt };
     } catch {
@@ -102,7 +103,8 @@ export function openWorkflowDestination(
     if (
         typeof window === 'undefined' ||
         typeof BroadcastChannel === 'undefined'
-    ) return false;
+    )
+        return false;
 
     let destinationUrl: URL;
     try {
@@ -110,7 +112,8 @@ export function openWorkflowDestination(
             !destinationHref.startsWith('/') ||
             destinationHref.startsWith('//') ||
             destinationHref.includes('\\')
-        ) return false;
+        )
+            return false;
 
         destinationUrl = new URL(destinationHref, window.location.origin);
         if (destinationUrl.origin !== window.location.origin) return false;
@@ -250,9 +253,7 @@ export function readWorkflowReturnContext(): WorkflowReturnContext | null {
     }
 }
 
-export function requestWorkflowReturn(
-    context: WorkflowReturnContext,
-): void {
+export function requestWorkflowReturn(context: WorkflowReturnContext): void {
     const returnTo = safeInternalPath(context.returnTo);
     if (!returnTo) return;
 
@@ -275,9 +276,7 @@ export function requestWorkflowReturn(
     }
 }
 
-export function dismissWorkflowReturn(
-    context: WorkflowReturnContext,
-): void {
+export function dismissWorkflowReturn(context: WorkflowReturnContext): void {
     try {
         window.sessionStorage.removeItem(ACTIVE_CONTEXT_KEY);
         const channel = new BroadcastChannel(

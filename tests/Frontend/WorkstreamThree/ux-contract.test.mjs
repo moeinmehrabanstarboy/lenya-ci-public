@@ -596,7 +596,6 @@ void test('manufacturing direct-cost form guides missing financial account and e
     assert.match(page, /<ManufacturingPrerequisiteGuideDialog/);
 });
 
-
 void test('guided prerequisite navigation preserves the unfinished operation and provides a one-click return path', () => {
     const dialog = read(
         'resources/js/components/workspaces/manufacturing/prerequisite-guide-dialog.tsx',

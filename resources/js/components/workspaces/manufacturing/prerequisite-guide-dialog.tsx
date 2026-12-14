@@ -172,10 +172,11 @@ export default function ManufacturingPrerequisiteGuideDialog({
                                         variant={ready ? 'outline' : 'default'}
                                         className="shrink-0"
                                         onClick={() => {
-                                            const opened = openWorkflowDestination(
-                                                step.href!,
-                                                step.title,
-                                            );
+                                            const opened =
+                                                openWorkflowDestination(
+                                                    step.href!,
+                                                    step.title,
+                                                );
 
                                             if (opened) {
                                                 setLaunchError(false);
@@ -219,9 +220,9 @@ export default function ManufacturingPrerequisiteGuideDialog({
                                 role="alert"
                                 className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive"
                             >
-                                برگهٔ مقصد باز نشد. اجازهٔ بازشدن برگهٔ جدید را
-                                در مرورگر بررسی کنید و دوباره تلاش کنید؛ صفحهٔ
-                                فعلی و اطلاعات شما دست‌نخورده می‌ماند.
+                                برگهٔ مقصد باز نشد. اجازهٔ بازشدن برگهٔ جدید را در
+                                مرورگر بررسی کنید و دوباره تلاش کنید؛ صفحهٔ فعلی و
+                                اطلاعات شما دست‌نخورده می‌ماند.
                             </p>
                         )}
                     </div>
