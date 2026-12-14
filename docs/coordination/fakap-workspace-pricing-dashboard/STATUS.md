@@ -5,75 +5,71 @@
 - Repository: moeinmehrabanstarboy/lenya-ci-public
 - Working branch: feature/lenya-pricing-dashboard-fakap-2026-12-13
 - Integration target: development
-- Feature source HEAD: 1167f8ccd57bb040970bd6517a8212b99c0c18f3
-- Latest development SHA: b9a4b3f635aa04f77ce4ef4f700ce9f7ab8b3738
+- Code candidate validated by CI: 4166921daa5d6c04bd71a8f7700c9e5d815d3787
+- Latest development SHA: 9fa5dc1f17e243845979df6fa1a669ed09770ac8
 - Main SHA (unchanged): e8a458e96ed9d49595469aaa0a87c5961a044729
-- Last updated: 2026-12-13 23:06 UTC
-- Estimated implementation progress: **82%**
-- Current phase: **G — exact-head regression, MySQL and CI verification**
-- PR #141: open, mergeable, not merged
-- Development synchronization PR #148: merged to the Fakap feature branch only
-- Merge to development: **not performed**
-- Main: **not modified**
+- Last updated: 2026-12-13 16:27 -08:00 (2026-12-14 00:27 UTC)
+- Estimated mission progress: **95%**
+- Current phase: **G complete — exact-head remote validation passed; owner review and local acceptance remain**
+- PR #141: open, target development, not merged
+- PR reviews: none recorded; review threads: none
+- Merge to development: waiting for explicit owner approval as required by repository instructions
+- Main: not modified
 
 ## Completed implementation
 
 - Every user has one owner-verified, idempotently provisioned personal Tenant/Workspace. Personal finance resolves the owner's personal boundary independently of business Tenant switching.
 - Business plans are centralized: Start (1), Growth (3), Professional (10); all count the shared business-workspace quota across commercial, industrial and contracting families.
-- Enterprise remains unpublished until finite limits and modules are configured; no unlimited quota, fake price or provider ID is created.
+- Enterprise is present in the managed catalogue and its finite workspace limit and modules can be configured by an allowlisted platform admin; it remains unpublished until the owner approves its commercial configuration.
 - Historical plan definitions, subscriptions, payments and event records are preserved; existing subscribed legacy plans remain grandfathered.
 - Workspace Profile catalog separates activity family from workspace type and module entitlements. Existing six OrganizationBusinessType values remain unchanged.
 - Module eligibility is enforced across profile, subscription entitlement, role, workspace/branch scope and active/read-only state.
 - Downgrade requires owner-selected retained workspaces when over capacity. No business Workspace is deleted; excess and archived workspaces remain stored and read-only as required. Archived workspaces continue to count.
 - Provider-confirmed upgrades reconcile the retained set deterministically; callbacks cannot silently downgrade the subscription or remove writable access.
 - Dashboard provides a pinned personal entry, commercial/industrial/contracting groups, collaborative memberships with owner/role, archive separation, search and sorting.
-- Subscription page includes plan/usage/payment/transition context. Amounts and provider prices remain unset pending an authorized commercial decision.
+- Subscription page includes plan, usage, payment and transition context. Amounts and provider prices remain unset pending an authorized commercial decision.
 - Multi-step workspace creation validates payer quota before persistent creation; the existing form state is held in its Inertia form flow.
-- Added a Growth platform-admin plan-control page linked from the Growth control center. It edits only the new catalogue plans, finite workspace cap, optional member/branch caps and module list. It does not edit prices, provider identifiers, publication state or historical plans.
-- Plan administration is allowlist-only, logs changes and blocks changes while there is an active subscription or a pending/uncertain/refund-pending payment.
+- Growth platform-admin plan-control page edits the new catalogue plans' finite workspace cap, optional member/branch caps and module list. It does not change commercial prices or provider identifiers, and plan changes are locked while active subscriptions or uncertain payments exist.
 - Plan seeding, UI and server validation share the module allow-list in WorkspaceProfileCatalog.
-- Design research is recorded in DESIGN-RESEARCH.md. /ai and Juliet assets were kept outside this workstream.
+- Design research is recorded in DESIGN-RESEARCH.md with six references: Linear, Notion, Vercel, Ramp, Shopify and Stripe.
+- /ai and Juliet assets and voice runtime were kept outside this workstream.
 
-## Latest source commits
+## Recent source commits
 
-- `6264773` — add secure plan quota configuration controls.
-- `570366e` — automatic Oxfmt formatting of the plan UI.
-- `092a56b` — protect plan configuration during uncertain payments and normalize migration imports.
-- `e62926a` — regular merge of the latest development commit into Fakap (PR #148).
-- `1167f8c` — normalize Growth route imports after the first Pint finding.
+- a79723c: added temporary PR-head Fakap browser QA to the general tests workflow while checking the existing browser coverage.
+- c8000f9: made the Axe desktop check wait until the dashboard reveal animation reaches its final opacity; production colors and WCAG thresholds were not weakened.
+- d3fef2a: applied Oxfmt to the browser test file.
+- 4166921: removed the duplicate browser job after confirming the dedicated fakap-workspace-browser workflow already runs for this branch. One dedicated Fakap browser workflow remains.
 
-## Exact-head CI at 1167f8ccd57bb040970bd6517a8212b99c0c18f3
+## Exact-head CI result
 
-New runs were observed for this PR head. No final result is claimed while they are pending/running:
+Validated source SHA: 4166921daa5d6c04bd71a8f7700c9e5d815d3787. All applicable Fakap PR workflows completed successfully:
 
-| Workflow | Run | Observed state |
+| Workflow | Run | Result |
 |---|---:|---|
-| Tests / SQLite / static quality / frontend build | 49176570443 | PENDING |
-| Operations MySQL 8.4 | 49176570490 | PENDING |
-| Security audit | 49176570441 | QUEUED |
-| Assistant 1 non-Moadian suites | 49176570483 | PENDING |
-| Assistant 2 validation | 49176570410 | PENDING |
-| Payment gateway / Vandar | 49176570390 | QUEUED |
-| Assistant 3 memory/RAG | 49176570414 | IN_PROGRESS |
-| Assistant 2 frontend format | 49176570412 | PENDING |
-| Jack frontend formatter | 49176570583 | SKIPPED by its branch condition |
+| tests — SQLite, static quality, contracts and build | 49184182684 | SUCCESS |
+| Fakap dashboard/browser/accessibility | 49184182700 | SUCCESS |
+| Operations MySQL 8.4 | 49184182749 | SUCCESS |
+| Assistant 2 validation, including MySQL 8.4 | 49184182713 | SUCCESS |
+| Payment gateway / Vandar | 49184182680 | SUCCESS |
+| Security dependency audit | 49184182756 | SUCCESS |
+| Assistant 1 regression | 49184182704 | SUCCESS |
+| Assistant 3 Memory/RAG | 49184182739 | SUCCESS |
+| Assistant 2 frontend formatter | 49184182710 | SUCCESS |
+| Jack frontend formatter | 49184182725 | SKIPPED by branch condition; not required for this branch |
 
-The earlier run on `6264773` failed only at the static PHP formatting gate because import ordering had not yet been normalized in the migration and Growth routes. Those two findings were corrected in `092a56b` and `1167f8c`. The current head's fresh run is the acceptance source; older PASS results are not carried forward.
+Detailed counts and job IDs are in TEST-REPORT.md.
 
-## Remaining work
+## Remaining owner-controlled / manual work
 
-- Inspect every result for the exact current PR head; inspect logs and fix any new failures, then rerun.
-- Confirm MySQL 8.4 full migrations/tests and rollback/reapply.
-- Confirm SQLite full suite, static PHP checks, TypeScript, frontend contracts and production build.
-- Complete targeted browser/responsive/accessibility checks for the workspace dashboard and plan page; current browser workflow conditions do not include Fakap.
-- Perform final PR diff review and request owner approval before merging PR #141 into development.
-- Keep member/branch quotas unset until the commercial policy is approved; keep plan prices and gateway price IDs unset until authorized.
-- Owner's local acceptance remains required before any main release.
-
-## Environment limitation
-
-The execution environment could use repository-backed GitHub operations but could not establish a local checkout through its shell. Local PHPUnit, MySQL, TypeScript, build and browser execution are therefore not claimed. GitHub Actions provide the remote validation evidence; final local acceptance remains with the project owner.
+- Review PR #141 and explicitly approve its merge into development. Repository instructions prohibit merging without the owner's explicit approval.
+- Complete owner local acceptance on the developer machine. No local checkout or local test run is claimed by this execution.
+- Perform a real-app visual review at desktop, tablet and mobile sizes, including RTL, empty/error/loading states and scroll behavior. The Playwright harness passed its seven browser scenarios, but it is fixture-based and is not a full authenticated end-to-end session or pixel-perfect visual regression.
+- Configure commercial monthly/yearly prices and provider price IDs only after an authorized pricing decision; do not activate fake checkout.
+- Configure optional member and branch limits only after the commercial policy is approved.
+- Keep Enterprise unpublished until finite capacity, modules and commercial terms are approved.
+- Keep main unchanged until the owner's local acceptance and explicit release approval.
 
 ## Release boundary
 
-PR #141 is still open and unmerged. `development` is the integration target. `main` remains unchanged at `e8a458e96ed9d49595469aaa0a87c5961a044729`.
+PR #141 remains open and unmerged. The feature branch is 218 commits ahead of development and 0 behind it. The main branch is identical to its protected baseline SHA e8a458e96ed9d49595469aaa0a87c5961a044729.
