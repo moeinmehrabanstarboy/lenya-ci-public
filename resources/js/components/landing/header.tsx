@@ -21,7 +21,7 @@ export default function Header({ canRegister }: { canRegister: boolean }) {
                     لنیا
                 </Link>
 
-                <nav className="landing-site-nav hidden gap-6 text-sm md:flex">
+                <nav aria-label="ناوبری اصلی" className="landing-site-nav hidden gap-6 text-sm md:flex">
                     {links.map((link) => (
                         <a
                             key={link.href}
@@ -68,6 +68,11 @@ export default function Header({ canRegister }: { canRegister: boolean }) {
                 aria-label="ناوبری اصلی"
                 className={`landing-mobile-nav md:hidden ${mobileMenuOpen ? 'is-open' : ''}`}
                 hidden={!mobileMenuOpen}
+                onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                        setMobileMenuOpen(false);
+                    }
+                }}
             >
                 {links.map((link) => (
                     <a
