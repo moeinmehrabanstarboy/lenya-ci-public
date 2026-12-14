@@ -1361,3 +1361,34 @@ Continue the design implementation and static reconciliation for the remaining s
 Continue the systematic HIG review of shared command-page components and page-family exceptions, especially status, alert, filter, pagination, table and responsive interaction surfaces. Preserve route/permission/API/business behavior. Run the consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Shared Toggle and command-page touch geometry (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `6ea29f0247f9e05a13d3400bce994adea639f4b1`.
+**Latest source-code HEAD:** `a42bc9065c07d83e32248a280e9cfd0e8f3f02f9`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `ba28942bc4ae6a858560ff170c4dc2e5b590247e`.
+
+### Completed in this slice
+- Raised the shared standalone Toggle and ToggleGroup base minimum height from 40px to 44px in `resources/css/app-ui-system.css`. The ToggleGroup-specific rule already had 44px; the base rule now aligns both primitives.
+- Previous command-page slice raised workspace/finance mobile buttons, finance header navigation links and finance prerequisite links to 44px.
+- Updated HIG task/status documentation. No control values, state handling, callbacks, routes or business logic changed.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/workspace-command-page.css`
+- `resources/css/financial-command-page.css`
+- `resources/css/app-ui-system.css`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source review confirms the targeted touch controls now use 44px minimum geometry.
+- No local build, lint, type-check, tests, browser checks, keyboard/screen-reader review or security review were run by this session; those remain deferred until implementation is complete.
+- GitHub Actions automatically triggered on source HEAD `a42bc9065c07d83e32248a280e9cfd0e8f3f02f9`: Tests pending, Security Audit and Workspace Browser in progress, Settings Browser pending at last poll. These are not final exact-HEAD validation results.
+
+### Next action
+Continue the systematic review of shared controls and page-family exceptions. Audit remaining status/alert, filter, pagination, table and responsive interaction surfaces against the same token and 44px geometry; then continue visual redesign and route/props mapping. Run the consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
