@@ -78,7 +78,7 @@ export default function WorkspaceFinancialReport({
             <Head title={'گزارش مالی ـ ' + workspace.name} />
             <main
                 dir="rtl"
-                className="workspace-command-page workspace-command-page--reports mx-auto max-w-6xl space-y-6 p-4 md:p-8"
+                className="workspace-command-page workspace-command-page--reports financial-command-page financial-command-page--reports mx-auto max-w-6xl space-y-6 p-4 md:p-8"
             >
                 <header>
                     <Link
