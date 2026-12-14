@@ -171,7 +171,7 @@ export default function ChequePrintPage() {
                 }
             />
             <style>{`@media print { @page { size: ${pageSize}; margin: 12mm; } }`}</style>
-            <main
+            <div
                 dir="rtl"
                 className={
                     'lenya-print-preview lenya-cheque-print-preview mx-auto ' +
@@ -748,7 +748,7 @@ export default function ChequePrintPage() {
                         به‌تنهایی جایگزین اصل چک یا تأییدیه بانک نیست.
                     </footer>
                 </article>
-            </main>
+            </div>
         </>
     );
 }
