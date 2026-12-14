@@ -48,7 +48,8 @@ type OperationsGuideTarget =
     | 'warehouse'
     | 'stock'
     | 'transfer-warehouse'
-    | 'party';
+    | 'party'
+    | 'branch';
 type Row = Record<string, unknown> & {
     id?: number | string;
     branch_id?: number | string | null;
@@ -1269,6 +1270,20 @@ export default function OperationsLivePage({
             ? { actionLabel: 'ساخت یا بررسی انبار', href: inventoryUrl }
             : {}),
     };
+    const branchGuideStep: ManufacturingGuideStep = {
+        id: 'operations-branch',
+        title: 'شعبه مجاز برای انبار',
+        description: canManage
+            ? 'انبار شعبه‌ای باید به یک شعبه فعال همین فضای کاری متصل شود. شعبه را از بخش مدیریت شعب ایجاد یا فعال کنید.'
+            : 'برای ثبت انبار به یک شعبه اختصاص‌یافته نیاز است، اما شعبه‌ای در محدوده دسترسی فعلی شما موجود نیست. مالک یا مدیر فضای کاری باید شعبه را ایجاد کند یا دسترسی شما را به آن بدهد.',
+        status: inventoryWriteBranches.length > 0 ? 'ready' : 'missing',
+        ...(canManage
+            ? {
+                  actionLabel: 'مدیریت شعب',
+                  href: '/workspaces/' + workspaceId + '/branches',
+              }
+            : {}),
+    };
     const partyGuideStep: ManufacturingGuideStep = {
         id: 'operations-party',
         title: section === 'purchasing' ? 'تأمین‌کننده فعال' : 'مشتری فعال',
@@ -1346,6 +1361,14 @@ export default function OperationsLivePage({
             steps: [partyGuideStep],
             footerNote:
                 'برای خرید، نقش تأمین‌کننده و برای فروش، نقش مشتری لازم است. رکوردهای فضای کاری دیگر در این فهرست نمایش داده نمی‌شوند.',
+        },
+        branch: {
+            title: 'برای ساخت انبار، شعبهٔ مجاز لازم است',
+            description:
+                'این فرم برای کاربران شعبه‌ای به انتخاب شعبه نیاز دارد. اگر هنوز شعبه‌ای ندارید یا در فهرست شما نمایش داده نمی‌شود، ابتدا آن را در محدوده فضای کاری آماده کنید.',
+            steps: [branchGuideStep],
+            footerNote:
+                'دسترسی شعبه‌ای را نمی‌توان از این پنجره دور زد. در صورت نداشتن مجوز مدیریت شعب، از مالک فضای کاری بخواهید دسترسی مناسب را فراهم کند.',
         },
     };
     const guideContent =
@@ -2470,6 +2493,11 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('warehouse_branch_id', v)}
                                 options={optionRows(inventoryWriteBranches)}
                                 required={!canManage}
+                                onEmptyClick={
+                                    !canManage
+                                        ? () => openPrerequisiteGuide('branch')
+                                        : undefined
+                                }
                                 disabled={
                                     editingWarehouseId !== null && !canManage
                                 }
