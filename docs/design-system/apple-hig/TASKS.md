@@ -265,3 +265,11 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Reconcile the remaining route page exceptions, including dedicated print templates.
 - [ ] Complete visual and interaction acceptance across all page families.
 - [ ] Run the consolidated build/test phase and the defensive security review only after design/development is complete.
+
+
+## Date picker and modal dismissal controls — 2026-12-14
+- [x] Raise Persian calendar navigation, day cells, Today/Close actions and calendar trigger to 44px touch targets.
+- [x] Add 44px close targets to shared Dialog and Sheet dismiss controls.
+- [x] Add visible token-based focus rings to Dialog and Sheet dismiss controls.
+- [x] Respect reduced-motion behavior for the new dismiss controls.
+- [ ] Include these shared primitives in final keyboard, responsive and accessibility checks.
