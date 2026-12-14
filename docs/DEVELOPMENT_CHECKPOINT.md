@@ -1331,3 +1331,33 @@ Continue the static design reconciliation across remaining dashboard/workspace/o
 Continue the design implementation and static reconciliation for the remaining shared UI components and page-family exceptions. Next prioritize a page-by-page visual/system pass on workspace and vertical modules, while recording route/Controller/middleware/Policy/props/API mapping and preserving all server behavior. Do not mark pages accepted from structural changes alone. After implementation is complete, run the consolidated exact-final-SHA build/type/lint, frontend/backend, browser/accessibility and defensive security validation. Keep `main` unchanged; no merge or PR.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Command-page touch target alignment (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `ba28942bc4ae6a858560ff170c4dc2e5b590247e`.
+**Latest source-code HEAD:** `34d32f9028a345e6515c115112abea2acc63b5c3`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `f392d06658eccf4cc2fbfb2434c10fad9b9fe79f`.
+
+### Completed in this slice
+- Raised mobile buttons in `workspace-command-page.css` and `financial-command-page.css` from 2.65rem (42.4px) to 2.75rem (44px).
+- Raised financial header navigation links and finance prerequisite links from 2.45rem / 2.55rem to the shared 2.75rem (44px) minimum.
+- Kept the shared CSS token surfaces and existing responsive layout behavior intact.
+- Updated `TASKS.md` and `STATUS.md` to record the touch-target alignment and pending verification.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/workspace-command-page.css`
+- `resources/css/financial-command-page.css`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source review confirms the three undersized control declarations now resolve to 44px. No test/build/browser/accessibility/security checks were run by this session; those remain deferred until implementation is complete.
+- GitHub Actions automatically triggered during the commit stream. At last poll, source HEAD `34d32f9028a345e6515c115112abea2acc63b5c3` had Settings Browser pending, Tests queued, Security Audit and Workspace Browser in progress. These are not final exact-HEAD results.
+
+### Next action
+Continue the systematic HIG review of shared command-page components and page-family exceptions, especially status, alert, filter, pagination, table and responsive interaction surfaces. Preserve route/permission/API/business behavior. Run the consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
