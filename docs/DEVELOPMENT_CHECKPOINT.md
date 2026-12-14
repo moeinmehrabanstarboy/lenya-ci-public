@@ -746,3 +746,62 @@ Continue the remaining page inventory (remaining Workspace modules, vertical pro
 Continue the remaining pages: other Store/vertical subpages, public/auth, admin Growth and AI. Keep tests and security review deferred until all design/development is complete.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Public/admin/navigation and remaining shells (2026-12-14)
+
+**Code HEAD at completion:** 6ab7701b304a2489a6feeadb931b7e1ac01b4796 on development.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Static React page inventory:** 131 page files (per docs/design-system/apple-hig/ROUTE-INVENTORY.md).
+
+### Completed in this slice
+- Growth admin secondary pages now use the shared page shell: agent, campaigns, content, demos, experiments, industries, leads, media and plans.
+- Shared Workspace shell applied to API tokens, data exchange/import, loyalty/member, SMS, webhooks and invitation acceptance.
+- Shared Workspace shell applied to Gaming reservations and waitlist, Restaurant reservations, Store variants and the reusable operational reports component. Re-export pages remain attached to their canonical live Workspace components.
+- Authentication page shell gained consistent styling for native inputs, links, validation messages and compact-screen panel spacing. Existing .lenya-auth-shell and auth page structure are preserved.
+- Public landing header gained a real mobile menu with accessible state, Escape-key dismissal and touch target sizing. Existing desktop links and login/register/dashboard destinations remain unchanged.
+- Application sidebar now uses token-based surface, active-row and focus styles; the sidebar class is preserved on its mobile Sheet. The generic Platform caption was localized.
+- AI assistant CSS now provides full keyboard focus and reduced-motion behavior while preserving its intentional full-screen dark experience.
+- Removed a duplicate flex/gap spacing declaration from the operations dashboard to avoid compounding the existing Tailwind space-y spacing.
+
+### Files changed
+- resources/js/pages/admin/growth/agent/index.tsx
+- resources/js/pages/admin/growth/campaigns/index.tsx
+- resources/js/pages/admin/growth/content/index.tsx
+- resources/js/pages/admin/growth/demos/index.tsx
+- resources/js/pages/admin/growth/experiments/index.tsx
+- resources/js/pages/admin/growth/industries/index.tsx
+- resources/js/pages/admin/growth/leads/index.tsx
+- resources/js/pages/admin/growth/media/index.tsx
+- resources/js/pages/admin/growth/plans/index.tsx
+- resources/js/pages/verticals/gaming/reservations/index.tsx
+- resources/js/pages/verticals/gaming/waitlist/index.tsx
+- resources/js/pages/verticals/restaurant/reservations/index.tsx
+- resources/js/pages/verticals/store/variants/index.tsx
+- resources/js/components/verticals/reports/operational-reports-page.tsx
+- resources/js/pages/workspaces/api-tokens/index.tsx
+- resources/js/pages/workspaces/data-exchange/index.tsx
+- resources/js/pages/workspaces/data-exchange/import.tsx
+- resources/js/pages/workspaces/loyalty/index.tsx
+- resources/js/pages/workspaces/loyalty/member.tsx
+- resources/js/pages/workspaces/sms/index.tsx
+- resources/js/pages/workspaces/webhooks/index.tsx
+- resources/js/pages/invitations/show.tsx
+- resources/js/components/landing/header.tsx
+- resources/js/components/app-sidebar.tsx
+- resources/js/components/nav-main.tsx
+- resources/js/components/ui/sidebar.tsx
+- resources/js/components/ai/lenya-ai-experience.css
+- resources/css/app-ui-system.css
+- resources/css/lenya-design-system.css
+- resources/css/operations-workspace.css
+
+### Validation status
+- No tests, builds, browser checks, accessibility scans or security review were run in this implementation slice per the requested order.
+- Do not claim all 131 screens visually accepted: implementation shell coverage is broad, but complete per-page visual QA is still outstanding.
+- Final stage must run the full project build/type/lint, frontend tests, PHP tests, migration/database variants, browser/Playwright/accessibility checks and security review, then record each actual result here.
+
+### Next action
+Continue the final static inventory reconciliation for remaining exceptions (especially special print screens and pages that intentionally reuse shared live components). Once design/development is complete, run the consolidated tests followed by the defensive security review. Do not start that final phase until implementation inventory is complete.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
