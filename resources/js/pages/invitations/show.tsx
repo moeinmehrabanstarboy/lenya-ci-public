@@ -39,7 +39,7 @@ export default function ShowWorkspaceInvitation({ token, invitation, emailMatche
     return (
         <>
             <Head title="دعوت به فضای کاری" />
-            <main dir="rtl" className="workspace-command-page workspace-command-page--invitation mx-auto flex min-h-screen max-w-xl items-center p-4">
+            <div dir="rtl" className="workspace-command-page workspace-command-page--invitation mx-auto flex min-h-screen max-w-xl items-center p-4">
                 <section className="w-full space-y-6 rounded-xl border bg-card p-6 shadow-sm">
                     <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         <MailCheck className="size-6" />
@@ -91,7 +91,7 @@ export default function ShowWorkspaceInvitation({ token, invitation, emailMatche
                         بازگشت به داشبورد
                     </Link>
                 </section>
-            </main>
+            </div>
         </>
     );
 }
