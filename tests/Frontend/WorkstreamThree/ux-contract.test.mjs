@@ -453,7 +453,6 @@ void test('public API routes stay aligned with OpenAPI operations and required s
     assert.match(callback, /HMAC-SHA256/);
 });
 
-
 void test('project creation opens guided setup dialogs for missing contractor references and preserves the draft while refreshing choices', () => {
     const page = read('resources/js/pages/workspaces/projects/index.tsx');
     const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');

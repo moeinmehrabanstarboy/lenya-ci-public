@@ -270,10 +270,8 @@ export default function ProjectsIndex() {
                   destination: 'دفتر طرف‌حساب‌های فضای کاری',
                   href: '/workspaces/' + workspace.id + '/operations/parties',
                   action: 'باز کردن دفتر طرف‌حساب‌ها',
-                  intro:
-                      'کارفرما باید به‌عنوان یک طرف تجاری در همین فضای کاری ثبت شده باشد.',
-                  create:
-                      'در فرم «ثبت طرف تجاری»، نوع «مشتری» یا «هر دو» را انتخاب و اطلاعات کارفرما را ذخیره کنید.',
+                  intro: 'کارفرما باید به‌عنوان یک طرف تجاری در همین فضای کاری ثبت شده باشد.',
+                  create: 'در فرم «ثبت طرف تجاری»، نوع «مشتری» یا «هر دو» را انتخاب و اطلاعات کارفرما را ذخیره کنید.',
                   permission: !props.canViewPartnerDirectory
                       ? 'فهرست طرف‌حساب‌ها در سطح کل فضای کاری است و برای نقش فعلی قابل مشاهده نیست. از مالک یا مدیر فضای کاری بخواهید کارفرما را ثبت کند یا دسترسی مناسب را فراهم کند.'
                       : '',
@@ -283,10 +281,8 @@ export default function ProjectsIndex() {
                   destination: 'دفتر طرف‌حساب‌های فضای کاری',
                   href: '/workspaces/' + workspace.id + '/operations/parties',
                   action: 'باز کردن دفتر طرف‌حساب‌ها',
-                  intro:
-                      'پیمانکار اصلی باید به‌عنوان تأمین‌کننده یا طرف تجاری دو‌نقشی ثبت شده باشد.',
-                  create:
-                      'در فرم «ثبت طرف تجاری»، نوع «تأمین‌کننده» یا «هر دو» را انتخاب و اطلاعات پیمانکار را ذخیره کنید.',
+                  intro: 'پیمانکار اصلی باید به‌عنوان تأمین‌کننده یا طرف تجاری دو‌نقشی ثبت شده باشد.',
+                  create: 'در فرم «ثبت طرف تجاری»، نوع «تأمین‌کننده» یا «هر دو» را انتخاب و اطلاعات پیمانکار را ذخیره کنید.',
                   permission: !props.canViewPartnerDirectory
                       ? 'فهرست طرف‌حساب‌ها در سطح کل فضای کاری است و برای نقش فعلی قابل مشاهده نیست. از مالک یا مدیر فضای کاری بخواهید پیمانکار را ثبت کند یا دسترسی مناسب را فراهم کند.'
                       : '',
@@ -296,10 +292,8 @@ export default function ProjectsIndex() {
                   destination: 'دفترکل و مراکز هزینه',
                   href: '/workspaces/' + workspace.id + '/ledger#cost-centers',
                   action: 'رفتن به بخش مراکز هزینه',
-                  intro:
-                      'مرکز هزینه باید در همین فضای کاری فعال باشد و با شعبه انتخاب‌شده در پروژه سازگار باشد.',
-                  create:
-                      'نام مرکز هزینه را ثبت کنید و در صورت شعبه‌ای بودن، همان شعبه پروژه را انتخاب کنید. کد مرکز هزینه به‌صورت خودکار ساخته می‌شود.',
+                  intro: 'مرکز هزینه باید در همین فضای کاری فعال باشد و با شعبه انتخاب‌شده در پروژه سازگار باشد.',
+                  create: 'نام مرکز هزینه را ثبت کنید و در صورت شعبه‌ای بودن، همان شعبه پروژه را انتخاب کنید. کد مرکز هزینه به‌صورت خودکار ساخته می‌شود.',
                   permission: !props.canManageFinance
                       ? 'ثبت مرکز هزینه به مجوز مدیریت مالی نیاز دارد. از مالک یا مدیر مالی فضای کاری بخواهید این مرکز را ثبت کند یا مجوز لازم را بدهد.'
                       : '',
@@ -438,7 +432,9 @@ export default function ProjectsIndex() {
                                     }
                                     options={clientOptions}
                                     emptyLabel="کارفرمایی ثبت نشده · مشاهده راهنمای ایجاد"
-                                    onEmptyClick={() => setSetupDialog('client')}
+                                    onEmptyClick={() =>
+                                        setSetupDialog('client')
+                                    }
                                 />
                                 <SelectField
                                     label="پیمانکار اصلی"
@@ -458,10 +454,15 @@ export default function ProjectsIndex() {
                                     onChange={(v) =>
                                         form.setData('cost_center_id', v)
                                     }
-                                    options={visibleCostCenters.map((center) => ({
-                                        value: String(center.id),
-                                        label: center.code + ' · ' + center.name,
-                                    }))}
+                                    options={visibleCostCenters.map(
+                                        (center) => ({
+                                            value: String(center.id),
+                                            label:
+                                                center.code +
+                                                ' · ' +
+                                                center.name,
+                                        }),
+                                    )}
                                     emptyLabel="مرکز هزینه قابل انتخابی نیست · مشاهده راهنمای ایجاد"
                                     onEmptyClick={() =>
                                         setSetupDialog('cost_center')
@@ -544,7 +545,7 @@ export default function ProjectsIndex() {
                             <div className="relative overflow-hidden border-b bg-gradient-to-l from-primary/10 via-background to-indigo-500/[0.06]">
                                 <div
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute -left-12 -top-16 size-48 rounded-full bg-primary/10 blur-3xl"
+                                    className="pointer-events-none absolute -top-16 -left-12 size-48 rounded-full bg-primary/10 blur-3xl"
                                 />
                                 <div className="relative p-6 sm:p-8">
                                     <div className="flex items-center gap-3">
@@ -565,8 +566,9 @@ export default function ProjectsIndex() {
                                         </div>
                                     </div>
                                     <DialogHeader className="mt-5 gap-3 text-right">
-                                        <DialogTitle className="text-xl font-bold leading-8 sm:text-2xl">
-                                            برای انتخاب {setupGuide.title}، ابتدا آن را ثبت کنید
+                                        <DialogTitle className="text-xl leading-8 font-bold sm:text-2xl">
+                                            برای انتخاب {setupGuide.title}،
+                                            ابتدا آن را ثبت کنید
                                         </DialogTitle>
                                         <DialogDescription className="text-sm leading-7">
                                             {setupGuide.intro}
@@ -601,7 +603,11 @@ export default function ProjectsIndex() {
                                                             ورود به بخش مربوط
                                                         </p>
                                                         <p className="text-sm leading-6 text-muted-foreground">
-                                                            {setupGuide.destination} را در برگه جدید باز کنید.
+                                                            {
+                                                                setupGuide.destination
+                                                            }{' '}
+                                                            را در برگه جدید باز
+                                                            کنید.
                                                         </p>
                                                     </div>
                                                 </li>
@@ -627,7 +633,12 @@ export default function ProjectsIndex() {
                                                             بازگشت به فرم پروژه
                                                         </p>
                                                         <p className="text-sm leading-6 text-muted-foreground">
-                                                            برگه پروژه باز می‌ماند؛ پس از ثبت، به همین‌جا برگردید و فهرست را تازه‌سازی کنید تا گزینه جدید قابل انتخاب شود.
+                                                            برگه پروژه باز
+                                                            می‌ماند؛ پس از ثبت،
+                                                            به همین‌جا برگردید و
+                                                            فهرست را تازه‌سازی
+                                                            کنید تا گزینه جدید
+                                                            قابل انتخاب شود.
                                                         </p>
                                                     </div>
                                                 </li>
@@ -636,7 +647,11 @@ export default function ProjectsIndex() {
                                         <div className="flex items-start gap-3 rounded-xl border border-primary/15 bg-primary/[0.04] p-4 text-sm leading-6 text-muted-foreground">
                                             <Building2 className="mt-0.5 size-5 shrink-0 text-primary" />
                                             <p>
-                                                اطلاعات فقط در محدوده همین فضای کاری ثبت و نمایش داده می‌شود. برای حفظ اطلاعاتی که در فرم پروژه وارد کرده‌اید، بخش ثبت در برگه جداگانه باز می‌شود.
+                                                اطلاعات فقط در محدوده همین فضای
+                                                کاری ثبت و نمایش داده می‌شود.
+                                                برای حفظ اطلاعاتی که در فرم پروژه
+                                                وارد کرده‌اید، بخش ثبت در برگه
+                                                جداگانه باز می‌شود.
                                             </p>
                                         </div>
                                     </>
@@ -669,7 +684,9 @@ export default function ProjectsIndex() {
                                                 type="button"
                                                 variant="outline"
                                                 disabled={refreshingReferences}
-                                                onClick={refreshProjectReferences}
+                                                onClick={
+                                                    refreshProjectReferences
+                                                }
                                             >
                                                 <RefreshCw
                                                     className={
