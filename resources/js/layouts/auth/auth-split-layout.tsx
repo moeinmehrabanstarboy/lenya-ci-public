@@ -19,7 +19,7 @@ export default function AuthSplitLayout({
                     aria-label="بازگشت به صفحه اصلی لنیا"
                     className="lenya-auth-brand relative z-20 justify-start text-lg font-medium"
                 >
-                    <AppLogoIcon className="mr-2 size-8 fill-current text-white" />
+                    <AppLogoIcon className="lenya-auth-split-logo mr-2 size-8 fill-current" />
                     {name}
                 </Link>
             </div>
@@ -30,7 +30,7 @@ export default function AuthSplitLayout({
                         aria-label="بازگشت به صفحه اصلی لنیا"
                         className="lenya-auth-brand relative z-20 justify-center lg:hidden"
                     >
-                        <AppLogoIcon className="h-10 fill-current text-black sm:h-12" />
+                        <AppLogoIcon className="lenya-auth-split-logo h-10 fill-current sm:h-12" />
                     </Link>
                     <div className="lenya-auth-heading lenya-auth-split-heading flex flex-col items-start gap-2 text-right sm:items-center sm:text-center">
                         <h1 className="text-xl font-medium">{title}</h1>
