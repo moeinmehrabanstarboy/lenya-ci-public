@@ -78,3 +78,9 @@
 - Exact-head rerun on 3b77c41: 8/8 tests and 57 assertions passed.
 - Main CI: PHPUnit, Frontend contracts, Build, Oxfmt/static quality, OpenAPI, Wayfinder, migrations and loyalty regression succeeded; dependency audit and AI integration jobs succeeded.
 - Full visual acceptance, screenshots, screen reader and mocked OTP/WebAuthn state-transition tests remain pending.
+
+## 2026-12-14 — Extend Settings QA with mock 2FA interactions and screenshots
+- Added demo-only real-component fixtures for recovery codes and two-factor setup.
+- Added Playwright coverage of recovery-code reveal/hide and QR/manual-key-to-OTP navigation; no submission or backend mutation.
+- Added screenshot capture for Settings visual states and CI artifact upload.
+- Validation for commit `c46cc0769c36e6f74d130b227fe79fc2568efe96` queued; exact results will be appended after CI.

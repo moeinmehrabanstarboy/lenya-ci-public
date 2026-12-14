@@ -403,3 +403,35 @@ Generic format, format-commit and gated authenticated AI staging-load jobs were 
 - Next: extend isolated mocked states for 2FA OTP/recovery and passkey registration/removal; add visual snapshots; perform full keyboard and screen-reader review; then continue Workspace/Home and remaining page families.
 
 Governance: development only; main untouched; no merges/PRs; no force push/reset; preserve historical branches.
+
+
+## Follow-on Settings interaction QA — in progress (2026-12-14)
+
+**Latest code/test commit:** `c46cc0769c36e6f74d130b227fe79fc2568efe96`  
+**Parent:** `06517ca0145b249a6c5594e203297337c1e3bb3c`  
+**Current development at start of validation:** `c46cc0769c36e6f74d130b227fe79fc2568efe96`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`, untouched.
+
+### Scope added
+- Extended `tests/Browser/Settings/harness.tsx` with real `TwoFactorRecoveryCodes` and `TwoFactorSetupModal` components, supplied only fixed demo values.
+- Added two Playwright scenarios:
+  1. Reveal/hide recovery codes, LTR code list, visible regenerate control, and hidden state.
+  2. Open mock QR/manual setup, proceed to the OTP confirmation screen, verify LTR and 6-digit enablement, then return without submitting.
+- Existing mutation guard remains active. No account, passkey, session, password, or two-factor server mutation is intended or submitted.
+- Added deterministic full-page PNG captures and a 7-day GitHub Actions screenshot artifact upload for profile, appearance, security, dark appearance, mock 2FA recovery, 2FA setup and filled-but-unsubmitted OTP states.
+
+### Validation state
+- Settings browser run for exact commit `c46cc07`: queued at checkpoint time; results are not yet known.
+- The previous exact-head `3b77c41` baseline remains validated: Settings Browser 8/8 / 57 assertions, full Quality success, and dependency audit success.
+- New target is 10 browser tests, plus screenshot artifact presence. Do not mark the new 2FA scenarios as passed until the run actually finishes.
+- If the 2FA UI test or WCAG scan fails, fix the component/fixture/test; do not lower axe thresholds or remove the no-mutation request guard.
+
+### Progress count reconciliation
+The current `TASKS.md` checklist before this follow-on slice has 44 checked / 53 unchecked = 97 items (about 45%). Earlier appended values of 42/52 were inconsistent and are superseded by this reconciled count. Page inventory is 131 total: 119 waiting, 12 partial, 0 fully accepted. Component inventory is 86 total: 74 waiting, 12 partial, 0 fully accepted.
+
+### Next action
+1. Inspect the Settings browser job for `c46cc07`; fix any fixture/test/accessibility defects.
+2. Confirm screenshot artifact and exact-head main CI; record all actual outcomes here and in `TEST-REPORT.md`.
+3. Then continue keyboard/screen-reader evidence and move to the remaining Workspace/Home page family.
+
+**Governance:** development only; no main change; no merge/PR; no force push/reset.

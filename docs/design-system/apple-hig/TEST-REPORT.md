@@ -196,3 +196,11 @@ Security audit run 49394245235: success.
 Generic format, format-commit and gated authenticated AI staging-load were skipped and are not passed. Independent MySQL 8.4 full suite and rollback/reapply last passed on bb25743; current presentation-only Settings commit did not trigger the MySQL workflow.
 
 Acceptance limits: mock fixtures only; no live Passkey or 2FA mutation, session revoke or account deletion; manual screen-reader review and screenshot/pixel-diff baselines remain unrun.
+
+
+## Follow-on mock 2FA interaction suite — commit `c46cc0769c36e6f74d130b227fe79fc2568efe96`
+- Added fixture mounting real recovery-code and 2FA setup modal components with demo-only static values.
+- Added two browser tests: recovery-code reveal/hide and LTR rendering; QR/manual-key → six-digit OTP → back navigation.
+- OTP is never submitted; recovery code regeneration is never clicked. The POST/PUT/PATCH/DELETE mutation guard remains active.
+- Added deterministic PNG screenshots and a GitHub Actions artifact upload step.
+- Exact-head Settings browser validation and main CI were queued at report time. Results pending.

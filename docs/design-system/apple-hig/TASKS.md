@@ -130,3 +130,14 @@
 - [ ] Run a new MySQL 8.4 workflow for a later combined or backend-affecting slice; current Settings presentation-only commit did not trigger it.
 
 Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist items (about 45% checklist completion; not equal to full project completion).
+
+
+## Follow-on Settings interaction QA — implementation added, validation pending
+- [x] Add demo-only recovery-code and two-factor setup fixture states using the real production components.
+- [x] Add Playwright reveal/hide and QR/manual-key to six-digit OTP navigation tests without submitting.
+- [x] Capture deterministic page screenshots and upload the QA screenshot artifact from GitHub Actions.
+- [ ] Pass the exact-head 10-test Settings browser suite, axe checks and screenshot artifact verification on `c46cc07`.
+- [ ] Complete full keyboard traversal and a manual screen-reader review.
+- [ ] Establish screenshot comparison baselines across Light/Dark and responsive viewports.
+
+**Reconciled checklist count before this follow-on section:** 44 checked / 53 unchecked = 97 (about 45%). The earlier appended 42/52 figure was an arithmetic mismatch and is superseded.

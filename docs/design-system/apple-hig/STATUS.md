@@ -122,3 +122,13 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Generic format, format-commit and gated AI staging load were skipped.
 - Browser uses mock props and does not submit mutations. Live WebAuthn, 2FA OTP/recovery, session revoke and account deletion, screenshots and manual screen-reader review remain open.
 - Settings pages have a successful browser smoke pass but remain partial; accepted pages remain 0/131.
+
+
+## Follow-on Settings interaction QA — Commit `c46cc07` (validation pending)
+- Added demo-only recovery-code and 2FA setup/OTP fixture states using real components.
+- Added two Playwright interaction tests for reveal/hide recovery codes and QR/manual-key → OTP → back navigation. OTP is filled only with demo digits and never submitted.
+- Added screenshot files as CI artifacts with seven-day retention; no reference baseline/pixel diff yet.
+- Existing no-mutation request guard and serious/critical axe thresholds remain unchanged.
+- Exact-head browser and standard CI are queued; no success claim until results complete.
+- Reconciled inventory: 131 pages (119 waiting / 12 partial / 0 accepted); 86 components (74 waiting / 12 partial / 0 accepted).
+- Reconciled checklist before this stage: 44 checked / 53 unchecked = 97 total (~45%); stale 42/52 entry is superseded.
