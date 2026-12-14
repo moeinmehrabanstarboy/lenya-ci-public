@@ -273,3 +273,12 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] Add visible token-based focus rings to Dialog and Sheet dismiss controls.
 - [x] Respect reduced-motion behavior for the new dismiss controls.
 - [ ] Include these shared primitives in final keyboard, responsive and accessibility checks.
+
+
+## Remaining shared primitive details — 2026-12-14
+- [x] Align money entry shell and numeric input with neutral Lenya surfaces and 44px input height, including compact density.
+- [x] Raise one-time-password slots to 44px.
+- [x] Raise segmented toggle-group items and navigation menu controls/links to 44px minimum height.
+- [x] Align Persian calendar popover surface/header with semantic tokens and accessible focus indication.
+- [x] Ensure reduced-motion behavior for shared OTP, navigation and calendar controls.
+- [ ] Include these primitive states in final responsive, keyboard and accessibility verification.
