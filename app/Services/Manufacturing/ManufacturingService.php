@@ -5472,6 +5472,7 @@ final class ManufacturingService
             'canViewFinance' => $canViewFinance,
             'canManageFinance' => $canManageFinance,
             'canManageFinancialReferences' => $canManageFinance
+                && $canViewFinance
                 && in_array((string) $membership->role, ['owner', 'admin'], true),
             'directCostTotal' => $canViewFinance ? $directCostTotal : null,
             'directCostByType' => $canViewFinance ? $directCostByType : [],
