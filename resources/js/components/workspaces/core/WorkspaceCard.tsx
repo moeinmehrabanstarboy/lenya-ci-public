@@ -238,8 +238,8 @@ export default function WorkspaceCard({ workspace }: Props) {
         return null;
     })();
     return (
-        <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
-            <CardHeader>
+        <Card className="dashboard-workspace-item flex h-full flex-col">
+            <CardHeader className="gap-3 p-5">
                 <div className="flex items-start justify-between gap-3">
                     <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         {isPersonal ? (
@@ -277,7 +277,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                         )}
                     </div>
                 </div>
-                <CardTitle className="mt-3 break-words">
+                <CardTitle className="mt-1 break-words text-lg leading-8">
                     {workspace.name}
                 </CardTitle>
                 <CardDescription>
@@ -304,7 +304,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                     </div>
                 )}
             </CardHeader>
-            <CardContent className="mt-auto space-y-3">
+            <CardContent className="mt-auto space-y-3 px-5 pb-5">
                 {!isPersonal && workspace.isArchived && (
                     <div className="space-y-3 rounded-lg border border-dashed bg-muted/40 px-3 py-3">
                         <p
