@@ -843,3 +843,35 @@ Continue the final static inventory reconciliation for remaining exceptions (esp
 Continue design-only review of remaining shared UI components and page-level exceptions. Once implementation design is complete, proceed with the consolidated testing stage and then the defensive security review. Do not merge or create a PR without explicit authorization.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Global shared controls and UI primitives (2026-12-14)
+
+**Code HEAD at completion:** 5d2bf8ad77adfee994acf2e51f99d3271a34e80a on development.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Page inventory:** 131 React page files; 58 directly changed in this styling pass and 73 retained on existing shared shells, canonical re-exports, or specialized templates after static review.
+
+### Completed in this slice
+- Updated resources/css/app-ui-system.css to standardize interactive shared controls:
+  - button, input, select trigger and toggle radii use Lenya control tokens;
+  - buttons and toggles have minimum 44px interaction geometry;
+  - inputs and select triggers have a minimum 44px height;
+  - checkbox glyphs are slightly enlarged without turning the glyph itself into a giant control;
+  - select and dialog surfaces use semantic border/radius tokens;
+  - native range sliders use the semantic interactive color;
+  - reduced-motion preferences disable shared control transitions/animations.
+- The cheque and payroll slip pages have screen-only previews; the actual print layout is kept separate with existing print utility classes and paper sizing.
+- Inventory reconciliation now classifies all 131 page entries and their shared route/component behavior.
+
+### Files changed in this slice
+- resources/css/app-ui-system.css
+
+### Validation status
+- No build, lint, type check, tests, browser checks, accessibility scan or security review has been run, per the user's instruction to complete design/development first.
+- These global CSS changes affect every use of shared controls and must receive final responsive, keyboard, reduced-motion and regression checks.
+- Do not claim final completion until the consolidated tests and security review are actually run and recorded.
+
+### Next action
+Continue design-only review of remaining shared UI components and route exceptions. Once implementation design is complete, run the consolidated project validation suite, then the defensive security review; update this checkpoint with actual outcomes. Keep main untouched and do not merge.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
