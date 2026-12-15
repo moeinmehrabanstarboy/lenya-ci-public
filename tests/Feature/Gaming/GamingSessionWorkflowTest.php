@@ -166,6 +166,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->value('currency');
 
         // A tariff for another device type must not make this PC station eligible.
+        app(CurrentTenant::class)->set($tenant);
         app(GamingCenterService::class)->createTariff(
             (int) $workspace->getKey(),
             (int) $branch->getKey(),
@@ -215,6 +216,7 @@ class GamingSessionWorkflowTest extends TestCase
 
         $this->assertSame($singleTariffId, (int) $singleSession->tariff_id);
 
+        app(CurrentTenant::class)->set($tenant);
         $secondTariffId = app(GamingCenterService::class)->createTariff(
             (int) $workspace->getKey(),
             (int) $branch->getKey(),
@@ -250,6 +252,7 @@ class GamingSessionWorkflowTest extends TestCase
             'code' => 'AUTO-SECOND',
             'is_main' => false,
         ]);
+        app(CurrentTenant::class)->set($tenant);
         $foreignTariffId = app(GamingCenterService::class)->createTariff(
             (int) $workspace->getKey(),
             (int) $foreignBranch->getKey(),
