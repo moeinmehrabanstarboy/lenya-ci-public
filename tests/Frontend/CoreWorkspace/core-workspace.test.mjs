@@ -976,23 +976,18 @@ await test('dashboard workspace family filters keep the personal entry pinned an
         dashboard,
         /personal:\s*filteredPersonal\.length\s*>\s*0\s*\|\|\s*!hasActiveWorkspaceFilters/,
     );
-    for (const family of [
-        'commercial',
-        'industrial',
-        'contracting',
-        'shared',
-    ]) {
-        assert.match(
-            dashboard,
-            new RegExp(
-                family +
-                    ": workspaceFilter === 'all' \\|\\| workspaceFilter === '" +
-                    family +
-                    "'",
+    const visibleGroupCollections = {
+        commercial: 'familyWorkspaces.commercial.length',
+        industrial: 'familyWorkspaces.industrial.length',
+        contracting: 'familyWorkspaces.contracting.length',
+        shared: 'filteredSharedBusiness.length',
+    };
+    for (const [family, collection] of Object.entries(visibleGroupCollections)) {
+        assert.ok(
+            dashboard.includes(
+                `${family}: (workspaceFilter === 'all' || workspaceFilter === '${family}') && (${collection} > 0 || !normalizedWorkspaceSearch)`,
             ),
-            'filter must retain the ' +
-                family +
-                ' group for all/family selections',
+            'filter must retain the ' + family + ' group for all/family selections',
         );
     }
     assert.match(dashboard, /workspace\.workspaceProfileFamily/);
