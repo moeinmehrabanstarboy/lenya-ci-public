@@ -2362,3 +2362,53 @@ php artisan serve --host=127.0.0.1 --port=8000
 3. بررسی چیدمان لینک در اندازه کوچک و RTL در WAMP.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ هیچ تغییر برگشت‌ناپذیر یا داده عملیاتی انجام نشد.
+
+
+## کارت‌های جمع‌شونده برای فرم‌های عملیاتی اقامت‌داری — 2026-12-15
+
+**شاخه توسعه:** `development`  
+**HEAD کد اعتبارسنجی‌شده:** `f33ea98775f058377cd311a9520c0ee57bb7274a`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### تغییرات انجام‌شده
+- کامپوننت مشترک `TaskDisclosure` در `resources/js/components/workspaces/core/TaskDisclosure.tsx` ساخته شد.
+- کارت‌های «تعریف نوع اتاق»، «ثبت اتاق فیزیکی»، «تعریف تعرفه اتاق»، «ثبت رزرو» و «ایجاد وظیفه خانه‌داری» در حالت اولیه جمع و مخفی هستند.
+- کلیک روی کل ردیف عنوان/توضیح/آیکون، فرم همان مأموریت را باز و بسته می‌کند؛ کنترل با صفحه‌کلید و focus ring نیز فراهم است.
+- تعداد موارد ثبت‌شده یا وضعیت مرتبط در خلاصه کارت نمایش داده می‌شود. در صورت خطای اعتبارسنجی، کارت مربوطه باز می‌شود.
+- فرم‌های موجود، فیلدها، payloadها، routeها، کنترل دسترسی و منطق ثبت تغییر نکرده‌اند. فهرست اتاق‌ها، تعرفه‌ها و صف وظایف همچنان در دسترس می‌ماند.
+- شماره اتاق همچنان در محدوده هر شعبه یکتا است: کنترل سمت سرویس حفظ شده و ایندکس یکتای دیتابیس `hosp_rooms_number_unique` نیز روی `tenant_id, workspace_id, branch_id, room_number` وجود دارد؛ تغییری در منطق بک‌اند یا migration انجام نشد.
+- قرارداد قدیمی تست سوییچر شعبه اصلاح شد تا حضور `VerticalHomeLink` پیش از سوییچر در صفحات گیم‌نت و اقامت‌داری را هم پوشش دهد.
+
+### فایل‌های تغییرکرده
+- `resources/js/components/workspaces/core/TaskDisclosure.tsx` (جدید)
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `resources/js/pages/verticals/gaming/live/index.tsx` (فقط قالب‌بندی Oxfmt)
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### commitهای این برش
+- `d26dfeb81c0c3883a639dc87332864794fc0e8ac` — کامپوننت جمع‌شونده
+- `f1ef9fa968bda79a34b5cd14b2433e0657009416` — تبدیل فرم‌های عملیاتی
+- `de75330b990fb83e06b39e66c4f435842c0dc4c2` — تست قرارداد فرم‌ها و یکتایی اتاق
+- `367131f3aeb543206e923882b99d3747dde54f55` و `2b238a9020902be4c3478cbeda0a8da5acec5857` — تنظیم مسیرها و targetهای formatter
+- `581176586997afef4a9695e5063fa857bf68bc8f` — اصلاح مرز JSX کارت رزرو
+- `aef486f072ff9ee744b0086745bed5ac2ccebd5e` — قالب‌بندی Oxfmt
+- `f33ea98775f058377cd311a9520c0ee57bb7274a` — اصلاح قرارداد قدیمی سوییچر شعبه
+
+### اعتبارسنجی روی HEAD بالا
+- workflow قالب‌بندی فرانت‌اند `49607967003`: موفق.
+- workflow تست `49607966906`: موفق؛ شامل PHPUnit کامل SQLite، یکپارچگی خرید، regression گردش‌کار، rollback/reapply مهاجرت‌ها، static quality، OpenAPI lint، تست‌های قراردادی فرانت‌اند، build فرانت‌اند و loyalty regression.
+- آزمون مرورگر و Axe، آزمون inference/function calls مدل Qwen و round-trip فارسی Piper/Faster-Whisper در همان workflow: موفق.
+- security audit `49607967261`: موفق.
+- workflow MySQL 8.4 با شناسه `49607966999`: هنگام ثبت این checkpoint هنوز در حال اجرای Laravel suite است؛ نتیجه نهایی باید جداگانه بررسی و در صورت نیاز همین بخش به‌روز شود.
+- یک اجرای موقت پیش از اصلاح قرارداد قدیمی CoreWorkspace شکست خورد؛ آزمون روی HEAD نهایی `f33ea98` پس از اصلاح موفق شد.
+- بازبینی بصری و تعاملی روی WAMP محلی کاربر در این محیط انجام نشده است.
+
+### اقدام بعدی
+1. کاربر شاخه `development` را روی WAMP به‌روز کند و کارت‌ها را در نمایش RTL دسکتاپ و موبایل بررسی کند.
+2. باز و بسته‌شدن هر پنج فرم، بازشدن خودکار در خطای اعتبارسنجی و ثبت اتاق با شماره تکراری در همان شعبه را در دیتابیس محلی بررسی کند.
+3. نتیجه نهایی workflow MySQL 8.4 را ثبت کند.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ هیچ داده عملیاتی یا migration تغییری نکرده است.
