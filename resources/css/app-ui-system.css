@@ -1186,7 +1186,6 @@
     color: var(--lenya-color-content);
     font-size: clamp(2.1rem, 5.2vw, 4rem);
     font-weight: 760;
-    letter-spacing: -0.035em;
     line-height: 1.35;
 }
 

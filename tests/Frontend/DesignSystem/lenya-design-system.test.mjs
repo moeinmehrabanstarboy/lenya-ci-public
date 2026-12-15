@@ -179,7 +179,21 @@ void test('the application navigation uses restrained semantic surfaces and moti
         navigationCss,
         /backdrop-filter|linear-gradient|radial-gradient/,
     );
-    assert.doesNotMatch(navigationCss, /transform:\s*translate/);
+    const nonSkipNavigationCss = navigationCss
+        .replace(/\.lenya-app-skip-link\s*\{[^}]*\}/s, '')
+        .replace(/\.lenya-app-skip-link:focus\s*\{[^}]*\}/s, '');
+    assert.doesNotMatch(
+        nonSkipNavigationCss,
+        /backdrop-filter|linear-gradient|radial-gradient|transform:\s*translate/,
+    );
+    assert.match(
+        navigationCss,
+        /\.lenya-app-skip-link\s*\{[^}]*transform:\s*translateY\(-160%\)/s,
+    );
+    assert.match(
+        navigationCss,
+        /\.lenya-app-skip-link:focus\s*\{[^}]*transform:\s*translateY\(0\)/s,
+    );
 });
 
 void test('navigation retains permission-aware shortcuts and branch setup', () => {
@@ -225,13 +239,16 @@ void test('dashboard filters, personal entry, shared workspaces, quota and archi
         "'industrial'",
         "'contracting'",
         "'shared'",
-        'personal: true',
         "workspaceSort === 'branches'",
         'WorkspaceQuotaNotice',
         'WorkspaceOwnershipRequests',
         'WorkspaceEmptyState',
         'archivedWorkspaces',
     ]) {
+    assert.match(
+        dashboardPage,
+        /personal:\s*filteredPersonal\.length\s*>\s*0\s*\|\|\s*!hasActiveWorkspaceFilters/,
+    );
         assert.ok(
             dashboardPage.includes(contract),
             `Missing dashboard contract: ${contract}`,
