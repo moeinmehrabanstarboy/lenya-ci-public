@@ -766,6 +766,12 @@ class GamingSessionWorkflowTest extends TestCase
             'income',
             'اجاره دریافتی',
         );
+        $alternateCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'سایر درآمدها',
+        );
 
         $paymentRoute = route('workspaces.gaming.sessions.bills.payments.store', [
             $workspace->getKey(),
@@ -775,7 +781,7 @@ class GamingSessionWorkflowTest extends TestCase
         ]);
         $paymentBase = [
             'financial_account_id' => $account->getKey(),
-            'category_id' => $category->getKey(),
+            'category_id' => $alternateCategory->getKey(),
         ];
 
         $this->post($paymentRoute, [
@@ -784,6 +790,11 @@ class GamingSessionWorkflowTest extends TestCase
             'idempotency_key' => 'gaming-bill-payment-0001',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
+        $this->assertDatabaseHas('gaming_session_payments', [
+            'bill_id' => $bill->id,
+            'category_id' => $category->getKey(),
+            'amount' => '20.0000',
+        ]);
         $this->assertDatabaseHas('gaming_session_bills', [
             'id' => $bill->id,
             'paid_amount' => '20.0000',
