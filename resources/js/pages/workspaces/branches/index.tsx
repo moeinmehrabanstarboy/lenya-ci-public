@@ -5,6 +5,7 @@ import { ArrowRight, Plus, Search, X, BarChart3 } from 'lucide-react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import BranchCard, {
@@ -336,19 +337,12 @@ export default function WorkspaceBranches({
                 )}
 
                 {canManageBranches && (
-                    <section
+<BusinessTaskSection
                         id="branch-form"
-                        className="workspace-branches-form scroll-mt-6 rounded-xl border bg-card p-4 sm:p-6"
+                        className="workspace-branches-form scroll-mt-6"
+                        title={{editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'}}
+                        description="فیلدهای این فرم با قرارداد فعلی ثبت و ویرایش شعب هماهنگ هستند."
                     >
-                        <div className="mb-5">
-                            <h2 className="font-semibold">
-                                {editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'}
-                            </h2>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                فیلدهای این فرم با قرارداد فعلی ثبت و ویرایش شعب
-                                هماهنگ هستند.
-                            </p>
-                        </div>
                         <form onSubmit={submit} className="space-y-5">
                             <div className="grid gap-4 sm:grid-cols-2">
                                 {textFields.map(
@@ -491,7 +485,7 @@ export default function WorkspaceBranches({
                                 </p>
                             )}
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 )}
 
                 <section className="workspace-branches-list space-y-4">
