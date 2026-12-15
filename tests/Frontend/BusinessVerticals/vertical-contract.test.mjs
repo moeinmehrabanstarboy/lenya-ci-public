@@ -197,6 +197,22 @@ void test('gaming session page uses server-timed, revision-aware start and end o
         /stationSessionDialog\.bill[\s\S]{0,120}remainingAmount/,
     );
     assert.ok(page.includes('preserveState: true'));
+    assert.match(
+        page,
+        /onSuccess: \(page\) => \{\s*const refreshedSession = rememberSessionFromResponse\(\s*page,\s*session\.id/,
+    );
+    assert.match(
+        page,
+        /refreshedSession\?\.status === 'completed'[\s\S]*?setNotice\([\s\S]*?صورتحساب نهایی آماده پرداخت است/,
+    );
+    assert.match(
+        page,
+        /const fullySettled = refreshedSession\?\.bill[\s\S]*?closeStationSessionDialog\(\)/,
+    );
+    assert.match(
+        page,
+        /پرداخت با موفقیت ثبت شد و صورتحساب به‌طور کامل تسویه شد/,
+    );
     assert.ok(controller.includes('public function startSession('));
     assert.ok(controller.includes('public function endSession('));
     assert.ok(routes.includes("Route::post('/stations/{station}/sessions'"));

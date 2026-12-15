@@ -384,7 +384,7 @@ export default function GamingLiveOperations() {
             props: Record<string, unknown>;
         },
         sessionId: number,
-    ) {
+    ): GamingSession | null {
         const responseProps = page.props as unknown as PageProps;
         const refreshedSession = responseProps.sessions?.find(
             (session) => session.id === sessionId,
@@ -393,6 +393,8 @@ export default function GamingLiveOperations() {
         if (refreshedSession) {
             setStationSessionDialogSnapshot(refreshedSession);
         }
+
+        return refreshedSession ?? null;
     }
 
     function createTariff(event: FormEvent<HTMLFormElement>) {
@@ -625,8 +627,43 @@ export default function GamingLiveOperations() {
                     : {}),
             },
             {
-                // The controller redirects here; keep this as the only Inertia navigation.
-                onSuccess: () => {
+                // The end endpoint redirects to the sessions page with a fresh
+                // session snapshot, including the final bill created by the server.
+                onSuccess: (page) => {
+                    const refreshedSession = rememberSessionFromResponse(
+                        page,
+                        session.id,
+                    );
+
+                    if (
+                        refreshedSession?.status === 'completed' &&
+                        refreshedSession.bill
+                    ) {
+                        setNotice(
+                            'نشست با موفقیت پایان یافت. صورتحساب نهایی آماده پرداخت است.',
+                        );
+                    } else {
+                        setNotice(
+                            'نشست پایان یافت؛ اطلاعات صورتحساب در حال تازه‌سازی است.',
+                        );
+                        router.reload({
+                            only: ['sessions'],
+                            preserveScroll: true,
+                            onSuccess: (refreshedPage) => {
+                                const latestSession = rememberSessionFromResponse(
+                                    refreshedPage,
+                                    session.id,
+                                );
+                                setNotice(
+                                    latestSession?.status === 'completed' &&
+                                        latestSession.bill
+                                        ? 'نشست با موفقیت پایان یافت. صورتحساب نهایی آماده پرداخت است.'
+                                        : 'نشست پایان یافت، اما صورتحساب از سرور دریافت نشد؛ اطلاعات را دوباره تازه‌سازی کنید.',
+                                );
+                            },
+                        });
+                    }
+
                     window.requestAnimationFrame(() => {
                         document
                             .getElementById('gaming-sessions')
@@ -821,14 +858,32 @@ export default function GamingLiveOperations() {
                 preserveScroll: true,
                 preserveState: true,
                 onSuccess: (page) => {
-                    rememberSessionFromResponse(page, session.id);
-                    setNotice(
-                        'پرداخت در دفترکل ثبت شد و مانده فاکتور به‌روز شد.',
+                    const refreshedSession = rememberSessionFromResponse(
+                        page,
+                        session.id,
                     );
+                    const fullySettled = refreshedSession?.bill
+                        ? compareDecimalAmounts(
+                              refreshedSession.bill.remainingAmount,
+                              '0',
+                          ) === 0
+                        : amountComparedToRemaining === 0;
+
                     setPaymentAmounts((current) => ({
                         ...current,
                         [session.id]: '',
                     }));
+
+                    if (fullySettled) {
+                        setNotice(
+                            'پرداخت با موفقیت ثبت شد و صورتحساب به‌طور کامل تسویه شد؛ به فهرست نشست‌ها بازگشتید.',
+                        );
+                        closeStationSessionDialog();
+                    } else {
+                        setNotice(
+                            'پرداخت در دفترکل ثبت شد و مانده فاکتور به‌روز شد.',
+                        );
+                    }
                 },
                 onError: () =>
                     setNotice(
