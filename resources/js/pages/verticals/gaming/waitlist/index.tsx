@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { FormDataConvertible } from '@inertiajs/core';
-import { useMemo, useState, type FormEvent } from 'react';
+
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';import { useMemo, useState, type FormEvent } from 'react';
 import { ListOrdered, Plus, RefreshCw, Search, UserCheck } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -49,6 +50,7 @@ type Entry = {
     status: string;
     revision: number;
     joined_at: string;
+    elapsed_seconds: number;
     station_id: number | null;
     station_code: string | null;
     station_name: string | null;
@@ -522,6 +524,13 @@ export default function GamingWaitlist() {
                                                         entry.joined_at,
                                                         timezone,
                                                     )}
+                                                </p>
+                                                <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                                                    مدت انتظار:{' '}
+                                                    <LiveElapsedTime
+                                                        initialSeconds={entry.elapsed_seconds}
+                                                        running={['waiting', 'ready', 'assigned'].includes(entry.status)}
+                                                    />
                                                 </p>
                                             </div>
                                             <div className="text-left">

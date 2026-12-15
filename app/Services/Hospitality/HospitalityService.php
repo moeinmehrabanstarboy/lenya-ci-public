@@ -862,6 +862,7 @@ class HospitalityService
             ->where('events.branch_id', $branch->id)
             ->whereIn('events.task_id', $taskIds)
             ->orderBy('events.occurred_at')
+            ->orderBy('events.id')
             ->get([
                 'events.id',
                 'events.task_id',
@@ -988,17 +989,34 @@ class HospitalityService
                     })->values()
                     : collect(),
             ])->values(),
-            'tasks' => $tasks->map(fn (object $task): array => [
-                ...(array) $task,
-                'events' => $taskEvents->get($task->id, collect())->map(fn (object $event): array => [
-                    'id' => (int) $event->id,
-                    'fromStatus' => $event->from_status,
-                    'toStatus' => $event->to_status,
-                    'reason' => $event->reason,
-                    'actorName' => $event->actor_name,
-                    'occurredAt' => $event->occurred_at,
-                ])->values(),
-            ])->values(),
+            'tasks' => $tasks->map(function (object $task) use ($taskEvents, $nowTimestamp): array {
+                $events = $taskEvents->get($task->id, collect());
+                $startedEvent = $events->first(static fn (object $event): bool => $event->to_status === 'in_progress');
+                $elapsedSeconds = null;
+
+                if ($startedEvent !== null) {
+                    $endedAt = $task->completed_at !== null
+                        ? strtotime((string) $task->completed_at)
+                        : $nowTimestamp;
+                    $elapsedSeconds = max(
+                        0,
+                        $endedAt - strtotime((string) $startedEvent->occurred_at),
+                    );
+                }
+
+                return [
+                    ...(array) $task,
+                    'elapsed_seconds' => $elapsedSeconds,
+                    'events' => $events->map(fn (object $event): array => [
+                        'id' => (int) $event->id,
+                        'fromStatus' => $event->from_status,
+                        'toStatus' => $event->to_status,
+                        'reason' => $event->reason,
+                        'actorName' => $event->actor_name,
+                        'occurredAt' => $event->occurred_at,
+                    ])->values(),
+                ];
+            })->values(),
             'assignees' => $assignees,
             'financialAccounts' => $canViewFinance
                 ? DB::table('financial_accounts')

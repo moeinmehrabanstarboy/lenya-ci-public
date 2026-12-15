@@ -2054,3 +2054,41 @@ main: 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 — بدون تغییر و خار
 3. بازبینی مرورگر WAMP و همگام‌سازی محلی همچنان باز است.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge یا PR.
+
+
+## گسترش تایمر زنده به صف انتظار و خانه‌داری — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD والد:** `078ad60d349e89f4c1f47a77b572b120075b76c0`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — دست‌نخورده.
+
+### قابلیت‌های افزوده‌شده
+- صف گیم‌نت: مدت انتظار از `joined_at` تا شروع نشست (یا وضعیت نهایی ثبت‌شده) محاسبه می‌شود. در وضعیت‌های `waiting`، `ready` و `assigned` تایمر زنده است؛ با `in_session`/وضعیت نهایی متوقف می‌شود.
+- صف انتظار رستوران: زمان انتظار از `joined_at` زنده است و در وضعیت‌های `waiting` و `ready` ادامه می‌یابد؛ لغو با زمان رویداد مربوط freeze می‌شود.
+- خانه‌داری هتل: تایمر از نخستین رویداد انتقال به `in_progress` شروع می‌شود، در `inspection` همچنان ادامه دارد و با `completed_at` ثابت می‌شود. برای کارهای قدیمی که رویداد شروع واقعی ندارند، تایمر مصنوعی ساخته نمی‌شود.
+- هر سه قابلیت از همان `LiveElapsedTime` مشترک و timestampهای سمت سرور استفاده می‌کنند؛ به ازای هر ثانیه درخواست شبکه‌ای جدید ارسال نمی‌شود.
+- formatter workflow برای صفحه‌های جدید صف گیم‌نت و رزرو/صف رستوران نیز trigger/target دریافت کرد.
+- تست‌های قراردادی برای شروع/توقف تایمرها و محاسبه‌ی backend اضافه شدند.
+
+### فایل‌های تغییرکرده
+- `app/Services/Gaming/GamingCenterService.php`
+- `resources/js/pages/verticals/gaming/waitlist/index.tsx`
+- `app/Services/Restaurant/RestaurantService.php`
+- `resources/js/pages/verticals/restaurant/reservations/index.tsx`
+- `app/Services/Hospitality/HospitalityService.php`
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `tests/Frontend/Workspaces/live-elapsed-time.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی پیش از این برش
+- تست‌های SQLite، frontend contract، production build، static quality، OpenAPI و loyalty روی `078ad60d`: **success** (run `49565856013`).
+- formatter، security audit و MySQL روی والد `296648ce`: **success**.
+- تست‌ها و formatter این برش هنوز در انتظار اجرا هستند و موفق اعلام نمی‌شوند.
+
+### اقدام بعدی
+1. formatter و CI را روی commit جدید بررسی کن.
+2. خطاهای جدید را از logs اصلاح کن؛ build و تست‌های MySQL/SQLite را روی همان commit نهایی کنترل کن.
+3. بازبینی مرورگر WAMP و همگام‌سازی محلی همچنان باز است.
+
+**حاکمیت:** فقط `development`؛ بدون تغییر `main`؛ بدون merge یا PR.

@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { FormDataConvertible } from '@inertiajs/core';
-import { useMemo, useState, type FormEvent } from 'react';
+
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';import { useMemo, useState, type FormEvent } from 'react';
 import {
     CalendarClock,
     Clock3,
@@ -72,6 +73,7 @@ type WaitlistEntry = {
     status: string;
     revision: number;
     joined_at: string;
+    elapsed_seconds: number;
     area_name: string | null;
     events: WaitlistEvent[];
 };
@@ -1152,6 +1154,13 @@ export default function RestaurantReservations() {
                                                     entry.joined_at,
                                                     timezone,
                                                 )}
+                                            </p>
+                                            <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                                                مدت انتظار:{' '}
+                                                <LiveElapsedTime
+                                                    initialSeconds={entry.elapsed_seconds}
+                                                    running={entry.status === 'waiting' || entry.status === 'ready'}
+                                                />
                                             </p>
                                         </div>
                                         <Badge variant="outline">

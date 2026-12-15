@@ -4011,6 +4011,8 @@ class GamingCenterService
             ])
             ->groupBy('entry_id');
 
+        $nowTimestamp = now()->getTimestamp();
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
@@ -4032,18 +4034,32 @@ class GamingCenterService
                 ->orderBy('device_type')
                 ->orderBy('name')
                 ->get(['id', 'code', 'name', 'device_type', 'rate_amount', 'currency', 'billing_unit_minutes', 'minimum_units']),
-            'entries' => $entries->map(fn (object $entry): array => [
-                ...(array) $entry,
-                'events' => $waitlistEvents->get($entry->id, collect())->map(fn (object $event): array => [
-                    'id' => (int) $event->id,
-                    'fromStatus' => $event->from_status,
-                    'toStatus' => $event->to_status,
-                    'stationId' => $event->station_id === null ? null : (int) $event->station_id,
-                    'reason' => $event->reason,
-                    'actorName' => $event->actor_name,
-                    'occurredAt' => $event->occurred_at,
-                ])->values(),
-            ])->values(),
+            'entries' => $entries->map(function (object $entry) use ($waitlistEvents, $nowTimestamp): array {
+                $entryEvents = $waitlistEvents->get($entry->id, collect());
+                $queueIsActive = in_array($entry->status, ['waiting', 'ready', 'assigned'], true);
+                $stoppedEvent = $queueIsActive
+                    ? null
+                    : $entryEvents->last(static fn (object $event): bool => $event->to_status === $entry->status);
+                $endedAt = $queueIsActive
+                    ? $nowTimestamp
+                    : ($stoppedEvent === null
+                        ? strtotime((string) $entry->joined_at)
+                        : strtotime((string) $stoppedEvent->occurred_at));
+
+                return [
+                    ...(array) $entry,
+                    'elapsed_seconds' => max(0, $endedAt - strtotime((string) $entry->joined_at)),
+                    'events' => $entryEvents->map(fn (object $event): array => [
+                        'id' => (int) $event->id,
+                        'fromStatus' => $event->from_status,
+                        'toStatus' => $event->to_status,
+                        'stationId' => $event->station_id === null ? null : (int) $event->station_id,
+                        'reason' => $event->reason,
+                        'actorName' => $event->actor_name,
+                        'occurredAt' => $event->occurred_at,
+                    ])->values(),
+                ];
+            })->values(),
         ];
     }
 

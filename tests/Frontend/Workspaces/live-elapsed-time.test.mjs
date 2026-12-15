@@ -169,3 +169,39 @@ void test('gaming estimate matches billing units, minimums, packages, and curren
         '1.0000',
     );
 });
+
+
+void test('gaming waitlist timer runs until session start and freezes on terminal status events', () => {
+    const page = read('resources/js/pages/verticals/gaming/waitlist/index.tsx');
+    const service = read('app/Services/Gaming/GamingCenterService.php');
+
+    assert.match(page, /<LiveElapsedTime/);
+    assert.match(page, /entry\.elapsed_seconds/);
+    assert.match(page, /\[\s*'waiting',\s*'ready',\s*'assigned'\s*\]\.includes\(entry\.status\)/);
+    assert.match(service, /\$queueIsActive = in_array\(\$entry->status, \['waiting', 'ready', 'assigned'\]/);
+    assert.match(service, /\$event->to_status === \$entry->status/);
+    assert.match(service, /'elapsed_seconds' => max\(0, \$endedAt/);
+});
+
+void test('restaurant waitlist timer runs while waiting or ready and freezes after cancellation', () => {
+    const page = read('resources/js/pages/verticals/restaurant/reservations/index.tsx');
+    const service = read('app/Services/Restaurant/RestaurantService.php');
+
+    assert.match(page, /<LiveElapsedTime/);
+    assert.match(page, /entry\.elapsed_seconds/);
+    assert.match(page, /entry\.status === 'waiting' \|\| entry\.status === 'ready'/);
+    assert.match(service, /\$queueIsActive = in_array\(\$entry->status, \['waiting', 'ready'\]/);
+    assert.match(service, /\$event->to_status === \$entry->status/);
+    assert.match(service, /'elapsed_seconds' => max\(0, \$endedAt/);
+});
+
+void test('housekeeping timer starts on its first in-progress event and freezes at completion', () => {
+    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const service = read('app/Services/Hospitality/HospitalityService.php');
+
+    assert.match(page, /task\.elapsed_seconds !== null/);
+    assert.match(page, /task\.status === 'in_progress'\s*\|\| task\.status === 'inspection'/);
+    assert.match(service, /\$events->first\(static fn \(object \$event\): bool => \$event->to_status === 'in_progress'\)/);
+    assert.match(service, /\$task->completed_at !== null/);
+    assert.match(service, /'elapsed_seconds' => \$elapsedSeconds/);
+});

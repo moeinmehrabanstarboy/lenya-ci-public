@@ -194,6 +194,7 @@ type HousekeepingTask = {
     revision: number;
     created_at: string;
     completed_at: string | null;
+    elapsed_seconds: number | null;
     room_number: string;
     events: TaskEvent[];
 };
@@ -3091,6 +3092,15 @@ export default function HospitalityLiveOperations() {
                                                                 {
                                                                     task.description
                                                                 }
+                                                            </p>
+                                                        )}
+                                                        {task.elapsed_seconds !== null && (
+                                                            <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                                                                زمان اجرای وظیفه:{' '}
+                                                                <LiveElapsedTime
+                                                                    initialSeconds={task.elapsed_seconds}
+                                                                    running={task.status === 'in_progress' || task.status === 'inspection'}
+                                                                />
                                                             </p>
                                                         )}
                                                     </div>

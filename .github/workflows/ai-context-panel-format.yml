@@ -23,8 +23,10 @@ on:
       - tests/Load/Ai/load.js
       - tests/Load/Ai/load.test.mjs
       - resources/js/pages/verticals/gaming/live/index.tsx
+      - resources/js/pages/verticals/gaming/waitlist/index.tsx
       - resources/js/components/workspaces/operations/operations-live-page.tsx
       - resources/js/pages/verticals/hospitality/live/index.tsx
+      - resources/js/pages/verticals/restaurant/reservations/index.tsx
       - resources/js/pages/workspaces/manufacturing/index.tsx
       - resources/js/pages/workspaces/projects/index.tsx
       - resources/js/pages/workspaces/projects/show.tsx
@@ -87,8 +89,10 @@ jobs:
             "tests/Load/Ai/load.js"
             "tests/Load/Ai/load.test.mjs"
             "resources/js/pages/verticals/gaming/live/index.tsx"
+            "resources/js/pages/verticals/gaming/waitlist/index.tsx"
             "resources/js/components/workspaces/operations/operations-live-page.tsx"
             "resources/js/pages/verticals/hospitality/live/index.tsx"
+            "resources/js/pages/verticals/restaurant/reservations/index.tsx"
             "resources/js/pages/workspaces/manufacturing/index.tsx"
             "resources/js/pages/workspaces/projects/index.tsx"
             "resources/js/pages/workspaces/projects/show.tsx"
@@ -133,8 +137,10 @@ jobs:
             "tests/Load/Ai/load.js"
             "tests/Load/Ai/load.test.mjs"
             "resources/js/pages/verticals/gaming/live/index.tsx"
+            "resources/js/pages/verticals/gaming/waitlist/index.tsx"
             "resources/js/components/workspaces/operations/operations-live-page.tsx"
             "resources/js/pages/verticals/hospitality/live/index.tsx"
+            "resources/js/pages/verticals/restaurant/reservations/index.tsx"
             "resources/js/pages/workspaces/manufacturing/index.tsx"
             "resources/js/pages/workspaces/projects/index.tsx"
             "resources/js/pages/workspaces/projects/show.tsx"
