@@ -8,8 +8,8 @@ import { ListOrdered, Plus, RefreshCw, Search, UserCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
+import BusinessTaskCard as Card from '@/components/workspaces/core/BusinessTaskCard';
 import {
-    Card,
     CardContent,
     CardDescription,
     CardHeader,

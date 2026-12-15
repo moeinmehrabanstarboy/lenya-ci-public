@@ -1,7 +1,8 @@
-import { ChevronDown } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { ClipboardList, ChevronDown } from 'lucide-react';
+import { useEffect, useState, type HTMLAttributes, type ReactNode } from 'react';
 
 import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import {
     Collapsible,
     CollapsibleContent,
@@ -9,13 +10,16 @@ import {
 } from '@/components/ui/collapsible';
 
 type TaskDisclosureProps = {
-    title: string;
-    description: string;
-    icon: ReactNode;
-    meta?: string;
+    title: ReactNode;
+    description?: ReactNode;
+    icon?: ReactNode;
+    meta?: ReactNode;
     children: ReactNode;
     defaultOpen?: boolean;
     forceOpen?: boolean;
+    className?: string;
+    contentClassName?: string;
+    cardProps?: HTMLAttributes<HTMLDivElement>;
 };
 
 export default function TaskDisclosure({
@@ -26,19 +30,32 @@ export default function TaskDisclosure({
     children,
     defaultOpen = false,
     forceOpen = false,
+    className,
+    contentClassName,
+    cardProps,
 }: TaskDisclosureProps) {
-    const [open, setOpen] = useState<boolean | null>(null);
-    const isOpen = open ?? (defaultOpen || forceOpen);
+    const [open, setOpen] = useState(defaultOpen || forceOpen);
+    const isOpen = open;
+
+    useEffect(() => {
+        if (forceOpen) setOpen(true);
+    }, [forceOpen]);
 
     return (
-        <Collapsible open={isOpen} onOpenChange={setOpen} className="min-w-0">
+        <Collapsible
+            open={isOpen}
+            onOpenChange={setOpen}
+            className="min-w-0"
+        >
             <Card
-                className={
-                    'h-fit overflow-hidden border-border/70 bg-card/95 shadow-sm transition-all duration-200 ' +
-                    (isOpen
+                {...cardProps}
+                className={cn(
+                    'h-fit overflow-hidden border-border/70 bg-card/95 shadow-sm transition-all duration-200',
+                    isOpen
                         ? 'border-primary/30 shadow-md'
-                        : 'hover:border-primary/25')
-                }
+                        : 'hover:border-primary/25',
+                    className,
+                )}
             >
                 <CollapsibleTrigger asChild>
                     <button
@@ -46,7 +63,7 @@ export default function TaskDisclosure({
                         className="group flex min-h-20 w-full items-center gap-3 p-4 text-start transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
                     >
                         <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10 ring-inset">
-                            {icon}
+                            {icon ?? <ClipboardList className="size-5" />}
                         </span>
                         <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-2">
@@ -60,7 +77,8 @@ export default function TaskDisclosure({
                                 )}
                             </span>
                             <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-                                {description}
+                                {description ??
+                                    'برای انجام این عملیات، فرم را باز کنید.'}
                             </span>
                         </span>
                         <span className="inline-flex shrink-0 items-center gap-2 text-muted-foreground">
@@ -68,23 +86,25 @@ export default function TaskDisclosure({
                                 {isOpen ? 'بستن فرم' : 'باز کردن فرم'}
                             </span>
                             <span
-                                className={
-                                    'flex size-8 items-center justify-center rounded-full bg-muted transition-colors ' +
-                                    (isOpen ? 'bg-primary/10 text-primary' : '')
-                                }
+                                className={cn(
+                                    'flex size-8 items-center justify-center rounded-full bg-muted transition-colors',
+                                    isOpen && 'bg-primary/10 text-primary',
+                                )}
                             >
                                 <ChevronDown
-                                    className={
-                                        'size-4 transition-transform duration-200 ' +
-                                        (isOpen ? 'rotate-180' : '')
-                                    }
+                                    className={cn(
+                                        'size-4 transition-transform duration-200',
+                                        isOpen && 'rotate-180',
+                                    )}
                                 />
                             </span>
                         </span>
                     </button>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="overflow-hidden border-t border-border/70 bg-muted/10">
-                    <div className="p-4 sm:p-5">{children}</div>
+                    <div className={cn('p-4 sm:p-5', contentClassName)}>
+                        {children}
+                    </div>
                 </CollapsibleContent>
             </Card>
         </Collapsible>

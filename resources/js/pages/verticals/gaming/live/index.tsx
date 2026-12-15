@@ -21,8 +21,8 @@ import { Button } from '@/components/ui/button';
 import WorkspaceBranchSwitcher from '@/components/workspaces/core/WorkspaceBranchSwitcher';
 import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
 import { MoneyInput } from '@/components/ui/money-input';
+import BusinessTaskCard as Card from '@/components/workspaces/core/BusinessTaskCard';
 import {
-    Card,
     CardContent,
     CardDescription,
     CardHeader,

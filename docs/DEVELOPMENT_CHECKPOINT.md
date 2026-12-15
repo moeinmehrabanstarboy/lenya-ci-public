@@ -2412,3 +2412,51 @@ php artisan serve --host=127.0.0.1 --port=8000
 3. در صورت مشاهده ایراد بصری یا تعاملی در WAMP، مرحله بازتولید را ثبت و روی `development` اصلاح کند.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ هیچ داده عملیاتی یا migration تغییری نکرده است.
+
+
+## یکسان‌سازی کارت‌های فرم‌دار در داشبوردهای کسب‌وکار — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD ورودی:** `d1b8ee1764d282791aef83c98789c74ad6375bd8`  
+**main هنگام شروع:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### پیاده‌سازی
+- کامپوننت مشترک `BusinessTaskCard` اضافه شد. محتوا را به‌صورت بازگشتی بررسی می‌کند و تنها وقتی کارت حاوی فرم واقعی HTML است آن را به کارت جمع‌شونده تبدیل می‌کند.
+- کارت‌های بدون فرم همان ظاهر و رفتار عادی خود را حفظ می‌کنند؛ کارت‌های آماری و فهرست‌های فاقد فرم به‌اشتباه جمع نمی‌شوند.
+- عنوان و توضیح موجود کارت برای ردیف باز/بسته‌شدن استفاده می‌شود و محتوای فرم تا زمان درخواست کاربر مخفی است.
+- فرم‌های داخل `TaskDisclosure` موجود دوباره در disclosure دیگری پیچیده نمی‌شوند.
+- با وجود خطای اعتبارسنجی Inertia در صفحه، کارت‌های فرم‌دار باز می‌شوند تا پیام خطا و فیلدهای مربوطه پنهان نمانند.
+- این الگو در صفحات عملیات زنده گیم‌نت، رزروها و صف انتظار، اقامت‌داری، رستوران، فروشگاه، تولید و عملیات مشترک Workspace فعال شد.
+- endpointها، payloadها، قواعد اعتبارسنجی، سطح دسترسی، منطق مالی و دیتابیس تغییر نکردند.
+
+### صفحات تحت پوشش
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `resources/js/pages/verticals/gaming/reservations/index.tsx`
+- `resources/js/pages/verticals/gaming/waitlist/index.tsx`
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `resources/js/pages/verticals/restaurant/live/index.tsx`
+- `resources/js/pages/verticals/restaurant/reservations/index.tsx`
+- `resources/js/pages/verticals/store/variants/index.tsx`
+- `resources/js/pages/verticals/store/live/purchase-payments/index.tsx`
+- `resources/js/pages/workspaces/manufacturing/index.tsx`
+- `resources/js/pages/workspaces/manufacturing/order.tsx`
+- `resources/js/components/workspaces/operations/operations-live-page.tsx`
+
+### فایل‌های مشترک و تست
+- `resources/js/components/workspaces/core/BusinessTaskCard.tsx` (جدید)
+- `resources/js/components/workspaces/core/TaskDisclosure.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- تست قراردادی برای اطمینان از استفاده صفحات کسب‌وکار از wrapper مشترک و تشخیص کارت‌های حاوی فرم اضافه شد.
+- نتیجه formatter، تست‌های CI، build و امنیت پس از اجرای workflow ثبت می‌شود.
+- بازبینی ظاهری دسکتاپ/موبایل و RTL در WAMP محلی کاربر لازم است.
+
+### اقدام بعدی
+1. اجرای formatter و CI کامل روی commit این برش.
+2. بازبینی کارت‌های چندفرمی، فرم‌های داخل پرونده‌ها و بازشدن خودکار در خطای اعتبارسنجی روی WAMP.
+3. در صورت مشاهده کارت تو در تو یا فرم نامناسب برای جمع‌شدن، فقط همان ساختار با حفظ الگوی مشترک اصلاح شود.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ هیچ داده عملیاتی یا migration تغییری نکرده است.

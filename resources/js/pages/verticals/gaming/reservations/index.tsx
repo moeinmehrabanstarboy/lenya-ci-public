@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button';
 import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
 import { Input } from '@/components/ui/input';
 import { getTehranTodayGregorianDate } from '@/lib/persian-calendar';
+import BusinessTaskCard as Card from '@/components/workspaces/core/BusinessTaskCard';
 import {
-    Card,
     CardContent,
     CardDescription,
     CardHeader,

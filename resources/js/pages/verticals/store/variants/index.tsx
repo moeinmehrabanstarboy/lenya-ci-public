@@ -8,8 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Input } from '@/components/ui/input';
+import BusinessTaskCard as Card from '@/components/workspaces/core/BusinessTaskCard';
 import {
-    Card,
     CardContent,
     CardDescription,
     CardHeader,

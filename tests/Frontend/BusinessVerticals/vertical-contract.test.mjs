@@ -1325,3 +1325,46 @@ void test('hospitality creation workflows use compact accessible task disclosure
     assert.match(createRoom, /->where\('branch_id', \$branch->id\)/);
     assert.match(createRoom, /شماره اتاق در این شعبه تکراری است/);
 });
+
+
+void test('all business operational pages collapse cards that contain native forms', () => {
+    const pages = [
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+        'resources/js/pages/verticals/gaming/reservations/index.tsx',
+        'resources/js/pages/verticals/gaming/waitlist/index.tsx',
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
+        'resources/js/pages/verticals/restaurant/reservations/index.tsx',
+        'resources/js/pages/verticals/store/variants/index.tsx',
+        'resources/js/pages/verticals/store/live/purchase-payments/index.tsx',
+        'resources/js/pages/workspaces/manufacturing/index.tsx',
+        'resources/js/pages/workspaces/manufacturing/order.tsx',
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    ];
+
+    for (const path of pages) {
+        assert.ok(
+            readRaw(path).includes('import BusinessTaskCard as Card'),
+            'Business page does not use disclosure-aware cards: ' + path,
+        );
+    }
+
+    const taskCard = readRaw(
+        'resources/js/components/workspaces/core/BusinessTaskCard.tsx',
+    );
+    const disclosure = readRaw(
+        'resources/js/components/workspaces/core/TaskDisclosure.tsx',
+    );
+
+    assert.ok(taskCard.includes('function hasNativeForm'));
+    assert.ok(taskCard.includes('child.type === TaskDisclosure'));
+    assert.ok(taskCard.includes("child.type.toLowerCase() === 'form'"));
+    assert.ok(taskCard.includes('CardHeader'));
+    assert.ok(taskCard.includes('CardTitle'));
+    assert.ok(taskCard.includes('CardDescription'));
+    assert.ok(taskCard.includes('CardContent'));
+    assert.ok(taskCard.includes('hasValidationErrors'));
+    assert.ok(disclosure.includes('<CollapsibleTrigger asChild>'));
+    assert.ok(disclosure.includes('<CollapsibleContent'));
+    assert.ok(disclosure.includes('forceOpen'));
+});

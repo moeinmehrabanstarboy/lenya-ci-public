@@ -20,8 +20,8 @@ import {
     formatPersianDateTime,
     getTehranNowDateTime,
 } from '@/lib/persian-calendar';
+import BusinessTaskCard as Card from '@/components/workspaces/core/BusinessTaskCard';
 import {
-    Card,
     CardContent,
     CardDescription,
     CardHeader,

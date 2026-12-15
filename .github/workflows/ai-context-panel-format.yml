@@ -42,6 +42,11 @@ on:
       - resources/js/pages/workspaces/manufacturing/order.tsx
       - tests/Frontend/Workspaces/live-elapsed-time.test.mjs
       - .github/workflows/ai-context-panel-format.yml
+      - resources/js/components/workspaces/core/BusinessTaskCard.tsx
+      - resources/js/pages/verticals/gaming/reservations/index.tsx
+      - resources/js/pages/verticals/restaurant/live/index.tsx
+      - resources/js/pages/verticals/store/variants/index.tsx
+      - resources/js/pages/verticals/store/live/purchase-payments/index.tsx
 
 permissions:
   contents: write
@@ -109,6 +114,11 @@ jobs:
             "resources/js/pages/workspaces/manufacturing/order.tsx"
             "tests/Frontend/Workspaces/live-elapsed-time.test.mjs"
             "package.json"
+            "resources/js/components/workspaces/core/BusinessTaskCard.tsx"
+            "resources/js/pages/verticals/gaming/reservations/index.tsx"
+            "resources/js/pages/verticals/restaurant/live/index.tsx"
+            "resources/js/pages/verticals/store/variants/index.tsx"
+            "resources/js/pages/verticals/store/live/purchase-payments/index.tsx"
           )
 
           for target in "${targets[@]}"; do
@@ -160,6 +170,11 @@ jobs:
             "resources/js/pages/workspaces/manufacturing/order.tsx"
             "tests/Frontend/Workspaces/live-elapsed-time.test.mjs"
             "package.json"
+            "resources/js/components/workspaces/core/BusinessTaskCard.tsx"
+            "resources/js/pages/verticals/gaming/reservations/index.tsx"
+            "resources/js/pages/verticals/restaurant/live/index.tsx"
+            "resources/js/pages/verticals/store/variants/index.tsx"
+            "resources/js/pages/verticals/store/live/purchase-payments/index.tsx"
           )
 
           changed=false
