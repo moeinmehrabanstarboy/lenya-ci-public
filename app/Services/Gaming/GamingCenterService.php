@@ -3485,7 +3485,6 @@ class GamingCenterService
         int $sessionId,
         User $actor,
         int $financialAccountId,
-        int $incomeCategoryId,
         string $idempotencyKey,
     ): int {
         return DB::transaction(function () use (
@@ -3494,7 +3493,6 @@ class GamingCenterService
             $sessionId,
             $actor,
             $financialAccountId,
-            $incomeCategoryId,
             $idempotencyKey,
         ): int {
             [$tenant, $workspace, $branch] = $this->context(
@@ -3578,7 +3576,6 @@ class GamingCenterService
                 (int) $bill->id,
                 $actor,
                 $financialAccountId,
-                $incomeCategoryId,
                 $remaining,
                 $settlementPaymentKey,
             );
@@ -3592,7 +3589,6 @@ class GamingCenterService
         int $billId,
         User $actor,
         ?int $financialAccountId,
-        ?int $incomeCategoryId,
         string $amount,
         string $idempotencyKey,
     ): int {
@@ -3603,7 +3599,6 @@ class GamingCenterService
             $billId,
             $actor,
             $financialAccountId,
-            $incomeCategoryId,
             $amount,
             $idempotencyKey,
         ): int {
