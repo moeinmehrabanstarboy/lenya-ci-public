@@ -2402,13 +2402,13 @@ php artisan serve --host=127.0.0.1 --port=8000
 - workflow تست `49607966906`: موفق؛ شامل PHPUnit کامل SQLite، یکپارچگی خرید، regression گردش‌کار، rollback/reapply مهاجرت‌ها، static quality، OpenAPI lint، تست‌های قراردادی فرانت‌اند، build فرانت‌اند و loyalty regression.
 - آزمون مرورگر و Axe، آزمون inference/function calls مدل Qwen و round-trip فارسی Piper/Faster-Whisper در همان workflow: موفق.
 - security audit `49607967261`: موفق.
-- workflow MySQL 8.4 با شناسه `49607966999`: هنگام ثبت این checkpoint هنوز در حال اجرای Laravel suite است؛ نتیجه نهایی باید جداگانه بررسی و در صورت نیاز همین بخش به‌روز شود.
+- workflow MySQL 8.4 با شناسه `49607966999`: موفق؛ migrationها، suite کامل Laravel و rollback/reapply مهاجرت‌ها روی MySQL 8.4 تأیید شد.
 - یک اجرای موقت پیش از اصلاح قرارداد قدیمی CoreWorkspace شکست خورد؛ آزمون روی HEAD نهایی `f33ea98` پس از اصلاح موفق شد.
 - بازبینی بصری و تعاملی روی WAMP محلی کاربر در این محیط انجام نشده است.
 
 ### اقدام بعدی
 1. کاربر شاخه `development` را روی WAMP به‌روز کند و کارت‌ها را در نمایش RTL دسکتاپ و موبایل بررسی کند.
 2. باز و بسته‌شدن هر پنج فرم، بازشدن خودکار در خطای اعتبارسنجی و ثبت اتاق با شماره تکراری در همان شعبه را در دیتابیس محلی بررسی کند.
-3. نتیجه نهایی workflow MySQL 8.4 را ثبت کند.
+3. در صورت مشاهده ایراد بصری یا تعاملی در WAMP، مرحله بازتولید را ثبت و روی `development` اصلاح کند.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ هیچ داده عملیاتی یا migration تغییری نکرده است.
