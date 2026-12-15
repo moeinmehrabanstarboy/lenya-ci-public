@@ -2913,3 +2913,53 @@ php artisan serve --host=127.0.0.1 --port=8000
 **اقدام بعدی دقیق:** به آخرین HEAD همین شاخه برگرد، فایل‌های تغییرکرده را بازبینی کن، سپس تست‌های frontend و PHP و TypeScript/build را در محیطی که dependencyها در دسترس‌اند اجرا کن؛ بر اساس خروجی واقعی رفع اشکال کن. تا زمان تأیید تست‌ها، شاخه فقط برای ادامهٔ توسعه و بازبینی فنی نگه داشته شود.
 
 **حاکمیت:** فقط `feature/hotel-reservation-payment-account-guide`؛ به `development` یا `main` merge/rebase نشود؛ `main` دست‌نخورده بماند؛ PR ساخته نشود مگر با اجازهٔ صریح مالک.
+
+
+## پیگیری و اعتبارسنجی نهایی مأموریت رزرو هتل — 2026-12-15
+
+**شاخه اختصاصی:** `feature/hotel-reservation-payment-account-guide`  
+**آخرین commit کد و تست تأییدشده در CI:** `ffb1f80cf911656b6eff623f23323ab841435d93`  
+**HEAD شاخه پیش از این ثبت Checkpoint:** `ffb1f80cf911656b6eff623f23323ab841435d93`  
+**آخرین HEAD شاخه development هنگام این بررسی:** `f4a50823ca42917fbe1b964582b06e82541b5682`  
+**HEAD شاخه main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### وضعیت شاخه و مقایسه با development
+- شاخهٔ این مأموریت از merge-base برابر `6a29bd5425e359779ed3a7ffa70d7e1e6fc138f7` مستقل مانده است.
+- مقایسهٔ فعلی با development: این شاخه ۹ commit جلو و ۳ commit عقب است. تغییرات توسعه پس از merge-base مربوط به گیم‌نت و Checkpoint آن هستند: `app/Services/Gaming/GamingCenterService.php`، `resources/js/pages/verticals/gaming/live/index.tsx`، `tests/Feature/Gaming/GamingSessionWorkflowTest.php`، `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs` و `docs/DEVELOPMENT_CHECKPOINT.md`.
+- این تغییرات در حوزهٔ مأموریت حاضر نیستند؛ برای حفظ جدایی شاخه و جلوگیری از تغییرات خارج از دامنه، هیچ merge، rebase یا cherry-pick انجام نشده است.
+- شاخهٔ main تغییر نکرده و هیچ PR یا mergeای ساخته/اجرا نشده است.
+
+### اصلاحات تکمیلی پس از Checkpoint اولیه
+- بازیابی پیش‌نویس تا زمان موفقیت بررسی دوبارهٔ ظرفیت، اطلاعات ذخیره‌شده را حفظ می‌کند. در شکست درخواست ظرفیت، داده‌های بازیابی‌شده از بین نمی‌روند و با بارگذاری دوباره امکان تلاش مجدد وجود دارد.
+- پس از بازیابی موفق، کلید پیش‌نویس از sessionStorage و پارامترهای موقت از نشانی صفحه پاک می‌شوند؛ پیش‌نویس خراب، منقضی یا غیرقابل‌خواندن نیز به‌صورت امن مدیریت می‌شود.
+- تست قراردادی فرانت‌اند به‌جای بررسی رشتهٔ escape‌شده، خودِ بخش پیش‌نمایش پایه را کنترل می‌کند تا عدم تکرار مبلغ پیش‌پرداخت را واقعی‌تر بررسی کند؛ همچنین ارسال مقدار اصلی ارز فضای کاری را کنترل می‌کند.
+- مسیرهای CI برای `feature/**` به workflowهای `tests.yml`، `operations-mysql.yml` و `security-audit.yml` اضافه شدند. Workflow فرمت نیز شاخهٔ اختصاصی این مأموریت را پوشش می‌دهد تا formatter و تست‌ها روی push اجرا شوند.
+- بازبینی منطق سرور تأیید کرد پیش از ثبت دفترکل، حساب پیش‌پرداخت باید متعلق به tenant و workspace جاری، فعال، هم‌ارز ارز رزرو و متعلق به همان شعبه یا سراسری باشد؛ مجوز `finance.manage` نیز سمت سرور اعمال می‌شود.
+- در تست یکپارچهٔ ساخت حساب، دو خطای مربوط به بازیابی رکورد و نوع شیء نتیجه اصلاح شدند؛ نسخهٔ نهایی تست داخل اجرای کامل PHPUnit با موفقیت گذشت.
+
+### نتایج نهایی CI روی commit کد `ffb1f80cf911656b6eff623f23323ab841435d93`
+- **SQLite PHPUnit:** موفق — ۱٬۲۱۹ تست، ۱۰٬۲۵۳ assertion، ۱۳ مورد Skip؛ بدون خطا.
+- **تست‌های رگرسیون SQLite:** موفق؛ تست‌های یکپارچگی مالی/عملیاتی، جریان Hospitality، migration rollback/reapply و Loyalty تکمیل شدند. تست Loyalty نیز ۸ مورد و ۵۷ assertion موفق داشت.
+- **Static quality و PHPStan / TypeScript:** موفق.
+- **Frontend contract tests:** موفق.
+- **Build فرانت‌اند:** موفق.
+- **OpenAPI lint:** موفق.
+- **فرمت Frontend با Oxfmt:** موفق؛ اجرای formatter در شاخهٔ اختصاصی با موفقیت انجام شد.
+- **MySQL 8.4:** موفق — ۱٬۲۱۸ تست موفق، ۱ مورد Skip و ۹٬۷۲۰ assertion؛ migrationها و rollback/reapply نیز موفق بودند.
+- **Security audit:** موفق؛ ممیزی وابستگی‌های Composer و npm هر دو بدون شکست workflow تمام شدند.
+
+### اجرای CI و پیوندها
+- Tests / SQLite / Frontend / Build: [run 49651501358](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49651501358)
+- MySQL 8.4: [run 49651501501](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49651501501)
+- Security audit: [run 49651501417](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49651501417)
+- Frontend formatter: [run 49650721999](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49650721999)
+
+### موارد باقی‌مانده برای آزمون روی سیستم محلی
+- اجرای تعاملی با دادهٔ واقعی محلی از این محیط ممکن نیست. پس از checkout شاخه روی WAMP، مسیرهای زیر باید در مرورگر کنترل شوند: رزرو با پیش‌پرداخت و بدون حساب سازگار؛ نمایش و بستن Dialog با Escape و کنترل فوکوس؛ انتقال به ساخت حساب؛ بازگشت با حفظ نام/تماس مهمان، تاریخ‌ها، تعداد نفرات، اتاق/تعرفه و مبلغ؛ انتخاب خودکار حساب تازه‌ساخته‌شده؛ رد حساب غیرفعال، ارز ناسازگار یا شعبهٔ نامعتبر؛ حالت بدون مجوز مالی؛ و نمایش موبایل/دسکتاپ.
+- پس از آزمون دستی، هر باگ جدید فقط روی همین شاخه رفع و دوباره تست می‌شود. در حال حاضر هیچ مورد CI باز یا شکست‌خورده‌ای برای commit تأییدشده باقی نمانده است.
+
+**وضعیت نهایی:** شاخه برای دریافت و آزمون محلی آماده است؛ آمادهٔ ادغام اعلام نمی‌شود تا نتیجهٔ آزمون دستی روی WAMP مشخص شود.
+
+**اقدام بعدی:** دریافت همین شاخه در `C:\\wamp64\\www\\lenya` با `git fetch origin` و `git switch --track -c feature/hotel-reservation-payment-account-guide origin/feature/hotel-reservation-payment-account-guide` (فقط در صورت clean بودن working tree). سپس `composer install`، `npm ci`، `php artisan migrate`، `npm run build` و آزمون مرورگر اجرا شود.
+
+**حاکمیت:** فقط `feature/hotel-reservation-payment-account-guide`؛ بدون merge/rebase به development یا main؛ main دست‌نخورده؛ بدون PR یا merge مگر با اجازهٔ صریح.
