@@ -1166,15 +1166,15 @@ void test('gaming result correction fields stay collapsed until requested and af
     );
     assert.match(
         page,
-        /hidden=\{\s*matchResultCorrectionOpen\[session\.id\] !== true\s*\}/,
+        /hidden=\{\s*matchResultCorrectionOpen\s*\[\s*session\.id\s*\]\s*!==\s*true\s*\}/,
     );
     assert.match(
         page,
-        /aria-expanded=\{\s*matchResultCorrectionOpen\[session\.id\] === true\s*\}/,
+        /aria-expanded=\{\s*matchResultCorrectionOpen\s*\[\s*session\.id\s*\]\s*===\s*true\s*\}/,
     );
     assert.match(
         page,
-        /\[session\.id\]: current\[session\.id\] !== true/,
+        /\[session\.id\]: current\s*\[\s*session\.id\s*\]\s*!==\s*true/,
     );
     assert.match(
         page,
