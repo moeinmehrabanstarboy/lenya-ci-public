@@ -159,36 +159,38 @@ export default function FinancialAnalyticsPage() {
                     description="بازه زمانی تحلیل مالی را انتخاب کنید."
                 >
                     <form
-                    onSubmit={submit}
-                    className="flex flex-wrap items-end gap-3 "
-                >
-                    <label className="space-y-1 text-sm">
-                        از تاریخ
-                        <PersianDateInput
-                            type="date"
-                            className="block h-10 rounded-md border bg-background px-3"
-                            value={form.data.from}
-                            onChange={(e) =>
-                                form.setData('from', e.target.value)
-                            }
-                        />
-                    </label>
-                    <label className="space-y-1 text-sm">
-                        تا تاریخ
-                        <PersianDateInput
-                            type="date"
-                            className="block h-10 rounded-md border bg-background px-3"
-                            value={form.data.to}
-                            onChange={(e) => form.setData('to', e.target.value)}
-                        />
-                    </label>
-                    <button
-                        disabled={form.processing}
-                        className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+                        onSubmit={submit}
+                        className="flex flex-wrap items-end gap-3"
                     >
-                        اعمال بازه
-                    </button>
-                </form>
+                        <label className="space-y-1 text-sm">
+                            از تاریخ
+                            <PersianDateInput
+                                type="date"
+                                className="block h-10 rounded-md border bg-background px-3"
+                                value={form.data.from}
+                                onChange={(e) =>
+                                    form.setData('from', e.target.value)
+                                }
+                            />
+                        </label>
+                        <label className="space-y-1 text-sm">
+                            تا تاریخ
+                            <PersianDateInput
+                                type="date"
+                                className="block h-10 rounded-md border bg-background px-3"
+                                value={form.data.to}
+                                onChange={(e) =>
+                                    form.setData('to', e.target.value)
+                                }
+                            />
+                        </label>
+                        <button
+                            disabled={form.processing}
+                            className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+                        >
+                            اعمال بازه
+                        </button>
+                    </form>
                 </BusinessTaskSection>
                 <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="rounded-xl border p-4">

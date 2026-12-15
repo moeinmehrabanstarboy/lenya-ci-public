@@ -102,139 +102,150 @@ export default function FinancialBalancesPage() {
                     ))}
                 {props.canManage && (
                     <BusinessTaskSection
-                    className="financial-opening-balance-card"
-                    title="ثبت مانده افتتاحیه"
-                    description="مانده افتتاحیه حساب را با ارز و شعبه صحیح ثبت کنید."
-                >
-                    <form
-                        onSubmit={submit}
-                        className="grid gap-3  md:grid-cols-2"
+                        className="financial-opening-balance-card"
+                        title="ثبت مانده افتتاحیه"
+                        description="مانده افتتاحیه حساب را با ارز و شعبه صحیح ثبت کنید."
                     >
-                        <label className="space-y-1 text-sm">
-                            نوع مانده
-                            <select
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                                value={form.data.kind}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'kind',
-                                        e.target.value as 'asset' | 'liability',
-                                    )
-                                }
-                            >
-                                <option value="asset">دارایی غیرنقدی</option>
-                                <option value="liability">بدهی</option>
-                            </select>
-                        </label>
-                        <label className="space-y-1 text-sm">
-                            نام
-                            <input
-                                required
-                                maxLength={180}
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                                value={form.data.name}
-                                onChange={(e) =>
-                                    form.setData('name', e.target.value)
-                                }
-                            />
-                        </label>
-                        <label className="space-y-1 text-sm">
-                            حساب سرفصل
-                            <select
-                                required
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                                value={form.data.account_id}
-                                onChange={(e) =>
-                                    form.setData('account_id', e.target.value)
-                                }
-                            >
-                                <option value="">انتخاب حساب</option>
-                                {props.accounts
-                                    .filter(
-                                        (a) =>
-                                            a.account_type === form.data.kind,
-                                    )
-                                    .map((a) => (
-                                        <option key={a.id} value={a.id}>
-                                            {a.code} · {a.name}
-                                        </option>
-                                    ))}
-                            </select>
-                        </label>
-                        <label className="space-y-1 text-sm">
-                            حساب مقابل افتتاحیه
-                            <select
-                                required
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                                value={form.data.counter_chart_account_id}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'counter_chart_account_id',
-                                        e.target.value,
-                                    )
-                                }
-                            >
-                                <option value="">انتخاب حساب مقابل</option>
-                                {props.accounts
-                                    .filter(
-                                        (a) =>
-                                            a.id.toString() !==
-                                            form.data.account_id,
-                                    )
-                                    .map((a) => (
-                                        <option key={a.id} value={a.id}>
-                                            {a.code} · {a.name}
-                                        </option>
-                                    ))}
-                            </select>
-                        </label>
-                        <label className="space-y-1 text-sm">
-                            مبلغ
-                            <MoneyInput
-                                required
-                                value={form.data.amount}
-                                onValueChange={(value) =>
-                                    form.setData('amount', value)
-                                }
-                                currency={props.workspace.currency}
-                            />
-                        </label>
-                        <label className="space-y-1 text-sm">
-                            تاریخ مؤثر ({props.workspace.timezone})
-                            <PersianDateInput
-                                required
-                                type="date"
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                                value={form.data.effective_date}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'effective_date',
-                                        e.target.value,
-                                    )
-                                }
-                            />
-                        </label>
-                        <label className="space-y-1 text-sm">
-                            مرجع
-                            <input
-                                maxLength={100}
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                                value={form.data.reference}
-                                onChange={(e) =>
-                                    form.setData('reference', e.target.value)
-                                }
-                            />
-                        </label>
-                        <button
-                            disabled={form.processing}
-                            className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                        <form
+                            onSubmit={submit}
+                            className="grid gap-3 md:grid-cols-2"
                         >
-                            {form.processing
-                                ? 'در حال ثبت…'
-                                : 'ثبت دارایی / بدهی'}
-                        </button>
-                    </form>
-                </BusinessTaskSection>
+                            <label className="space-y-1 text-sm">
+                                نوع مانده
+                                <select
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={form.data.kind}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'kind',
+                                            e.target.value as
+                                                | 'asset'
+                                                | 'liability',
+                                        )
+                                    }
+                                >
+                                    <option value="asset">
+                                        دارایی غیرنقدی
+                                    </option>
+                                    <option value="liability">بدهی</option>
+                                </select>
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                نام
+                                <input
+                                    required
+                                    maxLength={180}
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={form.data.name}
+                                    onChange={(e) =>
+                                        form.setData('name', e.target.value)
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                حساب سرفصل
+                                <select
+                                    required
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={form.data.account_id}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'account_id',
+                                            e.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">انتخاب حساب</option>
+                                    {props.accounts
+                                        .filter(
+                                            (a) =>
+                                                a.account_type ===
+                                                form.data.kind,
+                                        )
+                                        .map((a) => (
+                                            <option key={a.id} value={a.id}>
+                                                {a.code} · {a.name}
+                                            </option>
+                                        ))}
+                                </select>
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                حساب مقابل افتتاحیه
+                                <select
+                                    required
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={form.data.counter_chart_account_id}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'counter_chart_account_id',
+                                            e.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">انتخاب حساب مقابل</option>
+                                    {props.accounts
+                                        .filter(
+                                            (a) =>
+                                                a.id.toString() !==
+                                                form.data.account_id,
+                                        )
+                                        .map((a) => (
+                                            <option key={a.id} value={a.id}>
+                                                {a.code} · {a.name}
+                                            </option>
+                                        ))}
+                                </select>
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                مبلغ
+                                <MoneyInput
+                                    required
+                                    value={form.data.amount}
+                                    onValueChange={(value) =>
+                                        form.setData('amount', value)
+                                    }
+                                    currency={props.workspace.currency}
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                تاریخ مؤثر ({props.workspace.timezone})
+                                <PersianDateInput
+                                    required
+                                    type="date"
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={form.data.effective_date}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'effective_date',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                مرجع
+                                <input
+                                    maxLength={100}
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={form.data.reference}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'reference',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <button
+                                disabled={form.processing}
+                                className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                            >
+                                {form.processing
+                                    ? 'در حال ثبت…'
+                                    : 'ثبت دارایی / بدهی'}
+                            </button>
+                        </form>
+                    </BusinessTaskSection>
                 )}
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">سوابق ثبت‌شده</h2>

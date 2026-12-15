@@ -66,7 +66,10 @@ export default function ApiTokensIndex({
     return (
         <>
             <Head title="توکن‌های API" />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--api-tokens mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--api-tokens mx-auto max-w-5xl space-y-6 p-4 md:p-8"
+            >
                 <header>
                     <h1 className="text-2xl font-bold">مدیریت API Token</h1>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -114,8 +117,7 @@ export default function ApiTokensIndex({
                         title="ایجاد توکن"
                         description="توکن دسترسی محدود برای اتصال نرم‌افزار بیرونی ایجاد کنید."
                     >
-                        <form
-                            onSubmit={submit} className="mt-4 space-y-4">
+                        <form onSubmit={submit} className="mt-4 space-y-4">
                             <div>
                                 <Label htmlFor="token-name">نام اتصال</Label>
                                 <Input

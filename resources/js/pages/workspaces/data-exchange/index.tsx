@@ -154,7 +154,10 @@ export default function DataExchangeIndex({
     return (
         <>
             <Head title={'ورود و خروج داده ـ ' + workspace.name} />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--data-exchange mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--data-exchange mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header>
                     <h1 className="text-2xl font-bold">
                         مرکز ورود و خروج داده
@@ -186,12 +189,12 @@ export default function DataExchangeIndex({
                 ) : null}
 
                 <BusinessTaskSection
-                        className="min-w-0"
-                        title="شروع Import"
-                        description="فایل CSV یا XLSX را بارگذاری کنید؛ پیش‌نمایش و اعتبارسنجی پیش از ثبت نهایی انجام می‌شود."
-                    >
-                        <form
-                            onSubmit={submit}
+                    className="min-w-0"
+                    title="شروع Import"
+                    description="فایل CSV یا XLSX را بارگذاری کنید؛ پیش‌نمایش و اعتبارسنجی پیش از ثبت نهایی انجام می‌شود."
+                >
+                    <form
+                        onSubmit={submit}
                         className="mt-4 grid gap-4 md:grid-cols-3"
                     >
                         <div>
@@ -257,12 +260,11 @@ export default function DataExchangeIndex({
                 </BusinessTaskSection>
 
                 <BusinessTaskSection
-                        className="min-w-0"
-                        title="ساخت خروجی Excel / CSV"
-                        description="خروجی در صف ساخته می‌شود و دانلود آن تا ۲۴ ساعت و با مجوز فعال امکان‌پذیر است."
-                    >
-                        <form
-                            onSubmit={submitExport} className="mt-4 space-y-4">
+                    className="min-w-0"
+                    title="ساخت خروجی Excel / CSV"
+                    description="خروجی در صف ساخته می‌شود و دانلود آن تا ۲۴ ساعت و با مجوز فعال امکان‌پذیر است."
+                >
+                    <form onSubmit={submitExport} className="mt-4 space-y-4">
                         <div className="grid gap-3 md:grid-cols-3">
                             <label className="grid gap-1 text-sm">
                                 <span>نوع اطلاعات</span>

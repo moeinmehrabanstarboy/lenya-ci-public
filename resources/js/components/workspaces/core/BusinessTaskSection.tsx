@@ -28,11 +28,10 @@ export default function BusinessTaskSection({
     ...cardProps
 }: BusinessTaskSectionProps) {
     return (
-        <Card
-            {...cardProps}
-            className={cn('min-w-0', className)}
-        >
-            <CardHeader className={cn('flex flex-col gap-1.5', headerClassName)}>
+        <Card {...cardProps} className={cn('min-w-0', className)}>
+            <CardHeader
+                className={cn('flex flex-col gap-1.5', headerClassName)}
+            >
                 <CardTitle className="text-base font-semibold">
                     {title}
                 </CardTitle>

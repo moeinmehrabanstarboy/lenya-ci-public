@@ -192,7 +192,10 @@ export default function BankReconciliationPage() {
     return (
         <>
             <Head title={'تطبیق بانکی ـ ' + props.workspace.name} />
-            <div dir="rtl" className="financial-command-page financial-command-page--bank mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="financial-command-page financial-command-page--bank mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="space-y-2">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/ledger'}
@@ -210,15 +213,29 @@ export default function BankReconciliationPage() {
                 </header>
                 {!props.canManage ? (
                     <p className="finance-permission-notice" role="status">
-                        تراکنش‌های بانکی قابل مشاهده‌اند؛ برای ورود فایل، تطبیق یا اصلاح وضعیت، مجوز مدیریت مالی و دسترسی نوشتن لازم است.
+                        تراکنش‌های بانکی قابل مشاهده‌اند؛ برای ورود فایل، تطبیق یا
+                        اصلاح وضعیت، مجوز مدیریت مالی و دسترسی نوشتن لازم است.
                     </p>
-                ) : props.accounts.filter((account) => account.is_active).length === 0 ? (
+                ) : props.accounts.filter((account) => account.is_active)
+                      .length === 0 ? (
                     <div className="finance-prerequisite-notice" role="status">
                         <div>
-                            <p className="font-semibold">حساب بانکی فعالی در این فضای کاری ثبت نشده است.</p>
-                            <p className="mt-1 text-sm">برای ورود صورت‌حساب، ابتدا یک حساب از نوع بانکی بسازید.</p>
+                            <p className="font-semibold">
+                                حساب بانکی فعالی در این فضای کاری ثبت نشده است.
+                            </p>
+                            <p className="mt-1 text-sm">
+                                برای ورود صورت‌حساب، ابتدا یک حساب از نوع بانکی
+                                بسازید.
+                            </p>
                         </div>
-                        <Link className="finance-prerequisite-link" href={'/workspaces/' + props.workspace.id + '/financial-accounts'}>
+                        <Link
+                            className="finance-prerequisite-link"
+                            href={
+                                '/workspaces/' +
+                                props.workspace.id +
+                                '/financial-accounts'
+                            }
+                        >
                             مدیریت حساب‌های مالی
                         </Link>
                     </div>
@@ -241,66 +258,66 @@ export default function BankReconciliationPage() {
                     ))}
                 {props.canManage && (
                     <BusinessTaskSection
-                    className="bank-reconciliation-import-card"
-                    title="ورود تراکنش بانکی"
-                    description="فایل صورت‌حساب را بارگذاری کنید تا تراکنش‌ها برای تطبیق آماده شوند."
-                >
-                    <form
-                        onSubmit={importFile}
-                        className="grid gap-3  md:grid-cols-3"
+                        className="bank-reconciliation-import-card"
+                        title="ورود تراکنش بانکی"
+                        description="فایل صورت‌حساب را بارگذاری کنید تا تراکنش‌ها برای تطبیق آماده شوند."
                     >
-                        <label className="space-y-1 text-sm">
-                            حساب بانکی
-                            <select
-                                required
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                                value={upload.data.financial_account_id}
-                                onChange={(e) =>
-                                    upload.setData(
-                                        'financial_account_id',
-                                        e.target.value,
-                                    )
-                                }
-                            >
-                                <option value="">انتخاب حساب</option>
-                                {props.accounts
-                                    .filter((a) => a.is_active)
-                                    .map((a) => (
-                                        <option key={a.id} value={a.id}>
-                                            {a.name} · {a.currency}
-                                        </option>
-                                    ))}
-                            </select>
-                        </label>
-                        <label className="space-y-1 text-sm">
-                            فایل CSV
-                            <input
-                                required
-                                type="file"
-                                accept=".csv,.txt,text/csv,text/plain"
-                                className="block h-10 w-full rounded-md border bg-background p-2 text-sm"
-                                onChange={(e) =>
-                                    upload.setData(
-                                        'file',
-                                        e.target.files?.[0] ?? null,
-                                    )
-                                }
-                            />
-                        </label>
-                        <button
-                            disabled={
-                                upload.processing ||
-                                !upload.data.file ||
-                                !upload.data.financial_account_id
-                            }
-                            className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                        <form
+                            onSubmit={importFile}
+                            className="grid gap-3 md:grid-cols-3"
                         >
-                            {upload.processing
-                                ? 'در حال ورود…'
-                                : 'ورود تراکنش‌ها'}
-                        </button>
-                    </form>
-                </BusinessTaskSection>
+                            <label className="space-y-1 text-sm">
+                                حساب بانکی
+                                <select
+                                    required
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={upload.data.financial_account_id}
+                                    onChange={(e) =>
+                                        upload.setData(
+                                            'financial_account_id',
+                                            e.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">انتخاب حساب</option>
+                                    {props.accounts
+                                        .filter((a) => a.is_active)
+                                        .map((a) => (
+                                            <option key={a.id} value={a.id}>
+                                                {a.name} · {a.currency}
+                                            </option>
+                                        ))}
+                                </select>
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                فایل CSV
+                                <input
+                                    required
+                                    type="file"
+                                    accept=".csv,.txt,text/csv,text/plain"
+                                    className="block h-10 w-full rounded-md border bg-background p-2 text-sm"
+                                    onChange={(e) =>
+                                        upload.setData(
+                                            'file',
+                                            e.target.files?.[0] ?? null,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <button
+                                disabled={
+                                    upload.processing ||
+                                    !upload.data.file ||
+                                    !upload.data.financial_account_id
+                                }
+                                className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                            >
+                                {upload.processing
+                                    ? 'در حال ورود…'
+                                    : 'ورود تراکنش‌ها'}
+                            </button>
+                        </form>
+                    </BusinessTaskSection>
                 )}
                 <form
                     onSubmit={(e) => {

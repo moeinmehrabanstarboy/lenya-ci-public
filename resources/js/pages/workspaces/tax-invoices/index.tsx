@@ -567,163 +567,175 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                     {props.canManage ? (
                         <BusinessTaskSection
                             className="tax-profile-create-card"
-                            title={selectedProfileId === null ? 'ثبت پروفایل جدید' : 'ویرایش پروفایل مالیاتی'}
+                            title={
+                                selectedProfileId === null
+                                    ? 'ثبت پروفایل جدید'
+                                    : 'ویرایش پروفایل مالیاتی'
+                            }
                             description="اطلاعات هویتی و دامنه پروفایل مالیاتی را ثبت کنید."
                         >
-                            <form
-                            onSubmit={saveProfile}
-                            className="space-y-4 "
-                        ><div className="grid gap-4 md:grid-cols-2">
-                                <div className="space-y-2">
-                                    <Label htmlFor="tax-branch">
-                                        دامنه پروفایل
-                                    </Label>
-                                    <select
-                                        id="tax-branch"
-                                        value={profileForm.data.branch_id}
-                                        onChange={(event) =>
-                                            profileForm.setData(
-                                                'branch_id',
-                                                event.target.value,
-                                            )
-                                        }
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                    >
-                                        {props.canManageWorkspaceProfile ? (
-                                            <option value="">
-                                                کل فضای کاری
-                                            </option>
-                                        ) : null}
-                                        {props.branches.map((branch) => (
-                                            <option
-                                                key={branch.id}
-                                                value={branch.id}
-                                            >
-                                                {branch.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <InputError
-                                        message={profileForm.errors.branch_id}
-                                    />
+                            <form onSubmit={saveProfile} className="space-y-4">
+                                <div className="grid gap-4 md:grid-cols-2">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="tax-branch">
+                                            دامنه پروفایل
+                                        </Label>
+                                        <select
+                                            id="tax-branch"
+                                            value={profileForm.data.branch_id}
+                                            onChange={(event) =>
+                                                profileForm.setData(
+                                                    'branch_id',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        >
+                                            {props.canManageWorkspaceProfile ? (
+                                                <option value="">
+                                                    کل فضای کاری
+                                                </option>
+                                            ) : null}
+                                            {props.branches.map((branch) => (
+                                                <option
+                                                    key={branch.id}
+                                                    value={branch.id}
+                                                >
+                                                    {branch.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <InputError
+                                            message={
+                                                profileForm.errors.branch_id
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="tax-seller">
+                                            نام حقوقی مؤدی
+                                        </Label>
+                                        <Input
+                                            id="tax-seller"
+                                            required
+                                            maxLength={180}
+                                            value={
+                                                profileForm.data
+                                                    .seller_legal_name
+                                            }
+                                            onChange={(event) =>
+                                                profileForm.setData(
+                                                    'seller_legal_name',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={
+                                                profileForm.errors
+                                                    .seller_legal_name
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="tax-taxpayer">
+                                            شناسه مؤدی / شناسه ملی
+                                        </Label>
+                                        <Input
+                                            id="tax-taxpayer"
+                                            required
+                                            maxLength={64}
+                                            value={
+                                                profileForm.data
+                                                    .taxpayer_identifier
+                                            }
+                                            onChange={(event) =>
+                                                profileForm.setData(
+                                                    'taxpayer_identifier',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={
+                                                profileForm.errors
+                                                    .taxpayer_identifier
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="tax-terminal">
+                                            شناسه پایانه
+                                        </Label>
+                                        <Input
+                                            id="tax-terminal"
+                                            required
+                                            maxLength={64}
+                                            value={profileForm.data.terminal_id}
+                                            onChange={(event) =>
+                                                profileForm.setData(
+                                                    'terminal_id',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={
+                                                profileForm.errors.terminal_id
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="tax-economic">
+                                            کد اقتصادی (اختیاری)
+                                        </Label>
+                                        <Input
+                                            id="tax-economic"
+                                            maxLength={64}
+                                            value={
+                                                profileForm.data.economic_code
+                                            }
+                                            onChange={(event) =>
+                                                profileForm.setData(
+                                                    'economic_code',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={
+                                                profileForm.errors.economic_code
+                                            }
+                                        />
+                                    </div>
                                 </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="tax-seller">
-                                        نام حقوقی مؤدی
-                                    </Label>
-                                    <Input
-                                        id="tax-seller"
-                                        required
-                                        maxLength={180}
-                                        value={
-                                            profileForm.data.seller_legal_name
-                                        }
-                                        onChange={(event) =>
-                                            profileForm.setData(
-                                                'seller_legal_name',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                    <InputError
-                                        message={
-                                            profileForm.errors.seller_legal_name
-                                        }
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="tax-taxpayer">
-                                        شناسه مؤدی / شناسه ملی
-                                    </Label>
-                                    <Input
-                                        id="tax-taxpayer"
-                                        required
-                                        maxLength={64}
-                                        value={
-                                            profileForm.data.taxpayer_identifier
-                                        }
-                                        onChange={(event) =>
-                                            profileForm.setData(
-                                                'taxpayer_identifier',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                    <InputError
-                                        message={
-                                            profileForm.errors
-                                                .taxpayer_identifier
-                                        }
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="tax-terminal">
-                                        شناسه پایانه
-                                    </Label>
-                                    <Input
-                                        id="tax-terminal"
-                                        required
-                                        maxLength={64}
-                                        value={profileForm.data.terminal_id}
-                                        onChange={(event) =>
-                                            profileForm.setData(
-                                                'terminal_id',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                    <InputError
-                                        message={profileForm.errors.terminal_id}
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="tax-economic">
-                                        کد اقتصادی (اختیاری)
-                                    </Label>
-                                    <Input
-                                        id="tax-economic"
-                                        maxLength={64}
-                                        value={profileForm.data.economic_code}
-                                        onChange={(event) =>
-                                            profileForm.setData(
-                                                'economic_code',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                    <InputError
-                                        message={
-                                            profileForm.errors.economic_code
-                                        }
-                                    />
-                                </div>
-                            </div>
-                            <p className="text-xs leading-6 text-muted-foreground">
-                                مرجع کلید و گواهی در فرم پروفایل نگهداری نمی‌شود.
-                                اعتبارنامه‌ها فقط از مسیر مجزا و با ارائه‌دهنده
-                                امن کلید مدیریت می‌شوند. تا زمان پیکربندی و آزمون
-                                این زیرساخت، امضای صورتحساب فعال نیست.
-                            </p>
-                            <div className="flex flex-wrap gap-2">
-                                <Button
-                                    type="submit"
-                                    disabled={profileForm.processing}
-                                >
-                                    {profileForm.processing
-                                        ? 'در حال ذخیره…'
-                                        : 'ذخیره پیش‌نویس'}
-                                </Button>
-                                {selectedProfileId !== null ? (
+                                <p className="text-xs leading-6 text-muted-foreground">
+                                    مرجع کلید و گواهی در فرم پروفایل نگهداری
+                                    نمی‌شود. اعتبارنامه‌ها فقط از مسیر مجزا و با
+                                    ارائه‌دهنده امن کلید مدیریت می‌شوند. تا زمان
+                                    پیکربندی و آزمون این زیرساخت، امضای صورتحساب
+                                    فعال نیست.
+                                </p>
+                                <div className="flex flex-wrap gap-2">
                                     <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={resetProfile}
+                                        type="submit"
+                                        disabled={profileForm.processing}
                                     >
-                                        لغو ویرایش
+                                        {profileForm.processing
+                                            ? 'در حال ذخیره…'
+                                            : 'ذخیره پیش‌نویس'}
                                     </Button>
-                                ) : null}
-                            </div>
-                        </form>
+                                    {selectedProfileId !== null ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={resetProfile}
+                                        >
+                                            لغو ویرایش
+                                        </Button>
+                                    ) : null}
+                                </div>
+                            </form>
                         </BusinessTaskSection>
                     ) : null}
                 </section>

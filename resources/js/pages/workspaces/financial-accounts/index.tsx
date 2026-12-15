@@ -224,11 +224,11 @@ export default function WorkspaceFinancialAccounts({
 
                 {canManage && (
                     <BusinessTaskSection
-                                className="financial-account-create-card"
-                                title="تعریف حساب جدید"
-                                description="حساب مالی جدید را با نوع، ارز و اطلاعات بانکی ثبت کنید."
-                            >
-                                <form
+                        className="financial-account-create-card"
+                        title="تعریف حساب جدید"
+                        description="حساب مالی جدید را با نوع، ارز و اطلاعات بانکی ثبت کنید."
+                    >
+                        <form
                             onSubmit={submit}
                             className="grid gap-4 md:grid-cols-2"
                         >

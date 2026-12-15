@@ -97,10 +97,7 @@ function hasInlineValidationError(node: ReactNode): boolean {
     });
 }
 
-function findDescendantByName(
-    node: ReactNode,
-    name: string,
-): ReactNode | null {
+function findDescendantByName(node: ReactNode, name: string): ReactNode | null {
     for (const child of Children.toArray(node)) {
         if (!isValidElement(child) || isNestedCard(child)) continue;
         if (componentName(child) === name) return child;
@@ -196,9 +193,7 @@ export default function BusinessTaskCard({
         'CardDescription',
     );
     const title =
-        taskTitle ??
-        propsOf(titleNode).children ??
-        'انجام عملیات کسب‌وکار';
+        taskTitle ?? propsOf(titleNode).children ?? 'انجام عملیات کسب‌وکار';
     const description =
         taskDescription ??
         propsOf(descriptionNode).children ??

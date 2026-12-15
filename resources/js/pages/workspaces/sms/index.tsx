@@ -313,7 +313,10 @@ export default function SmsIndex({
     return (
         <>
             <Head title={'پنل پیامک ـ ' + workspace.name} />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--sms mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--sms mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header>
                     <h1 className="text-2xl font-bold">پنل پیامک</h1>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -626,12 +629,12 @@ export default function SmsIndex({
                     </BusinessTaskSection>
                 </div>
                 <BusinessTaskSection
-                        className="sms-manual-send-card"
-                        title="ارسال دستی"
-                        description="پیام را فقط برای مخاطبی با رضایت معتبر در صف قرار دهید."
-                    >
-                        <form
-                            onSubmit={submitMessage}
+                    className="sms-manual-send-card"
+                    title="ارسال دستی"
+                    description="پیام را فقط برای مخاطبی با رضایت معتبر در صف قرار دهید."
+                >
+                    <form
+                        onSubmit={submitMessage}
                         className="mt-4 grid gap-3 md:grid-cols-3"
                     >
                         <div>
@@ -689,12 +692,11 @@ export default function SmsIndex({
                     </form>
                 </BusinessTaskSection>
                 <BusinessTaskSection
-                        className="sms-bulk-send-card"
-                        title="ارسال گروهی"
-                        description="رضایت هر مخاطب به‌صورت جداگانه بررسی می‌شود؛ ارسال خارج از صف مستقیم انجام نمی‌شود."
-                    >
-                        <form
-                            onSubmit={submitBulk} className="mt-4 space-y-3">
+                    className="sms-bulk-send-card"
+                    title="ارسال گروهی"
+                    description="رضایت هر مخاطب به‌صورت جداگانه بررسی می‌شود؛ ارسال خارج از صف مستقیم انجام نمی‌شود."
+                >
+                    <form onSubmit={submitBulk} className="mt-4 space-y-3">
                         <div>
                             <Label htmlFor="sms-bulk-parties">
                                 مخاطبان (حداکثر ۱۰۰ نفر)

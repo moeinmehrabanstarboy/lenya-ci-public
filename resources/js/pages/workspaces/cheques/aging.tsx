@@ -240,8 +240,6 @@ export default function ChequeAgingPage() {
                     description="روزهای کاری و استثناهای تقویم را برای محاسبه سررسید چک‌ها تعیین کنید."
                 >
                     <div className="space-y-1">
-                        
-                        
                         {!props.workingCalendar.configured ? (
                             <p className="rounded-lg bg-muted/40 p-3 text-xs leading-5">
                                 هنوز تقویم ثبت نشده است؛ فعلاً همه روزهای هفته روز

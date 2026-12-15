@@ -104,12 +104,12 @@ export default function WorkspaceFinancialReport({
                 </header>
 
                 <BusinessTaskSection
-                        className="financial-report-filters-card"
-                        title="فیلتر گزارش"
-                        description="بازه زمانی و شعبه موردنظر را برای تهیه گزارش انتخاب کنید."
-                    >
-                        <form
-                            onSubmit={submit}
+                    className="financial-report-filters-card"
+                    title="فیلتر گزارش"
+                    description="بازه زمانی و شعبه موردنظر را برای تهیه گزارش انتخاب کنید."
+                >
+                    <form
+                        onSubmit={submit}
                         className="grid gap-4 md:grid-cols-4"
                     >
                         <div className="space-y-2">

@@ -151,92 +151,97 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
 
                 {props.canManage ? (
                     <BusinessTaskSection
-                    className="cheque-reminder-create-card"
-                    title="ثبت یادآوری جدید"
-                    description="یادآوری سررسید چک را در صندوق داخلی کاربران دارای مجوز برنامه‌ریزی کنید."
-                >
-                    <form
-                        onSubmit={createReminder}
-                        className="grid gap-4  shadow-sm md:grid-cols-3 dark:border-slate-800 dark:bg-slate-900/70"
+                        className="cheque-reminder-create-card"
+                        title="ثبت یادآوری جدید"
+                        description="یادآوری سررسید چک را در صندوق داخلی کاربران دارای مجوز برنامه‌ریزی کنید."
                     >
-                        <div className="space-y-2 md:col-span-3">
-                            <Label htmlFor="reminder-cheque">چک</Label>
-                            <select
-                                id="reminder-cheque"
-                                required
-                                value={form.data.cheque_id}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'cheque_id',
-                                        event.target.value,
-                                    )
-                                }
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                            >
-                                <option value="">انتخاب چک باز</option>
-                                {props.openCheques.map((cheque) => (
-                                    <option key={cheque.id} value={cheque.id}>
-                                        {cheque.number} ·{' '}
-                                        {cheque.direction === 'incoming'
-                                            ? 'دریافتی'
-                                            : 'صادره'}
-                                        {' · '}
-                                        {cheque.partyName} · {cheque.amount}{' '}
-                                        {cheque.currency}
-                                        {' · '}
-                                        {formatPersianDate(cheque.dueDate)}
-                                    </option>
-                                ))}
-                            </select>
-                            <InputError message={form.errors.cheque_id} />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="reminder-date">تاریخ یادآوری</Label>
-                            <PersianDateInput
-                                id="reminder-date"
-                                type="date"
-                                required
-                                min={props.today}
-                                value={form.data.remind_on}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'remind_on',
-                                        event.target.value,
-                                    )
-                                }
-                            />
-                            <InputError message={form.errors.remind_on} />
-                        </div>
-                        <div className="space-y-2 md:col-span-2">
-                            <Label htmlFor="reminder-note">
-                                یادداشت (اختیاری)
-                            </Label>
-                            <Input
-                                id="reminder-note"
-                                maxLength={255}
-                                value={form.data.note}
-                                onChange={(event) =>
-                                    form.setData('note', event.target.value)
-                                }
-                                placeholder="مثلاً پیگیری با بانک یا طرف حساب"
-                            />
-                            <InputError message={form.errors.note} />
-                        </div>
-                        <div>
-                            <Button
-                                type="submit"
-                                disabled={
-                                    form.processing ||
-                                    props.openCheques.length === 0
-                                }
-                            >
-                                {form.processing
-                                    ? 'در حال ثبت…'
-                                    : 'ثبت یادآوری'}
-                            </Button>
-                        </div>
-                    </form>
-                </BusinessTaskSection>
+                        <form
+                            onSubmit={createReminder}
+                            className="grid gap-4 shadow-sm md:grid-cols-3 dark:border-slate-800 dark:bg-slate-900/70"
+                        >
+                            <div className="space-y-2 md:col-span-3">
+                                <Label htmlFor="reminder-cheque">چک</Label>
+                                <select
+                                    id="reminder-cheque"
+                                    required
+                                    value={form.data.cheque_id}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'cheque_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                >
+                                    <option value="">انتخاب چک باز</option>
+                                    {props.openCheques.map((cheque) => (
+                                        <option
+                                            key={cheque.id}
+                                            value={cheque.id}
+                                        >
+                                            {cheque.number} ·{' '}
+                                            {cheque.direction === 'incoming'
+                                                ? 'دریافتی'
+                                                : 'صادره'}
+                                            {' · '}
+                                            {cheque.partyName} · {cheque.amount}{' '}
+                                            {cheque.currency}
+                                            {' · '}
+                                            {formatPersianDate(cheque.dueDate)}
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError message={form.errors.cheque_id} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="reminder-date">
+                                    تاریخ یادآوری
+                                </Label>
+                                <PersianDateInput
+                                    id="reminder-date"
+                                    type="date"
+                                    required
+                                    min={props.today}
+                                    value={form.data.remind_on}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'remind_on',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                <InputError message={form.errors.remind_on} />
+                            </div>
+                            <div className="space-y-2 md:col-span-2">
+                                <Label htmlFor="reminder-note">
+                                    یادداشت (اختیاری)
+                                </Label>
+                                <Input
+                                    id="reminder-note"
+                                    maxLength={255}
+                                    value={form.data.note}
+                                    onChange={(event) =>
+                                        form.setData('note', event.target.value)
+                                    }
+                                    placeholder="مثلاً پیگیری با بانک یا طرف حساب"
+                                />
+                                <InputError message={form.errors.note} />
+                            </div>
+                            <div>
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        form.processing ||
+                                        props.openCheques.length === 0
+                                    }
+                                >
+                                    {form.processing
+                                        ? 'در حال ثبت…'
+                                        : 'ثبت یادآوری'}
+                                </Button>
+                            </div>
+                        </form>
+                    </BusinessTaskSection>
                 ) : null}
 
                 <section className="space-y-3">

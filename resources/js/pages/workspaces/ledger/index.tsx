@@ -551,12 +551,12 @@ export default function WorkspaceLedger({
                 {canManage && (
                     <>
                         <BusinessTaskSection
-                                className="ledger-transaction-create-card"
-                                title="ثبت تراکنش جدید"
-                                description="نوع تراکنش، حساب، مبلغ و اطلاعات لازم را وارد کنید."
-                            >
-                                <form
-                            onSubmit={submitTransaction}
+                            className="ledger-transaction-create-card"
+                            title="ثبت تراکنش جدید"
+                            description="نوع تراکنش، حساب، مبلغ و اطلاعات لازم را وارد کنید."
+                        >
+                            <form
+                                onSubmit={submitTransaction}
                                 className="grid gap-4 md:grid-cols-2"
                             >
                                 <div className="space-y-2">
@@ -1073,7 +1073,7 @@ export default function WorkspaceLedger({
                                 description="مرکز هزینه جدید ایجاد کنید؛ شناسه به‌صورت خودکار تولید می‌شود."
                             >
                                 <form
-                            onSubmit={submitCostCenter}
+                                    onSubmit={submitCostCenter}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
                                     <p className="text-sm text-muted-foreground">

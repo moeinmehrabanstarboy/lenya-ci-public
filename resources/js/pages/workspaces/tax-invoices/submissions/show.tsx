@@ -263,7 +263,10 @@ export default function TaxInvoiceSubmissionHistoryPage() {
     return (
         <>
             <Head title={'پیگیری صورتحساب #' + item.id} />
-            <div dir="rtl" className="financial-command-page financial-command-page--tax-submission mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="financial-command-page financial-command-page--tax-submission mx-auto max-w-5xl space-y-6 p-4 md:p-8"
+            >
                 <header className="space-y-2">
                     <Link
                         href={
@@ -474,7 +477,6 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                     description="حافظه مالیاتی و نسخه گواهی استفاده‌شده برای Snapshot را به هم متصل کنید؛ این عملیات ارسال صورتحساب نیست."
                 >
                     <div className="space-y-1">
-                        
                         <p className="text-sm text-muted-foreground">
                             اتصال داخلی، حافظه مالیاتی و نسخه گواهی استفاده‌شده
                             برای این Snapshot را ثبت می‌کند؛ این کار ارسال
@@ -782,11 +784,10 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                 {item.status === 'accepted' &&
                 item.lifecycleKind !== 'cancellation' ? (
                     <BusinessTaskSection
-                    className="tax-lifecycle-revision-card"
-                    title="صورتحساب اصلاحی، ابطالی یا برگشت"
-                    description="مشخصات سند جدید را وارد کنید؛ این عملیات فقط پیش‌نویس می‌سازد و ارسال خارجی انجام نمی‌دهد."
-                >
-                        
+                        className="tax-lifecycle-revision-card"
+                        title="صورتحساب اصلاحی، ابطالی یا برگشت"
+                        description="مشخصات سند جدید را وارد کنید؛ این عملیات فقط پیش‌نویس می‌سازد و ارسال خارجی انجام نمی‌دهد."
+                    >
                         <p className="text-sm text-muted-foreground">
                             برای اصلاحی و برگشت، ردیف‌های سند جدید را وارد کنید؛
                             برای ابطالی، ردیف‌ها به‌صورت امن از Snapshot سند اصلی

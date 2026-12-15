@@ -493,11 +493,10 @@ export default function WorkspaceMembers({
 
                 {canInviteMembers && (
                     <BusinessTaskSection
-                    className="workspace-member-invite-card"
-                    title="دعوت عضو جدید"
-                    description="دعوت‌نامه با ایمیل کاربر و محدودیت سهمیه Workspace ایجاد می‌شود."
-                >
-                        
+                        className="workspace-member-invite-card"
+                        title="دعوت عضو جدید"
+                        description="دعوت‌نامه با ایمیل کاربر و محدودیت سهمیه Workspace ایجاد می‌شود."
+                    >
                         <p className="text-sm text-muted-foreground">
                             با ثبت این فرم، دعوت‌نامه در سامانه ایجاد می‌شود.
                             ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته

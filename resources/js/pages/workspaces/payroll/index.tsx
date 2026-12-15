@@ -331,7 +331,10 @@ export default function WorkspacePayrollIndex(props: Props) {
     return (
         <>
             <Head title={'حقوق و دستمزد ـ ' + workspace.name} />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                     <div>
                         <Link
@@ -553,8 +556,15 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <p className="mt-1 text-xs text-muted-foreground">
                                                 {contract.number} ·{' '}
                                                 {contract.employeeCode} ·{' '}
-                                                {formatPersianDate(contract.startsOn)} تا{' '}
-                                                {contract.endsOn ? formatPersianDate(contract.endsOn) : 'بدون پایان'}
+                                                {formatPersianDate(
+                                                    contract.startsOn,
+                                                )}{' '}
+                                                تا{' '}
+                                                {contract.endsOn
+                                                    ? formatPersianDate(
+                                                          contract.endsOn,
+                                                      )
+                                                    : 'بدون پایان'}
                                             </p>
                                             <p className="mt-1 text-xs text-muted-foreground">
                                                 {contract.departmentName ??
@@ -602,437 +612,251 @@ export default function WorkspacePayrollIndex(props: Props) {
                         {canManage ? (
                             <div className="space-y-5">
                                 <BusinessTaskSection
-                            className="payroll-employee-create-card"
-                            title="ثبت پرسنل"
-                            description="اطلاعات هویتی و شغلی پرسنل را در پرونده حقوق ثبت کنید."
-                        >
-                            <form
-                                    onSubmit={(event) => {
-                                        event.preventDefault();
-                                        employeeForm.post(
-                                            '/workspaces/' +
-                                                workspace.id +
-                                                '/payroll/employees',
-                                            {
-                                                preserveScroll: true,
-                                                onSuccess: () =>
-                                                    employeeForm.reset(),
-                                            },
-                                        );
-                                    }}
-                                    className="space-y-4 "
-                                ><div className="space-y-2">
-                                        <Label htmlFor="payroll-employee-code">
-                                            کد پرسنلی
-                                        </Label>
-                                        <Input
-                                            id="payroll-employee-code"
-                                            required
-                                            value={
-                                                employeeForm.data.employee_code
-                                            }
-                                            onChange={(event) =>
-                                                employeeForm.setData(
-                                                    'employee_code',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                        <InputError
-                                            message={
-                                                employeeForm.errors
-                                                    .employee_code
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-employee-full-name">
-                                            نام و نام خانوادگی
-                                        </Label>
-                                        <Input
-                                            id="payroll-employee-full-name"
-                                            required
-                                            value={employeeForm.data.full_name}
-                                            onChange={(event) =>
-                                                employeeForm.setData(
-                                                    'full_name',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                        <InputError
-                                            message={
-                                                employeeForm.errors.full_name
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="employee-national-id">
-                                            کد ملی / شناسه هویتی
-                                        </Label>
-                                        <Input
-                                            id="employee-national-id"
-                                            maxLength={64}
-                                            autoComplete="off"
-                                            dir="ltr"
-                                            value={
-                                                employeeForm.data.national_id
-                                            }
-                                            onChange={(event) =>
-                                                employeeForm.setData(
-                                                    'national_id',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                        <InputError
-                                            message={
-                                                employeeForm.errors.national_id
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="employee-mobile-phone">
-                                            شماره تلفن همراه
-                                        </Label>
-                                        <Input
-                                            id="employee-mobile-phone"
-                                            type="tel"
-                                            maxLength={64}
-                                            autoComplete="tel"
-                                            dir="ltr"
-                                            value={
-                                                employeeForm.data.mobile_phone
-                                            }
-                                            onChange={(event) =>
-                                                employeeForm.setData(
-                                                    'mobile_phone',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                        <InputError
-                                            message={
-                                                employeeForm.errors.mobile_phone
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="employee-work-email">
-                                            ایمیل کاری
-                                        </Label>
-                                        <Input
-                                            id="employee-work-email"
-                                            type="email"
-                                            maxLength={180}
-                                            autoComplete="work email"
-                                            dir="ltr"
-                                            value={employeeForm.data.work_email}
-                                            onChange={(event) =>
-                                                employeeForm.setData(
-                                                    'work_email',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                        <InputError
-                                            message={
-                                                employeeForm.errors.work_email
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="employee-birth-date">
-                                            تاریخ تولد
-                                        </Label>
-                                        <PersianDateInput
-                                            id="employee-birth-date"
-                                            type="date"
-                                            max={employeeForm.data.hired_at}
-                                            value={employeeForm.data.birth_date}
-                                            onChange={(event) =>
-                                                employeeForm.setData(
-                                                    'birth_date',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                        <InputError
-                                            message={
-                                                employeeForm.errors.birth_date
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-employee-hired-at">
-                                            تاریخ استخدام
-                                        </Label>
-                                        <PersianDateInput
-                                            id="payroll-employee-hired-at"
-                                            type="date"
-                                            required
-                                            value={employeeForm.data.hired_at}
-                                            onChange={(event) =>
-                                                employeeForm.setData(
-                                                    'hired_at',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-employee-branch">
-                                            شعبه
-                                        </Label>
-                                        <select
-                                            id="payroll-employee-branch"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                            value={employeeForm.data.branch_id}
-                                            onChange={(event) =>
-                                                employeeForm.setData(
-                                                    'branch_id',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        >
-                                            <option value="">
-                                                کل فضای کاری
-                                            </option>
-                                            {props.branches.map((item) => (
-                                                <option
-                                                    key={item.id}
-                                                    value={item.id}
-                                                >
-                                                    {item.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-employee-cost-center">
-                                            مرکز هزینه
-                                        </Label>
-                                        <select
-                                            id="payroll-employee-cost-center"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                            value={
-                                                employeeForm.data.cost_center_id
-                                            }
-                                            onChange={(event) =>
-                                                employeeForm.setData(
-                                                    'cost_center_id',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        >
-                                            <option value="">انتخاب‌نشده</option>
-                                            {props.costCenters.map((item) => (
-                                                <option
-                                                    key={item.id}
-                                                    value={item.id}
-                                                >
-                                                    {item.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <Button
-                                        type="submit"
-                                        disabled={employeeForm.processing}
+                                    className="payroll-employee-create-card"
+                                    title="ثبت پرسنل"
+                                    description="اطلاعات هویتی و شغلی پرسنل را در پرونده حقوق ثبت کنید."
+                                >
+                                    <form
+                                        onSubmit={(event) => {
+                                            event.preventDefault();
+                                            employeeForm.post(
+                                                '/workspaces/' +
+                                                    workspace.id +
+                                                    '/payroll/employees',
+                                                {
+                                                    preserveScroll: true,
+                                                    onSuccess: () =>
+                                                        employeeForm.reset(),
+                                                },
+                                            );
+                                        }}
+                                        className="space-y-4"
                                     >
-                                        <Plus className="ms-2 size-4" />
-                                        ثبت پرسنل
-                                    </Button>
-                                </form>
-                        </BusinessTaskSection>
-                                <BusinessTaskSection
-                            className="payroll-contract-create-card"
-                            title="ثبت قرارداد کاری"
-                            description="قرارداد کاری و مبنای حقوق پرسنل را تعریف کنید."
-                        >
-                            <form
-                                    onSubmit={(event) => {
-                                        event.preventDefault();
-                                        contractForm.post(
-                                            '/workspaces/' +
-                                                workspace.id +
-                                                '/payroll/contracts',
-                                            {
-                                                preserveScroll: true,
-                                                onSuccess: () =>
-                                                    contractForm.reset(
-                                                        'contract_number',
-                                                        'job_title',
-                                                        'department_name',
-                                                        'base_salary',
-                                                        'weekly_working_hours',
-                                                        'cost_center_id',
-                                                    ),
-                                            },
-                                        );
-                                    }}
-                                    className="space-y-4 "
-                                ><div className="space-y-2">
-                                        <Label htmlFor="payroll-contract-employee">
-                                            پرسنل
-                                        </Label>
-                                        <select
-                                            id="payroll-contract-employee"
-                                            required
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                            value={
-                                                contractForm.data.employee_id
-                                            }
-                                            onChange={(event) =>
-                                                contractForm.setData(
-                                                    'employee_id',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        >
-                                            <option value="">
-                                                انتخاب پرسنل
-                                            </option>
-                                            {props.employees.map((item) => (
-                                                <option
-                                                    key={item.id}
-                                                    value={item.id}
-                                                >
-                                                    {item.code} · {item.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <InputError
-                                            message={
-                                                contractForm.errors.employee_id
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-contract-number">
-                                            شماره قرارداد
-                                        </Label>
-                                        <Input
-                                            id="payroll-contract-number"
-                                            required
-                                            value={
-                                                contractForm.data
-                                                    .contract_number
-                                            }
-                                            onChange={(event) =>
-                                                contractForm.setData(
-                                                    'contract_number',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                        <InputError
-                                            message={
-                                                contractForm.errors
-                                                    .contract_number
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-contract-job-title">
-                                            عنوان شغلی
-                                        </Label>
-                                        <Input
-                                            id="payroll-contract-job-title"
-                                            required
-                                            value={contractForm.data.job_title}
-                                            onChange={(event) =>
-                                                contractForm.setData(
-                                                    'job_title',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-contract-department">
-                                            دپارتمان
-                                        </Label>
-                                        <Input
-                                            id="payroll-contract-department"
-                                            value={
-                                                contractForm.data
-                                                    .department_name
-                                            }
-                                            onChange={(event) =>
-                                                contractForm.setData(
-                                                    'department_name',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                        <InputError
-                                            message={
-                                                contractForm.errors
-                                                    .department_name
-                                            }
-                                        />
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-2">
-                                            <Label htmlFor="payroll-contract-starts-on">
-                                                شروع
+                                            <Label htmlFor="payroll-employee-code">
+                                                کد پرسنلی
+                                            </Label>
+                                            <Input
+                                                id="payroll-employee-code"
+                                                required
+                                                value={
+                                                    employeeForm.data
+                                                        .employee_code
+                                                }
+                                                onChange={(event) =>
+                                                    employeeForm.setData(
+                                                        'employee_code',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    employeeForm.errors
+                                                        .employee_code
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-employee-full-name">
+                                                نام و نام خانوادگی
+                                            </Label>
+                                            <Input
+                                                id="payroll-employee-full-name"
+                                                required
+                                                value={
+                                                    employeeForm.data.full_name
+                                                }
+                                                onChange={(event) =>
+                                                    employeeForm.setData(
+                                                        'full_name',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    employeeForm.errors
+                                                        .full_name
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="employee-national-id">
+                                                کد ملی / شناسه هویتی
+                                            </Label>
+                                            <Input
+                                                id="employee-national-id"
+                                                maxLength={64}
+                                                autoComplete="off"
+                                                dir="ltr"
+                                                value={
+                                                    employeeForm.data
+                                                        .national_id
+                                                }
+                                                onChange={(event) =>
+                                                    employeeForm.setData(
+                                                        'national_id',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    employeeForm.errors
+                                                        .national_id
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="employee-mobile-phone">
+                                                شماره تلفن همراه
+                                            </Label>
+                                            <Input
+                                                id="employee-mobile-phone"
+                                                type="tel"
+                                                maxLength={64}
+                                                autoComplete="tel"
+                                                dir="ltr"
+                                                value={
+                                                    employeeForm.data
+                                                        .mobile_phone
+                                                }
+                                                onChange={(event) =>
+                                                    employeeForm.setData(
+                                                        'mobile_phone',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    employeeForm.errors
+                                                        .mobile_phone
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="employee-work-email">
+                                                ایمیل کاری
+                                            </Label>
+                                            <Input
+                                                id="employee-work-email"
+                                                type="email"
+                                                maxLength={180}
+                                                autoComplete="work email"
+                                                dir="ltr"
+                                                value={
+                                                    employeeForm.data.work_email
+                                                }
+                                                onChange={(event) =>
+                                                    employeeForm.setData(
+                                                        'work_email',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    employeeForm.errors
+                                                        .work_email
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="employee-birth-date">
+                                                تاریخ تولد
                                             </Label>
                                             <PersianDateInput
-                                                id="payroll-contract-starts-on"
+                                                id="employee-birth-date"
+                                                type="date"
+                                                max={employeeForm.data.hired_at}
+                                                value={
+                                                    employeeForm.data.birth_date
+                                                }
+                                                onChange={(event) =>
+                                                    employeeForm.setData(
+                                                        'birth_date',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    employeeForm.errors
+                                                        .birth_date
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-employee-hired-at">
+                                                تاریخ استخدام
+                                            </Label>
+                                            <PersianDateInput
+                                                id="payroll-employee-hired-at"
                                                 type="date"
                                                 required
                                                 value={
-                                                    contractForm.data.starts_on
+                                                    employeeForm.data.hired_at
                                                 }
                                                 onChange={(event) =>
-                                                    contractForm.setData(
-                                                        'starts_on',
+                                                    employeeForm.setData(
+                                                        'hired_at',
                                                         event.target.value,
                                                     )
                                                 }
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label htmlFor="payroll-contract-ends-on">
-                                                پایان
-                                            </Label>
-                                            <PersianDateInput
-                                                id="payroll-contract-ends-on"
-                                                type="date"
-                                                value={
-                                                    contractForm.data.ends_on
-                                                }
-                                                onChange={(event) =>
-                                                    contractForm.setData(
-                                                        'ends_on',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="grid gap-3 md:grid-cols-2">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="payroll-contract-cost-center">
-                                                مرکز هزینه قرارداد
+                                            <Label htmlFor="payroll-employee-branch">
+                                                شعبه
                                             </Label>
                                             <select
-                                                id="payroll-contract-cost-center"
+                                                id="payroll-employee-branch"
                                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={
-                                                    contractForm.data
+                                                    employeeForm.data.branch_id
+                                                }
+                                                onChange={(event) =>
+                                                    employeeForm.setData(
+                                                        'branch_id',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="">
+                                                    کل فضای کاری
+                                                </option>
+                                                {props.branches.map((item) => (
+                                                    <option
+                                                        key={item.id}
+                                                        value={item.id}
+                                                    >
+                                                        {item.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-employee-cost-center">
+                                                مرکز هزینه
+                                            </Label>
+                                            <select
+                                                id="payroll-employee-cost-center"
+                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                value={
+                                                    employeeForm.data
                                                         .cost_center_id
                                                 }
                                                 onChange={(event) =>
-                                                    contractForm.setData(
+                                                    employeeForm.setData(
                                                         'cost_center_id',
                                                         event.target.value,
                                                     )
                                                 }
                                             >
                                                 <option value="">
-                                                    استفاده از مرکز هزینه پرسنل
+                                                    انتخاب‌نشده
                                                 </option>
                                                 {props.costCenters.map(
                                                     (item) => (
@@ -1041,39 +865,101 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                             value={item.id}
                                                         >
                                                             {item.name}
-                                                            {item.branch_id ===
-                                                            null
-                                                                ? ' · عمومی'
-                                                                : ''}
                                                         </option>
                                                     ),
                                                 )}
                                             </select>
+                                        </div>
+                                        <Button
+                                            type="submit"
+                                            disabled={employeeForm.processing}
+                                        >
+                                            <Plus className="ms-2 size-4" />
+                                            ثبت پرسنل
+                                        </Button>
+                                    </form>
+                                </BusinessTaskSection>
+                                <BusinessTaskSection
+                                    className="payroll-contract-create-card"
+                                    title="ثبت قرارداد کاری"
+                                    description="قرارداد کاری و مبنای حقوق پرسنل را تعریف کنید."
+                                >
+                                    <form
+                                        onSubmit={(event) => {
+                                            event.preventDefault();
+                                            contractForm.post(
+                                                '/workspaces/' +
+                                                    workspace.id +
+                                                    '/payroll/contracts',
+                                                {
+                                                    preserveScroll: true,
+                                                    onSuccess: () =>
+                                                        contractForm.reset(
+                                                            'contract_number',
+                                                            'job_title',
+                                                            'department_name',
+                                                            'base_salary',
+                                                            'weekly_working_hours',
+                                                            'cost_center_id',
+                                                        ),
+                                                },
+                                            );
+                                        }}
+                                        className="space-y-4"
+                                    >
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-contract-employee">
+                                                پرسنل
+                                            </Label>
+                                            <select
+                                                id="payroll-contract-employee"
+                                                required
+                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                value={
+                                                    contractForm.data
+                                                        .employee_id
+                                                }
+                                                onChange={(event) =>
+                                                    contractForm.setData(
+                                                        'employee_id',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="">
+                                                    انتخاب پرسنل
+                                                </option>
+                                                {props.employees.map((item) => (
+                                                    <option
+                                                        key={item.id}
+                                                        value={item.id}
+                                                    >
+                                                        {item.code} ·{' '}
+                                                        {item.name}
+                                                    </option>
+                                                ))}
+                                            </select>
                                             <InputError
                                                 message={
                                                     contractForm.errors
-                                                        .cost_center_id
+                                                        .employee_id
                                                 }
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label htmlFor="payroll-contract-weekly-hours">
-                                                ساعات کاری هفتگی (اختیاری)
+                                            <Label htmlFor="payroll-contract-number">
+                                                شماره قرارداد
                                             </Label>
                                             <Input
-                                                id="payroll-contract-weekly-hours"
-                                                type="number"
-                                                inputMode="decimal"
-                                                min="0.01"
-                                                max="168"
-                                                step="0.01"
+                                                id="payroll-contract-number"
+                                                required
                                                 value={
                                                     contractForm.data
-                                                        .weekly_working_hours
+                                                        .contract_number
                                                 }
                                                 onChange={(event) =>
                                                     contractForm.setData(
-                                                        'weekly_working_hours',
+                                                        'contract_number',
                                                         event.target.value,
                                                     )
                                                 }
@@ -1081,126 +967,289 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <InputError
                                                 message={
                                                     contractForm.errors
-                                                        .weekly_working_hours
+                                                        .contract_number
                                                 }
                                             />
                                         </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-contract-pay-frequency">
-                                            دوره پرداخت قرارداد
-                                        </Label>
-                                        <select
-                                            id="payroll-contract-pay-frequency"
-                                            required
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                            value={
-                                                contractForm.data.pay_frequency
-                                            }
-                                            onChange={(event) =>
-                                                contractForm.setData(
-                                                    'pay_frequency',
-                                                    event.target.value,
-                                                )
-                                            }
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-contract-job-title">
+                                                عنوان شغلی
+                                            </Label>
+                                            <Input
+                                                id="payroll-contract-job-title"
+                                                required
+                                                value={
+                                                    contractForm.data.job_title
+                                                }
+                                                onChange={(event) =>
+                                                    contractForm.setData(
+                                                        'job_title',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-contract-department">
+                                                دپارتمان
+                                            </Label>
+                                            <Input
+                                                id="payroll-contract-department"
+                                                value={
+                                                    contractForm.data
+                                                        .department_name
+                                                }
+                                                onChange={(event) =>
+                                                    contractForm.setData(
+                                                        'department_name',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    contractForm.errors
+                                                        .department_name
+                                                }
+                                            />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div className="space-y-2">
+                                                <Label htmlFor="payroll-contract-starts-on">
+                                                    شروع
+                                                </Label>
+                                                <PersianDateInput
+                                                    id="payroll-contract-starts-on"
+                                                    type="date"
+                                                    required
+                                                    value={
+                                                        contractForm.data
+                                                            .starts_on
+                                                    }
+                                                    onChange={(event) =>
+                                                        contractForm.setData(
+                                                            'starts_on',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor="payroll-contract-ends-on">
+                                                    پایان
+                                                </Label>
+                                                <PersianDateInput
+                                                    id="payroll-contract-ends-on"
+                                                    type="date"
+                                                    value={
+                                                        contractForm.data
+                                                            .ends_on
+                                                    }
+                                                    onChange={(event) =>
+                                                        contractForm.setData(
+                                                            'ends_on',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="grid gap-3 md:grid-cols-2">
+                                            <div className="space-y-2">
+                                                <Label htmlFor="payroll-contract-cost-center">
+                                                    مرکز هزینه قرارداد
+                                                </Label>
+                                                <select
+                                                    id="payroll-contract-cost-center"
+                                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                    value={
+                                                        contractForm.data
+                                                            .cost_center_id
+                                                    }
+                                                    onChange={(event) =>
+                                                        contractForm.setData(
+                                                            'cost_center_id',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                >
+                                                    <option value="">
+                                                        استفاده از مرکز هزینه
+                                                        پرسنل
+                                                    </option>
+                                                    {props.costCenters.map(
+                                                        (item) => (
+                                                            <option
+                                                                key={item.id}
+                                                                value={item.id}
+                                                            >
+                                                                {item.name}
+                                                                {item.branch_id ===
+                                                                null
+                                                                    ? ' · عمومی'
+                                                                    : ''}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                                <InputError
+                                                    message={
+                                                        contractForm.errors
+                                                            .cost_center_id
+                                                    }
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor="payroll-contract-weekly-hours">
+                                                    ساعات کاری هفتگی (اختیاری)
+                                                </Label>
+                                                <Input
+                                                    id="payroll-contract-weekly-hours"
+                                                    type="number"
+                                                    inputMode="decimal"
+                                                    min="0.01"
+                                                    max="168"
+                                                    step="0.01"
+                                                    value={
+                                                        contractForm.data
+                                                            .weekly_working_hours
+                                                    }
+                                                    onChange={(event) =>
+                                                        contractForm.setData(
+                                                            'weekly_working_hours',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                />
+                                                <InputError
+                                                    message={
+                                                        contractForm.errors
+                                                            .weekly_working_hours
+                                                    }
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-contract-pay-frequency">
+                                                دوره پرداخت قرارداد
+                                            </Label>
+                                            <select
+                                                id="payroll-contract-pay-frequency"
+                                                required
+                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                value={
+                                                    contractForm.data
+                                                        .pay_frequency
+                                                }
+                                                onChange={(event) =>
+                                                    contractForm.setData(
+                                                        'pay_frequency',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="monthly">
+                                                    ماهانه
+                                                </option>
+                                                <option value="weekly">
+                                                    هفتگی
+                                                </option>
+                                                <option value="daily">
+                                                    روزانه
+                                                </option>
+                                                <option value="hourly">
+                                                    ساعتی
+                                                </option>
+                                            </select>
+                                            <InputError
+                                                message={
+                                                    contractForm.errors
+                                                        .pay_frequency
+                                                }
+                                            />
+                                            <p className="text-xs leading-5 text-muted-foreground">
+                                                {contractForm.data
+                                                    .pay_frequency === 'hourly'
+                                                    ? 'مبلغ پایه نرخ هر ساعت است و از دقایق حضور تأییدشده محاسبه می‌شود.'
+                                                    : contractForm.data
+                                                            .pay_frequency ===
+                                                        'daily'
+                                                      ? 'نرخ روز ثبت می‌شود، اما محاسبه تا تأیید حداقل زمان روز کاری و ضابطه نیم‌روز/کسرکار متوقف است؛ یک دقیقه حضور، روز کامل محسوب نمی‌شود.'
+                                                      : contractForm.data
+                                                              .pay_frequency ===
+                                                          'weekly'
+                                                        ? 'مبلغ پایه برای یک دوره کامل هفت‌روزه است و برای دوره ناقص تسهیم نمی‌شود.'
+                                                        : 'مبلغ پایه برای یک دوره ماهانه ثبت می‌شود.'}{' '}
+                                                محاسبه مرخصی و اضافه‌کاری تا
+                                                تأیید سیاست معتبر قانونی و
+                                                قراردادی، به‌صورت خودکار اعمال
+                                                نمی‌شود.
+                                            </p>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-contract-base-salary">
+                                                {contractForm.data
+                                                    .pay_frequency === 'hourly'
+                                                    ? 'نرخ هر ساعت'
+                                                    : contractForm.data
+                                                            .pay_frequency ===
+                                                        'daily'
+                                                      ? 'نرخ هر روز'
+                                                      : contractForm.data
+                                                              .pay_frequency ===
+                                                          'weekly'
+                                                        ? 'نرخ یک دوره هفتگی'
+                                                        : 'حقوق پایه ماهانه'}
+                                            </Label>
+                                            <Input
+                                                id="payroll-contract-base-salary"
+                                                required
+                                                inputMode="decimal"
+                                                value={
+                                                    contractForm.data
+                                                        .base_salary
+                                                }
+                                                onChange={(event) =>
+                                                    contractForm.setData(
+                                                        'base_salary',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    contractForm.errors
+                                                        .base_salary
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-contract-currency">
+                                                ارز
+                                            </Label>
+                                            <Input
+                                                id="payroll-contract-currency"
+                                                required
+                                                maxLength={3}
+                                                value={
+                                                    contractForm.data.currency
+                                                }
+                                                onChange={(event) =>
+                                                    contractForm.setData(
+                                                        'currency',
+                                                        event.target.value.toUpperCase(),
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                        <Button
+                                            type="submit"
+                                            disabled={contractForm.processing}
                                         >
-                                            <option value="monthly">
-                                                ماهانه
-                                            </option>
-                                            <option value="weekly">
-                                                هفتگی
-                                            </option>
-                                            <option value="daily">
-                                                روزانه
-                                            </option>
-                                            <option value="hourly">
-                                                ساعتی
-                                            </option>
-                                        </select>
-                                        <InputError
-                                            message={
-                                                contractForm.errors
-                                                    .pay_frequency
-                                            }
-                                        />
-                                        <p className="text-xs leading-5 text-muted-foreground">
-                                            {contractForm.data.pay_frequency ===
-                                            'hourly'
-                                                ? 'مبلغ پایه نرخ هر ساعت است و از دقایق حضور تأییدشده محاسبه می‌شود.'
-                                                : contractForm.data
-                                                        .pay_frequency ===
-                                                    'daily'
-                                                  ? 'نرخ روز ثبت می‌شود، اما محاسبه تا تأیید حداقل زمان روز کاری و ضابطه نیم‌روز/کسرکار متوقف است؛ یک دقیقه حضور، روز کامل محسوب نمی‌شود.'
-                                                  : contractForm.data
-                                                          .pay_frequency ===
-                                                      'weekly'
-                                                    ? 'مبلغ پایه برای یک دوره کامل هفت‌روزه است و برای دوره ناقص تسهیم نمی‌شود.'
-                                                    : 'مبلغ پایه برای یک دوره ماهانه ثبت می‌شود.'}{' '}
-                                            محاسبه مرخصی و اضافه‌کاری تا تأیید
-                                            سیاست معتبر قانونی و قراردادی،
-                                            به‌صورت خودکار اعمال نمی‌شود.
-                                        </p>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-contract-base-salary">
-                                            {contractForm.data.pay_frequency ===
-                                            'hourly'
-                                                ? 'نرخ هر ساعت'
-                                                : contractForm.data
-                                                        .pay_frequency ===
-                                                    'daily'
-                                                  ? 'نرخ هر روز'
-                                                  : contractForm.data
-                                                          .pay_frequency ===
-                                                      'weekly'
-                                                    ? 'نرخ یک دوره هفتگی'
-                                                    : 'حقوق پایه ماهانه'}
-                                        </Label>
-                                        <Input
-                                            id="payroll-contract-base-salary"
-                                            required
-                                            inputMode="decimal"
-                                            value={
-                                                contractForm.data.base_salary
-                                            }
-                                            onChange={(event) =>
-                                                contractForm.setData(
-                                                    'base_salary',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                        <InputError
-                                            message={
-                                                contractForm.errors.base_salary
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-contract-currency">
-                                            ارز
-                                        </Label>
-                                        <Input
-                                            id="payroll-contract-currency"
-                                            required
-                                            maxLength={3}
-                                            value={contractForm.data.currency}
-                                            onChange={(event) =>
-                                                contractForm.setData(
-                                                    'currency',
-                                                    event.target.value.toUpperCase(),
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                    <Button
-                                        type="submit"
-                                        disabled={contractForm.processing}
-                                    >
-                                        ثبت قرارداد
-                                    </Button>
-                                </form>
-                        </BusinessTaskSection>
+                                            ثبت قرارداد
+                                        </Button>
+                                    </form>
+                                </BusinessTaskSection>
                             </div>
                         ) : null}
                     </section>
@@ -1215,314 +1264,334 @@ export default function WorkspacePayrollIndex(props: Props) {
                         {canManage ? (
                             <div className="grid gap-6 xl:grid-cols-2">
                                 <BusinessTaskSection
-                            className="payroll-period-create-card"
-                            title="تعریف دوره حقوق"
-                            description="بازه محاسبه و تاریخ پرداخت دوره حقوق را مشخص کنید."
-                        >
-                            <form
-                                    onSubmit={(event) => {
-                                        event.preventDefault();
-                                        periodForm.post(
-                                            '/workspaces/' +
-                                                workspace.id +
-                                                '/payroll/periods',
-                                            {
-                                                preserveScroll: true,
-                                                onSuccess: () =>
-                                                    periodForm.reset(
-                                                        'period_code',
-                                                        'title',
-                                                    ),
-                                            },
-                                        );
-                                    }}
-                                    className="space-y-4 "
-                                ><div className="space-y-2">
-                                        <Label htmlFor="payroll-period-code">
-                                            کد دوره
-                                        </Label>
-                                        <Input
-                                            id="payroll-period-code"
-                                            required
-                                            value={periodForm.data.period_code}
-                                            onChange={(event) =>
-                                                periodForm.setData(
-                                                    'period_code',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                        <InputError
-                                            message={
-                                                periodForm.errors.period_code
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-period-title">
-                                            عنوان
-                                        </Label>
-                                        <Input
-                                            id="payroll-period-title"
-                                            required
-                                            value={periodForm.data.title}
-                                            onChange={(event) =>
-                                                periodForm.setData(
-                                                    'title',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-period-pay-frequency">
-                                            دوره پرداخت
-                                        </Label>
-                                        <select
-                                            id="payroll-period-pay-frequency"
-                                            required
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                            value={
-                                                periodForm.data.pay_frequency
-                                            }
-                                            onChange={(event) =>
-                                                periodForm.setData(
-                                                    'pay_frequency',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        >
-                                            <option value="monthly">
-                                                ماهانه
-                                            </option>
-                                            <option value="hourly">
-                                                ساعتی
-                                            </option>
-                                        </select>
-                                        <InputError
-                                            message={
-                                                periodForm.errors.pay_frequency
-                                            }
-                                        />
-                                        {periodForm.data.pay_frequency ===
-                                        'weekly' ? (
-                                            <p className="text-xs leading-5 text-muted-foreground">
-                                                دوره هفتگی باید دقیقاً هفت روز
-                                                تقویمی باشد. محاسبه دوره ناقص یا
-                                                اعمال مرخصی و اضافه‌کاری تا تعیین
-                                                سیاست معتبر غیرفعال است.
-                                            </p>
-                                        ) : periodForm.data.pay_frequency ===
-                                          'daily' ? (
-                                            <p className="text-xs leading-5 text-muted-foreground">
-                                                محاسبه روزانه بر اساس تعداد
-                                                روزهای حضور تأییدشده انجام
-                                                می‌شود؛ مرخصی و اضافه‌کاری تا
-                                                تعیین سیاست معتبر باعث توقف اجرا
-                                                می‌شود.
-                                            </p>
-                                        ) : periodForm.data.pay_frequency ===
-                                          'hourly' ? (
-                                            <p className="text-xs leading-5 text-muted-foreground">
-                                                دوره ساعتی از مجموع دقایق حضور
-                                                تأییدشده استفاده می‌کند؛ مرخصی و
-                                                اضافه‌کاری تا تعیین سیاست معتبر
-                                                باعث توقف اجرا می‌شود.
-                                            </p>
-                                        ) : null}
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-3">
+                                    className="payroll-period-create-card"
+                                    title="تعریف دوره حقوق"
+                                    description="بازه محاسبه و تاریخ پرداخت دوره حقوق را مشخص کنید."
+                                >
+                                    <form
+                                        onSubmit={(event) => {
+                                            event.preventDefault();
+                                            periodForm.post(
+                                                '/workspaces/' +
+                                                    workspace.id +
+                                                    '/payroll/periods',
+                                                {
+                                                    preserveScroll: true,
+                                                    onSuccess: () =>
+                                                        periodForm.reset(
+                                                            'period_code',
+                                                            'title',
+                                                        ),
+                                                },
+                                            );
+                                        }}
+                                        className="space-y-4"
+                                    >
                                         <div className="space-y-2">
-                                            <Label htmlFor="payroll-period-starts-on">
-                                                از
+                                            <Label htmlFor="payroll-period-code">
+                                                کد دوره
                                             </Label>
-                                            <PersianDateInput
-                                                id="payroll-period-starts-on"
-                                                type="date"
+                                            <Input
+                                                id="payroll-period-code"
                                                 required
                                                 value={
-                                                    periodForm.data.starts_on
+                                                    periodForm.data.period_code
                                                 }
                                                 onChange={(event) =>
                                                     periodForm.setData(
-                                                        'starts_on',
+                                                        'period_code',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    periodForm.errors
+                                                        .period_code
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-period-title">
+                                                عنوان
+                                            </Label>
+                                            <Input
+                                                id="payroll-period-title"
+                                                required
+                                                value={periodForm.data.title}
+                                                onChange={(event) =>
+                                                    periodForm.setData(
+                                                        'title',
                                                         event.target.value,
                                                     )
                                                 }
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label htmlFor="payroll-period-ends-on">
-                                                تا
+                                            <Label htmlFor="payroll-period-pay-frequency">
+                                                دوره پرداخت
                                             </Label>
-                                            <PersianDateInput
-                                                id="payroll-period-ends-on"
-                                                type="date"
+                                            <select
+                                                id="payroll-period-pay-frequency"
                                                 required
-                                                value={periodForm.data.ends_on}
+                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                value={
+                                                    periodForm.data
+                                                        .pay_frequency
+                                                }
                                                 onChange={(event) =>
                                                     periodForm.setData(
-                                                        'ends_on',
+                                                        'pay_frequency',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="monthly">
+                                                    ماهانه
+                                                </option>
+                                                <option value="hourly">
+                                                    ساعتی
+                                                </option>
+                                            </select>
+                                            <InputError
+                                                message={
+                                                    periodForm.errors
+                                                        .pay_frequency
+                                                }
+                                            />
+                                            {periodForm.data.pay_frequency ===
+                                            'weekly' ? (
+                                                <p className="text-xs leading-5 text-muted-foreground">
+                                                    دوره هفتگی باید دقیقاً هفت
+                                                    روز تقویمی باشد. محاسبه دوره
+                                                    ناقص یا اعمال مرخصی و
+                                                    اضافه‌کاری تا تعیین سیاست
+                                                    معتبر غیرفعال است.
+                                                </p>
+                                            ) : periodForm.data
+                                                  .pay_frequency === 'daily' ? (
+                                                <p className="text-xs leading-5 text-muted-foreground">
+                                                    محاسبه روزانه بر اساس تعداد
+                                                    روزهای حضور تأییدشده انجام
+                                                    می‌شود؛ مرخصی و اضافه‌کاری تا
+                                                    تعیین سیاست معتبر باعث توقف
+                                                    اجرا می‌شود.
+                                                </p>
+                                            ) : periodForm.data
+                                                  .pay_frequency ===
+                                              'hourly' ? (
+                                                <p className="text-xs leading-5 text-muted-foreground">
+                                                    دوره ساعتی از مجموع دقایق
+                                                    حضور تأییدشده استفاده می‌کند؛
+                                                    مرخصی و اضافه‌کاری تا تعیین
+                                                    سیاست معتبر باعث توقف اجرا
+                                                    می‌شود.
+                                                </p>
+                                            ) : null}
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div className="space-y-2">
+                                                <Label htmlFor="payroll-period-starts-on">
+                                                    از
+                                                </Label>
+                                                <PersianDateInput
+                                                    id="payroll-period-starts-on"
+                                                    type="date"
+                                                    required
+                                                    value={
+                                                        periodForm.data
+                                                            .starts_on
+                                                    }
+                                                    onChange={(event) =>
+                                                        periodForm.setData(
+                                                            'starts_on',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor="payroll-period-ends-on">
+                                                    تا
+                                                </Label>
+                                                <PersianDateInput
+                                                    id="payroll-period-ends-on"
+                                                    type="date"
+                                                    required
+                                                    value={
+                                                        periodForm.data.ends_on
+                                                    }
+                                                    onChange={(event) =>
+                                                        periodForm.setData(
+                                                            'ends_on',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-period-payable-on">
+                                                تاریخ پرداخت
+                                            </Label>
+                                            <PersianDateInput
+                                                id="payroll-period-payable-on"
+                                                type="date"
+                                                value={
+                                                    periodForm.data.payable_on
+                                                }
+                                                onChange={(event) =>
+                                                    periodForm.setData(
+                                                        'payable_on',
                                                         event.target.value,
                                                     )
                                                 }
                                             />
                                         </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-period-payable-on">
-                                            تاریخ پرداخت
-                                        </Label>
-                                        <PersianDateInput
-                                            id="payroll-period-payable-on"
-                                            type="date"
-                                            value={periodForm.data.payable_on}
-                                            onChange={(event) =>
-                                                periodForm.setData(
-                                                    'payable_on',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                    <Button
-                                        type="submit"
-                                        disabled={periodForm.processing}
-                                    >
-                                        ساخت دوره
-                                    </Button>
-                                </form>
-                        </BusinessTaskSection>
-                                <BusinessTaskSection
-                            className="payroll-run-create-card"
-                            title="ایجاد اجرای حقوق"
-                            description="برای دوره پیش‌نویس انتخاب‌شده اجرای محاسبه حقوق را بسازید."
-                        >
-                            <form
-                                    onSubmit={(event) => {
-                                        event.preventDefault();
-                                        runForm.post(
-                                            '/workspaces/' +
-                                                workspace.id +
-                                                '/payroll/runs',
-                                            {
-                                                preserveScroll: true,
-                                                onSuccess: () =>
-                                                    runForm.reset(
-                                                        'idempotency_key',
-                                                    ),
-                                            },
-                                        );
-                                    }}
-                                    className="space-y-4 "
-                                ><div className="space-y-2">
-                                        <Label htmlFor="payroll-run-period">
-                                            دوره
-                                        </Label>
-                                        <select
-                                            id="payroll-run-period"
-                                            required
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                            value={runForm.data.period_id}
-                                            onChange={(event) =>
-                                                runForm.setData(
-                                                    'period_id',
-                                                    event.target.value,
-                                                )
-                                            }
+                                        <Button
+                                            type="submit"
+                                            disabled={periodForm.processing}
                                         >
-                                            <option value="">
-                                                انتخاب دوره
-                                            </option>
-                                            {props.periods
-                                                .filter(
-                                                    (item) =>
-                                                        item.status === 'draft',
-                                                )
-                                                .map((item) => (
+                                            ساخت دوره
+                                        </Button>
+                                    </form>
+                                </BusinessTaskSection>
+                                <BusinessTaskSection
+                                    className="payroll-run-create-card"
+                                    title="ایجاد اجرای حقوق"
+                                    description="برای دوره پیش‌نویس انتخاب‌شده اجرای محاسبه حقوق را بسازید."
+                                >
+                                    <form
+                                        onSubmit={(event) => {
+                                            event.preventDefault();
+                                            runForm.post(
+                                                '/workspaces/' +
+                                                    workspace.id +
+                                                    '/payroll/runs',
+                                                {
+                                                    preserveScroll: true,
+                                                    onSuccess: () =>
+                                                        runForm.reset(
+                                                            'idempotency_key',
+                                                        ),
+                                                },
+                                            );
+                                        }}
+                                        className="space-y-4"
+                                    >
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-run-period">
+                                                دوره
+                                            </Label>
+                                            <select
+                                                id="payroll-run-period"
+                                                required
+                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                value={runForm.data.period_id}
+                                                onChange={(event) =>
+                                                    runForm.setData(
+                                                        'period_id',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="">
+                                                    انتخاب دوره
+                                                </option>
+                                                {props.periods
+                                                    .filter(
+                                                        (item) =>
+                                                            item.status ===
+                                                            'draft',
+                                                    )
+                                                    .map((item) => (
+                                                        <option
+                                                            key={item.id}
+                                                            value={item.id}
+                                                        >
+                                                            {item.code} ·{' '}
+                                                            {item.title}
+                                                        </option>
+                                                    ))}
+                                            </select>
+                                            <InputError
+                                                message={
+                                                    runForm.errors.period_id
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-run-branch">
+                                                شعبه
+                                            </Label>
+                                            <select
+                                                id="payroll-run-branch"
+                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                value={runForm.data.branch_id}
+                                                onChange={(event) =>
+                                                    runForm.setData(
+                                                        'branch_id',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="">
+                                                    کل فضای کاری
+                                                </option>
+                                                {props.branches.map((item) => (
                                                     <option
                                                         key={item.id}
                                                         value={item.id}
                                                     >
-                                                        {item.code} ·{' '}
-                                                        {item.title}
+                                                        {item.name}
                                                     </option>
                                                 ))}
-                                        </select>
-                                        <InputError
-                                            message={runForm.errors.period_id}
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-run-branch">
-                                            شعبه
-                                        </Label>
-                                        <select
-                                            id="payroll-run-branch"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                            value={runForm.data.branch_id}
-                                            onChange={(event) =>
-                                                runForm.setData(
-                                                    'branch_id',
-                                                    event.target.value,
-                                                )
-                                            }
+                                            </select>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-run-currency">
+                                                ارز
+                                            </Label>
+                                            <Input
+                                                id="payroll-run-currency"
+                                                required
+                                                maxLength={3}
+                                                value={runForm.data.currency}
+                                                onChange={(event) =>
+                                                    runForm.setData(
+                                                        'currency',
+                                                        event.target.value.toUpperCase(),
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-run-idempotency-key">
+                                                کلید یکتای اجرا
+                                            </Label>
+                                            <Input
+                                                id="payroll-run-idempotency-key"
+                                                required
+                                                minLength={8}
+                                                value={
+                                                    runForm.data.idempotency_key
+                                                }
+                                                onChange={(event) =>
+                                                    runForm.setData(
+                                                        'idempotency_key',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                        <Button
+                                            type="submit"
+                                            disabled={runForm.processing}
                                         >
-                                            <option value="">
-                                                کل فضای کاری
-                                            </option>
-                                            {props.branches.map((item) => (
-                                                <option
-                                                    key={item.id}
-                                                    value={item.id}
-                                                >
-                                                    {item.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-run-currency">
-                                            ارز
-                                        </Label>
-                                        <Input
-                                            id="payroll-run-currency"
-                                            required
-                                            maxLength={3}
-                                            value={runForm.data.currency}
-                                            onChange={(event) =>
-                                                runForm.setData(
-                                                    'currency',
-                                                    event.target.value.toUpperCase(),
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-run-idempotency-key">
-                                            کلید یکتای اجرا
-                                        </Label>
-                                        <Input
-                                            id="payroll-run-idempotency-key"
-                                            required
-                                            minLength={8}
-                                            value={runForm.data.idempotency_key}
-                                            onChange={(event) =>
-                                                runForm.setData(
-                                                    'idempotency_key',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                    <Button
-                                        type="submit"
-                                        disabled={runForm.processing}
-                                    >
-                                        ایجاد اجرا
-                                    </Button>
-                                </form>
-                        </BusinessTaskSection>
+                                            ایجاد اجرا
+                                        </Button>
+                                    </form>
+                                </BusinessTaskSection>
                             </div>
                         ) : null}
 
@@ -1543,9 +1612,14 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 {period.title} · {period.code}
                                             </p>
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                {formatPersianDate(period.startsOn)} تا{' '}
-                                                {formatPersianDate(period.endsOn)} · اجراها:{' '}
-                                                {period.runsCount} ·{' '}
+                                                {formatPersianDate(
+                                                    period.startsOn,
+                                                )}{' '}
+                                                تا{' '}
+                                                {formatPersianDate(
+                                                    period.endsOn,
+                                                )}{' '}
+                                                · اجراها: {period.runsCount} ·{' '}
                                                 {statusText[period.status] ??
                                                     period.status}
                                             </p>
@@ -1893,7 +1967,11 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 {rule.reviewedBy ?? 'ثبت‌نشده'}
                                                 {' · '}
                                                 زمان تأیید:{' '}
-                                                {rule.reviewedAt ? formatPersianDateTime(rule.reviewedAt) : 'ثبت‌نشده'}
+                                                {rule.reviewedAt
+                                                    ? formatPersianDateTime(
+                                                          rule.reviewedAt,
+                                                      )
+                                                    : 'ثبت‌نشده'}
                                             </p>
                                         ) : null}
                                         {canManage &&
@@ -1919,204 +1997,217 @@ export default function WorkspacePayrollIndex(props: Props) {
                         </div>
                         {canManage ? (
                             <BusinessTaskSection
-                            className="payroll-rules-create-card"
-                            title="ثبت نسخه جدید قواعد"
-                            description="قواعد مالیات یا بیمه را ابتدا به‌صورت پیش‌نویس ثبت کنید تا بازبینی شود."
-                        >
-                            <form
-                                onSubmit={submitRules}
-                                className="space-y-4 "
-                            ><div className="space-y-2">
-                                    <Label htmlFor="payroll-rule-type">
-                                        نوع
-                                    </Label>
-                                    <select
-                                        id="payroll-rule-type"
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                        value={ruleForm.data.rule_type}
-                                        onChange={(event) => {
-                                            const type = event.target.value;
-                                            ruleForm.setData('rule_type', type);
-                                            ruleForm.setData(
-                                                'rules_json',
-                                                type === 'income_tax'
-                                                    ? taxDefaults
-                                                    : insuranceDefaults,
-                                            );
-                                        }}
-                                    >
-                                        <option value="income_tax">
-                                            مالیات حقوق
-                                        </option>
-                                        <option value="social_insurance">
-                                            بیمه تأمین اجتماعی
-                                        </option>
-                                    </select>
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="payroll-rule-version">
-                                        نسخه
-                                    </Label>
-                                    <Input
-                                        id="payroll-rule-version"
-                                        required
-                                        value={ruleForm.data.version}
-                                        onChange={(event) =>
-                                            ruleForm.setData(
-                                                'version',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                    <InputError
-                                        message={ruleForm.errors.version}
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="payroll-rule-name">
-                                        عنوان
-                                    </Label>
-                                    <Input
-                                        id="payroll-rule-name"
-                                        required
-                                        value={ruleForm.data.name}
-                                        onChange={(event) =>
-                                            ruleForm.setData(
-                                                'name',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                </div>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-rule-effective-from">
-                                            شروع اعتبار
-                                        </Label>
-                                        <PersianDateInput
-                                            id="payroll-rule-effective-from"
-                                            type="date"
-                                            required
-                                            value={ruleForm.data.effective_from}
-                                            onChange={(event) =>
-                                                ruleForm.setData(
-                                                    'effective_from',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="payroll-rule-effective-to">
-                                            پایان اعتبار
-                                        </Label>
-                                        <PersianDateInput
-                                            id="payroll-rule-effective-to"
-                                            type="date"
-                                            value={ruleForm.data.effective_to}
-                                            onChange={(event) =>
-                                                ruleForm.setData(
-                                                    'effective_to',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="payroll-rule-source-authority">
-                                        مرجع صادرکننده
-                                    </Label>
-                                    <Input
-                                        id="payroll-rule-source-authority"
-                                        value={ruleForm.data.source_authority}
-                                        onChange={(event) =>
-                                            ruleForm.setData(
-                                                'source_authority',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="payroll-rule-source-reference">
-                                        شناسه سند
-                                    </Label>
-                                    <Input
-                                        id="payroll-rule-source-reference"
-                                        value={ruleForm.data.source_reference}
-                                        onChange={(event) =>
-                                            ruleForm.setData(
-                                                'source_reference',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="payroll-rule-source-document-date">
-                                        تاریخ سند
-                                    </Label>
-                                    <PersianDateInput
-                                        id="payroll-rule-source-document-date"
-                                        type="date"
-                                        value={
-                                            ruleForm.data.source_document_date
-                                        }
-                                        onChange={(event) =>
-                                            ruleForm.setData(
-                                                'source_document_date',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="payroll-rule-source-url">
-                                        نشانی رسمی
-                                    </Label>
-                                    <Input
-                                        id="payroll-rule-source-url"
-                                        type="url"
-                                        value={ruleForm.data.source_url}
-                                        onChange={(event) =>
-                                            ruleForm.setData(
-                                                'source_url',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="payroll-rule-rules-json">
-                                        قواعد (JSON)
-                                    </Label>
-                                    <textarea
-                                        id="payroll-rule-rules-json"
-                                        dir="ltr"
-                                        rows={10}
-                                        className="w-full rounded-md border bg-background p-3 font-mono text-xs"
-                                        value={ruleForm.data.rules_json}
-                                        onChange={(event) =>
-                                            ruleForm.setData(
-                                                'rules_json',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    نرخ‌های نمونه صفرند؛ فعال‌سازی نیازمند بررسی
-                                    سند رسمی است.
-                                </p>
-                                <Button
-                                    type="submit"
-                                    disabled={ruleForm.processing}
+                                className="payroll-rules-create-card"
+                                title="ثبت نسخه جدید قواعد"
+                                description="قواعد مالیات یا بیمه را ابتدا به‌صورت پیش‌نویس ثبت کنید تا بازبینی شود."
+                            >
+                                <form
+                                    onSubmit={submitRules}
+                                    className="space-y-4"
                                 >
-                                    ذخیره پیش‌نویس
-                                </Button>
-                            </form>
-                        </BusinessTaskSection>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="payroll-rule-type">
+                                            نوع
+                                        </Label>
+                                        <select
+                                            id="payroll-rule-type"
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            value={ruleForm.data.rule_type}
+                                            onChange={(event) => {
+                                                const type = event.target.value;
+                                                ruleForm.setData(
+                                                    'rule_type',
+                                                    type,
+                                                );
+                                                ruleForm.setData(
+                                                    'rules_json',
+                                                    type === 'income_tax'
+                                                        ? taxDefaults
+                                                        : insuranceDefaults,
+                                                );
+                                            }}
+                                        >
+                                            <option value="income_tax">
+                                                مالیات حقوق
+                                            </option>
+                                            <option value="social_insurance">
+                                                بیمه تأمین اجتماعی
+                                            </option>
+                                        </select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="payroll-rule-version">
+                                            نسخه
+                                        </Label>
+                                        <Input
+                                            id="payroll-rule-version"
+                                            required
+                                            value={ruleForm.data.version}
+                                            onChange={(event) =>
+                                                ruleForm.setData(
+                                                    'version',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={ruleForm.errors.version}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="payroll-rule-name">
+                                            عنوان
+                                        </Label>
+                                        <Input
+                                            id="payroll-rule-name"
+                                            required
+                                            value={ruleForm.data.name}
+                                            onChange={(event) =>
+                                                ruleForm.setData(
+                                                    'name',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-rule-effective-from">
+                                                شروع اعتبار
+                                            </Label>
+                                            <PersianDateInput
+                                                id="payroll-rule-effective-from"
+                                                type="date"
+                                                required
+                                                value={
+                                                    ruleForm.data.effective_from
+                                                }
+                                                onChange={(event) =>
+                                                    ruleForm.setData(
+                                                        'effective_from',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-rule-effective-to">
+                                                پایان اعتبار
+                                            </Label>
+                                            <PersianDateInput
+                                                id="payroll-rule-effective-to"
+                                                type="date"
+                                                value={
+                                                    ruleForm.data.effective_to
+                                                }
+                                                onChange={(event) =>
+                                                    ruleForm.setData(
+                                                        'effective_to',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="payroll-rule-source-authority">
+                                            مرجع صادرکننده
+                                        </Label>
+                                        <Input
+                                            id="payroll-rule-source-authority"
+                                            value={
+                                                ruleForm.data.source_authority
+                                            }
+                                            onChange={(event) =>
+                                                ruleForm.setData(
+                                                    'source_authority',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="payroll-rule-source-reference">
+                                            شناسه سند
+                                        </Label>
+                                        <Input
+                                            id="payroll-rule-source-reference"
+                                            value={
+                                                ruleForm.data.source_reference
+                                            }
+                                            onChange={(event) =>
+                                                ruleForm.setData(
+                                                    'source_reference',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="payroll-rule-source-document-date">
+                                            تاریخ سند
+                                        </Label>
+                                        <PersianDateInput
+                                            id="payroll-rule-source-document-date"
+                                            type="date"
+                                            value={
+                                                ruleForm.data
+                                                    .source_document_date
+                                            }
+                                            onChange={(event) =>
+                                                ruleForm.setData(
+                                                    'source_document_date',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="payroll-rule-source-url">
+                                            نشانی رسمی
+                                        </Label>
+                                        <Input
+                                            id="payroll-rule-source-url"
+                                            type="url"
+                                            value={ruleForm.data.source_url}
+                                            onChange={(event) =>
+                                                ruleForm.setData(
+                                                    'source_url',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="payroll-rule-rules-json">
+                                            قواعد (JSON)
+                                        </Label>
+                                        <textarea
+                                            id="payroll-rule-rules-json"
+                                            dir="ltr"
+                                            rows={10}
+                                            className="w-full rounded-md border bg-background p-3 font-mono text-xs"
+                                            value={ruleForm.data.rules_json}
+                                            onChange={(event) =>
+                                                ruleForm.setData(
+                                                    'rules_json',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <p className="text-xs text-muted-foreground">
+                                        نرخ‌های نمونه صفرند؛ فعال‌سازی نیازمند
+                                        بررسی سند رسمی است.
+                                    </p>
+                                    <Button
+                                        type="submit"
+                                        disabled={ruleForm.processing}
+                                    >
+                                        ذخیره پیش‌نویس
+                                    </Button>
+                                </form>
+                            </BusinessTaskSection>
                         ) : null}
                     </section>
                 ) : null}

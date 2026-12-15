@@ -337,7 +337,7 @@ export default function WorkspaceBranches({
                 )}
 
                 {canManageBranches && (
-<BusinessTaskSection
+                    <BusinessTaskSection
                         id="branch-form"
                         className="workspace-branches-form scroll-mt-6"
                         title={editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'}

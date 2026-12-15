@@ -188,7 +188,10 @@ export default function OrganizationBranchReport({
     return (
         <>
             <Head title={'گزارش شعب ـ ' + organization.name} />
-            <div dir="rtl" className="workspace-branch-reports-page mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-branch-reports-page mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="workspace-branch-reports-header space-y-3">
                     <Link
                         href={'/workspaces/' + workspace.id + '/branches'}
@@ -236,7 +239,6 @@ export default function OrganizationBranchReport({
                             aria-hidden="true"
                             className="size-4 text-muted-foreground"
                         />
-                        
                     </div>
                     <form
                         onSubmit={submit}
