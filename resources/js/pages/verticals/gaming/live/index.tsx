@@ -315,11 +315,11 @@ export default function GamingLiveOperations() {
     const stationSessionDialog =
         stationSessionDialogId === null
             ? null
-            : (stationSessionDialogSnapshot?.id === stationSessionDialogId
-                  ? stationSessionDialogSnapshot
-                  : (sessions.find(
-                        (session) => session.id === stationSessionDialogId,
-                    ) ?? null));
+            : stationSessionDialogSnapshot?.id === stationSessionDialogId
+              ? stationSessionDialogSnapshot
+              : (sessions.find(
+                    (session) => session.id === stationSessionDialogId,
+                ) ?? null);
     const stationSessionDialogStation = stationSessionDialog
         ? stations.find(
               (station) => station.id === stationSessionDialog.stationId,

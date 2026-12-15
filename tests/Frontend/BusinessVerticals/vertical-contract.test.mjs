@@ -1672,7 +1672,10 @@ void test('gaming station dialog retains its completed session and records the p
     const service = readRaw('app/Services/Gaming/GamingCenterService.php');
 
     assert.match(page, /stationSessionDialogSnapshot/);
-    assert.match(page, /stationSessionDialogSnapshot\?\.id === stationSessionDialogId/);
+    assert.match(
+        page,
+        /stationSessionDialogSnapshot\?\.id === stationSessionDialogId/,
+    );
     assert.match(page, /rememberSessionFromResponse\(page, session\.id\)/);
     assert.match(page, /closeStationSessionDialog\(\)/);
     assert.match(page, /router\.visit\(base \+ '\/sessions'/);
@@ -1680,7 +1683,10 @@ void test('gaming station dialog retains its completed session and records the p
     assert.match(page, /روش دریافت وجه و حساب مقصد/);
     assert.match(page, /financialAccountTypeLabel\[\s*account\s*\.type\s*\]/);
     assert.match(page, /payment\.paymentMethod/);
-    assert.match(page, /session\.status === 'completed'[\s\S]*?payBill\(session\)/);
+    assert.match(
+        page,
+        /session\.status === 'completed'[\s\S]*?payBill\(session\)/,
+    );
     assert.match(service, /\$recentCompletedSessions/);
     assert.match(service, /'paymentMethod' => \$paymentAccount\?->type/);
     assert.match(service, /'financialAccountName' => \$paymentAccount\?->name/);
