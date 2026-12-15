@@ -122,11 +122,25 @@ void test('gaming live estimate prorates exact seconds and package overtime with
         packageMinutes: null,
         packagePrice: null,
     };
-    assert.equal(estimateLiveGamingCharge(0, perMinute, 2, 'half_up'), '0.0000');
-    assert.equal(estimateLiveGamingCharge(60, perMinute, 2, 'half_up'), '2.5000');
-    assert.equal(estimateLiveGamingCharge(61, perMinute, 2, 'half_up'), '2.5400');
     assert.equal(
-        estimateLiveGamingCharge(5, { ...perMinute, minimumUnits: 2 }, 2, 'half_up'),
+        estimateLiveGamingCharge(0, perMinute, 2, 'half_up'),
+        '0.0000',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(60, perMinute, 2, 'half_up'),
+        '2.5000',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(61, perMinute, 2, 'half_up'),
+        '2.5400',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(
+            5,
+            { ...perMinute, minimumUnits: 2 },
+            2,
+            'half_up',
+        ),
         '0.2100',
     );
 
@@ -137,11 +151,25 @@ void test('gaming live estimate prorates exact seconds and package overtime with
         packageMinutes: null,
         packagePrice: null,
     };
-    assert.equal(estimateLiveGamingCharge(29, hourly, 0, 'half_up'), '12083.0000');
-    assert.equal(estimateLiveGamingCharge(29, hourly, 2, 'half_up'), '12083.3300');
-    assert.equal(estimateLiveGamingCharge(3600, hourly, 0, 'half_up'), '1500000.0000');
     assert.equal(
-        estimateLiveGamingCharge(29, { ...hourly, minimumUnits: 100 }, 0, 'half_up'),
+        estimateLiveGamingCharge(29, hourly, 0, 'half_up'),
+        '12083.0000',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(29, hourly, 2, 'half_up'),
+        '12083.3300',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(3600, hourly, 0, 'half_up'),
+        '1500000.0000',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(
+            29,
+            { ...hourly, minimumUnits: 100 },
+            0,
+            'half_up',
+        ),
         '12083.0000',
     );
 
@@ -152,13 +180,28 @@ void test('gaming live estimate prorates exact seconds and package overtime with
         packageMinutes: 60,
         packagePrice: '15.5000',
     };
-    assert.equal(estimateLiveGamingCharge(3600, packageBilling, 2, 'half_up'), '15.5000');
-    assert.equal(estimateLiveGamingCharge(3660, packageBilling, 2, 'half_up'), '16.7500');
-    assert.equal(estimateLiveGamingCharge(3661, packageBilling, 2, 'half_up'), '16.7700');
+    assert.equal(
+        estimateLiveGamingCharge(3600, packageBilling, 2, 'half_up'),
+        '15.5000',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(3660, packageBilling, 2, 'half_up'),
+        '16.7500',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(3661, packageBilling, 2, 'half_up'),
+        '16.7700',
+    );
 
     const halfAmount = { ...perMinute, rateAmount: '1.0050' };
-    assert.equal(estimateLiveGamingCharge(60, halfAmount, 2, 'half_up'), '1.0100');
-    assert.equal(estimateLiveGamingCharge(60, halfAmount, 2, 'half_even'), '1.0000');
+    assert.equal(
+        estimateLiveGamingCharge(60, halfAmount, 2, 'half_up'),
+        '1.0100',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(60, halfAmount, 2, 'half_even'),
+        '1.0000',
+    );
 });
 
 void test('gaming waitlist timer runs until session start and freezes on terminal status events', () => {

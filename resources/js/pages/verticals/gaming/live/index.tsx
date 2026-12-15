@@ -1466,8 +1466,10 @@ export default function GamingLiveOperations() {
                                             />
                                         </label>
                                         <p className="text-xs leading-5 text-muted-foreground">
-                                            هزینه بر اساس ثانیه‌های واقعی استفاده محاسبه می‌شود؛
-                                            کمتر از یک واحد کامل هم فقط به نسبت زمان مصرف‌شده هزینه دارد.
+                                            هزینه بر اساس ثانیه‌های واقعی استفاده
+                                            محاسبه می‌شود؛ کمتر از یک واحد کامل
+                                            هم فقط به نسبت زمان مصرف‌شده هزینه
+                                            دارد.
                                         </p>
                                     </div>
                                     <Button
@@ -1514,7 +1516,8 @@ export default function GamingLiveOperations() {
                                                     {
                                                         tariff.billing_unit_minutes
                                                     }{' '}
-                                                    دقیقه · محاسبه بر اساس زمان واقعی
+                                                    دقیقه · محاسبه بر اساس زمان
+                                                    واقعی
                                                 </p>
                                             </div>
                                         </div>

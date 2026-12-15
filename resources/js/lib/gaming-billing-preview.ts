@@ -88,9 +88,7 @@ function prorateCurrencyAmount(
         quotient += 1n;
     }
 
-    return formatAmountUnits(
-        quotient * 10n ** BigInt(4 - safePrecision),
-    );
+    return formatAmountUnits(quotient * 10n ** BigInt(4 - safePrecision));
 }
 
 export function estimateLiveGamingCharge(
@@ -141,10 +139,7 @@ export function estimateLiveGamingCharge(
         );
     }
 
-    if (
-        billing.rateAmount === null ||
-        billing.billingUnitMinutes === null
-    ) {
+    if (billing.rateAmount === null || billing.billingUnitMinutes === null) {
         return null;
     }
 
