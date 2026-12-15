@@ -882,8 +882,6 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('code', 'DRINK-02')
             ->firstOrFail();
 
-
-
         $this->post(route('workspaces.gaming.sessions.start', [
             $workspace->getKey(),
             $branch->id,

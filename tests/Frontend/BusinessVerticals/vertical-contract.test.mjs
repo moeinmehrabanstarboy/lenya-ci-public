@@ -184,7 +184,14 @@ void test('gaming session page uses server-timed, revision-aware start and end o
     assert.ok(page.includes("base + '/sessions/' + session.id + '/end'"));
     assert.ok(page.includes('expected_revision: session.revision'));
     assert.ok(page.includes('idempotency_key: requestKey()'));
-    assert.ok(page.includes('if (!props.canManage) return'));
+    const endSession = page.slice(
+        page.indexOf('function endSession('),
+        page.indexOf('function correctSessionResult('),
+    );
+    assert.match(
+        endSession,
+        /if \(!props\.canManage \|\| submitting\) return;/,
+    );
     assert.ok(page.includes('زمان مرجع سرور'));
     assert.ok(page.includes('stationSessionDialogId'));
     assert.ok(page.includes('توقف و پایان نشست'));
@@ -198,13 +205,15 @@ void test('gaming session page uses server-timed, revision-aware start and end o
     );
     assert.ok(page.includes('preserveState: true'));
     assert.match(
-        page,
-        /onSuccess: \(page\) => \{\s*const refreshedSession = rememberSessionFromResponse\(\s*page,\s*session\.id/,
+        endSession,
+        /onSuccess: \(\) => \{\s*closeStationSessionDialog\(\);[\s\S]*?نشست با موفقیت پایان یافت و فاکتور آن ثبت شد/,
     );
-    assert.match(
-        page,
-        /refreshedSession\?\.status === 'completed'[\s\S]*?setNotice\([\s\S]*?صورتحساب نهایی آماده پرداخت است/,
-    );
+    assert.match(endSession, /onError: \(validationErrors\) =>/);
+    assert.match(endSession, /onHttpException: \(response\) =>/);
+    assert.match(endSession, /onNetworkError: \(\) =>/);
+    assert.equal((endSession.match(/return false;/g) ?? []).length, 2);
+    assert.doesNotMatch(endSession, /router\.reload\(/);
+    assert.match(page, /submitting \? \([\s\S]*?در حال پایان نشست/);
     assert.match(
         page,
         /const fullySettled = refreshedSession\?\.bill[\s\S]*?closeStationSessionDialog\(\)/,
@@ -239,9 +248,9 @@ void test('gaming station tariff selection follows the compatible tariff count',
     );
     const service = readRaw('app/Services/Gaming/GamingCenterService.php');
 
-    assert.match(page, /stationTariffOptions\.length === 1/);
-    assert.match(page, /stationTariffOptions\.length > 1/);
-    assert.match(page, /stationTariffOptions\.length === 0/);
+    assert.match(page, /stationTariffOptions\.length\s*===\s*1/);
+    assert.match(page, /stationTariffOptions\.length\s*>\s*1/);
+    assert.match(page, /stationTariffOptions\.length\s*===\s*0/);
     assert.match(page, /setTariffGuideStationId\(station\.id\)/);
     assert.match(page, /router\.visit\(base \+ '\/tariffs'\)/);
     assert.match(page, /Number\(selectedStationTariffId\)/);

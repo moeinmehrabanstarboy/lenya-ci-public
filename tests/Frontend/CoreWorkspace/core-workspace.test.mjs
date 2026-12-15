@@ -452,9 +452,10 @@ await test('Gaming operators receive only scoped invoice payment capability', ()
     );
     assert.ok(gaming.includes("'canViewReports' => $canViewReports"));
     assert.ok(gaming.includes('resolveOperatorPaymentDestination'));
+    assert.ok(gaming.includes('$this->resolveRentIncomeCategoryId($workspace)'));
     assert.ok(
         gaming.includes(
-            '$accounts->count() !== 1 || $categories->count() !== 1',
+            '$accounts->count() !== 1',
         ),
     );
     assert.ok(finance.includes('executeForGamingPayment'));
