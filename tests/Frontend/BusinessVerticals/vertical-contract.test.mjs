@@ -251,7 +251,7 @@ void test('gaming station tariff selection follows the compatible tariff count',
     assert.match(page, /stationTariffOptions\.length\s*===\s*1/);
     assert.match(page, /stationTariffOptions\.length\s*>\s*1/);
     assert.match(page, /stationTariffOptions\.length\s*===\s*0/);
-    assert.match(page, /setTariffGuideStationId\(\s*station\.id\s*\)/);
+    assert.match(page, /setTariffGuideStationId\(\s*station\.id,?\s*\)/);
     assert.match(page, /router\.visit\(base \+ '\/tariffs'\)/);
     assert.match(page, /Number\(selectedStationTariffId\)/);
     assert.match(
