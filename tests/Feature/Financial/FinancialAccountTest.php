@@ -174,14 +174,23 @@ class FinancialAccountTest extends TestCase
                 'branch_id' => $branch->getKey(),
             ],
         );
-        $account = FinancialAccount::query()
+        $response
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $account = DB::table('financial_accounts')
             ->where('workspace_id', $workspace->getKey())
             ->where('name', 'صندوق پیش‌پرداخت هتل')
-            ->firstOrFail();
+            ->first();
+        $this->assertNotNull(
+            $account,
+            'The financial account store request must persist the new account.',
+        );
+
         $expectedRedirect = route('workspaces.financial-accounts.index', [
             'workspace' => $workspace->getKey(),
             'return_to' => $returnTo,
-            'created_account_id' => $account->getKey(),
+            'created_account_id' => $account->id,
         ]);
         $response->assertRedirect($expectedRedirect);
 
