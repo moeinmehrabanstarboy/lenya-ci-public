@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import TaskDisclosure from '@/components/workspaces/core/TaskDisclosure';
 
 type Party = { id: number; name: string; phone: string | null };
 type Consent = {
@@ -97,7 +98,12 @@ function SmsTemplateCard({
     }
 
     return (
-        <article className="space-y-3 p-4">
+        <TaskDisclosure
+            title={template.name}
+            description={'کد قالب: ' + template.code}
+            meta={template.is_active ? 'قالب فعال' : 'قالب غیرفعال'}
+            className="sms-template-edit-card"
+        >
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <p className="font-medium">{template.name}</p>
@@ -205,7 +211,7 @@ function SmsTemplateCard({
                     </Button>
                 </div>
             </form>
-        </article>
+        </TaskDisclosure>
     );
 }
 
