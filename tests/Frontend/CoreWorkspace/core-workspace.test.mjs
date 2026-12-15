@@ -982,12 +982,16 @@ await test('dashboard workspace family filters keep the personal entry pinned an
         contracting: 'familyWorkspaces.contracting.length',
         shared: 'filteredSharedBusiness.length',
     };
-    for (const [family, collection] of Object.entries(visibleGroupCollections)) {
+    for (const [family, collection] of Object.entries(
+        visibleGroupCollections,
+    )) {
         assert.ok(
             dashboard.includes(
                 `${family}: (workspaceFilter === 'all' || workspaceFilter === '${family}') && (${collection} > 0 || !normalizedWorkspaceSearch)`,
             ),
-            'filter must retain the ' + family + ' group for all/family selections',
+            'filter must retain the ' +
+                family +
+                ' group for all/family selections',
         );
     }
     assert.match(dashboard, /workspace\.workspaceProfileFamily/);
