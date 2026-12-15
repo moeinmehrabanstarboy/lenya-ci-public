@@ -1225,3 +1225,45 @@ void test('hospitality and gaming subpages expose a consistent link to their bra
     assert.match(reportController, /verticalHomeUrl.*workspaces\.gaming\.show/s);
     assert.match(reportController, /verticalHomeUrl.*workspaces\.hospitality\.show/s);
 });
+
+
+void test('hospitality creation workflows use compact accessible task disclosures', () => {
+    const page = readRaw('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const disclosure = readRaw('resources/js/components/workspaces/core/TaskDisclosure.tsx');
+    const service = readRaw('app/Services/Hospitality/HospitalityService.php');
+
+    const workflows = [
+        ['تعریف نوع اتاق', 'createRoomType'],
+        ['ثبت اتاق فیزیکی', 'createRoom'],
+        ['تعریف تعرفه اتاق', 'createRate'],
+        ['ثبت رزرو', 'createReservation'],
+        ['ایجاد وظیفه خانه‌داری', 'createTask'],
+    ];
+
+    for (const [title, handler] of workflows) {
+        const titleAt = page.indexOf('title="' + title + '"');
+        assert.notEqual(titleAt, -1, 'Missing task disclosure title: ' + title);
+
+        const disclosureStart = page.lastIndexOf('<TaskDisclosure', titleAt);
+        const disclosureEnd = page.indexOf('</TaskDisclosure>', disclosureStart);
+        const formAt = page.indexOf('onSubmit={' + handler + '}', disclosureStart);
+
+        assert.ok(disclosureStart >= 0, 'Missing disclosure wrapper: ' + title);
+        assert.ok(formAt > titleAt, 'Form is not inside the disclosure: ' + title);
+        assert.ok(disclosureEnd > formAt, 'Disclosure closes before its form: ' + title);
+    }
+
+    assert.match(disclosure, /<CollapsibleTrigger asChild>/);
+    assert.match(disclosure, /<CollapsibleContent/);
+    assert.match(disclosure, /type="button"/);
+    assert.match(disclosure, /defaultOpen = false/);
+    assert.match(disclosure, /focus-visible:ring-2/);
+    assert.match(disclosure, /aria-expanded|CollapsibleTrigger/);
+
+    const roomStart = service.indexOf('public function createRoom(');
+    const rateStart = service.indexOf('public function createRate(', roomStart);
+    assert.ok(roomStart >= 0 && rateStart > roomStart, 'Cannot locate room registration service');
+    const createRoom = service.slice(roomStart, rateStart);
+    assert.match(createRoom, /->where\('branch_id', \$branch->id\)/);
+    assert.match(createRoom, /شماره اتاق در این شعبه تکراری است/);
+});
