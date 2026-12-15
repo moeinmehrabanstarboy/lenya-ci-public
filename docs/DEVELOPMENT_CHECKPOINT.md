@@ -2948,3 +2948,10 @@ php artisan serve --host=127.0.0.1 --port=8000
 - GitHub Actions برای commit بررسی‌شده هیچ workflow run یا combined status برنگرداند؛ بنابراین هیچ تستی از راه CI تأییدشده نیست.
 - اجرای PHPUnit/Feature، frontend contract، TypeScript، Build، Formatter و Security audit در این محیط انجام نشده است. این موارد باز و الزامی برای پذیرش نهایی هستند.
 - main در تمام عملیات این مأموریت هدف هیچ write نبوده و هیچ PR یا merge ایجاد نشده است.
+
+
+### اصلاح نهایی assertion قرارداد Frontend
+- assertion مربوط به نبودن `category_id` اکنون فقط متد `paySessionBill` در Controller را بررسی می‌کند؛ endpoint قدیمی تسویه کامل در همان Controller مسیر جداگانه‌ای دارد و نباید با این قرارداد اشتباه گرفته شود.
+- آخرین commit کد/تست: `79f299be6cf19e341c824926ac9caa4e142a8731`.
+- این اصلاح صرفاً محدوده assertion تست را دقیق‌تر می‌کند؛ هیچ منطق اجرایی جدیدی اضافه نشده است.
+- CI همچنان فاقد workflow run/status قابل مشاهده است؛ تست‌ها تأییدشده محسوب نمی‌شوند.
