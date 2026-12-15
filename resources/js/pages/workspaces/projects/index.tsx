@@ -400,7 +400,6 @@ export default function ProjectsIndex() {
                                 onSubmit={submit}
                                 className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                             >
-                                
                                 <Field
                                     label="عنوان پروژه"
                                     value={form.data.title}

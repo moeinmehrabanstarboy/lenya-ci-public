@@ -924,7 +924,10 @@ export default function HospitalityLiveOperations() {
     return (
         <>
             <Head title={pageTitle + ' | ' + workspace.name + ' | لنیا'} />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--hospitality mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--hospitality mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -1080,7 +1083,6 @@ export default function HospitalityLiveOperations() {
                                     onSubmit={createRoomType}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
-                                    
                                     <label className="grid gap-1 text-sm">
                                         نام نوع اتاق
                                         <input

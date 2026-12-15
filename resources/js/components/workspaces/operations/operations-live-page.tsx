@@ -1445,7 +1445,7 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('name', v)}
                                 required
                             />
-                            
+
                             <SelectField
                                 label="نوع"
                                 value={val('type', defaultPartyType)}
@@ -1837,7 +1837,6 @@ export default function OperationsLivePage({
                                 }}
                                 className="grid gap-3 md:grid-cols-3"
                             >
-                                
                                 <Field
                                     label="نام واحد"
                                     value={val('unit_name')}
@@ -2084,7 +2083,6 @@ export default function OperationsLivePage({
                             }}
                             className="grid gap-3 md:grid-cols-3"
                         >
-                            
                             <Field
                                 label="بارکد"
                                 value={val('barcode')}
@@ -2469,7 +2467,6 @@ export default function OperationsLivePage({
                             }}
                             className="grid gap-3 md:grid-cols-3"
                         >
-                            
                             <Field
                                 label="نام انبار"
                                 value={val('warehouse_name')}

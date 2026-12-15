@@ -2616,7 +2616,6 @@ export default function ProjectShow() {
                                         onSubmit={submitStage}
                                         className="grid gap-3 sm:grid-cols-2"
                                     >
-                                        
                                         <Field
                                             label="عنوان مرحله"
                                             required

@@ -3206,7 +3206,6 @@ export default function ManufacturingIndex() {
                                         onSubmit={submitCenter}
                                         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6"
                                     >
-                                        
                                         <Field
                                             label="عنوان خط"
                                             value={centerForm.data.name}
@@ -4434,7 +4433,6 @@ export default function ManufacturingIndex() {
                                                     }}
                                                     className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
                                                 >
-                                                    
                                                     <Field
                                                         label="عنوان ایستگاه جدید"
                                                         value={
