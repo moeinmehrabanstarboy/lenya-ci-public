@@ -89,6 +89,8 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertDatabaseCount('gaming_sessions', 1);
         $this->assertDatabaseCount('gaming_session_events', 1);
 
+        $this->travel(1)->hours();
+
         $this->patch(route('workspaces.gaming.sessions.end', [
             $workspace->getKey(),
             $branch->id,
@@ -1345,15 +1347,17 @@ class GamingSessionWorkflowTest extends TestCase
                 'session_id' => $session->id,
             ]);
 
+            $this->travel(1)->hours();
+
             $this->patch($endRoute, [
                 'expected_revision' => 1,
                 'winner_name' => $case['winner'],
                 'loser_name' => $case['loser'],
                 'idempotency_key' => 'gaming-result-end-'.$case['type'].'-01',
             ])->assertRedirect(route('workspaces.gaming.sessions', [
-            $workspace->getKey(),
-            $branch->id,
-        ]))->assertSessionHasNoErrors();
+                $workspace->getKey(),
+                $branch->id,
+            ]))->assertSessionHasNoErrors();
 
             $this->assertDatabaseHas('gaming_session_results', [
                 'tenant_id' => $tenant->getKey(),
