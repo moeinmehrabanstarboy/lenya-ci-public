@@ -1356,7 +1356,7 @@ void test('all business operational pages collapse cards that contain native for
     );
 
     assert.ok(taskCard.includes('function hasNativeForm'));
-    assert.ok(taskCard.includes('child.type === TaskDisclosure'));
+    assert.ok(taskCard.includes('node.type === TaskDisclosure'));
     assert.ok(taskCard.includes("child.type.toLowerCase() === 'form'"));
     assert.ok(taskCard.includes('CardHeader'));
     assert.ok(taskCard.includes('CardTitle'));
@@ -1366,4 +1366,36 @@ void test('all business operational pages collapse cards that contain native for
     assert.ok(disclosure.includes('<CollapsibleTrigger asChild>'));
     assert.ok(disclosure.includes('<CollapsibleContent'));
     assert.ok(disclosure.includes('forceOpen'));
+});
+
+
+void test('the shared Card primitive collapses form-bearing cards across every Inertia page', () => {
+    const card = readRaw('resources/js/components/ui/card.tsx');
+    const taskCard = readRaw(
+        'resources/js/components/workspaces/core/BusinessTaskCard.tsx',
+    );
+    const disclosure = readRaw(
+        'resources/js/components/workspaces/core/TaskDisclosure.tsx',
+    );
+    const financeKit = readRaw(
+        'resources/js/components/verticals/personal-finance/finance-kit.tsx',
+    );
+    const organizationSection = readRaw(
+        'resources/js/components/workspaces/core/OrganizationSection.tsx',
+    );
+
+    assert.match(card, /import BusinessTaskCard from/);
+    assert.match(card, /<BusinessTaskCard/);
+    assert.match(taskCard, /function hasNativeForm/);
+    assert.match(taskCard, /node\.type === TaskDisclosure/);
+    assert.match(taskCard, /name === 'Card'/);
+    assert.match(taskCard, /findDescendantByName/);
+    assert.match(taskCard, /taskTitle\?/);
+    assert.match(taskCard, /hasValidationErrors/);
+    assert.match(disclosure, /<CollapsibleTrigger asChild>/);
+    assert.match(disclosure, /<CollapsibleContent/);
+    assert.doesNotMatch(disclosure, /from ['"]@\/components\/ui\/card['"]/);
+    assert.match(financeKit, /export function SectionCard/);
+    assert.match(financeKit, /return <Card/);
+    assert.match(organizationSection, /<Card className="workspace-onboarding-section/);
 });
