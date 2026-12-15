@@ -1721,3 +1721,41 @@ Continue shared component/page-family review. Audit native radio/checkbox hit ar
 4. نتایج بصری/تعامل واقعی مالک را ثبت و ایرادهای باقیمانده را روی همین development رفع کن.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ هیچ PR یا Merge؛ بدون force push/reset مخرب؛ بدون انتشار production.
+
+
+## Dashboard premium iOS-inspired — footer و قراردادهای موجود (2026-12-15)
+
+**HEAD کد/شاخه development:** `59dfdd96a940652fdc2e99e818f734633d0de0f0`
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+**زنجیرهٔ مهم:** `b996706` پیاده‌سازی Hero/metrics؛ `a0257fe` گسترش workflow formatter؛ `2615bab` Oxfmt TSX/CSS؛ `09ba17e` کنتراست فیلترهای selected در Light/Dark؛ `ec10424` بازگرداندن footer زمینه حساب؛ `59dfdd9` Oxfmt نهایی footer و TSX/CSS.
+
+### علت شکست و اصلاح
+- Full test run روی `2615bab` تمام PHPUnit SQLite، purchase integrity، workflow regression، migration rollback/reapply، static quality و OpenAPI lint را با موفقیت گذراند؛ frontend contracts با assertion مشخص شکست خورد: `Dashboard is missing dashboard-hero-footer`.
+- علت: برش قبلی Hero، footer موجود در قرارداد workspace را حذف کرده بود؛ این یک regression واقعی در قرارداد UI بود، نه مشکل مجوز/endpoint/backend.
+- footer سه‌قسمتی دوباره اضافه شد: فضای حساب، فضای کاری فعال و پلن جاری. دو ردیف تکراری از کارت آمار حذف شدند و آمار عددی در کارت باقی ماند.
+- test contract جدید برای footer اضافه شد؛ تست قدیمی CoreWorkspace حفظ شده و ضعیف نشده است.
+- فیلتر selected در تم تاریک هم از متن سفید روی زمینه آبی روشن به متن interactive روی interactive-soft تبدیل شد؛ تست قراردادی این توکن‌ها را بررسی می‌کند.
+
+### وضعیت اجرای نسخه فعلی
+- Formatter run [49445437268](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437268) روی `ec10424`: **completed/success**؛ Oxfmt روی فایل‌های تغییرکرده موفق و commit قالب‌بندی فقط فاصله‌ها/line wrapping را اصلاح کرد.
+- Full tests [49445514031](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445514031) روی exact SHA `59dfdd96a940652fdc2e99e818f734633d0de0f0`: در آخرین poll **pending** بود؛ پس از اتمام run قدیمی `49445247420` اجرا می‌شود.
+- Run قدیمی [49445247420](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445247420) روی `141cc27`: full SQLite PHPUnit و migration checks و static quality و OpenAPI از stepهای خود عبور کردند؛ frontend contract قدیمی به دلیل footer حذف‌شده fail کرد. در نسخهٔ فعلی footer برگشته و run جدید باید آن را تأیید کند.
+- Dashboard Playwright run [49445437225](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437225) روی `ec10424`: setup موفق، browser dependency setup و Playwright در جریان در آخرین poll.
+- Settings browser run [49445437191](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437191) روی `ec10424`: در جریان در آخرین poll.
+- MySQL run [49445437185](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437185) روی `ec10424`: در حال اجرای MySQL 8.4 migration/suite.
+- Security audit [49445437435](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437435) روی `ec10424`: success.
+- اجرای پیشین dashboard/pricing Playwright در `49444089645` و Settings browser در `49444089660` موفق بودند، اما پیش از footer correction بودند.
+
+### فایل‌های کد/تست مرتبط
+- `resources/js/pages/dashboard.tsx`
+- `resources/css/dashboard-experience.css`
+- `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`
+- formatter workflow `.github/workflows/ai-context-panel-format.yml`
+
+### اقدام بعدی
+1. اجرای `49445514031` را تا پایان پیگیری کن؛ به‌ویژه تست‌های frontend contracts، production build و loyalty regression.
+2. منتظر نتیجهٔ browser و MySQL روی برش footerدار بمان؛ اگر fail شد، از همان log و screenshot نتیجه را بررسی و علت واقعی را اصلاح کن.
+3. از دستگاه مالک هنوز `127.0.0.1:8000/dashboard` را نمی‌توانم بررسی کنم؛ مالک باید `git pull --ff-only origin development` و سپس `npm run build` را اجرا کند و Dashboard را در مرورگر تأیید کند.
+4. Dashboard تا پذیرش دستی مالک و بررسی Light/Dark و اندازه‌های نمایشگر partial می‌ماند.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge/PR؛ بدون force push/reset مخرب؛ بدون انتشار production.
