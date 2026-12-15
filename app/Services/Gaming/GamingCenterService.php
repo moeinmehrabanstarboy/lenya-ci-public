@@ -618,9 +618,8 @@ class GamingCenterService
     }
 
     /**
-     * Operators may use only an unambiguous, already configured branch cash
-     * account and income category. Never choose arbitrarily when configuration
-     * contains multiple candidates, and never expose finance references to them.
+     * Operators may use only the single configured branch cash account.
+     * Session income is always classified as rent received on the server.
      *
      * @return array{account_id: int, category_id: int}
      */
