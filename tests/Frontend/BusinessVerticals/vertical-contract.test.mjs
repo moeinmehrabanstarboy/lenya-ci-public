@@ -191,7 +191,9 @@ void test('gaming session page uses server-timed, revision-aware start and end o
     assert.ok(routes.includes("Route::post('/stations/{station}/sessions'"));
     assert.ok(routes.includes("Route::patch('/sessions/{session}/end'"));
     assert.doesNotMatch(page, /stationEvents\.map|sessionEvents\.map/);
-    const reports = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    const reports = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
     assert.match(reports, /gamingSessionHistory/);
     assert.match(reports, /stationEvents\.map/);
     assert.match(reports, /sessionEvents\.map/);
@@ -360,7 +362,9 @@ void test('gaming station maintenance transitions require a reason and preserve 
     assert.ok(page.includes('expected_revision: station.revision'));
     assert.ok(page.includes('next_status: nextStatus'));
     assert.ok(page.includes('if (!props.canManage) return'));
-    const reports = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    const reports = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
     assert.match(reports, /stationEvents\.map/);
     assert.ok(controller.includes('public function updateStationStatus('));
     assert.ok(
@@ -1160,7 +1164,6 @@ void test('gaming bill payments default only unambiguous destinations and explai
     }
 });
 
-
 void test('gaming result correction fields stay collapsed until requested and after a successful save', () => {
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
 
@@ -1187,10 +1190,18 @@ void test('gaming result correction fields stay collapsed until requested and af
 });
 
 void test('gaming reports move histories off the active operations page and paginate completed sessions newest-first', () => {
-    const operationsPage = read('resources/js/pages/verticals/gaming/live/index.tsx');
-    const reports = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
-    const reportService = read('app/Services/Workspaces/BuildVerticalOperationalReport.php');
-    const controller = read('app/Http/Controllers/Workspaces/VerticalOperationalReportController.php');
+    const operationsPage = read(
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+    );
+    const reports = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
+    const reportService = read(
+        'app/Services/Workspaces/BuildVerticalOperationalReport.php',
+    );
+    const controller = read(
+        'app/Http/Controllers/Workspaces/VerticalOperationalReportController.php',
+    );
 
     assert.doesNotMatch(operationsPage, /تاریخچه نشست‌ها|تاریخچه ایستگاه‌ها/);
     assert.match(reports, /تاریخچه نشست‌ها/);
@@ -1204,32 +1215,64 @@ void test('gaming reports move histories off the active operations page and pagi
     assert.match(controller, /session_limit/);
 });
 
-
 void test('hospitality and gaming subpages expose a consistent link to their branch vertical home', () => {
-    const homeLink = read('resources/js/components/verticals/vertical-home-link.tsx');
-    const hospitality = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const homeLink = read(
+        'resources/js/components/verticals/vertical-home-link.tsx',
+    );
+    const hospitality = read(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
     const gaming = read('resources/js/pages/verticals/gaming/live/index.tsx');
-    const gamingReservations = read('resources/js/pages/verticals/gaming/reservations/index.tsx');
-    const gamingWaitlist = read('resources/js/pages/verticals/gaming/waitlist/index.tsx');
-    const reports = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
-    const reportController = readRaw('app/Http/Controllers/Workspaces/VerticalOperationalReportController.php');
+    const gamingReservations = read(
+        'resources/js/pages/verticals/gaming/reservations/index.tsx',
+    );
+    const gamingWaitlist = read(
+        'resources/js/pages/verticals/gaming/waitlist/index.tsx',
+    );
+    const reports = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
+    const reportController = readRaw(
+        'app/Http/Controllers/Workspaces/VerticalOperationalReportController.php',
+    );
 
     assert.match(homeLink, /<Link href=\{href\}/);
     assert.match(homeLink, /<LayoutDashboard/);
-    assert.match(hospitality, /<VerticalHomeLink href=\{base\} label="صفحه اصلی اقامت‌داری"/);
-    assert.match(gaming, /<VerticalHomeLink href=\{base\} label="داشبورد گیم‌نت"/);
-    assert.match(gamingReservations, /<VerticalHomeLink href=\{base\} label="داشبورد گیم‌نت"/);
-    assert.match(gamingWaitlist, /<VerticalHomeLink href=\{base\} label="داشبورد گیم‌نت"/);
+    assert.match(
+        hospitality,
+        /<VerticalHomeLink href=\{base\} label="صفحه اصلی اقامت‌داری"/,
+    );
+    assert.match(
+        gaming,
+        /<VerticalHomeLink href=\{base\} label="داشبورد گیم‌نت"/,
+    );
+    assert.match(
+        gamingReservations,
+        /<VerticalHomeLink href=\{base\} label="داشبورد گیم‌نت"/,
+    );
+    assert.match(
+        gamingWaitlist,
+        /<VerticalHomeLink href=\{base\} label="داشبورد گیم‌نت"/,
+    );
     assert.match(reports, /verticalHomeUrl\?: string/);
     assert.match(reports, /props\.verticalHomeUrl && props\.verticalHomeLabel/);
-    assert.match(reportController, /verticalHomeUrl.*workspaces\.gaming\.show/s);
-    assert.match(reportController, /verticalHomeUrl.*workspaces\.hospitality\.show/s);
+    assert.match(
+        reportController,
+        /verticalHomeUrl.*workspaces\.gaming\.show/s,
+    );
+    assert.match(
+        reportController,
+        /verticalHomeUrl.*workspaces\.hospitality\.show/s,
+    );
 });
 
-
 void test('hospitality creation workflows use compact accessible task disclosures', () => {
-    const page = readRaw('resources/js/pages/verticals/hospitality/live/index.tsx');
-    const disclosure = readRaw('resources/js/components/workspaces/core/TaskDisclosure.tsx');
+    const page = readRaw(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
+    const disclosure = readRaw(
+        'resources/js/components/workspaces/core/TaskDisclosure.tsx',
+    );
     const service = readRaw('app/Services/Hospitality/HospitalityService.php');
 
     const workflows = [
@@ -1245,12 +1288,24 @@ void test('hospitality creation workflows use compact accessible task disclosure
         assert.notEqual(titleAt, -1, 'Missing task disclosure title: ' + title);
 
         const disclosureStart = page.lastIndexOf('<TaskDisclosure', titleAt);
-        const disclosureEnd = page.indexOf('</TaskDisclosure>', disclosureStart);
-        const formAt = page.indexOf('onSubmit={' + handler + '}', disclosureStart);
+        const disclosureEnd = page.indexOf(
+            '</TaskDisclosure>',
+            disclosureStart,
+        );
+        const formAt = page.indexOf(
+            'onSubmit={' + handler + '}',
+            disclosureStart,
+        );
 
         assert.ok(disclosureStart >= 0, 'Missing disclosure wrapper: ' + title);
-        assert.ok(formAt > titleAt, 'Form is not inside the disclosure: ' + title);
-        assert.ok(disclosureEnd > formAt, 'Disclosure closes before its form: ' + title);
+        assert.ok(
+            formAt > titleAt,
+            'Form is not inside the disclosure: ' + title,
+        );
+        assert.ok(
+            disclosureEnd > formAt,
+            'Disclosure closes before its form: ' + title,
+        );
     }
 
     assert.match(disclosure, /<CollapsibleTrigger asChild>/);
@@ -1262,7 +1317,10 @@ void test('hospitality creation workflows use compact accessible task disclosure
 
     const roomStart = service.indexOf('public function createRoom(');
     const rateStart = service.indexOf('public function createRate(', roomStart);
-    assert.ok(roomStart >= 0 && rateStart > roomStart, 'Cannot locate room registration service');
+    assert.ok(
+        roomStart >= 0 && rateStart > roomStart,
+        'Cannot locate room registration service',
+    );
     const createRoom = service.slice(roomStart, rateStart);
     assert.match(createRoom, /->where\('branch_id', \$branch->id\)/);
     assert.match(createRoom, /شماره اتاق در این شعبه تکراری است/);

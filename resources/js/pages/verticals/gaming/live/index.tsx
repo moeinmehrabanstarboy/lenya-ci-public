@@ -873,10 +873,7 @@ export default function GamingLiveOperations() {
                         >
                             <Link href="/dashboard">خانه Lenya</Link>
                         </Button>
-                        <VerticalHomeLink
-                            href={base}
-                            label="داشبورد گیم‌نت"
-                        />
+                        <VerticalHomeLink href={base} label="داشبورد گیم‌نت" />
                         <WorkspaceBranchSwitcher
                             workspaceId={workspace.id}
                             currentBranchId={branch.id}

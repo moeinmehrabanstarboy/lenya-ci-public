@@ -31,11 +31,7 @@ export default function TaskDisclosure({
     const isOpen = open ?? (defaultOpen || forceOpen);
 
     return (
-        <Collapsible
-            open={isOpen}
-            onOpenChange={setOpen}
-            className="min-w-0"
-        >
+        <Collapsible open={isOpen} onOpenChange={setOpen} className="min-w-0">
             <Card
                 className={
                     'h-fit overflow-hidden border-border/70 bg-card/95 shadow-sm transition-all duration-200 ' +
@@ -47,9 +43,9 @@ export default function TaskDisclosure({
                 <CollapsibleTrigger asChild>
                     <button
                         type="button"
-                        className="group flex min-h-20 w-full items-center gap-3 p-4 text-start transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                        className="group flex min-h-20 w-full items-center gap-3 p-4 text-start transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
                     >
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/10">
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10 ring-inset">
                             {icon}
                         </span>
                         <span className="min-w-0 flex-1">
@@ -74,9 +70,7 @@ export default function TaskDisclosure({
                             <span
                                 className={
                                     'flex size-8 items-center justify-center rounded-full bg-muted transition-colors ' +
-                                    (isOpen
-                                        ? 'bg-primary/10 text-primary'
-                                        : '')
+                                    (isOpen ? 'bg-primary/10 text-primary' : '')
                                 }
                             >
                                 <ChevronDown
