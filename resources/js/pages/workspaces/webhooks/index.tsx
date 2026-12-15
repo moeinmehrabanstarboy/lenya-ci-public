@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -180,7 +181,12 @@ export default function WebhooksIndex({
                         مقصد باید HTTPS/443 و دامنه آن در فهرست مجاز سرور باشد.
                         آدرس‌های داخلی، IP خصوصی و ریدایرکت پذیرفته نمی‌شوند.
                     </p>
-                    <form onSubmit={submit} className="mt-4 space-y-4">
+                    <BusinessTaskSection
+                            className="webhook-endpoint-create-card"
+                            title="تعریف Endpoint جدید"
+                            description="مقصد باید HTTPS/443 و دامنه آن در فهرست مجاز سرور باشد. آدرس‌های داخلی، IP خصوصی و ریدایرکت پذیرفته نمی‌شوند."
+                        >
+                            <form onSubmit={submit} className="mt-4 space-y-4">
                         <div className="grid gap-3 md:grid-cols-2">
                             <div>
                                 <Label htmlFor="webhook-name">نام اتصال</Label>
@@ -309,6 +315,7 @@ export default function WebhooksIndex({
                             ایجاد اتصال
                         </Button>
                     </form>
+                        </BusinessTaskSection>
                 </section>
 
                 <section className="overflow-hidden rounded-xl border">
