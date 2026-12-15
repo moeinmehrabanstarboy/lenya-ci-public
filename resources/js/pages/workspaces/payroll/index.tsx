@@ -14,6 +14,7 @@ import {
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { formatPersianDate } from '@/lib/persian-calendar';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
@@ -600,7 +601,12 @@ export default function WorkspacePayrollIndex(props: Props) {
 
                         {canManage ? (
                             <div className="space-y-5">
-                                <form
+                                <BusinessTaskSection
+                            className="payroll-employee-create-card"
+                            title="ثبت پرسنل"
+                            description="اطلاعات هویتی و شغلی پرسنل را در پرونده حقوق ثبت کنید."
+                        >
+                            <form
                                     onSubmit={(event) => {
                                         event.preventDefault();
                                         employeeForm.post(
@@ -614,10 +620,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             },
                                         );
                                     }}
-                                    className="space-y-4 rounded-xl border p-5"
-                                >
-                                    <h2 className="font-semibold">ثبت پرسنل</h2>
-                                    <div className="space-y-2">
+                                    className="space-y-4 "
+                                ><div className="space-y-2">
                                         <Label htmlFor="payroll-employee-code">
                                             کد پرسنلی
                                         </Label>
@@ -840,7 +844,13 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         ثبت پرسنل
                                     </Button>
                                 </form>
-                                <form
+                        </BusinessTaskSection>
+                                <BusinessTaskSection
+                            className="payroll-contract-create-card"
+                            title="ثبت قرارداد کاری"
+                            description="قرارداد کاری و مبنای حقوق پرسنل را تعریف کنید."
+                        >
+                            <form
                                     onSubmit={(event) => {
                                         event.preventDefault();
                                         contractForm.post(
@@ -861,12 +871,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             },
                                         );
                                     }}
-                                    className="space-y-4 rounded-xl border p-5"
-                                >
-                                    <h2 className="font-semibold">
-                                        ثبت قرارداد کاری
-                                    </h2>
-                                    <div className="space-y-2">
+                                    className="space-y-4 "
+                                ><div className="space-y-2">
                                         <Label htmlFor="payroll-contract-employee">
                                             پرسنل
                                         </Label>
@@ -1194,6 +1200,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         ثبت قرارداد
                                     </Button>
                                 </form>
+                        </BusinessTaskSection>
                             </div>
                         ) : null}
                     </section>
@@ -1207,7 +1214,12 @@ export default function WorkspacePayrollIndex(props: Props) {
                     >
                         {canManage ? (
                             <div className="grid gap-6 xl:grid-cols-2">
-                                <form
+                                <BusinessTaskSection
+                            className="payroll-period-create-card"
+                            title="تعریف دوره حقوق"
+                            description="بازه محاسبه و تاریخ پرداخت دوره حقوق را مشخص کنید."
+                        >
+                            <form
                                     onSubmit={(event) => {
                                         event.preventDefault();
                                         periodForm.post(
@@ -1224,12 +1236,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             },
                                         );
                                     }}
-                                    className="space-y-4 rounded-xl border p-5"
-                                >
-                                    <h2 className="font-semibold">
-                                        تعریف دوره حقوق
-                                    </h2>
-                                    <div className="space-y-2">
+                                    className="space-y-4 "
+                                ><div className="space-y-2">
                                         <Label htmlFor="payroll-period-code">
                                             کد دوره
                                         </Label>
@@ -1384,7 +1392,13 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         ساخت دوره
                                     </Button>
                                 </form>
-                                <form
+                        </BusinessTaskSection>
+                                <BusinessTaskSection
+                            className="payroll-run-create-card"
+                            title="ایجاد اجرای حقوق"
+                            description="برای دوره پیش‌نویس انتخاب‌شده اجرای محاسبه حقوق را بسازید."
+                        >
+                            <form
                                     onSubmit={(event) => {
                                         event.preventDefault();
                                         runForm.post(
@@ -1400,12 +1414,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             },
                                         );
                                     }}
-                                    className="space-y-4 rounded-xl border p-5"
-                                >
-                                    <h2 className="font-semibold">
-                                        ایجاد اجرای حقوق
-                                    </h2>
-                                    <div className="space-y-2">
+                                    className="space-y-4 "
+                                ><div className="space-y-2">
                                         <Label htmlFor="payroll-run-period">
                                             دوره
                                         </Label>
@@ -1512,6 +1522,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         ایجاد اجرا
                                     </Button>
                                 </form>
+                        </BusinessTaskSection>
                             </div>
                         ) : null}
 
@@ -1907,14 +1918,15 @@ export default function WorkspacePayrollIndex(props: Props) {
                             )}
                         </div>
                         {canManage ? (
+                            <BusinessTaskSection
+                            className="payroll-rules-create-card"
+                            title="ثبت نسخه جدید قواعد"
+                            description="قواعد مالیات یا بیمه را ابتدا به‌صورت پیش‌نویس ثبت کنید تا بازبینی شود."
+                        >
                             <form
                                 onSubmit={submitRules}
-                                className="space-y-4 rounded-xl border p-5"
-                            >
-                                <h2 className="font-semibold">
-                                    ثبت نسخه جدید قواعد (پیش‌نویس)
-                                </h2>
-                                <div className="space-y-2">
+                                className="space-y-4 "
+                            ><div className="space-y-2">
                                     <Label htmlFor="payroll-rule-type">
                                         نوع
                                     </Label>
@@ -2104,6 +2116,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     ذخیره پیش‌نویس
                                 </Button>
                             </form>
+                        </BusinessTaskSection>
                         ) : null}
                     </section>
                 ) : null}
