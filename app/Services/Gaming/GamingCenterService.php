@@ -339,6 +339,69 @@ class GamingCenterService
         return substr($scaled, 0, -4).'.'.substr($scaled, -4);
     }
 
+    private function prorateCurrencyAmount(
+        string $unitAmount,
+        int $elapsedSeconds,
+        int $unitSeconds,
+        array $settings,
+    ): string {
+        if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $unitAmount)) {
+            throw ValidationException::withMessages([
+                'amount' => 'مبلغ تعرفه برای محاسبه زمان معتبر نیست.',
+            ]);
+        }
+
+        if ($elapsedSeconds <= 0) {
+            return '0.0000';
+        }
+
+        if ($unitSeconds < 1 || $unitSeconds > 86_400) {
+            throw new \\InvalidArgumentException('Gaming billing unit seconds are out of range.');
+        }
+
+        $precision = max(0, min(4, (int) $settings['precision']));
+        $denominator = $unitSeconds * (int) (10 ** (4 - $precision));
+        $elapsedAmount = Decimal::multiply($unitAmount, (string) $elapsedSeconds);
+        [$whole, $fraction] = array_pad(explode('.', $elapsedAmount, 2), 2, '');
+        $numerator = ltrim($whole.str_pad($fraction, 4, '0'), '0') ?: '0';
+
+        $quotient = '';
+        $remainder = 0;
+        foreach (str_split($numerator) as $digit) {
+            $current = ($remainder * 10) + (int) $digit;
+            $quotient .= (string) intdiv($current, $denominator);
+            $remainder = $current % $denominator;
+        }
+
+        $quotient = ltrim($quotient, '0') ?: '0';
+        $twiceRemainder = $remainder * 2;
+        $lastKeptDigit = (int) substr($quotient, -1);
+        $increment = match ($settings['rounding_mode']) {
+            'down' => false,
+            'up' => $remainder > 0,
+            'half_even' => $twiceRemainder > $denominator
+                || ($twiceRemainder === $denominator && ($lastKeptDigit % 2) === 1),
+            default => $twiceRemainder >= $denominator,
+        };
+
+        if ($increment) {
+            $quotient = $this->incrementIntegerString($quotient);
+        }
+
+        $scaled = str_pad(
+            $quotient.str_repeat('0', 4 - $precision),
+            5,
+            '0',
+            STR_PAD_LEFT,
+        );
+
+        if (strlen($scaled) > 20) {
+            throw new \\InvalidArgumentException('Gaming amount exceeds DECIMAL(20,4) range.');
+        }
+
+        return substr($scaled, 0, -4).'.'.substr($scaled, -4);
+    }
+
     public function createTariff(
         int $workspaceId,
         int $branchId,
@@ -3253,19 +3316,23 @@ class GamingCenterService
 
                 if ($overtimeSeconds > 0) {
                     $unitSeconds = max(60, (int) $session->billing_unit_minutes_snapshot * 60);
-                    $overtimeUnits = (int) ceil($overtimeSeconds / $unitSeconds);
-                    $overtimeAmount = $this->multiplyCurrencyAmounts((string) $session->rate_snapshot, (string) $overtimeUnits, $currencySettings);
+                    $overtimeAmount = $this->prorateCurrencyAmount(
+                        (string) $session->rate_snapshot,
+                        $overtimeSeconds,
+                        $unitSeconds,
+                        $currencySettings,
+                    );
                     $chargeAmount = Decimal::add($chargeAmount, $overtimeAmount);
                 }
             } elseif ($session->rate_snapshot !== null
-                && $session->billing_unit_minutes_snapshot !== null
-                && $session->minimum_units_snapshot !== null) {
+                && $session->billing_unit_minutes_snapshot !== null) {
                 $unitSeconds = max(60, (int) $session->billing_unit_minutes_snapshot * 60);
-                $billableUnits = max(
-                    (int) $session->minimum_units_snapshot,
-                    (int) ceil($duration / $unitSeconds),
+                $chargeAmount = $this->prorateCurrencyAmount(
+                    (string) $session->rate_snapshot,
+                    $duration,
+                    $unitSeconds,
+                    $currencySettings,
                 );
-                $chargeAmount = $this->multiplyCurrencyAmounts((string) $session->rate_snapshot, (string) $billableUnits, $currencySettings);
             }
 
             if ($chargeAmount !== null) {

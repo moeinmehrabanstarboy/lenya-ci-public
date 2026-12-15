@@ -37,8 +37,9 @@ void test('gaming live billing preview follows stored tariff and time-package sn
         service,
         /'billing'\s*=>\s*!\s*\$canViewFinance\s*\?\s*null\s*:/,
     );
-    assert.match(preview, /Math\.ceil\(overtimeSeconds \/ unitSeconds\)/);
-    assert.match(preview, /billing\.minimumUnits/);
+    assert.match(preview, /prorateCurrencyAmount/);
+    assert.match(preview, /BigInt/);
+    assert.doesNotMatch(preview, /Math\\.ceil/);
     assert.match(preview, /half_even/);
     assert.match(preview, /half_up/);
 });
@@ -99,7 +100,7 @@ void test('open cash register shifts show a live timer and closed shifts freeze'
     assert.match(service, /\$shift->elapsed_seconds = max\(/);
 });
 
-void test('gaming estimate matches billing units, minimums, packages, and currency rounding', async () => {
+void test('gaming live estimate prorates exact seconds and package overtime with currency rounding', async () => {
     const typescriptModule = await import('typescript');
     const typescript = typescriptModule.default ?? typescriptModule;
     const source = read('resources/js/lib/gaming-billing-preview.ts');
@@ -121,22 +122,27 @@ void test('gaming estimate matches billing units, minimums, packages, and curren
         packageMinutes: null,
         packagePrice: null,
     };
+    assert.equal(estimateLiveGamingCharge(0, perMinute, 2, 'half_up'), '0.0000');
+    assert.equal(estimateLiveGamingCharge(60, perMinute, 2, 'half_up'), '2.5000');
+    assert.equal(estimateLiveGamingCharge(61, perMinute, 2, 'half_up'), '2.5400');
     assert.equal(
-        estimateLiveGamingCharge(60, perMinute, 2, 'half_up'),
-        '2.5000',
+        estimateLiveGamingCharge(5, { ...perMinute, minimumUnits: 2 }, 2, 'half_up'),
+        '0.2100',
     );
+
+    const hourly = {
+        rateAmount: '1500000.0000',
+        billingUnitMinutes: 60,
+        minimumUnits: 1,
+        packageMinutes: null,
+        packagePrice: null,
+    };
+    assert.equal(estimateLiveGamingCharge(29, hourly, 0, 'half_up'), '12083.0000');
+    assert.equal(estimateLiveGamingCharge(29, hourly, 2, 'half_up'), '12083.3300');
+    assert.equal(estimateLiveGamingCharge(3600, hourly, 0, 'half_up'), '1500000.0000');
     assert.equal(
-        estimateLiveGamingCharge(61, perMinute, 2, 'half_up'),
-        '5.0000',
-    );
-    assert.equal(
-        estimateLiveGamingCharge(
-            5,
-            { ...perMinute, minimumUnits: 2 },
-            2,
-            'half_up',
-        ),
-        '5.0000',
+        estimateLiveGamingCharge(29, { ...hourly, minimumUnits: 100 }, 0, 'half_up'),
+        '12083.0000',
     );
 
     const packageBilling = {
@@ -146,28 +152,13 @@ void test('gaming estimate matches billing units, minimums, packages, and curren
         packageMinutes: 60,
         packagePrice: '15.5000',
     };
-    assert.equal(
-        estimateLiveGamingCharge(3600, packageBilling, 2, 'half_up'),
-        '15.5000',
-    );
-    assert.equal(
-        estimateLiveGamingCharge(3660, packageBilling, 2, 'half_up'),
-        '16.7500',
-    );
-    assert.equal(
-        estimateLiveGamingCharge(3661, packageBilling, 2, 'half_up'),
-        '18.0000',
-    );
+    assert.equal(estimateLiveGamingCharge(3600, packageBilling, 2, 'half_up'), '15.5000');
+    assert.equal(estimateLiveGamingCharge(3660, packageBilling, 2, 'half_up'), '16.7500');
+    assert.equal(estimateLiveGamingCharge(3661, packageBilling, 2, 'half_up'), '16.7700');
 
     const halfAmount = { ...perMinute, rateAmount: '1.0050' };
-    assert.equal(
-        estimateLiveGamingCharge(60, halfAmount, 2, 'half_up'),
-        '1.0100',
-    );
-    assert.equal(
-        estimateLiveGamingCharge(60, halfAmount, 2, 'half_even'),
-        '1.0000',
-    );
+    assert.equal(estimateLiveGamingCharge(60, halfAmount, 2, 'half_up'), '1.0100');
+    assert.equal(estimateLiveGamingCharge(60, halfAmount, 2, 'half_even'), '1.0000');
 });
 
 void test('gaming waitlist timer runs until session start and freezes on terminal status events', () => {

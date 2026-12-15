@@ -255,7 +255,6 @@ export default function GamingLiveOperations() {
     const [tariffDevice, setTariffDevice] = useState('pc');
     const [tariffRate, setTariffRate] = useState('');
     const [billingUnitMinutes, setBillingUnitMinutes] = useState('60');
-    const [minimumUnits, setMinimumUnits] = useState('1');
     const [stationTariff, setStationTariff] = useState<Record<number, string>>(
         {},
     );
@@ -348,7 +347,7 @@ export default function GamingLiveOperations() {
                 rate_amount: tariffRate,
                 currency: workspace.currency,
                 billing_unit_minutes: Number(billingUnitMinutes),
-                minimum_units: Number(minimumUnits),
+                minimum_units: 1,
                 idempotency_key: requestKey(),
             },
             {
@@ -1449,9 +1448,9 @@ export default function GamingLiveOperations() {
                                             required
                                         />
                                     </label>
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <div className="grid gap-2">
                                         <label className="grid gap-1 text-sm">
-                                            دقیقه در هر واحد
+                                            مدت هر واحد تعرفه (دقیقه)
                                             <input
                                                 required
                                                 type="number"
@@ -1466,22 +1465,10 @@ export default function GamingLiveOperations() {
                                                 className="h-10 rounded-md border bg-background px-3"
                                             />
                                         </label>
-                                        <label className="grid gap-1 text-sm">
-                                            حداقل واحد
-                                            <input
-                                                required
-                                                type="number"
-                                                min={1}
-                                                max={1000}
-                                                value={minimumUnits}
-                                                onChange={(event) =>
-                                                    setMinimumUnits(
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className="h-10 rounded-md border bg-background px-3"
-                                            />
-                                        </label>
+                                        <p className="text-xs leading-5 text-muted-foreground">
+                                            هزینه بر اساس ثانیه‌های واقعی استفاده محاسبه می‌شود؛
+                                            کمتر از یک واحد کامل هم فقط به نسبت زمان مصرف‌شده هزینه دارد.
+                                        </p>
                                     </div>
                                     <Button
                                         type="submit"
@@ -1527,8 +1514,7 @@ export default function GamingLiveOperations() {
                                                     {
                                                         tariff.billing_unit_minutes
                                                     }{' '}
-                                                    دقیقه · حداقل{' '}
-                                                    {tariff.minimum_units} واحد
+                                                    دقیقه · محاسبه بر اساس زمان واقعی
                                                 </p>
                                             </div>
                                         </div>

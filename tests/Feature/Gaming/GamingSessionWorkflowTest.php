@@ -139,6 +139,113 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.session.ended', $session->id);
     }
 
+    public function test_hourly_tariff_is_prorated_to_actual_seconds_instead_of_charging_a_full_minimum_unit(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+        $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()]);
+
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey());
+        $organizationUpdates = ['currency' => 'IRR'];
+        if (\\Illuminate\\Support\\Facades\\Schema::hasColumn('organizations', 'currency_precision')) {
+            $organizationUpdates['currency_precision'] = 0;
+        }
+        if (\\Illuminate\\Support\\Facades\\Schema::hasColumn('organizations', 'rounding_mode')) {
+            $organizationUpdates['rounding_mode'] = 'half_up';
+        }
+        $organization->update($organizationUpdates);
+
+        $this->travelTo(now()->startOfSecond());
+
+        $this->post(route('workspaces.gaming.stations.store', [
+            $workspace->getKey(),
+            $branch->id,
+        ]), [
+            'idempotency_key' => 'gaming-prorata-station-0001',
+            'code' => 'PS-PRORATA-01',
+            'name' => 'پلی‌استیشن محاسبه تناسبی',
+            'device_type' => 'pc',
+            'capacity' => 1,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $station = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('name', 'پلی‌استیشن محاسبه تناسبی')
+            ->firstOrFail();
+
+        $this->post(route('workspaces.gaming.tariffs.store', [
+            $workspace->getKey(),
+            $branch->id,
+        ]), [
+            'name' => 'تعرفه ساعتی با محاسبه ثانیه‌ای',
+            'device_type' => 'pc',
+            'rate_amount' => '1500000.0000',
+            'currency' => 'IRR',
+            'billing_unit_minutes' => 60,
+            'minimum_units' => 100,
+            'idempotency_key' => 'gaming-prorata-tariff-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $tariffId = (int) DB::table('gaming_tariffs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('name', 'تعرفه ساعتی با محاسبه ثانیه‌ای')
+            ->value('id');
+
+        $this->post(route('workspaces.gaming.sessions.start', [
+            $workspace->getKey(),
+            $branch->id,
+            $station->id,
+        ]), [
+            'tariff_id' => $tariffId,
+            'idempotency_key' => 'gaming-prorata-start-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $session = DB::table('gaming_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('station_id', $station->id)
+            ->firstOrFail();
+
+        $this->travel(29)->seconds();
+
+        $this->patch(route('workspaces.gaming.sessions.end', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+        ]), [
+            'expected_revision' => 1,
+            'idempotency_key' => 'gaming-prorata-end-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $completed = DB::table('gaming_sessions')
+            ->where('id', $session->id)
+            ->firstOrFail();
+
+        $this->assertSame(29, (int) $completed->duration_seconds);
+        $this->assertDecimalSame('12083.0000', (string) $completed->charge_amount);
+
+        $bill = DB::table('gaming_session_bills')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('session_id', $session->id)
+            ->firstOrFail();
+
+        $this->assertDecimalSame('12083.0000', (string) $bill->time_amount);
+        $this->assertDecimalSame('12083.0000', (string) $bill->total_amount);
+        $this->assertDatabaseHas('gaming_session_bill_items', [
+            'bill_id' => $bill->id,
+            'line_type' => 'time',
+            'total_amount' => '12083.0000',
+        ]);
+    }
+
     public function test_waitlist_linked_session_completes_the_entry_and_releases_the_station_on_end(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
@@ -617,7 +724,7 @@ class GamingSessionWorkflowTest extends TestCase
             ? '10.0000'
             : '10.5000';
 
-        $this->assertDecimalSame('36.0000', $bill->total_amount);
+        $this->assertDecimalSame('31.0000', $bill->total_amount);
         $this->assertDecimalSame('0.0000', $bill->paid_amount);
         $this->assertDatabaseHas('gaming_session_bill_items', [
             'bill_id' => $bill->id,
@@ -627,7 +734,7 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertDatabaseHas('gaming_session_bill_items', [
             'bill_id' => $bill->id,
             'line_type' => 'overtime',
-            'total_amount' => '10.0000',
+            'total_amount' => '5.0000',
         ]);
         $this->assertDatabaseHas('gaming_session_bill_items', [
             'bill_id' => $bill->id,
@@ -695,7 +802,7 @@ class GamingSessionWorkflowTest extends TestCase
 
         $this->assertDatabaseHas('gaming_session_bills', [
             'id' => $bill->id,
-            'paid_amount' => '36.0000',
+            'paid_amount' => '31.0000',
             'status' => 'settled',
         ]);
         $this->assertDatabaseCount('gaming_session_payments', 2);
