@@ -1611,3 +1611,26 @@ Continue shared component/page-family review. Audit native radio/checkbox hit ar
 6. Local target is Windows/WAMP. Existing guide: `docs/ai-execution/WAMP-LOCAL-AI-SETUP.md`; setup script: `scripts/setup-wamp-ai.ps1`. The script preserves existing `.env` and database settings, does not reset/migrate the database, and can skip optional Voice via `-SkipVoice`. Local AI requires Ollama/model installation; Voice dependencies/models are optional and downloaded separately. Do not include secrets or model weights in Git.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## تحویل محلی — نتایج نهایی اعتبارسنجی (2026-12-15)
+
+این بخش، وضعیت «در حال اجرا»ی مندرج در بخش پیشین را به‌روزرسانی می‌کند. هیچ تغییری روی `main` انجام نشده است.
+
+- **HEAD شاخه development هنگام این به‌روزرسانی:** commit مستندسازی جدید پس از `0d6564b1a415ac4ccd8689500f8c3580a4017ac3`.
+- **آخرین کد منبع تأییدشده با مجموعهٔ کامل تست‌های اصلی:** `09880de0e560eaefda0967db51b84a195b82a3df`.
+- **تست اصلی:** [run 49437965790](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437965790) روی SHA بالا، completed/success. همهٔ مراحل job کیفیت موفق شدند: full SQLite PHPUnit، purchase receipt integrity، workflow regression، migration rollback/reapply، Wayfinder، static quality، OpenAPI contract lint، frontend contract tests، frontend production build و SQLite loyalty regression.
+- jobهای مستقل format/format-commit، live voice، live Qwen، Assistant4 browser و gated staging load در همین run به‌صورت skipped بودند و success محسوب نشده‌اند.
+- **MySQL 8.4:** [run 49437896949](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896949) روی `660e5a2dacd4b3d68854ff5549b48c579d733d1d)، completed/success؛ initialize، migrations، complete Laravel suite و rollback/reapply همگی موفق.
+- **Security audit:** [run 49437896974](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896974) روی همان `660e5a2»، completed/success. مقایسهٔ Git نشان داد تنها تغییر از `660e5a2` تا `09880de`، قالب‌بندی فایل تست `tests/Frontend/CoreWorkspace/core-workspace.test.mjs` (+6/-2) بوده؛ فایل برنامه و dependency manifestها تغییر نکرده‌اند.
+- Commit `0d6564b` پس از کد آزموده‌شده فقط `docs/DEVELOPMENT_CHECKPOINT.md` را تغییر داده است. Commitهای مستندسازی تحویل نیز فایل‌های docs را تغییر می‌دهند، نه source/runtime.
+- مسیر اجرای محلی و دستورهای clone/update امن در `docs/LOCAL-DEVELOPMENT-HANDOFF.md` اضافه شد. راهنمای Windows/WAMP و setup script موجود نیز حفظ شده‌اند.
+- این محیط به شبکهٔ GitHub از shell محلی دسترسی نداشت؛ بنابراین clone/build در دستگاه Windows کاربر اجرا نشد. آماده‌سازی محلی به معنی ادعای تست روی لپ‌تاپ کاربر نیست.
+
+### وضعیت تحویل
+
+- **آماده برای checkout روی سیستم محلی و شروع بازبینی UI.**
+- این وضعیت به معنی تکمیل پذیرش ۱۳۱ صفحه/۸۶ کامپوننت نیست؛ طبق inventory فعلی، پذیرش بصری سراسری هنوز باز است. پس از تست مالک، ایرادها بر اساس شواهد مرورگر روی همین `development` اصلاح می‌شوند.
+- `main` بدون تغییر؛ هیچ Merge یا PR انجام نشده؛ هیچ Force Push، reset مخرب، حذف branch یا انتشار production انجام نشده است.
+
+**اقدام بعدی:** مالک، نسخهٔ `development` را طبق `docs/LOCAL-DEVELOPMENT-HANDOFF.md` روی WAMP دریافت و روی دیتابیس محلی جداگانه اجرا کند؛ سپس یافته‌های بازبینی را ثبت کند تا توسعهٔ UI از همان نقطه ادامه یابد.
