@@ -434,7 +434,8 @@ export default function SmsIndex({
                         title="تنظیمات Workspace"
                         description="تنظیمات ارسال پیامک، رضایت کاربران و سقف روزانه را مدیریت کنید."
                     >
-                        onSubmit={submitSettings}
+                        <form
+                            onSubmit={submitSettings}
                             className="mt-4 space-y-3"
                         >
                             <div>
@@ -532,7 +533,8 @@ export default function SmsIndex({
                         title="ساخت قالب پیامک"
                         description="قالب پیامک را برای رویدادها و دسته‌های مجاز تعریف کنید."
                     >
-                        onSubmit={submitTemplate}
+                        <form
+                            onSubmit={submitTemplate}
                             className="mt-4 space-y-3"
                         >
                             <div className="grid gap-3 sm:grid-cols-2">
@@ -628,7 +630,8 @@ export default function SmsIndex({
                         title="ارسال دستی"
                         description="پیام را فقط برای مخاطبی با رضایت معتبر در صف قرار دهید."
                     >
-                        onSubmit={submitMessage}
+                        <form
+                            onSubmit={submitMessage}
                         className="mt-4 grid gap-3 md:grid-cols-3"
                     >
                         <div>
@@ -690,7 +693,8 @@ export default function SmsIndex({
                         title="ارسال گروهی"
                         description="رضایت هر مخاطب به‌صورت جداگانه بررسی می‌شود؛ ارسال خارج از صف مستقیم انجام نمی‌شود."
                     >
-                        onSubmit={submitBulk} className="mt-4 space-y-3">
+                        <form
+                            onSubmit={submitBulk} className="mt-4 space-y-3">
                         <div>
                             <Label htmlFor="sms-bulk-parties">
                                 مخاطبان (حداکثر ۱۰۰ نفر)
