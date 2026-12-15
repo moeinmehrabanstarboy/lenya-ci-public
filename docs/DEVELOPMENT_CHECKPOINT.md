@@ -2758,3 +2758,11 @@ php artisan serve --host=127.0.0.1 --port=8000
 **اقدام بعدی:** پیگیری workflowهای 01974c1، بررسی هر commit احتمالی formatter روی development، و ثبت نتیجه نهایی فقط پس از تکمیل اجراها.
 
 **حاکمیت:** فقط development؛ main دست‌نخورده؛ بدون PR یا merge.
+
+### Snapshot جدید تست‌ها — 2026-12-15
+- در workflow tests روی commit کد `76a4b61935a200129f433fcb8897ee4ac031f5e7`، موارد زیر موفق شدند: full SQLite PHPUnit، purchase receipt integrity، SQLite workflow regression، migration rollback/reapply، static quality، OpenAPI lint و frontend contract tests.
+- همان workflow در مرحلهٔ Build frontend است؛ این اجرای قدیمی‌تر، assertion افزوده‌شده در commit تست `01974c1dc54988e6109865263a137587ea05022d` را شامل نمی‌شود.
+- workflow اصلی tests روی commit تست `01974c1dc54988e6109865263a137587ea05022d` هنوز در صف است؛ اجرای formatter برای همین commit هنوز ادامه دارد.
+- اجرای MySQL 8.4 روی commit تست `01974c1dc54988e6109865263a137587ea05022d`: migrationها موفق و تست کامل Laravel در حال اجراست.
+- Security audit روی `01974c1dc54988e6109865263a137587ea05022d` موفق است.
+- تا این snapshot، خطای شکست جدیدی گزارش نشده است. build frontend، formatter و suite کامل MySQL/تست نهایی هنوز نتیجه نهایی ندارند.
