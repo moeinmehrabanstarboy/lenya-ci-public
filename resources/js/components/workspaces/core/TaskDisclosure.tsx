@@ -18,6 +18,7 @@ type TaskDisclosureProps = {
     description?: ReactNode;
     icon?: ReactNode;
     meta?: ReactNode;
+    headerActions?: ReactNode;
     children: ReactNode;
     defaultOpen?: boolean;
     forceOpen?: boolean;
@@ -31,6 +32,7 @@ export default function TaskDisclosure({
     description,
     icon,
     meta,
+    headerActions,
     children,
     defaultOpen = false,
     forceOpen = false,
@@ -58,50 +60,57 @@ export default function TaskDisclosure({
                     className,
                 )}
             >
-                <CollapsibleTrigger asChild>
-                    <button
-                        type="button"
-                        className="group flex min-h-20 w-full items-center gap-3 p-4 text-start transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
-                    >
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10 ring-inset">
-                            {icon ?? <ClipboardList className="size-5" />}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                            <span className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-semibold sm:text-base">
-                                    {title}
-                                </span>
-                                {meta && (
-                                    <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">
-                                        {meta}
+                <div className="flex min-w-0 items-center gap-2">
+                    <CollapsibleTrigger asChild>
+                        <button
+                            type="button"
+                            className="group flex min-h-20 min-w-0 flex-1 items-center gap-3 p-4 text-start transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                        >
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10 ring-inset">
+                                {icon ?? <ClipboardList className="size-5" />}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                                <span className="flex flex-wrap items-center gap-2">
+                                    <span className="text-sm font-semibold sm:text-base">
+                                        {title}
                                     </span>
-                                )}
-                            </span>
-                            <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-                                {description ??
-                                    'برای انجام این عملیات، فرم را باز کنید.'}
-                            </span>
-                        </span>
-                        <span className="inline-flex shrink-0 items-center gap-2 text-muted-foreground">
-                            <span className="hidden text-xs font-medium sm:inline">
-                                {isOpen ? 'بستن فرم' : 'باز کردن فرم'}
-                            </span>
-                            <span
-                                className={cn(
-                                    'flex size-8 items-center justify-center rounded-full bg-muted transition-colors',
-                                    isOpen && 'bg-primary/10 text-primary',
-                                )}
-                            >
-                                <ChevronDown
-                                    className={cn(
-                                        'size-4 transition-transform duration-200',
-                                        isOpen && 'rotate-180',
+                                    {meta && (
+                                        <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">
+                                            {meta}
+                                        </span>
                                     )}
-                                />
+                                </span>
+                                <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+                                    {description ??
+                                        'برای انجام این عملیات، فرم را باز کنید.'}
+                                </span>
                             </span>
-                        </span>
-                    </button>
-                </CollapsibleTrigger>
+                            <span className="inline-flex shrink-0 items-center gap-2 text-muted-foreground">
+                                <span className="hidden text-xs font-medium sm:inline">
+                                    {isOpen ? 'بستن فرم' : 'باز کردن فرم'}
+                                </span>
+                                <span
+                                    className={cn(
+                                        'flex size-8 items-center justify-center rounded-full bg-muted transition-colors',
+                                        isOpen && 'bg-primary/10 text-primary',
+                                    )}
+                                >
+                                    <ChevronDown
+                                        className={cn(
+                                            'size-4 transition-transform duration-200',
+                                            isOpen && 'rotate-180',
+                                        )}
+                                    />
+                                </span>
+                            </span>
+                        </button>
+                    </CollapsibleTrigger>
+                    {headerActions ? (
+                        <div className="flex shrink-0 items-center gap-2 px-3">
+                            {headerActions}
+                        </div>
+                    ) : null}
+                </div>
                 <CollapsibleContent className="overflow-hidden border-t border-border/70 bg-muted/10">
                     <div className={cn('p-4 sm:p-5', contentClassName)}>
                         {children}

@@ -49,6 +49,7 @@ on:
       - resources/js/pages/verticals/restaurant/live/index.tsx
       - resources/js/pages/verticals/store/variants/index.tsx
       - resources/js/pages/verticals/store/live/purchase-payments/index.tsx
+      - resources/js/components/workspaces/core/BusinessTaskSection.tsx
 
 permissions:
   contents: write
@@ -123,6 +124,7 @@ jobs:
             "resources/js/pages/verticals/restaurant/live/index.tsx"
             "resources/js/pages/verticals/store/variants/index.tsx"
             "resources/js/pages/verticals/store/live/purchase-payments/index.tsx"
+            "resources/js/components/workspaces/core/BusinessTaskSection.tsx"
           )
 
           for target in "${targets[@]}"; do
@@ -179,6 +181,7 @@ jobs:
             "resources/js/pages/verticals/restaurant/live/index.tsx"
             "resources/js/pages/verticals/store/variants/index.tsx"
             "resources/js/pages/verticals/store/live/purchase-payments/index.tsx"
+            "resources/js/components/workspaces/core/BusinessTaskSection.tsx"
           )
 
           changed=false

@@ -1,10 +1,10 @@
 import {
     Children,
+    cloneElement,
     isValidElement,
     type ComponentProps,
     type ReactNode,
 } from 'react';
-import { usePage } from '@inertiajs/react';
 
 import TaskDisclosure from '@/components/workspaces/core/TaskDisclosure';
 import { cn } from '@/lib/utils';
@@ -25,6 +25,8 @@ type BusinessTaskCardProps = ComponentProps<'div'> & {
 type ChildProps = {
     children?: ReactNode;
     className?: string;
+    message?: unknown;
+    role?: unknown;
 };
 
 type NamedElementType = {
@@ -69,6 +71,32 @@ function hasNativeForm(node: ReactNode): boolean {
     });
 }
 
+function hasInlineValidationError(node: ReactNode): boolean {
+    return Children.toArray(node).some((child) => {
+        if (!isValidElement(child)) return false;
+
+        const childProps = propsOf(child);
+        if (
+            childProps.role === 'alert' ||
+            (typeof childProps.className === 'string' &&
+                childProps.className.includes('text-destructive'))
+        ) {
+            return true;
+        }
+
+        const name = componentName(child);
+        if (
+            /InputError|FormError|ValidationError/.test(name) &&
+            typeof childProps.message === 'string' &&
+            childProps.message.trim().length > 0
+        ) {
+            return true;
+        }
+
+        return hasInlineValidationError(childProps.children);
+    });
+}
+
 function findDescendantByName(
     node: ReactNode,
     name: string,
@@ -84,22 +112,48 @@ function findDescendantByName(
     return null;
 }
 
-function renderDisclosureBody(nodes: ReactNode[]): ReactNode[] {
-    return nodes.map((node, index) => {
-        if (isValidElement(node) && componentName(node) === 'CardContent') {
-            const contentProps = propsOf(node);
-            return (
-                <div
-                    key={node.key ?? 'business-task-content-' + index}
-                    className={contentProps.className}
-                >
-                    {contentProps.children}
-                </div>
-            );
-        }
+function containsDescendantByName(node: ReactNode, name: string): boolean {
+    if (!isValidElement(node) || isNestedCard(node)) return false;
+    if (componentName(node) === name) return true;
 
-        return node;
-    });
+    return Children.toArray(propsOf(node).children).some((child) =>
+        containsDescendantByName(child, name),
+    );
+}
+
+function removeElement(node: ReactNode, target: ReactNode): ReactNode {
+    if (node === target) return null;
+    if (!isValidElement(node)) return node;
+
+    const children = propsOf(node).children;
+    if (children === undefined) return node;
+
+    const nextChildren = Children.toArray(children).map((child) =>
+        removeElement(child, target),
+    );
+
+    return cloneElement(node, undefined, ...nextChildren);
+}
+
+function renderDisclosureBody(node: ReactNode): ReactNode {
+    if (!isValidElement(node)) return node;
+
+    const contentProps = propsOf(node);
+    if (componentName(node) === 'CardContent') {
+        return (
+            <div className={contentProps.className}>
+                {renderDisclosureBody(contentProps.children)}
+            </div>
+        );
+    }
+
+    if (contentProps.children === undefined) return node;
+
+    const children = Children.toArray(contentProps.children).map(
+        renderDisclosureBody,
+    );
+
+    return cloneElement(node, undefined, ...children);
 }
 
 export default function BusinessTaskCard({
@@ -114,12 +168,6 @@ export default function BusinessTaskCard({
     taskDescription,
     ...cardProps
 }: BusinessTaskCardProps) {
-    const pageProps = usePage().props as {
-        errors?: Record<string, unknown>;
-    };
-    const hasValidationErrors =
-        pageProps.errors !== undefined &&
-        Object.keys(pageProps.errors).length > 0;
     const nodes = Children.toArray(children);
 
     if (!hasNativeForm(children)) {
@@ -138,6 +186,7 @@ export default function BusinessTaskCard({
     }
 
     const header = findDescendantByName(children, 'CardHeader');
+    const headerChildren = Children.toArray(propsOf(header).children);
     const titleNode = findDescendantByName(
         propsOf(header).children,
         'CardTitle',
@@ -154,8 +203,16 @@ export default function BusinessTaskCard({
         taskDescription ??
         propsOf(descriptionNode).children ??
         'برای انجام این عملیات، فرم را باز کنید.';
+    const headerActions = headerChildren.filter(
+        (child) =>
+            !containsDescendantByName(child, 'CardTitle') &&
+            !containsDescendantByName(child, 'CardDescription'),
+    );
 
-    const body = renderDisclosureBody(nodes.filter((node) => node !== header));
+    const body = nodes
+        .map((node) => removeElement(node, header))
+        .filter((node) => node !== null)
+        .map(renderDisclosureBody);
 
     return (
         <TaskDisclosure
@@ -163,9 +220,10 @@ export default function BusinessTaskCard({
             description={description}
             icon={icon}
             meta={meta}
+            headerActions={headerActions}
             className={className}
             defaultOpen={defaultOpen}
-            forceOpen={forceOpen || hasValidationErrors}
+            forceOpen={forceOpen || hasInlineValidationError(children)}
             cardProps={cardProps}
         >
             {body}

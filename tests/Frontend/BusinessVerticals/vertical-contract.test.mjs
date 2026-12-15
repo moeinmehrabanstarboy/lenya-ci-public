@@ -1362,7 +1362,11 @@ void test('all business operational pages collapse cards that contain native for
     assert.ok(taskCard.includes('CardTitle'));
     assert.ok(taskCard.includes('CardDescription'));
     assert.ok(taskCard.includes('CardContent'));
-    assert.ok(taskCard.includes('hasValidationErrors'));
+    assert.ok(taskCard.includes('hasInlineValidationError'));
+    assert.ok(taskCard.includes('headerActions'));
+    assert.ok(taskCard.includes('removeElement'));
+    assert.ok(taskCard.includes('containsDescendantByName'));
+    assert.ok(disclosure.includes('headerActions'));
     assert.ok(disclosure.includes('<CollapsibleTrigger asChild>'));
     assert.ok(disclosure.includes('<CollapsibleContent'));
     assert.ok(disclosure.includes('forceOpen'));
@@ -1383,6 +1387,9 @@ void test('the shared Card primitive collapses form-bearing cards across every I
     const organizationSection = readRaw(
         'resources/js/components/workspaces/core/OrganizationSection.tsx',
     );
+    const taskSection = readRaw(
+        'resources/js/components/workspaces/core/BusinessTaskSection.tsx',
+    );
 
     assert.match(card, /import BusinessTaskCard from/);
     assert.match(card, /<BusinessTaskCard/);
@@ -1398,4 +1405,7 @@ void test('the shared Card primitive collapses form-bearing cards across every I
     assert.match(financeKit, /export function SectionCard/);
     assert.match(financeKit, /return <Card/);
     assert.match(organizationSection, /<Card className="workspace-onboarding-section/);
+    assert.match(taskSection, /<Card/);
+    assert.match(taskSection, /CardTitle/);
+    assert.match(taskSection, /CardDescription/);
 });
