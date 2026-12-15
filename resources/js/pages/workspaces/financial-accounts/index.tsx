@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
@@ -222,10 +223,12 @@ export default function WorkspaceFinancialAccounts({
                 )}
 
                 {canManage && (
-                    <section className="rounded-2xl border border-slate-200/80 bg-white/85 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/70">
-                        <h2 className="mb-4 font-semibold">تعریف حساب جدید</h2>
-                        <form
-                            onSubmit={submit}
+                    <BusinessTaskSection
+                                className="financial-account-create-card"
+                                title="تعریف حساب جدید"
+                                description="حساب مالی جدید را با نوع، ارز و اطلاعات بانکی ثبت کنید."
+                            >
+                                onSubmit={submit}
                             className="grid gap-4 md:grid-cols-2"
                         >
                             <div className="space-y-2">
@@ -367,7 +370,7 @@ export default function WorkspaceFinancialAccounts({
                                 </Button>
                             </div>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 )}
 
                 <section className="space-y-3">
