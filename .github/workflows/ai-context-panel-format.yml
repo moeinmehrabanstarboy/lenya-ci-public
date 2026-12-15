@@ -22,6 +22,14 @@ on:
       - tests/Browser/Assistant4/assistant4.browser.test.mjs
       - tests/Load/Ai/load.js
       - tests/Load/Ai/load.test.mjs
+      - resources/js/pages/verticals/gaming/live/index.tsx
+      - resources/js/components/workspaces/operations/operations-live-page.tsx
+      - resources/js/pages/verticals/hospitality/live/index.tsx
+      - resources/js/pages/workspaces/manufacturing/index.tsx
+      - resources/js/pages/workspaces/projects/index.tsx
+      - resources/js/pages/workspaces/projects/show.tsx
+      - tests/Frontend/Workspaces/automatic-resource-codes.test.mjs
+      - package.json
       - .github/workflows/ai-context-panel-format.yml
 
 permissions:
@@ -72,6 +80,14 @@ jobs:
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Load/Ai/load.js"
             "tests/Load/Ai/load.test.mjs"
+            "resources/js/pages/verticals/gaming/live/index.tsx"
+            "resources/js/components/workspaces/operations/operations-live-page.tsx"
+            "resources/js/pages/verticals/hospitality/live/index.tsx"
+            "resources/js/pages/workspaces/manufacturing/index.tsx"
+            "resources/js/pages/workspaces/projects/index.tsx"
+            "resources/js/pages/workspaces/projects/show.tsx"
+            "tests/Frontend/Workspaces/automatic-resource-codes.test.mjs"
+            "package.json"
           )
 
           for target in "${targets[@]}"; do
@@ -104,6 +120,14 @@ jobs:
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Load/Ai/load.js"
             "tests/Load/Ai/load.test.mjs"
+            "resources/js/pages/verticals/gaming/live/index.tsx"
+            "resources/js/components/workspaces/operations/operations-live-page.tsx"
+            "resources/js/pages/verticals/hospitality/live/index.tsx"
+            "resources/js/pages/workspaces/manufacturing/index.tsx"
+            "resources/js/pages/workspaces/projects/index.tsx"
+            "resources/js/pages/workspaces/projects/show.tsx"
+            "tests/Frontend/Workspaces/automatic-resource-codes.test.mjs"
+            "package.json"
           )
 
           changed=false
