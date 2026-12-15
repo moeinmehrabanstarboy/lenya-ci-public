@@ -1170,6 +1170,7 @@ export default function GamingLiveOperations() {
                                                         توقف و پایان نشست
                                                     </Button>
                                                 )}
+                                                {!station.activeSession && (
                                                 <div className="mt-3 space-y-2">
                                                     <select
                                                         aria-label={
@@ -1323,6 +1324,7 @@ export default function GamingLiveOperations() {
                                                         شروع نشست
                                                     </Button>
                                                 </div>
+                                                )}
                                             </article>
                                         ))}
                                     </div>
