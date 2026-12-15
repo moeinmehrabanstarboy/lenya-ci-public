@@ -1001,6 +1001,15 @@ class GamingSessionWorkflowTest extends TestCase
         [$owner, $tenant, $workspace, $branch, $station, $session] = $this->activeSessionFixture();
         $tenantSession = ['current_tenant_id' => $tenant->getKey()];
 
+        // Keep this authorization scenario on a real one-hour invoice;
+        // elapsed-time billing intentionally no longer charges a minimum unit.
+        DB::table('gaming_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('id', $session->id)
+            ->update(['started_at' => now()->subHour()]);
+
         $this->actingAs($owner)->withSession($tenantSession)
             ->patch(route('workspaces.gaming.sessions.end', [
                 $workspace->getKey(),
