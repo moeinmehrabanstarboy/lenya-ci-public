@@ -1687,7 +1687,7 @@ void test('gaming session payments use the fixed rent-received category and neve
     const service = read('app/Services/Gaming/GamingCenterService.php');
     assert.doesNotMatch(page, /incomeCategories|paymentCategories|selectedPaymentCategoryId|دسته درآمد/);
     assert.match(page, /financial_account_id: Number\(accountId\)/);
-    assert.match(controller, /'category_id' => \['sometimes', 'nullable', 'integer', 'min:1'\]/);
+    assert.doesNotMatch(controller, /category_id/);
     assert.match(service, /resolveRentIncomeCategoryId/);
     assert.match(service, /'name', 'اجاره دریافتی'/);
     assert.match(service, /\$incomeCategoryId = \$this->resolveRentIncomeCategoryId/);
