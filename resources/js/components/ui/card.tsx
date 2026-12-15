@@ -3,10 +3,15 @@ import * as React from 'react';
 import BusinessTaskCard from '@/components/workspaces/core/BusinessTaskCard';
 import { cn } from '@/lib/utils';
 
-function Card({ className, ...props }: React.ComponentProps<'div'>) {
+type CardProps = React.ComponentProps<'div'> & {
+    forceCollapsible?: boolean;
+};
+
+function Card({ className, forceCollapsible, ...props }: CardProps) {
     return (
         <BusinessTaskCard
             {...props}
+            forceCollapsible={forceCollapsible}
             className={className}
             normalClassName={cn(
                 'bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm',

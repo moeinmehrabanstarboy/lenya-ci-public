@@ -1408,10 +1408,20 @@ void test('the shared Card primitive collapses form-bearing cards across every I
     assert.doesNotMatch(disclosure, /from ['"]@\/components\/ui\/card['"]/);
     assert.match(financeKit, /export function SectionCard/);
     assert.match(financeKit, /return <Card/);
-    assert.match(
-        organizationSection,
-        /<Card className="workspace-onboarding-section/,
+    assert.match(organizationSection, /<Card forceCollapsible/);
+    assert.match(card, /forceCollapsible=\{forceCollapsible\}/);
+    assert.match(taskCard, /forceCollapsible/);
+
+    const workspaceCreate = readRaw(
+        'resources/js/pages/workspaces/create.tsx',
     );
+    const organizationEdit = readRaw(
+        'resources/js/pages/workspaces/organization/edit.tsx',
+    );
+    assert.match(workspaceCreate, /<OrganizationSection/);
+    assert.match(workspaceCreate, /<form\b/);
+    assert.match(organizationEdit, /<OrganizationSection/);
+    assert.match(organizationEdit, /<form\b/);
     assert.match(taskSection, /<Card/);
     assert.match(taskSection, /CardTitle/);
     assert.match(taskSection, /CardDescription/);
