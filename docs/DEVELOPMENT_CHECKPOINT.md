@@ -2886,3 +2886,48 @@ php artisan serve --host=127.0.0.1 --port=8000
 **اقدام بعدی:** اجرای CI روی HEAD جدید؛ بررسی SQLite PHPUnit، تست Feature گیم‌نت، تست‌های قراردادی Frontend، build، formatter، MySQL و Security audit. سپس دریافت fast-forward روی `C:\\wamp64\\www\\lenya` و آزمون سناریوی PC در همان پنجره.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge.
+
+
+## مأموریت Martens — دسته درآمد ثابت پرداخت نشست گیم‌نت (2026-12-15)
+
+**شاخه اختصاصی:** `feature/martens-auto-rent-income-payment`  
+**شاخه مبنا:** `development` (در زمان ایجاد شاخه، HEAD موجود در GitHub مبنا قرار گرفت).  
+**آخرین commit کد/تست در زمان ثبت:** `3c29d4c4059c44d52f5001c025cd3c041b54c50d`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — دست‌نخورده.  
+**Merge / PR:** انجام نشده است.
+
+### شرح و تغییرات انجام‌شده
+- فیلد انتخاب دسته درآمد از فرم پرداخت در صفحه نشست‌ها حذف شد.
+- فیلد انتخاب دسته درآمد از فرم پرداخت داخل Dialog پایان نشست نیز حذف شد.
+- انتخاب حساب دریافت وجه، مبلغ، پرداخت جزئی/کامل، محاسبات و گردش موجود حفظ شده‌اند.
+- اعتبارسنجی UI دیگر به انتخاب دسته درآمد وابسته نیست.
+- Frontend دیگر `category_id` را برای پرداخت ارسال نمی‌کند.
+- در Backend، دسته درآمد پرداخت نشست به‌صورت قطعی از دسته فعال «اجاره دریافتی» همان Tenant و Workspace بازیابی می‌شود؛ هر مقدار ارسالی قدیمی یا دستکاری‌شده از کلاینت نادیده گرفته می‌شود.
+- مسیر دریافت وجه اپراتور نیز به‌جای انتخاب/ابهام بین دسته‌های درآمد، از همان دسته ثابت «اجاره دریافتی» استفاده می‌کند؛ شرط وجود دقیقاً یک حساب مقصد فعال و متناسب با شعبه/ارز حفظ شده است.
+- مسیر تسویه کامل قدیمی نیز دسته ثابت را قبل از بررسی idempotency اعمال می‌کند تا retry با دسته ثبت‌شده هم‌خوان بماند.
+- اگر دسته فعال «اجاره دریافتی» در فضای کاری وجود نداشته باشد، Backend خطای پیکربندی روشن برمی‌گرداند و دسته دیگری را خودسرانه انتخاب نمی‌کند.
+- تست Feature برای ارسال شناسه دسته متفاوت از «اجاره دریافتی» و اثبات ثبت دسته ثابت افزوده/اصلاح شده است.
+- تست قرارداد Frontend برای حذف انتخاب دسته درآمد و استفاده از دسته ثابت اضافه شده است.
+
+### فایل‌های تغییرکرده
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `app/Services/Gaming/GamingCenterService.php`
+- `app/Http/Controllers/Workspaces/GamingCenterController.php`
+- `tests/Feature/Gaming/GamingSessionWorkflowTest.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- بازبینی ایستا تأیید کرد در صفحه React دیگر ارجاعی به `incomeCategories`، `paymentCategories`، `selectedPaymentCategoryId`، `categoryMissing` یا متن «دسته درآمد» باقی نمانده است.
+- تست‌های PHP، تست قرارداد Frontend، Formatter، TypeScript و Build هنوز روی HEAD نهایی اجرا/تأیید نشده‌اند؛ تا دریافت نتیجه CI، موفق تلقی نمی‌شوند.
+- آزمون تعاملی WAMP/مرورگر محلی کاربر از این محیط انجام نشده است.
+
+### اقدام بعدی
+1. اجرای مجدد تست Feature گیم‌نت و بررسی مسیر پرداخت جزئی، پرداخت کامل و retry.
+2. اجرای frontend contract tests، TypeScript و production build.
+3. اجرای Formatter و Security/Dependency audit.
+4. بررسی دقیق هر شکست CI و اصلاح علت واقعی.
+5. به‌روزرسانی این Checkpoint با SHA نهایی و نتایج واقعی workflowها.
+6. تحویل شاخه برای دریافت و آزمایش محلی.
+
+**حاکمیت:** فقط شاخه اختصاصی مأموریت؛ `main` دست‌نخورده؛ بدون ادغام یا PR mergeشده.
