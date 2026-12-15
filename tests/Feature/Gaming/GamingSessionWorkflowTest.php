@@ -807,7 +807,7 @@ class GamingSessionWorkflowTest extends TestCase
             $session->id,
         ]);
         $settlementPayload = [
-            ...$paymentBase,
+            'financial_account_id' => $account->getKey(),
             'idempotency_key' => 'gaming-bill-settle-0001',
         ];
 
@@ -828,6 +828,39 @@ class GamingSessionWorkflowTest extends TestCase
         ]);
         $this->assertDatabaseCount('gaming_session_payments', 2);
         $this->assertDatabaseCount('ledger_entries', 2);
+        $paymentLedgerEntryIds = DB::table('gaming_session_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('bill_id', $bill->id)
+            ->pluck('ledger_entry_id');
+        $this->assertSame(
+            2,
+            DB::table('gaming_session_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('bill_id', $bill->id)
+                ->where('financial_account_id', $account->getKey())
+                ->where('category_id', $category->getKey())
+                ->count(),
+        );
+        $this->assertDatabaseMissing('gaming_session_payments', [
+            'bill_id' => $bill->id,
+            'category_id' => $alternateCategory->getKey(),
+        ]);
+        $this->assertSame(
+            2,
+            DB::table('ledger_lines')
+                ->whereIn('ledger_entry_id', $paymentLedgerEntryIds)
+                ->where('category_id', $category->getKey())
+                ->count(),
+        );
+        $this->assertSame(
+            0,
+            DB::table('ledger_lines')
+                ->whereIn('ledger_entry_id', $paymentLedgerEntryIds)
+                ->where('category_id', $alternateCategory->getKey())
+                ->count(),
+        );
         $this->get(route('workspaces.gaming.data', [
             $workspace->getKey(),
             $branch->id,
