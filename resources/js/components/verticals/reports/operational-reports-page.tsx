@@ -363,7 +363,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                                         </p>
                                                         <p className="mt-1 text-xs text-muted-foreground">
                                                             نشست #{session.id}
-                                                            {index === 0 && sessionLimit !== '5' ? ' · آخرین نشست' : ''}
+                                                            {index === 0 ? ' · آخرین نشست' : ''}
                                                         </p>
                                                     </div>
                                                     <Badge variant="secondary">

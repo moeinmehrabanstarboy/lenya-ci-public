@@ -320,7 +320,7 @@ class OperationalReportsTest extends TestCase
         $session->get(route('workspaces.gaming.reports', [
             'workspace' => $gamingWorkspaceId,
             'branch' => $gamingBranchId,
-        ]).'?session_limit=2')->assertUnprocessable();
+        ]).'?session_limit=2')->assertSessionHasErrors(['session_limit']);
 
         $session->get(route('workspaces.hospitality.reports', [
             'workspace' => $hospitalityWorkspaceId,

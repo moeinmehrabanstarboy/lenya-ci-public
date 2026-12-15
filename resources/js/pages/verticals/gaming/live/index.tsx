@@ -118,16 +118,6 @@ type GamingStation = {
     revision: number;
     activeSession: GamingSession | null;
 };
-type GamingEvent = {
-    id: number;
-    stationId?: number;
-    sessionId?: number;
-    fromStatus: string | null;
-    toStatus: string;
-    reason: string | null;
-    actorName: string | null;
-    occurredAt: string;
-};
 type GamingTariff = {
     id: number;
     code: string;
