@@ -175,12 +175,7 @@ export default function WebhooksIndex({
                     </section>
                 ) : null}
 
-                <section className="rounded-xl border p-5">
-                    <h2 className="font-semibold">تعریف Endpoint جدید</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        مقصد باید HTTPS/443 و دامنه آن در فهرست مجاز سرور باشد.
-                        آدرس‌های داخلی، IP خصوصی و ریدایرکت پذیرفته نمی‌شوند.
-                    </p>
+                <section className="space-y-3">
                     <BusinessTaskSection
                             className="webhook-endpoint-create-card"
                             title="تعریف Endpoint جدید"
