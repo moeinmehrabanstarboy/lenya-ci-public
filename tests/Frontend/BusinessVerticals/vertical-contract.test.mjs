@@ -1326,7 +1326,6 @@ void test('hospitality creation workflows use compact accessible task disclosure
     assert.match(createRoom, /شماره اتاق در این شعبه تکراری است/);
 });
 
-
 void test('all business operational pages collapse cards that contain native forms', () => {
     const pages = [
         'resources/js/pages/verticals/gaming/live/index.tsx',

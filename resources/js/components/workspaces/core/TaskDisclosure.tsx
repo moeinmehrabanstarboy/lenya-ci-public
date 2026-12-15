@@ -1,5 +1,10 @@
 import { ClipboardList, ChevronDown } from 'lucide-react';
-import { useEffect, useState, type HTMLAttributes, type ReactNode } from 'react';
+import {
+    useEffect,
+    useState,
+    type HTMLAttributes,
+    type ReactNode,
+} from 'react';
 
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -42,11 +47,7 @@ export default function TaskDisclosure({
     }, [forceOpen]);
 
     return (
-        <Collapsible
-            open={isOpen}
-            onOpenChange={setOpen}
-            className="min-w-0"
-        >
+        <Collapsible open={isOpen} onOpenChange={setOpen} className="min-w-0">
             <Card
                 {...cardProps}
                 className={cn(

@@ -1,4 +1,9 @@
-import { Children, isValidElement, type ComponentProps, type ReactNode } from 'react';
+import {
+    Children,
+    isValidElement,
+    type ComponentProps,
+    type ReactNode,
+} from 'react';
 import { usePage } from '@inertiajs/react';
 
 import {
@@ -35,7 +40,10 @@ function hasNativeForm(node: ReactNode): boolean {
             return false;
         }
 
-        if (typeof child.type === 'string' && child.type.toLowerCase() === 'form') {
+        if (
+            typeof child.type === 'string' &&
+            child.type.toLowerCase() === 'form'
+        ) {
             return true;
         }
 
@@ -43,22 +51,13 @@ function hasNativeForm(node: ReactNode): boolean {
     });
 }
 
-function findDescendant(
-    node: ReactNode,
-    component: unknown,
-): ReactNode | null {
+function findDescendant(node: ReactNode, component: unknown): ReactNode | null {
     for (const child of Children.toArray(node)) {
         if (!isValidElement(child)) continue;
         if (child.type === component) return child;
 
-        if (
-            child.type !== TaskDisclosure &&
-            child.type !== BusinessTaskCard
-        ) {
-            const nested = findDescendant(
-                propsOf(child).children,
-                component,
-            );
+        if (child.type !== TaskDisclosure && child.type !== BusinessTaskCard) {
+            const nested = findDescendant(propsOf(child).children, component);
             if (nested) return nested;
         }
     }
@@ -66,9 +65,7 @@ function findDescendant(
     return null;
 }
 
-function renderDisclosureBody(
-    nodes: ReactNode[],
-): ReactNode[] {
+function renderDisclosureBody(nodes: ReactNode[]): ReactNode[] {
     return nodes.map((node, index) => {
         if (isValidElement(node) && node.type === CardContent) {
             const contentProps = propsOf(node);
@@ -122,9 +119,7 @@ export default function BusinessTaskCard({
         propsOf(descriptionNode).children ??
         'برای انجام این عملیات، فرم را باز کنید.';
 
-    const body = renderDisclosureBody(
-        nodes.filter((node) => node !== header),
-    );
+    const body = renderDisclosureBody(nodes.filter((node) => node !== header));
 
     return (
         <TaskDisclosure
