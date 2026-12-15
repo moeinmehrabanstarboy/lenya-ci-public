@@ -8,6 +8,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import type { FormEvent } from 'react';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
