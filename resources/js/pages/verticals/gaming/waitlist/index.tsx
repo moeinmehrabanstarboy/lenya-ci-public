@@ -1,7 +1,8 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { FormDataConvertible } from '@inertiajs/core';
 
-import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';import { useMemo, useState, type FormEvent } from 'react';
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
+import { useMemo, useState, type FormEvent } from 'react';
 import { ListOrdered, Plus, RefreshCw, Search, UserCheck } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -261,7 +262,10 @@ export default function GamingWaitlist() {
     return (
         <>
             <Head title={'صف انتظار گیم‌نت | ' + workspace.name + ' | لنیا'} />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <Link
@@ -528,8 +532,16 @@ export default function GamingWaitlist() {
                                                 <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                                                     مدت انتظار:{' '}
                                                     <LiveElapsedTime
-                                                        initialSeconds={entry.elapsed_seconds}
-                                                        running={['waiting', 'ready', 'assigned'].includes(entry.status)}
+                                                        initialSeconds={
+                                                            entry.elapsed_seconds
+                                                        }
+                                                        running={[
+                                                            'waiting',
+                                                            'ready',
+                                                            'assigned',
+                                                        ].includes(
+                                                            entry.status,
+                                                        )}
                                                     />
                                                 </p>
                                             </div>

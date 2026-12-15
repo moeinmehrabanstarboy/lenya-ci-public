@@ -1,7 +1,8 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { FormDataConvertible } from '@inertiajs/core';
 
-import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';import { useMemo, useState, type FormEvent } from 'react';
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
     CalendarClock,
     Clock3,
@@ -416,7 +417,10 @@ export default function RestaurantReservations() {
             <Head
                 title={'رزرو میز و صف انتظار | ' + workspace.name + ' | لنیا'}
             />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <Link
@@ -1158,8 +1162,14 @@ export default function RestaurantReservations() {
                                             <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                                                 مدت انتظار:{' '}
                                                 <LiveElapsedTime
-                                                    initialSeconds={entry.elapsed_seconds}
-                                                    running={entry.status === 'waiting' || entry.status === 'ready'}
+                                                    initialSeconds={
+                                                        entry.elapsed_seconds
+                                                    }
+                                                    running={
+                                                        entry.status ===
+                                                            'waiting' ||
+                                                        entry.status === 'ready'
+                                                    }
                                                 />
                                             </p>
                                         </div>
