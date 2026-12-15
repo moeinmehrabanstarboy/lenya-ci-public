@@ -113,6 +113,8 @@ export default function TaskDisclosure({
                 </div>
                 <CollapsibleContent
                     forceMount
+                    hidden={!isOpen}
+                    aria-hidden={!isOpen}
                     className="overflow-hidden border-t border-border/70 bg-muted/10"
                 >
                     <div className={cn('p-4 sm:p-5', contentClassName)}>
