@@ -1,7 +1,8 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
-import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';import {
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
+import {
     ChefHat,
     CheckCheck,
     CircleCheck,
@@ -183,7 +184,10 @@ export default function RestaurantOrders() {
             <Head
                 title={'صف آماده‌سازی | ' + props.workspace.name + ' | لنیا'}
             />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <Link
@@ -348,7 +352,9 @@ export default function RestaurantOrders() {
                                                 <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                                                     مدت وضعیت فعلی:{' '}
                                                     <LiveElapsedTime
-                                                        initialSeconds={order.statusElapsedSeconds}
+                                                        initialSeconds={
+                                                            order.statusElapsedSeconds
+                                                        }
                                                         running
                                                     />
                                                 </p>

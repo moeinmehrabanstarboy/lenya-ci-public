@@ -52,23 +52,31 @@ export default function LiveElapsedTime({
 
     return (
         <span
-            className={['inline-flex items-center gap-1.5 tabular-nums', className]
+            className={[
+                'inline-flex items-center gap-1.5 tabular-nums',
+                className,
+            ]
                 .filter(Boolean)
                 .join(' ')}
             dir="ltr"
         >
-            <Clock3 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <Clock3
+                className="size-3.5 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+            />
             <span
                 role="timer"
                 aria-label={'مدت زمان سپری‌شده ' + formatElapsed(elapsedSeconds)}
                 className="font-mono font-medium"
             >
-                {render ? render(elapsedSeconds) : formatElapsed(elapsedSeconds)}
+                {render
+                    ? render(elapsedSeconds)
+                    : formatElapsed(elapsedSeconds)}
             </span>
             {running && (
                 <span
                     aria-hidden="true"
-                    className="size-1.5 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none"
+                    className="size-1.5 animate-pulse rounded-full bg-emerald-500 motion-reduce:animate-none"
                 />
             )}
         </span>

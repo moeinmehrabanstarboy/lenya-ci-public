@@ -8,7 +8,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 
 void test('shared live elapsed timer advances from a server snapshot without polling', () => {
-    const timer = read('resources/js/components/workspaces/core/LiveElapsedTime.tsx');
+    const timer = read(
+        'resources/js/components/workspaces/core/LiveElapsedTime.tsx',
+    );
 
     assert.match(timer, /initialSeconds: number/);
     assert.match(timer, /window\.setInterval\(updateClock, 1000\)/);
@@ -37,7 +39,9 @@ void test('gaming live billing preview follows stored tariff and time-package sn
 });
 
 void test('hospitality active stays show elapsed time and freeze after checkout', () => {
-    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const page = read(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
     const service = read('app/Services/Hospitality/HospitalityService.php');
 
     assert.match(page, /<LiveElapsedTime/);
@@ -59,7 +63,9 @@ void test('manufacturing operation timers use recorded start and completion time
 });
 
 void test('restaurant kitchen queue shows time since the latest status event', () => {
-    const page = read('resources/js/pages/verticals/restaurant/orders/index.tsx');
+    const page = read(
+        'resources/js/pages/verticals/restaurant/orders/index.tsx',
+    );
     const service = read('app/Services/Restaurant/RestaurantService.php');
 
     assert.match(page, /<LiveElapsedTime/);
@@ -99,7 +105,12 @@ void test('gaming estimate matches billing units, minimums, packages, and curren
         '5.0000',
     );
     assert.equal(
-        estimateLiveGamingCharge(5, { ...perMinute, minimumUnits: 2 }, 2, 'half_up'),
+        estimateLiveGamingCharge(
+            5,
+            { ...perMinute, minimumUnits: 2 },
+            2,
+            'half_up',
+        ),
         '5.0000',
     );
 
