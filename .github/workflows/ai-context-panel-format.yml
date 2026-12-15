@@ -30,6 +30,11 @@ on:
       - resources/js/pages/workspaces/projects/show.tsx
       - tests/Frontend/Workspaces/automatic-resource-codes.test.mjs
       - package.json
+      - resources/js/components/workspaces/core/LiveElapsedTime.tsx
+      - resources/js/lib/gaming-billing-preview.ts
+      - resources/js/pages/verticals/restaurant/orders/index.tsx
+      - resources/js/pages/workspaces/manufacturing/order.tsx
+      - tests/Frontend/Workspaces/live-elapsed-time.test.mjs
       - .github/workflows/ai-context-panel-format.yml
 
 permissions:
@@ -87,6 +92,11 @@ jobs:
             "resources/js/pages/workspaces/projects/index.tsx"
             "resources/js/pages/workspaces/projects/show.tsx"
             "tests/Frontend/Workspaces/automatic-resource-codes.test.mjs"
+            "resources/js/components/workspaces/core/LiveElapsedTime.tsx",
+            "resources/js/lib/gaming-billing-preview.ts",
+            "resources/js/pages/verticals/restaurant/orders/index.tsx",
+            "resources/js/pages/workspaces/manufacturing/order.tsx",
+            "tests/Frontend/Workspaces/live-elapsed-time.test.mjs",
             "package.json"
           )
 
@@ -127,6 +137,11 @@ jobs:
             "resources/js/pages/workspaces/projects/index.tsx"
             "resources/js/pages/workspaces/projects/show.tsx"
             "tests/Frontend/Workspaces/automatic-resource-codes.test.mjs"
+            "resources/js/components/workspaces/core/LiveElapsedTime.tsx",
+            "resources/js/lib/gaming-billing-preview.ts",
+            "resources/js/pages/verticals/restaurant/orders/index.tsx",
+            "resources/js/pages/workspaces/manufacturing/order.tsx",
+            "tests/Frontend/Workspaces/live-elapsed-time.test.mjs",
             "package.json"
           )
 

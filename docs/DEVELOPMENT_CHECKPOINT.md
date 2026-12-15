@@ -2001,3 +2001,12 @@ main: 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 — بدون تغییر و خار
 3. پس از تأیید CI، مالک نسخه را روی WAMP به‌روزرسانی و تایمرها/برآورد گیم‌نت را در صفحات مربوط بررسی کند.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ بدون force-push/reset مخرب یا انتشار production.
+
+
+## پوشش فرمت خودکار فایل‌های تایمر زنده — 2026-12-15
+
+- CI روی برش اولیهٔ تایمر، پیش از رسیدن به تست‌های قرارداد و build، در `format:check:changed` گزارش داد که Oxfmt باید روی فایل‌های جدید/به‌روزشدهٔ تایمر اجرا شود.
+- workflow موجود `.github/workflows/ai-context-panel-format.yml` قبلاً فقط برخی از فایل‌های gaming/hospitality را پوشش می‌داد و component مشترک، billing helper، صف رستوران، صفحهٔ سفارش تولید و تست اختصاصی را هدف نمی‌گرفت.
+- path filter و target list همان workflow گسترش یافت تا این پنج مسیر نیز با نسخهٔ pinned `vite-plus` قالب‌بندی و verify شوند؛ workflow فقط روی `development` commit formatter می‌کند و سپس `tests.yml` را روی همان شاخه dispatch می‌کند.
+- این تغییر فقط پوشش formatter را اضافه می‌کند؛ هیچ منطق برنامه/مالی یا branch دیگری تغییر نکرد.
+- اعتبارسنجی formatter برای فایل‌های جدید هنوز منتظر اجرای workflow پس از این commit است. CI کامل روی SHA نهایی formatter نیز باید دوباره بررسی شود.
