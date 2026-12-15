@@ -6,20 +6,20 @@ import {
 } from 'react';
 import { usePage } from '@inertiajs/react';
 
-import {
-    Card as BaseCard,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import TaskDisclosure from '@/components/workspaces/core/TaskDisclosure';
+import { cn } from '@/lib/utils';
 
-type BusinessTaskCardProps = ComponentProps<typeof BaseCard> & {
+const baseCardClassName =
+    'bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm';
+
+type BusinessTaskCardProps = ComponentProps<'div'> & {
     defaultOpen?: boolean;
     forceOpen?: boolean;
     icon?: ReactNode;
     meta?: ReactNode;
+    normalClassName?: string;
+    taskTitle?: ReactNode;
+    taskDescription?: ReactNode;
 };
 
 type ChildProps = {
@@ -27,18 +27,36 @@ type ChildProps = {
     className?: string;
 };
 
+type NamedElementType = {
+    displayName?: string;
+    name?: string;
+};
+
 function propsOf(node: ReactNode): ChildProps {
     return isValidElement(node) ? (node.props as ChildProps) : {};
 }
 
+function componentName(node: ReactNode): string {
+    if (!isValidElement(node) || typeof node.type === 'string') return '';
+
+    const type = node.type as NamedElementType;
+    return type.displayName ?? type.name ?? '';
+}
+
+function isNestedCard(node: ReactNode): boolean {
+    const name = componentName(node);
+    return (
+        node === null ||
+        (isValidElement(node) &&
+            (node.type === TaskDisclosure ||
+                name === 'BusinessTaskCard' ||
+                name === 'Card'))
+    );
+}
+
 function hasNativeForm(node: ReactNode): boolean {
     return Children.toArray(node).some((child) => {
-        if (!isValidElement(child)) return false;
-
-        // A nested disclosure already owns its own collapsed form.
-        if (child.type === TaskDisclosure || child.type === BusinessTaskCard) {
-            return false;
-        }
+        if (!isValidElement(child) || isNestedCard(child)) return false;
 
         if (
             typeof child.type === 'string' &&
@@ -51,15 +69,16 @@ function hasNativeForm(node: ReactNode): boolean {
     });
 }
 
-function findDescendant(node: ReactNode, component: unknown): ReactNode | null {
+function findDescendantByName(
+    node: ReactNode,
+    name: string,
+): ReactNode | null {
     for (const child of Children.toArray(node)) {
-        if (!isValidElement(child)) continue;
-        if (child.type === component) return child;
+        if (!isValidElement(child) || isNestedCard(child)) continue;
+        if (componentName(child) === name) return child;
 
-        if (child.type !== TaskDisclosure && child.type !== BusinessTaskCard) {
-            const nested = findDescendant(propsOf(child).children, component);
-            if (nested) return nested;
-        }
+        const nested = findDescendantByName(propsOf(child).children, name);
+        if (nested) return nested;
     }
 
     return null;
@@ -67,7 +86,7 @@ function findDescendant(node: ReactNode, component: unknown): ReactNode | null {
 
 function renderDisclosureBody(nodes: ReactNode[]): ReactNode[] {
     return nodes.map((node, index) => {
-        if (isValidElement(node) && node.type === CardContent) {
+        if (isValidElement(node) && componentName(node) === 'CardContent') {
             const contentProps = propsOf(node);
             return (
                 <div
@@ -90,6 +109,9 @@ export default function BusinessTaskCard({
     forceOpen = false,
     icon,
     meta,
+    normalClassName,
+    taskTitle,
+    taskDescription,
     ...cardProps
 }: BusinessTaskCardProps) {
     const pageProps = usePage().props as {
@@ -102,20 +124,34 @@ export default function BusinessTaskCard({
 
     if (!hasNativeForm(children)) {
         return (
-            <BaseCard className={className} {...cardProps}>
+            <div
+                data-slot="card"
+                className={cn(
+                    normalClassName ?? baseCardClassName,
+                    normalClassName ? undefined : className,
+                )}
+                {...cardProps}
+            >
                 {children}
-            </BaseCard>
+            </div>
         );
     }
 
-    const header = findDescendant(children, CardHeader);
-    const titleNode = findDescendant(propsOf(header).children, CardTitle);
-    const descriptionNode = findDescendant(
+    const header = findDescendantByName(children, 'CardHeader');
+    const titleNode = findDescendantByName(
         propsOf(header).children,
-        CardDescription,
+        'CardTitle',
     );
-    const title = propsOf(titleNode).children ?? 'انجام عملیات کسب‌وکار';
+    const descriptionNode = findDescendantByName(
+        propsOf(header).children,
+        'CardDescription',
+    );
+    const title =
+        taskTitle ??
+        propsOf(titleNode).children ??
+        'انجام عملیات کسب‌وکار';
     const description =
+        taskDescription ??
         propsOf(descriptionNode).children ??
         'برای انجام این عملیات، فرم را باز کنید.';
 
@@ -136,3 +172,5 @@ export default function BusinessTaskCard({
         </TaskDisclosure>
     );
 }
+
+Object.assign(BusinessTaskCard, { displayName: 'BusinessTaskCard' });
