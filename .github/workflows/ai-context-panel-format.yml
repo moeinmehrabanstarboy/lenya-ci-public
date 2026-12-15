@@ -102,8 +102,9 @@ jobs:
           )
 
           for target in "${targets[@]}"; do
-            ./node_modules/.bin/vp fmt "$target"
-            ./node_modules/.bin/vp fmt --check "$target"
+            echo "Oxfmt target: ${target}"
+            ./node_modules/.bin/vp fmt "${target}"
+            ./node_modules/.bin/vp fmt --check "${target}"
           done
 
       - name: Commit formatter changes on development only
