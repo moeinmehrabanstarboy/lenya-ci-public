@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -248,11 +249,11 @@ export default function BranchTransfersPage({
                 {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">{notice}</p>}
 
                 {canCreate && (
-                    <section className="workspace-branch-transfers-panel rounded-xl border bg-card p-4 sm:p-6">
-                        <div className="mb-5">
-                            <h2 className="font-semibold">ایجاد پیش‌نویس انتقال موجودی</h2>
-                            <p className="mt-1 text-sm text-muted-foreground">انبار مبدأ باید متعلق به این شعبه و انبار مقصد متعلق به شعبه انتخاب‌شده باشد.</p>
-                        </div>
+                    <BusinessTaskSection
+                        className="workspace-branch-transfers-panel"
+                        title="ایجاد پیش‌نویس انتقال موجودی"
+                        description="انبار مبدأ باید متعلق به این شعبه و انبار مقصد متعلق به شعبه انتخاب‌شده باشد."
+                    >
                         <form onSubmit={submitDraft} className="space-y-5">
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="space-y-2">
@@ -335,7 +336,7 @@ export default function BranchTransfersPage({
                                 </Button>
                             </div>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 )}
 
                 <section className="workspace-branch-transfers-list space-y-4">
