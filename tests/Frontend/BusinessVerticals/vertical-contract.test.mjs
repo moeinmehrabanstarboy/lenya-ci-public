@@ -1680,3 +1680,15 @@ void test('gaming station dialog retains its completed session and records the p
     assert.match(service, /'paymentMethod' => \$paymentAccount\?->type/);
     assert.match(service, /'financialAccountName' => \$paymentAccount\?->name/);
 });
+
+void test('gaming session payments use the fixed rent-received category and never ask users to select an income category', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
+    const service = read('app/Services/Gaming/GamingCenterService.php');
+    assert.doesNotMatch(page, /incomeCategories|paymentCategories|selectedPaymentCategoryId|دسته درآمد/);
+    assert.match(page, /financial_account_id: Number\(accountId\)/);
+    assert.match(controller, /'category_id' => \['sometimes', 'nullable', 'integer', 'min:1'\]/);
+    assert.match(service, /resolveRentIncomeCategoryId/);
+    assert.match(service, /'name', 'اجاره دریافتی'/);
+    assert.match(service, /\$incomeCategoryId = \$this->resolveRentIncomeCategoryId/);
+});
