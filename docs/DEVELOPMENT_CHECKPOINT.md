@@ -2113,3 +2113,64 @@ main: 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 — بدون تغییر و خار
 - Oxfmt شرط نمایش `task.elapsed_seconds !== null` را به دو خط شکسته بود؛ assertion متناظر به `\s*` تغییر کرد تا پس از قالب‌بندی نیز معتبر بماند.
 - فقط تست و Checkpoint تغییر کرده‌اند؛ منطق زمان‌سنج بدون تغییر است.
 - CI قبلی هنوز در حال اجرا بود و نتیجه‌ی قراردادها/ساخت برای این اصلاح مجدداً بررسی می‌شود.
+
+
+## وضعیت آماده برای دریافت محلی و بازبینی — 2026-12-15
+
+**شاخه:** `development`  
+**آخرین commit کد تأییدشده:** `463379adc3e1008f7046be6afe1860602bb0afd6`  
+**SHA شاخه main هنگام این بررسی:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — در این مأموریت تغییر نکرده است.  
+**نتیجه:** <strong>آمادهٔ دریافت محلی و بازبینی بصری</strong>؛ ادغام یا انتشار انجام نشده است.
+
+### CI روی commit دقیق `463379a`
+- `tests` — run [49570402270](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49570402270): **success**
+  - PHPUnit کامل SQLite: success
+  - purchase integrity و workflow regression: success
+  - migration rollback/reapply: success
+  - static quality و OpenAPI: success
+  - frontend contract tests: success
+  - production frontend build: success
+  - loyalty regression: success
+  - browser E2E، بررسی axe و چرخهٔ واقعی action/form: success
+  - آزمون واقعی Persian Qwen tool-calls و Piper/Whisper round-trip: success
+- `operations-mysql` — run [49570402279](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49570402279): **success**؛ migration و کل Laravel suite روی MySQL 8.4 و rollback/reapply موفق.
+- `security-audit` — run [49570402213](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49570402213): **success**؛ Composer و npm audits موفق.
+- `development-frontend-format` — run [49570402063](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49570402063): **success**؛ Oxfmt روی development موفق.
+- بارگذاری staging احراز هویت‌شده به‌علت نیاز به تنظیمات/دسترسی staging در این run به‌صورت gated و skipped باقی مانده؛ این مورد را تست موفق staging محسوب نکن.
+
+### قابلیت‌های زمان‌محور حاضر در شاخه
+- گیم‌نت: تایمر زنده نشست، نمایش زمان روی کارت ایستگاه و فهرست نشست‌ها و پیش‌نمایش مبلغ بر مبنای snapshot تعرفه/بسته، فقط برای دارای مجوز مالی.
+- صف انتظار گیم‌نت و رستوران: زمان انتظار زنده از timestamp ورود و توقف با وضعیت نهایی.
+- هتلداری: مدت اقامت و زمان کار خانه‌داری زنده، توقف در خروج/تکمیل.
+- تولید: تایمر عملیات؛ دوره‌های توقف سفارش از زمان فعال کسر می‌شود و هنگام توقف تایمر می‌ایستد.
+- عملیات/صندوق: مدت شیفت باز زنده و ثابت‌شدن مدت پس از بستن.
+- رستوران: زمان سپری‌شده در وضعیت فعلی سفارش زنده.
+- تایمرها از snapshot سمت سرور شروع می‌شوند و برای هر ثانیه polling شبکه ایجاد نمی‌کنند؛ مبلغ نهایی و ثبت‌های مالی فقط در backend باقی می‌ماند.
+
+### فایل‌ها و دامنهٔ این برش
+- کامپوننت مشترک `resources/js/components/workspaces/core/LiveElapsedTime.tsx`
+- محاسبهٔ پیش‌نمایش گیم‌نت `resources/js/lib/gaming-billing-preview.ts`
+- سرویس‌ها و صفحات Gaming، Hospitality، Manufacturing، Restaurant، Operations و صف انتظار.
+- تست‌های `tests/Frontend/Workspaces/live-elapsed-time.test.mjs` و قراردادهای موجود.
+- workflow قالب‌بندی توسعه و این Checkpoint.
+
+### باقی‌مانده
+1. کاربر روی سیستم محلی، فقط در صورت clean بودن working tree، آخرین `origin/development` را با fast-forward دریافت کند.
+2. `composer install` و `npm ci` و `npm run build` را در محیط محلی اجرا و دیتابیس را مطابق تنظیمات محلی بررسی کند.
+3. بازبینی بصری/عملکردی واقعی تایمرها را در صفحات گیم‌نت، صف‌ها، هتلداری، تولید و شیفت صندوق انجام دهد؛ مخصوصاً تغییر وضعیت pause/resume و refresh/بازگشت زبانه.
+4. هر ایراد مشاهده‌شده با مسیر صفحه، مراحل بازتولید و تصویر/لاگ به development برگردانده شود.
+
+**دستور محلی امن (پس از اطمینان از clean بودن working tree):**
+```powershell
+git switch development
+git fetch origin development
+git status --short
+git pull --ff-only origin development
+composer install
+npm ci
+npm run build
+php artisan optimize:clear
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+**حاکمیت:** فقط `development`؛ بدون commit/push/merge/rebase روی `main`؛ بدون ادغام PR؛ بدون اجرای migration روی داده‌های واقعی در این مرحله.
