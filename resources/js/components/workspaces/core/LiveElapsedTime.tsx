@@ -32,7 +32,7 @@ export default function LiveElapsedTime({
         }),
         [initialSeconds, running],
     );
-    const [now, setNow] = useState(() => Date.now());
+    const [now, setNow] = useState(() => baseline.capturedAt);
 
     useEffect(() => {
         if (!running) return;

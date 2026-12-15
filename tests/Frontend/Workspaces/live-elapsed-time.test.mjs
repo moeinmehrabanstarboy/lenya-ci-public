@@ -67,3 +67,69 @@ void test('restaurant kitchen queue shows time since the latest status event', (
     assert.match(service, /\$latestEvent->to_status === \$order->status/);
     assert.match(service, /\$order->statusElapsedSeconds = max\(/);
 });
+
+void test('gaming estimate matches billing units, minimums, packages, and currency rounding', async () => {
+    const typescriptModule = await import('typescript');
+    const typescript = typescriptModule.default ?? typescriptModule;
+    const source = read('resources/js/lib/gaming-billing-preview.ts');
+    const compiled = typescript.transpileModule(source, {
+        compilerOptions: {
+            module: typescript.ModuleKind.ES2022,
+            target: typescript.ScriptTarget.ES2022,
+        },
+    }).outputText;
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(compiled, 'utf8').toString('base64');
+    const { estimateLiveGamingCharge } = await import(moduleUrl);
+
+    const perMinute = {
+        rateAmount: '2.5000',
+        billingUnitMinutes: 1,
+        minimumUnits: 1,
+        packageMinutes: null,
+        packagePrice: null,
+    };
+    assert.equal(
+        estimateLiveGamingCharge(60, perMinute, 2, 'half_up'),
+        '2.5000',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(61, perMinute, 2, 'half_up'),
+        '5.0000',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(5, { ...perMinute, minimumUnits: 2 }, 2, 'half_up'),
+        '5.0000',
+    );
+
+    const packageBilling = {
+        rateAmount: '1.2500',
+        billingUnitMinutes: 1,
+        minimumUnits: 1,
+        packageMinutes: 60,
+        packagePrice: '15.5000',
+    };
+    assert.equal(
+        estimateLiveGamingCharge(3600, packageBilling, 2, 'half_up'),
+        '15.5000',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(3660, packageBilling, 2, 'half_up'),
+        '16.7500',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(3661, packageBilling, 2, 'half_up'),
+        '18.0000',
+    );
+
+    const halfAmount = { ...perMinute, rateAmount: '1.0050' };
+    assert.equal(
+        estimateLiveGamingCharge(60, halfAmount, 2, 'half_up'),
+        '1.0100',
+    );
+    assert.equal(
+        estimateLiveGamingCharge(60, halfAmount, 2, 'half_even'),
+        '1.0000',
+    );
+});
