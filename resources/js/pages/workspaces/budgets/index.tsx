@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
 import { MoneyInput } from '@/components/ui/money-input';
@@ -169,8 +170,10 @@ export default function WorkspaceBudgets({
                     </p>
                 )}
                 {canManage && (
-                    <section className="rounded-2xl border border-slate-200/80 bg-white/85 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/70">
-                        <h2 className="mb-4 font-semibold">تعریف بودجه جدید</h2>
+                    <BusinessTaskSection
+                        className="budget-creation-panel"
+                        title="تعریف بودجه جدید"
+                    >
                         <form
                             onSubmit={submit}
                             className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
@@ -362,7 +365,7 @@ export default function WorkspaceBudgets({
                                 ابتدا در دفترکل یک دسته‌بندی هزینه ایجاد کنید.
                             </p>
                         )}
-                    </section>
+                    </BusinessTaskSection>
                 )}
 
                 <section className="space-y-3">
