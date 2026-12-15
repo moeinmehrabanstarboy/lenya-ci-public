@@ -178,7 +178,7 @@ void test('gaming waitlist timer runs until session start and freezes on termina
     assert.match(page, /entry\.elapsed_seconds/);
     assert.match(
         page,
-        /\[\s*'waiting',\s*'ready',\s*'assigned'\s*\]\.includes\(entry\.status\)/,
+        /\[\s*'waiting',\s*'ready',\s*'assigned',?\s*\]\s*\.includes\(\s*entry\.status,?\s*\)/,
     );
     assert.match(
         service,
@@ -217,7 +217,7 @@ void test('housekeeping timer starts on its first in-progress event and freezes 
     assert.match(page, /task\.elapsed_seconds !== null/);
     assert.match(
         page,
-        /task\.status === 'in_progress'\s*\|\| task\.status === 'inspection'/,
+        /task\.status\s*===\s*'in_progress'\s*\|\|\s*task\.status\s*===\s*'inspection'/,
     );
     assert.match(
         service,
