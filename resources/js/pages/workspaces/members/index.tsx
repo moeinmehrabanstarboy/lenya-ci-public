@@ -17,6 +17,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type Member = {
     id: number;
     name: string;
@@ -490,8 +492,12 @@ export default function WorkspaceMembers({
                 )}
 
                 {canInviteMembers && (
-                    <section className="workspace-members-panel space-y-4 rounded-xl border p-5">
-                        <h2 className="font-semibold">دعوت عضو جدید</h2>
+                    <BusinessTaskSection
+                    className="workspace-member-invite-card"
+                    title="دعوت عضو جدید"
+                    description="دعوت‌نامه با ایمیل کاربر و محدودیت سهمیه Workspace ایجاد می‌شود."
+                >
+                        
                         <p className="text-sm text-muted-foreground">
                             با ثبت این فرم، دعوت‌نامه در سامانه ایجاد می‌شود.
                             ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته
@@ -570,7 +576,7 @@ export default function WorkspaceMembers({
                                     : 'ارسال دعوت‌نامه'}
                             </Button>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 )}
 
                 {canManageRoles && (
