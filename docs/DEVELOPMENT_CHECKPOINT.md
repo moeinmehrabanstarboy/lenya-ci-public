@@ -2893,7 +2893,7 @@ php artisan serve --host=127.0.0.1 --port=8000
 **شاخه اختصاصی:** `feature/martens-auto-rent-income-payment`  
 **شاخه مبنا:** `development`  
 **SHA مبنای واقعی development هنگام ایجاد شاخه:** `f4a50823ca42917fbe1b964582b06e82541b5682`.  
-**آخرین commit کد/تست در زمان ثبت:** `3c29d4c4059c44d52f5001c025cd3c041b54c50d`  
+**آخرین commit کد/تست پیش از ثبت این به‌روزرسانی:** `82ecb70c518264825f1c54970ab29296206689ac`  
 **main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — دست‌نخورده.  
 **Merge / PR:** انجام نشده است.
 
@@ -2937,5 +2937,14 @@ php artisan serve --host=127.0.0.1 --port=8000
 ### تکمیل بررسی قرارداد API و وضعیت مبنا
 - فیلد `category_id` از validation ورودی endpoint پرداخت حذف شد؛ Controller مقدار دسته را از کلاینت دریافت/قبول نمی‌کند و مقدار `null` به Service می‌فرستد.
 - Service در هر درخواست پرداخت، دسته فعال «اجاره دریافتی» را از محدوده tenant/workspace بازیابی و اعمال می‌کند.
-- مقایسه GitHub تأیید کرد شاخه مأموریت نسبت به `development` دقیقاً ۱۰ commit جلوتر و صفر commit عقب‌تر است؛ SHA مبنای مقایسه `f4a50823ca42917fbe1b964582b06e82541b5682` است.
+- مقایسه GitHub تأیید کرد شاخه مأموریت نسبت به `development` دقیقاً ۱۲ commit جلوتر و صفر commit عقب‌تر است؛ SHA مبنای مقایسه `f4a50823ca42917fbe1b964582b06e82541b5682` است.
 - اجرای workflowهای push برای آخرین SHA از ابزار GitHub نتیجه‌ای برنگرداند؛ بنابراین CI هنوز قابل تأیید نیست و این وضعیت نباید سبز گزارش شود.
+
+
+### Snapshot نهایی بررسی شاخه در این مرحله
+- آخرین تغییرات کد/تست: `82ecb70c518264825f1c54970ab29296206689ac`.
+- آخرین commit checkpoint پیش از این به‌روزرسانی: `979a8d9f0f85e5ce270674e2576e0ef90737b42d`.
+- مقایسه تازه با development: شاخه ۱۲ commit جلوتر و صفر commit عقب‌تر؛ merge-base همان `f4a50823ca42917fbe1b964582b06e82541b5682`.
+- GitHub Actions برای commit بررسی‌شده هیچ workflow run یا combined status برنگرداند؛ بنابراین هیچ تستی از راه CI تأییدشده نیست.
+- اجرای PHPUnit/Feature، frontend contract، TypeScript، Build، Formatter و Security audit در این محیط انجام نشده است. این موارد باز و الزامی برای پذیرش نهایی هستند.
+- main در تمام عملیات این مأموریت هدف هیچ write نبوده و هیچ PR یا merge ایجاد نشده است.
