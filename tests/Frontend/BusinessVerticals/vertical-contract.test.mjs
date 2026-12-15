@@ -196,7 +196,11 @@ void test('gaming session page uses server-timed, revision-aware start and end o
     assert.ok(controller.includes('public function endSession('));
     assert.ok(routes.includes("Route::post('/stations/{station}/sessions'"));
     assert.ok(routes.includes("Route::patch('/sessions/{session}/end'"));
-    assert.ok(routes.includes("Route::post('/sessions/{session}/bills/{bill}/payments'"));
+    assert.ok(
+        routes.includes(
+            "Route::post('/sessions/{session}/bills/{bill}/payments'",
+        ),
+    );
     assert.ok(controller.includes('public function paySessionBill('));
     assert.doesNotMatch(page, /stationEvents\.map|sessionEvents\.map/);
     const reports = read(
