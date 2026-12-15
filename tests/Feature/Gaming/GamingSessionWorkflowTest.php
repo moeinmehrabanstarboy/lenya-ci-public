@@ -118,6 +118,10 @@ class GamingSessionWorkflowTest extends TestCase
             $workspace->getKey(),
             $branch->id,
         ]))->assertOk();
+        $this->get(route('workspaces.gaming.sessions', [
+            $workspace->getKey(),
+            $branch->id,
+        ]))->assertOk();
 
         $this->patch(route('workspaces.gaming.sessions.end', [
             $workspace->getKey(),
@@ -1358,6 +1362,10 @@ class GamingSessionWorkflowTest extends TestCase
             // Rendering after both match-result and session completion is the
             // server-side counterpart of the dialog's white-screen regression.
             $this->get(route('workspaces.gaming.show', [
+                $workspace->getKey(),
+                $branch->id,
+            ]))->assertOk();
+            $this->get(route('workspaces.gaming.sessions', [
                 $workspace->getKey(),
                 $branch->id,
             ]))->assertOk();
