@@ -1933,7 +1933,6 @@ export default function HospitalityLiveOperations() {
                                 </form>
                         </TaskDisclosure>
                     )}
-                    )}
                 </section>
 
                 {(pageMode === 'all' || pageMode === 'reservations') && (
