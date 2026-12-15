@@ -3138,3 +3138,17 @@ php artisan serve --host=127.0.0.1 --port=8000
 - آزمون تعاملی نهایی روی WAMP محلی کاربر همچنان باقی است.
 
 **اقدام محلی:** در `C:\\wamp64\\www\\lenya` ابتدا `git status --short` را بررسی کنید؛ اگر working tree پاک است، `git switch development` و سپس `git pull --ff-only origin development` اجرا شود. پس از دریافت، `composer install`، `npm ci`، `php artisan migrate` و `npm run build` و آزمون دستی رزرو/پیش‌پرداخت انجام شوند.
+
+
+## پیگیری گیم‌نت پس از تغییرات هم‌زمان development — 2026-12-15 22:12 UTC
+
+- پس از commit `b77b8827`، شاخه `development` با merge commit `b09bb0c9577f7f0b12e85767d61e4173388685e7` از `feature/hotel-reservation-payment-account-guide` جلو رفت. این merge را دستیار این مأموریت ایجاد نکرده و آن را نیز revert نکرده است.
+- مقایسهٔ diff نشان داد merge مذکور فایل‌های `app/Http/Controllers/Workspaces/GamingCenterController.php`، `resources/js/pages/verticals/gaming/live/index.tsx` و تست‌های Gaming را تغییر نداده است؛ تغییرات مربوط به Workflowها، فرم رزرو هتل، حساب‌های مالی و Checkpoint هستند.
+- commit بعدی `02744d85d1165bccee0d9e02b4c5ef1702e253da` فقط Checkpoint را دربارهٔ merge به‌روز کرده است؛ در نتیجه کد گیم‌نت همان کدِ تست‌شده در `b77b8827` باقی مانده است.
+- روی `b77b8827`، job کیفیت شامل full SQLite PHPUnit، purchase receipt integrity، workflow regression، migration rollback/reapply، static quality، OpenAPI lint، Frontend contracts، frontend build و loyalty regression با نتیجهٔ موفق پایان یافت؛ workflow کلی به علت push هم‌زمان بعدی در سطح run به `cancelled` تغییر کرد.
+- MySQL 8.4 کامل روی `73020131` موفق شد: migrationها، full Laravel suite و rollback/reapply موفق.
+- Security audit روی `b09bb0c` موفق است.
+- روی merge فعلی `b09bb0c`: اجرای formatter و MySQL full suite ادامه دارد؛ اجرای tests نیز در حال اجراست. نتایج این سه workflow باید پیش از تأیید کامل HEAD جدید بررسی شود.
+- `main` همچنان `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` و بدون تغییر است. هیچ PR یا merge توسط این مأموریت ایجاد نشده است.
+
+**نقطهٔ ادامه:** ابتدا وضعیت workflowهای `49659820719` (formatter)، `49659820741` (MySQL) و `49659820684` (tests) را بررسی کن. اگر branch باز هم جلو رفته بود، پیش از هر write diff را بررسی کن. تنها در صورت شکست تست، کد مربوط را روی `development` اصلاح کن. آزمون تعاملی WAMP هنوز توسط کاربر باید انجام شود.
