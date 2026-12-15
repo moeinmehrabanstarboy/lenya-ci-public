@@ -11,6 +11,8 @@ import {
 } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type Cheque = {
     id: number;
     number: string;
@@ -148,13 +150,16 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                 </section>
 
                 {props.canManage ? (
+                    <BusinessTaskSection
+                    className="cheque-reminder-create-card"
+                    title="ثبت یادآوری جدید"
+                    description="یادآوری سررسید چک را در صندوق داخلی کاربران دارای مجوز برنامه‌ریزی کنید."
+                >
                     <form
                         onSubmit={createReminder}
-                        className="grid gap-4 rounded-2xl border border-slate-200/80 bg-white/85 p-5 shadow-sm md:grid-cols-3 dark:border-slate-800 dark:bg-slate-900/70"
+                        className="grid gap-4  shadow-sm md:grid-cols-3 dark:border-slate-800 dark:bg-slate-900/70"
                     >
-                        <div className="space-y-2 md:col-span-3">
-                            <h2 className="font-semibold">ثبت یادآوری جدید</h2>
-                        </div>
+                        <div className="space-y-2 md:col-span-3"></div>
                         <div className="space-y-2 md:col-span-3">
                             <Label htmlFor="reminder-cheque">چک</Label>
                             <select
@@ -232,6 +237,7 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                             </Button>
                         </div>
                     </form>
+                </BusinessTaskSection>
                 ) : null}
 
                 <section className="space-y-3">
