@@ -2419,11 +2419,15 @@ export default function GamingLiveOperations() {
                                                                     type="button"
                                                                     size="sm"
                                                                     variant="outline"
-                                                                    disabled={submitting}
+                                                                    disabled={
+                                                                        submitting
+                                                                    }
                                                                     aria-expanded={
                                                                         matchResultCorrectionOpen[
-                                                                            session.id
-                                                                        ] === true
+                                                                            session
+                                                                                .id
+                                                                        ] ===
+                                                                        true
                                                                     }
                                                                     aria-controls={
                                                                         'gaming-result-correction-' +
@@ -2431,181 +2435,193 @@ export default function GamingLiveOperations() {
                                                                     }
                                                                     onClick={() =>
                                                                         setMatchResultCorrectionOpen(
-                                                                            (current) => ({
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
                                                                                 ...current,
                                                                                 [session.id]:
                                                                                     current[
-                                                                                        session.id
-                                                                                    ] !== true,
+                                                                                        session
+                                                                                            .id
+                                                                                    ] !==
+                                                                                    true,
                                                                             }),
                                                                         )
                                                                     }
                                                                 >
                                                                     {matchResultCorrectionOpen[
-                                                                        session.id
+                                                                        session
+                                                                            .id
                                                                     ]
                                                                         ? 'بستن فرم اصلاح'
                                                                         : 'اصلاح نتیجه'}
                                                                 </Button>
-                                                            <form
-                                                                onSubmit={(
-                                                                    event,
-                                                                ) => {
-                                                                    event.preventDefault();
-                                                                    correctSessionResult(
-                                                                        session,
-                                                                    );
-                                                                }}
-                                                                id={
-                                                                    'gaming-result-correction-' +
-                                                                    session.id
-                                                                }
-                                                                className="grid gap-2 sm:grid-cols-2"
-                                                                hidden={
-                                                                    matchResultCorrectionOpen[
+                                                                <form
+                                                                    onSubmit={(
+                                                                        event,
+                                                                    ) => {
+                                                                        event.preventDefault();
+                                                                        correctSessionResult(
+                                                                            session,
+                                                                        );
+                                                                    }}
+                                                                    id={
+                                                                        'gaming-result-correction-' +
                                                                         session.id
-                                                                    ] !== true
-                                                                }
-                                                            >
-                                                                <label className="grid gap-1 text-xs">
-                                                                    برنده
-                                                                    اصلاح‌شده
-                                                                    <input
-                                                                        required
-                                                                        maxLength={
-                                                                            120
-                                                                        }
-                                                                        value={
-                                                                            correctionDraft.winnerName
-                                                                        }
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            setMatchResultCorrections(
-                                                                                (
-                                                                                    current,
-                                                                                ) => ({
-                                                                                    ...current,
-                                                                                    [session.id]:
-                                                                                        {
-                                                                                            ...correctionDraft,
-                                                                                            winnerName:
-                                                                                                event
-                                                                                                    .target
-                                                                                                    .value,
-                                                                                        },
-                                                                                }),
-                                                                            )
-                                                                        }
-                                                                        disabled={
-                                                                            submitting
-                                                                        }
-                                                                        className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                                    />
-                                                                </label>
-                                                                <label className="grid gap-1 text-xs">
-                                                                    بازنده
-                                                                    اصلاح‌شده
-                                                                    <input
-                                                                        required
-                                                                        maxLength={
-                                                                            120
-                                                                        }
-                                                                        value={
-                                                                            correctionDraft.loserName
-                                                                        }
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            setMatchResultCorrections(
-                                                                                (
-                                                                                    current,
-                                                                                ) => ({
-                                                                                    ...current,
-                                                                                    [session.id]:
-                                                                                        {
-                                                                                            ...correctionDraft,
-                                                                                            loserName:
-                                                                                                event
-                                                                                                    .target
-                                                                                                    .value,
-                                                                                        },
-                                                                                }),
-                                                                            )
-                                                                        }
-                                                                        disabled={
-                                                                            submitting
-                                                                        }
-                                                                        className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                                    />
-                                                                </label>
-                                                                <label className="grid gap-1 text-xs sm:col-span-2">
-                                                                    دلیل اصلاح
-                                                                    (حداقل ۱۰
-                                                                    نویسه)
-                                                                    <textarea
-                                                                        required
-                                                                        minLength={
-                                                                            10
-                                                                        }
-                                                                        maxLength={
-                                                                            500
-                                                                        }
-                                                                        rows={2}
-                                                                        value={
-                                                                            correctionDraft.reason
-                                                                        }
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            setMatchResultCorrections(
-                                                                                (
-                                                                                    current,
-                                                                                ) => ({
-                                                                                    ...current,
-                                                                                    [session.id]:
-                                                                                        {
-                                                                                            ...correctionDraft,
-                                                                                            reason: event
-                                                                                                .target
-                                                                                                .value,
-                                                                                        },
-                                                                                }),
-                                                                            )
-                                                                        }
-                                                                        disabled={
-                                                                            submitting
-                                                                        }
-                                                                        className="rounded-md border bg-background px-3 py-2 text-sm"
-                                                                    />
-                                                                </label>
-
-                                                                <Button
-                                                                    type="submit"
-                                                                    size="sm"
-                                                                    variant="outline"
-                                                                    className="sm:col-span-1"
-                                                                    disabled={
-                                                                        submitting ||
-                                                                        !correctionDraft.winnerName.trim() ||
-                                                                        !correctionDraft.loserName.trim() ||
-                                                                        !correctionDraft.reason.trim() ||
-                                                                        correctionDraft.winnerName
-                                                                            .trim()
-                                                                            .toLocaleLowerCase() ===
-                                                                            correctionDraft.loserName
-                                                                                .trim()
-                                                                                .toLocaleLowerCase() ||
-                                                                        correctionDraft.reason.trim()
-                                                                            .length <
-                                                                            10
+                                                                    }
+                                                                    className="grid gap-2 sm:grid-cols-2"
+                                                                    hidden={
+                                                                        matchResultCorrectionOpen[
+                                                                            session
+                                                                                .id
+                                                                        ] !==
+                                                                        true
                                                                     }
                                                                 >
-                                                                    ثبت اصلاح و
-                                                                    افزودن به
-                                                                    تاریخچه
-                                                                </Button>
-                                                            </form>
+                                                                    <label className="grid gap-1 text-xs">
+                                                                        برنده
+                                                                        اصلاح‌شده
+                                                                        <input
+                                                                            required
+                                                                            maxLength={
+                                                                                120
+                                                                            }
+                                                                            value={
+                                                                                correctionDraft.winnerName
+                                                                            }
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) =>
+                                                                                setMatchResultCorrections(
+                                                                                    (
+                                                                                        current,
+                                                                                    ) => ({
+                                                                                        ...current,
+                                                                                        [session.id]:
+                                                                                            {
+                                                                                                ...correctionDraft,
+                                                                                                winnerName:
+                                                                                                    event
+                                                                                                        .target
+                                                                                                        .value,
+                                                                                            },
+                                                                                    }),
+                                                                                )
+                                                                            }
+                                                                            disabled={
+                                                                                submitting
+                                                                            }
+                                                                            className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                        />
+                                                                    </label>
+                                                                    <label className="grid gap-1 text-xs">
+                                                                        بازنده
+                                                                        اصلاح‌شده
+                                                                        <input
+                                                                            required
+                                                                            maxLength={
+                                                                                120
+                                                                            }
+                                                                            value={
+                                                                                correctionDraft.loserName
+                                                                            }
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) =>
+                                                                                setMatchResultCorrections(
+                                                                                    (
+                                                                                        current,
+                                                                                    ) => ({
+                                                                                        ...current,
+                                                                                        [session.id]:
+                                                                                            {
+                                                                                                ...correctionDraft,
+                                                                                                loserName:
+                                                                                                    event
+                                                                                                        .target
+                                                                                                        .value,
+                                                                                            },
+                                                                                    }),
+                                                                                )
+                                                                            }
+                                                                            disabled={
+                                                                                submitting
+                                                                            }
+                                                                            className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                        />
+                                                                    </label>
+                                                                    <label className="grid gap-1 text-xs sm:col-span-2">
+                                                                        دلیل
+                                                                        اصلاح
+                                                                        (حداقل
+                                                                        ۱۰
+                                                                        نویسه)
+                                                                        <textarea
+                                                                            required
+                                                                            minLength={
+                                                                                10
+                                                                            }
+                                                                            maxLength={
+                                                                                500
+                                                                            }
+                                                                            rows={
+                                                                                2
+                                                                            }
+                                                                            value={
+                                                                                correctionDraft.reason
+                                                                            }
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) =>
+                                                                                setMatchResultCorrections(
+                                                                                    (
+                                                                                        current,
+                                                                                    ) => ({
+                                                                                        ...current,
+                                                                                        [session.id]:
+                                                                                            {
+                                                                                                ...correctionDraft,
+                                                                                                reason: event
+                                                                                                    .target
+                                                                                                    .value,
+                                                                                            },
+                                                                                    }),
+                                                                                )
+                                                                            }
+                                                                            disabled={
+                                                                                submitting
+                                                                            }
+                                                                            className="rounded-md border bg-background px-3 py-2 text-sm"
+                                                                        />
+                                                                    </label>
+
+                                                                    <Button
+                                                                        type="submit"
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        className="sm:col-span-1"
+                                                                        disabled={
+                                                                            submitting ||
+                                                                            !correctionDraft.winnerName.trim() ||
+                                                                            !correctionDraft.loserName.trim() ||
+                                                                            !correctionDraft.reason.trim() ||
+                                                                            correctionDraft.winnerName
+                                                                                .trim()
+                                                                                .toLocaleLowerCase() ===
+                                                                                correctionDraft.loserName
+                                                                                    .trim()
+                                                                                    .toLocaleLowerCase() ||
+                                                                            correctionDraft.reason.trim()
+                                                                                .length <
+                                                                                10
+                                                                        }
+                                                                    >
+                                                                        ثبت اصلاح
+                                                                        و افزودن
+                                                                        به
+                                                                        تاریخچه
+                                                                    </Button>
+                                                                </form>
                                                             </div>
                                                         )}
                                                 </div>
