@@ -405,6 +405,7 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 - [x] نمایش مجموع فضاهای در دسترس، کسب‌وکارها، شعب، فضای انتخاب‌شده و پلن جاری بدون داده یا نمودار ساختگی.
 - [x] ارتقای Stat tiles، نوار فیلتر segmented، سطح جست‌وجو و radius/spacing برای تجربهٔ منسجم‌تر.
 - [x] حفظ کنترل‌های موجود، WorkspaceTenantSwitcher، مسیرهای CTA، قابلیت‌ها، جست‌وجو، مرتب‌سازی و منطق فیلتر.
-- [ ] اجرای build و frontend contracts روی exact development SHA.
-- [ ] بررسی Dashboard در مرورگر واقعی در 360px، 768px و 1280px+، RTL، Light/Dark، focus، keyboard و reduced motion.
-- [ ] دریافت screenshot و تأیید مالک؛ تا آن زمان Dashboard همچنان partial است.
+- [x] اجرای frontend contracts و production build روی exact source SHA `59dfdd96a940652fdc2e99e818f734633d0de0f0`؛ full CI run `49445514031` موفق شد.
+- [x] اجرای Playwright Dashboard/Pricing و accessibility در CI؛ run `49445437225` موفق شد.
+- [ ] بازبینی دستی Dashboard روی لپ‌تاپ مالک در 360px، 768px و 1280px+، RTL، Light/Dark، focus، keyboard و reduced motion.
+- [ ] دریافت screenshot از محیط WAMP و تأیید مالک؛ تا آن زمان Dashboard همچنان partial است.
