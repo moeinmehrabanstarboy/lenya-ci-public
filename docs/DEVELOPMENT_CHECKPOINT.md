@@ -1578,3 +1578,36 @@ Continue shared component/page-family review. Audit native radio/checkbox hit ar
 4. Only after all required gates pass, prepare the local-run instructions/package. Current branch is **not yet validated for local handoff**; do not describe it as a tested release.
 
 **Governance:** development only; `main` unchanged; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — CI revalidation and local handoff (2026-12-15)
+
+**Development HEAD at checkpoint:** `09880de0e560eaefda0967db51b84a195b82a3df`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Current full test run:** [49437965790](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437965790) — in progress on the exact development HEAD above.
+**Related run:** [operations-mysql 49437896949](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896949) — in progress on `660e5a2`.
+**Security audit:** [49437896974](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896974) — success on `660e5a2`.
+**Formatter:** [ai-context-panel-format 49437896948](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896948) — success on `660e5a2`; its formatter commit is `09880de0e560eaefda0967db51b84a195b82a3df`.
+
+### Completed since the prior checkpoint
+- Normalized the affected `app-header.tsx` formatting and added it to the existing pinned Oxfmt formatter workflow.
+- Stabilized Assistant4 browser setup by explicitly selecting text mode before checking the composer; retained the real composer/accessibility assertion and added mode diagnostics.
+- Assistant4 browser/axe and real Laravel-backed AI browser workflows passed on the preceding run.
+- Fixed the dashboard frontend contract regression: the test had expected an outdated one-line object expression, while the component correctly used a wrapped multi-line expression. The test now asserts the current predicate semantics. The subsequent formatter workflow applied Oxfmt to the changed test file.
+- Prior exact results from the preceding cycle: full SQLite suite, OpenAPI lint, static checks and other regression groups passed; the frontend contract test failed on the stale dashboard assertion. That failure is addressed in the current HEAD but awaits the new full run.
+- MySQL 8.4 full Laravel suite and migration rollback/reapply passed on an earlier source commit; the latest MySQL run above is still active.
+
+### Current changed source / workflow commits
+- `660e5a2dacd4b3d68854ff5549b48c579d733d1d`: dashboard contract assertion update.
+- `09880de0e560eaefda0967db51b84a195b82a3df`: formatter-generated normalization of the dashboard test file.
+- Earlier in this validation slice: Assistant4 text-mode precondition/diagnostics and workflow scope updates, all on `development`.
+
+### Remaining validation and local handoff
+1. Poll run `49437965790` until complete. If it fails, inspect the first failing step and fix the source/test root cause without weakening assertions.
+2. Poll `49437896949` until MySQL migration and full-suite checks complete.
+3. Re-run security audit against the final exact HEAD if the final HEAD changes after the last successful audit.
+4. Confirm the final exact HEAD has successful static checks, OpenAPI lint, frontend contracts, production build, SQLite loyalty regression, Assistant4 browser/axe, Qwen/Persian voice checks, MySQL suite and security audit.
+5. Update this checkpoint with final exact SHA and actual results. Only then mark the branch ready for local checkout. Do not merge or modify main.
+6. Local target is Windows/WAMP. Existing guide: `docs/ai-execution/WAMP-LOCAL-AI-SETUP.md`; setup script: `scripts/setup-wamp-ai.ps1`. The script preserves existing `.env` and database settings, does not reset/migrate the database, and can skip optional Voice via `-SkipVoice`. Local AI requires Ollama/model installation; Voice dependencies/models are optional and downloaded separately. Do not include secrets or model weights in Git.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
