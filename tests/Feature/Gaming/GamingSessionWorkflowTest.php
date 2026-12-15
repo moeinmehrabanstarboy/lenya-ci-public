@@ -16,6 +16,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class GamingSessionWorkflowTest extends TestCase
@@ -148,10 +149,10 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey());
         $organizationUpdates = ['currency' => 'IRR'];
-        if (\Illuminate\Support\Facades\Schema::hasColumn('organizations', 'currency_precision')) {
+        if (Schema::hasColumn('organizations', 'currency_precision')) {
             $organizationUpdates['currency_precision'] = 0;
         }
-        if (\Illuminate\Support\Facades\Schema::hasColumn('organizations', 'rounding_mode')) {
+        if (Schema::hasColumn('organizations', 'rounding_mode')) {
             $organizationUpdates['rounding_mode'] = 'half_up';
         }
         $organization->update($organizationUpdates);

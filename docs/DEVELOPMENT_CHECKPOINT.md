@@ -2234,3 +2234,6 @@ php artisan serve --host=127.0.0.1 --port=8000
 - خود منطق جدید درست عمل کرد و مبلغ صفر برای مدت صفر برگرداند؛ تست دسترسی اپراتور برای حفظ هدفش به‌روزرسانی شد تا قبل از پایان، `started_at` را یک ساعت عقب ببرد و صورتحساب ۱۰ واحدی واقعی بسازد.
 - انتظار مجوز/پرداخت همان است؛ فقط دادهٔ زمانی fixture اصلاح شد. منطق محصول به حداقل‌واحد قدیمی برگردانده نشده است.
 - CI جدید باید SQLite، MySQL، frontend contract/build، formatter و security را روی HEAD تازه تأیید کند.
+
+
+- Static quality run `49581746850` found only a Pint `fully_qualified_strict_types` style issue on the regression test's Schema reference; it was changed to a normal `use Illuminate\\Support\\Facades\\Schema` import. Business logic and expected values did not change.
