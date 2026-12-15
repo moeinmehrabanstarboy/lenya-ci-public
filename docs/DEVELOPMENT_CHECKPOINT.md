@@ -1919,3 +1919,36 @@ main: 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 — بدون تغییر و خار
 4. بررسی بصری نهایی روی WAMP مالک هنوز انجام نشده است؛ پس از دریافت نسخه به‌روز، فرم باید ابتدا مخفی باشد، با دکمه باز شود و بعد از اصلاح موفق بسته شود.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ بدون force-push/reset مخرب یا انتشار production.
+
+
+## تکمیل markup اصلاح نتیجه و قالب‌بندی — 2026-12-15
+
+**شاخه:** `development`  
+**آخرین commit کد و قالب‌بندی:** `ed2a526769ef44dd4dd2cf4c04a797f2f90d1b4f`  
+**commit اصلاح ساختار JSX:** `addb6e21a1739c901b7d3fe7832b21d099f963d2`  
+**تست قرارداد:** `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### وضعیت نهایی رابط
+- اصلاح‌کننده نتیجه به‌صورت یک فرم مخفی در DOM می‌ماند تا `aria-controls` هدف معتبر داشته باشد.
+- دکمهٔ «اصلاح نتیجه» فرم را باز/بسته می‌کند و مقدار `aria-expanded` با وضعیت واقعی همگام است.
+- فرم در بارگذاری اولیه مخفی است؛ پس از ثبت موفق نیز با reset شدن state بسته می‌شود.
+- history نتیجه و محدودیت مجوز backend دست‌نخورده هستند.
+
+### بررسی‌ها و CI
+- اجرای formatter روی فایل TSX و commit قالب‌بندی خودکار: [49530683245](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49530683245) **success**.
+- بررسی مستقیم قراردادهای state/hidden/ARIA/toggle/close-after-success: همه تطبیق داده شدند.
+- اجرای tests.yml روی exact source commit `ed2a526769ef44dd4dd2cf4c04a797f2f90d1b4f` در زمان ثبت این یادداشت **pending** است؛ هنوز نتیجهٔ تست نهایی وجود ندارد.
+- یک اجرای پیشین formatter روی JSX قبل از اصلاح ساختار خطای parser را گزارش کرد؛ markup در commit `addb6e2` اصلاح شد و اجرای formatter بعدی موفق شد. آن failure تاریخی نباید به‌عنوان نتیجهٔ تست نسخه نهایی تلقی شود.
+
+### فایل‌های کد/تست
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اقدام بعدی
+1. اجرای tests روی `ed2a526` را تا پایان دنبال کن و frontend contracts، production build، PHPUnit و migration checks را بررسی کن.
+2. اگر تست شکست خورد، log همان step را بخوان، علت را روی `development` اصلاح و checkpoint را دوباره sync کن.
+3. بازبینی واقعی در مرورگر WAMP مالک هنوز انجام نشده است؛ نتیجهٔ مورد انتظار: ابتدا فقط دکمه دیده شود، فرم با کلیک باز و پس از اصلاح موفق دوباره مخفی شود.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ بدون force-push/reset مخرب یا انتشار production.
