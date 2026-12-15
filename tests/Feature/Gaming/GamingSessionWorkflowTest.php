@@ -112,6 +112,15 @@ class GamingSessionWorkflowTest extends TestCase
             'session_id' => $session->id,
             'status' => 'open',
         ]);
+        $this->assertGreaterThan(
+            0,
+            (float) DB::table('gaming_session_bills')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('session_id', $session->id)
+                ->value('total_amount'),
+        );
         $this->assertSame(2, (int) $completed->revision);
         $this->assertNotNull($completed->ended_at);
         $this->assertNotNull($completed->duration_seconds);
@@ -786,11 +795,11 @@ class GamingSessionWorkflowTest extends TestCase
             'currency' => (string) $bill->currency,
             'branch_id' => $branch->id,
         ]);
-        $category = app(CreateFinancialCategory::class)->execute(
+        $alternateCategory = app(CreateFinancialCategory::class)->execute(
             $workspace,
             $owner,
             'income',
-            'درآمد گیم‌نت',
+            'سایر درآمدها',
         );
 
         $paymentRoute = route('workspaces.gaming.sessions.bills.payments.store', [
@@ -801,7 +810,7 @@ class GamingSessionWorkflowTest extends TestCase
         ]);
         $paymentBase = [
             'financial_account_id' => $account->getKey(),
-            'category_id' => $category->getKey(),
+            'category_id' => $alternateCategory->getKey(),
         ];
 
         $this->post($paymentRoute, [
@@ -810,6 +819,20 @@ class GamingSessionWorkflowTest extends TestCase
             'idempotency_key' => 'gaming-bill-payment-0001',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
+        $category = DB::table('financial_categories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'income')
+            ->where('name', 'اجاره دریافتی')
+            ->firstOrFail();
+        $this->assertSame(1, (int) $category->is_active);
+        $this->assertSame(1, (int) $category->is_system);
+        $this->assertSame('income-rent', (string) $category->template_key);
+        $this->assertDatabaseHas('gaming_session_payments', [
+            'bill_id' => $bill->id,
+            'category_id' => $category->id,
+            'amount' => '20.0000',
+        ]);
         $this->assertDatabaseHas('gaming_session_bills', [
             'id' => $bill->id,
             'paid_amount' => '20.0000',
@@ -822,7 +845,7 @@ class GamingSessionWorkflowTest extends TestCase
             $session->id,
         ]);
         $settlementPayload = [
-            ...$paymentBase,
+            'financial_account_id' => $account->getKey(),
             'idempotency_key' => 'gaming-bill-settle-0001',
         ];
 
@@ -843,6 +866,39 @@ class GamingSessionWorkflowTest extends TestCase
         ]);
         $this->assertDatabaseCount('gaming_session_payments', 2);
         $this->assertDatabaseCount('ledger_entries', 2);
+        $paymentLedgerEntryIds = DB::table('gaming_session_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('bill_id', $bill->id)
+            ->pluck('ledger_entry_id');
+        $this->assertSame(
+            2,
+            DB::table('gaming_session_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('bill_id', $bill->id)
+                ->where('financial_account_id', $account->getKey())
+                ->where('category_id', $category->id)
+                ->count(),
+        );
+        $this->assertDatabaseMissing('gaming_session_payments', [
+            'bill_id' => $bill->id,
+            'category_id' => $alternateCategory->getKey(),
+        ]);
+        $this->assertSame(
+            2,
+            DB::table('ledger_lines')
+                ->whereIn('ledger_entry_id', $paymentLedgerEntryIds)
+                ->where('category_id', $category->id)
+                ->count(),
+        );
+        $this->assertSame(
+            0,
+            DB::table('ledger_lines')
+                ->whereIn('ledger_entry_id', $paymentLedgerEntryIds)
+                ->where('category_id', $alternateCategory->getKey())
+                ->count(),
+        );
         $this->get(route('workspaces.gaming.data', [
             $workspace->getKey(),
             $branch->id,
@@ -1092,7 +1148,7 @@ class GamingSessionWorkflowTest extends TestCase
             $workspace,
             $owner,
             'income',
-            'درآمد نشست گیم‌نت',
+            'اجاره دریافتی',
         );
         app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'صندوق دوم شعبه اصلی',
@@ -1379,6 +1435,15 @@ class GamingSessionWorkflowTest extends TestCase
                 'session_id' => $session->id,
                 'status' => 'open',
             ]);
+            $this->assertGreaterThan(
+                0,
+                (float) DB::table('gaming_session_bills')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('session_id', $session->id)
+                    ->value('total_amount'),
+            );
             $this->assertDatabaseHas('audit_events', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),

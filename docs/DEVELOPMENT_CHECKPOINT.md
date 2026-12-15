@@ -3161,3 +3161,17 @@ php artisan serve --host=127.0.0.1 --port=8000
 - MySQL 8.4 روی `73020131` با full Laravel suite، migrationها و rollback/reapply موفق بود.
 - آخرین HEAD مستندات این بخش `71cb498b53e1749cc4bb59f58e25c8312132be7b` است؛ این commit صرفاً Checkpoint را تکمیل می‌کند. کد گیم‌نت پس از `b77b8827` در merge خارجی تغییر نکرده است.
 - `main` ثابت: `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`.
+
+
+## ادغام مأموریت Martens در development — 2026-12-15
+
+- شاخه مبدأ: `feature/martens-auto-rent-income-payment`، HEAD هنگام ادغام: `92f28a3d218a2dc0f90edd4a214426d42e62c0c9`.
+- شاخه مقصد: `development`، HEAD پیش از ادغام: `9647091e156d59da7d51e0b32135f7e3bc7ea4dd`.
+- PR: #156؛ تغییرات آن در merge commit با دو والد (development و feature) وارد شده است.
+- روش: merge commit؛ بدون rebase و بدون force update.
+- فایل‌های کد ادغام‌شده: Controller، GamingCenterService، رابط مشترک نشست‌های گیم‌نت، تست Feature و قرارداد Frontend. نسخه‌های feature در فایل‌های مشترک شامل اصلاحات هم‌زمان development درباره انتقال نشست تکمیل‌شده، snapshot دیالوگ، و تست‌های رگرسیون بودند؛ تغییرات مستقل development در سایر فایل‌ها با استفاده از درخت development حفظ شدند.
+- دسته درآمد از UI و payload انتخاب حذف شده است؛ Controller شناسه دسته از درخواست نمی‌پذیرد و Service دسته سیستمی «اجاره دریافتی» را به‌صورت workspace-scoped تعیین و در اولین پرداخت در صورت نیاز آماده می‌کند. انتخاب حساب، مبلغ، پرداخت جزئی/کامل، مجوزها، ارز، شعبه و idempotency حفظ شده‌اند.
+- تست‌های Feature و Frontend گسترش یافته‌اند؛ با این حال اجرای تست محلی WAMP/مرورگر انجام نشده و GitHub Actions برای HEAD دقیق feature هیچ check/run ثبت نکرده بود. بنابراین موفقیت تست‌های پس از ادغام هنوز اثبات نشده است.
+- `main` در تمام این عملیات بدون تغییر باقی می‌ماند.
+- اقدام بعدی: اجرای CI روی commit ادغام‌شده، رسیدگی به شکست‌های واقعی و سپس آزمون دستی روی WAMP.
+

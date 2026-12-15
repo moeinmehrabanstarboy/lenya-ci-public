@@ -5,6 +5,7 @@ namespace App\Services\Gaming;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
@@ -33,6 +34,7 @@ class GamingCenterService
         private readonly EntitlementService $entitlements,
         private readonly WorkspacePermission $permissions,
         private readonly RecordAuditEvent $auditEvents,
+        private readonly EnsureDefaultFinancialCategories $defaultFinancialCategories,
         private readonly RecordFinancialTransaction $financialTransactions,
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
@@ -618,18 +620,18 @@ class GamingCenterService
     }
 
     /**
-     * Operators may use only an unambiguous, already configured branch cash
-     * account and income category. Never choose arbitrarily when configuration
-     * contains multiple candidates, and never expose finance references to them.
+     * Operators may use only the single configured branch cash account.
+     * Session income is always classified as rent received on the server.
      *
-     * @return array{account_id: int, category_id: int}
+     * @return array{account_id: int}
      */
     private function resolveOperatorPaymentDestination(
-        int $tenantId,
-        int $workspaceId,
+        Workspace $workspace,
         int $branchId,
         string $currency,
     ): array {
+        $tenantId = (int) $workspace->tenant_id;
+        $workspaceId = (int) $workspace->getKey();
         $accounts = DB::table('financial_accounts')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
@@ -639,24 +641,49 @@ class GamingCenterService
             ->orderBy('id')
             ->pluck('id');
 
-        $categories = DB::table('financial_categories')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('type', 'income')
-            ->where('is_active', true)
-            ->orderBy('id')
-            ->pluck('id');
-
-        if ($accounts->count() !== 1 || $categories->count() !== 1) {
+        if ($accounts->count() !== 1) {
             throw ValidationException::withMessages([
-                'payment_configuration' => 'برای دریافت وجه اپراتور، مالک باید دقیقاً یک حساب فعال مختص این شعبه و یک دسته درآمد فعال در تنظیمات مالی موجود داشته باشد.',
+                'payment_configuration' => 'برای دریافت وجه اپراتور، مالک باید دقیقاً یک حساب فعال مختص این شعبه و ارز صورتحساب تنظیم کند.',
             ]);
         }
 
         return [
             'account_id' => (int) $accounts->first(),
-            'category_id' => (int) $categories->first(),
         ];
+    }
+
+    private function resolveRentIncomeCategoryId(Workspace $workspace): int
+    {
+        $findCategory = static fn (): ?object => DB::table('financial_categories')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'income')
+            ->where('name', 'اجاره دریافتی')
+            ->first(['id', 'is_active', 'is_system', 'template_key']);
+
+        $category = $findCategory();
+        if (
+            ! $category
+            || ! (bool) $category->is_active
+            || ! (bool) $category->is_system
+            || $category->template_key !== 'income-rent'
+        ) {
+            $this->defaultFinancialCategories->execute($workspace);
+            $category = $findCategory();
+        }
+
+        if (
+            ! $category
+            || ! (bool) $category->is_active
+            || ! (bool) $category->is_system
+            || $category->template_key !== 'income-rent'
+        ) {
+            throw ValidationException::withMessages([
+                'payment_configuration' => 'دسته درآمد سیستمی فعال «اجاره دریافتی» در تنظیمات مالی این فضای کاری موجود نیست.',
+            ]);
+        }
+
+        return (int) $category->id;
     }
 
     private function accessibleBranches(int $workspaceId, User $actor)
@@ -1092,17 +1119,6 @@ class GamingCenterService
                 ->get(['id', 'name', 'type', 'currency', 'branch_id'])
                 ->values()
             : collect();
-        $incomeCategories = $canViewFinance
-            ? DB::table('financial_categories')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('type', 'income')
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get(['id', 'name'])
-                ->values()
-            : collect();
-
         $now = now()->getTimestamp();
         $activeByStation = $sessions
             ->where('status', 'active')
@@ -1127,7 +1143,6 @@ class GamingCenterService
             'billingPrecision' => $billingCurrencySettings['precision'] ?? null,
             'billingRoundingMode' => $billingCurrencySettings['rounding_mode'] ?? null,
             'financialAccounts' => $accounts,
-            'incomeCategories' => $incomeCategories,
             'branch' => ['id' => $branch->id, 'name' => $branch->name],
             'branches' => $availableBranches,
             'stations' => $stations->map(fn (object $station): array => [
@@ -3475,7 +3490,6 @@ class GamingCenterService
         int $sessionId,
         User $actor,
         int $financialAccountId,
-        int $incomeCategoryId,
         string $idempotencyKey,
     ): int {
         return DB::transaction(function () use (
@@ -3484,7 +3498,6 @@ class GamingCenterService
             $sessionId,
             $actor,
             $financialAccountId,
-            $incomeCategoryId,
             $idempotencyKey,
         ): int {
             [$tenant, $workspace, $branch] = $this->context(
@@ -3494,6 +3507,7 @@ class GamingCenterService
                 true,
             );
             $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $incomeCategoryId = $this->resolveRentIncomeCategoryId($workspace);
             $this->assertIdempotencyKey($idempotencyKey);
 
             // Give the full-settlement operation its own stable idempotency namespace.
@@ -3567,7 +3581,6 @@ class GamingCenterService
                 (int) $bill->id,
                 $actor,
                 $financialAccountId,
-                $incomeCategoryId,
                 $remaining,
                 $settlementPaymentKey,
             );
@@ -3581,7 +3594,6 @@ class GamingCenterService
         int $billId,
         User $actor,
         ?int $financialAccountId,
-        ?int $incomeCategoryId,
         string $amount,
         string $idempotencyKey,
     ): int {
@@ -3592,13 +3604,13 @@ class GamingCenterService
             $billId,
             $actor,
             $financialAccountId,
-            $incomeCategoryId,
             $amount,
             $idempotencyKey,
         ): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
             $role = $this->assertGamingPaymentPermission($workspace->getKey(), $tenant->getKey(), $actor);
             $canManageFinance = $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey());
+            $incomeCategoryId = $this->resolveRentIncomeCategoryId($workspace);
             $this->assertIdempotencyKey($idempotencyKey);
 
             if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $amount)) {
@@ -3679,13 +3691,11 @@ class GamingCenterService
 
             if (! $canManageFinance) {
                 $destination = $this->resolveOperatorPaymentDestination(
-                    (int) $tenant->getKey(),
-                    (int) $workspace->getKey(),
+                    $workspace,
                     (int) $branch->id,
                     (string) $bill->currency,
                 );
                 $financialAccountId = $destination['account_id'];
-                $incomeCategoryId = $destination['category_id'];
             }
 
             if (! $financialAccountId || ! $incomeCategoryId) {
