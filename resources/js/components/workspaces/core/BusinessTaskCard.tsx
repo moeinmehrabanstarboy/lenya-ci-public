@@ -73,7 +73,7 @@ function hasNativeForm(node: ReactNode): boolean {
 
 function hasInlineValidationError(node: ReactNode): boolean {
     return Children.toArray(node).some((child) => {
-        if (!isValidElement(child)) return false;
+        if (!isValidElement(child) || isNestedCard(child)) return false;
 
         const childProps = propsOf(child);
         if (

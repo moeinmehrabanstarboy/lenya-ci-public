@@ -1399,6 +1399,11 @@ void test('the shared Card primitive collapses form-bearing cards across every I
     assert.match(taskCard, /findDescendantByName/);
     assert.match(taskCard, /taskTitle\?/);
     assert.match(taskCard, /hasInlineValidationError/);
+    assert.match(
+        taskCard,
+        /function hasInlineValidationError[\s\S]*?isNestedCard\(child\)/,
+        'Validation errors in nested cards must not open the parent card.',
+    );
     assert.match(disclosure, /<CollapsibleTrigger asChild>/);
     assert.match(disclosure, /<CollapsibleContent/);
     assert.doesNotMatch(disclosure, /from ['"]@\/components\/ui\/card['"]/);
@@ -1454,4 +1459,16 @@ void test('workspace task cards collapse all major form-bearing configuration se
         );
         assert.match(page, /<form\b/, 'Expected at least one native form in ' + path);
     }
+
+    const ledger = readRaw('resources/js/pages/workspaces/ledger/index.tsx');
+    const categoryStart = ledger.indexOf('className="ledger-category-create-card"');
+    const categoryEnd = ledger.indexOf('className="ledger-cost-center-create-card"');
+    assert.ok(categoryStart >= 0 && categoryEnd > categoryStart);
+    const categorySection = ledger.slice(categoryStart, categoryEnd);
+    assert.match(
+        categorySection,
+        /\{canManageWorkspaceWide\s*&&\s*\(\s*<form\b/,
+        'Category creation must remain permission-gated.',
+    );
+    assert.match(categorySection, /<\/form>\s*\)\}/);
 });

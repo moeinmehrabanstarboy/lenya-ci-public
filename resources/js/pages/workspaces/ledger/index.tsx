@@ -950,8 +950,9 @@ export default function WorkspaceLedger({
                                 title="مدیریت دسته‌بندی‌ها"
                                 description="دسته‌بندی‌های مالی فضای کاری را ایجاد یا مدیریت کنید."
                             >
-                                <form
-                            onSubmit={submitCategory}
+                                {canManageWorkspaceWide && (
+                                    <form
+                                        onSubmit={submitCategory}
                                         className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
                                     >
                                         <div className="space-y-2">
