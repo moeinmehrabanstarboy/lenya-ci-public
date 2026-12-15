@@ -154,7 +154,6 @@ type PaymentConfigurationGuide = {
     title: string;
     description: string;
     accountMissing: boolean;
-    categoryMissing: boolean;
     requiresSelection: boolean;
 };
 
@@ -185,7 +184,6 @@ type PageProps = {
     matchResultsEnabled?: boolean;
     canCorrectMatchResults?: boolean;
     financialAccounts: FinancialAccount[];
-    incomeCategories: { id: number; name: string }[];
     errors?: Record<string, string>;
     pageMode?: 'all' | 'sessions' | 'stations' | 'tariffs';
 };
@@ -284,9 +282,6 @@ export default function GamingLiveOperations() {
         Record<number, string>
     >({});
     const [paymentAccounts, setPaymentAccounts] = useState<
-        Record<number, string>
-    >({});
-    const [paymentCategories, setPaymentCategories] = useState<
         Record<number, string>
     >({});
     const [paymentAmounts, setPaymentAmounts] = useState<
@@ -747,84 +742,32 @@ export default function GamingLiveOperations() {
         return accounts.length === 1 ? String(accounts[0].id) : '';
     }
 
-    function selectedPaymentCategoryId(session: GamingSession): string {
-        const selected = paymentCategories[session.id] ?? '';
-        if (
-            selected &&
-            props.incomeCategories.some(
-                (category) => String(category.id) === selected,
-            )
-        ) {
-            return selected;
-        }
-
-        return props.incomeCategories.length === 1
-            ? String(props.incomeCategories[0].id)
-            : '';
-    }
-
     function paymentConfigurationNotice(
         session: GamingSession,
     ): PaymentConfigurationGuide | null {
         if (!props.canManageFinance) return null;
-
         const accountCount = paymentAccountOptions(session).length;
-        const categoryCount = props.incomeCategories.length;
         const accountMissing = accountCount === 0;
-        const categoryMissing = categoryCount === 0;
         const requiresSelection =
-            !accountMissing &&
-            !categoryMissing &&
-            ((accountCount > 1 && !selectedPaymentAccountId(session)) ||
-                (categoryCount > 1 && !selectedPaymentCategoryId(session)));
-
-        if (!accountMissing && !categoryMissing && !requiresSelection) {
-            return null;
-        }
-
+            !accountMissing && accountCount > 1 && !selectedPaymentAccountId(session);
+        if (!accountMissing && !requiresSelection) return null;
         if (requiresSelection) {
             return {
-                title: 'مقصد ثبت پرداخت را انتخاب کنید',
-                description:
-                    'چند حساب یا دسته درآمد فعال در دسترس است. از فهرست‌های همین بخش، حساب دریافت وجه و دسته درآمد موردنظر را انتخاب کنید.',
+                title: 'حساب دریافت وجه را انتخاب کنید',
+                description: 'چند حساب دریافت وجه فعال در دسترس است. حساب مقصد این پرداخت را از فهرست انتخاب کنید.',
                 accountMissing: false,
-                categoryMissing: false,
                 requiresSelection: true,
             };
         }
-
-        if (accountMissing && categoryMissing) {
-            return {
-                title: 'پیش‌نیازهای ثبت پرداخت کامل نیست',
-                description:
-                    'برای ثبت دریافت این صورتحساب، هم حساب مقصد و هم دسته‌بندی درآمد لازم است. هر دو مورد را از مسیرهای زیر تنظیم کنید و سپس به نشست برگردید.',
-                accountMissing: true,
-                categoryMissing: true,
-                requiresSelection: false,
-            };
-        }
-
-        if (accountMissing) {
-            return {
-                title: 'حساب دریافت وجه برای این صورتحساب آماده نیست',
-                description:
-                    'یک حساب فعال با ارز «' +
-                    (session.bill?.currency ?? 'صورتحساب') +
-                    '» ایجاد کنید. حساب باید به شعبه «' +
-                    branch.name +
-                    '» اختصاص داشته باشد یا به‌صورت مشترک در سطح فضای کاری تعریف شده باشد.',
-                accountMissing: true,
-                categoryMissing: false,
-                requiresSelection: false,
-            };
-        }
-
         return {
-            title: 'دسته درآمد برای ثبت پرداخت آماده نیست',
+            title: 'حساب دریافت وجه برای این صورتحساب آماده نیست',
             description:
-                'برای دسته‌بندی و ثبت صحیح دریافت در دفترکل، یک دسته درآمد فعال در فضای کاری ایجاد کنید.',
-            accountMissing: false,
-            categoryMissing: true,
+                'یک حساب فعال با ارز «' +
+                (session.bill?.currency ?? 'صورتحساب') +
+                '» ایجاد کنید. حساب باید به شعبه «' +
+                branch.name +
+                '» اختصاص داشته باشد یا به‌صورت مشترک در سطح فضای کاری تعریف شده باشد.',
+            accountMissing: true,
             requiresSelection: false,
         };
     }
@@ -832,7 +775,6 @@ export default function GamingLiveOperations() {
     function payBill(session: GamingSession) {
         const bill = session.bill;
         const accountId = selectedPaymentAccountId(session);
-        const categoryId = selectedPaymentCategoryId(session);
         const amount =
             paymentAmounts[session.id] ?? bill?.remainingAmount ?? '';
         const amountComparedToZero = compareDecimalAmounts(amount, '0');
@@ -842,7 +784,7 @@ export default function GamingLiveOperations() {
 
         if (
             !bill ||
-            (props.canManageFinance && (!accountId || !categoryId)) ||
+            (props.canManageFinance && !accountId) ||
             amountComparedToZero === null ||
             amountComparedToZero <= 0 ||
             amountComparedToRemaining === null ||
@@ -850,7 +792,7 @@ export default function GamingLiveOperations() {
             submitting
         ) {
             setNotice(
-                'حساب، دسته درآمد و مبلغ معتبر حداکثر تا مانده فاکتور را انتخاب کنید.',
+                'حساب دریافت وجه و مبلغ معتبر حداکثر تا مانده فاکتور را انتخاب کنید.',
             );
             return;
         }
@@ -866,7 +808,6 @@ export default function GamingLiveOperations() {
                 ...(props.canManageFinance
                     ? {
                           financial_account_id: Number(accountId),
-                          category_id: Number(categoryId),
                       }
                     : {}),
                 amount,
@@ -3047,22 +2988,16 @@ export default function GamingLiveOperations() {
                                                                                     paymentGuide.description
                                                                                 }
                                                                             </p>
-                                                                            {(paymentGuide.accountMissing ||
-                                                                                paymentGuide.categoryMissing) && (
+                                                                            {(paymentGuide.accountMissing) && (
                                                                                 <p className="pt-1 text-xs font-medium text-foreground/80">
                                                                                     {paymentGuide.accountMissing &&
                                                                                         'حساب فعال با ارز صورتحساب'}
-                                                                                    {paymentGuide.accountMissing &&
-                                                                                        paymentGuide.categoryMissing &&
-                                                                                        ' · '}
-                                                                                    {paymentGuide.categoryMissing &&
-                                                                                        'دسته درآمد فعال'}
+                                                                                    {
                                                                                 </p>
                                                                             )}
                                                                         </div>
                                                                     </div>
-                                                                    {(paymentGuide.accountMissing ||
-                                                                        paymentGuide.categoryMissing) && (
+                                                                    {(paymentGuide.accountMissing) && (
                                                                         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
                                                                             {paymentGuide.accountMissing && (
                                                                                 <Button
@@ -3080,27 +3015,6 @@ export default function GamingLiveOperations() {
                                                                                     >
                                                                                         مدیریت
                                                                                         حساب‌های
-                                                                                        مالی
-                                                                                        <ArrowLeft className="mr-2 size-4" />
-                                                                                    </Link>
-                                                                                </Button>
-                                                                            )}
-                                                                            {paymentGuide.categoryMissing && (
-                                                                                <Button
-                                                                                    asChild
-                                                                                    size="sm"
-                                                                                    variant="outline"
-                                                                                    className="w-full sm:w-auto"
-                                                                                >
-                                                                                    <Link
-                                                                                        href={
-                                                                                            '/workspaces/' +
-                                                                                            workspace.id +
-                                                                                            '/ledger'
-                                                                                        }
-                                                                                    >
-                                                                                        مدیریت
-                                                                                        دسته‌های
                                                                                         مالی
                                                                                         <ArrowLeft className="mr-2 size-4" />
                                                                                     </Link>
@@ -3176,54 +3090,7 @@ export default function GamingLiveOperations() {
                                                                             ),
                                                                         )}
                                                                 </select>
-                                                                <select
-                                                                    aria-label={
-                                                                        'دسته درآمد نشست ' +
-                                                                        session.id
-                                                                    }
-                                                                    value={selectedPaymentCategoryId(
-                                                                        session,
-                                                                    )}
-                                                                    onChange={(
-                                                                        event,
-                                                                    ) =>
-                                                                        setPaymentCategories(
-                                                                            (
-                                                                                current,
-                                                                            ) => ({
-                                                                                ...current,
-                                                                                [session.id]:
-                                                                                    event
-                                                                                        .target
-                                                                                        .value,
-                                                                            }),
-                                                                        )
-                                                                    }
-                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                                >
-                                                                    <option value="">
-                                                                        دسته
-                                                                        درآمد
-                                                                    </option>
-                                                                    {props.incomeCategories.map(
-                                                                        (
-                                                                            category,
-                                                                        ) => (
-                                                                            <option
-                                                                                key={
-                                                                                    category.id
-                                                                                }
-                                                                                value={
-                                                                                    category.id
-                                                                                }
-                                                                            >
-                                                                                {
-                                                                                    category.name
-                                                                                }
-                                                                            </option>
-                                                                        ),
-                                                                    )}
-                                                                </select>
+                                                                
                                                             </>
                                                         )}
                                                         <MoneyInput
@@ -3270,9 +3137,7 @@ export default function GamingLiveOperations() {
                                                                     (!selectedPaymentAccountId(
                                                                         session,
                                                                     ) ||
-                                                                        !selectedPaymentCategoryId(
-                                                                            session,
-                                                                        )))
+                                                                        ))
                                                             }
                                                             onClick={() =>
                                                                 payBill(session)
@@ -3943,52 +3808,7 @@ export default function GamingLiveOperations() {
                                                                             ),
                                                                         )}
                                                                     </select>
-                                                                    <select
-                                                                        aria-label="دسته درآمد"
-                                                                        value={selectedPaymentCategoryId(
-                                                                            stationSessionDialog,
-                                                                        )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            setPaymentCategories(
-                                                                                (
-                                                                                    current,
-                                                                                ) => ({
-                                                                                    ...current,
-                                                                                    [stationSessionDialog.id]:
-                                                                                        event
-                                                                                            .target
-                                                                                            .value,
-                                                                                }),
-                                                                            )
-                                                                        }
-                                                                        className="h-10 rounded-xl border bg-background px-3 text-sm"
-                                                                    >
-                                                                        <option value="">
-                                                                            انتخاب
-                                                                            دسته
-                                                                            درآمد
-                                                                        </option>
-                                                                        {props.incomeCategories.map(
-                                                                            (
-                                                                                category,
-                                                                            ) => (
-                                                                                <option
-                                                                                    key={
-                                                                                        category.id
-                                                                                    }
-                                                                                    value={
-                                                                                        category.id
-                                                                                    }
-                                                                                >
-                                                                                    {
-                                                                                        category.name
-                                                                                    }
-                                                                                </option>
-                                                                            ),
-                                                                        )}
-                                                                    </select>
+                                                                    
                                                                 </div>
                                                             </div>
                                                         )}
@@ -4038,9 +3858,7 @@ export default function GamingLiveOperations() {
                                                                         (!selectedPaymentAccountId(
                                                                             stationSessionDialog,
                                                                         ) ||
-                                                                            !selectedPaymentCategoryId(
-                                                                                stationSessionDialog,
-                                                                            )))
+                                                                            ))
                                                                 }
                                                                 onClick={() =>
                                                                     payBill(
