@@ -6,7 +6,6 @@ import {
     type ReactNode,
 } from 'react';
 
-import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import {
     Collapsible,
@@ -48,10 +47,11 @@ export default function TaskDisclosure({
 
     return (
         <Collapsible open={isOpen} onOpenChange={setOpen} className="min-w-0">
-            <Card
+            <div
                 {...cardProps}
+                data-slot="card"
                 className={cn(
-                    'h-fit overflow-hidden border-border/70 bg-card/95 shadow-sm transition-all duration-200',
+                    'h-fit overflow-hidden rounded-xl border border-border/70 bg-card/95 p-0 text-card-foreground shadow-sm transition-all duration-200',
                     isOpen
                         ? 'border-primary/30 shadow-md'
                         : 'hover:border-primary/25',
@@ -107,7 +107,7 @@ export default function TaskDisclosure({
                         {children}
                     </div>
                 </CollapsibleContent>
-            </Card>
+            </div>
         </Collapsible>
     );
 }
