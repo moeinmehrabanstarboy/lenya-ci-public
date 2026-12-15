@@ -2766,3 +2766,35 @@ php artisan serve --host=127.0.0.1 --port=8000
 - اجرای MySQL 8.4 روی commit تست `01974c1dc54988e6109865263a137587ea05022d`: migrationها موفق و تست کامل Laravel در حال اجراست.
 - Security audit روی `01974c1dc54988e6109865263a137587ea05022d` موفق است.
 - تا این snapshot، خطای شکست جدیدی گزارش نشده است. build frontend، formatter و suite کامل MySQL/تست نهایی هنوز نتیجه نهایی ندارند.
+
+### نتیجه نهایی CI اصلاح کارت‌های فرم‌دار — 2026-12-15
+**شاخه:** development  
+**HEAD قبل از ثبت این نتیجه:** `21e03e4f4d0849c0281c3c865d92e7d3aa821bb2`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**commit دقیق کد/تست اعتبارسنجی‌شده:** `01974c1dc54988e6109865263a137587ea05022d`.
+
+همه workflowهای مرتبط روی commit `01974c1dc54988e6109865263a137587ea05022d` با موفقیت تکمیل شدند:
+- Security audit / Dependency vulnerability audit: موفق.
+- Formatter اختصاصی development / Oxfmt: موفق؛ مرحلهٔ commit formatter نیز موفق.
+- Full SQLite PHPUnit suite: موفق.
+- SQLite purchase receipt integrity: موفق.
+- SQLite workflow regression: موفق.
+- SQLite migration rollback/reapply: موفق.
+- Static quality checks: موفق.
+- OpenAPI lint: موفق.
+- Frontend contract tests: موفق.
+- Frontend production build: موفق.
+- SQLite loyalty regression: موفق.
+- Operations MySQL 8.4: migrations، full Laravel suite و migration rollback/reapply همگی موفق.
+- Assistant4 browser و axe validation: موفق.
+- Persian Piper / Faster-Whisper round-trip: موفق.
+- Qwen3.5 Persian inference و tool calls: موفق.
+
+### وضعیت نسخهٔ قابل دریافت محلی
+- مقایسهٔ commit `01974c1` تا HEAD فعلی نشان داد تنها فایل تغییرکرده در commitهای بعدی `docs/DEVELOPMENT_CHECKPOINT.md` بوده است؛ کد اجرایی نهایی دقیقاً همان کد CI-تأییدشده است.
+- اصلاح UI در `resources/js/components/workspaces/core/TaskDisclosure.tsx` شامل `forceMount` همراه با `hidden={!isOpen}` و `aria-hidden={!isOpen}` است؛ تست قراردادی همین رفتار را الزام می‌کند.
+- نسخه برای دریافت و بررسی محلی روی `development` آماده است. اجرای تعاملی روی مرورگر و WAMP لپ‌تاپ کاربر هنوز باید روی همان سیستم انجام شود.
+
+**اقدام بعدی:** دریافت fast-forward شاخهٔ development در `C:\\wamp64\\www\\lenya`، نصب dependencyهای frontend از lockfile، اجرای `npm run build` و بررسی دستی کارت‌ها.
+
+**حاکمیت:** فقط development؛ main دست‌نخورده؛ بدون PR یا merge.
