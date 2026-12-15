@@ -2025,3 +2025,32 @@ main: 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 — بدون تغییر و خار
 - کامپوننت مشترک تایمر در تغییر وضعیت running/stopped مدت جمع‌شده را حفظ می‌کند و با snapshot تازهٔ سرور دوباره همگام می‌شود.
 - آزمون قراردادی به‌روزرسانی شد تا تایمر صندوق و کسر توقف‌های تولید را محافظت کند.
 - این اصلاحات روی HEAD `0c70f228` انجام شده‌اند؛ formatter/CI روی commit جدید هنوز باید اجرا و تأیید شوند.
+
+
+## رفع شکست تست‌های قرارداد و آخرین بررسی CI — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD ورودی:** `180e52884ecf70e3631204bfc6a43f8c7354d3b7`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### نتایج واقعی روی نسخه قبلی
+- Formatter run `49536685331` روی commit `5c6b658`: **success**.
+- MySQL run `49536685522` روی همان commit: **success**.
+- Security audit run `49536685394` روی همان commit: **success**.
+- تست‌های SQLite روی commit قالب‌بندی‌شدهٔ `180e528`: PHPUnit، purchase integrity، workflow regression، migration rollback/reapply، static quality و OpenAPI **success**.
+- همان اجرا در frontend contract tests شکست خورد؛ run: [49536814775](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49536814775).
+- علت‌های مشخص‌شده: سه قرارداد قدیمی به شکل exact import/شرط قدیمی وابسته بودند؛ چند regex پس از قالب‌بندی Oxfmt با line-wrap تطبیق نداشتند؛ assertion تایمر و تفریق توقف نیز شکل نهایی کد را پوشش نمی‌دادند. منطق اصلی PHP/فرانت‌اند در این شکست‌ها گزارش خطای static یا PHPUnit نداشت.
+- اصلاحات تستی حاضر: import مبتنی بر helper با regex گروهی، کنترل کامل قرار گرفتن تمام ستون‌های مالی در spread مجوزدار، و regex مقاوم به line-wrap برای فرم نتیجه؛ تست تایمر/preview نیز با ساختار واقعی interval، optional-chain و عبارت‌های مالی/توقف هماهنگ شده است.
+- این به‌روزرسانی هنوز اجرا نشده؛ نتیجه‌ای برای آن پیشاپیش اعلام نمی‌شود.
+
+### فایل‌های تست تغییرکرده
+- `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `tests/Frontend/Workspaces/live-elapsed-time.test.mjs`
+
+### اقدام بعدی
+1. اجرای formatter و tests روی commit جدید را بررسی کن.
+2. هر شکست تازه را از log همان test اصلاح کن؛ production build فقط پس از عبور contract tests تأیید می‌شود.
+3. بازبینی مرورگر WAMP و همگام‌سازی محلی همچنان باز است.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge یا PR.

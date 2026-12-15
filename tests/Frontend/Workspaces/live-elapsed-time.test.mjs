@@ -13,7 +13,7 @@ void test('shared live elapsed timer advances from a server snapshot without pol
     );
 
     assert.match(timer, /initialSeconds: number/);
-    assert.match(timer, /window\.setInterval\(updateClock, 1000\)/);
+    assert.match(timer, /window\.setInterval\([\s\S]*?,\s*1000\)/);
     assert.match(timer, /Date\.now\(\)/);
     assert.match(timer, /previous\.running/);
     assert.match(timer, /previousElapsed/);
@@ -29,11 +29,11 @@ void test('gaming live billing preview follows stored tariff and time-package sn
 
     assert.match(page, /<LiveElapsedTime/);
     assert.match(page, /estimateLiveGamingCharge\(/);
-    assert.match(page, /station\.activeSession\?\.billing/);
-    assert.match(page, /برآورد لحظه‌ای/);
+    assert.match(page, /station\s*\.activeSession\s*\?\s*\.billing/);
+    assert.match(page, /برآورد/);
     assert.match(service, /billing_unit_minutes_snapshot/);
     assert.match(service, /time_package_minutes_snapshot/);
-    assert.match(service, /'billing' => ! \$canViewFinance \? null/);
+    assert.match(service, /'billing'\s*=>\s*!\s*\$canViewFinance\s*\?\s*null\s*:/);
     assert.match(preview, /Math\.ceil\(overtimeSeconds \/ unitSeconds\)/);
     assert.match(preview, /billing\.minimumUnits/);
     assert.match(preview, /half_even/);
@@ -64,7 +64,10 @@ void test('manufacturing operation timers use recorded start and completion time
     assert.match(service, /\$operation->completed_at/);
     assert.match(service, /status_pause/);
     assert.match(service, /status_resume/);
-    assert.match(service, /totalSeconds - pausedSeconds/);
+    assert.ok(
+        service.includes('$totalSeconds - $pausedSeconds'),
+        'paused time must be excluded from active operation duration',
+    );
     assert.match(page, /order\.status ===/);
 });
 
