@@ -1759,3 +1759,30 @@ Continue shared component/page-family review. Audit native radio/checkbox hit ar
 4. Dashboard تا پذیرش دستی مالک و بررسی Light/Dark و اندازه‌های نمایشگر partial می‌ماند.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge/PR؛ بدون force push/reset مخرب؛ بدون انتشار production.
+
+
+## آخرین وضعیت CI و مرورگر Dashboard — footer-restored (2026-12-15)
+
+**development HEAD هنگام ثبت:** `75615ccfdac866f05d451bc11766eee7746f5cfb`
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — unchanged.
+**آخرین source code SHA:** `59dfdd96a940652fdc2e99e818f734633d0de0f0`; HEAD جاری فقط checkpoint docs را بعد از آن به‌روز کرده است.
+
+### نتایج تأییدشده
+- Dashboard/Workspace/Pricing/Accessibility Playwright: [run 49445437225](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437225) روی `ec104249`: **completed/success**؛ setup، migration SQLite، Wayfinder، نصب وابستگی‌ها، Vite fixture server و Playwright کامل شدند.
+- Settings RTL/responsive/accessibility Playwright: [run 49445437191](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437191) روی `ec104249`: **completed/success**؛ شامل اجرای responsive/accessibility و upload screenshots.
+- Formatter: [run 49445437268](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437268) روی `ec104249`: **completed/success**؛ Oxfmt روی footer-restored TSX/CSS موفق شد و commit `59dfdd9` فقط قالب‌بندی همان دو فایل را انجام داد.
+- Security audit: [run 49445437435](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437435) روی `ec104249`: **completed/success**.
+
+### تست‌های هنوز باز
+- Full SQLite run [49445514031](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445514031) روی exact source `59dfdd9`: در آخرین poll in progress؛ PHPUnit کامل SQLite در حال اجرا بود، سپس purchase integrity، workflow regression، migration rollback/reapply، static quality، OpenAPI، frontend contract tests، production build و loyalty regression اجرا خواهند شد.
+- MySQL 8.4 run [49445437185](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437185) روی `ec10424`: migration موفق؛ complete Laravel suite در حال اجرا بود و نتیجهٔ نهایی هنوز ثبت نشده بود.
+- تست‌های live Qwen/Piper و assistant4 که skipped هستند success محسوب نمی‌شوند.
+- Build production روی exact source `59dfdd9` هنوز به مرحلهٔ خود در job اصلی نرسیده است؛ تا نتیجه نیامده سبز اعلام نشود.
+
+### وضعیت کاربر/سیستم محلی
+- این محیط نمی‌تواند به `127.0.0.1:8000` روی لپ‌تاپ مالک دسترسی داشته باشد؛ build یا بازبینی در WAMP کاربر ادعا نشده است.
+- برای دریافت نسخهٔ جدید باید مالک در مسیر پروژه، روی شاخه development و working tree تمیز، `git pull --ff-only origin development` اجرا کند و سپس frontend build را اجرا کند.
+- Node مورد استفاده CI نسخهٔ 22 است؛ Node 24 دستگاه مالک ممکن است کار کند، اما برای parity بهتر Node 22 ترجیح دارد.
+- Dashboard هنوز partial است تا build نهایی، مرور دستی مالک، Light/Dark و اندازه‌های display تأیید شوند.
+
+**اقدام بعدی:** اجرای `49445514031` و `49445437185` را تا پایان بررسی کن؛ در صورت failure log همان step را بخوان، سپس Checkpoint را با نتیجهٔ نهایی exact-SHA به‌روز کن. فقط development؛ main دست‌نخورده، بدون PR/merge.
