@@ -395,6 +395,7 @@ async function openFixture(options = {}) {
     await page
         .getByRole('region', { name: 'گفتگوی فاکی، دستیار هوشمند Lenya' })
         .waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: 'متن', exact: true }).click();
     try {
         await page.locator('#ai-message-composer').waitFor({
             state: 'visible',
@@ -461,6 +462,12 @@ async function openFixture(options = {}) {
                 matchingLabels: labels.map((label) => ({
                     text: label.textContent?.trim().replace(/\\s+/g, ' '),
                     htmlFor: label.htmlFor,
+                })),
+                activeExperienceModes: Array.from(
+                    document.querySelectorAll('button.lenya-ai-experience__mode-button'),
+                ).map((button) => ({
+                    label: button.textContent?.trim(),
+                    pressed: button.getAttribute('aria-pressed'),
                 })),
             };
         });
