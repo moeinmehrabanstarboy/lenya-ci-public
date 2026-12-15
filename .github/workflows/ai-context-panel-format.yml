@@ -23,6 +23,7 @@ on:
       - tests/Load/Ai/load.js
       - tests/Load/Ai/load.test.mjs
       - resources/js/pages/verticals/gaming/live/index.tsx
+      - resources/js/components/verticals/reports/operational-reports-page.tsx
       - resources/js/pages/verticals/gaming/waitlist/index.tsx
       - resources/js/components/workspaces/operations/operations-live-page.tsx
       - resources/js/pages/verticals/hospitality/live/index.tsx
@@ -89,6 +90,7 @@ jobs:
             "tests/Load/Ai/load.js"
             "tests/Load/Ai/load.test.mjs"
             "resources/js/pages/verticals/gaming/live/index.tsx"
+            "resources/js/components/verticals/reports/operational-reports-page.tsx"
             "resources/js/pages/verticals/gaming/waitlist/index.tsx"
             "resources/js/components/workspaces/operations/operations-live-page.tsx"
             "resources/js/pages/verticals/hospitality/live/index.tsx"
@@ -137,6 +139,7 @@ jobs:
             "tests/Load/Ai/load.js"
             "tests/Load/Ai/load.test.mjs"
             "resources/js/pages/verticals/gaming/live/index.tsx"
+            "resources/js/components/verticals/reports/operational-reports-page.tsx"
             "resources/js/pages/verticals/gaming/waitlist/index.tsx"
             "resources/js/components/workspaces/operations/operations-live-page.tsx"
             "resources/js/pages/verticals/hospitality/live/index.tsx"
