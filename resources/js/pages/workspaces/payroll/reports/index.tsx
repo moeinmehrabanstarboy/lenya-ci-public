@@ -72,7 +72,10 @@ export default function WorkspacePayrollReportsIndex({
     return (
         <>
             <Head title={'گزارش حقوق و دستمزد ـ ' + workspace.name} />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                     <div className="space-y-2">
                         <Link

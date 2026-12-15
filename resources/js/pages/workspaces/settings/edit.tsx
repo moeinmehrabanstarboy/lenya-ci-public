@@ -28,7 +28,10 @@ type Props = {
     canArchive: boolean;
 };
 
-export default function EditWorkspaceSettings({ workspace, canArchive }: Props) {
+export default function EditWorkspaceSettings({
+    workspace,
+    canArchive,
+}: Props) {
     const [archiving, setArchiving] = useState(false);
     const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
     const form = useForm({ name: workspace.name });
@@ -38,10 +41,14 @@ export default function EditWorkspaceSettings({ workspace, canArchive }: Props) 
 
         setArchiveDialogOpen(false);
         setArchiving(true);
-        router.post('/workspaces/' + workspace.id + '/archive', {}, {
-            preserveScroll: true,
-            onFinish: () => setArchiving(false),
-        });
+        router.post(
+            '/workspaces/' + workspace.id + '/archive',
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setArchiving(false),
+            },
+        );
     }
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -59,17 +66,24 @@ export default function EditWorkspaceSettings({ workspace, canArchive }: Props) 
     return (
         <>
             <Head title={'تنظیمات ' + workspace.name} />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--settings workspace-settings-page mx-auto max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--settings workspace-settings-page mx-auto max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8"
+            >
                 <header className="workspace-settings-header space-y-2">
                     <Button variant="ghost" asChild className="-mr-3">
                         <Link href="/dashboard">
-                            <ArrowRight aria-hidden="true" className="ml-2 size-4" />
+                            <ArrowRight
+                                aria-hidden="true"
+                                className="ml-2 size-4"
+                            />
                             بازگشت به داشبورد
                         </Link>
                     </Button>
                     <h1 className="text-2xl font-bold">تنظیمات فضای کاری</h1>
                     <p className="text-sm leading-6 text-muted-foreground">
-                        نام فضای کاری را تغییر دهید. تغییر نام، شناسه داخلی و ارتباط آن با سازمان و اطلاعات مالی را تغییر نمی‌دهد.
+                        نام فضای کاری را تغییر دهید. تغییر نام، شناسه داخلی و
+                        ارتباط آن با سازمان و اطلاعات مالی را تغییر نمی‌دهد.
                     </p>
                 </header>
 
@@ -78,41 +92,69 @@ export default function EditWorkspaceSettings({ workspace, canArchive }: Props) 
                     title="تغییر نام فضای کاری"
                     description="نام نمایشی فضای کاری را ویرایش کنید."
                 >
-                    <form onSubmit={submit} className="workspace-settings-form space-y-5">
-                    <div className="space-y-2">
-                        <Label htmlFor="workspace-name">نام فضای کاری</Label>
-                        <Input
-                            id="workspace-name"
-                            value={form.data.name}
-                            maxLength={150}
-                            required
-                            onChange={(event) => form.setData('name', event.target.value)}
-                            aria-invalid={Boolean(form.errors.name)}
-                            aria-describedby="workspace-name-help"
-                        />
-                        <p id="workspace-name-help" className="text-xs text-muted-foreground">
-                            آدرس داخلی فضای کاری به‌صورت خودکار و یکتا به‌روزرسانی می‌شود.
-                        </p>
-                        <InputError message={form.errors.name} />
-                    </div>
+                    <form
+                        onSubmit={submit}
+                        className="workspace-settings-form space-y-5"
+                    >
+                        <div className="space-y-2">
+                            <Label htmlFor="workspace-name">
+                                نام فضای کاری
+                            </Label>
+                            <Input
+                                id="workspace-name"
+                                value={form.data.name}
+                                maxLength={150}
+                                required
+                                onChange={(event) =>
+                                    form.setData('name', event.target.value)
+                                }
+                                aria-invalid={Boolean(form.errors.name)}
+                                aria-describedby="workspace-name-help"
+                            />
+                            <p
+                                id="workspace-name-help"
+                                className="text-xs text-muted-foreground"
+                            >
+                                آدرس داخلی فضای کاری به‌صورت خودکار و یکتا
+                                به‌روزرسانی می‌شود.
+                            </p>
+                            <InputError message={form.errors.name} />
+                        </div>
 
-                    <div className="space-y-2">
-                        <Label htmlFor="workspace-slug">شناسه خوانا</Label>
-                        <Input id="workspace-slug" value={workspace.slug} readOnly disabled />
-                        <p className="text-xs text-muted-foreground">
-                            شناسه خوانا توسط سیستم مدیریت می‌شود و قابل تغییر مستقیم نیست.
-                        </p>
-                    </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="workspace-slug">شناسه خوانا</Label>
+                            <Input
+                                id="workspace-slug"
+                                value={workspace.slug}
+                                readOnly
+                                disabled
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                شناسه خوانا توسط سیستم مدیریت می‌شود و قابل تغییر
+                                مستقیم نیست.
+                            </p>
+                        </div>
 
-                    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                        <Button type="button" variant="outline" asChild>
-                            <Link href="/dashboard">انصراف</Link>
-                        </Button>
-                        <Button type="submit" disabled={form.processing || form.data.name.trim() === workspace.name}>
-                            <Save aria-hidden="true" className="ml-2 size-4" />
-                            {form.processing ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
-                        </Button>
-                    </div>
+                        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                            <Button type="button" variant="outline" asChild>
+                                <Link href="/dashboard">انصراف</Link>
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={
+                                    form.processing ||
+                                    form.data.name.trim() === workspace.name
+                                }
+                            >
+                                <Save
+                                    aria-hidden="true"
+                                    className="ml-2 size-4"
+                                />
+                                {form.processing
+                                    ? 'در حال ذخیره...'
+                                    : 'ذخیره تغییرات'}
+                            </Button>
+                        </div>
                     </form>
                 </BusinessTaskSection>
 
@@ -121,20 +163,36 @@ export default function EditWorkspaceSettings({ workspace, canArchive }: Props) 
                         <div>
                             <h2 className="font-semibold">بایگانی فضای کاری</h2>
                             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                                با بایگانی، ثبت و تغییر اطلاعات در این فضای کاری متوقف می‌شود. اطلاعات مالی، سازمان، شعب و سوابق حفظ می‌شوند و مالک می‌تواند در صورت داشتن سهمیه، فضا را بازیابی کند.
+                                با بایگانی، ثبت و تغییر اطلاعات در این فضای کاری
+                                متوقف می‌شود. اطلاعات مالی، سازمان، شعب و سوابق
+                                حفظ می‌شوند و مالک می‌تواند در صورت داشتن سهمیه،
+                                فضا را بازیابی کند.
                             </p>
                         </div>
-                        <Button type="button" variant="destructive" disabled={archiving} onClick={() => setArchiveDialogOpen(true)}>
-                            {archiving ? 'در حال بایگانی...' : 'بایگانی فضای کاری'}
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={archiving}
+                            onClick={() => setArchiveDialogOpen(true)}
+                        >
+                            {archiving
+                                ? 'در حال بایگانی...'
+                                : 'بایگانی فضای کاری'}
                         </Button>
                     </section>
                 )}
-                <Dialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
+                <Dialog
+                    open={archiveDialogOpen}
+                    onOpenChange={setArchiveDialogOpen}
+                >
                     <DialogContent dir="rtl" className="sm:max-w-md">
                         <DialogHeader className="text-right">
                             <DialogTitle>بایگانی فضای کاری؟</DialogTitle>
                             <DialogDescription className="leading-7">
-                                ثبت و تغییر اطلاعات در «{workspace.name}» متوقف می‌شود؛ اما داده‌های مالی، سازمان، شعب و سوابق حذف نخواهند شد. در صورت داشتن سهمیه، مالک می‌تواند فضا را بازیابی کند.
+                                ثبت و تغییر اطلاعات در «{workspace.name}» متوقف
+                                می‌شود؛ اما داده‌های مالی، سازمان، شعب و سوابق حذف
+                                نخواهند شد. در صورت داشتن سهمیه، مالک می‌تواند
+                                فضا را بازیابی کند.
                             </DialogDescription>
                         </DialogHeader>
                         <DialogFooter className="gap-2 sm:gap-2">
@@ -152,7 +210,9 @@ export default function EditWorkspaceSettings({ workspace, canArchive }: Props) 
                                 disabled={archiving}
                                 onClick={archiveWorkspace}
                             >
-                                {archiving ? 'در حال بایگانی...' : 'تأیید بایگانی'}
+                                {archiving
+                                    ? 'در حال بایگانی...'
+                                    : 'تأیید بایگانی'}
                             </Button>
                         </DialogFooter>
                     </DialogContent>

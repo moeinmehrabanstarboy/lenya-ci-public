@@ -1594,7 +1594,6 @@ void test('workspace task cards collapse all major form-bearing configuration se
     assert.match(categorySection, /<\/form>\s*\)\}/);
 });
 
-
 void test('personal finance form cards use the shared disclosure-aware SectionCard', () => {
     const pages = [
         'resources/js/pages/verticals/personal-finance/accounts/index.tsx',

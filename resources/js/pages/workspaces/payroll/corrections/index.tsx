@@ -402,7 +402,10 @@ export default function PayrollCorrectionsIndex(props: Props) {
     return (
         <>
             <Head title={'اصلاحات معوق حقوق ـ ' + props.workspace.name} />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                     <div className="space-y-2">
                         <Link
@@ -1257,89 +1260,94 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                 description="دلیل لغو این پیش‌نویس را برای ثبت در سابقه وارد کنید."
                                                 defaultOpen
                                             >
-<form
-                                                onSubmit={(event) => {
-                                                    event.preventDefault();
-                                                    cancelForm.post(
-                                                        '/workspaces/' +
-                                                            props.workspace.id +
-                                                            '/payroll/corrections/' +
-                                                            correction.id +
-                                                            '/cancel',
-                                                        {
-                                                            preserveScroll: true,
-                                                            onSuccess: () => {
+                                                <form
+                                                    onSubmit={(event) => {
+                                                        event.preventDefault();
+                                                        cancelForm.post(
+                                                            '/workspaces/' +
+                                                                props.workspace
+                                                                    .id +
+                                                                '/payroll/corrections/' +
+                                                                correction.id +
+                                                                '/cancel',
+                                                            {
+                                                                preserveScroll: true,
+                                                                onSuccess:
+                                                                    () => {
+                                                                        setCancellingId(
+                                                                            null,
+                                                                        );
+                                                                        cancelForm.reset();
+                                                                        setMessage(
+                                                                            'پیش‌نویس لغو شد؛ خطوط و دلیل آن برای سابقه باقی ماند.',
+                                                                        );
+                                                                    },
+                                                                onError: () =>
+                                                                    setMessage(
+                                                                        'لغو پیش‌نویس انجام نشد. فقط سازنده می‌تواند پیش‌نویس لغونشده را لغو کند.',
+                                                                    ),
+                                                            },
+                                                        );
+                                                    }}
+                                                    className="space-y-2"
+                                                >
+                                                    <Label htmlFor="payroll-correction-cancel-reason">
+                                                        دلیل لغو پیش‌نویس
+                                                    </Label>
+                                                    <textarea
+                                                        id="payroll-correction-cancel-reason"
+                                                        required
+                                                        minLength={5}
+                                                        maxLength={500}
+                                                        rows={2}
+                                                        value={
+                                                            cancelForm.data
+                                                                .reason
+                                                        }
+                                                        onChange={(event) =>
+                                                            cancelForm.setData(
+                                                                'reason',
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                                        placeholder="چرا پیش‌نویس نباید برای بررسی ارسال شود؟"
+                                                    />
+                                                    <InputError
+                                                        message={
+                                                            cancelForm.errors
+                                                                .reason
+                                                        }
+                                                    />
+                                                    <div className="flex flex-wrap gap-2">
+                                                        <Button
+                                                            type="submit"
+                                                            size="sm"
+                                                            disabled={
+                                                                cancelForm.processing
+                                                            }
+                                                        >
+                                                            {cancelForm.processing
+                                                                ? 'در حال لغو…'
+                                                                : 'ثبت لغو و دلیل'}
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() => {
                                                                 setCancellingId(
                                                                     null,
                                                                 );
                                                                 cancelForm.reset();
-                                                                setMessage(
-                                                                    'پیش‌نویس لغو شد؛ خطوط و دلیل آن برای سابقه باقی ماند.',
-                                                                );
-                                                            },
-                                                            onError: () =>
-                                                                setMessage(
-                                                                    'لغو پیش‌نویس انجام نشد. فقط سازنده می‌تواند پیش‌نویس لغونشده را لغو کند.',
-                                                                ),
-                                                        },
-                                                    );
-                                                }}
-                                                className="space-y-2"
-                                            >
-                                                <Label htmlFor="payroll-correction-cancel-reason">
-                                                    دلیل لغو پیش‌نویس
-                                                </Label>
-                                                <textarea
-                                                    id="payroll-correction-cancel-reason"
-                                                    required
-                                                    minLength={5}
-                                                    maxLength={500}
-                                                    rows={2}
-                                                    value={
-                                                        cancelForm.data.reason
-                                                    }
-                                                    onChange={(event) =>
-                                                        cancelForm.setData(
-                                                            'reason',
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                                                    placeholder="چرا پیش‌نویس نباید برای بررسی ارسال شود؟"
-                                                />
-                                                <InputError
-                                                    message={
-                                                        cancelForm.errors.reason
-                                                    }
-                                                />
-                                                <div className="flex flex-wrap gap-2">
-                                                    <Button
-                                                        type="submit"
-                                                        size="sm"
-                                                        disabled={
-                                                            cancelForm.processing
-                                                        }
-                                                    >
-                                                        {cancelForm.processing
-                                                            ? 'در حال لغو…'
-                                                            : 'ثبت لغو و دلیل'}
-                                                    </Button>
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() => {
-                                                            setCancellingId(
-                                                                null,
-                                                            );
-                                                            cancelForm.reset();
-                                                            cancelForm.clearErrors();
-                                                        }}
-                                                    >
-                                                        انصراف
-                                                    </Button>
-                                                </div>
-                                            </form>
+                                                                cancelForm.clearErrors();
+                                                            }}
+                                                        >
+                                                            انصراف
+                                                        </Button>
+                                                    </div>
+                                                </form>
                                             </TaskDisclosure>
                                         ) : null}
 
@@ -1350,67 +1358,72 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                 description="دلیل رد اصلاحیه را برای ثبت در تاریخچه وارد کنید."
                                                 defaultOpen
                                             >
-<form
-                                                onSubmit={(event) => {
-                                                    event.preventDefault();
-                                                    rejectForm.post(
-                                                        '/workspaces/' +
-                                                            props.workspace.id +
-                                                            '/payroll/corrections/' +
-                                                            correction.id +
-                                                            '/reject',
-                                                        {
-                                                            preserveScroll: true,
-                                                            onSuccess: () => {
-                                                                setRejectingId(
-                                                                    null,
-                                                                );
-                                                                rejectForm.reset();
-                                                                setMessage(
-                                                                    'اصلاحیه رد شد و دلیل آن در تاریخچه ثبت شد.',
-                                                                );
+                                                <form
+                                                    onSubmit={(event) => {
+                                                        event.preventDefault();
+                                                        rejectForm.post(
+                                                            '/workspaces/' +
+                                                                props.workspace
+                                                                    .id +
+                                                                '/payroll/corrections/' +
+                                                                correction.id +
+                                                                '/reject',
+                                                            {
+                                                                preserveScroll: true,
+                                                                onSuccess:
+                                                                    () => {
+                                                                        setRejectingId(
+                                                                            null,
+                                                                        );
+                                                                        rejectForm.reset();
+                                                                        setMessage(
+                                                                            'اصلاحیه رد شد و دلیل آن در تاریخچه ثبت شد.',
+                                                                        );
+                                                                    },
                                                             },
-                                                        },
-                                                    );
-                                                }}
-                                                className="space-y-2"
-                                            >
-                                                <Label htmlFor="payroll-correction-reject-reason">
-                                                    دلیل رد اصلاحیه
-                                                </Label>
-                                                <textarea
-                                                    id="payroll-correction-reject-reason"
-                                                    required
-                                                    minLength={5}
-                                                    maxLength={500}
-                                                    rows={2}
-                                                    value={
-                                                        rejectForm.data.reason
-                                                    }
-                                                    onChange={(event) =>
-                                                        rejectForm.setData(
-                                                            'reason',
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                                                />
-                                                <InputError
-                                                    message={
-                                                        rejectForm.errors.reason
-                                                    }
-                                                />
-                                                <Button
-                                                    type="submit"
-                                                    size="sm"
-                                                    variant="destructive"
-                                                    disabled={
-                                                        rejectForm.processing
-                                                    }
+                                                        );
+                                                    }}
+                                                    className="space-y-2"
                                                 >
-                                                    ثبت رد و دلیل
-                                                </Button>
-                                            </form>
+                                                    <Label htmlFor="payroll-correction-reject-reason">
+                                                        دلیل رد اصلاحیه
+                                                    </Label>
+                                                    <textarea
+                                                        id="payroll-correction-reject-reason"
+                                                        required
+                                                        minLength={5}
+                                                        maxLength={500}
+                                                        rows={2}
+                                                        value={
+                                                            rejectForm.data
+                                                                .reason
+                                                        }
+                                                        onChange={(event) =>
+                                                            rejectForm.setData(
+                                                                'reason',
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                                    />
+                                                    <InputError
+                                                        message={
+                                                            rejectForm.errors
+                                                                .reason
+                                                        }
+                                                    />
+                                                    <Button
+                                                        type="submit"
+                                                        size="sm"
+                                                        variant="destructive"
+                                                        disabled={
+                                                            rejectForm.processing
+                                                        }
+                                                    >
+                                                        ثبت رد و دلیل
+                                                    </Button>
+                                                </form>
                                             </TaskDisclosure>
                                         ) : null}
 
