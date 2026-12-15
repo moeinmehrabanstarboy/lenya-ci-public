@@ -866,6 +866,24 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('branch_id', $branch->id)
             ->firstOrFail();
 
+        $this->post(route('workspaces.gaming.services.store', [$workspace->getKey(), $branch->id]), [
+            'code' => 'DRINK-02',
+            'name' => 'آب معدنی',
+            'category' => 'drink',
+            'unit_name' => 'عدد',
+            'unit_price' => '2.0000',
+            'idempotency_key' => 'gaming-service-create-0002',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $additionalService = DB::table('gaming_catalog_services')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('code', 'DRINK-02')
+            ->firstOrFail();
+
+
+
         $this->post(route('workspaces.gaming.sessions.start', [
             $workspace->getKey(),
             $branch->id,
@@ -891,6 +909,16 @@ class GamingSessionWorkflowTest extends TestCase
             'service_id' => $service->id,
             'quantity' => '2.0000',
             'idempotency_key' => 'gaming-session-service-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->post(route('workspaces.gaming.sessions.services.store', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+        ]), [
+            'service_id' => $additionalService->id,
+            'quantity' => '3.0000',
+            'idempotency_key' => 'gaming-session-service-0002',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         DB::table('gaming_sessions')
@@ -936,7 +964,7 @@ class GamingSessionWorkflowTest extends TestCase
             ? '10.0000'
             : '10.5000';
 
-        $this->assertDecimalSame('31.0000', $bill->total_amount);
+        $this->assertDecimalSame('37.0000', $bill->total_amount);
         $this->assertDecimalSame('0.0000', $bill->paid_amount);
         $this->assertDatabaseHas('gaming_session_bill_items', [
             'bill_id' => $bill->id,
@@ -953,7 +981,12 @@ class GamingSessionWorkflowTest extends TestCase
             'line_type' => 'service',
             'total_amount' => $expectedServiceAmount,
         ]);
-        $this->assertDatabaseCount('gaming_session_bill_items', 3);
+        $this->assertDatabaseHas('gaming_session_bill_items', [
+            'bill_id' => $bill->id,
+            'line_type' => 'service',
+            'total_amount' => '6.0000',
+        ]);
+        $this->assertDatabaseCount('gaming_session_bill_items', 4);
 
         app(CurrentTenant::class)->set($tenant);
         $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
@@ -1028,7 +1061,7 @@ class GamingSessionWorkflowTest extends TestCase
 
         $this->assertDatabaseHas('gaming_session_bills', [
             'id' => $bill->id,
-            'paid_amount' => '31.0000',
+            'paid_amount' => '37.0000',
             'status' => 'settled',
         ]);
         $this->assertDatabaseCount('gaming_session_payments', 2);

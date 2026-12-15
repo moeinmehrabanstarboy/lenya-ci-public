@@ -3714,8 +3714,17 @@ export default function GamingLiveOperations() {
                                                     )
                                                 }
                                             >
-                                                <Square className="size-4" />
-                                                توقف و پایان نشست
+                                                {submitting ? (
+                                                    <>
+                                                        <RefreshCw className="size-4 animate-spin" />
+                                                        در حال پایان نشست…
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Square className="size-4" />
+                                                        توقف و پایان نشست
+                                                    </>
+                                                )}
                                             </Button>
                                         </DialogFooter>
                                     </div>

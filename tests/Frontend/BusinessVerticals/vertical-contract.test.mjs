@@ -1734,6 +1734,7 @@ void test('gaming station dialog retains its completed session and records the p
     assert.equal((endSession.match(/return false;/g) ?? []).length, 2);
     assert.doesNotMatch(endSession, /router\.reload\(/);
     assert.match(page, /closeStationSessionDialog\(\)/);
+    assert.match(page, /submitting \? \([\s\S]*?در حال پایان نشست/);
     assert.doesNotMatch(endSession, /router\.visit\(/);
     assert.doesNotMatch(endSession, /preserveScroll:\s*true/);
     assert.doesNotMatch(endSession, /preserveState:\s*true/);
