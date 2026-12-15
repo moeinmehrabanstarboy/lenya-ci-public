@@ -69,6 +69,12 @@ on:
       - resources/js/pages/workspaces/sms/index.tsx
       - resources/js/pages/workspaces/tax-invoices/index.tsx
       - resources/js/pages/workspaces/webhooks/index.tsx
+      - resources/js/pages/workspaces/branches/reports/index.tsx
+      - resources/js/pages/workspaces/cheques/aging.tsx
+      - resources/js/pages/workspaces/financial-analytics/index.tsx
+      - resources/js/pages/workspaces/members/index.tsx
+      - resources/js/pages/workspaces/payroll/components.tsx
+      - resources/js/pages/workspaces/payroll/contract-revisions.tsx
 
 permissions:
   contents: write
@@ -137,7 +143,6 @@ jobs:
             "tests/Frontend/Workspaces/live-elapsed-time.test.mjs"
             "package.json"
             "resources/js/components/workspaces/core/BusinessTaskCard.tsx"
-            "resources/js/components/ui/card.tsx"
             "resources/js/components/workspaces/core/OrganizationSection.tsx"
             "resources/js/pages/verticals/gaming/reservations/index.tsx"
             "resources/js/pages/verticals/restaurant/live/index.tsx"
@@ -164,6 +169,12 @@ jobs:
             "resources/js/pages/workspaces/sms/index.tsx"
             "resources/js/pages/workspaces/tax-invoices/index.tsx"
             "resources/js/pages/workspaces/webhooks/index.tsx"
+            "resources/js/pages/workspaces/branches/reports/index.tsx"
+            "resources/js/pages/workspaces/cheques/aging.tsx"
+            "resources/js/pages/workspaces/financial-analytics/index.tsx"
+            "resources/js/pages/workspaces/members/index.tsx"
+            "resources/js/pages/workspaces/payroll/components.tsx"
+            "resources/js/pages/workspaces/payroll/contract-revisions.tsx"
           )
 
           for target in "${targets[@]}"; do
@@ -222,7 +233,6 @@ jobs:
             "resources/js/pages/verticals/store/live/purchase-payments/index.tsx"
             "resources/js/components/workspaces/core/BusinessTaskSection.tsx"
             "resources/js/components/workspaces/core/BusinessTaskSection.tsx"
-            "resources/js/components/ui/card.tsx"
             "resources/js/components/workspaces/core/OrganizationSection.tsx"
             "resources/js/pages/workspaces/branches/index.tsx"
             "resources/js/pages/workspaces/branches/members/index.tsx"
@@ -243,6 +253,12 @@ jobs:
             "resources/js/pages/workspaces/sms/index.tsx"
             "resources/js/pages/workspaces/tax-invoices/index.tsx"
             "resources/js/pages/workspaces/webhooks/index.tsx"
+            "resources/js/pages/workspaces/branches/reports/index.tsx"
+            "resources/js/pages/workspaces/cheques/aging.tsx"
+            "resources/js/pages/workspaces/financial-analytics/index.tsx"
+            "resources/js/pages/workspaces/members/index.tsx"
+            "resources/js/pages/workspaces/payroll/components.tsx"
+            "resources/js/pages/workspaces/payroll/contract-revisions.tsx"
           )
 
           changed=false

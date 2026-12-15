@@ -1398,7 +1398,7 @@ void test('the shared Card primitive collapses form-bearing cards across every I
     assert.match(taskCard, /name === 'Card'/);
     assert.match(taskCard, /findDescendantByName/);
     assert.match(taskCard, /taskTitle\?/);
-    assert.match(taskCard, /hasValidationErrors/);
+    assert.match(taskCard, /hasInlineValidationError/);
     assert.match(disclosure, /<CollapsibleTrigger asChild>/);
     assert.match(disclosure, /<CollapsibleContent/);
     assert.doesNotMatch(disclosure, /from ['"]@\/components\/ui\/card['"]/);

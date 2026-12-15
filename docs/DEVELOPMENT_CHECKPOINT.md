@@ -2466,4 +2466,65 @@ php artisan serve --host=127.0.0.1 --port=8000
 - فقط خطاهای اعتبارسنجی رندرشده در همان کارت باعث بازشدن خودکار آن کارت می‌شوند؛ خطای یک فرم دیگر، همه کارت‌های صفحه را باز نمی‌کند.
 - نمایش `CardContent` و wrapperهای درونی به‌صورت بازگشتی حفظ می‌شود تا فرم‌ها و کامپوننت‌های داخل آن‌ها جابه‌جا یا حذف نشوند.
 
+
+## پوشش سراسری کارت‌های عملیاتی فرم‌دار — ادامه تا 2026-12-15
+
+**HEAD ورودی این مرحله:** `6bd295b4446c13ff712025fb1e193bd7cac9ff50`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### دامنهٔ تکمیل‌شده تا این checkpoint
+- primitive مشترک `Card` اکنون فرم‌های درون کارت را شناسایی می‌کند؛ کارت‌های فاقد فرم ظاهر عادی خود را حفظ می‌کنند.
+- پوشش workspace به شعب، اعضای شعبه، انتقال موجودی، بودجه‌ها، چک‌ها، یادآوری چک، Import/Export، حساب‌ها، دفترکل، وفاداری، حقوق و دستمزد، پیامک، فاکتور مالیاتی و وب‌هوک گسترش یافته است.
+- بخش‌های عملیاتی قبلی شامل گیم‌نت، اقامت‌داری، رستوران، فروشگاه و تولید نیز از همان الگو استفاده می‌کنند.
+- سربرگ فرم‌ها، توضیح و دکمه‌های عملیاتی خارج از کنترل کلیک باز/بسته‌شدن نگه داشته می‌شوند.
+- خطاهای رندرشده در خود کارت باعث بازشدن همان کارت می‌شوند؛ خطای یک فرم نباید تمام کارت‌های صفحه را باز کند.
+- تست‌های قراردادی برای wrapper سراسری، TaskDisclosure و صفحه‌های کسب‌وکار به‌روز شده‌اند.
+
+### اصلاح CI
+- `resources/js/components/ui/card.tsx` از targetهای formatter حذف شد؛ Oxfmt آن را با پیام ignored/excluded رد می‌کند.
+- فهرست مسیرهای formatter و هر دو آرایهٔ target با تمام فایل‌های اجرایی تغییرکرده از مقایسهٔ `0c3caeb` تا HEAD تکمیل شدند.
+
+### فایل‌های پوشش‌داده‌شده در این مرحله
+- `resources/js/components/workspaces/core/BusinessTaskCard.tsx`
+- `resources/js/components/workspaces/core/BusinessTaskSection.tsx`
+- `resources/js/components/workspaces/core/OrganizationSection.tsx`
+- `resources/js/components/workspaces/core/TaskDisclosure.tsx`
+- `resources/js/pages/workspaces/api-tokens/index.tsx`
+- `resources/js/pages/workspaces/bank-reconciliation/index.tsx`
+- `resources/js/pages/workspaces/branches/index.tsx`
+- `resources/js/pages/workspaces/branches/members/index.tsx`
+- `resources/js/pages/workspaces/branches/reports/index.tsx`
+- `resources/js/pages/workspaces/branches/transfers/index.tsx`
+- `resources/js/pages/workspaces/budgets/index.tsx`
+- `resources/js/pages/workspaces/cheques/aging.tsx`
+- `resources/js/pages/workspaces/cheques/index.tsx`
+- `resources/js/pages/workspaces/cheques/reminders.tsx`
+- `resources/js/pages/workspaces/data-exchange/import.tsx`
+- `resources/js/pages/workspaces/data-exchange/index.tsx`
+- `resources/js/pages/workspaces/financial-accounts/index.tsx`
+- `resources/js/pages/workspaces/financial-analytics/index.tsx`
+- `resources/js/pages/workspaces/financial-balances/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+- `resources/js/pages/workspaces/ledger/index.tsx`
+- `resources/js/pages/workspaces/loyalty/index.tsx`
+- `resources/js/pages/workspaces/members/index.tsx`
+- `resources/js/pages/workspaces/payroll/components.tsx`
+- `resources/js/pages/workspaces/payroll/contract-revisions.tsx`
+- `resources/js/pages/workspaces/payroll/index.tsx`
+- `resources/js/pages/workspaces/sms/index.tsx`
+- `resources/js/pages/workspaces/tax-invoices/index.tsx`
+- `resources/js/pages/workspaces/webhooks/index.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+
+### وضعیت آزمون
+- workflow تست و build کامل روی HEAD جدید باید پس از اصلاح formatter نهایی شود.
+- بازبینی تعاملی RTL در WAMP محلی هنوز لازم است.
+
+### اقدام بعدی
+1. اجرای مجدد formatter، تست‌های قراردادی، build، security audit و MySQL روی HEAD تازه.
+2. بازبینی بصری فرم‌های چندگانه، header actionها، کارت‌های تو‌در‌تو و validation error.
+3. به‌روزرسانی نتیجهٔ واقعی CI در checkpoint پس از پایان آن.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge.
+
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ هیچ داده عملیاتی یا migration تغییری نکرده است.
