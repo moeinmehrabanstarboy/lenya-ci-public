@@ -1417,9 +1417,7 @@ void test('the shared Card primitive collapses form-bearing cards across every I
     assert.match(card, /forceCollapsible=\{forceCollapsible\}/);
     assert.match(taskCard, /forceCollapsible/);
 
-    const workspaceCreate = readRaw(
-        'resources/js/pages/workspaces/create.tsx',
-    );
+    const workspaceCreate = readRaw('resources/js/pages/workspaces/create.tsx');
     const organizationEdit = readRaw(
         'resources/js/pages/workspaces/organization/edit.tsx',
     );

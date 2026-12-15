@@ -195,9 +195,7 @@ export default function BusinessTaskCard({
         'CardDescription',
     );
     const title =
-        taskTitle ??
-        propsOf(titleNode).children ??
-        'انجام عملیات کسب‌وکار';
+        taskTitle ?? propsOf(titleNode).children ?? 'انجام عملیات کسب‌وکار';
     const description =
         taskDescription ??
         propsOf(descriptionNode).children ??
