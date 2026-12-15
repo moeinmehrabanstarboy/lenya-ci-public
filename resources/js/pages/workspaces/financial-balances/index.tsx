@@ -4,6 +4,8 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { MoneyInput } from '@/components/ui/money-input';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type Account = { id: number; code: string; name: string; account_type: string };
 type Item = {
     id: number;
@@ -99,9 +101,14 @@ export default function FinancialBalancesPage() {
                         </p>
                     ))}
                 {props.canManage && (
+                    <BusinessTaskSection
+                    className="financial-opening-balance-card"
+                    title="ثبت مانده افتتاحیه"
+                    description="مانده افتتاحیه حساب را با ارز و شعبه صحیح ثبت کنید."
+                >
                     <form
                         onSubmit={submit}
-                        className="grid gap-3 rounded-xl border p-4 md:grid-cols-2"
+                        className="grid gap-3  md:grid-cols-2"
                     >
                         <label className="space-y-1 text-sm">
                             نوع مانده
@@ -227,6 +234,7 @@ export default function FinancialBalancesPage() {
                                 : 'ثبت دارایی / بدهی'}
                         </button>
                     </form>
+                </BusinessTaskSection>
                 )}
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">سوابق ثبت‌شده</h2>
