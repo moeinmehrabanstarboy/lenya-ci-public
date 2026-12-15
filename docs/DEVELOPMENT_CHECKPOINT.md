@@ -2530,3 +2530,55 @@ php artisan serve --host=127.0.0.1 --port=8000
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ هیچ داده عملیاتی یا migration تغییری نکرده است.
 
 - صفحات «حافظه‌های مالیاتی» و «نمایش ارسال فاکتور» نیز به لیست formatter و پوشش کارت‌های فرم‌دار اضافه شدند.
+
+## یکپارچه‌سازی کارت‌های فرم‌دار — ادامه تا 2026-12-15
+
+**شاخه:** `development`  
+**HEAD کدنویسی هنگام ثبت:** `e7a9fe58118d889fccb29763d53ae7a96ba0f348`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**سیاست ادغام:** هیچ PR یا merge انجام نشده است.
+
+### کارهای تکمیل‌شده در این ادامه
+- کارت‌های فرم‌دار با primitive مشترک `Card` و `BusinessTaskCard` به الگوی باز/بسته‌شونده یکسان متصل شدند؛ کارت فاقد فرم ظاهر عادی خود را حفظ می‌کند.
+- برای کارت‌هایی که فرم HTML بیرون از کارت قرار دارد اما فیلدهای فرم درون کارت‌اند، prop صریح `forceCollapsible` افزوده شد؛ `OrganizationSection` در ساخت فضای کاری و ویرایش سازمان از آن استفاده می‌کند.
+- کارت ساخت پیش‌نویس اصلاحیه حقوق، فیلترهای گزارش حقوق، ثبت ورودی کارکرد و فرم تنظیمات فضای کاری به `BusinessTaskSection` منتقل شدند.
+- فرم‌های زمینه‌ای لغو/رد اصلاحیه و رد ورودی کارکرد به `TaskDisclosure` بازطراحی شدند؛ هنگام بازشدن فرم، بدنه برای ورود دلیل در ابتدا باز است.
+- کارت‌های فرم‌دار امور مالی شخصی و پرداختنی‌ها نیز در آزمون قراردادی به استفاده از `SectionCard` یا `Card` مشترک مقید شدند.
+- خطای JSX فرم ایجاد دسته‌بندی دفترکل برطرف شد و شرط مجوز `canManageWorkspaceWide` روی همان فرم حفظ شد.
+- تشخیص خطای اعتبارسنجی کارت از کارت‌های تو‌در‌تو عبور نمی‌کند تا خطای یک فرم، کارت والد را بی‌دلیل باز نکند.
+- import استفاده‌نشده `Filter` در گزارش‌های مالی حذف شد.
+
+### فایل‌های کدنویسی مستقیم این مرحله
+- `resources/js/components/ui/card.tsx`
+- `resources/js/components/workspaces/core/BusinessTaskCard.tsx`
+- `resources/js/components/workspaces/core/OrganizationSection.tsx`
+- `resources/js/pages/workspaces/ledger/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/corrections/index.tsx`
+- `resources/js/pages/workspaces/payroll/reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/time-entries/index.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+
+### ثبت‌های شاخه
+- `a452d858b6dcf0e59c3e0852f5625a9f70840788` — حفظ مجوز فرم دفترکل، مرز خطای کارت‌های تو‌در‌تو و حذف import بلااستفاده.
+- `9411c90e78593d4b56cdb43deba21d4747caf38a` و `6986fe00bb0a074a735e150481f2e3818b491200` — commitهای خودکار formatter روی `development`.
+- `f96e919ac48d7a499ff6d67875099025aace8ac3` — پوشش فرم‌های جامانده حقوق و تنظیمات.
+- `e7a9fe58118d889fccb29763d53ae7a96ba0f348` — جمع‌شدن کارت‌های سازمانی داخل فرم والد.
+
+### نتیجه آزمون در لحظه ثبت
+- Security audit روی `e7a9fe58118d889fccb29763d53ae7a96ba0f348`: موفق.
+- Formatter روی `e7a9fe58118d889fccb29763d53ae7a96ba0f348`: در حال اجرا.
+- اجرای کامل MySQL روی `e7a9fe58118d889fccb29763d53ae7a96ba0f348`: در حال اجرا.
+- workflow تست کامل روی `e7a9fe58118d889fccb29763d53ae7a96ba0f348`: در صف؛ اجرای قبلی روی commitهای واسط با push بعدی لغو شده است.
+- اجرای formatter و security روی commitهای قبلی این زنجیره موفق بوده‌اند؛ نتیجه آن‌ها جایگزین تست commit نهایی محسوب نمی‌شود.
+- اجرای دستی مرورگر در WAMP/RTL روی لپ‌تاپ کاربر انجام نشده است.
+
+### اقدام بعدی
+1. پیگیری workflowهای formatter، security، MySQL و تست کامل روی آخرین commit کدنویسی؛ رفع هر خطای واقعی و ثبت نتیجه.
+2. تطبیق دوباره HEAD و وضعیت `main` و تکمیل checkpoint پس از پایان CI.
+3. بازبینی بصری باز/بسته‌شدن، فرم‌های چندگانه، خطاهای اعتبارسنجی و RTL در WAMP محلی.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge.
+
