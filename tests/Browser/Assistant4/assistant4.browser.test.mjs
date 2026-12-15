@@ -464,7 +464,9 @@ async function openFixture(options = {}) {
                     htmlFor: label.htmlFor,
                 })),
                 activeExperienceModes: Array.from(
-                    document.querySelectorAll('button.lenya-ai-experience__mode-button'),
+                    document.querySelectorAll(
+                        'button.lenya-ai-experience__mode-button',
+                    ),
                 ).map((button) => ({
                     label: button.textContent?.trim(),
                     pressed: button.getAttribute('aria-pressed'),
