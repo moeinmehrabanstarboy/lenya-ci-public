@@ -1155,3 +1155,29 @@ void test('gaming bill payments default only unambiguous destinations and explai
         );
     }
 });
+
+
+void test('gaming result correction fields stay collapsed until requested and after a successful save', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+
+    assert.match(
+        page,
+        /const \[matchResultCorrectionOpen, setMatchResultCorrectionOpen\] = useState/,
+    );
+    assert.match(
+        page,
+        /hidden=\{\s*matchResultCorrectionOpen\[session\.id\] !== true\s*\}/,
+    );
+    assert.match(
+        page,
+        /aria-expanded=\{\s*matchResultCorrectionOpen\[session\.id\] === true\s*\}/,
+    );
+    assert.match(
+        page,
+        /\[session\.id\]: current\[session\.id\] !== true/,
+    );
+    assert.match(
+        page,
+        /setMatchResultCorrectionOpen\(\(current\) => \(\{ \.\.\.current, \[session\.id\]: false/,
+    );
+});
