@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -108,9 +109,12 @@ export default function ApiTokensIndex({
                     </section>
                 ) : null}
                 {canManage ? (
-                    <section className="rounded-xl border p-5">
-                        <h2 className="font-semibold">ایجاد توکن</h2>
-                        <form onSubmit={submit} className="mt-4 space-y-4">
+                    <BusinessTaskSection
+                        className="api-token-create-card"
+                        title="ایجاد توکن"
+                        description="توکن دسترسی محدود برای اتصال نرم‌افزار بیرونی ایجاد کنید."
+                    >
+                        onSubmit={submit} className="mt-4 space-y-4">
                             <div>
                                 <Label htmlFor="token-name">نام اتصال</Label>
                                 <Input
@@ -200,7 +204,7 @@ export default function ApiTokensIndex({
                                 ایجاد توکن
                             </Button>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 ) : (
                     <p
                         role="status"
