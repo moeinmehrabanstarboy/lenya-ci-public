@@ -50,6 +50,25 @@ on:
       - resources/js/pages/verticals/store/variants/index.tsx
       - resources/js/pages/verticals/store/live/purchase-payments/index.tsx
       - resources/js/components/workspaces/core/BusinessTaskSection.tsx
+      - resources/js/pages/workspaces/branches/index.tsx
+      - resources/js/pages/workspaces/branches/members/index.tsx
+      - resources/js/pages/workspaces/branches/transfers/index.tsx
+      - resources/js/pages/workspaces/budgets/index.tsx
+      - resources/js/pages/workspaces/cheques/index.tsx
+      - resources/js/pages/workspaces/cheques/reminders.tsx
+      - resources/js/pages/workspaces/api-tokens/index.tsx
+      - resources/js/pages/workspaces/bank-reconciliation/index.tsx
+      - resources/js/pages/workspaces/data-exchange/index.tsx
+      - resources/js/pages/workspaces/data-exchange/import.tsx
+      - resources/js/pages/workspaces/financial-accounts/index.tsx
+      - resources/js/pages/workspaces/financial-balances/index.tsx
+      - resources/js/pages/workspaces/financial-reports/index.tsx
+      - resources/js/pages/workspaces/ledger/index.tsx
+      - resources/js/pages/workspaces/loyalty/index.tsx
+      - resources/js/pages/workspaces/payroll/index.tsx
+      - resources/js/pages/workspaces/sms/index.tsx
+      - resources/js/pages/workspaces/tax-invoices/index.tsx
+      - resources/js/pages/workspaces/webhooks/index.tsx
 
 permissions:
   contents: write
@@ -125,6 +144,26 @@ jobs:
             "resources/js/pages/verticals/store/variants/index.tsx"
             "resources/js/pages/verticals/store/live/purchase-payments/index.tsx"
             "resources/js/components/workspaces/core/BusinessTaskSection.tsx"
+            "resources/js/components/workspaces/core/BusinessTaskSection.tsx"
+            "resources/js/pages/workspaces/branches/index.tsx"
+            "resources/js/pages/workspaces/branches/members/index.tsx"
+            "resources/js/pages/workspaces/branches/transfers/index.tsx"
+            "resources/js/pages/workspaces/budgets/index.tsx"
+            "resources/js/pages/workspaces/cheques/index.tsx"
+            "resources/js/pages/workspaces/cheques/reminders.tsx"
+            "resources/js/pages/workspaces/api-tokens/index.tsx"
+            "resources/js/pages/workspaces/bank-reconciliation/index.tsx"
+            "resources/js/pages/workspaces/data-exchange/index.tsx"
+            "resources/js/pages/workspaces/data-exchange/import.tsx"
+            "resources/js/pages/workspaces/financial-accounts/index.tsx"
+            "resources/js/pages/workspaces/financial-balances/index.tsx"
+            "resources/js/pages/workspaces/financial-reports/index.tsx"
+            "resources/js/pages/workspaces/ledger/index.tsx"
+            "resources/js/pages/workspaces/loyalty/index.tsx"
+            "resources/js/pages/workspaces/payroll/index.tsx"
+            "resources/js/pages/workspaces/sms/index.tsx"
+            "resources/js/pages/workspaces/tax-invoices/index.tsx"
+            "resources/js/pages/workspaces/webhooks/index.tsx"
           )
 
           for target in "${targets[@]}"; do
@@ -182,6 +221,28 @@ jobs:
             "resources/js/pages/verticals/store/variants/index.tsx"
             "resources/js/pages/verticals/store/live/purchase-payments/index.tsx"
             "resources/js/components/workspaces/core/BusinessTaskSection.tsx"
+            "resources/js/components/workspaces/core/BusinessTaskSection.tsx"
+            "resources/js/components/ui/card.tsx"
+            "resources/js/components/workspaces/core/OrganizationSection.tsx"
+            "resources/js/pages/workspaces/branches/index.tsx"
+            "resources/js/pages/workspaces/branches/members/index.tsx"
+            "resources/js/pages/workspaces/branches/transfers/index.tsx"
+            "resources/js/pages/workspaces/budgets/index.tsx"
+            "resources/js/pages/workspaces/cheques/index.tsx"
+            "resources/js/pages/workspaces/cheques/reminders.tsx"
+            "resources/js/pages/workspaces/api-tokens/index.tsx"
+            "resources/js/pages/workspaces/bank-reconciliation/index.tsx"
+            "resources/js/pages/workspaces/data-exchange/index.tsx"
+            "resources/js/pages/workspaces/data-exchange/import.tsx"
+            "resources/js/pages/workspaces/financial-accounts/index.tsx"
+            "resources/js/pages/workspaces/financial-balances/index.tsx"
+            "resources/js/pages/workspaces/financial-reports/index.tsx"
+            "resources/js/pages/workspaces/ledger/index.tsx"
+            "resources/js/pages/workspaces/loyalty/index.tsx"
+            "resources/js/pages/workspaces/payroll/index.tsx"
+            "resources/js/pages/workspaces/sms/index.tsx"
+            "resources/js/pages/workspaces/tax-invoices/index.tsx"
+            "resources/js/pages/workspaces/webhooks/index.tsx"
           )
 
           changed=false
