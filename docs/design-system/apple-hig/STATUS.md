@@ -355,3 +355,14 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - چهار شاخص با toneهای معنایی، سطوح مرتب و کنترل‌های segmented برای فیلترها برجسته‌تر شده‌اند.
 - راهنمای الهام‌گیری: سلسله‌مراتب، شعاع‌های هماهنگ، فضای تنفس و وضوح از Apple HIG؛ material شیشه‌ای فقط به‌صورت محدود و در navigation مناسب است، بنابراین در content panel داشبورد از blur/glass استفاده نشده است.
 - **وضعیت:** پیاده‌سازی کد انجام‌شده؛ build/contract CI و مرورگر/اسکرین‌شات محلی هنوز باید تأیید شوند. Dashboard تکمیل‌شده محسوب نمی‌شود.
+
+
+## Dashboard — گزارش نهایی CI و تحویل مرورگر (2026-12-15)
+- Full suite run [49445514031](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445514031) روی source SHA `59dfdd96a940652fdc2e99e818f734633d0de0f0`: **completed/success**.
+- SQLite PHPUnit، purchase integrity، workflow regression، rollback/reapply migrations، static quality، OpenAPI lint، frontend contracts، production build و loyalty regression: همگی success.
+- MySQL 8.4 run [49445437185](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437185) روی کد معادل `ec10424`: **completed/success**؛ migration، suite کامل و rollback/reapply موفق.
+- Dashboard/Pricing/Accessibility Playwright [49445437225](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437225): success.
+- Settings RTL/responsive/accessibility Playwright [49445437191](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437191): success.
+- Security audit [49445437435](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437435): success.
+- **Manual owner acceptance is still open:** no local-browser access to owner WAMP; no screenshot or visual sign-off from the laptop has been received.
+- Status remains partial until owner verifies local layout/themes/keyboard interaction. Other 130 pages and remaining design system components are not declared accepted by this dashboard slice.
