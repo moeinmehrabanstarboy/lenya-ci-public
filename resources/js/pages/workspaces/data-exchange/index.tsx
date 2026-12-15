@@ -190,7 +190,8 @@ export default function DataExchangeIndex({
                         title="شروع Import"
                         description="فایل CSV یا XLSX را بارگذاری کنید؛ پیش‌نمایش و اعتبارسنجی پیش از ثبت نهایی انجام می‌شود."
                     >
-                        onSubmit={submit}
+                        <form
+                            onSubmit={submit}
                         className="mt-4 grid gap-4 md:grid-cols-3"
                     >
                         <div>
@@ -260,7 +261,8 @@ export default function DataExchangeIndex({
                         title="ساخت خروجی Excel / CSV"
                         description="خروجی در صف ساخته می‌شود و دانلود آن تا ۲۴ ساعت و با مجوز فعال امکان‌پذیر است."
                     >
-                        onSubmit={submitExport} className="mt-4 space-y-4">
+                        <form
+                            onSubmit={submitExport} className="mt-4 space-y-4">
                         <div className="grid gap-3 md:grid-cols-3">
                             <label className="grid gap-1 text-sm">
                                 <span>نوع اطلاعات</span>
