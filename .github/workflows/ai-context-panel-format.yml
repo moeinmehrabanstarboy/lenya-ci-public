@@ -45,9 +45,6 @@ jobs:
         run: npm ci
 
       - name: Format Assistant UI, Live Voice and AI test contracts
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
@@ -71,18 +68,21 @@ jobs:
           done
 
       - name: Commit formatter changes on development only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
           targets=(
             "resources/js/components/ai/assistant-context-panel.tsx"
+            "resources/js/components/app-header.tsx"
             "resources/js/components/ai/assistant-composer.tsx"
             "resources/js/hooks/ai/use-live-voice.ts"
             "resources/js/components/ai/assistant-chat.tsx"
             "resources/js/hooks/ai/use-ai-chat.ts"
             "resources/js/lib/ai/client.ts"
             "tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
-            "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Load/Ai/load.js"
             "tests/Load/Ai/load.test.mjs"
