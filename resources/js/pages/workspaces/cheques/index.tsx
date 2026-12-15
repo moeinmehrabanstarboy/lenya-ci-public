@@ -1,7 +1,13 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
-import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import type { FormEvent } from 'react';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
@@ -292,12 +298,15 @@ export default function WorkspaceChequesPage() {
                 </header>
 
                 {props.canManagePrintLayout ? (
-                    <BusinessTaskSection
-                        className="min-w-0"
-                        title="قالب چاپ چک‌ها"
-                        description="تنظیمات قالب چاپ برای تمام چک‌های این فضای کاری."
-                    >
-                        <form
+                    <Card className="min-w-0">
+                        <CardHeader>
+                            <CardTitle>قالب چاپ چک‌ها</CardTitle>
+                            <CardDescription>
+                                تنظیمات قالب چاپ برای تمام چک‌های این فضای کاری.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <form
                             onSubmit={submitPrintLayout}
                             className="space-y-4"
                         >
@@ -434,8 +443,9 @@ export default function WorkspaceChequesPage() {
                                     ? 'در حال ذخیره…'
                                     : 'ذخیره قالب چاپ'}
                             </Button>
-                        </form>
-                    </BusinessTaskSection>
+                            </form>
+                        </CardContent>
+                    </Card>
                 ) : null}
                 <form
                     onSubmit={(event) => {
