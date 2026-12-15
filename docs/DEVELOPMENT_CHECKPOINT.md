@@ -1881,3 +1881,41 @@ main: 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 — بدون تغییر و خار
 3. اگر تستی شکست خورد، فقط علت واقعی را در همین شاخه اصلاح و این checkpoint را به‌روز کن.
 
 حاکمیت: فقط development؛ بدون commit/push/merge روی main؛ بدون PR یا Merge؛ بدون force push/reset مخرب.
+
+
+## اصلاح نمایش فرم اصلاح نتیجه نشست گیم‌نت — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD کد اصلاح رابط:** `9054fe9ff4cc1522fcc45cad1ce2e366d3906c30`  
+**HEAD تست قرارداد:** `78882016f44fea66842f6803fb5d3ab2be78e21f`  
+**HEAD قبل از ثبت این checkpoint:** `78882016f44fea66842f6803fb5d3ab2be78e21f`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — در این کار تغییری نکرده است.
+
+### اصلاح انجام‌شده
+- فرم «برنده اصلاح‌شده / بازنده اصلاح‌شده / دلیل اصلاح» دیگر به‌صورت باز و دائمی زیر نتیجه هر نشست نمایش داده نمی‌شود.
+- فرم در بارگذاری اولیه مخفی است؛ دکمه «اصلاح نتیجه» آن را باز می‌کند و دکمه در حالت باز به «بستن فرم اصلاح» تغییر می‌کند.
+- وضعیت باز/بسته برای هر نشست جدا نگهداری می‌شود و با `aria-expanded` و `aria-controls` دسترس‌پذیر است.
+- پس از ثبت موفق اصلاح، فرم بسته می‌شود؛ در صورت خطای سرور باز می‌ماند تا کاربر بتواند ورودی را اصلاح کند.
+- نمایش امکان اصلاح همچنان به مجوز `canCorrectMatchResults` و فعال‌بودن ثبت نتایج وابسته است.
+- خلاصه نتیجه معتبر سرور و تاریخچه اصلاحات حفظ شده‌اند؛ عملیات اصلاح سمت سرور و تاریخچه append-only تغییری نکرده‌اند.
+
+### فایل‌های تغییرکرده
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### بررسی و تست
+- بررسی قرارداد در سورس: state فرم، حالت مخفی اولیه، ARIA state، toggle مستقل نشست و بسته‌شدن پس از `onSuccess` همگی در بررسی مستقیم تطبیق داده شدند.
+- تست نگهبان جدید در `vertical-contract.test.mjs` اضافه شد تا بازبودن دائمی فرم و نبودن رفتار collapse دوباره وارد UI نشود.
+- اجرای واقعی Node/TypeScript و نتیجه CI هنوز تأیید نشده است. هنگام ثبت این checkpoint، workflowهای commit تست در حال صف/اجرا بودند:
+  - [tests — 49530410832](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49530410832): pending
+  - [operations-mysql — 49530410810](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49530410810): in_progress
+  - [security-audit — 49530410664](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49530410664): in_progress
+
+### اقدام بعدی
+1. CI مربوط به `78882016f44fea66842f6803fb5d3ab2be78e21f` را تا پایان بررسی کن؛ به‌خصوص frontend contracts، production build، PHPUnit و MySQL.
+2. اگر formatter روی فایل‌ها commit قالب‌بندی جداگانه ساخت، HEAD و نسخه نهایی فایل را دوباره بررسی و همین checkpoint را با SHA جدید همگام کن.
+3. در صورت شکست تست، علت را از log همان step پیدا و فقط روی `development` اصلاح کن.
+4. بررسی بصری نهایی روی WAMP مالک هنوز انجام نشده است؛ پس از دریافت نسخه به‌روز، فرم باید ابتدا مخفی باشد، با دکمه باز شود و بعد از اصلاح موفق بسته شود.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ بدون force-push/reset مخرب یا انتشار production.
