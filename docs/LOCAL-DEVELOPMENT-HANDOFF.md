@@ -1,0 +1,145 @@
+# راهنمای تحویل و اجرای محلی Lenya
+
+این راهنما نسخهٔ شاخهٔ `development` را برای تست روی Windows/WAMP آماده می‌کند. این تحویل، نسخهٔ محلی برای بازبینی است؛ به معنی تکمیل پذیرش بصری تمام ۱۳۱ صفحه یا انتشار production نیست.
+
+## وضعیت نسخه و شواهد CI
+
+- مخزن: [lenya-ci-public](https://github.com/moeinmehrabanstarboy/lenya-ci-public)
+- شاخهٔ مجاز: `development`
+- آخرین کد منبعی که مجموعهٔ کامل تست‌های اصلی را گذرانده: `09880de0e560eaefda0967db51b84a195b82a3df`
+- پس از آن فقط commitهای مستندسازی روی `development` ثبت شده‌اند؛ هیچ تغییر برنامه‌ای در این دو commit مستندات وجود ندارد.
+- اجرای [Tests #49437965790](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437965790) روی SHA بالا: موفق. تمام مراحل job کیفیت از جمله SQLite PHPUnit، تست‌های integrity خرید، workflow regression، rollback/reapply migration، Wayfinder، static quality، OpenAPI lint، frontend contracts، production build و loyalty regression موفق شدند.
+- اجرای [MySQL #49437896949](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896949) روی `660e5a2dacd4b3d68854ff5549b48c579d733d1d`: موفق؛ MySQL 8.4 migrations، مجموعهٔ کامل Laravel و rollback/reapply موفق شدند.
+- اجرای [Security Audit #49437896974](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896974) روی همان SHA: موفق. تنها تغییر از آن SHA تا کد منبع آزموده‌شده، اصلاح قالب‌بندی فایل تست `tests/Frontend/CoreWorkspace/core-workspace.test.mjs` بوده است؛ فایل‌های برنامه و وابستگی‌ها تغییر نکرده‌اند.
+- اجرای WAMP روی دستگاه مقصد هنوز باید توسط مالک دستگاه انجام شود؛ محیط این کار، Windows/WAMP محلی کاربر نیست.
+
+## ۱. دریافت امن development روی Windows
+
+PowerShell را باز کنید و بلوک زیر را اجرا کنید. مسیر پیش‌فرض مطابق راهنمای WAMP است. اگر پوشه موجود باشد، اسکریپت فقط وقتی آن را به‌روزرسانی می‌کند که یک clone معتبر از همین مخزن، remote صحیح و working tree تمیز داشته باشد. هیچ reset، clean، rebase، force یا merge اجرا نمی‌شود.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$ProjectPath = 'C:\wamp64\www\lenya'
+$RepositoryUrl = 'https://github.com/moeinmehrabanstarboy/lenya-ci-public.git'
+$ExpectedOrigin = 'https://github.com/moeinmehrabanstarboy/lenya-ci-public'
+
+if (-not (Test-Path -LiteralPath $ProjectPath)) {
+    $Parent = Split-Path -Parent $ProjectPath
+    if (-not (Test-Path -LiteralPath $Parent)) {
+        New-Item -ItemType Directory -Force -Path $Parent | Out-Null
+    }
+    git clone --single-branch --branch development $RepositoryUrl $ProjectPath
+    if ($LASTEXITCODE -ne 0) { throw 'Cloning development failed.' }
+}
+
+if (-not (Test-Path -LiteralPath (Join-Path $ProjectPath '.git'))) {
+    throw "The target exists but is not a Git clone. Nothing was overwritten. Choose a new ProjectPath and rerun."
+}
+
+Push-Location $ProjectPath
+try {
+    $Origin = (git remote get-url origin).Trim()
+    if ($LASTEXITCODE -ne 0) { throw 'Could not read the origin remote.' }
+    $NormalizedOrigin = $Origin -replace '\\.git$', ''
+    if ($NormalizedOrigin -ne $ExpectedOrigin) {
+        throw "Unexpected origin remote: $Origin. Nothing was fetched or changed."
+    }
+
+    $DirtyState = git status --porcelain
+    if ($LASTEXITCODE -ne 0) { throw 'Could not inspect the Git working tree.' }
+    if ($DirtyState) {
+        throw 'Local changes exist. Commit or back them up yourself before updating; this script will not stash or discard them.'
+    }
+
+    git fetch origin development
+    if ($LASTEXITCODE -ne 0) { throw 'Fetching development failed.' }
+
+    $LocalDevelopment = git branch --list development
+    if ($LocalDevelopment) {
+        git switch development
+    } else {
+        git switch --track -c development origin/development
+    }
+    if ($LASTEXITCODE -ne 0) { throw 'Could not switch to development.' }
+
+    git pull --ff-only origin development
+    if ($LASTEXITCODE -ne 0) { throw 'Fast-forward update failed. Local history was not rewritten.' }
+
+    if ((git branch --show-current).Trim() -ne 'development') {
+        throw 'The active branch is not development.'
+    }
+
+    Write-Host "Checked out branch: development" -ForegroundColor Green
+    Write-Host "Commit: $((git rev-parse HEAD).Trim())" -ForegroundColor Green
+    git status --short --branch
+}
+finally {
+    Pop-Location
+}
+```
+
+این روند فقط working tree محلی را روی `development` می‌برد. شاخهٔ `main` در GitHub یا سیستم محلی merge یا بازنویسی نمی‌شود. اگر پوشه مقصد فایل‌های محلی غیر Git دارد، مسیر تازه‌ای مثل `C:\\wamp64\\www\\lenya-development` انتخاب کنید.
+
+## ۲. نصب وابستگی‌ها و تنظیم دیتابیس تست
+
+پیش‌نیازهای پروژه: PHP `^8.3`، Composer و Node.js 22. در WAMP نسخهٔ PHP فعال در CLI را نیز بررسی کنید.
+
+```powershell
+Set-Location 'C:\wamp64\www\lenya'
+php --version
+composer --version
+node --version
+composer install --no-interaction
+npm ci
+
+if (-not (Test-Path '.env')) {
+    Copy-Item '.env.example' '.env'
+}
+```
+
+پیش از اجرای migration، در phpMyAdmin یک دیتابیس محلی جداگانه مثل `lenya_local_test` بسازید و `.env` را طوری تنظیم کنید که فقط به همان دیتابیس محلی وصل شود. مقادیر `DB_HOST`، `DB_PORT`، `DB_DATABASE`، `DB_USERNAME` و `DB_PASSWORD` باید مطابق MySQL همان دستگاه باشند. هیچ اطلاعات production یا رمز واقعی را در Git یا پیام گفتگو قرار ندهید.
+
+اگر `APP_KEY` خالی است، فقط در نصب تازه آن را تولید کنید؛ کلید موجود را بی‌دلیل عوض نکنید:
+
+```powershell
+$AppKeyLine = Get-Content '.env' | Where-Object { $_ -match '^APP_KEY=' } | Select-Object -First 1
+if ($AppKeyLine -match '^APP_KEY=\s*$') {
+    php artisan key:generate
+    if ($LASTEXITCODE -ne 0) { throw 'APP_KEY generation failed.' }
+}
+php artisan config:clear
+```
+
+پس از اینکه مطمئن شدید `DB_DATABASE` به دیتابیس تست محلی اشاره می‌کند:
+
+```powershell
+php artisan migrate --force
+npm run build
+php artisan route:list
+```
+
+از `migrate:fresh`، `db:wipe`، حذف دیتابیس یا پاک‌کردن جدول‌ها استفاده نکنید. اگر migration خطا داد، توقف کنید و علت را بررسی کنید؛ برای عبور از خطا دیتابیس را reset نکنید.
+
+## ۳. اجرای برنامه
+
+```powershell
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+مرورگر را روی [http://127.0.0.1:8000](http://127.0.0.1:8000) باز کنید. اگر از Apache VirtualHost در WAMP استفاده می‌کنید، DocumentRoot باید به پوشهٔ `public` پروژه اشاره کند، نه ریشهٔ مخزن.
+
+## ۴. تست AI محلی (اختیاری)
+
+برای تست رابط کاربری اصلی، AI را می‌توان فعلاً نادیده گرفت. برای آماده‌سازی فقط چت محلی، پس از تنظیم `.env`:
+
+```powershell
+.\scripts\setup-wamp-ai.ps1 -SkipVoice
+```
+
+این گزینه نصب سنگین Voice را رد می‌کند. برای چت متن، Ollama باید روی `127.0.0.1:11434` در دسترس باشد و حداقل یک مدل محلی نصب شده باشد. مسیر کامل نصب Voice و تست ASR/TTS در [راهنمای WAMP AI](ai-execution/WAMP-LOCAL-AI-SETUP.md) آمده است. سرویس‌های محلی AI و Voice را روی `0.0.0.0` منتشر نکنید.
+
+## ۵. دامنهٔ تست محلی
+
+در بازبینی محلی، ابتدا Dashboard، Workspace و مسیرهای ورود/ثبت‌نام و Settings را در عرض‌های دسکتاپ و موبایل بررسی کنید؛ Light/Dark، RTL، focus و پیمایش با صفحه‌کلید را هم کنترل کنید. فرم‌ها، مجوزها، routeها و عملیات حساس را با دیتابیس تست جداگانه بیازمایید.
+
+**محدودیت پذیرش:** Checkpoint فعلی هنوز پذیرش بصری و دسترس‌پذیری تمام ۱۳۱ صفحه و ۸۶ کامپوننت را تأیید نمی‌کند. این checkout برای تست محلی برش فعلی آماده است، اما بازبینی سراسری صفحه‌به‌صفحه و تأیید نهایی مالک همچنان جداگانه باقی می‌ماند.
