@@ -340,7 +340,7 @@ export default function WorkspaceBranches({
 <BusinessTaskSection
                         id="branch-form"
                         className="workspace-branches-form scroll-mt-6"
-                        title={{editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'}}
+                        title={editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'}
                         description="فیلدهای این فرم با قرارداد فعلی ثبت و ویرایش شعب هماهنگ هستند."
                     >
                         <form onSubmit={submit} className="space-y-5">
