@@ -1,4 +1,4 @@
-name: ai-context-panel-format
+name: development-frontend-format
 
 on:
   push:
@@ -17,6 +17,8 @@ on:
       - tests/Frontend/DesignSystem/lenya-design-system.test.mjs
       - tests/Frontend/CoreWorkspace/core-workspace.test.mjs
       - resources/css/app-ui-system.css
+      - resources/js/pages/dashboard.tsx
+      - resources/css/dashboard-experience.css
       - tests/Browser/Assistant4/assistant4.browser.test.mjs
       - tests/Load/Ai/load.js
       - tests/Load/Ai/load.test.mjs
@@ -48,7 +50,7 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Format Assistant UI, Live Voice and AI test contracts
+      - name: Format development frontend surfaces with pinned Oxfmt
         shell: bash
         run: |
           set -euo pipefail
@@ -65,6 +67,8 @@ jobs:
             "tests/Frontend/DesignSystem/lenya-design-system.test.mjs"
             "tests/Frontend/CoreWorkspace/core-workspace.test.mjs"
             "resources/css/app-ui-system.css"
+            "resources/js/pages/dashboard.tsx"
+            "resources/css/dashboard-experience.css"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Load/Ai/load.js"
             "tests/Load/Ai/load.test.mjs"
@@ -95,6 +99,8 @@ jobs:
             "tests/Frontend/DesignSystem/lenya-design-system.test.mjs"
             "tests/Frontend/CoreWorkspace/core-workspace.test.mjs"
             "resources/css/app-ui-system.css"
+            "resources/js/pages/dashboard.tsx"
+            "resources/css/dashboard-experience.css"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Load/Ai/load.js"
             "tests/Load/Ai/load.test.mjs"
@@ -108,7 +114,7 @@ jobs:
           done
 
           if [ "$changed" = false ]; then
-            echo "All AI assistant frontend, Live Voice and test contract files already match the repository formatter."
+            echo "All configured development frontend surfaces already match the repository formatter."
             exit 0
           fi
 
