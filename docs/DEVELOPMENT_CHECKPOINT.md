@@ -2739,3 +2739,22 @@ php artisan serve --host=127.0.0.1 --port=8000
 - workflow formatter روی همان commit: در صف؛ اجرای formatter مربوط به commit کد 76a4b61935a200129f433fcb8897ee4ac031f5e7 هنوز در حال اجرا بود.
 - تا لحظه ثبت این وضعیت، شکست جدیدی از این workflowها گزارش نشده؛ موفقیت نهایی تست‌ها هنوز تأیید نشده است.
 - commit 346bc45d6b9682e7111198197cae989ff5a2cb14 فقط checkpoint را پس از تغییرات کد/تست به‌روزرسانی کرده و تغییر اجرایی دیگری ندارد.
+
+### به‌روزرسانی اجرایی CI پس از بررسی دقیق Radix — 2026-12-15
+**آخرین HEAD شاخه هنگام ثبت:** `29f70badc85f1ecbd53c2f281d3fc83ed2e12d13`  
+**commit کد اصلاح:** `76a4b61935a200129f433fcb8897ee4ac031f5e7`  
+**commit تست قراردادی:** `01974c1dc54988e6109865263a137587ea05022d`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+- منبع کامپوننت Radix Collapsible بررسی شد: وقتی `forceMount` فعال است، محتوا در حالت بسته نیز present باقی می‌ماند؛ ویژگی `hidden={!isOpen}` صریح در `CollapsibleContent` نمایش را با state واقعی کنترل می‌کند، بی‌آنکه فرم unmount شود.
+- Security audit برای commit تست 01974c1: موفق.
+- اجرای formatter برای commit 01974c1: در حال اجرا؛ نتیجه نهایی ثبت نشده.
+- اجرای Operations MySQL برای commit 01974c1: migrationهای MySQL 8.4 موفق؛ suite کامل Laravel در حال اجرا.
+- اجرای workflow اصلی tests برای commit تست 01974c1: در صف.
+- اجرای tests برای commit کد 76a4: suite کامل PHPUnit SQLite، purchase receipt integrity، SQLite workflow regression و migration rollback/reapply موفق؛ static quality در حال اجرا.
+- تا لحظهٔ این ثبت، failure تازه‌ای در workflowهای جاری مشاهده نشد؛ نتیجه نهایی build/TypeScript/contract test و MySQL هنوز تأیید نشده است.
+- آزمون تعاملی مرورگر روی WAMP محلی کاربر از این محیط انجام نشده است؛ بعد از pull کردن development باید کلیک باز/بسته و ماندگاری مقدار فرم به‌صورت واقعی بررسی شود.
+
+**اقدام بعدی:** پیگیری workflowهای 01974c1، بررسی هر commit احتمالی formatter روی development، و ثبت نتیجه نهایی فقط پس از تکمیل اجراها.
+
+**حاکمیت:** فقط development؛ main دست‌نخورده؛ بدون PR یا merge.
