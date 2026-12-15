@@ -1712,12 +1712,16 @@ void test('gaming session payments use a server-fixed rent category from both se
     const service = read(
         'app/Services/Gaming/GamingCenterService.php',
     );
-    const settlementStart = controller.indexOf('public function settleSession(');
+    const settlementStart = controller.indexOf(
+        'public function settleSession(',
+    );
     const settlementEnd = controller.indexOf(
         'public function endSession(',
         settlementStart,
     );
-    const paymentStart = controller.indexOf('public function paySessionBill(');
+    const paymentStart = controller.indexOf(
+        'public function paySessionBill(',
+    );
     const settlementAction = controller.slice(settlementStart, settlementEnd);
     const paymentAction = controller.slice(paymentStart);
 
