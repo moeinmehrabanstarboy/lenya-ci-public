@@ -157,7 +157,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
-            ->where('code', 'AUTO-PC-01')
+            ->where('name', 'ایستگاه تعرفه خودکار')
             ->firstOrFail();
 
         $currency = (string) DB::table('organizations')
@@ -242,7 +242,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
-            ->where('code', 'AUTO-PC-02')
+            ->where('name', 'ایستگاه چند تعرفه‌ای')
             ->firstOrFail();
 
         $foreignBranch = app(CreateBranch::class)->execute($workspace, $owner, [
