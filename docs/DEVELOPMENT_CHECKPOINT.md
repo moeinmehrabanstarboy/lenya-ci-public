@@ -3152,3 +3152,12 @@ php artisan serve --host=127.0.0.1 --port=8000
 - `main` همچنان `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` و بدون تغییر است. هیچ PR یا merge توسط این مأموریت ایجاد نشده است.
 
 **نقطهٔ ادامه:** ابتدا وضعیت workflowهای `49659820719` (formatter)، `49659820741` (MySQL) و `49659820684` (tests) را بررسی کن. اگر branch باز هم جلو رفته بود، پیش از هر write diff را بررسی کن. تنها در صورت شکست تست، کد مربوط را روی `development` اصلاح کن. آزمون تعاملی WAMP هنوز توسط کاربر باید انجام شود.
+
+
+### Snapshot تازهٔ CI پس از merge — 2026-12-15 22:14 UTC
+- روی `b09bb0c`: `development-frontend-format` موفق؛ `security-audit` موفق؛ تست Piper/Faster-Whisper موفق.
+- روی همان commit: `tests`، job کیفیت/SQLite PHPUnit، Browser QA و Qwen هنوز در حال اجرا؛ `operations-mysql` پس از موفقیت migrationهای MySQL 8.4 در full Laravel suite بود.
+- تست‌ها روی `b77b8827` از نظر job کیفیت کامل و موفق شدند (Full SQLite PHPUnit، تست مالی، regression، migration rollback/reapply، static quality، OpenAPI lint، Frontend contracts، build و loyalty). run به‌علت push هم‌زمان merge جدید، در سطح workflow به cancelled تغییر کرد؛ job کیفیت موفق بود.
+- MySQL 8.4 روی `73020131` با full Laravel suite، migrationها و rollback/reapply موفق بود.
+- آخرین HEAD مستندات این بخش `71cb498b53e1749cc4bb59f58e25c8312132be7b` است؛ این commit صرفاً Checkpoint را تکمیل می‌کند. کد گیم‌نت پس از `b77b8827` در merge خارجی تغییر نکرده است.
+- `main` ثابت: `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`.
