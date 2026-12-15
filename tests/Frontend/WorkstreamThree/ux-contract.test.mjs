@@ -487,6 +487,7 @@ void test('manufacturing dashboard guides empty product, BOM, warehouse and line
     const dialog = read(
         'resources/js/components/workspaces/manufacturing/prerequisite-guide-dialog.tsx',
     );
+    const styles = read('resources/css/app-ui-system.css');
 
     assert.match(
         source,
@@ -510,7 +511,11 @@ void test('manufacturing dashboard guides empty product, BOM, warehouse and line
     );
     assert.match(source, /<ManufacturingPrerequisiteGuideDialog/);
     assert.match(dialog, /max-h-\[88dvh\]/);
-    assert.match(dialog, /bg-gradient-to-br/);
+    assert.match(dialog, /lenya-manufacturing-guide-header/);
+    assert.match(
+        styles,
+        /\.lenya-manufacturing-guide-header\s*\{[^}]*background:\s*var\(--lenya-color-surface-secondary\)/s,
+    );
     assert.match(dialog, /statusLabel\[step\.status\]/);
     assert.match(dialog, /openWorkflowDestination/);
 });

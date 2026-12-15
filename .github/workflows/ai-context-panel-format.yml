@@ -13,6 +13,7 @@ on:
       - resources/js/hooks/ai/use-ai-chat.ts
       - resources/js/lib/ai/client.ts
       - tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
+      - tests/Frontend/WorkstreamThree/ux-contract.test.mjs
       - tests/Browser/Assistant4/assistant4.browser.test.mjs
       - tests/Load/Ai/load.js
       - tests/Load/Ai/load.test.mjs
@@ -57,6 +58,7 @@ jobs:
             "resources/js/hooks/ai/use-ai-chat.ts"
             "resources/js/lib/ai/client.ts"
             "tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
+            "tests/Frontend/WorkstreamThree/ux-contract.test.mjs"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Load/Ai/load.js"
             "tests/Load/Ai/load.test.mjs"
@@ -83,6 +85,7 @@ jobs:
             "resources/js/hooks/ai/use-ai-chat.ts"
             "resources/js/lib/ai/client.ts"
             "tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
+            "tests/Frontend/WorkstreamThree/ux-contract.test.mjs"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Load/Ai/load.js"
             "tests/Load/Ai/load.test.mjs"
