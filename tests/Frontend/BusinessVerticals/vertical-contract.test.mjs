@@ -213,6 +213,28 @@ void test('gaming session page uses server-timed, revision-aware start and end o
     assert.match(reports, /sessionEvents\.map/);
 });
 
+void test('gaming station tariff selection follows the compatible tariff count', () => {
+    const page = readRaw('resources/js/pages/verticals/gaming/live/index.tsx');
+    const controller = readRaw(
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
+    );
+    const service = readRaw('app/Services/Gaming/GamingCenterService.php');
+
+    assert.match(page, /stationTariffOptions\.length === 1/);
+    assert.match(page, /stationTariffOptions\.length > 1/);
+    assert.match(page, /stationTariffOptions\.length === 0/);
+    assert.match(page, /setTariffGuideStationId\(station\.id\)/);
+    assert.match(page, /router\.visit\(base \+ '\/tariffs'\)/);
+    assert.match(page, /Number\(selectedStationTariffId\)/);
+    assert.match(controller, /'tariff_id' => \['nullable', 'integer', 'min:1'\]/);
+    assert.match(controller, /isset\(\$data\['tariff_id'\]\)/);
+    assert.match(service, /\?int \$tariffId/);
+    assert.match(service, /if \(\$tariffId === null\)/);
+    assert.match(service, /->limit\(2\)/);
+    assert.match(service, /->where\('device_type', \$station->device_type\)/);
+    assert.match(service, /whereNull\('branch_id'\).*branch_id/s);
+});
+
 void test('hospitality reservations use the server for availability, creation, cancellation and check-in', () => {
     const page = read(
         'resources/js/pages/verticals/hospitality/live/index.tsx',
