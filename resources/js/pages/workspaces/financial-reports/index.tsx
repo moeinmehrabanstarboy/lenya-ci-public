@@ -108,7 +108,8 @@ export default function WorkspaceFinancialReport({
                         title="فیلتر گزارش"
                         description="بازه زمانی و شعبه موردنظر را برای تهیه گزارش انتخاب کنید."
                     >
-                        onSubmit={submit}
+                        <form
+                            onSubmit={submit}
                         className="grid gap-4 md:grid-cols-4"
                     >
                         <div className="space-y-2">
