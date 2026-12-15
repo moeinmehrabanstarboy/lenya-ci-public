@@ -127,17 +127,19 @@ export function OperationalReportsPage(props: OperationalReportProps) {
             ? 'فعال'
             : status === 'completed'
               ? 'پایان‌یافته'
-              : status ?? '—';
+              : (status ?? '—');
 
     const stationStatusLabel = (status: string | null) =>
         status === null
             ? 'ایجاد'
-            : ({
-                  available: 'آماده',
-                  busy: 'مشغول',
-                  needs_review: 'نیازمند بررسی',
-                  out_of_service: 'خارج از سرویس',
-              } as Record<string, string>)[status] ?? status;
+            : ((
+                  {
+                      available: 'آماده',
+                      busy: 'مشغول',
+                      needs_review: 'نیازمند بررسی',
+                      out_of_service: 'خارج از سرویس',
+                  } as Record<string, string>
+              )[status] ?? status);
 
     const submitFilters = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -166,7 +168,10 @@ export function OperationalReportsPage(props: OperationalReportProps) {
     return (
         <>
             <Head title={props.title + ' | لنیا'} />
-            <main dir="rtl" className="workspace-command-page workspace-command-page--reports mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--reports mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <p className="sr-only" aria-live="polite" aria-atomic="true">
                     {announcement}
                 </p>
@@ -342,59 +347,81 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                     تاریخچه نشست‌ها
                                 </CardTitle>
                                 <CardDescription>
-                                    نشست‌های پایان‌یافته بر اساس جدیدترین زمان اتمام مرتب شده‌اند.
+                                    نشست‌های پایان‌یافته بر اساس جدیدترین زمان
+                                    اتمام مرتب شده‌اند.
                                     {sessionHistoryCount > 0
-                                        ? ' ' + sessionHistoryCount + ' نشست در این بازه ثبت شده است.'
+                                        ? ' ' +
+                                          sessionHistoryCount +
+                                          ' نشست در این بازه ثبت شده است.'
                                         : ''}
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-3">
                                 {sessionHistory.length ? (
                                     <ol className="space-y-2">
-                                        {sessionHistory.map((session, index) => (
-                                            <li
-                                                key={session.id}
-                                                className="rounded-xl border p-3"
-                                            >
-                                                <div className="flex flex-wrap items-start justify-between gap-2">
-                                                    <div className="min-w-0">
-                                                        <p className="font-semibold">
-                                                            {session.stationName}
+                                        {sessionHistory.map(
+                                            (session, index) => (
+                                                <li
+                                                    key={session.id}
+                                                    className="rounded-xl border p-3"
+                                                >
+                                                    <div className="flex flex-wrap items-start justify-between gap-2">
+                                                        <div className="min-w-0">
+                                                            <p className="font-semibold">
+                                                                {
+                                                                    session.stationName
+                                                                }
+                                                            </p>
+                                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                                نشست #
+                                                                {session.id}
+                                                                {index === 0
+                                                                    ? ' · آخرین نشست'
+                                                                    : ''}
+                                                            </p>
+                                                        </div>
+                                                        <Badge variant="secondary">
+                                                            پایان‌یافته
+                                                        </Badge>
+                                                    </div>
+                                                    <div className="mt-3 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
+                                                        <p className="flex items-center gap-2">
+                                                            <Clock3 className="size-3.5 shrink-0" />
+                                                            پایان:
+                                                            <span className="font-medium text-foreground">
+                                                                {new Date(
+                                                                    session.endedAt,
+                                                                ).toLocaleString(
+                                                                    'fa-IR',
+                                                                )}
+                                                            </span>
                                                         </p>
-                                                        <p className="mt-1 text-xs text-muted-foreground">
-                                                            نشست #{session.id}
-                                                            {index === 0 ? ' · آخرین نشست' : ''}
+                                                        <p className="flex items-center gap-2">
+                                                            <History className="size-3.5 shrink-0" />
+                                                            مدت:
+                                                            <span className="font-medium text-foreground">
+                                                                {formatSessionDuration(
+                                                                    session.durationSeconds,
+                                                                )}
+                                                            </span>
                                                         </p>
                                                     </div>
-                                                    <Badge variant="secondary">
-                                                        پایان‌یافته
-                                                    </Badge>
-                                                </div>
-                                                <div className="mt-3 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
-                                                    <p className="flex items-center gap-2">
-                                                        <Clock3 className="size-3.5 shrink-0" />
-                                                        پایان:
-                                                        <span className="font-medium text-foreground">
-                                                            {new Date(session.endedAt).toLocaleString('fa-IR')}
-                                                        </span>
-                                                    </p>
-                                                    <p className="flex items-center gap-2">
-                                                        <History className="size-3.5 shrink-0" />
-                                                        مدت:
-                                                        <span className="font-medium text-foreground">
-                                                            {formatSessionDuration(session.durationSeconds)}
-                                                        </span>
-                                                    </p>
-                                                </div>
-                                                {props.canViewFinancials &&
-                                                    session.chargeAmount !== null &&
-                                                    session.currency !== null && (
-                                                        <p className="mt-2 text-sm font-semibold tabular-nums">
-                                                            مبلغ ثبت‌شده: {formatCurrencyAmount(session.chargeAmount, session.currency)}
-                                                        </p>
-                                                    )}
-                                            </li>
-                                        ))}
+                                                    {props.canViewFinancials &&
+                                                        session.chargeAmount !==
+                                                            null &&
+                                                        session.currency !==
+                                                            null && (
+                                                            <p className="mt-2 text-sm font-semibold tabular-nums">
+                                                                مبلغ ثبت‌شده:{' '}
+                                                                {formatCurrencyAmount(
+                                                                    session.chargeAmount,
+                                                                    session.currency,
+                                                                )}
+                                                            </p>
+                                                        )}
+                                                </li>
+                                            ),
+                                        )}
                                     </ol>
                                 ) : (
                                     <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
@@ -402,7 +429,8 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                     </p>
                                 )}
 
-                                {sessionHistoryCount > sessionHistory.length && (
+                                {sessionHistoryCount >
+                                    sessionHistory.length && (
                                     <div className="flex flex-wrap items-center gap-2 border-t pt-3">
                                         {sessionLimit !== 'all' && (
                                             <>
@@ -412,7 +440,15 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                                     variant="outline"
                                                     onClick={() =>
                                                         changeSessionLimit(
-                                                            String(Math.min(10000, (Number(sessionLimit) || 5) + 10)),
+                                                            String(
+                                                                Math.min(
+                                                                    10000,
+                                                                    (Number(
+                                                                        sessionLimit,
+                                                                    ) || 5) +
+                                                                        10,
+                                                                ),
+                                                            ),
                                                         )
                                                     }
                                                 >
@@ -422,7 +458,11 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                                     type="button"
                                                     size="sm"
                                                     variant="ghost"
-                                                    onClick={() => changeSessionLimit('all')}
+                                                    onClick={() =>
+                                                        changeSessionLimit(
+                                                            'all',
+                                                        )
+                                                    }
                                                 >
                                                     تمام نشست‌ها
                                                 </Button>
@@ -430,37 +470,57 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                         )}
                                     </div>
                                 )}
-                                {sessionLimit === 'all' && sessionHistoryCount > 5 && (
-                                    <div className="border-t pt-3">
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => changeSessionLimit('5')}
-                                        >
-                                            نمایش ۵ نشست اخیر
-                                        </Button>
-                                    </div>
-                                )}
+                                {sessionLimit === 'all' &&
+                                    sessionHistoryCount > 5 && (
+                                        <div className="border-t pt-3">
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    changeSessionLimit('5')
+                                                }
+                                            >
+                                                نمایش ۵ نشست اخیر
+                                            </Button>
+                                        </div>
+                                    )}
 
                                 {sessionEvents.length > 0 && (
                                     <details className="rounded-xl border px-3 py-2">
                                         <summary className="cursor-pointer list-inside text-sm font-medium">
                                             رویدادهای تغییر وضعیت نشست‌ها
                                             <span className="mr-2 text-xs font-normal text-muted-foreground">
-                                                {sessionEvents.length} رویداد اخیر
+                                                {sessionEvents.length} رویداد
+                                                اخیر
                                             </span>
                                         </summary>
                                         <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pe-1">
                                             {sessionEvents.map((event) => (
-                                                <div key={event.id} className="rounded-lg bg-muted/40 p-3 text-xs">
+                                                <div
+                                                    key={event.id}
+                                                    className="rounded-lg bg-muted/40 p-3 text-xs"
+                                                >
                                                     <p className="font-medium">
-                                                        نشست #{event.sessionId} · {sessionStatusLabel(event.fromStatus)} ← {sessionStatusLabel(event.toStatus)}
+                                                        نشست #{event.sessionId}{' '}
+                                                        ·{' '}
+                                                        {sessionStatusLabel(
+                                                            event.fromStatus,
+                                                        )}{' '}
+                                                        ←{' '}
+                                                        {sessionStatusLabel(
+                                                            event.toStatus,
+                                                        )}
                                                     </p>
                                                     <p className="mt-1 text-muted-foreground">
-                                                        {new Date(event.occurredAt).toLocaleString('fa-IR')}
+                                                        {new Date(
+                                                            event.occurredAt,
+                                                        ).toLocaleString(
+                                                            'fa-IR',
+                                                        )}
                                                         {' · '}
-                                                        {event.actorName ?? 'کاربر'}
+                                                        {event.actorName ??
+                                                            'کاربر'}
                                                     </p>
                                                     {event.reason && (
                                                         <p className="mt-1 text-muted-foreground">
@@ -489,12 +549,24 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                 {stationEvents.length ? (
                                     <div className="max-h-[28rem] space-y-2 overflow-y-auto pe-1">
                                         {stationEvents.map((event) => (
-                                            <div key={event.id} className="rounded-lg border p-3 text-sm">
+                                            <div
+                                                key={event.id}
+                                                className="rounded-lg border p-3 text-sm"
+                                            >
                                                 <p className="font-medium">
-                                                    {event.stationName} · {stationStatusLabel(event.fromStatus)} ← {stationStatusLabel(event.toStatus)}
+                                                    {event.stationName} ·{' '}
+                                                    {stationStatusLabel(
+                                                        event.fromStatus,
+                                                    )}{' '}
+                                                    ←{' '}
+                                                    {stationStatusLabel(
+                                                        event.toStatus,
+                                                    )}
                                                 </p>
                                                 <p className="mt-1 text-xs text-muted-foreground">
-                                                    {new Date(event.occurredAt).toLocaleString('fa-IR')}
+                                                    {new Date(
+                                                        event.occurredAt,
+                                                    ).toLocaleString('fa-IR')}
                                                     {' · '}
                                                     {event.actorName ?? 'کاربر'}
                                                 </p>
@@ -508,7 +580,8 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                     </div>
                                 ) : (
                                     <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-                                        تغییری برای ایستگاه‌های این شعبه ثبت نشده است.
+                                        تغییری برای ایستگاه‌های این شعبه ثبت نشده
+                                        است.
                                     </p>
                                 )}
                             </CardContent>
