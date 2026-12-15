@@ -3120,3 +3120,44 @@ php artisan serve --host=127.0.0.1 --port=8000
 **فایل‌های نهایی مأموریت:** app/Http/Controllers/Workspaces/GamingCenterController.php, app/Services/Gaming/GamingCenterService.php, resources/js/pages/verticals/gaming/live/index.tsx, tests/Feature/Gaming/GamingSessionWorkflowTest.php, tests/Frontend/BusinessVerticals/vertical-contract.test.mjs, و همین Checkpoint.
 
 **اقدام بعدی:** اجرای CI روی HEAD دقیق feature (SQLite, MySQL 8.4, Oxfmt, Pint, TypeScript, Frontend contracts, Build و Security)؛ اصلاح فقط شکست‌های واقعی در همین feature؛ سپس ثبت SHA نهایی و آماده‌سازی برای دریافت محلی. هیچ Merge یا rebase انجام نشود.
+
+
+### آخرین Snapshot مأموریت Martens — 2026-12-15
+
+**شاخه:** feature/martens-auto-rent-income-payment  
+**آخرین commit کد و تست:** 92211fb1e659541e3d3d517c217920b1688dbf7b  
+**آخرین commit Formatter قرارداد Frontend:** c2de4ca12deb9357af6c3c6181662e7649814f10  
+**HEAD شاخه قبل از این checkpoint:** 55cbbe589648820c99bd63eb8c0417f2d0a0da25  
+**HEAD development:** 9647091e156d59da7d51e0b32135f7e3bc7ea4dd  
+**HEAD main:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 — دست‌نخورده.
+
+### وضعیت دقیق Git و PR
+- مقایسه فعلی: 28 commit جلو و 23 commit عقب؛ merge-base برابر f4a50823ca42917fbe1b964582b06e82541b5682.
+- اختلاف شاخه‌ها به‌علت ادامه توسعه مستقل development و merge مأموریت رزرو هتل پس از نقطه انشعاب ایجاد شده است. این مأموریت همچنان مستقل است؛ merge/rebase یا ادغام PR انجام نشده است.
+- PR #155 بسته شده و merged نیست.
+- PR #156 باز و Draft است؛ head آن 55cbbe589648820c99bd63eb8c0417f2d0a0da25 و base فعلی آن 9647091e156d59da7d51e0b32135f7e3bc7ea4dd است. فقط برای بررسی است و نباید ادغام شود.
+
+### وضعیت کد پس از آخرین بازبینی
+- دسته درآمد از UI مشترک پرداخت نشست و payload صفحه گیم‌نت حذف شده است؛ صفحه مستقل نشست‌ها همان UI مشترک را export می‌کند.
+- Controller در پرداخت جزئی و تسویه کامل هیچ دسته‌ای از کلاینت اعتبارسنجی/مصرف نمی‌کند.
+- Service در هر دو مسیر، دسته فعال «اجاره دریافتی» را به‌صورت tenant/workspace-scoped تعیین می‌کند.
+- در نبود دسته سیستمی، Service اکنون قبل از پرداخت EnsureDefaultFinancialCategories را برای همان Workspace اجرا می‌کند؛ بنابراین نیازی نیست کاربر قبلاً وارد صفحه دفتر مالی شده باشد.
+- فاکتور، پرداخت، تراکنش و خطوط دفترکل از شناسه ثابت استفاده می‌کنند. تست Feature مقدار دسته دیگری را از کلاینت می‌فرستد و دسته system خودکارساخته‌شده را در پرداخت و دفترکل بررسی می‌کند.
+- ورودی انتخاب حساب مقصد و کنترل‌های موجود مبلغ، مانده، مجوز، ارز، شعبه و idempotency حفظ شده‌اند.
+- ارسال data اضافی incomeCategories از payload عملیاتی گیم‌نت هم حذف شده است.
+- پایان نشست به‌صورت یک انتقال Inertia با Redirect سرور به route نشست‌ها انجام می‌شود؛ preserveState و navigation دوم وجود ندارد.
+
+### تست‌ها و شواهد اجرایی
+- روی HEAD قدیمی‌تر feature، e6bb8e48d89f931b200c671d11a9f30ef836bd55: SQLite PHPUnit، workflow regression، purchase integrity، migration rollback/reapply، MySQL 8.4 کامل، security audit و payment-gateway موفق بودند؛ Oxfmt دو فایل Frontend را نیازمند فرمت گزارش کرد، پس Frontend contract tests و Build در آن run اجرا نشدند.
+- روی development (نه feature)، quality job در run 49659255288 همه مراحل SQLite، static quality، frontend contracts و Build را با موفقیت کامل کرد؛ خود run در نهایت به‌دلیل لغو شدن کل workflow سبز نهایی محسوب نشد.
+- روی development، run مربوط به MySQL 8.4 برای commit 7302013178a8968616e685a7fbd4932822210eb2 موفق شد.
+- برای HEAD فعلی feature یعنی 55cbbe589648820c99bd63eb8c0417f2d0a0da25، هیچ GitHub Actions run یا combined status در API دیده نشد؛ بنابراین CI دقیق این SHA تأییدشده نیست. وضعیت سبز development جایگزین تست روی feature محسوب نمی‌شود.
+- اجرای WAMP/مرورگر محلی روی سیستم کاربر انجام نشده است.
+
+### اقدام بعدی
+1. اجرای CI روی دقیق‌ترین HEAD شاخه از طریق GitHub Actions/PR؛ اگر workflow برای این branch اجرا نشد، این محدودیت را حل کن بدون دست‌زدن به main یا ادغام PR.
+2. در CI، Feature test جدیدِ ایجاد خودکار دسته در نخستین پرداخت، تست Frontend contract، Oxfmt/Pint، TypeScript، production build، MySQL 8.4 و security audit باید اجرا شوند.
+3. هر شکست واقعی را فقط در همین شاخه اصلاح و checkpoint را با SHA و خروجی واقعی به‌روز کن.
+4. پس از تأیید تست‌ها، شاخه را برای آزمایش دستی WAMP تحویل بده. Merge فقط با اجازه صریح مالک.
+
+**محدودیت اعلام‌شده:** هیچ merge/rebase روی development یا main انجام نشده است؛ main دست‌نخورده باقی مانده و Draft PR #156 ادغام نشده است.
