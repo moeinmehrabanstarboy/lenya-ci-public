@@ -104,17 +104,6 @@ function SmsTemplateCard({
             meta={template.is_active ? 'قالب فعال' : 'قالب غیرفعال'}
             className="sms-template-edit-card"
         >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <p className="font-medium">{template.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                        {template.code}
-                    </p>
-                </div>
-                <span className="text-xs text-muted-foreground">
-                    {template.is_active ? 'قالب فعال' : 'قالب غیرفعال'}
-                </span>
-            </div>
             <form onSubmit={submit} className="grid gap-3 md:grid-cols-2">
                 <div className="space-y-1">
                     <Label htmlFor={prefix + '-name'}>نام قالب</Label>
