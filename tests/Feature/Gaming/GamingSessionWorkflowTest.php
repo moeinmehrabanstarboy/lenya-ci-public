@@ -140,6 +140,168 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.session.ended', $session->id);
     }
 
+    public function test_station_start_auto_selects_one_compatible_tariff_and_requires_a_choice_for_multiple(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+        $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()]);
+
+        $this->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+            'idempotency_key' => 'gaming-auto-station-single-0001',
+            'code' => 'AUTO-PC-01',
+            'name' => 'ایستگاه تعرفه خودکار',
+            'device_type' => 'pc',
+            'capacity' => 1,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $singleStation = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('code', 'AUTO-PC-01')
+            ->firstOrFail();
+
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency');
+
+        // A tariff for another device type must not make this PC station eligible.
+        app(GamingCenterService::class)->createTariff(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'name' => 'تعرفه کنسول',
+                'device_type' => 'console',
+                'rate_amount' => '15.0000',
+                'currency' => $currency,
+                'billing_unit_minutes' => 60,
+                'minimum_units' => 1,
+                'idempotency_key' => 'gaming-auto-console-tariff-0001',
+            ],
+        );
+
+        $this->post(route('workspaces.gaming.sessions.start', [
+            $workspace->getKey(),
+            $branch->id,
+            $singleStation->id,
+        ]), [
+            'idempotency_key' => 'gaming-auto-zero-start-0001',
+        ])->assertRedirect()->assertSessionHasErrors('tariff_id');
+
+        $this->assertDatabaseCount('gaming_sessions', 0);
+
+        $singleTariffId = $this->createTariff(
+            $owner,
+            $tenant,
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+        );
+
+        $this->post(route('workspaces.gaming.sessions.start', [
+            $workspace->getKey(),
+            $branch->id,
+            $singleStation->id,
+        ]), [
+            'idempotency_key' => 'gaming-auto-single-start-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $singleSession = DB::table('gaming_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('station_id', $singleStation->id)
+            ->firstOrFail();
+
+        $this->assertSame($singleTariffId, (int) $singleSession->tariff_id);
+
+        $secondTariffId = app(GamingCenterService::class)->createTariff(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'name' => 'تعرفه دوم رایانه',
+                'device_type' => 'pc',
+                'rate_amount' => '12.0000',
+                'currency' => $currency,
+                'billing_unit_minutes' => 60,
+                'minimum_units' => 1,
+                'idempotency_key' => 'gaming-auto-pc-tariff-0002',
+            ],
+        );
+
+        $this->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+            'idempotency_key' => 'gaming-auto-station-multi-0001',
+            'code' => 'AUTO-PC-02',
+            'name' => 'ایستگاه چند تعرفه‌ای',
+            'device_type' => 'pc',
+            'capacity' => 1,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $multiStation = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('code', 'AUTO-PC-02')
+            ->firstOrFail();
+
+        $foreignBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه تعرفه مستقل',
+            'code' => 'AUTO-SECOND',
+            'is_main' => false,
+        ]);
+        $foreignTariffId = app(GamingCenterService::class)->createTariff(
+            (int) $workspace->getKey(),
+            (int) $foreignBranch->getKey(),
+            $owner,
+            [
+                'name' => 'تعرفه شعبه دیگر',
+                'device_type' => 'pc',
+                'rate_amount' => '18.0000',
+                'currency' => $currency,
+                'billing_unit_minutes' => 60,
+                'minimum_units' => 1,
+                'idempotency_key' => 'gaming-auto-foreign-tariff-01',
+            ],
+        );
+
+        $this->post(route('workspaces.gaming.sessions.start', [
+            $workspace->getKey(),
+            $branch->id,
+            $multiStation->id,
+        ]), [
+            'idempotency_key' => 'gaming-auto-multi-missing-01',
+        ])->assertRedirect()->assertSessionHasErrors('tariff_id');
+
+        $this->post(route('workspaces.gaming.sessions.start', [
+            $workspace->getKey(),
+            $branch->id,
+            $multiStation->id,
+        ]), [
+            'tariff_id' => $foreignTariffId,
+            'idempotency_key' => 'gaming-auto-foreign-selected-01',
+        ])->assertRedirect()->assertSessionHasErrors('tariff_id');
+
+        $this->post(route('workspaces.gaming.sessions.start', [
+            $workspace->getKey(),
+            $branch->id,
+            $multiStation->id,
+        ]), [
+            'tariff_id' => $secondTariffId,
+            'idempotency_key' => 'gaming-auto-multi-selected-01',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $multiSession = DB::table('gaming_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('station_id', $multiStation->id)
+            ->firstOrFail();
+
+        $this->assertSame($secondTariffId, (int) $multiSession->tariff_id);
+        $this->assertDatabaseCount('gaming_sessions', 2);
+    }
+
     public function test_hourly_tariff_is_prorated_to_actual_seconds_instead_of_charging_a_full_minimum_unit(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
