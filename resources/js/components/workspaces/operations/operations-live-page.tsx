@@ -21,7 +21,7 @@ import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import BusinessTaskCard as Card from '@/components/workspaces/core/BusinessTaskCard';
+import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
     CardContent,
     CardDescription,

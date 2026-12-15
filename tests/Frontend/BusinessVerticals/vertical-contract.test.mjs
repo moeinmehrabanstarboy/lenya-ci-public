@@ -1344,7 +1344,7 @@ void test('all business operational pages collapse cards that contain native for
 
     for (const path of pages) {
         assert.ok(
-            readRaw(path).includes('import BusinessTaskCard as Card'),
+            readRaw(path).includes('import { default as Card }'),
             'Business page does not use disclosure-aware cards: ' + path,
         );
     }

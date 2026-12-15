@@ -28,7 +28,7 @@ import {
     formatPersianDateTime,
     getTehranTodayGregorianDate,
 } from '@/lib/persian-calendar';
-import BusinessTaskCard as Card from '@/components/workspaces/core/BusinessTaskCard';
+import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
     CardContent,
     CardDescription,

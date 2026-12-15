@@ -5,7 +5,7 @@ import { ArrowRight, CreditCard, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { MoneyInput } from '@/components/ui/money-input';
-import BusinessTaskCard as Card from '@/components/workspaces/core/BusinessTaskCard';
+import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
     CardContent,
     CardDescription,
