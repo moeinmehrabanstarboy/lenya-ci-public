@@ -437,6 +437,7 @@ class RestaurantService
             ->where('events.workspace_id', $workspace->getKey())
             ->whereIn('events.order_id', $orders->pluck('id'))
             ->orderBy('events.occurred_at')
+            ->orderBy('events.id')
             ->get([
                 'events.id',
                 'events.order_id',

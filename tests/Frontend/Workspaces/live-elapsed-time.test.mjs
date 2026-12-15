@@ -25,6 +25,7 @@ void test('gaming live billing preview follows stored tariff and time-package sn
 
     assert.match(page, /<LiveElapsedTime/);
     assert.match(page, /estimateLiveGamingCharge\(/);
+    assert.match(page, /station\.activeSession\?\.billing/);
     assert.match(page, /برآورد لحظه‌ای/);
     assert.match(service, /billing_unit_minutes_snapshot/);
     assert.match(service, /time_package_minutes_snapshot/);
