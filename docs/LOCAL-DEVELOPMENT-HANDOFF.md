@@ -40,7 +40,7 @@ Push-Location $ProjectPath
 try {
     $Origin = (git remote get-url origin).Trim()
     if ($LASTEXITCODE -ne 0) { throw 'Could not read the origin remote.' }
-    $NormalizedOrigin = $Origin -replace '\.git
+    $NormalizedOrigin = $Origin -replace '\.git$', ''
     if ($NormalizedOrigin -ne $ExpectedOrigin) {
         throw "Unexpected origin remote: $Origin. Nothing was fetched or changed."
     }
