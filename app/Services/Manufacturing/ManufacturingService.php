@@ -5219,6 +5219,14 @@ final class ManufacturingService
         );
 
         $plannedFinish = $order->planned_finish_on;
+        $orderEvents = DB::table('manufacturing_order_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->orderBy('occurred_at')
+            ->orderBy('id')
+            ->get();
+
         $actualFinish = $order->completed_at !== null
             ? substr((string) $order->completed_at, 0, 10)
             : null;
@@ -5347,14 +5355,36 @@ final class ManufacturingService
             ->get($operationColumns);
 
         $nowTimestamp = now()->getTimestamp();
-        $operations->transform(static function (object $operation) use ($nowTimestamp): object {
+        $pauseEvents = $orderEvents->whereIn('event_key', ['status_pause', 'status_resume']);
+        $operations->transform(static function (object $operation) use ($nowTimestamp, $pauseEvents, $order): object {
             $operation->elapsed_seconds = null;
             if ($operation->started_at !== null) {
                 $startedAt = strtotime((string) $operation->started_at);
-                $endedAt = $operation->status === 'completed' && $operation->completed_at !== null
+                $endedAt = $operation->completed_at !== null
                     ? strtotime((string) $operation->completed_at)
-                    : $nowTimestamp;
-                $operation->elapsed_seconds = max(0, $endedAt - $startedAt);
+                    : ($order->status === 'cancelled' && $order->cancelled_at !== null
+                        ? strtotime((string) $order->cancelled_at)
+                        : $nowTimestamp);
+                $totalSeconds = max(0, $endedAt - $startedAt);
+                $pausedSeconds = 0;
+                $pauseStartedAt = null;
+
+                foreach ($pauseEvents as $pauseEvent) {
+                    $eventAt = strtotime((string) $pauseEvent->occurred_at);
+                    if ($pauseEvent->event_key === 'status_pause' && $pauseStartedAt === null) {
+                        $pauseStartedAt = max($startedAt, $eventAt);
+                    } elseif ($pauseEvent->event_key === 'status_resume' && $pauseStartedAt !== null) {
+                        $pauseEndedAt = min($endedAt, $eventAt);
+                        $pausedSeconds += max(0, $pauseEndedAt - $pauseStartedAt);
+                        $pauseStartedAt = null;
+                    }
+                }
+
+                if ($pauseStartedAt !== null) {
+                    $pausedSeconds += max(0, $endedAt - $pauseStartedAt);
+                }
+
+                $operation->elapsed_seconds = max(0, $totalSeconds - $pausedSeconds);
             }
 
             $operation->planned_minutes = Decimal::add('0.0000', (string) $operation->planned_minutes);
@@ -5607,9 +5637,7 @@ final class ManufacturingService
 
                     return $material;
                 }),
-            'events' => DB::table('manufacturing_order_events')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('production_order_id', $orderId)->orderBy('occurred_at')->get(),
+            'events' => $orderEvents,
             'operations' => $operations,
             'operators' => $eligibleOperators,
             'timeLogs' => DB::table('manufacturing_operation_time_logs as logs')

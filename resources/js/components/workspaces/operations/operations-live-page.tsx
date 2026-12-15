@@ -17,6 +17,8 @@ import {
     type ReactNode,
 } from 'react';
 
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
+
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -4992,6 +4994,18 @@ export default function OperationsLivePage({
                                     label: 'حساب مالی',
                                 },
                                 { key: 'status', label: 'وضعیت' },
+                                {
+                                    key: 'elapsed_seconds',
+                                    label: 'مدت شیفت',
+                                    render: (row) => (
+                                        <LiveElapsedTime
+                                            initialSeconds={Number(
+                                                row.elapsed_seconds ?? 0,
+                                            )}
+                                            running={row.status === 'open'}
+                                        />
+                                    ),
+                                },
                                 {
                                     key: 'opening_amount',
                                     label: 'موجودی آغازین',

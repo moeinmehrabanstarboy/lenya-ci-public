@@ -15,6 +15,8 @@ void test('shared live elapsed timer advances from a server snapshot without pol
     assert.match(timer, /initialSeconds: number/);
     assert.match(timer, /window\.setInterval\(updateClock, 1000\)/);
     assert.match(timer, /Date\.now\(\)/);
+    assert.match(timer, /previous\.running/);
+    assert.match(timer, /previousElapsed/);
     assert.match(timer, /role="timer"/);
     assert.match(timer, /motion-reduce:animate-none/);
     assert.match(timer, /window\.clearInterval/);
@@ -60,6 +62,10 @@ void test('manufacturing operation timers use recorded start and completion time
     assert.match(page, /operation\.status === 'in_progress'/);
     assert.match(service, /\$operation->started_at !== null/);
     assert.match(service, /\$operation->completed_at/);
+    assert.match(service, /status_pause/);
+    assert.match(service, /status_resume/);
+    assert.match(service, /totalSeconds - pausedSeconds/);
+    assert.match(page, /order\.status ===/);
 });
 
 void test('restaurant kitchen queue shows time since the latest status event', () => {
@@ -72,6 +78,17 @@ void test('restaurant kitchen queue shows time since the latest status event', (
     assert.match(page, /order\.statusElapsedSeconds/);
     assert.match(service, /\$latestEvent->to_status === \$order->status/);
     assert.match(service, /\$order->statusElapsedSeconds = max\(/);
+});
+
+void test('open cash register shifts show a live timer and closed shifts freeze', () => {
+    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+
+    assert.match(page, /<LiveElapsedTime/);
+    assert.match(page, /row\.elapsed_seconds/);
+    assert.match(page, /row\.status === 'open'/);
+    assert.match(service, /\$shift->closed_at !== null/);
+    assert.match(service, /\$shift->elapsed_seconds = max\(/);
 });
 
 void test('gaming estimate matches billing units, minimums, packages, and currency rounding', async () => {

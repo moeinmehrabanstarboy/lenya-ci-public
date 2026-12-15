@@ -1554,7 +1554,9 @@ export default function ManufacturingOrderPage() {
                                                         }
                                                         running={
                                                             operation.status ===
-                                                            'in_progress'
+                                                                'in_progress' &&
+                                                            order.status ===
+                                                                'in_progress'
                                                         }
                                                     />
                                                 </p>
