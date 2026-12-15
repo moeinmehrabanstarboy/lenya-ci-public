@@ -2607,29 +2607,6 @@ export default function GamingLiveOperations() {
                                                                 </Button>
                                                             </form>
                                                             </div>
-                                                        )}      ) : (
-                                                                    <Button
-                                                                        type="button"
-                                                                        size="sm"
-                                                                        variant="outline"
-                                                                        disabled={submitting}
-                                                                        aria-controls={
-                                                                            'gaming-result-correction-' +
-                                                                            session.id
-                                                                        }
-                                                                        onClick={() =>
-                                                                            setMatchResultCorrectionOpen(
-                                                                                (current) => ({
-                                                                                    ...current,
-                                                                                    [session.id]: true,
-                                                                                }),
-                                                                            )
-                                                                        }
-                                                                    >
-                                                                        اصلاح نتیجه
-                                                                    </Button>
-                                                                )}
-                                                            </div>
                                                         )}
                                                 </div>
                                             )}
