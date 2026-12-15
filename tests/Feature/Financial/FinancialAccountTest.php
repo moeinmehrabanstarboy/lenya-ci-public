@@ -148,6 +148,72 @@ class FinancialAccountTest extends TestCase
             );
     }
 
+    public function test_financial_account_creation_returns_safely_to_a_hospitality_reservation_draft(): void
+    {
+        [$owner, , $workspace, $branch] = $this->createBusinessWorkspace('بازگشت به رزرو هتل');
+        $draftKey = 'hotel-reservation-draft-0001';
+        $returnTo = '/workspaces/'.$workspace->getKey().'/branches/'.$branch->getKey()
+            .'/hospitality/reservations?resume_draft='.$draftKey;
+        $query = '?return_to='.urlencode($returnTo);
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.financial-accounts.index', $workspace).$query)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/financial-accounts/index')
+                ->where('reservationReturnUrl', $returnTo)
+                ->where('createdAccountId', null)
+            );
+
+        $response = $this->actingAs($owner)->post(
+            route('workspaces.financial-accounts.store', $workspace).$query,
+            [
+                'name' => 'صندوق پیش‌پرداخت هتل',
+                'type' => 'cash',
+                'currency' => 'IRR',
+                'branch_id' => $branch->getKey(),
+            ],
+        );
+        $response
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $account = DB::table('financial_accounts')
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'صندوق پیش‌پرداخت هتل')
+            ->first();
+        $this->assertNotNull(
+            $account,
+            'The financial account store request must persist the new account.',
+        );
+
+        $expectedRedirect = route('workspaces.financial-accounts.index', [
+            'workspace' => $workspace->getKey(),
+            'return_to' => $returnTo,
+            'created_account_id' => $account->id,
+        ]);
+        $response->assertRedirect($expectedRedirect);
+
+        $this->actingAs($owner)->get($expectedRedirect)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('reservationReturnUrl', $returnTo)
+                ->where('createdAccountId', (int) $account->id)
+                ->where(
+                    'accounts',
+                    fn ($accounts): bool => collect($accounts)->contains(
+                        fn ($candidate): bool => (int) data_get($candidate, 'id') === (int) $account->id,
+                    ),
+                )
+            );
+
+        $unsafe = 'https://example.invalid'.$returnTo;
+        $this->actingAs($owner)
+            ->get(route('workspaces.financial-accounts.index', $workspace).'?return_to='.urlencode($unsafe))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('reservationReturnUrl', null));
+    }
+
     public function test_deactivating_account_preserves_ledger_history_and_blocks_new_entries(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('حساب غیرفعال');
