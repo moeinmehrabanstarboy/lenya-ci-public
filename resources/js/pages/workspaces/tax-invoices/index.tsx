@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
@@ -564,16 +565,15 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                     )}
 
                     {props.canManage ? (
-                        <form
-                            onSubmit={saveProfile}
-                            className="space-y-4 rounded-xl border p-5"
+                        <BusinessTaskSection
+                            className="tax-profile-create-card"
+                            title={selectedProfileId === null ? 'ثبت پروفایل جدید' : 'ویرایش پروفایل مالیاتی'}
+                            description="اطلاعات هویتی و دامنه پروفایل مالیاتی را ثبت کنید."
                         >
-                            <h3 className="font-semibold">
-                                {selectedProfileId === null
-                                    ? 'ثبت پروفایل جدید'
-                                    : 'ویرایش پیش‌نویس / اصلاح پروفایل ردشده'}
-                            </h3>
-                            <div className="grid gap-4 md:grid-cols-2">
+                            <form
+                            onSubmit={saveProfile}
+                            className="space-y-4 "
+                        ><div className="grid gap-4 md:grid-cols-2">
                                 <div className="space-y-2">
                                     <Label htmlFor="tax-branch">
                                         دامنه پروفایل
@@ -724,6 +724,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                 ) : null}
                             </div>
                         </form>
+                        </BusinessTaskSection>
                     ) : null}
                 </section>
 
