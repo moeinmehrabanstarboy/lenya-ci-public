@@ -16,7 +16,7 @@ type BusinessTaskSectionProps = {
     className?: string;
     contentClassName?: string;
     headerClassName?: string;
-} & Omit<ComponentProps<'div'>, 'children' | 'className'>;
+} & Omit<ComponentProps<'div'>, 'children' | 'className' | 'title'>;
 
 export default function BusinessTaskSection({
     title,
