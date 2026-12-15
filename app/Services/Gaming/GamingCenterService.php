@@ -5,6 +5,7 @@ namespace App\Services\Gaming;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
@@ -33,6 +34,7 @@ class GamingCenterService
         private readonly EntitlementService $entitlements,
         private readonly WorkspacePermission $permissions,
         private readonly RecordAuditEvent $auditEvents,
+        private readonly EnsureDefaultFinancialCategories $defaultFinancialCategories,
         private readonly RecordFinancialTransaction $financialTransactions,
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
@@ -624,11 +626,12 @@ class GamingCenterService
      * @return array{account_id: int, category_id: int}
      */
     private function resolveOperatorPaymentDestination(
-        int $tenantId,
-        int $workspaceId,
+        Workspace $workspace,
         int $branchId,
         string $currency,
     ): array {
+        $tenantId = (int) $workspace->tenant_id;
+        $workspaceId = (int) $workspace->getKey();
         $accounts = DB::table('financial_accounts')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
@@ -646,15 +649,17 @@ class GamingCenterService
 
         return [
             'account_id' => (int) $accounts->first(),
-            'category_id' => $this->resolveRentIncomeCategoryId($tenantId, $workspaceId),
+            'category_id' => $this->resolveRentIncomeCategoryId($workspace),
         ];
     }
 
-    private function resolveRentIncomeCategoryId(int $tenantId, int $workspaceId): int
+    private function resolveRentIncomeCategoryId(Workspace $workspace): int
     {
+        $this->defaultFinancialCategories->execute($workspace);
+
         $categoryId = DB::table('financial_categories')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
             ->where('type', 'income')
             ->where('name', 'اجاره دریافتی')
             ->where('is_active', true)
@@ -1102,17 +1107,6 @@ class GamingCenterService
                 ->get(['id', 'name', 'type', 'currency', 'branch_id'])
                 ->values()
             : collect();
-        $incomeCategories = $canViewFinance
-            ? DB::table('financial_categories')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('type', 'income')
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get(['id', 'name'])
-                ->values()
-            : collect();
-
         $now = now()->getTimestamp();
         $activeByStation = $sessions
             ->where('status', 'active')
@@ -1137,7 +1131,6 @@ class GamingCenterService
             'billingPrecision' => $billingCurrencySettings['precision'] ?? null,
             'billingRoundingMode' => $billingCurrencySettings['rounding_mode'] ?? null,
             'financialAccounts' => $accounts,
-            'incomeCategories' => $incomeCategories,
             'branch' => ['id' => $branch->id, 'name' => $branch->name],
             'branches' => $availableBranches,
             'stations' => $stations->map(fn (object $station): array => [
@@ -3502,7 +3495,7 @@ class GamingCenterService
                 true,
             );
             $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
-            $incomeCategoryId = $this->resolveRentIncomeCategoryId((int) $tenant->getKey(), (int) $workspace->getKey());
+            $incomeCategoryId = $this->resolveRentIncomeCategoryId($workspace);
             $this->assertIdempotencyKey($idempotencyKey);
 
             // Give the full-settlement operation its own stable idempotency namespace.
@@ -3605,7 +3598,7 @@ class GamingCenterService
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
             $role = $this->assertGamingPaymentPermission($workspace->getKey(), $tenant->getKey(), $actor);
             $canManageFinance = $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey());
-            $incomeCategoryId = $this->resolveRentIncomeCategoryId((int) $tenant->getKey(), (int) $workspace->getKey());
+            $incomeCategoryId = $this->resolveRentIncomeCategoryId($workspace);
             $this->assertIdempotencyKey($idempotencyKey);
 
             if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $amount)) {
@@ -3686,8 +3679,7 @@ class GamingCenterService
 
             if (! $canManageFinance) {
                 $destination = $this->resolveOperatorPaymentDestination(
-                    (int) $tenant->getKey(),
-                    (int) $workspace->getKey(),
+                    $workspace,
                     (int) $branch->id,
                     (string) $bill->currency,
                 );

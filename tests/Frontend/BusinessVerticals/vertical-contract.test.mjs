@@ -1741,9 +1741,12 @@ void test('gaming session payments use a server-fixed rent category from both se
         /public function paySessionBill\([\s\S]*?\?int \$financialAccountId,\s*string \$amount/,
     );
     assert.match(service, /resolveRentIncomeCategoryId/);
+    assert.match(service, /EnsureDefaultFinancialCategories/);
+    assert.match(service, /defaultFinancialCategories->execute\(\$workspace\)/);
+    assert.doesNotMatch(service, /incomeCategories/);
     assert.match(service, /'name', 'اجاره دریافتی'/);
     assert.match(
         service,
-        /\$incomeCategoryId = \$this->resolveRentIncomeCategoryId/,
+        /\$incomeCategoryId = \$this->resolveRentIncomeCategoryId\(\$workspace\)/,
     );
 });

@@ -795,12 +795,6 @@ class GamingSessionWorkflowTest extends TestCase
             'currency' => (string) $bill->currency,
             'branch_id' => $branch->id,
         ]);
-        $category = app(CreateFinancialCategory::class)->execute(
-            $workspace,
-            $owner,
-            'income',
-            'اجاره دریافتی',
-        );
         $alternateCategory = app(CreateFinancialCategory::class)->execute(
             $workspace,
             $owner,
@@ -825,9 +819,17 @@ class GamingSessionWorkflowTest extends TestCase
             'idempotency_key' => 'gaming-bill-payment-0001',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
+        $category = DB::table('financial_categories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'income')
+            ->where('name', 'اجاره دریافتی')
+            ->where('is_active', true)
+            ->firstOrFail();
+        $this->assertSame(1, (int) $category->is_system);
         $this->assertDatabaseHas('gaming_session_payments', [
             'bill_id' => $bill->id,
-            'category_id' => $category->getKey(),
+            'category_id' => $category->id,
             'amount' => '20.0000',
         ]);
         $this->assertDatabaseHas('gaming_session_bills', [
@@ -875,7 +877,7 @@ class GamingSessionWorkflowTest extends TestCase
                 ->where('workspace_id', $workspace->getKey())
                 ->where('bill_id', $bill->id)
                 ->where('financial_account_id', $account->getKey())
-                ->where('category_id', $category->getKey())
+                ->where('category_id', $category->id)
                 ->count(),
         );
         $this->assertDatabaseMissing('gaming_session_payments', [
@@ -886,7 +888,7 @@ class GamingSessionWorkflowTest extends TestCase
             2,
             DB::table('ledger_lines')
                 ->whereIn('ledger_entry_id', $paymentLedgerEntryIds)
-                ->where('category_id', $category->getKey())
+                ->where('category_id', $category->id)
                 ->count(),
         );
         $this->assertSame(
