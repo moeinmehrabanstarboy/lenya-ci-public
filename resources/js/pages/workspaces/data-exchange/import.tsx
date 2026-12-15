@@ -245,7 +245,8 @@ export default function DataImportReview({
                         title="نگاشت ستون‌ها و سیاست داده تکراری"
                         description="ستون‌های فایل را به فیلدهای سیستم نگاشت کنید؛ ابتدا Dry Run اجرا می‌شود و داده‌ای در جداول اصلی ثبت نخواهد شد."
                     >
-                        onSubmit={submitMapping}
+                        <form
+                            onSubmit={submitMapping}
                             className="mt-4 space-y-4"
                         >
                             <div className="grid gap-3 sm:grid-cols-2">
