@@ -70,10 +70,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
     return (
         <header dir="rtl" className="lenya-legacy-app-header">
-            <a
-                className="lenya-app-skip-link"
-                href="#main-content"
-            >
+            <a className="lenya-app-skip-link" href="#main-content">
                 رفتن به محتوای اصلی
             </a>
             <div className="lenya-legacy-app-header-main border-b">
@@ -104,7 +101,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                 <div className="flex h-full flex-1 flex-col space-y-4 p-4">
                                     <div className="flex h-full flex-col justify-between text-sm">
                                         <div className="flex flex-col space-y-4">
-                                            {mainNavItems.map(item => (
+                                            {mainNavItems.map((item) => (
                                                 <Link
                                                     key={item.title}
                                                     href={item.href}
