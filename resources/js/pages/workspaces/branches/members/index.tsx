@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { ArrowRight, Search, UserPlus, Users, ArrowLeftRight, UserX, Star } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -161,9 +162,11 @@ export default function BranchMembersPage({
                 </header>
 
                 {canManage && (
-                <section className="workspace-branch-members-panel rounded-xl border bg-card p-4 sm:p-6">
-                    <h2 className="font-semibold">افزودن کارمند به شعبه</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">فقط کاربرانی قابل افزودن هستند که عضویت فعال در همین Tenant و Workspace دارند.</p>
+                <BusinessTaskSection
+                    className="workspace-branch-members-panel"
+                    title="افزودن کارمند به شعبه"
+                    description="فقط کاربرانی قابل افزودن هستند که عضویت فعال در همین Tenant و Workspace دارند."
+                >
                     <form onSubmit={addMember} className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_14rem_auto] md:items-end">
                         <div className="space-y-2">
                             <Label htmlFor="branch-member-user">کاربر Workspace</Label>
@@ -203,7 +206,7 @@ export default function BranchMembersPage({
                             {addForm.errors.user_id ?? addForm.errors.role ?? 'افزودن کارمند انجام نشد.'}
                         </p>
                     )}
-                </section>
+                </BusinessTaskSection>
                 )}
 
                 <section className="workspace-branch-members-list space-y-4">
