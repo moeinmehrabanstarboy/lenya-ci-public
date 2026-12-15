@@ -2856,3 +2856,17 @@ php artisan serve --host=127.0.0.1 --port=8000
 7. شاخه را آماده بررسی نگه دار؛ PR، Merge، rebase یا تغییر main/development انجام نده.
 
 **حاکمیت:** فقط `feat/stations-tariff-selection`؛ main و development دست‌نخورده؛ بدون PR یا Merge.
+
+
+### اصلاح پس از اولین CI ناموفق — 2026-12-15
+
+**Commit کد/تست اصلاح‌شده:** `4d2d1e1b67b0f7581ee3f51d1fa9cadc9d4228d1`
+
+- اجرای CI روی commit `8429b42933151c47d54b45479dcf88abf41cf022` با شکست در Full SQLite PHPUnit خاتمه یافت.
+- جزئیات شکست: تست `test_station_start_auto_selects_one_compatible_tariff_and_requires_a_choice_for_multiple` هنگام ساخت fixture تعرفه، `CurrentTenant` را مقداردهی نکرده بود و خطای `An active tenant is required to access this resource.` رخ داد.
+- هر سه فراخوانی مستقیم `GamingCenterService::createTariff` در تست با `app(CurrentTenant::class)->set($tenant)` اصلاح شدند.
+- CI commit اولیه به علت همان خطا، **1219 تست / 10216 assertion / 1 error / 13 skipped** گزارش کرد؛ تمام تست‌های بعدی در آن job skipped شدند.
+- اصلاح در commit `4d2d1e1b67b0f7581ee3f51d1fa9cadc9d4228d1` ثبت شده است. در زمان این ثبت هنوز اجرای CI دقیقاً روی این commit مشاهده نشده؛ موفقیت آن تأییدشده نیست.
+- برای بررسی محلی می‌توان branch را دریافت کرد، اما باید وضعیت قرمز CI و نبود تأیید روی commit اصلاحی را در نظر گرفت.
+
+**اقدام بعدی:** دریافت شاخه در محیط WAMP، بررسی `git status` و SHA، اجرای تست Feature گیمینگ و تست Frontend contract و سپس پیگیری CI جدید. از branchهای `development` و `main` چیزی merge/rebase نکن.
