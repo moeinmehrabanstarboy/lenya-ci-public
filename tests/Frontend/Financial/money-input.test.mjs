@@ -117,3 +117,31 @@ void test('integrates the shared money field into real business and finance paym
     assert.match(growth, /showTomanEquivalent=\{false\}/);
     assert.match(growth, /maximumFractionDigits=\{0\}/);
 });
+
+
+void test('hospitality reservation deposit is deduplicated and can resume after account creation', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const path = await import('node:path');
+    const hospitality = await readFile(path.resolve(process.cwd(), 'resources/js/pages/verticals/hospitality/live/index.tsx'), 'utf8');
+    const accountPage = await readFile(path.resolve(process.cwd(), 'resources/js/pages/workspaces/financial-accounts/index.tsx'), 'utf8');
+    const controller = await readFile(path.resolve(process.cwd(), 'app/Http/Controllers/Workspaces/WorkspaceFinancialAccountController.php'), 'utf8');
+
+    const depositInputs = hospitality.match(/<MoneyInput[\\s\\S]*?value=\\{reservationDepositAmount\\}[\\s\\S]*?\\/>/g) ?? [];
+    assert.equal(depositInputs.length, 1, 'exactly one deposit MoneyInput is required');
+    assert.match(depositInputs[0], /currency=\\{workspace\\.currency\\}/);
+    assert.match(depositInputs[0], /showTomanEquivalent/);
+    assert.doesNotMatch(hospitality, /پیش‌پرداخت\\s*\\{reservationDepositAmount/);
+    assert.match(hospitality, /reservationDepositAccounts = useMemo/);
+    assert.match(hospitality, /DialogContent/);
+    assert.match(hospitality, /navigateToFinancialAccountCreation/);
+    assert.match(hospitality, /sessionStorage\\.setItem/);
+    assert.match(hospitality, /sessionStorage\\.getItem/);
+    assert.match(hospitality, /resume_draft/);
+    assert.match(hospitality, /created_account_id/);
+    assert.match(hospitality, /setAvailabilityRooms\\(rooms\\)/);
+    assert.match(accountPage, /reservationReturnUrl: string \\| null/);
+    assert.match(accountPage, /بازگشت به فرم رزرو/);
+    assert.match(accountPage, /return_to/);
+    assert.match(controller, /reservationReturnUrl/);
+    assert.match(controller, /branchIsActiveInWorkspace/);
+});
