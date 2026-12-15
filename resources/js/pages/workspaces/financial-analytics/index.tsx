@@ -3,6 +3,8 @@ import type { FormEvent } from 'react';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type AccountRow = {
     id: number;
     code: string;
@@ -151,9 +153,14 @@ export default function FinancialAnalyticsPage() {
                         {props.policy.currency}
                     </p>
                 </header>
-                <form
+                <BusinessTaskSection
+                    className="financial-analytics-filter-card"
+                    title="فیلتر گزارش‌های تحلیلی"
+                    description="بازه زمانی تحلیل مالی را انتخاب کنید."
+                >
+                    <form
                     onSubmit={submit}
-                    className="flex flex-wrap items-end gap-3 rounded-xl border p-4"
+                    className="flex flex-wrap items-end gap-3 "
                 >
                     <label className="space-y-1 text-sm">
                         از تاریخ
@@ -182,6 +189,7 @@ export default function FinancialAnalyticsPage() {
                         اعمال بازه
                     </button>
                 </form>
+                </BusinessTaskSection>
                 <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="rounded-xl border p-4">
                         <p className="text-sm text-muted-foreground">
