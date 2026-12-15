@@ -33,7 +33,10 @@ void test('gaming live billing preview follows stored tariff and time-package sn
     assert.match(page, /برآورد/);
     assert.match(service, /billing_unit_minutes_snapshot/);
     assert.match(service, /time_package_minutes_snapshot/);
-    assert.match(service, /'billing'\s*=>\s*!\s*\$canViewFinance\s*\?\s*null\s*:/);
+    assert.match(
+        service,
+        /'billing'\s*=>\s*!\s*\$canViewFinance\s*\?\s*null\s*:/,
+    );
     assert.match(preview, /Math\.ceil\(overtimeSeconds \/ unitSeconds\)/);
     assert.match(preview, /billing\.minimumUnits/);
     assert.match(preview, /half_even/);

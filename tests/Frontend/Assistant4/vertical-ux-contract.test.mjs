@@ -1351,13 +1351,21 @@ void test('Gaming omits actual session charge and currency snapshot from queries
     const pageData = service.slice(pageDataStart, sessionPayloadStart);
     const sessionColumnsStart = pageData.indexOf('$sessionColumns = [');
     const sessionColumnsEnd = pageData.indexOf('];', sessionColumnsStart);
-    const sessionColumns = pageData.slice(sessionColumnsStart, sessionColumnsEnd);
+    const sessionColumns = pageData.slice(
+        sessionColumnsStart,
+        sessionColumnsEnd,
+    );
     const financeGuardMatch =
         /\.\.\.\(\$canViewFinance \? \[([\s\S]*?)\] : \[\]\)/.exec(
             sessionColumns,
         );
-    assert.ok(sessionColumnsStart >= 0 && sessionColumnsEnd > sessionColumnsStart);
-    assert.ok(financeGuardMatch, 'financial snapshots must stay behind canViewFinance');
+    assert.ok(
+        sessionColumnsStart >= 0 && sessionColumnsEnd > sessionColumnsStart,
+    );
+    assert.ok(
+        financeGuardMatch,
+        'financial snapshots must stay behind canViewFinance',
+    );
     const guardedFinanceColumns = financeGuardMatch[1];
     for (const column of [
         'charge_amount',
