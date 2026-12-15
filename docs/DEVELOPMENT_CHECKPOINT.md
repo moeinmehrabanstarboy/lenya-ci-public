@@ -2937,12 +2937,12 @@ php artisan serve --host=127.0.0.1 --port=8000
 ### تکمیل بررسی قرارداد API و وضعیت مبنا
 - فیلد `category_id` از validation ورودی endpoint پرداخت حذف شد؛ Controller مقدار دسته را از کلاینت دریافت/قبول نمی‌کند و مقدار `null` به Service می‌فرستد.
 - Service در هر درخواست پرداخت، دسته فعال «اجاره دریافتی» را از محدوده tenant/workspace بازیابی و اعمال می‌کند.
-- مقایسه GitHub تأیید کرد شاخه مأموریت نسبت به `development` دقیقاً ۱۲ commit جلوتر و صفر commit عقب‌تر است؛ SHA مبنای مقایسه `f4a50823ca42917fbe1b964582b06e82541b5682` است.
+- مقایسه GitHub تأیید کرد شاخه مأموریت نسبت به `development` دقیقاً ۱۵ commit جلوتر و صفر commit عقب‌تر است؛ SHA مبنای مقایسه `f4a50823ca42917fbe1b964582b06e82541b5682` است.
 - اجرای workflowهای push برای آخرین SHA از ابزار GitHub نتیجه‌ای برنگرداند؛ بنابراین CI هنوز قابل تأیید نیست و این وضعیت نباید سبز گزارش شود.
 
 
 ### Snapshot نهایی بررسی شاخه در این مرحله
-- آخرین تغییرات کد/تست: `82ecb70c518264825f1c54970ab29296206689ac`.
+- آخرین تغییرات کد/تست: `79f299be6cf19e341c824926ac9caa4e142a8731`.
 - آخرین commit checkpoint پیش از این به‌روزرسانی: `979a8d9f0f85e5ce270674e2576e0ef90737b42d`.
 - مقایسه تازه با development: شاخه ۱۲ commit جلوتر و صفر commit عقب‌تر؛ merge-base همان `f4a50823ca42917fbe1b964582b06e82541b5682`.
 - GitHub Actions برای commit بررسی‌شده هیچ workflow run یا combined status برنگرداند؛ بنابراین هیچ تستی از راه CI تأییدشده نیست.
@@ -2955,3 +2955,11 @@ php artisan serve --host=127.0.0.1 --port=8000
 - آخرین commit کد/تست: `79f299be6cf19e341c824926ac9caa4e142a8731`.
 - این اصلاح صرفاً محدوده assertion تست را دقیق‌تر می‌کند؛ هیچ منطق اجرایی جدیدی اضافه نشده است.
 - CI همچنان فاقد workflow run/status قابل مشاهده است؛ تست‌ها تأییدشده محسوب نمی‌شوند.
+
+
+### تأیید آخرین وضعیت شاخه پیش از این ثبت
+- آخرین مقایسه GitHub: شاخه feature نسبت به development پانزده commit جلوتر و صفر commit عقب‌تر است؛ merge-base برابر `f4a50823ca42917fbe1b964582b06e82541b5682`.
+- شاخه `feature/martens-auto-rent-income-payment` در GitHub موجود است.
+- آخرین HEAD بررسی‌شده پیش از این ثبت checkpoint: `42f850483b7eafe8531abf4a28fea841148217ca`.
+- آخرین SHA کد/تست: `79f299be6cf19e341c824926ac9caa4e142a8731`.
+- آخرین main commit قابل مشاهده همچنان `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` است؛ تمام writeهای این مأموریت به شاخه feature محدود بوده‌اند.
