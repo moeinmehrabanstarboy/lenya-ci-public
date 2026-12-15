@@ -1828,3 +1828,16 @@ Full tests [49445514031](https://github.com/moeinmehrabanstarboy/lenya-ci-public
 3. بعد از دریافت screenshot یا شرح ایرادهای محلی، فقط همان بخش‌ها را روی development اصلاح کن.
 
 **حاکمیت:** فقط `development`؛ main `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` دست‌نخورده؛ بدون PR یا Merge؛ بدون force push/reset مخرب؛ بدون انتشار production.
+
+
+## تأیید نهایی CI برای Dashboard — 2026-12-15
+
+- **Source SHA:** `59dfdd96a940652fdc2e99e818f734633d0de0f0`; full run [49445514031](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445514031) **completed/success**.
+- Full SQLite PHPUnit، purchase integrity، workflow regression، migrations rollback/reapply، static quality، OpenAPI lint، frontend contracts، frontend production build و loyalty regression همگی موفق.
+- MySQL 8.4 run [49445437185](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437185) **completed/success**: migration، full Laravel suite و rollback/reapply موفق.
+- Dashboard/Pricing/Accessibility Playwright [49445437225](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437225) **success**.
+- Settings RTL/responsive/accessibility Playwright [49445437191](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437191) **success**.
+- Security audit [49445437435](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437435) **success**.
+- آخرین توسعه در `development` و Checkpoint ادامه دارد؛ `main` همچنان `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` و دست‌نخورده است.
+- **Remaining:** کاربر باید `git pull --ff-only origin development` و `npm run build` را در WAMP اجرا کند و Dashboard را شخصاً در viewportهای mobile/tablet/desktop، RTL، Light/Dark، keyboard و reduced motion ببیند. هیچ دسترسی به localhost دستگاه مالک وجود ندارد.
+- Dashboard تنها پس از بازبینی و تأیید مالک می‌تواند Completed شود؛ این نتیجه، پذیرش ۱۳۱ صفحه/۸۶ کامپوننت یا کل مأموریت HIG نیست.
