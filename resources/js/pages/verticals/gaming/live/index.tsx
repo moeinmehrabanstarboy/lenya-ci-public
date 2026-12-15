@@ -195,7 +195,7 @@ const financialAccountTypeLabel: Record<string, string> = {
     bank: 'حساب بانکی',
     wallet: 'کیف پول',
     other: 'سایر',
-  };
+};
 
 const financialPriceLabel = (amount: string | null, currency: string) =>
     amount === null ? 'نیازمند مجوز مشاهده مالی' : amount + ' ' + currency;
@@ -377,9 +377,12 @@ export default function GamingLiveOperations() {
         setStationSessionDialogSnapshot(null);
     }
 
-    function rememberSessionFromResponse(page: {
-        props: Record<string, unknown>;
-    }, sessionId: number) {
+    function rememberSessionFromResponse(
+        page: {
+            props: Record<string, unknown>;
+        },
+        sessionId: number,
+    ) {
         const responseProps = page.props as unknown as PageProps;
         const refreshedSession = responseProps.sessions?.find(
             (session) => session.id === sessionId,
@@ -874,7 +877,9 @@ export default function GamingLiveOperations() {
                 preserveState: true,
                 onSuccess: (page) => {
                     rememberSessionFromResponse(page, session.id);
-                    setNotice('پرداخت در دفترکل ثبت شد و مانده فاکتور به‌روز شد.');
+                    setNotice(
+                        'پرداخت در دفترکل ثبت شد و مانده فاکتور به‌روز شد.',
+                    );
                     setPaymentAmounts((current) => ({
                         ...current,
                         [session.id]: '',
@@ -1221,7 +1226,8 @@ export default function GamingLiveOperations() {
                                                         onClick={() => {
                                                             const activeSession =
                                                                 station.activeSession;
-                                                            if (!activeSession) return;
+                                                            if (!activeSession)
+                                                                return;
                                                             setStationSessionDialogSnapshot(
                                                                 activeSession,
                                                             );
@@ -2958,18 +2964,23 @@ export default function GamingLiveOperations() {
                                                                 <>
                                                                     {' · روش: '}
                                                                     {financialAccountTypeLabel[
-                                                                        payment.paymentMethod
+                                                                        payment
+                                                                            .paymentMethod
                                                                     ] ?? 'سایر'}
                                                                 </>
                                                             )}
                                                             {payment.financialAccountName && (
                                                                 <>
                                                                     {' · '}
-                                                                    {payment.financialAccountName}
+                                                                    {
+                                                                        payment.financialAccountName
+                                                                    }
                                                                 </>
                                                             )}
                                                             {' · سند دفترکل #'}
-                                                            {payment.ledgerEntryId}
+                                                            {
+                                                                payment.ledgerEntryId
+                                                            }
                                                             {' · '}
                                                             {new Date(
                                                                 payment.paidAt,
@@ -3865,107 +3876,119 @@ export default function GamingLiveOperations() {
                                                         {props.canManageFinance && (
                                                             <div className="space-y-2">
                                                                 <p className="text-xs font-medium text-muted-foreground">
-                                                                    روش دریافت وجه و حساب مقصد
+                                                                    روش دریافت
+                                                                    وجه و حساب
+                                                                    مقصد
                                                                 </p>
                                                                 <div className="grid gap-2 sm:grid-cols-2">
-                                                                <select
-                                                                    aria-label="روش دریافت وجه و حساب مقصد"
-                                                                    value={selectedPaymentAccountId(
-                                                                        stationSessionDialog,
-                                                                    )}
-                                                                    onChange={(
-                                                                        event,
-                                                                    ) =>
-                                                                        setPaymentAccounts(
+                                                                    <select
+                                                                        aria-label="روش دریافت وجه و حساب مقصد"
+                                                                        value={selectedPaymentAccountId(
+                                                                            stationSessionDialog,
+                                                                        )}
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) =>
+                                                                            setPaymentAccounts(
+                                                                                (
+                                                                                    current,
+                                                                                ) => ({
+                                                                                    ...current,
+                                                                                    [stationSessionDialog.id]:
+                                                                                        event
+                                                                                            .target
+                                                                                            .value,
+                                                                                }),
+                                                                            )
+                                                                        }
+                                                                        className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                                    >
+                                                                        <option value="">
+                                                                            انتخاب
+                                                                            روش
+                                                                            دریافت
+                                                                        </option>
+                                                                        {paymentAccountOptions(
+                                                                            stationSessionDialog,
+                                                                        ).map(
                                                                             (
-                                                                                current,
-                                                                            ) => ({
-                                                                                ...current,
-                                                                                [stationSessionDialog.id]:
-                                                                                    event
-                                                                                        .target
-                                                                                        .value,
-                                                                            }),
-                                                                        )
-                                                                    }
-                                                                    className="h-10 rounded-xl border bg-background px-3 text-sm"
-                                                                >
-                                                                    <option value="">
-                                                                        انتخاب روش دریافت
-                                                                    </option>
-                                                                    {paymentAccountOptions(
-                                                                        stationSessionDialog,
-                                                                    ).map(
-                                                                        (
-                                                                            account,
-                                                                        ) => (
-                                                                            <option
-                                                                                key={
-                                                                                    account.id
-                                                                                }
-                                                                                value={
-                                                                                    account.id
-                                                                                }
-                                                                            >
-                                                                                {
-                                                                                    financialAccountTypeLabel[
-                                                                                        account.type
-                                                                                    ] ?? 'سایر'
-                                                                                }
-                                                                                {' · '}
-                                                                                {account.name}
-                                                                                {' · '}
-                                                                                {account.currency}
-                                                                            </option>
-                                                                        ),
-                                                                    )}
-                                                                </select>
-                                                                <select
-                                                                    aria-label="دسته درآمد"
-                                                                    value={selectedPaymentCategoryId(
-                                                                        stationSessionDialog,
-                                                                    )}
-                                                                    onChange={(
-                                                                        event,
-                                                                    ) =>
-                                                                        setPaymentCategories(
+                                                                                account,
+                                                                            ) => (
+                                                                                <option
+                                                                                    key={
+                                                                                        account.id
+                                                                                    }
+                                                                                    value={
+                                                                                        account.id
+                                                                                    }
+                                                                                >
+                                                                                    {financialAccountTypeLabel[
+                                                                                        account
+                                                                                            .type
+                                                                                    ] ??
+                                                                                        'سایر'}
+                                                                                    {
+                                                                                        ' · '
+                                                                                    }
+                                                                                    {
+                                                                                        account.name
+                                                                                    }
+                                                                                    {
+                                                                                        ' · '
+                                                                                    }
+                                                                                    {
+                                                                                        account.currency
+                                                                                    }
+                                                                                </option>
+                                                                            ),
+                                                                        )}
+                                                                    </select>
+                                                                    <select
+                                                                        aria-label="دسته درآمد"
+                                                                        value={selectedPaymentCategoryId(
+                                                                            stationSessionDialog,
+                                                                        )}
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) =>
+                                                                            setPaymentCategories(
+                                                                                (
+                                                                                    current,
+                                                                                ) => ({
+                                                                                    ...current,
+                                                                                    [stationSessionDialog.id]:
+                                                                                        event
+                                                                                            .target
+                                                                                            .value,
+                                                                                }),
+                                                                            )
+                                                                        }
+                                                                        className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                                    >
+                                                                        <option value="">
+                                                                            انتخاب
+                                                                            دسته
+                                                                            درآمد
+                                                                        </option>
+                                                                        {props.incomeCategories.map(
                                                                             (
-                                                                                current,
-                                                                            ) => ({
-                                                                                ...current,
-                                                                                [stationSessionDialog.id]:
-                                                                                    event
-                                                                                        .target
-                                                                                        .value,
-                                                                            }),
-                                                                        )
-                                                                    }
-                                                                    className="h-10 rounded-xl border bg-background px-3 text-sm"
-                                                                >
-                                                                    <option value="">
-                                                                        انتخاب
-                                                                        دسته
-                                                                        درآمد
-                                                                    </option>
-                                                                    {props.incomeCategories.map(
-                                                                        (
-                                                                            category,
-                                                                        ) => (
-                                                                            <option
-                                                                                key={
-                                                                                    category.id
-                                                                                }
-                                                                                value={
-                                                                                    category.id
-                                                                                }
-                                                                            >
-                                                                                {
-                                                                                    category.name
-                                                                                }
-                                                                            </option>
-                                                                        ),
-                                                                    )}
-                                                                </select>
+                                                                                category,
+                                                                            ) => (
+                                                                                <option
+                                                                                    key={
+                                                                                        category.id
+                                                                                    }
+                                                                                    value={
+                                                                                        category.id
+                                                                                    }
+                                                                                >
+                                                                                    {
+                                                                                        category.name
+                                                                                    }
+                                                                                </option>
+                                                                            ),
+                                                                        )}
+                                                                    </select>
                                                                 </div>
                                                             </div>
                                                         )}
