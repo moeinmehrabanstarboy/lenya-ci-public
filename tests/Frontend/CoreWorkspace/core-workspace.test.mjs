@@ -406,7 +406,16 @@ await test('multi-branch vertical dashboards expose only authorized branch choic
                     : 'branches={props.availableBranches}',
             ),
         );
-        assert.ok(page.includes('</Button> <WorkspaceBranchSwitcher'));
+        const branchSwitcherAt = page.indexOf('<WorkspaceBranchSwitcher');
+        assert.ok(branchSwitcherAt >= 0);
+
+        if (vertical === 'restaurant') {
+            assert.ok(page.includes('</Button> <WorkspaceBranchSwitcher'));
+        } else {
+            const verticalHomeAt = page.indexOf('<VerticalHomeLink');
+            assert.ok(page.includes('</Button> <VerticalHomeLink'));
+            assert.ok(verticalHomeAt >= 0 && verticalHomeAt < branchSwitcherAt);
+        }
     }
 });
 
