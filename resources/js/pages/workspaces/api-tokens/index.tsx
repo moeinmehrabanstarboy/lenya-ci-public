@@ -114,7 +114,8 @@ export default function ApiTokensIndex({
                         title="ایجاد توکن"
                         description="توکن دسترسی محدود برای اتصال نرم‌افزار بیرونی ایجاد کنید."
                     >
-                        onSubmit={submit} className="mt-4 space-y-4">
+                        <form
+                            onSubmit={submit} className="mt-4 space-y-4">
                             <div>
                                 <Label htmlFor="token-name">نام اتصال</Label>
                                 <Input
