@@ -215,7 +215,7 @@ function DashboardHero({
                         <span>در یک نگاه.</span>
                     </h1>
                     <p className="dashboard-hero-description">
-                        از فضای شخصی تا کسب‌وکارها؛ وضعیت حساب، فضاها و شعبت را
+                        از فضای شخصی تا کسب‌وکارها؛ وضعیت حساب، فضاها و شعب را
                         در یک نمای شفاف ببین و مستقیم سراغ کاری برو که برایت مهم
                         است.
                     </p>
@@ -306,18 +306,27 @@ function DashboardHero({
                             </div>
                         </div>
 
-                        <div className="dashboard-overview-detail">
-                            <span>فضای کاری فعال</span>
-                            <strong title={activeContext}>
-                                {activeContext}
-                            </strong>
-                        </div>
-                        <div className="dashboard-overview-detail">
-                            <span>پلن حساب</span>
-                            <strong title={currentPlan}>{currentPlan}</strong>
-                        </div>
                     </div>
                 </aside>
+            </div>
+
+            <div className="dashboard-hero-footer">
+                <div>
+                    <span>فضای حساب</span>
+                    <strong title={activeTenant?.name ?? 'انتخاب نشده'}>
+                        {activeTenant?.name ?? 'انتخاب نشده'}
+                    </strong>
+                </div>
+                <div>
+                    <span>فضای کاری فعال</span>
+                    <strong title={activeWorkspace?.name ?? 'انتخاب نشده'}>
+                        {activeWorkspace?.name ?? 'انتخاب نشده'}
+                    </strong>
+                </div>
+                <div>
+                    <span>پلن فعلی</span>
+                    <strong title={currentPlan}>{currentPlan}</strong>
+                </div>
             </div>
         </section>
     );

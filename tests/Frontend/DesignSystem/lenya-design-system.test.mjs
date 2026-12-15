@@ -351,6 +351,10 @@ void test('shared utility classes keep their existing application contracts', ()
 
 void test('dashboard hero uses an editorial iOS-inspired layout with real account metrics', () => {
     assert.match(dashboardPage, /dashboard-hero-showcase/);
+    assert.match(dashboardPage, /dashboard-hero-footer/);
+    assert.match(dashboardPage, /activeTenant\?\.name \?\? 'انتخاب نشده'/);
+    assert.match(dashboardPage, /activeWorkspace\?\.name \?\? 'انتخاب نشده'/);
+    assert.match(dashboardCss, /\.dashboard-hero-footer/);
     assert.match(dashboardPage, /workspaceCount\.toLocaleString\('fa-IR'\)/);
     assert.match(dashboardPage, /businessCount\.toLocaleString\('fa-IR'\)/);
     assert.match(dashboardPage, /branchCount\.toLocaleString\('fa-IR'\)/);
