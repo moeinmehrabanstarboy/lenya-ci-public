@@ -55,9 +55,7 @@ export default function LiveElapsedTime({
             const previousElapsed =
                 previous.seconds +
                 (previous.running
-                    ? Math.floor(
-                          Math.max(0, now - previous.capturedAt) / 1000,
-                      )
+                    ? Math.floor(Math.max(0, now - previous.capturedAt) / 1000)
                     : 0);
             const nextInitialSeconds = safeSeconds(initialSeconds);
             const hasNewServerSnapshot =
@@ -95,7 +93,10 @@ export default function LiveElapsedTime({
 
     return (
         <span
-            className={['inline-flex items-center gap-1.5 tabular-nums', className]
+            className={[
+                'inline-flex items-center gap-1.5 tabular-nums',
+                className,
+            ]
                 .filter(Boolean)
                 .join(' ')}
             dir="ltr"
@@ -109,12 +110,14 @@ export default function LiveElapsedTime({
                 aria-label={'مدت زمان سپری‌شده ' + formatElapsed(elapsedSeconds)}
                 className="font-mono font-medium"
             >
-                {render ? render(elapsedSeconds) : formatElapsed(elapsedSeconds)}
+                {render
+                    ? render(elapsedSeconds)
+                    : formatElapsed(elapsedSeconds)}
             </span>
             {running && (
                 <span
                     aria-hidden="true"
-                    className="size-1.5 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none"
+                    className="size-1.5 animate-pulse rounded-full bg-emerald-500 motion-reduce:animate-none"
                 />
             )}
         </span>

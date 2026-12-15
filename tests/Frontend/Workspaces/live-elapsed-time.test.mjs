@@ -81,7 +81,9 @@ void test('restaurant kitchen queue shows time since the latest status event', (
 });
 
 void test('open cash register shifts show a live timer and closed shifts freeze', () => {
-    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
     const service = read('app/Services/Operations/SharedOperationsService.php');
 
     assert.match(page, /<LiveElapsedTime/);
