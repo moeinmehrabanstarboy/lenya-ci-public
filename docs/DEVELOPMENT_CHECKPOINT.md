@@ -3062,3 +3062,20 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 **CI:** آخرین CI قابل مشاهده برای HEAD قبلی `e6bb8e48d89f931b200c671d11a9f30ef836bd55` بود؛ گزارش آن در بخش قبل آمده است. برای HEAD جدید هنوز Workflow run یا Combined Status گزارش نشده؛ بنابراین Formatter، Frontend contracts، TypeScript و Build هنوز تأییدشده نیستند.
 **اقدام بعدی:** دریافت وضعیت runهای PR روی HEAD تازه؛ تکمیل Formatter/Frontend tests و اطمینان از تست PHP/MySQL/Security پس از آخرین تغییرات.
+
+
+### نتیجه همگام‌سازی اتمیک و فاکتور غیرصفر — 2026-12-15
+
+- HEAD فعلی development هنگام آخرین بررسی: `7302013178a8968616e685a7fbd4932822210eb2`.
+- دو اصلاح بعدی development در همین شاخه feature بازپیاده‌سازی شدند: حذف `preserveScroll/preserveState` از درخواست پایان نشست، و Redirect دقیق Backend به صفحه نشست‌ها.
+- Feature tests اکنون مقصد Redirect را برای پایان PC، retry همان پایان و پایان مسابقه بیلیارد/PlayStation صریح بررسی می‌کنند.
+- پیش از پایان PC و پایان مسابقه، ساعت تست یک ساعت جلو می‌رود تا فاکتور واقعی مبلغ مثبت تولید کند؛ تست وجود فاکتور `open` و مبلغ بزرگ‌تر از صفر را کنترل می‌کند. فاکتور عمداً باز می‌ماند تا کاربر پرداخت را جداگانه ثبت کند.
+- این تغییرات روی feature انجام شده‌اند؛ development و main دست‌نخورده هستند.
+
+#### وضعیت تست و CI تا این HEAD
+- آخرین workflow قابل مشاهده هنوز روی HEAD قدیمی‌تر `e6bb8e48d89f931b200c671d11a9f30ef836bd55` اجرا شده است؛ هیچ اجرای Actions برای commitهای feature بعدی از API گزارش نشده.
+- نتیجه آن اجرا: SQLite PHPUnit و MySQL 8.4 موفق؛ Formatter در دو فایل فرانت‌اند شکست خورده بود؛ به همین دلیل Frontend contract tests و build اجرا نشده بودند؛ Security audit و payment-gateway موفق بودند.
+- هیچ نتیجه CI برای HEAD فعلی feature را نباید موفق فرض کرد. آخرین Checkpoint این محدودیت را صریحاً ثبت می‌کند.
+- آخرین SHA کد بعد از این تغییر باید در Checkpoint commit نهایی ثبت شود.
+
+**اقدام بعدی:** اجرای تست‌های Frontend/TypeScript/Build و Formatter روی HEAD نهایی، یا فعال‌کردن PR CI با یک synchronize/reopen در صورت نیاز؛ سپس بررسی نتیجه واقعی و آماده‌سازی دریافت محلی.

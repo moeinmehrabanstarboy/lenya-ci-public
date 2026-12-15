@@ -89,6 +89,8 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertDatabaseCount('gaming_sessions', 1);
         $this->assertDatabaseCount('gaming_session_events', 1);
 
+        $this->travel(1)->hours();
+
         $this->patch(route('workspaces.gaming.sessions.end', [
             $workspace->getKey(),
             $branch->id,
@@ -96,10 +98,29 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'expected_revision' => 1,
             'idempotency_key' => 'gaming-end-request-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect(route('workspaces.gaming.sessions', [
+            $workspace->getKey(),
+            $branch->id,
+        ]))->assertSessionHasNoErrors();
 
         $completed = DB::table('gaming_sessions')->where('id', $session->id)->firstOrFail();
         $this->assertSame('completed', $completed->status);
+        $this->assertDatabaseHas('gaming_session_bills', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->id,
+            'session_id' => $session->id,
+            'status' => 'open',
+        ]);
+        $this->assertGreaterThan(
+            0,
+            (float) DB::table('gaming_session_bills')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('session_id', $session->id)
+                ->value('total_amount'),
+        );
         $this->assertSame(2, (int) $completed->revision);
         $this->assertNotNull($completed->ended_at);
         $this->assertNotNull($completed->duration_seconds);
@@ -130,7 +151,10 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'expected_revision' => 1,
             'idempotency_key' => 'gaming-end-request-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect(route('workspaces.gaming.sessions', [
+            $workspace->getKey(),
+            $branch->id,
+        ]))->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('gaming_sessions', 1);
         $this->assertDatabaseCount('gaming_session_events', 2);
@@ -1376,12 +1400,17 @@ class GamingSessionWorkflowTest extends TestCase
                 'session_id' => $session->id,
             ]);
 
+            $this->travel(1)->hours();
+
             $this->patch($endRoute, [
                 'expected_revision' => 1,
                 'winner_name' => $case['winner'],
                 'loser_name' => $case['loser'],
                 'idempotency_key' => 'gaming-result-end-'.$case['type'].'-01',
-            ])->assertRedirect()->assertSessionHasNoErrors();
+            ])->assertRedirect(route('workspaces.gaming.sessions', [
+                $workspace->getKey(),
+                $branch->id,
+            ]))->assertSessionHasNoErrors();
 
             $this->assertDatabaseHas('gaming_session_results', [
                 'tenant_id' => $tenant->getKey(),
@@ -1396,6 +1425,22 @@ class GamingSessionWorkflowTest extends TestCase
                 'id' => $session->id,
                 'status' => 'completed',
             ]);
+            $this->assertDatabaseHas('gaming_session_bills', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'session_id' => $session->id,
+                'status' => 'open',
+            ]);
+            $this->assertGreaterThan(
+                0,
+                (float) DB::table('gaming_session_bills')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('session_id', $session->id)
+                    ->value('total_amount'),
+            );
             $this->assertDatabaseHas('audit_events', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),

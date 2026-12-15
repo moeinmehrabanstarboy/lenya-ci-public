@@ -617,8 +617,6 @@ export default function GamingLiveOperations() {
                     : {}),
             },
             {
-                preserveScroll: true,
-                preserveState: true,
                 onSuccess: () => {
                     window.requestAnimationFrame(() => {
                         document
