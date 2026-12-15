@@ -2698,3 +2698,36 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge.
 
+
+
+## اصلاح باز/بسته‌نشدن کارت‌های فرم‌دار — 2026-12-15
+
+**شاخه:** development  
+**HEAD قبل از اصلاح:** 4dcf0fd28975f19e2a5ee9e6f03c67ee153d5e05  
+**main:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 — بدون تغییر.  
+**Merge / PR:** انجام نشده است.
+
+### علت ریشه‌ای
+- TaskDisclosure برای حفظ state و مقدار فیلدهای فرم از CollapsibleContent forceMount استفاده می‌کرد.
+- forceMount محتوای بسته را نیز در DOM نگه می‌دارد؛ اما وضعیت isOpen به ویژگی پنهان‌سازی خود محتوا متصل نشده بود. در نتیجه محتوای کارت در حالت بسته هم نمایش داده می‌شد و رفتار باز/بسته‌شدن عملاً درست نبود.
+
+### اصلاح انجام‌شده
+- ویژگی hidden={!isOpen} به CollapsibleContent افزوده شد تا وضعیت واقعی کارت بر نمایش محتوا اعمال شود.
+- ویژگی aria-hidden={!isOpen} اضافه شد تا محتوای بسته از درخت دسترس‌پذیری نیز کنار برود.
+- forceMount حفظ شد؛ بنابراین فرم از DOM حذف نمی‌شود و مقدارهای uncontrolled هنگام بستن کارت باقی می‌مانند.
+- تست قراردادی برای الزام هم‌زمان حفظ mount و پنهان‌سازی حالت بسته اضافه شد.
+
+### فایل‌های تغییرکرده
+- resources/js/components/workspaces/core/TaskDisclosure.tsx
+- tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
+
+### نتیجهٔ تست
+- تست‌های CI، TypeScript، formatter و build باید روی commit نهایی این اصلاح اجرا و نتیجهٔ واقعی در همین checkpoint ثبت شود.
+- بازبینی تعاملی محلی در WAMP هنوز توسط کاربر انجام نشده است.
+
+### اقدام بعدی
+1. اجرای workflowهای development و بررسی نتیجهٔ تست قراردادها، TypeScript، formatter و build.
+2. در صورت موفقیت، کنترل نهایی SHA شاخه‌ها و ثبت نتیجهٔ CI.
+3. بررسی دستی باز و بسته‌شدن کارت و ماندگاری مقادیر فرم پس از دریافت آخرین development در WAMP.
+
+**حاکمیت:** فقط development؛ main دست‌نخورده؛ بدون PR یا merge.
