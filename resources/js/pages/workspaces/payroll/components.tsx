@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type ComponentRow = {
     id: number;
     code: string;
@@ -98,9 +100,14 @@ export default function PayrollComponentsPage({
                 </header>
 
                 {canManage && (
+                    <BusinessTaskSection
+                    className="payroll-component-create-card"
+                    title="افزودن مولفه حقوق"
+                    description="مزایا یا کسورات را به کاتالوگ مولفه‌های حقوق اضافه کنید."
+                >
                     <form
                         onSubmit={submit}
-                        className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-2"
+                        className="grid gap-4  md:grid-cols-2"
                     >
                         <div className="space-y-2">
                             <Label htmlFor="component-code">کد یکتا</Label>
@@ -222,6 +229,7 @@ export default function PayrollComponentsPage({
                             </Button>
                         </div>
                     </form>
+                </BusinessTaskSection>
                 )}
 
                 <section className="overflow-hidden rounded-xl border">
