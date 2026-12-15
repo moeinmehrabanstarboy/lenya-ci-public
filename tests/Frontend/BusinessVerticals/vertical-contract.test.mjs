@@ -186,10 +186,18 @@ void test('gaming session page uses server-timed, revision-aware start and end o
     assert.ok(page.includes('idempotency_key: requestKey()'));
     assert.ok(page.includes('if (!props.canManage) return'));
     assert.ok(page.includes('زمان مرجع سرور'));
+    assert.ok(page.includes('stationSessionDialogId'));
+    assert.ok(page.includes('توقف و پایان نشست'));
+    assert.ok(page.includes('<DialogContent'));
+    assert.ok(page.includes('payBill(stationSessionDialog)'));
+    assert.ok(page.includes('stationSessionDialog.bill.remainingAmount'));
+    assert.ok(page.includes('preserveState: true'));
     assert.ok(controller.includes('public function startSession('));
     assert.ok(controller.includes('public function endSession('));
     assert.ok(routes.includes("Route::post('/stations/{station}/sessions'"));
     assert.ok(routes.includes("Route::patch('/sessions/{session}/end'"));
+    assert.ok(routes.includes("Route::post('/sessions/{session}/bills/{bill}/payments'"));
+    assert.ok(controller.includes('public function paySessionBill('));
     assert.doesNotMatch(page, /stationEvents\.map|sessionEvents\.map/);
     const reports = read(
         'resources/js/components/verticals/reports/operational-reports-page.tsx',
