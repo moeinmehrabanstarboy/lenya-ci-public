@@ -1670,7 +1670,9 @@ void test('payables payment form remains inside the shared disclosure-aware Card
 void test('gaming station dialog retains its completed session and records the payment destination method', () => {
     const page = readRaw('resources/js/pages/verticals/gaming/live/index.tsx');
     const service = readRaw('app/Services/Gaming/GamingCenterService.php');
-    const controller = readRaw('app/Http/Controllers/Workspaces/GamingCenterController.php');
+    const controller = readRaw(
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
+    );
     const endSession = page.slice(
         page.indexOf('function endSession('),
         page.indexOf('function correctSessionResult('),
