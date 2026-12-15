@@ -2582,3 +2582,60 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge.
 
+## ادامهٔ یکپارچه‌سازی کارت‌های فرم‌دار — به‌روزرسانی 2026-12-15
+
+**شاخه:** `development`  
+**آخرین commit کدنویسی و قالب‌بندی‌شده:** `5db91c70b3d276289f195c3e656f1c24557431a0`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — دست‌نخورده.  
+**سیاست:** بدون PR و بدون merge.
+
+### ادامهٔ کار نسبت به checkpoint قبلی
+- تمام کارت‌های متکی به `Card` مشترک، وقتی در درخت فرزندان خود فرم HTML دارند، به `TaskDisclosure` تبدیل می‌شوند؛ کارت‌های بدون فرم ظاهر معمولی قبلی را حفظ می‌کنند.
+- `Card.forceCollapsible` و `BusinessTaskCard.forceCollapsible` برای کارت‌هایی اضافه شدند که کنترل‌های فرم داخل کارت‌اند اما عنصر `<form>` در والد صفحه است. این حالت در `OrganizationSection` استفاده شده است.
+- فرم‌های ساخت/ویرایش سازمان، فرم تنظیمات فضای کاری، ثبت کارکرد، فیلتر گزارش حقوق، اصلاح حقوق و فرم‌های لغو/رد آن‌ها به رفتار جمع‌شونده یکسان منتقل شدند.
+- امور مالی شخصی و پرداختنی‌ها نیز در آزمون قراردادی به کارت مشترک مقید شده‌اند.
+- `TaskDisclosure` با `forceMount` محتوای بسته را mount‌شده نگه می‌دارد تا مقادیر فرم‌های uncontrolled با بستن کارت پاک نشوند.
+- فرم ایجاد دسته‌بندی دفترکل مجوز `canManageWorkspaceWide` را حفظ می‌کند؛ خطاهای فرم تو‌در‌تو نیز کارت والد را بی‌دلیل باز نمی‌کنند.
+- formatter خودکار، قالب‌بندی فایل‌های مشترک و تست‌ها را کامل کرد.
+
+### فایل‌های مهم تغییرکرده
+- `resources/js/components/ui/card.tsx`
+- `resources/js/components/workspaces/core/BusinessTaskCard.tsx`
+- `resources/js/components/workspaces/core/TaskDisclosure.tsx`
+- `resources/js/components/workspaces/core/OrganizationSection.tsx`
+- `resources/js/pages/workspaces/ledger/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/corrections/index.tsx`
+- `resources/js/pages/workspaces/payroll/reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/time-entries/index.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+
+### ثبت‌های مرتبط در development
+- `a452d858b6dcf0e59c3e0852f5625a9f70840788` — اصلاح مجوز دفترکل و خطاهای کارت تو‌در‌تو.
+- `f96e919ac48d7a499ff6d67875099025aace8ac3` — گسترش پوشش حقوق و تنظیمات.
+- `e7a9fe58118d889fccb29763d53ae7a96ba0f348` — کارت‌های فرم سازمان.
+- `4b55d63261b327556c1a3b75507024e7137fcc0f` — قالب‌بندی مؤلفه‌های کارت.
+- `11643be8297028fc6eb2711ee7a24f746b3a183b` — حفظ مقادیر فرم هنگام بستن کارت.
+- `5db91c70b3d276289f195c3e656f1c24557431a0` — commit خودکار formatter.
+
+### آزمون‌ها و وضعیت واقعی
+- Security audit روی `11643be8297028fc6eb2711ee7a24f746b3a183b`: موفق.
+- Formatter روی همان commit: موفق؛ تغییرات قالب‌بندی در `5db91c70b3d276289f195c3e656f1c24557431a0` ثبت شد.
+- PHPUnit کامل SQLite: موفق.
+- SQLite purchase receipt integrity: موفق.
+- آزمون زندهٔ Piper/Faster-Whisper فارسی: موفق.
+- اجرای کامل MySQL روی `11643be8297028fc6eb2711ee7a24f746b3a183b`: در حال اجرا هنگام ثبت این checkpoint.
+- regressionهای SQLite در مرحلهٔ اجرا هستند.
+- اجرای تازهٔ tests روی `5db91c70b3d276289f195c3e656f1c24557431a0` در صف است؛ اجرای قبلی شامل jobهای browser/Qwen بود که هنگام ثبت commit قالب‌بندی جدید لغو و با HEAD جدید دوباره صف‌بندی شدند.
+- بازبینی تعاملی ظاهری/RTL در WAMP محلی کاربر هنوز انجام نشده است.
+
+### اقدام بعدی
+1. پیگیری اجرای MySQL و regressionهای SQLite و workflow تست روی `5db91c70b3d276289f195c3e656f1c24557431a0`.
+2. بررسی نتیجهٔ static quality، frontend contract tests و build؛ رفع خطاهای واقعی و اجرای مجدد روی HEAD نهایی.
+3. به‌روزرسانی این checkpoint با نتایج نهایی و کنترل دوبارهٔ SHA شاخه‌ها.
+4. بررسی بصری باز/بسته‌شدن، فرم‌های چندگانه، ماندگاری مقدارها و RTL در WAMP محلی.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge.
+
