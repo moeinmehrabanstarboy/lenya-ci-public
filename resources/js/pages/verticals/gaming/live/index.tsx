@@ -286,6 +286,9 @@ export default function GamingLiveOperations() {
             { winnerName: string; loserName: string; reason: string }
         >
     >({});
+    const [matchResultCorrectionOpen, setMatchResultCorrectionOpen] = useState<
+        Record<number, boolean>
+    >({});
     const [notice, setNotice] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
@@ -627,6 +630,10 @@ export default function GamingLiveOperations() {
                             loserName,
                             reason: '',
                         },
+                    }));
+                    setMatchResultCorrectionOpen((current) => ({
+                        ...current,
+                        [session.id]: false,
                     }));
                 },
                 onError: () =>
@@ -2407,6 +2414,10 @@ export default function GamingLiveOperations() {
                                                     )}
                                                     {canCorrectMatchResults &&
                                                         matchResultsEnabled && (
+                                                            <div className="space-y-2 border-t pt-3">
+                                                                {matchResultCorrectionOpen[
+                                                                    session.id
+                                                                ] ? (
                                                             <form
                                                                 onSubmit={(
                                                                     event,
@@ -2416,7 +2427,11 @@ export default function GamingLiveOperations() {
                                                                         session,
                                                                     );
                                                                 }}
-                                                                className="grid gap-2 border-t pt-3 sm:grid-cols-2"
+                                                                id={
+                                                                    'gaming-result-correction-' +
+                                                                    session.id
+                                                                }
+                                                                className="grid gap-2 sm:grid-cols-2"
                                                             >
                                                                 <label className="grid gap-1 text-xs">
                                                                     برنده
@@ -2531,10 +2546,27 @@ export default function GamingLiveOperations() {
                                                                     />
                                                                 </label>
                                                                 <Button
+                                                                    type="button"
+                                                                    size="sm"
+                                                                    variant="ghost"
+                                                                    className="sm:col-span-1"
+                                                                    disabled={submitting}
+                                                                    onClick={() =>
+                                                                        setMatchResultCorrectionOpen(
+                                                                            (current) => ({
+                                                                                ...current,
+                                                                                [session.id]: false,
+                                                                            }),
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    انصراف
+                                                                </Button>
+                                                                <Button
                                                                     type="submit"
                                                                     size="sm"
                                                                     variant="outline"
-                                                                    className="sm:col-span-2"
+                                                                    className="sm:col-span-1"
                                                                     disabled={
                                                                         submitting ||
                                                                         !correctionDraft.winnerName.trim() ||
@@ -2556,6 +2588,29 @@ export default function GamingLiveOperations() {
                                                                     تاریخچه
                                                                 </Button>
                                                             </form>
+                                                                ) : (
+                                                                    <Button
+                                                                        type="button"
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        disabled={submitting}
+                                                                        aria-controls={
+                                                                            'gaming-result-correction-' +
+                                                                            session.id
+                                                                        }
+                                                                        onClick={() =>
+                                                                            setMatchResultCorrectionOpen(
+                                                                                (current) => ({
+                                                                                    ...current,
+                                                                                    [session.id]: true,
+                                                                                }),
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        اصلاح نتیجه
+                                                                    </Button>
+                                                                )}
+                                                            </div>
                                                         )}
                                                 </div>
                                             )}
