@@ -3102,3 +3102,21 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 **اعتبارسنجی:** این تغییر روی HEAD feature بعد از `4837c9eabdba2521d545941e44b82ceff6581613` اعمال شده است. هنوز CI روی HEAD قبلی اجرا نشده بود؛ اجرای دقیق HEAD جدید پس از ثبت باید جداگانه بررسی شود. اجرای WAMP/مرورگر محلی نیز انجام نشده است.
 **اقدام بعدی:** اجرای CI روی HEAD جدید و بررسی نتیجه PHPUnit، MySQL، Formatter، TypeScript، Frontend contracts، Build و Security.
+
+
+### وضعیت بازیابی و تحویل CI — آخرین بازبینی (2026-12-15)
+
+- HEAD feature پیش از ثبت این checkpoint: \`c2de4ca12deb9357af6c3c6181662e7649814f10\`.
+- آخرین HEAD مشاهده‌شده development: \`71cb498b53e1749cc4bb59f58e25c8312132be7b\`.
+- آخرین HEAD main: \`07fe48ae9e334db1a9d4c89b1adb380a08eaf424\`؛ بدون تغییر.
+- مقایسه فعلی: feature نسبت به development، 27 commit جلو و 22 commit عقب، merge-base برابر \`f4a50823ca42917fbe1b964582b06e82541b5682\`. development چندین تغییر موازی و merge مستقل (از جمله مأموریت رزرو هتل) دریافت کرده است. برای حفظ مأموریت مستقل، merge/rebase انجام نشد و نباید بدون اجازه انجام شود.
+- PR #155 بسته شده و ادغام نشده است. Draft PR #156 باز و ادغام‌نشده است و head آن \`c2de4ca12deb9357af6c3c6181662e7649814f10\` بوده است. PR صرفاً برای CI است.
+- GitHub Actions روی HEADهای جدید feature هنوز run یا check status ثبت نکرده؛ آخرین اجراهای قابل مشاهده روی HEAD قدیمی‌تر \`e6bb8e48d89f931b200c671d11a9f30ef836bd55\` هستند. بنابراین روی HEAD فعلی هیچ موفقیت تستی ادعا نمی‌شود.
+- نتایج همان HEAD قدیمی: Full SQLite PHPUnit، workflow regression، purchase receipt integrity و migration rollback/reapply موفق؛ MySQL 8.4 کامل موفق؛ security audit و payment-gateway موفق؛ اما Oxfmt در دو فایل فرانت‌اند شکست خورد و در نتیجه Frontend contracts و Build اجرا نشدند. پس این اجرا برای تحویل نهایی کافی نیست.
+- تغییر تکمیلی این مرحله: EnsureDefaultFinancialCategories اکنون از داخل مسیر مجاز پرداخت نشست و با Workspace tenant-scoped اجرا می‌شود؛ پرداخت به باز شدن قبلی صفحه دفتر مالی وابسته نیست. ورودی/خروجی غیرضروری incomeCategories نیز از داده عملیاتی گیم‌نت حذف شده است.
+- تست Feature دیگر دسته اجاره را دستی ایجاد نمی‌کند و به جای آن ایجاد خودکار و system بودن دسته را پس از نخستین پرداخت کنترل می‌کند. درخواست همچنان شناسه دستهٔ متفاوت را می‌فرستد تا نادیده گرفته شدن spoofing ثابت شود.
+- تست دستی WAMP/مرورگر و build روی سیستم کاربر انجام نشده است.
+
+**فایل‌های نهایی مأموریت:** app/Http/Controllers/Workspaces/GamingCenterController.php, app/Services/Gaming/GamingCenterService.php, resources/js/pages/verticals/gaming/live/index.tsx, tests/Feature/Gaming/GamingSessionWorkflowTest.php, tests/Frontend/BusinessVerticals/vertical-contract.test.mjs, و همین Checkpoint.
+
+**اقدام بعدی:** اجرای CI روی HEAD دقیق feature (SQLite, MySQL 8.4, Oxfmt, Pint, TypeScript, Frontend contracts, Build و Security)؛ اصلاح فقط شکست‌های واقعی در همین feature؛ سپس ثبت SHA نهایی و آماده‌سازی برای دریافت محلی. هیچ Merge یا rebase انجام نشود.
