@@ -867,7 +867,6 @@ class GamingSessionWorkflowTest extends TestCase
             ->firstOrFail();
 
         $this->post(route('workspaces.gaming.services.store', [$workspace->getKey(), $branch->id]), [
-            'code' => 'DRINK-02',
             'name' => 'آب معدنی',
             'category' => 'drink',
             'unit_name' => 'عدد',
@@ -879,7 +878,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
-            ->where('code', 'DRINK-02')
+            ->where('name', 'آب معدنی')
             ->firstOrFail();
 
         $this->post(route('workspaces.gaming.sessions.start', [
