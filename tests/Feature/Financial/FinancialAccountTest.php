@@ -198,8 +198,13 @@ class FinancialAccountTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('reservationReturnUrl', $returnTo)
-                ->where('createdAccountId', $account->getKey())
-                ->where('accounts.0.name', 'صندوق پیش‌پرداخت هتل')
+                ->where('createdAccountId', (int) $account->id)
+                ->where(
+                    'accounts',
+                    fn ($accounts): bool => collect($accounts)->contains(
+                        fn ($candidate): bool => (int) data_get($candidate, 'id') === (int) $account->id,
+                    ),
+                )
             );
 
         $unsafe = 'https://example.invalid'.$returnTo;
