@@ -1786,3 +1786,45 @@ Continue shared component/page-family review. Audit native radio/checkbox hit ar
 - Dashboard هنوز partial است تا build نهایی، مرور دستی مالک، Light/Dark و اندازه‌های display تأیید شوند.
 
 **اقدام بعدی:** اجرای `49445514031` و `49445437185` را تا پایان بررسی کن؛ در صورت failure log همان step را بخوان، سپس Checkpoint را با نتیجهٔ نهایی exact-SHA به‌روز کن. فقط development؛ main دست‌نخورده، بدون PR/merge.
+
+
+## نتیجهٔ اصلی frontend CI و production build — Dashboard premium (2026-12-15)
+
+**کد منبع آزموده‌شده:** `59dfdd96a940652fdc2e99e818f734633d0de0f0`
+**HEAD توسعه هنگام ثبت:** `2be188ae8fed965d963aead54d68c8f1b0cfe142` — این HEAD فقط Checkpoint مستندات را بعد از source SHA آزموده‌شده تغییر داده.
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### مراحل موفق روی exact source SHA
+Full tests [49445514031](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445514031):
+- Full SQLite PHPUnit: success.
+- SQLite purchase receipt integrity: success.
+- SQLite workflow regression: success.
+- SQLite migrations rollback/reapply: success.
+- PHP/Node setup و Composer install: success.
+- Frontend dependencies و Wayfinder definitions: success.
+- Static quality: success.
+- Public OpenAPI contract lint: success.
+- Frontend contract tests: success — footer contract restoration، live tenancy metrics، selected-filter token/contrast assertions شامل هستند.
+- Frontend production build: success.
+- SQLite loyalty regression: در آخرین poll هنوز in_progress بود؛ به‌محض تکمیل نتیجهٔ کل run را recheck کن. skipped jobهای live Qwen/Piper و assistant4 یا staging load، successful محسوب نمی‌شوند.
+
+### شواهد مستقل مکمل
+- MySQL 8.4 run [49445437185](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437185) روی `ec10424`: **completed/success**؛ migrations، complete Laravel suite و rollback/reapply موفق.
+- Dashboard/Workspace/Pricing/Accessibility Playwright [49445437225](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437225) روی `ec10424`: **completed/success**.
+- Settings RTL/responsive/accessibility Playwright [49445437191](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437191) روی `ec10424`: **completed/success**.
+- Security audit [49445437435](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437435) روی `ec10424`: **completed/success**.
+- Formatter [49445437268](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437268) روی `ec10424`: **completed/success**؛ commit `59dfdd9` فایل‌های Dashboard TSX/CSS را فقط format کرد.
+
+### وضعیت دقیق تحویل
+- Dashboard از نظر کد، قراردادهای frontend، static quality، OpenAPI و production build تأیید شده است.
+- Browser QA روی همان footer-restored UI پیش از format-only commit موفق شد.
+- تنها step باز در suite اصلی، SQLite loyalty regression است؛ باید تا complete شدن بررسی شود.
+- روی لپ‌تاپ مالک build یا مرور دستی `127.0.0.1:8000/dashboard` انجام نشده؛ من به localhost دستگاه او دسترسی ندارم.
+- پذیرش بصری دستی در دستگاه مالک، Light/Dark، viewportهای موبایل/تبلت/دسکتاپ و تأیید نهایی مالک همچنان لازم است. Dashboard در STATUS برابر partial می‌ماند تا این بازبینی واقعی انجام شود.
+
+### اقدام بعدی
+1. اجرای `49445514031` را تا پایان loyalty regression پیگیری و نتیجهٔ نهایی run را همین‌جا ثبت کن.
+2. مالک در لپ‌تاپ از شاخهٔ development به‌روز شود و build محلی/مرورگر را اجرا کند.
+3. بعد از دریافت screenshot یا شرح ایرادهای محلی، فقط همان بخش‌ها را روی development اصلاح کن.
+
+**حاکمیت:** فقط `development`؛ main `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` دست‌نخورده؛ بدون PR یا Merge؛ بدون force push/reset مخرب؛ بدون انتشار production.
