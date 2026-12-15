@@ -263,7 +263,7 @@ class GamingCenterController extends Controller
         GamingCenterService $gaming,
     ): RedirectResponse {
         $data = $request->validate([
-            'tariff_id' => ['required', 'integer', 'min:1'],
+            'tariff_id' => ['nullable', 'integer', 'min:1'],
             'time_package_id' => ['nullable', 'integer', 'min:1'],
             'reservation_id' => ['nullable', 'integer', 'min:1'],
             'waitlist_entry_id' => ['nullable', 'integer', 'min:1'],
@@ -274,7 +274,7 @@ class GamingCenterController extends Controller
             $workspace,
             $branch,
             $station,
-            (int) $data['tariff_id'],
+            isset($data['tariff_id']) ? (int) $data['tariff_id'] : null,
             $request->user(),
             $data['idempotency_key'],
             isset($data['reservation_id']) ? (int) $data['reservation_id'] : null,
