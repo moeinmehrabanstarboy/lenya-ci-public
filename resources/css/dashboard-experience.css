@@ -1215,22 +1215,14 @@
 }
 
 .dashboard-filter-button[aria-pressed='true'] {
-    border-color: color-mix(
-        in srgb,
-        var(--lenya-color-interactive) 50%,
-        var(--lenya-color-border)
-    );
-    background-color: var(--lenya-color-interactive);
-    color: white;
+    border-color: var(--lenya-color-interactive);
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
 }
 
 .dashboard-filter-button[aria-pressed='true'] span {
-    background-color: color-mix(
-        in srgb,
-        white 18%,
-        var(--lenya-color-interactive)
-    );
-    color: white;
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-interactive);
 }
 
 .dashboard-results-count {

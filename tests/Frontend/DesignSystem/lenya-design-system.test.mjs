@@ -365,6 +365,20 @@ void test('dashboard hero uses an editorial iOS-inspired layout with real accoun
         dashboardCss,
         /\.dashboard-filter-button\[aria-pressed='true'\]/,
     );
+    const selectedFilterStart = dashboardCss.lastIndexOf(
+        ".dashboard-filter-button[aria-pressed='true'] {",
+    );
+    const selectedFilterStyles =
+        dashboardCss.slice(selectedFilterStart).split("}")[0] ?? "";
+    assert.match(
+        selectedFilterStyles,
+        /background-color:\s*var\(--lenya-color-interactive-soft\)/,
+    );
+    assert.match(
+        selectedFilterStyles,
+        /color:\s*var\(--lenya-color-interactive\)/,
+    );
+    assert.doesNotMatch(selectedFilterStyles, /color:\s*white/);
     assert.doesNotMatch(dashboardCss, /backdrop-filter|filter:\s*blur/);
 });
 
