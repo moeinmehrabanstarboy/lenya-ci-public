@@ -168,8 +168,6 @@ type PageProps = {
     }[];
     stations: GamingStation[];
     sessions: GamingSession[];
-    stationEvents: GamingEvent[];
-    sessionEvents: GamingEvent[];
     tariffs: GamingTariff[];
     timePackages: GamingTimePackage[];
     catalogServices: GamingCatalogService[];
@@ -227,8 +225,6 @@ export default function GamingLiveOperations() {
         branch,
         stations,
         sessions,
-        stationEvents,
-        sessionEvents,
         tariffs,
         timePackages,
         catalogServices,
@@ -2005,96 +2001,6 @@ export default function GamingLiveOperations() {
                             </form>
                         </CardContent>
                     </Card>
-                )}
-
-                {(pageMode === 'all' ||
-                    pageMode === 'stations' ||
-                    pageMode === 'sessions') && (
-                    <section className="grid gap-4 xl:grid-cols-2">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>تاریخچه ایستگاه‌ها</CardTitle>
-                                <CardDescription>
-                                    آخرین تغییر وضعیت‌های ثبت‌شده در همین شعبه
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                {stationEvents.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        رویدادی ثبت نشده است.
-                                    </p>
-                                ) : (
-                                    stationEvents.map((event) => (
-                                        <div
-                                            key={event.id}
-                                            className="rounded-lg border p-3 text-sm"
-                                        >
-                                            <p className="font-medium">
-                                                ایستگاه #{event.stationId} ·{' '}
-                                                {stationStatus[
-                                                    event.fromStatus ?? ''
-                                                ] ?? 'ایجاد'}{' '}
-                                                ←{' '}
-                                                {stationStatus[
-                                                    event.toStatus
-                                                ] ?? event.toStatus}
-                                            </p>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                {new Date(
-                                                    event.occurredAt,
-                                                ).toLocaleString('fa-IR')}{' '}
-                                                · {event.actorName ?? 'کاربر'}
-                                            </p>
-                                            {event.reason && (
-                                                <p className="mt-1 text-xs text-muted-foreground">
-                                                    دلیل: {event.reason}
-                                                </p>
-                                            )}
-                                        </div>
-                                    ))
-                                )}
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>تاریخچه نشست‌ها</CardTitle>
-                                <CardDescription>
-                                    شروع و پایان نشست‌ها با زمان ثبت سرور
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                {sessionEvents.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        رویدادی ثبت نشده است.
-                                    </p>
-                                ) : (
-                                    sessionEvents.map((event) => (
-                                        <div
-                                            key={event.id}
-                                            className="rounded-lg border p-3 text-sm"
-                                        >
-                                            <p className="font-medium">
-                                                نشست #{event.sessionId} ·{' '}
-                                                {event.fromStatus ?? '—'} ←{' '}
-                                                {event.toStatus}
-                                            </p>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                {new Date(
-                                                    event.occurredAt,
-                                                ).toLocaleString('fa-IR')}{' '}
-                                                · {event.actorName ?? 'کاربر'}
-                                            </p>
-                                            {event.reason && (
-                                                <p className="mt-1 text-xs text-muted-foreground">
-                                                    دلیل: {event.reason}
-                                                </p>
-                                            )}
-                                        </div>
-                                    ))
-                                )}
-                            </CardContent>
-                        </Card>
-                    </section>
                 )}
 
                 {(pageMode === 'all' || pageMode === 'sessions') && (

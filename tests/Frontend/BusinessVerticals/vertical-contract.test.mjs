@@ -190,8 +190,11 @@ void test('gaming session page uses server-timed, revision-aware start and end o
     assert.ok(controller.includes('public function endSession('));
     assert.ok(routes.includes("Route::post('/stations/{station}/sessions'"));
     assert.ok(routes.includes("Route::patch('/sessions/{session}/end'"));
-    assert.ok(page.includes('stationEvents'));
-    assert.ok(page.includes('sessionEvents'));
+    assert.doesNotMatch(page, /stationEvents\.map|sessionEvents\.map/);
+    const reports = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    assert.match(reports, /gamingSessionHistory/);
+    assert.match(reports, /stationEvents\.map/);
+    assert.match(reports, /sessionEvents\.map/);
 });
 
 void test('hospitality reservations use the server for availability, creation, cancellation and check-in', () => {
@@ -356,8 +359,9 @@ void test('gaming station maintenance transitions require a reason and preserve 
     assert.ok(page.includes('!reason.trim()'));
     assert.ok(page.includes('expected_revision: station.revision'));
     assert.ok(page.includes('next_status: nextStatus'));
-    assert.ok(page.includes('stationEvents.map'));
     assert.ok(page.includes('if (!props.canManage) return'));
+    const reports = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    assert.match(reports, /stationEvents\.map/);
     assert.ok(controller.includes('public function updateStationStatus('));
     assert.ok(
         controller.includes("'reason' => ['required', 'string', 'min:2'"),
@@ -1180,4 +1184,22 @@ void test('gaming result correction fields stay collapsed until requested and af
         page,
         /setMatchResultCorrectionOpen\(\s*\(current\)\s*=>\s*\(\{\s*\.\.\.current,\s*\[\s*session\s*\.id\s*\]\s*:\s*false/,
     );
+});
+
+void test('gaming reports move histories off the active operations page and paginate completed sessions newest-first', () => {
+    const operationsPage = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    const reports = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    const reportService = read('app/Services/Workspaces/BuildVerticalOperationalReport.php');
+    const controller = read('app/Http/Controllers/Workspaces/VerticalOperationalReportController.php');
+
+    assert.doesNotMatch(operationsPage, /تاریخچه نشست‌ها|تاریخچه ایستگاه‌ها/);
+    assert.match(reports, /تاریخچه نشست‌ها/);
+    assert.match(reports, /تاریخچه ایستگاه‌ها/);
+    assert.match(reports, /۱۰ نشست قبلی/);
+    assert.match(reports, /تمام نشست‌ها/);
+    assert.match(reports, /session_limit: nextLimit/);
+    assert.match(reportService, /where\('sessions\.status', 'completed'\)/);
+    assert.match(reportService, /orderByDesc\('sessions\.ended_at'\)/);
+    assert.match(reportService, /sessionHistoryCount/);
+    assert.match(controller, /session_limit/);
 });

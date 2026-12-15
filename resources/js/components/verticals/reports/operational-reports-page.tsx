@@ -7,6 +7,10 @@ import {
     Coins,
     Package,
     Search,
+    Clock3,
+    Gamepad2,
+    History,
+    Monitor,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -30,7 +34,36 @@ export type OperationalReportProps = {
     subtitle: string;
     workspace: { id: number; name: string };
     branch: { id: number; name: string } | null;
-    filters: { from: string; to: string };
+    filters: { from: string; to: string; session_limit?: string };
+    gamingSessionHistory?: {
+        id: number;
+        stationName: string;
+        startedAt: string;
+        endedAt: string;
+        durationSeconds: number | null;
+        chargeAmount: string | null;
+        currency: string | null;
+    }[];
+    sessionHistoryCount?: number;
+    stationEvents?: {
+        id: number;
+        stationId: number;
+        stationName: string;
+        fromStatus: string | null;
+        toStatus: string;
+        reason: string | null;
+        actorName: string | null;
+        occurredAt: string;
+    }[];
+    sessionEvents?: {
+        id: number;
+        sessionId: number;
+        fromStatus: string | null;
+        toStatus: string;
+        reason: string | null;
+        actorName: string | null;
+        occurredAt: string;
+    }[];
     reportUrl: string;
     canViewFinancials: boolean;
     errors?: Record<string, string>;
@@ -49,12 +82,72 @@ export function OperationalReportsPage(props: OperationalReportProps) {
     const [to, setTo] = useState(props.filters.to);
     const [announcement, setAnnouncement] = useState('');
     const maximum = Math.max(1, ...props.trend.map((item) => item.count));
+    const sessionLimit = props.filters.session_limit ?? '5';
+    const sessionHistory = props.gamingSessionHistory ?? [];
+    const sessionHistoryCount = props.sessionHistoryCount ?? 0;
+    const stationEvents = props.stationEvents ?? [];
+    const sessionEvents = props.sessionEvents ?? [];
+
+    const changeSessionLimit = (nextLimit: string) => {
+        router.get(
+            props.reportUrl,
+            {
+                from: from || undefined,
+                to: to || undefined,
+                session_limit: nextLimit,
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                replace: true,
+                onSuccess: () =>
+                    setAnnouncement(
+                        nextLimit === 'all'
+                            ? 'تمام نشست‌های تکمیل‌شده بارگذاری شدند.'
+                            : '۱۰ نشست قبلی بارگذاری شد.',
+                    ),
+                onError: () =>
+                    setAnnouncement('بارگذاری تاریخچه نشست‌ها انجام نشد.'),
+            },
+        );
+    };
+
+    const formatSessionDuration = (seconds: number | null) => {
+        if (seconds === null) return 'مدت ثبت نشده';
+        const totalMinutes = Math.floor(Math.max(0, seconds) / 60);
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        return hours > 0
+            ? hours + ' ساعت و ' + minutes + ' دقیقه'
+            : totalMinutes + ' دقیقه';
+    };
+
+    const sessionStatusLabel = (status: string | null) =>
+        status === 'active'
+            ? 'فعال'
+            : status === 'completed'
+              ? 'پایان‌یافته'
+              : status ?? '—';
+
+    const stationStatusLabel = (status: string | null) =>
+        status === null
+            ? 'ایجاد'
+            : ({
+                  available: 'آماده',
+                  busy: 'مشغول',
+                  needs_review: 'نیازمند بررسی',
+                  out_of_service: 'خارج از سرویس',
+              } as Record<string, string>)[status] ?? status;
 
     const submitFilters = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         router.get(
             props.reportUrl,
-            { from: from || undefined, to: to || undefined },
+            {
+                from: from || undefined,
+                to: to || undefined,
+                session_limit: sessionLimit,
+            },
             {
                 preserveScroll: true,
                 preserveState: true,
@@ -236,6 +329,192 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                         </Card>
                     ))}
                 </section>
+
+                {props.gamingSessionHistory !== undefined && (
+                    <section
+                        className="grid min-w-0 gap-4 xl:grid-cols-[1.35fr_1fr]"
+                        aria-label="تاریخچه عملیات گیم‌نت"
+                    >
+                        <Card className="min-w-0">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-base">
+                                    <Gamepad2 className="size-4" />
+                                    تاریخچه نشست‌ها
+                                </CardTitle>
+                                <CardDescription>
+                                    نشست‌های پایان‌یافته بر اساس جدیدترین زمان اتمام مرتب شده‌اند.
+                                    {sessionHistoryCount > 0
+                                        ? ' ' + sessionHistoryCount + ' نشست در این بازه ثبت شده است.'
+                                        : ''}
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-3">
+                                {sessionHistory.length ? (
+                                    <ol className="space-y-2">
+                                        {sessionHistory.map((session, index) => (
+                                            <li
+                                                key={session.id}
+                                                className="rounded-xl border p-3"
+                                            >
+                                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <p className="font-semibold">
+                                                            {session.stationName}
+                                                        </p>
+                                                        <p className="mt-1 text-xs text-muted-foreground">
+                                                            نشست #{session.id}
+                                                            {index === 0 && sessionLimit !== '5' ? ' · آخرین نشست' : ''}
+                                                        </p>
+                                                    </div>
+                                                    <Badge variant="secondary">
+                                                        پایان‌یافته
+                                                    </Badge>
+                                                </div>
+                                                <div className="mt-3 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
+                                                    <p className="flex items-center gap-2">
+                                                        <Clock3 className="size-3.5 shrink-0" />
+                                                        پایان:
+                                                        <span className="font-medium text-foreground">
+                                                            {new Date(session.endedAt).toLocaleString('fa-IR')}
+                                                        </span>
+                                                    </p>
+                                                    <p className="flex items-center gap-2">
+                                                        <History className="size-3.5 shrink-0" />
+                                                        مدت:
+                                                        <span className="font-medium text-foreground">
+                                                            {formatSessionDuration(session.durationSeconds)}
+                                                        </span>
+                                                    </p>
+                                                </div>
+                                                {props.canViewFinancials &&
+                                                    session.chargeAmount !== null &&
+                                                    session.currency !== null && (
+                                                        <p className="mt-2 text-sm font-semibold tabular-nums">
+                                                            مبلغ ثبت‌شده: {formatCurrencyAmount(session.chargeAmount, session.currency)}
+                                                        </p>
+                                                    )}
+                                            </li>
+                                        ))}
+                                    </ol>
+                                ) : (
+                                    <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                                        نشست تکمیل‌شده‌ای در این بازه وجود ندارد.
+                                    </p>
+                                )}
+
+                                {sessionHistoryCount > sessionHistory.length && (
+                                    <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+                                        {sessionLimit !== 'all' && (
+                                            <>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        changeSessionLimit(
+                                                            String(Math.min(10000, (Number(sessionLimit) || 5) + 10)),
+                                                        )
+                                                    }
+                                                >
+                                                    ۱۰ نشست قبلی
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    onClick={() => changeSessionLimit('all')}
+                                                >
+                                                    تمام نشست‌ها
+                                                </Button>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+                                {sessionLimit === 'all' && sessionHistoryCount > 5 && (
+                                    <div className="border-t pt-3">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => changeSessionLimit('5')}
+                                        >
+                                            نمایش ۵ نشست اخیر
+                                        </Button>
+                                    </div>
+                                )}
+
+                                {sessionEvents.length > 0 && (
+                                    <details className="rounded-xl border px-3 py-2">
+                                        <summary className="cursor-pointer list-inside text-sm font-medium">
+                                            رویدادهای تغییر وضعیت نشست‌ها
+                                            <span className="mr-2 text-xs font-normal text-muted-foreground">
+                                                {sessionEvents.length} رویداد اخیر
+                                            </span>
+                                        </summary>
+                                        <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pe-1">
+                                            {sessionEvents.map((event) => (
+                                                <div key={event.id} className="rounded-lg bg-muted/40 p-3 text-xs">
+                                                    <p className="font-medium">
+                                                        نشست #{event.sessionId} · {sessionStatusLabel(event.fromStatus)} ← {sessionStatusLabel(event.toStatus)}
+                                                    </p>
+                                                    <p className="mt-1 text-muted-foreground">
+                                                        {new Date(event.occurredAt).toLocaleString('fa-IR')}
+                                                        {' · '}
+                                                        {event.actorName ?? 'کاربر'}
+                                                    </p>
+                                                    {event.reason && (
+                                                        <p className="mt-1 text-muted-foreground">
+                                                            دلیل: {event.reason}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </details>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        <Card className="min-w-0">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-base">
+                                    <Monitor className="size-4" />
+                                    تاریخچه ایستگاه‌ها
+                                </CardTitle>
+                                <CardDescription>
+                                    آخرین تغییر وضعیت‌های ثبت‌شده در این شعبه
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {stationEvents.length ? (
+                                    <div className="max-h-[28rem] space-y-2 overflow-y-auto pe-1">
+                                        {stationEvents.map((event) => (
+                                            <div key={event.id} className="rounded-lg border p-3 text-sm">
+                                                <p className="font-medium">
+                                                    {event.stationName} · {stationStatusLabel(event.fromStatus)} ← {stationStatusLabel(event.toStatus)}
+                                                </p>
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    {new Date(event.occurredAt).toLocaleString('fa-IR')}
+                                                    {' · '}
+                                                    {event.actorName ?? 'کاربر'}
+                                                </p>
+                                                {event.reason && (
+                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                        دلیل: {event.reason}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                                        تغییری برای ایستگاه‌های این شعبه ثبت نشده است.
+                                    </p>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </section>
+                )}
 
                 {props.canViewFinancials && (
                     <Card>

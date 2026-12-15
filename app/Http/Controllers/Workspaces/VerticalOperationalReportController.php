@@ -16,6 +16,7 @@ final class VerticalOperationalReportController extends Controller
         $filters = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
+            'session_limit' => ['nullable', 'regex:/^(?:[5-9]|[1-9][0-9]{1,3}|10000|all)$/'],
         ]);
 
         if (! empty($filters['from']) && ! empty($filters['to']) && $filters['from'] > $filters['to']) {

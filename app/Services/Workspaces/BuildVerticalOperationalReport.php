@@ -41,7 +41,7 @@ final class BuildVerticalOperationalReport
         $payload = match ($vertical) {
             'store' => $this->store($tenantId, $workspaceId, $branchIds, $canViewWorkspace, $canViewFinance, $fromUtc, $toExclusiveUtc),
             'restaurant' => $this->restaurant($tenantId, $workspaceId, (int) $branchId, $fromUtc, $toExclusiveUtc, $canViewFinance),
-            'gaming' => $this->gaming($tenantId, $workspaceId, (int) $branchId, $fromUtc, $toExclusiveUtc, $canViewFinance),
+            'gaming' => $this->gaming($tenantId, $workspaceId, (int) $branchId, $fromUtc, $toExclusiveUtc, $canViewFinance, (string) ($filters['session_limit'] ?? '5')),
             'hospitality' => $this->hospitality($tenantId, $workspaceId, (int) $branchId, $fromUtc, $toExclusiveUtc, $filters, $canViewFinance),
             default => abort(404),
         };
@@ -58,7 +58,11 @@ final class BuildVerticalOperationalReport
             'subtitle' => $titles[$vertical][1],
             'workspace' => ['id' => (int) $workspace->id, 'name' => $workspace->name],
             'branch' => $branch ? ['id' => (int) $branch->id, 'name' => $branch->name] : null,
-            'filters' => ['from' => $filters['from'] ?? '', 'to' => $filters['to'] ?? ''],
+            'filters' => [
+                'from' => $filters['from'] ?? '',
+                'to' => $filters['to'] ?? '',
+                'session_limit' => (string) ($filters['session_limit'] ?? '5'),
+            ],
             'reportUrl' => $reportUrl,
             'canViewFinancials' => $canViewFinance,
             'financialNote' => $vertical === 'store' ? 'فروش ناخالص ثبت‌شده؛ مبالغ برگشت از این شاخص کسر نشده‌اند.' : 'فقط پرداخت‌ها و تسویه‌های ثبت‌شده در دفتر مالی نمایش داده می‌شوند.',
@@ -445,6 +449,7 @@ final class BuildVerticalOperationalReport
         ?string $fromUtc,
         ?string $toExclusiveUtc,
         bool $canViewFinance,
+        string $sessionLimit,
     ): array {
         $sessions = DB::table('gaming_sessions')
             ->where('tenant_id', $tenantId)
@@ -466,6 +471,116 @@ final class BuildVerticalOperationalReport
                 ->where('branch_id', $branchId);
             $this->applyDates($payments, 'paid_at', $fromUtc, $toExclusiveUtc);
         }
+
+        $completedHistoryQuery = DB::table('gaming_sessions as sessions')
+            ->join('gaming_stations as stations', function ($join): void {
+                $join->on('stations.id', '=', 'sessions.station_id')
+                    ->on('stations.tenant_id', '=', 'sessions.tenant_id')
+                    ->on('stations.workspace_id', '=', 'sessions.workspace_id')
+                    ->on('stations.branch_id', '=', 'sessions.branch_id');
+            })
+            ->where('sessions.tenant_id', $tenantId)
+            ->where('sessions.workspace_id', $workspaceId)
+            ->where('sessions.branch_id', $branchId)
+            ->where('sessions.status', 'completed')
+            ->whereNotNull('sessions.ended_at');
+        $this->applyDates($completedHistoryQuery, 'sessions.ended_at', $fromUtc, $toExclusiveUtc);
+
+        $sessionHistoryCount = (clone $completedHistoryQuery)->count();
+        $sessionHistoryQuery = (clone $completedHistoryQuery)
+            ->select([
+                'sessions.id',
+                'stations.name as station_name',
+                'sessions.started_at',
+                'sessions.ended_at',
+                'sessions.duration_seconds',
+                ...($canViewFinance ? ['sessions.charge_amount', 'sessions.currency_snapshot'] : []),
+            ])
+            ->orderByDesc('sessions.ended_at')
+            ->orderByDesc('sessions.id');
+        if ($sessionLimit !== 'all') {
+            $sessionHistoryQuery->limit(max(5, min(10000, (int) $sessionLimit)));
+        }
+        $sessionHistory = $sessionHistoryQuery
+            ->get()
+            ->map(fn ($session): array => [
+                'id' => (int) $session->id,
+                'stationName' => (string) $session->station_name,
+                'startedAt' => (string) $session->started_at,
+                'endedAt' => (string) $session->ended_at,
+                'durationSeconds' => $session->duration_seconds === null ? null : (int) $session->duration_seconds,
+                'chargeAmount' => $canViewFinance && isset($session->charge_amount) ? (string) $session->charge_amount : null,
+                'currency' => $canViewFinance && isset($session->currency_snapshot) ? (string) $session->currency_snapshot : null,
+            ])
+            ->all();
+
+        $stationEvents = DB::table('gaming_station_events as events')
+            ->join('gaming_stations as stations', function ($join): void {
+                $join->on('stations.id', '=', 'events.station_id')
+                    ->on('stations.tenant_id', '=', 'events.tenant_id')
+                    ->on('stations.workspace_id', '=', 'events.workspace_id')
+                    ->on('stations.branch_id', '=', 'events.branch_id');
+            })
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenantId)
+            ->where('events.workspace_id', $workspaceId)
+            ->where('events.branch_id', $branchId);
+        $this->applyDates($stationEvents, 'events.occurred_at', $fromUtc, $toExclusiveUtc);
+        $stationEvents = $stationEvents
+            ->orderByDesc('events.occurred_at')
+            ->orderByDesc('events.id')
+            ->limit(100)
+            ->get([
+                'events.id',
+                'events.station_id',
+                'stations.name as station_name',
+                'events.from_status',
+                'events.to_status',
+                'events.reason',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ])
+            ->map(fn ($event): array => [
+                'id' => (int) $event->id,
+                'stationId' => (int) $event->station_id,
+                'stationName' => (string) $event->station_name,
+                'fromStatus' => $event->from_status,
+                'toStatus' => $event->to_status,
+                'reason' => $event->reason,
+                'actorName' => $event->actor_name,
+                'occurredAt' => (string) $event->occurred_at,
+            ])
+            ->all();
+
+        $sessionEvents = DB::table('gaming_session_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenantId)
+            ->where('events.workspace_id', $workspaceId)
+            ->where('events.branch_id', $branchId);
+        $this->applyDates($sessionEvents, 'events.occurred_at', $fromUtc, $toExclusiveUtc);
+        $sessionEvents = $sessionEvents
+            ->orderByDesc('events.occurred_at')
+            ->orderByDesc('events.id')
+            ->limit(100)
+            ->get([
+                'events.id',
+                'events.session_id',
+                'events.from_status',
+                'events.to_status',
+                'events.reason',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ])
+            ->map(fn ($event): array => [
+                'id' => (int) $event->id,
+                'sessionId' => (int) $event->session_id,
+                'fromStatus' => $event->from_status,
+                'toStatus' => $event->to_status,
+                'reason' => $event->reason,
+                'actorName' => $event->actor_name,
+                'occurredAt' => (string) $event->occurred_at,
+            ])
+            ->all();
 
         $topItems = DB::table('gaming_sessions as sessions')
             ->join('gaming_stations as stations', function ($join): void {
@@ -533,6 +648,10 @@ final class BuildVerticalOperationalReport
             'breakdown' => $topItems,
             'breakdownTitle' => 'ایستگاه‌ها بر اساس تعداد جلسه',
             'details' => [],
+            'gamingSessionHistory' => $sessionHistory,
+            'sessionHistoryCount' => (int) $sessionHistoryCount,
+            'stationEvents' => $stationEvents,
+            'sessionEvents' => $sessionEvents,
         ];
     }
 

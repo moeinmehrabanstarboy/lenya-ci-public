@@ -2237,3 +2237,40 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 
 - Static quality run `49581746850` found only a Pint `fully_qualified_strict_types` style issue on the regression test's Schema reference; it was changed to a normal `use Illuminate\\Support\\Facades\\Schema` import. Business logic and expected values did not change.
+
+
+## انتقال تاریخچه گیم‌نت به گزارش‌ها و نمایش مرحله‌ای نشست‌های تکمیل‌شده — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD ورودی:** `8fd203d50b4b187a33ec85205975cee85bc5cd69`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — در این تغییر دست‌نخورده می‌ماند.
+
+### تغییرات
+- دو پنل «تاریخچه نشست‌ها» و «تاریخچه ایستگاه‌ها» از صفحه عملیات زنده گیم‌نت برداشته می‌شوند تا نشست‌های فعال، پایان نشست و دریافت وجه بدون اسکرول غیرضروری در دسترس باشند.
+- داده‌های رویداد از payload صفحه عملیات حذف و در گزارش گیم‌نت، با محدودسازی tenant/workspace/branch و فیلتر بازه گزارش خوانده می‌شوند.
+- تاریخچه نشست‌ها اکنون نشست‌های تکمیل‌شده را بر اساس `ended_at DESC` مرتب می‌کند؛ ۵ نشست آخر در بارگذاری اولیه نمایش داده می‌شود.
+- «۱۰ نشست قبلی» تعداد موارد بارگذاری‌شده را هر بار ۱۰ مورد افزایش می‌دهد و «تمام نشست‌ها» فهرست کامل بازه را بارگذاری می‌کند. بازگشت به «۵ نشست اخیر» نیز در دسترس است.
+- رویدادهای تغییر وضعیت نشست‌ها در بخش بازشونده و تاریخچه ایستگاه‌ها در پنل دارای اسکرول داخلی نمایش داده می‌شوند.
+- مبلغ نشست فقط برای کاربری برگردانده و نمایش داده می‌شود که مجوز مالی دارد؛ بدون این مجوز هیچ فیلد مبلغ در پاسخ تاریخچه قرار نمی‌گیرد.
+- تست‌های feature و frontend contract برای ترتیب جدیدترین نشست، سقف ۵ مورد اولیه، بارگذاری همه موارد، انتقال تاریخچه و اعتبارسنجی حد نمایش اضافه/به‌روزرسانی شده‌اند.
+
+### فایل‌های تغییرکرده
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `app/Services/Gaming/GamingCenterService.php`
+- `app/Services/Workspaces/BuildVerticalOperationalReport.php`
+- `app/Http/Controllers/Workspaces/VerticalOperationalReportController.php`
+- `resources/js/components/verticals/reports/operational-reports-page.tsx`
+- `tests/Feature/VerticalReports/OperationalReportsTest.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- CI روی این commit پس از push شاخه اجرا می‌شود؛ نتایج formatter، frontend contract/build، PHPUnit، MySQL و security audit هنوز تأیید نشده‌اند.
+- تست محلی WAMP و بازبینی بصری مرورگر در این محیط اجرا نشده‌اند.
+
+### اقدام بعدی
+1. اجرای CI روی commit جدید و اصلاح هر شکست از log واقعی.
+2. بازبینی نهایی report page در مرورگر محلی، مخصوصاً ۵ نشست اولیه، «۱۰ نشست قبلی»، «تمام نشست‌ها» و بازنشانی به ۵ مورد.
+3. ثبت نتایج قطعی CI در همین Checkpoint.
+
+**حاکمیت:** فقط `development`؛ بدون commit/push/merge/rebase روی `main`؛ بدون PR یا ادغام؛ بدون تغییر داده عملیاتی.
