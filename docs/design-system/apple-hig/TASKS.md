@@ -398,3 +398,13 @@ Progress counters after this slice: 42 checked / 52 unchecked = 94 checklist ite
 ## Checkbox validation state — 2026-12-14
 - [x] Ensure invalid Checkbox state is visible on the centered visual mark in both unchecked and checked/indeterminate states.
 - [ ] Verify error state contrast and assistive-technology announcement during final QA.
+
+
+## Dashboard — بازطراحی شاخص و تجربهٔ iOS-inspired
+- [x] بازچینی Hero با سلسله‌مراتب تایپوگرافی قوی، سطح هویتی تیره و کارت خلاصهٔ حساب مبتنی بر دادهٔ واقعی.
+- [x] نمایش مجموع فضاهای در دسترس، کسب‌وکارها، شعب، فضای انتخاب‌شده و پلن جاری بدون داده یا نمودار ساختگی.
+- [x] ارتقای Stat tiles، نوار فیلتر segmented، سطح جست‌وجو و radius/spacing برای تجربهٔ منسجم‌تر.
+- [x] حفظ کنترل‌های موجود، WorkspaceTenantSwitcher، مسیرهای CTA، قابلیت‌ها، جست‌وجو، مرتب‌سازی و منطق فیلتر.
+- [ ] اجرای build و frontend contracts روی exact development SHA.
+- [ ] بررسی Dashboard در مرورگر واقعی در 360px، 768px و 1280px+، RTL، Light/Dark، focus، keyboard و reduced motion.
+- [ ] دریافت screenshot و تأیید مالک؛ تا آن زمان Dashboard همچنان partial است.

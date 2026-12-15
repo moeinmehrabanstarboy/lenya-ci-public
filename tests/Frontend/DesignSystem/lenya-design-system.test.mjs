@@ -349,6 +349,20 @@ void test('shared utility classes keep their existing application contracts', ()
     }
 });
 
+
+void test('dashboard hero uses an editorial iOS-inspired layout with real account metrics', () => {
+    assert.match(dashboardPage, /dashboard-hero-showcase/);
+    assert.match(dashboardPage, /workspaceCount\.toLocaleString\('fa-IR'\)/);
+    assert.match(dashboardPage, /businessCount\.toLocaleString\('fa-IR'\)/);
+    assert.match(dashboardPage, /branchCount\.toLocaleString\('fa-IR'\)/);
+    assert.match(dashboardPage, /dashboard-stat-card--/);
+    assert.match(dashboardCss, /dashboard-overview-card/);
+    assert.match(dashboardCss, /grid-template-columns:\s*minmax\(0, 1\.08fr\) minmax\(17rem, 0\.92fr\)/);
+    assert.match(dashboardCss, /@media \(max-width: 860px\)/);
+    assert.match(dashboardCss, /\.dashboard-filter-button\[aria-pressed='true'\]/);
+    assert.doesNotMatch(dashboardCss, /backdrop-filter|filter:\s*blur/);
+});
+
 void test('growth plan status labels use the semantic success token', () => {
     assert.ok(growthPlans.includes('text-[var(--lenya-color-success)]'));
 });

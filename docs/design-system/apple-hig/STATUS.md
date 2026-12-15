@@ -347,3 +347,11 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 ## Checkbox validation state — 2026-12-14
 - Added semantic danger-token border treatment for invalid Checkbox state, including checked and indeterminate visuals; the focus ring and existing `aria-invalid` semantics remain intact.
 - No form validation logic changed. Contrast and announcement verification remain pending.
+
+
+## Dashboard — ارتقای بصری iOS-inspired
+- Hero اکنون ترکیب دو ستونه با تمرکز روشن بر پیام، context فعال و یک کارت حساب داده‌محور است؛ در تبلت/موبایل به تک‌ستونه بازچینی می‌شود.
+- عددها صرفاً از tenancy فعلی محاسبه می‌شوند؛ هیچ مقدار فعالیت، رشد یا درصد ساختگی اضافه نشده است.
+- چهار شاخص با toneهای معنایی، سطوح مرتب و کنترل‌های segmented برای فیلترها برجسته‌تر شده‌اند.
+- راهنمای الهام‌گیری: سلسله‌مراتب، شعاع‌های هماهنگ، فضای تنفس و وضوح از Apple HIG؛ material شیشه‌ای فقط به‌صورت محدود و در navigation مناسب است، بنابراین در content panel داشبورد از blur/glass استفاده نشده است.
+- **وضعیت:** پیاده‌سازی کد انجام‌شده؛ build/contract CI و مرورگر/اسکرین‌شات محلی هنوز باید تأیید شوند. Dashboard تکمیل‌شده محسوب نمی‌شود.

@@ -53,14 +53,21 @@ function StatCard({
     value,
     icon,
     caption,
+    tone,
 }: {
     title: string;
     value: number;
     icon: ReactNode;
     caption: string;
+    tone: 'blue' | 'mint' | 'violet' | 'amber';
 }) {
     return (
-        <Card className="dashboard-stat-card" data-dashboard-reveal>
+        <Card
+            className={
+                'dashboard-stat-card dashboard-stat-card--' + tone
+            }
+            data-dashboard-reveal
+        >
             <CardContent className="flex items-center gap-4 p-5 sm:p-5">
                 <div className="dashboard-stat-icon">{icon}</div>
                 <div className="min-w-0">
@@ -171,12 +178,24 @@ function WorkspaceGroup({
 function DashboardHero({
     tenancy,
     canCreate,
+    workspaceCount,
+    businessCount,
+    branchCount,
 }: {
     tenancy: Tenancy;
     canCreate: boolean;
+    workspaceCount: number;
+    businessCount: number;
+    branchCount: number;
 }) {
     const activeWorkspace = tenancy.currentWorkspace;
     const activeTenant = tenancy.currentTenant;
+    const activeContext =
+        activeWorkspace?.name ??
+        activeTenant?.name ??
+        'هنوز فضای فعالی انتخاب نشده است';
+    const currentPlan =
+        tenancy.subscription?.plan.name ?? 'اطلاعات پلن در دسترس نیست';
 
     return (
         <section
@@ -191,16 +210,16 @@ function DashboardHero({
                         مرکز فرمان فضای کاری لنیا
                     </span>
                     <p className="dashboard-hero-overline">
-                        WORKSPACE CONTROL CENTER
+                        YOUR WORKSPACE, IN ONE PLACE
                     </p>
                     <h1 id="dashboard-title">
-                        همه‌چیز از اینجا،
-                        <span>در جریان است.</span>
+                        همه‌چیز،
+                        <span>در یک نگاه.</span>
                     </h1>
                     <p className="dashboard-hero-description">
-                        از فضای شخصی تا کسب‌وکارها؛ فضاها، شعب و مسیرهای
-                        مدیریتی‌ات را در یک نمای روشن دنبال کن و مستقیم به کاری
-                        که نیاز داری برو.
+                        از فضای شخصی تا کسب‌وکارها؛ وضعیت حساب، فضاها و شعبت را
+                        در یک نمای شفاف ببین و مستقیم سراغ کاری برو که برایت
+                        مهم است.
                     </p>
 
                     <div className="dashboard-hero-actions">
@@ -230,7 +249,7 @@ function DashboardHero({
                             variant="outline"
                             className="dashboard-secondary-action"
                         >
-                            <Link href="#workspaces">مشاهده فضاهای من</Link>
+                            <Link href="#workspaces">رفتن به فضاهای من</Link>
                         </Button>
                     </div>
 
@@ -239,33 +258,66 @@ function DashboardHero({
                             className="dashboard-context-dot"
                             aria-hidden="true"
                         />
-                        <span>
-                            {activeWorkspace
-                                ? 'فضای فعال: ' + activeWorkspace.name
-                                : activeTenant
-                                  ? 'فضای حساب: ' + activeTenant.name
-                                  : 'هنوز فضای حساب فعالی انتخاب نشده است'}
-                        </span>
+                        <span>فضای انتخاب‌شده: {activeContext}</span>
                     </div>
                 </div>
-            </div>
 
-            <div className="dashboard-hero-footer">
-                <div>
-                    <span>فضای حساب</span>
-                    <strong>{activeTenant?.name ?? 'انتخاب نشده'}</strong>
-                </div>
-                <div>
-                    <span>فضای کاری فعال</span>
-                    <strong>{activeWorkspace?.name ?? 'انتخاب نشده'}</strong>
-                </div>
-                <div>
-                    <span>پلن فعلی</span>
-                    <strong>
-                        {tenancy.subscription?.plan.name ??
-                            'اطلاعات در دسترس نیست'}
-                    </strong>
-                </div>
+                <aside
+                    className="dashboard-hero-showcase"
+                    aria-label="خلاصه وضعیت حساب"
+                >
+                    <div className="dashboard-hero-orbit" aria-hidden="true">
+                        <span className="dashboard-hero-orbit-core" />
+                        <span className="dashboard-hero-orbit-node dashboard-hero-orbit-node--top" />
+                        <span className="dashboard-hero-orbit-node dashboard-hero-orbit-node--side" />
+                    </div>
+
+                    <div className="dashboard-overview-card">
+                        <div className="dashboard-overview-head">
+                            <span className="dashboard-overview-label">
+                                نمای کلی حساب
+                            </span>
+                            <span className="dashboard-overview-status">
+                                <span aria-hidden="true" />
+                                فعال
+                            </span>
+                        </div>
+
+                        <div className="dashboard-overview-total">
+                            <strong>
+                                {workspaceCount.toLocaleString('fa-IR')}
+                            </strong>
+                            <span>فضای کاری در دسترس</span>
+                        </div>
+
+                        <div
+                            className="dashboard-overview-metrics"
+                            aria-label="آمار فضاهای کسب‌وکاری و شعب"
+                        >
+                            <div className="dashboard-overview-metric dashboard-overview-metric--business">
+                                <span>کسب‌وکارها</span>
+                                <strong>
+                                    {businessCount.toLocaleString('fa-IR')}
+                                </strong>
+                            </div>
+                            <div className="dashboard-overview-metric dashboard-overview-metric--branches">
+                                <span>مجموع شعب</span>
+                                <strong>
+                                    {branchCount.toLocaleString('fa-IR')}
+                                </strong>
+                            </div>
+                        </div>
+
+                        <div className="dashboard-overview-detail">
+                            <span>فضای کاری فعال</span>
+                            <strong title={activeContext}>{activeContext}</strong>
+                        </div>
+                        <div className="dashboard-overview-detail">
+                            <span>پلن حساب</span>
+                            <strong title={currentPlan}>{currentPlan}</strong>
+                        </div>
+                    </div>
+                </aside>
             </div>
         </section>
     );
@@ -533,7 +585,13 @@ export default function Dashboard() {
                 dir="rtl"
                 className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"
             >
-                <DashboardHero tenancy={tenancy} canCreate={canCreate} />
+                <DashboardHero
+                    tenancy={tenancy}
+                    canCreate={canCreate}
+                    workspaceCount={totalWorkspaceCount}
+                    businessCount={business.length}
+                    branchCount={totalBranches}
+                />
 
                 <section
                     className="dashboard-account-bar"
@@ -588,6 +646,7 @@ export default function Dashboard() {
                         title="فضاهای کاری فعال"
                         value={totalWorkspaceCount}
                         caption="فضاهای قابل استفاده در حساب"
+                        tone="blue"
                         icon={
                             <Building2 aria-hidden="true" className="size-5" />
                         }
@@ -596,6 +655,7 @@ export default function Dashboard() {
                         title="فضاهای شخصی"
                         value={personal.length}
                         caption="مدیریت امور شخصی"
+                        tone="mint"
                         icon={
                             <CircleUserRound
                                 aria-hidden="true"
@@ -607,12 +667,14 @@ export default function Dashboard() {
                         title="کسب‌وکارها"
                         value={business.length}
                         caption="فضاهای سازمانی"
+                        tone="violet"
                         icon={<Store aria-hidden="true" className="size-5" />}
                     />
                     <StatCard
                         title="مجموع شعب"
                         value={totalBranches}
                         caption="شعب ثبت‌شده در فضاها"
+                        tone="amber"
                         icon={
                             <Activity aria-hidden="true" className="size-5" />
                         }
