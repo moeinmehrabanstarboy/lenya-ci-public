@@ -1543,3 +1543,38 @@ Continue replacing remaining browser-native confirmations and reviewing shared d
 Continue shared component/page-family review. Audit native radio/checkbox hit areas and remaining confirmation flows, then finish the responsive, RTL, Light/Dark, keyboard and screen-reader implementation pass before final consolidated tests and defensive security review. Keep `main` unchanged; no merge or PR.
 
 **Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Final validation results and blockers (2026-12-15)
+
+**Latest source-code HEAD:** `534582349f133d37256064641fe6e1451f9dad84` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Final validation workflow:** [run 49425104214](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49425104214) — completed with **failure**.
+**Security audit:** [run 49425104200](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49425104200) — **success**.
+
+### Changes since the previous checkpoint
+- `resources/css/app.css`: darkened the light-theme muted foreground token to improve WCAG AA contrast.
+- `resources/css/app-ui-system.css`: strengthened the workspace destructive-warning text contrast by mixing the danger token with the content token.
+- `resources/js/components/app-header.tsx`:
+  - removed an unused `index` map parameter which failed the static lint gate;
+  - attempted Oxfmt normalization in two commits, including the single-argument map callback style.
+- Source commits in this slice: `83c19c996282fe0ed18812c765d4b73765ca3dd8`, `3af8507897ee317360bb775f864b4e2a44698652`, `f66805b46d83beae609ffe7262315b8525c1f0fb`, `cf80b5a48dbe137fbe7f886211e9251349319000`, `534582349f133d37256064641fe6e1451f9dad84`.
+
+### Final CI results on HEAD `534582349f`
+- **Passed:** full SQLite PHPUnit suite.
+- **Passed:** SQLite purchase-receipt integrity tests.
+- **Passed:** SQLite workflow regression tests.
+- **Passed:** migration rollback/reapply verification.
+- **Passed:** real Qwen3.5 Persian generation and function-call tests.
+- **Passed:** real Persian Piper + Faster-Whisper round-trip test.
+- **Passed:** dependency/security audit.
+- **Failed:** static quality gate. `vp check --no-fmt` passed with no lint warnings/errors, but `npm run format:check:changed` still reports Oxfmt formatting issues in `resources/js/components/app-header.tsx`. Because this gate failed, OpenAPI lint, frontend contract tests, frontend build and the separate SQLite loyalty regression job were skipped.
+- **Failed:** Assistant 4 browser/axe job. The first subtest, “clearly discloses externally approved API processing”, timed out waiting for the composer label `پیام خود را بنویسید`; diagnostic reported `composerCount: 0` on `/ai`. The remaining visible browser/axe subtests passed, including the axe scan, but the job as a whole failed.
+
+### Remaining work / next action
+1. Run the exact Oxfmt 0.76 formatter against `resources/js/components/app-header.tsx`, inspect its diff, apply only the formatter output and rerun `format:check:changed`.
+2. Diagnose why the approved-external-processing Assistant 4 fixture renders no composer. Inspect the runtime/rendered page and test preconditions; fix the root cause without weakening the assertion or bypassing accessibility checks.
+3. Rerun the full CI workflow on the resulting development HEAD. Confirm OpenAPI lint, frontend contracts, production build and remaining regression jobs now execute and pass.
+4. Only after all required gates pass, prepare the local-run instructions/package. Current branch is **not yet validated for local handoff**; do not describe it as a tested release.
+
+**Governance:** development only; `main` unchanged; no merge/PR; no force push/reset; no production mutation or public release.
