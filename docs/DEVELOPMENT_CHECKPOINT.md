@@ -3019,3 +3019,33 @@ php artisan serve --host=127.0.0.1 --port=8000
 4. پس از سبز شدن CI، شاخه را برای دریافت و آزمایش محلی آماده اعلام کن؛ تست دستی در WAMP همچنان باید در محیط کاربر انجام شود.
 
 **حاکمیت:** فقط شاخه `feature/martens-auto-rent-income-payment`؛ `development` و `main` تغییر مستقیم نمی‌گیرند؛ هیچ merge یا auto-merge انجام نشود.
+
+
+### ادامه مأموریت Martens — انتقال اصلاح مسیر تسویه و نتیجه CI (2026-12-15)
+
+- HEAD قبلی feature: `e6bb8e48d89f931b200c671d11a9f30ef836bd55`.
+- آخرین HEAD مشاهده‌شده development: `d91a725da1ce414c55aa36c10d0cbec068dca4fd`. اصلاح هدایت پس از پایان نشست و تست route مستقل نشست‌ها از development، در همین شاخه feature بازپیاده‌سازی شد؛ development تغییر داده نشد.
+- اصلاح انتقال‌یافته: اولویت Snapshot پنجره نسبت به props موقت، بستن Dialog پس از پایان موفق نشست، هدایت به `/sessions` و اسکرول به `#gaming-sessions`؛ شناسه ثابت به کارت نشست‌ها افزوده شد.
+- تست‌های Feature برای render شدن صفحه عملیاتی و route مستقل نشست‌ها پس از تکمیل نشست PC و پس از پایان نشست‌های دارای نتیجه مسابقه افزوده شدند؛ قرارداد Frontend نیز رفتار Snapshot و هدایت را بررسی می‌کند.
+- فرمت نهایی assertionهای جدید پنجره/Backend با خروجی Formatter هم‌راستا شد و whitespace باقی‌مانده از حذف select دسته پاک شد.
+
+#### نتایج CI روی HEAD قبلی `e6bb8e48d89f931b200c671d11a9f30ef836bd55`
+
+- `tests / quality`: شکست فقط در مرحله `format:check:changed` گزارش شد؛ Oxfmt دو فایل زیر را نیازمند فرمت اعلام کرد: `resources/js/pages/verticals/gaming/live/index.tsx` و `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`.
+- در همان job، Full SQLite PHPUnit، تست‌های purchase receipt integrity، workflow regression و migration rollback/reapply موفق شدند؛ `vp check --no-fmt` نیز بدون warning/lint روی 277 فایل موفق بود. به‌علت شکست formatter، frontend contract tests و build به مرحله اجرا نرسیدند.
+- `operations-mysql`: موفق؛ migrations روی MySQL 8.4، کل Laravel suite و rollback/reapply migrationها همگی موفق شدند.
+- `security-audit`: موفق.
+- `payment-gateway`: موفق.
+- `assistant1-non-moadian-review`: موفق.
+- `assistant-2-validation / quality`: همان شکست formatter را داشت؛ security و payment موفق، MySQL در همان لحظه هنوز در حال اجرا بود.
+- دو workflow اختصاصی Formatter برای شاخه‌های دیگر به‌دلیل شرط محدودکننده‌شان skipped شدند؛ این skippedها موفقیت Formatter محسوب نمی‌شوند.
+
+#### وضعیت PR و شاخه‌ها
+- Draft PR شماره 155 به مقصد `development` باز و ادغام‌نشده باقی مانده است: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/155
+- `main` همچنان روی `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` است و دست‌نخورده باقی مانده است.
+- این به‌روزرسانی‌ها فقط روی `feature/martens-auto-rent-income-payment` ثبت می‌شوند؛ هیچ Merge یا auto-merge انجام نشود.
+
+#### اقدام بعدی
+1. اجرای مجدد CI پس از push این اصلاحات و بررسی jobهای formatter، frontend contracts، TypeScript، production build، MySQL و security.
+2. در صورت باقی‌ماندن شکست Oxfmt، log همان job را بررسی و فقط فایل‌های اعلام‌شده را اصلاح کن.
+3. ثبت SHA نهایی و نتایج واقعی workflowها در همین Checkpoint؛ سپس تحویل شاخه برای آزمایش WAMP. آزمون دستی مرورگر همچنان باید در لپ‌تاپ کاربر انجام شود.

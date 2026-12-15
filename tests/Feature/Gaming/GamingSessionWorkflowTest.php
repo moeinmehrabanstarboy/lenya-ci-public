@@ -112,6 +112,17 @@ class GamingSessionWorkflowTest extends TestCase
             'revision' => 3,
         ]);
 
+        // The Inertia page must remain renderable after an active PC session
+        // becomes a completed session with an unpaid bill.
+        $this->get(route('workspaces.gaming.show', [
+            $workspace->getKey(),
+            $branch->id,
+        ]))->assertOk();
+        $this->get(route('workspaces.gaming.sessions', [
+            $workspace->getKey(),
+            $branch->id,
+        ]))->assertOk();
+
         $this->patch(route('workspaces.gaming.sessions.end', [
             $workspace->getKey(),
             $branch->id,
@@ -1391,6 +1402,17 @@ class GamingSessionWorkflowTest extends TestCase
                 'event_key' => 'gaming.session.result_recorded',
                 'subject_type' => 'gaming_session_result',
             ]);
+
+            // Rendering after both match-result and session completion is the
+            // server-side counterpart of the dialog's white-screen regression.
+            $this->get(route('workspaces.gaming.show', [
+                $workspace->getKey(),
+                $branch->id,
+            ]))->assertOk();
+            $this->get(route('workspaces.gaming.sessions', [
+                $workspace->getKey(),
+                $branch->id,
+            ]))->assertOk();
 
             $result = DB::table('gaming_session_results')
                 ->where('tenant_id', $tenant->getKey())

@@ -1667,22 +1667,44 @@ void test('gaming station dialog retains its completed session and records the p
     const service = readRaw('app/Services/Gaming/GamingCenterService.php');
 
     assert.match(page, /stationSessionDialogSnapshot/);
+    assert.match(
+        page,
+        /stationSessionDialogSnapshot\?\.id === stationSessionDialogId/,
+    );
     assert.match(page, /rememberSessionFromResponse\(page, session\.id\)/);
+    assert.match(page, /closeStationSessionDialog\(\)/);
+    assert.match(page, /router\.visit\(base \+ '\/sessions'/);
+    assert.match(page, /id="gaming-sessions"/);
     assert.match(page, /روش دریافت وجه و حساب مقصد/);
-    assert.match(page, /financialAccountTypeLabel\[\s*account\.type\s*\]/);
+    assert.match(page, /financialAccountTypeLabel\[\s*account\s*\.type\s*\]/);
     assert.match(page, /payment\.paymentMethod/);
+    assert.match(
+        page,
+        /session\.status === 'completed'[\s\S]*?payBill\(session\)/,
+    );
     assert.match(service, /\$recentCompletedSessions/);
     assert.match(service, /'paymentMethod' => \$paymentAccount\?->type/);
     assert.match(service, /'financialAccountName' => \$paymentAccount\?->name/);
 });
 
 void test('gaming session payments use a server-fixed rent category from both session entry points', () => {
-    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
-    const sessionsPage = read('resources/js/pages/verticals/gaming/sessions/index.tsx');
-    const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
-    const service = read('app/Services/Gaming/GamingCenterService.php');
+    const page = read(
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+    );
+    const sessionsPage = read(
+        'resources/js/pages/verticals/gaming/sessions/index.tsx',
+    );
+    const controller = read(
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
+    );
+    const service = read(
+        'app/Services/Gaming/GamingCenterService.php',
+    );
     const settlementStart = controller.indexOf('public function settleSession(');
-    const settlementEnd = controller.indexOf('public function endSession(', settlementStart);
+    const settlementEnd = controller.indexOf(
+        'public function endSession(',
+        settlementStart,
+    );
     const paymentStart = controller.indexOf('public function paySessionBill(');
     const settlementAction = controller.slice(settlementStart, settlementEnd);
     const paymentAction = controller.slice(paymentStart);
@@ -1698,9 +1720,18 @@ void test('gaming session payments use a server-fixed rent category from both se
     assert.match(page, /financial_account_id: Number\(accountId\)/);
     assert.doesNotMatch(settlementAction, /category_id/);
     assert.doesNotMatch(paymentAction, /category_id/);
-    assert.match(service, /public function settleSession\([\s\S]*?int \$financialAccountId,\s*string \$idempotencyKey/);
-    assert.match(service, /public function paySessionBill\([\s\S]*?\?int \$financialAccountId,\s*string \$amount/);
+    assert.match(
+        service,
+        /public function settleSession\([\s\S]*?int \$financialAccountId,\s*string \$idempotencyKey/,
+    );
+    assert.match(
+        service,
+        /public function paySessionBill\([\s\S]*?\?int \$financialAccountId,\s*string \$amount/,
+    );
     assert.match(service, /resolveRentIncomeCategoryId/);
     assert.match(service, /'name', 'اجاره دریافتی'/);
-    assert.match(service, /\$incomeCategoryId = \$this->resolveRentIncomeCategoryId/);
+    assert.match(
+        service,
+        /\$incomeCategoryId = \$this->resolveRentIncomeCategoryId/,
+    );
 });
