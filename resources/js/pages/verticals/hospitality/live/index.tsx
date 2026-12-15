@@ -4,12 +4,14 @@ import type { FormDataConvertible } from '@inertiajs/core';
 import { useMemo, useState, type FormEvent } from 'react';
 
 import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
+import TaskDisclosure from '@/components/workspaces/core/TaskDisclosure';
 import {
     BedDouble,
     CalendarDays,
     CheckCircle2,
     ClipboardList,
     CreditCard,
+    DoorOpen,
     Plus,
     RefreshCw,
     ShieldCheck,
@@ -1075,20 +1077,21 @@ export default function HospitalityLiveOperations() {
                 </div>
 
                 {pageMode === 'all' && (
-                    <section className="grid gap-4 xl:grid-cols-2">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    <BedDouble className="ml-2 inline size-5" />
-                                    تعریف نوع اتاق
-                                </CardTitle>
-                                <CardDescription>
-                                    نوع اتاق در سطح Workspace تعریف و در شعب
-                                    همان فضای کاری قابل استفاده است.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <form
+                    <section className="grid gap-3 xl:grid-cols-2">
+                        <TaskDisclosure
+                            title="تعریف نوع اتاق"
+                            description="نوع اتاق در فضای کاری تعریف و در شعب همان فضا استفاده می‌شود."
+                            icon={<BedDouble className="size-5" />}
+                            meta={`${props.roomTypes.length.toLocaleString('fa-IR')} نوع ثبت‌شده`}
+                            forceOpen={Boolean(
+                                props.errors?.name ||
+                                props.errors?.capacity ||
+                                props.errors?.bed_configuration ||
+                                props.errors?.amenities ||
+                                props.errors?.description
+                            )}
+                        >
+                            <form
                                     onSubmit={createRoomType}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
@@ -1169,7 +1172,7 @@ export default function HospitalityLiveOperations() {
                                         <Plus className="size-4" /> ثبت نوع اتاق
                                     </Button>
                                 </form>
-                                <div className="mt-4 flex flex-wrap gap-2">
+                            <div className="mt-4 flex flex-wrap gap-2">
                                     {props.roomTypes.map((type) => (
                                         <Badge
                                             key={type.id}
@@ -1183,18 +1186,20 @@ export default function HospitalityLiveOperations() {
                                         </Badge>
                                     ))}
                                 </div>
-                            </CardContent>
-                        </Card>
-
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>ثبت اتاق فیزیکی</CardTitle>
-                                <CardDescription>
-                                    شماره اتاق در هر شعبه یکتا است.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <form
+                        </TaskDisclosure>
+                        <TaskDisclosure
+                            title="ثبت اتاق فیزیکی"
+                            description="شماره اتاق در هر شعبه یکتا است؛ شماره تکراری پذیرفته نمی‌شود."
+                            icon={<DoorOpen className="size-5" />}
+                            meta={`${props.rooms.length.toLocaleString('fa-IR')} اتاق ثبت‌شده`}
+                            forceOpen={Boolean(
+                                props.errors?.room_number ||
+                                props.errors?.floor ||
+                                props.errors?.internal_note ||
+                                props.errors?.room_type_id
+                            )}
+                        >
+                            <form
                                     onSubmit={createRoom}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
@@ -1274,8 +1279,7 @@ export default function HospitalityLiveOperations() {
                                         <Plus className="size-4" /> ثبت اتاق
                                     </Button>
                                 </form>
-                            </CardContent>
-                        </Card>
+                        </TaskDisclosure>
                     </section>
                 )}
 
@@ -1337,14 +1341,29 @@ export default function HospitalityLiveOperations() {
                     {pageMode === 'all' && (
                         <Card>
                             <CardHeader>
-                                <CardTitle>تعریف تعرفه اتاق</CardTitle>
+                                <CardTitle>تعرفه‌های شعبه</CardTitle>
                                 <CardDescription>
-                                    تعرفه برای نوع اتاق و شعبه مشخص می‌شود؛
-                                    مالیات و تخفیف خارج از محاسبه هستند.
+                                    تعرفه‌های فعال را بررسی کنید یا تعرفه جدید ثبت کنید.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
-                                <form
+                                <TaskDisclosure
+                                    title="تعریف تعرفه اتاق"
+                                    description="نوع اتاق، مبلغ و بازه اعتبار را وارد کنید تا تعرفه جدید ثبت شود."
+                                    icon={<CreditCard className="size-5" />}
+                                    meta={`${props.rates.length.toLocaleString('fa-IR')} تعرفه ثبت‌شده`}
+                                    forceOpen={Boolean(
+                                        props.errors?.room_type_id ||
+                                        props.errors?.name ||
+                                        props.errors?.nightly_rate ||
+                                        props.errors?.valid_from ||
+                                        props.errors?.valid_until ||
+                                        props.errors?.minimum_nights ||
+                                        props.errors?.max_occupancy ||
+                                        props.errors?.rate
+                                    )}
+                                >
+                                    <form
                                     onSubmit={createRate}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
@@ -1469,6 +1488,7 @@ export default function HospitalityLiveOperations() {
                                         <Plus className="size-4" /> ثبت تعرفه
                                     </Button>
                                 </form>
+                                </TaskDisclosure>
                                 <div className="mt-4 space-y-3">
                                     <div
                                         role="group"
@@ -1587,19 +1607,27 @@ export default function HospitalityLiveOperations() {
                     )}
 
                     {(pageMode === 'all' || pageMode === 'reservations') && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    <CalendarDays className="ml-2 inline size-5" />
-                                    ثبت رزرو
-                                </CardTitle>
-                                <CardDescription>
-                                    تأیید نهایی و جلوگیری از هم‌پوشانی در تراکنش
-                                    سمت سرور انجام می‌شود.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <form
+                        <TaskDisclosure
+                            title="ثبت رزرو"
+                            description="ابتدا ظرفیت و تعرفه معتبر را بررسی کنید؛ هم‌پوشانی در سرور کنترل می‌شود."
+                            icon={<CalendarDays className="size-5" />}
+                            meta={
+                                availabilityRooms === null
+                                    ? 'ابتدا ظرفیت را بررسی کنید'
+                                    : `${availableRooms.length.toLocaleString('fa-IR')} اتاق آزاد`
+                            }
+                            forceOpen={Boolean(
+                                props.errors?.arrival_date ||
+                                props.errors?.departure_date ||
+                                props.errors?.guest_count ||
+                                props.errors?.room_id ||
+                                props.errors?.rate_id ||
+                                props.errors?.guest_name ||
+                                props.errors?.guest_email ||
+                                props.errors?.guest_phone
+                            )}
+                        >
+                            <form
                                     onSubmit={createReservation}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
@@ -1903,8 +1931,8 @@ export default function HospitalityLiveOperations() {
                                         <Plus className="size-4" /> ثبت رزرو
                                     </Button>
                                 </form>
-                            </CardContent>
-                        </Card>
+                        </TaskDisclosure>
+                    )}
                     )}
                 </section>
 
@@ -2918,18 +2946,20 @@ export default function HospitalityLiveOperations() {
 
                 {(pageMode === 'all' || pageMode === 'housekeeping') && (
                     <section className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    <ClipboardList className="ml-2 inline size-5" />
-                                    ایجاد وظیفه خانه‌داری
-                                </CardTitle>
-                                <CardDescription>
-                                    تکمیل نهایی فقط پس از بازرسی ثبت می‌شود.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <form
+<TaskDisclosure
+                            title="ایجاد وظیفه خانه‌داری"
+                            description="اتاق، نوع کار و اولویت را مشخص کنید؛ تکمیل نهایی پس از بازرسی ثبت می‌شود."
+                            icon={<ClipboardList className="size-5" />}
+                            meta={`${counts.openTasks.toLocaleString('fa-IR')} وظیفه باز`}
+                            forceOpen={Boolean(
+                                props.errors?.room_id ||
+                                props.errors?.task_type ||
+                                props.errors?.priority ||
+                                props.errors?.title ||
+                                props.errors?.description
+                            )}
+                        >
+                            <form
                                     onSubmit={createTask}
                                     className="space-y-3"
                                 >
@@ -3046,8 +3076,8 @@ export default function HospitalityLiveOperations() {
                                         <Plus className="size-4" /> ثبت وظیفه
                                     </Button>
                                 </form>
-                            </CardContent>
-                        </Card>
+                        </TaskDisclosure>
+
                         <Card>
                             <CardHeader>
                                 <CardTitle>
