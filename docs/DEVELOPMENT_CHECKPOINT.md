@@ -2639,3 +2639,62 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge.
 
+## نتیجهٔ نهایی یکپارچه‌سازی کارت‌های فرم‌دار — 2026-12-15
+
+**شاخهٔ کد تأییدشده:** `development`  
+**HEAD کد/تست‌شده:** `5915ddc35fe223b1f3d70834206de0d0821e85ea`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**Merge / PR:** انجام نشده است.
+
+### اصلاح نهایی بعد از checkpoint قبلی
+- import جاافتادهٔ `BusinessTaskSection` در `resources/js/pages/workspaces/cheques/index.tsx` اضافه شد؛ خطاهای TypeScript مربوط به چهار استفادهٔ این صفحه رفع شدند.
+- تست قراردادی کارت‌های سازمان به‌جای وابستگی به JSX تک‌خطی، با regex مقاوم در برابر قالب‌بندی چندخطی، `forceCollapsible` را بررسی می‌کند. شکست قبلی فقط از assertion شکننده بود؛ خودِ رفتار کارت درست بود.
+- formatter خودکار آخرین commit را بررسی و با موفقیت تکمیل کرد؛ تغییر اضافی نیاز نبود.
+
+### وضعیت CI روی HEAD کد `5915ddc35fe223b1f3d70834206de0d0821e85ea`
+همهٔ workflowهای مرتبط با همین commit موفق شدند:
+- Security audit: موفق.
+- Formatter: موفق.
+- تست‌های کامل SQLite / PHPUnit: موفق.
+- SQLite purchase receipt integrity: موفق.
+- SQLite workflow regression: موفق.
+- SQLite migration rollback/reapply: موفق.
+- TypeScript و static quality checks: موفق.
+- OpenAPI lint: موفق.
+- Frontend contract tests: **361 تست، 361 موفق، صفر شکست**.
+- Frontend production build: موفق.
+- SQLite loyalty regression: موفق.
+- Browser / Assistant 4 و axe validation: موفق.
+- Piper و Faster-Whisper round-trip فارسی: موفق.
+- Qwen3.5 Persian inference و tool calls: موفق.
+- Operations MySQL 8.4، تست کامل Laravel و migration rollback/reapply: موفق.
+
+### نتیجهٔ کار UI
+- کارت‌های فرم‌دار از primitive مشترک `Card` و `BusinessTaskCard` استفاده می‌کنند و با رفتار یکسان باز/بسته می‌شوند.
+- کارت‌های بدون فرم ظاهر عادی خود را حفظ می‌کنند.
+- فرم‌های سازمانی که فرم اصلی در والد است با `forceCollapsible` پوشش داده شده‌اند.
+- فرم‌های باقی‌ماندهٔ حقوق و دستمزد، گزارش‌ها، تنظیمات، چک‌ها، امور مالی شخصی و پرداختنی‌ها پوشش داده شده‌اند.
+- محتوای بستهٔ فرم‌ها mount باقی می‌ماند تا مقدارهای uncontrolled از بین نروند.
+- خطاهای validation فقط کارت مربوطه را باز می‌کنند؛ کارت‌های تو‌در‌تو به‌اشتباه والد را باز نمی‌کنند.
+- شرط مجوز فرم دسته‌بندی دفترکل حفظ شده است.
+
+### فایل‌های مهم در این مجموعه
+- `resources/js/components/ui/card.tsx`
+- `resources/js/components/workspaces/core/BusinessTaskCard.tsx`
+- `resources/js/components/workspaces/core/TaskDisclosure.tsx`
+- `resources/js/components/workspaces/core/OrganizationSection.tsx`
+- `resources/js/pages/workspaces/cheques/index.tsx`
+- `resources/js/pages/workspaces/ledger/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/corrections/index.tsx`
+- `resources/js/pages/workspaces/payroll/reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/time-entries/index.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+
+### کار باقی‌مانده
+- بازبینی تعاملی ظاهری/RTL و نگه‌داری مقدار فرم‌ها روی WAMP محلی کاربر هنوز از این محیط انجام نشده است و باید پس از pull کردن development بررسی شود.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge.
+
