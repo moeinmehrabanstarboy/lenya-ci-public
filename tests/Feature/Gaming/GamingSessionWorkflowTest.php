@@ -247,6 +247,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('name', 'ایستگاه چند تعرفه‌ای')
             ->firstOrFail();
 
+        app(CurrentTenant::class)->set($tenant);
         $foreignBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه تعرفه مستقل',
             'code' => 'AUTO-SECOND',
