@@ -3512,7 +3512,10 @@ export default function HospitalityLiveOperations() {
             </div>
 
             <Dialog open={accountGuideOpen} onOpenChange={setAccountGuideOpen}>
-                <DialogContent dir="rtl" className="w-full max-w-[min(94vw,38rem)] rounded-[1.75rem] border-border/70 bg-background/95 p-0 shadow-2xl backdrop-blur-xl">
+                <DialogContent
+                    dir="rtl"
+                    className="w-[calc(100%-2rem)] max-w-[38rem] rounded-[1.75rem] border-border/70 bg-background/95 p-0 shadow-2xl backdrop-blur-xl"
+                >
                     <div className="space-y-5 p-5 sm:p-7">
                         <DialogHeader className="space-y-3 text-right">
                             <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">

@@ -186,9 +186,9 @@ export default function WorkspaceFinancialAccounts({
                 preserveScroll: true,
                 onSuccess: () =>
                     form.reset(
-                    'name',
-                    'institution_name',
-                    'reference_hint',
+                        'name',
+                        'institution_name',
+                        'reference_hint',
                         'branch_id',
                     ),
             },
@@ -243,8 +243,15 @@ export default function WorkspaceFinancialAccounts({
                     <section className="relative isolate overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background p-5 shadow-sm sm:p-6">
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="space-y-1">
+                                {!canManage && (
+                                    <p className="text-sm leading-6 text-muted-foreground">
+                                        برای ساخت حساب مالی، از مالک فضای کاری درخواست دسترسی مدیریت حساب‌ها کنید.
+                                    </p>
+                                )}
                                 <p className="text-base font-semibold">
-                                    {createdAccount ? 'حساب مالی با موفقیت ایجاد شد' : 'بازگشت به ثبت رزرو هتل'}
+                                    {createdAccount
+                                        ? 'حساب مالی با موفقیت ایجاد شد'
+                                        : 'بازگشت به ثبت رزرو هتل'}
                                 </p>
                                 <p className="text-sm leading-6 text-muted-foreground">
                                     {createdAccount
