@@ -2,6 +2,8 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { formatPersianDate } from '@/lib/persian-calendar';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import TaskDisclosure from '@/components/workspaces/core/TaskDisclosure';
 
 type Employee = {
     id: number;
@@ -181,8 +183,11 @@ export default function WorkspacePayrollTimeEntriesPage() {
                     ))}
 
                 {props.canManage && (
-                    <section className="space-y-4 rounded-xl border p-4">
-                        <h2 className="font-semibold">ثبت ورودی کارکرد</h2>
+                    <BusinessTaskSection
+                        className="payroll-time-entry-create-card"
+                        title="ثبت ورودی کارکرد"
+                        description="ورودی حضور، مرخصی، غیبت یا اضافه‌کاری را برای پرسنل ثبت کنید."
+                    >
                         <form
                             onSubmit={submit}
                             className="grid gap-3 md:grid-cols-3"
@@ -374,7 +379,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                 بسازید.
                             </p>
                         )}
-                    </section>
+                    </BusinessTaskSection>
                 )}
 
                 <section className="space-y-3">
@@ -449,13 +454,18 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                         </button>
                                     </div>
                                     {rejectingEntryId === entry.id ? (
-                                        <form
+                                        <TaskDisclosure
+                                            title="رد ورودی کارکرد"
+                                            description="دلیل رد این ورودی را برای ثبت در سابقه وارد کنید."
+                                            defaultOpen
+                                        >
+<form
                                             id={'time-entry-reject-' + entry.id}
                                             onSubmit={(event) => {
                                                 event.preventDefault();
                                                 reject(entry);
                                             }}
-                                            className="space-y-2 rounded-lg border p-3"
+                                            className="space-y-2"
                                         >
                                             <label
                                                 htmlFor={
@@ -534,6 +544,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                                 </button>
                                             </div>
                                         </form>
+                                        </TaskDisclosure>
                                     ) : null}
                                 </div>
                             ) : null}

@@ -3,6 +3,7 @@ import { ArrowRight, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 
 import { formatCurrencyAmount } from '@/lib/finance';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 
 type Branch = { id: number; name: string };
 type CostCenter = { id: number; name: string; branch_id: number | null };
@@ -95,7 +96,11 @@ export default function WorkspacePayrollReportsIndex({
                     </div>
                 </header>
 
-                <section className="rounded-2xl border bg-card p-4 md:p-5">
+                <BusinessTaskSection
+                    className="payroll-report-filters-card"
+                    title="فیلترهای گزارش حقوق"
+                    description="بازه زمانی و نحوه تجمیع گزارش را مشخص کنید."
+                >
                     <form
                         method="get"
                         action={reportUrl}
@@ -179,7 +184,7 @@ export default function WorkspacePayrollReportsIndex({
                             </Link>
                         </div>
                     </form>
-                </section>
+                </BusinessTaskSection>
 
                 {postedCorrectionsIncluded ? (
                     <p className="rounded-lg border p-3 text-xs leading-6 text-muted-foreground">

@@ -75,6 +75,10 @@ on:
       - resources/js/pages/workspaces/members/index.tsx
       - resources/js/pages/workspaces/payroll/components.tsx
       - resources/js/pages/workspaces/payroll/contract-revisions.tsx
+      - resources/js/pages/workspaces/payroll/corrections/index.tsx
+      - resources/js/pages/workspaces/payroll/reports/index.tsx
+      - resources/js/pages/workspaces/payroll/time-entries/index.tsx
+      - resources/js/pages/workspaces/settings/edit.tsx
       - resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx
       - resources/js/pages/workspaces/tax-invoices/submissions/show.tsx
 
@@ -177,6 +181,10 @@ jobs:
             "resources/js/pages/workspaces/members/index.tsx"
             "resources/js/pages/workspaces/payroll/components.tsx"
             "resources/js/pages/workspaces/payroll/contract-revisions.tsx"
+            "resources/js/pages/workspaces/settings/edit.tsx"
+            "resources/js/pages/workspaces/payroll/time-entries/index.tsx"
+            "resources/js/pages/workspaces/payroll/reports/index.tsx"
+            "resources/js/pages/workspaces/payroll/corrections/index.tsx"
             "resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx"
             "resources/js/pages/workspaces/tax-invoices/submissions/show.tsx"
           )
@@ -263,6 +271,10 @@ jobs:
             "resources/js/pages/workspaces/members/index.tsx"
             "resources/js/pages/workspaces/payroll/components.tsx"
             "resources/js/pages/workspaces/payroll/contract-revisions.tsx"
+            "resources/js/pages/workspaces/settings/edit.tsx"
+            "resources/js/pages/workspaces/payroll/time-entries/index.tsx"
+            "resources/js/pages/workspaces/payroll/reports/index.tsx"
+            "resources/js/pages/workspaces/payroll/corrections/index.tsx"
             "resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx"
             "resources/js/pages/workspaces/tax-invoices/submissions/show.tsx"
           )

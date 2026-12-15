@@ -4,6 +4,8 @@ import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import TaskDisclosure from '@/components/workspaces/core/TaskDisclosure';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatPersianDate } from '@/lib/persian-calendar';
@@ -432,11 +434,12 @@ export default function PayrollCorrectionsIndex(props: Props) {
                     </p>
                 ) : null}
 
-                <section className="space-y-4 rounded-xl border p-4 md:p-5">
+                <BusinessTaskSection
+                    className="payroll-correction-draft-card"
+                    title="ساخت پیش‌نویس اصلاحیه"
+                    description="برای اصلاح دوره نهایی‌شده، دلیل مستند و ردیف‌های اصلاحی را ثبت کنید."
+                >
                     <div className="space-y-1">
-                        <h2 className="text-lg font-semibold">
-                            ساخت پیش‌نویس اصلاحیه
-                        </h2>
                         <p className="text-xs leading-6 text-muted-foreground">
                             فقط اجرای ثبت‌شده در دفترکل قابل انتخاب است. مقدار
                             تغییر هر حساب به‌صورت علامت‌دار ثبت می‌شود: مقدار مثبت
@@ -861,7 +864,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                             مجوز مدیریت و اصلاح حقوق برای ثبت پیش‌نویس لازم است.
                         </p>
                     ) : null}
-                </section>
+                </BusinessTaskSection>
 
                 <section className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1249,7 +1252,12 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                         correction.status === 'draft' &&
                                         correction.createdBy ===
                                             props.currentUserId ? (
-                                            <form
+                                            <TaskDisclosure
+                                                title="لغو پیش‌نویس اصلاحیه"
+                                                description="دلیل لغو این پیش‌نویس را برای ثبت در سابقه وارد کنید."
+                                                defaultOpen
+                                            >
+<form
                                                 onSubmit={(event) => {
                                                     event.preventDefault();
                                                     cancelForm.post(
@@ -1276,7 +1284,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                         },
                                                     );
                                                 }}
-                                                className="space-y-2 rounded-lg border p-3"
+                                                className="space-y-2"
                                             >
                                                 <Label htmlFor="payroll-correction-cancel-reason">
                                                     دلیل لغو پیش‌نویس
@@ -1332,11 +1340,17 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                     </Button>
                                                 </div>
                                             </form>
+                                            </TaskDisclosure>
                                         ) : null}
 
                                         {rejectingId === correction.id &&
                                         mayReview ? (
-                                            <form
+                                            <TaskDisclosure
+                                                title="رد اصلاحیه حقوق"
+                                                description="دلیل رد اصلاحیه را برای ثبت در تاریخچه وارد کنید."
+                                                defaultOpen
+                                            >
+<form
                                                 onSubmit={(event) => {
                                                     event.preventDefault();
                                                     rejectForm.post(
@@ -1359,7 +1373,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                         },
                                                     );
                                                 }}
-                                                className="space-y-2 rounded-lg border border-destructive/30 p-3"
+                                                className="space-y-2"
                                             >
                                                 <Label htmlFor="payroll-correction-reject-reason">
                                                     دلیل رد اصلاحیه
@@ -1397,6 +1411,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                     ثبت رد و دلیل
                                                 </Button>
                                             </form>
+                                            </TaskDisclosure>
                                         ) : null}
 
                                         <details className="rounded-lg border px-3 py-2">

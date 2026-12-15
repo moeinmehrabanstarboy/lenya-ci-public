@@ -7,6 +7,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import {
     Dialog,
     DialogContent,
@@ -72,7 +73,12 @@ export default function EditWorkspaceSettings({ workspace, canArchive }: Props) 
                     </p>
                 </header>
 
-                <form onSubmit={submit} className="workspace-settings-form space-y-5 rounded-xl border bg-card p-5 sm:p-6">
+                <BusinessTaskSection
+                    className="workspace-settings-form-card"
+                    title="تغییر نام فضای کاری"
+                    description="نام نمایشی فضای کاری را ویرایش کنید."
+                >
+                    <form onSubmit={submit} className="workspace-settings-form space-y-5">
                     <div className="space-y-2">
                         <Label htmlFor="workspace-name">نام فضای کاری</Label>
                         <Input
@@ -107,7 +113,8 @@ export default function EditWorkspaceSettings({ workspace, canArchive }: Props) 
                             {form.processing ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
                         </Button>
                     </div>
-                </form>
+                    </form>
+                </BusinessTaskSection>
 
                 {canArchive && (
                     <section className="workspace-settings-archive space-y-3 rounded-xl border border-destructive/30 p-5">

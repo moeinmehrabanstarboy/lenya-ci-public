@@ -1501,6 +1501,22 @@ void test('workspace task cards collapse all major form-bearing configuration se
             'payroll-contract-revision-card',
         ],
         [
+            'resources/js/pages/workspaces/payroll/corrections/index.tsx',
+            'payroll-correction-draft-card',
+        ],
+        [
+            'resources/js/pages/workspaces/payroll/reports/index.tsx',
+            'payroll-report-filters-card',
+        ],
+        [
+            'resources/js/pages/workspaces/payroll/time-entries/index.tsx',
+            'payroll-time-entry-create-card',
+        ],
+        [
+            'resources/js/pages/workspaces/settings/edit.tsx',
+            'workspace-settings-form-card',
+        ],
+        [
             'resources/js/pages/workspaces/payroll/index.tsx',
             'payroll-employee-create-card',
         ],
@@ -1541,6 +1557,26 @@ void test('workspace task cards collapse all major form-bearing configuration se
         );
     }
 
+    const payrollCorrections = readRaw(
+        'resources/js/pages/workspaces/payroll/corrections/index.tsx',
+    );
+    assert.match(
+        payrollCorrections,
+        /title="لغو پیش‌نویس اصلاحیه"[\s\S]*?defaultOpen/,
+    );
+    assert.match(
+        payrollCorrections,
+        /title="رد اصلاحیه حقوق"[\s\S]*?defaultOpen/,
+    );
+
+    const payrollTimeEntries = readRaw(
+        'resources/js/pages/workspaces/payroll/time-entries/index.tsx',
+    );
+    assert.match(
+        payrollTimeEntries,
+        /title="رد ورودی کارکرد"[\s\S]*?defaultOpen/,
+    );
+
     const ledger = readRaw('resources/js/pages/workspaces/ledger/index.tsx');
     const categoryStart = ledger.indexOf(
         'className="ledger-category-create-card"',
@@ -1556,4 +1592,39 @@ void test('workspace task cards collapse all major form-bearing configuration se
         'Category creation must remain permission-gated.',
     );
     assert.match(categorySection, /<\/form>\s*\)\}/);
+});
+
+
+void test('personal finance form cards use the shared disclosure-aware SectionCard', () => {
+    const pages = [
+        'resources/js/pages/verticals/personal-finance/accounts/index.tsx',
+        'resources/js/pages/verticals/personal-finance/budgets/index.tsx',
+        'resources/js/pages/verticals/personal-finance/goals/index.tsx',
+        'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
+        'resources/js/pages/verticals/personal-finance/reports/index.tsx',
+        'resources/js/pages/verticals/personal-finance/transactions/index.tsx',
+    ];
+
+    for (const path of pages) {
+        const page = readRaw(path);
+        assert.match(page, /finance-kit/);
+        assert.match(page, /<SectionCard\b/);
+        assert.match(page, /<form\b/);
+    }
+
+    const financeKit = readRaw(
+        'resources/js/components/verticals/personal-finance/finance-kit.tsx',
+    );
+    assert.match(financeKit, /export function SectionCard/);
+    assert.match(financeKit, /return <Card/);
+});
+
+void test('payables payment form remains inside the shared disclosure-aware Card', () => {
+    const page = readRaw(
+        'resources/js/pages/workspaces/financial-payables/index.tsx',
+    );
+    const cardStart = page.indexOf('<Card key={item.id}>');
+    const formStart = page.indexOf('<form', cardStart);
+    const cardEnd = page.indexOf('</Card>', formStart);
+    assert.ok(cardStart >= 0 && formStart > cardStart && cardEnd > formStart);
 });
