@@ -245,10 +245,10 @@ void test('dashboard filters, personal entry, shared workspaces, quota and archi
         'WorkspaceEmptyState',
         'archivedWorkspaces',
     ]) {
-    assert.match(
-        dashboardPage,
-        /personal:\s*filteredPersonal\.length\s*>\s*0\s*\|\|\s*!hasActiveWorkspaceFilters/,
-    );
+        assert.match(
+            dashboardPage,
+            /personal:\s*filteredPersonal\.length\s*>\s*0\s*\|\|\s*!hasActiveWorkspaceFilters/,
+        );
         assert.ok(
             dashboardPage.includes(contract),
             `Missing dashboard contract: ${contract}`,

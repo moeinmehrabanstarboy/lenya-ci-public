@@ -538,7 +538,6 @@
     }
 }
 
-
 /* Workspace creation flow: neutral, structured and responsive. */
 .workspace-onboarding-page {
     max-width: 68rem;
@@ -628,7 +627,8 @@
     font-variant-numeric: tabular-nums;
 }
 
-.workspace-onboarding-step[aria-current='step'] .workspace-onboarding-step-number {
+.workspace-onboarding-step[aria-current='step']
+    .workspace-onboarding-step-number {
     border-color: var(--lenya-color-interactive);
     background: var(--lenya-color-interactive);
     color: white;
@@ -684,7 +684,6 @@
     }
 }
 
-
 /* Shared workspace quota and empty-state surfaces. */
 .lenya-workspace-quota-notice {
     border-color: var(--lenya-color-border);
@@ -717,7 +716,6 @@
     background: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
 }
-
 
 /* Workspace branch management: consistent data and form surfaces. */
 .workspace-branches-page {
@@ -805,8 +803,16 @@
 }
 
 .workspace-branches-delete {
-    border-color: color-mix(in srgb, var(--lenya-color-danger) 36%, var(--lenya-color-border));
-    background: color-mix(in srgb, var(--lenya-color-danger) 6%, var(--lenya-color-surface));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-danger) 36%,
+        var(--lenya-color-border)
+    );
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-danger) 6%,
+        var(--lenya-color-surface)
+    );
 }
 
 .workspace-branch-card {
@@ -819,7 +825,11 @@
 }
 
 .workspace-branch-card:hover {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 38%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 38%,
+        var(--lenya-color-border)
+    );
 }
 
 .workspace-branch-card:focus-within {
@@ -845,7 +855,6 @@
         transition: none !important;
     }
 }
-
 
 /* Workspace organization and settings pages. */
 .workspace-organization-page,
@@ -889,9 +898,17 @@
 }
 
 .workspace-settings-archive {
-    border-color: color-mix(in srgb, var(--lenya-color-danger) 36%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-danger) 36%,
+        var(--lenya-color-border)
+    );
     border-radius: var(--lenya-radius-card);
-    background: color-mix(in srgb, var(--lenya-color-danger) 6%, var(--lenya-color-surface));
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-danger) 6%,
+        var(--lenya-color-surface)
+    );
 }
 
 @media (max-width: 639px) {
@@ -900,7 +917,6 @@
         border-radius: var(--lenya-radius-card);
     }
 }
-
 
 /* Workspace member administration surfaces. */
 .workspace-members-page {
@@ -971,7 +987,6 @@
         padding: 1rem;
     }
 }
-
 
 /* Branch-level member, transfer and reporting pages. */
 .workspace-branch-members-page,
@@ -1061,7 +1076,6 @@
     }
 }
 
-
 /* Shared Personal Finance shell for all eight finance pages. */
 .personal-finance-shell {
     color: var(--lenya-color-content);
@@ -1140,7 +1154,6 @@
         transition: none !important;
     }
 }
-
 
 /* Public landing and Growth admin surfaces. */
 .landing-page {
@@ -1256,7 +1269,6 @@
     }
 }
 
-
 /* Growth administration: shared page hierarchy and data surfaces. */
 .admin-growth-page {
     display: flex;
@@ -1304,21 +1316,19 @@
     box-shadow: none;
 }
 
-.admin-growth-page :where(
-    article.rounded-xl,
-    article.rounded-2xl,
-    section.rounded-xl,
-    section.rounded-2xl,
-    div.rounded-xl
-) {
+.admin-growth-page
+    :where(
+        article.rounded-xl,
+        article.rounded-2xl,
+        section.rounded-xl,
+        section.rounded-2xl,
+        div.rounded-xl
+    ) {
     border-color: var(--lenya-color-border);
 }
 
-.admin-growth-page :where(
-    input:not([type='checkbox']):not([type='radio']),
-    select,
-    textarea
-) {
+.admin-growth-page
+    :where(input:not([type='checkbox']):not([type='radio']), select, textarea) {
     border-color: var(--lenya-color-border);
     border-radius: var(--lenya-radius-control);
     background-color: var(--lenya-color-surface);
@@ -1326,7 +1336,8 @@
 }
 
 .admin-growth-page :where(input, select, textarea):focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--lenya-color-interactive) 70%, transparent);
+    outline: 2px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 70%, transparent);
     outline-offset: 2px;
 }
 
@@ -1349,7 +1360,6 @@
         transition: none !important;
     }
 }
-
 
 /* Compact mobile navigation; all public destinations remain keyboard reachable. */
 .landing-site-header {
@@ -1434,7 +1444,6 @@
     }
 }
 
-
 /* Application sidebar follows the same semantic navigation surfaces. */
 .lenya-app-sidebar [data-sidebar='sidebar'],
 [data-mobile='true'].lenya-app-sidebar-mobile {
@@ -1495,7 +1504,6 @@
     }
 }
 
-
 /* Screen-only preview styling; physical print output remains untouched. */
 @media screen {
     .lenya-print-preview {
@@ -1543,7 +1551,6 @@
         color: var(--lenya-color-interactive);
     }
 }
-
 
 /* Shared control geometry: consistent 44px interaction targets and token radii. */
 :where(
@@ -1655,7 +1662,6 @@ input[type='range'] {
     }
 }
 
-
 /* Shared cards, menus, sheets and feedback use one semantic surface language. */
 [data-slot='card'] {
     min-width: 0;
@@ -1732,7 +1738,6 @@ input[type='range'] {
     }
 }
 
-
 /* Dismiss controls in modal/sheet surfaces use comfortable touch targets. */
 :where(
     [data-slot='dialog-internal-close'],
@@ -1761,7 +1766,6 @@ input[type='range'] {
         transition: none !important;
     }
 }
-
 
 /* Segmented controls and navigation-menu items use the same touch geometry. */
 [data-slot='toggle-group-item'] {
@@ -1796,7 +1800,6 @@ input[type='range'] {
     }
 }
 
-
 /* Persian calendar popover and its month controls. */
 [data-slot='persian-date-calendar'] {
     border-color: var(--lenya-color-border);
@@ -1811,7 +1814,8 @@ input[type='range'] {
     background: var(--lenya-color-surface-secondary);
 }
 
-[data-slot='persian-date-calendar'] [aria-current='date']:not([aria-pressed='true']) {
+[data-slot='persian-date-calendar']
+    [aria-current='date']:not([aria-pressed='true']) {
     border-color: var(--lenya-color-interactive);
     background: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
@@ -1827,7 +1831,6 @@ input[type='range'] {
         transition: none !important;
     }
 }
-
 
 /* Navigation menus are distinct popovers, not unstyled browser overlays. */
 :where(
@@ -1871,7 +1874,6 @@ input[type='range'] {
         transition: none !important;
     }
 }
-
 
 /* Workspace and branch context switchers are high-frequency navigation controls. */
 .lenya-workspace-switch-select,
@@ -1928,7 +1930,6 @@ input[type='range'] {
     }
 }
 
-
 /* Sidebar layout top bar and workspace switcher context. */
 .lenya-app-sidebar-topbar {
     border-color: var(--lenya-color-border);
@@ -1957,7 +1958,6 @@ input[type='range'] {
     outline-offset: 3px;
 }
 
-
 /* Shared auth, inline feedback, heading, brand and appearance controls. */
 .lenya-input-error {
     color: var(--lenya-color-danger);
@@ -1974,7 +1974,8 @@ input[type='range'] {
     text-underline-offset: 0.25rem;
     transition:
         color var(--lenya-duration-fast) var(--lenya-easing-standard),
-        text-decoration-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+        text-decoration-color var(--lenya-duration-fast)
+            var(--lenya-easing-standard);
 }
 
 .lenya-text-link:hover {
@@ -2003,11 +2004,12 @@ input[type='range'] {
 }
 
 .lenya-app-logo-mark {
-    border: 1px solid color-mix(
-        in srgb,
-        var(--lenya-color-interactive) 24%,
-        var(--lenya-color-border)
-    );
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 24%,
+            var(--lenya-color-border)
+        );
     border-radius: var(--lenya-radius-control);
     background-color: var(--lenya-color-interactive);
     color: white;
@@ -2050,7 +2052,6 @@ input[type='range'] {
         transition: none !important;
     }
 }
-
 
 /* Account protection, recovery codes and passkey management surfaces. */
 .lenya-account-delete-warning {
@@ -2152,7 +2153,6 @@ input[type='range'] {
     }
 }
 
-
 /* Select options and sheet overlays complete the shared portal motion rules. */
 [data-slot='select-item'] {
     min-height: 2.75rem;
@@ -2180,7 +2180,6 @@ input[type='range'] {
         transition: none !important;
     }
 }
-
 
 /* Workflow return surface is informative, not an alert or destructive action. */
 .lenya-workflow-return-banner {
@@ -2217,7 +2216,6 @@ input[type='range'] {
     }
 }
 
-
 /* Manufacturing setup guide: clear neutral shell and explicit semantic statuses. */
 .lenya-manufacturing-guide-dialog {
     border-color: var(--lenya-color-border);
@@ -2249,12 +2247,20 @@ input[type='range'] {
 }
 
 .lenya-manufacturing-guide-status[data-status='ready'] {
-    background: color-mix(in srgb, var(--lenya-color-success) 12%, var(--lenya-color-surface));
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-success) 12%,
+        var(--lenya-color-surface)
+    );
     color: var(--lenya-color-success);
 }
 
 .lenya-manufacturing-guide-status[data-status='missing'] {
-    background: color-mix(in srgb, var(--lenya-color-warning) 14%, var(--lenya-color-surface));
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-warning) 14%,
+        var(--lenya-color-surface)
+    );
     color: var(--lenya-color-warning);
 }
 
