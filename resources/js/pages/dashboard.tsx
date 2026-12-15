@@ -63,9 +63,7 @@ function StatCard({
 }) {
     return (
         <Card
-            className={
-                'dashboard-stat-card dashboard-stat-card--' + tone
-            }
+            className={'dashboard-stat-card dashboard-stat-card--' + tone}
             data-dashboard-reveal
         >
             <CardContent className="flex items-center gap-4 p-5 sm:p-5">
@@ -218,8 +216,8 @@ function DashboardHero({
                     </h1>
                     <p className="dashboard-hero-description">
                         از فضای شخصی تا کسب‌وکارها؛ وضعیت حساب، فضاها و شعبت را
-                        در یک نمای شفاف ببین و مستقیم سراغ کاری برو که برایت
-                        مهم است.
+                        در یک نمای شفاف ببین و مستقیم سراغ کاری برو که برایت مهم
+                        است.
                     </p>
 
                     <div className="dashboard-hero-actions">
@@ -310,7 +308,9 @@ function DashboardHero({
 
                         <div className="dashboard-overview-detail">
                             <span>فضای کاری فعال</span>
-                            <strong title={activeContext}>{activeContext}</strong>
+                            <strong title={activeContext}>
+                                {activeContext}
+                            </strong>
                         </div>
                         <div className="dashboard-overview-detail">
                             <span>پلن حساب</span>
@@ -368,7 +368,10 @@ export default function Dashboard() {
         () =>
             [...collaborativeBusiness]
                 .filter((workspace) =>
-                    matchesWorkspaceSearch(workspace, normalizedWorkspaceSearch),
+                    matchesWorkspaceSearch(
+                        workspace,
+                        normalizedWorkspaceSearch,
+                    ),
                 )
                 .sort((a, b) =>
                     workspaceSort === 'branches'
@@ -516,20 +519,26 @@ export default function Dashboard() {
         () => ({
             // The authenticated user's own personal workspace is a permanent
             // entry point and is never hidden by business-family filters.
-            personal:
-                filteredPersonal.length > 0 || !hasActiveWorkspaceFilters,
+            personal: filteredPersonal.length > 0 || !hasActiveWorkspaceFilters,
             commercial:
-                (workspaceFilter === 'all' || workspaceFilter === 'commercial') &&
-                (familyWorkspaces.commercial.length > 0 || !normalizedWorkspaceSearch),
+                (workspaceFilter === 'all' ||
+                    workspaceFilter === 'commercial') &&
+                (familyWorkspaces.commercial.length > 0 ||
+                    !normalizedWorkspaceSearch),
             industrial:
-                (workspaceFilter === 'all' || workspaceFilter === 'industrial') &&
-                (familyWorkspaces.industrial.length > 0 || !normalizedWorkspaceSearch),
+                (workspaceFilter === 'all' ||
+                    workspaceFilter === 'industrial') &&
+                (familyWorkspaces.industrial.length > 0 ||
+                    !normalizedWorkspaceSearch),
             contracting:
-                (workspaceFilter === 'all' || workspaceFilter === 'contracting') &&
-                (familyWorkspaces.contracting.length > 0 || !normalizedWorkspaceSearch),
+                (workspaceFilter === 'all' ||
+                    workspaceFilter === 'contracting') &&
+                (familyWorkspaces.contracting.length > 0 ||
+                    !normalizedWorkspaceSearch),
             shared:
                 (workspaceFilter === 'all' || workspaceFilter === 'shared') &&
-                (filteredSharedBusiness.length > 0 || !normalizedWorkspaceSearch),
+                (filteredSharedBusiness.length > 0 ||
+                    !normalizedWorkspaceSearch),
         }),
         [
             familyWorkspaces,
@@ -742,21 +751,35 @@ export default function Dashboard() {
                                     بخش‌های مجاز همان فضا دسترسی پیدا کنی.
                                 </p>
                             </div>
-                            <p className="dashboard-results-count" aria-live="polite">
-                                نمایش <strong>{visibleWorkspaceCount.toLocaleString('fa-IR')}</strong> فضا
+                            <p
+                                className="dashboard-results-count"
+                                aria-live="polite"
+                            >
+                                نمایش{' '}
+                                <strong>
+                                    {visibleWorkspaceCount.toLocaleString(
+                                        'fa-IR',
+                                    )}
+                                </strong>{' '}
+                                فضا
                             </p>
                         </div>
 
                         <div className="dashboard-workspace-toolbar">
                             <div className="dashboard-workspace-toolbar-main">
                                 <label className="dashboard-search-field">
-                                    <Search aria-hidden="true" className="size-4" />
+                                    <Search
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
                                     <input
                                         type="search"
                                         dir="rtl"
                                         value={workspaceSearch}
                                         onChange={(event) =>
-                                            setWorkspaceSearch(event.target.value)
+                                            setWorkspaceSearch(
+                                                event.target.value,
+                                            )
                                         }
                                         placeholder="جست‌وجو در نام فضا، سازمان یا مالک"
                                         aria-label="جست‌وجوی فضای کاری"
@@ -776,7 +799,9 @@ export default function Dashboard() {
                                         }
                                     >
                                         <option value="name">نام فضا</option>
-                                        <option value="branches">تعداد شعب</option>
+                                        <option value="branches">
+                                            تعداد شعب
+                                        </option>
                                     </select>
                                 </label>
                                 {hasActiveWorkspaceFilters && (
@@ -814,23 +839,29 @@ export default function Dashboard() {
                                     >
                                         {option.label}
                                         <span>
-                                            {option.count.toLocaleString('fa-IR')}
+                                            {option.count.toLocaleString(
+                                                'fa-IR',
+                                            )}
                                         </span>
                                     </button>
                                 ))}
                             </div>
                         </div>
 
-                        {hasActiveWorkspaceFilters && visibleWorkspaceCount === 0 ? (
+                        {hasActiveWorkspaceFilters &&
+                        visibleWorkspaceCount === 0 ? (
                             <div className="dashboard-no-results" role="status">
                                 <div className="dashboard-no-results-icon">
-                                    <Search aria-hidden="true" className="size-5" />
+                                    <Search
+                                        aria-hidden="true"
+                                        className="size-5"
+                                    />
                                 </div>
                                 <div>
                                     <h3>فضایی با این مشخصات پیدا نشد</h3>
                                     <p>
-                                        عبارت جست‌وجو یا نوع فضای انتخاب‌شده را تغییر بده
-                                        تا نتایج بیشتری ببینی.
+                                        عبارت جست‌وجو یا نوع فضای انتخاب‌شده را
+                                        تغییر بده تا نتایج بیشتری ببینی.
                                     </p>
                                 </div>
                                 <Button
@@ -845,48 +876,50 @@ export default function Dashboard() {
                                 </Button>
                             </div>
                         ) : (
-                        <div className="space-y-8">
-                            {visibleGroups.personal && (
-                                <WorkspaceGroup
-                                    kind="personal"
-                                    title="فضای شخصی"
-                                    description="ورودی ثابت و رایگان امور شخصی شما؛ مستقل از پلن و Tenant انتخاب‌شده."
-                                    workspaces={filteredPersonal}
-                                />
-                            )}
-                            {visibleGroups.commercial && (
-                                <WorkspaceGroup
-                                    kind="commercial"
-                                    title="فضاهای تجاری"
-                                    description="فروشگاه، رستوران، کافه، گیم‌نت، هتل و اقامتگاه."
-                                    workspaces={familyWorkspaces.commercial}
-                                />
-                            )}
-                            {visibleGroups.industrial && (
-                                <WorkspaceGroup
-                                    kind="industrial"
-                                    title="فضاهای صنعتی"
-                                    description="کارخانه، کارگاه تولیدی، واحد تولید و مونتاژ."
-                                    workspaces={familyWorkspaces.industrial}
-                                />
-                            )}
-                            {visibleGroups.contracting && (
-                                <WorkspaceGroup
-                                    kind="contracting"
-                                    title="فضاهای پیمانکاری"
-                                    description="پیمانکار مستقل، شرکت پیمانکاری و مجموعه‌های پروژه‌محور."
-                                    workspaces={familyWorkspaces.contracting}
-                                />
-                            )}
-                            {visibleGroups.shared && (
-                                <WorkspaceGroup
-                                    kind="shared"
-                                    title="فضاهای مشارکتی"
-                                    description="فضاهایی که در آن‌ها عضو هستید اما مالک Workspace نیستید؛ نقش و مالک در هر کارت مشخص است."
-                                    workspaces={filteredSharedBusiness}
-                                />
-                            )}
-                        </div>
+                            <div className="space-y-8">
+                                {visibleGroups.personal && (
+                                    <WorkspaceGroup
+                                        kind="personal"
+                                        title="فضای شخصی"
+                                        description="ورودی ثابت و رایگان امور شخصی شما؛ مستقل از پلن و Tenant انتخاب‌شده."
+                                        workspaces={filteredPersonal}
+                                    />
+                                )}
+                                {visibleGroups.commercial && (
+                                    <WorkspaceGroup
+                                        kind="commercial"
+                                        title="فضاهای تجاری"
+                                        description="فروشگاه، رستوران، کافه، گیم‌نت، هتل و اقامتگاه."
+                                        workspaces={familyWorkspaces.commercial}
+                                    />
+                                )}
+                                {visibleGroups.industrial && (
+                                    <WorkspaceGroup
+                                        kind="industrial"
+                                        title="فضاهای صنعتی"
+                                        description="کارخانه، کارگاه تولیدی، واحد تولید و مونتاژ."
+                                        workspaces={familyWorkspaces.industrial}
+                                    />
+                                )}
+                                {visibleGroups.contracting && (
+                                    <WorkspaceGroup
+                                        kind="contracting"
+                                        title="فضاهای پیمانکاری"
+                                        description="پیمانکار مستقل، شرکت پیمانکاری و مجموعه‌های پروژه‌محور."
+                                        workspaces={
+                                            familyWorkspaces.contracting
+                                        }
+                                    />
+                                )}
+                                {visibleGroups.shared && (
+                                    <WorkspaceGroup
+                                        kind="shared"
+                                        title="فضاهای مشارکتی"
+                                        description="فضاهایی که در آن‌ها عضو هستید اما مالک Workspace نیستید؛ نقش و مالک در هر کارت مشخص است."
+                                        workspaces={filteredSharedBusiness}
+                                    />
+                                )}
+                            </div>
                         )}
                     </section>
                 )}

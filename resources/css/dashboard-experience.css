@@ -494,7 +494,6 @@
     }
 }
 
-
 /* Workspace directory toolbar and card refinements. */
 .dashboard-workspace-heading {
     display: flex;
@@ -567,7 +566,8 @@
 .dashboard-search-field:focus-within,
 .dashboard-sort-field:focus-within {
     border-color: var(--lenya-color-interactive);
-    outline: 2px solid color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
+    outline: 2px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
     outline-offset: 1px;
 }
 
@@ -655,7 +655,11 @@
 }
 
 .dashboard-workspace-item:hover {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 42%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 42%,
+        var(--lenya-color-border)
+    );
     transform: translateY(-2px);
 }
 
@@ -700,7 +704,6 @@
         transition: none !important;
     }
 }
-
 
 /* Workspace account, quota and ownership panels. */
 .lenya-workspace-quota-notice {
@@ -767,7 +770,6 @@
         flex: 1 1 auto;
     }
 }
-
 
 /* Premium iOS-inspired dashboard composition.
    Content remains on solid semantic surfaces; decorative geometry never obscures data. */
@@ -1118,7 +1120,8 @@
     aspect-ratio: 1;
     inset-block-end: -3.2rem;
     inset-inline-start: -2.2rem;
-    border: 1px solid color-mix(in srgb, var(--dashboard-stat-accent) 16%, transparent);
+    border: 1px solid
+        color-mix(in srgb, var(--dashboard-stat-accent) 16%, transparent);
     border-radius: 50%;
     content: '';
     pointer-events: none;
@@ -1131,17 +1134,29 @@
 
 .dashboard-stat-card--mint {
     --dashboard-stat-accent: var(--lenya-color-success);
-    --dashboard-stat-wash: color-mix(in srgb, var(--lenya-color-success) 11%, var(--lenya-color-surface));
+    --dashboard-stat-wash: color-mix(
+        in srgb,
+        var(--lenya-color-success) 11%,
+        var(--lenya-color-surface)
+    );
 }
 
 .dashboard-stat-card--violet {
     --dashboard-stat-accent: oklch(0.58 0.15 300);
-    --dashboard-stat-wash: color-mix(in srgb, oklch(0.58 0.15 300) 10%, var(--lenya-color-surface));
+    --dashboard-stat-wash: color-mix(
+        in srgb,
+        oklch(0.58 0.15 300) 10%,
+        var(--lenya-color-surface)
+    );
 }
 
 .dashboard-stat-card--amber {
     --dashboard-stat-accent: var(--lenya-color-warning);
-    --dashboard-stat-wash: color-mix(in srgb, var(--lenya-color-warning) 12%, var(--lenya-color-surface));
+    --dashboard-stat-wash: color-mix(
+        in srgb,
+        var(--lenya-color-warning) 12%,
+        var(--lenya-color-surface)
+    );
 }
 
 .dashboard-experience .dashboard-stat-card [data-slot='card-content'] {
@@ -1155,7 +1170,8 @@
 .dashboard-stat-icon {
     width: 3.15rem;
     height: 3.15rem;
-    border: 1px solid color-mix(in srgb, var(--dashboard-stat-accent) 22%, transparent);
+    border: 1px solid
+        color-mix(in srgb, var(--dashboard-stat-accent) 22%, transparent);
     border-radius: 1.05rem;
     background-color: var(--dashboard-stat-wash);
     color: var(--dashboard-stat-accent);
@@ -1199,13 +1215,21 @@
 }
 
 .dashboard-filter-button[aria-pressed='true'] {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 50%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 50%,
+        var(--lenya-color-border)
+    );
     background-color: var(--lenya-color-interactive);
     color: white;
 }
 
 .dashboard-filter-button[aria-pressed='true'] span {
-    background-color: color-mix(in srgb, white 18%, var(--lenya-color-interactive));
+    background-color: color-mix(
+        in srgb,
+        white 18%,
+        var(--lenya-color-interactive)
+    );
     color: white;
 }
 
