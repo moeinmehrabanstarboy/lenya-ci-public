@@ -714,6 +714,15 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('session_id', $session->id)
             ->firstOrFail();
 
+        $this->get(route('workspaces.gaming.data', [
+            $workspace->getKey(),
+            $branch->id,
+        ]))
+            ->assertOk()
+            ->assertJsonPath('sessions.0.status', 'completed')
+            ->assertJsonPath('sessions.0.bill.status', 'open')
+            ->assertJsonPath('stations.0.activeSession', null);
+
         $zeroMinorUnitCurrencies = [
             'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'IRR', 'JPY', 'KMF', 'KRW', 'PYG',
             'RWF', 'UGX', 'UYI', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
@@ -808,6 +817,14 @@ class GamingSessionWorkflowTest extends TestCase
         ]);
         $this->assertDatabaseCount('gaming_session_payments', 2);
         $this->assertDatabaseCount('ledger_entries', 2);
+        $this->get(route('workspaces.gaming.data', [
+            $workspace->getKey(),
+            $branch->id,
+        ]))
+            ->assertOk()
+            ->assertJsonPath('sessions.0.bill.status', 'settled')
+            ->assertJsonPath('sessions.0.payments.0.paymentMethod', 'cash')
+            ->assertJsonPath('sessions.0.payments.0.financialAccountName', 'صندوق گیم‌نت');
         $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.session.bill_paid', $bill->id);
     }
 

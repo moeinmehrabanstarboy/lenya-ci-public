@@ -60,6 +60,8 @@ type GamingPayment = {
     currency: string;
     paidAt: string;
     ledgerEntryId: number;
+    financialAccountName?: string | null;
+    paymentMethod?: string | null;
 };
 type GamingTimePackage = {
     id: number;
@@ -143,6 +145,7 @@ type GamingTariff = {
 type FinancialAccount = {
     id: number;
     name: string;
+    type: 'cash' | 'bank' | 'wallet' | 'other';
     currency: string;
     branch_id: number | null;
 };
@@ -186,6 +189,13 @@ type PageProps = {
     errors?: Record<string, string>;
     pageMode?: 'all' | 'sessions' | 'stations' | 'tariffs';
 };
+
+const financialAccountTypeLabel: Record<string, string> = {
+    cash: 'نقدی',
+    bank: 'حساب بانکی',
+    wallet: 'کیف پول',
+    other: 'سایر',
+  };
 
 const financialPriceLabel = (amount: string | null, currency: string) =>
     amount === null ? 'نیازمند مجوز مشاهده مالی' : amount + ' ' + currency;
@@ -299,13 +309,18 @@ export default function GamingLiveOperations() {
     const [stationSessionDialogId, setStationSessionDialogId] = useState<
         number | null
     >(null);
+    const [stationSessionDialogSnapshot, setStationSessionDialogSnapshot] =
+        useState<GamingSession | null>(null);
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const stationSessionDialog =
         stationSessionDialogId === null
             ? null
             : (sessions.find(
                   (session) => session.id === stationSessionDialogId,
-              ) ?? null);
+              ) ??
+              (stationSessionDialogSnapshot?.id === stationSessionDialogId
+                  ? stationSessionDialogSnapshot
+                  : null));
     const stationSessionDialogStation = stationSessionDialog
         ? stations.find(
               (station) => station.id === stationSessionDialog.stationId,
@@ -356,6 +371,24 @@ export default function GamingLiveOperations() {
               } as Record<string, string[]>
           )[selectedStationRecord.status] ?? [])
         : [];
+
+    function closeStationSessionDialog() {
+        setStationSessionDialogId(null);
+        setStationSessionDialogSnapshot(null);
+    }
+
+    function rememberSessionFromResponse(page: {
+        props: Record<string, unknown>;
+    }, sessionId: number) {
+        const responseProps = page.props as unknown as PageProps;
+        const refreshedSession = responseProps.sessions?.find(
+            (session) => session.id === sessionId,
+        );
+
+        if (refreshedSession) {
+            setStationSessionDialogSnapshot(refreshedSession);
+        }
+    }
 
     function createTariff(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -463,7 +496,8 @@ export default function GamingLiveOperations() {
             {
                 preserveScroll: true,
                 preserveState: true,
-                onSuccess: () => {
+                onSuccess: (page) => {
+                    rememberSessionFromResponse(page, session.id);
                     setNotice(
                         'خدمت جانبی به نشست افزوده شد؛ مبلغ در فاکتور تفصیلی ثبت می‌شود.',
                     );
@@ -588,11 +622,12 @@ export default function GamingLiveOperations() {
             {
                 preserveScroll: true,
                 preserveState: true,
-                onSuccess: () => {
+                onSuccess: (page) => {
+                    rememberSessionFromResponse(page, session.id);
                     setNotice(
                         requiresMatchResult
                             ? 'نشست پایان یافت و نتیجه مسابقه در Backend ثبت شد.'
-                            : 'پایان نشست و مبلغ بر اساس Snapshot تعرفه در سرور محاسبه شد.',
+                            : 'نشست پایان یافت؛ فاکتور نهایی آماده ثبت پرداخت است.',
                     );
                     setMatchResultDrafts((current) => ({
                         ...current,
@@ -837,8 +872,9 @@ export default function GamingLiveOperations() {
             {
                 preserveScroll: true,
                 preserveState: true,
-                onSuccess: () => {
-                    setNotice('پرداخت در دفترکل ثبت شد.');
+                onSuccess: (page) => {
+                    rememberSessionFromResponse(page, session.id);
+                    setNotice('پرداخت در دفترکل ثبت شد و مانده فاکتور به‌روز شد.');
                     setPaymentAmounts((current) => ({
                         ...current,
                         [session.id]: '',
@@ -1182,14 +1218,17 @@ export default function GamingLiveOperations() {
                                                             submitting ||
                                                             !props.canManage
                                                         }
-                                                        onClick={() =>
+                                                        onClick={() => {
+                                                            const activeSession =
+                                                                station.activeSession;
+                                                            if (!activeSession) return;
+                                                            setStationSessionDialogSnapshot(
+                                                                activeSession,
+                                                            );
                                                             setStationSessionDialogId(
-                                                                station
-                                                                    .activeSession
-                                                                    ?.id ??
-                                                                    null,
-                                                            )
-                                                        }
+                                                                activeSession.id,
+                                                            );
+                                                        }}
                                                     >
                                                         <Square className="size-4" />
                                                         توقف و پایان نشست
@@ -2914,12 +2953,24 @@ export default function GamingLiveOperations() {
                                                         <p key={payment.id}>
                                                             پرداخت{' '}
                                                             {payment.amount}{' '}
-                                                            {payment.currency} ·
-                                                            سند دفترکل #
-                                                            {
-                                                                payment.ledgerEntryId
-                                                            }{' '}
-                                                            ·{' '}
+                                                            {payment.currency}
+                                                            {payment.paymentMethod && (
+                                                                <>
+                                                                    {' · روش: '}
+                                                                    {financialAccountTypeLabel[
+                                                                        payment.paymentMethod
+                                                                    ] ?? 'سایر'}
+                                                                </>
+                                                            )}
+                                                            {payment.financialAccountName && (
+                                                                <>
+                                                                    {' · '}
+                                                                    {payment.financialAccountName}
+                                                                </>
+                                                            )}
+                                                            {' · سند دفترکل #'}
+                                                            {payment.ledgerEntryId}
+                                                            {' · '}
                                                             {new Date(
                                                                 payment.paidAt,
                                                             ).toLocaleString(
@@ -3274,7 +3325,7 @@ export default function GamingLiveOperations() {
                 <Dialog
                     open={stationSessionDialogId !== null}
                     onOpenChange={(open) => {
-                        if (!open) setStationSessionDialogId(null);
+                        if (!open) closeStationSessionDialog();
                     }}
                 >
                     <DialogContent
@@ -3647,9 +3698,7 @@ export default function GamingLiveOperations() {
                                                 variant="outline"
                                                 disabled={submitting}
                                                 onClick={() =>
-                                                    setStationSessionDialogId(
-                                                        null,
-                                                    )
+                                                    closeStationSessionDialog()
                                                 }
                                             >
                                                 انصراف
@@ -3814,9 +3863,13 @@ export default function GamingLiveOperations() {
                                                             </p>
                                                         )}
                                                         {props.canManageFinance && (
-                                                            <div className="grid gap-2 sm:grid-cols-2">
+                                                            <div className="space-y-2">
+                                                                <p className="text-xs font-medium text-muted-foreground">
+                                                                    روش دریافت وجه و حساب مقصد
+                                                                </p>
+                                                                <div className="grid gap-2 sm:grid-cols-2">
                                                                 <select
-                                                                    aria-label="حساب دریافت وجه"
+                                                                    aria-label="روش دریافت وجه و حساب مقصد"
                                                                     value={selectedPaymentAccountId(
                                                                         stationSessionDialog,
                                                                     )}
@@ -3838,9 +3891,7 @@ export default function GamingLiveOperations() {
                                                                     className="h-10 rounded-xl border bg-background px-3 text-sm"
                                                                 >
                                                                     <option value="">
-                                                                        انتخاب
-                                                                        حساب
-                                                                        دریافت
+                                                                        انتخاب روش دریافت
                                                                     </option>
                                                                     {paymentAccountOptions(
                                                                         stationSessionDialog,
@@ -3857,14 +3908,14 @@ export default function GamingLiveOperations() {
                                                                                 }
                                                                             >
                                                                                 {
-                                                                                    account.name
+                                                                                    financialAccountTypeLabel[
+                                                                                        account.type
+                                                                                    ] ?? 'سایر'
                                                                                 }
-                                                                                {
-                                                                                    ' · '
-                                                                                }
-                                                                                {
-                                                                                    account.currency
-                                                                                }
+                                                                                {' · '}
+                                                                                {account.name}
+                                                                                {' · '}
+                                                                                {account.currency}
                                                                             </option>
                                                                         ),
                                                                     )}
@@ -3915,6 +3966,7 @@ export default function GamingLiveOperations() {
                                                                         ),
                                                                     )}
                                                                 </select>
+                                                                </div>
                                                             </div>
                                                         )}
                                                         <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
@@ -4012,9 +4064,7 @@ export default function GamingLiveOperations() {
                                                 type="button"
                                                 variant="outline"
                                                 onClick={() =>
-                                                    setStationSessionDialogId(
-                                                        null,
-                                                    )
+                                                    closeStationSessionDialog()
                                                 }
                                             >
                                                 بستن
@@ -4038,7 +4088,7 @@ export default function GamingLiveOperations() {
                                     <Button
                                         type="button"
                                         onClick={() =>
-                                            setStationSessionDialogId(null)
+                                            closeStationSessionDialog()
                                         }
                                     >
                                         بستن

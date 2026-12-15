@@ -881,7 +881,20 @@ class GamingCenterService
             ->where('branch_id', $branch->id)
             ->where('status', 'active')
             ->get($sessionColumns);
-        $sessions = $recentSessions->concat($activeSessions)->unique('id')->values();
+        $recentCompletedSessions = DB::table('gaming_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('status', 'completed')
+            ->whereNotNull('ended_at')
+            ->orderByDesc('ended_at')
+            ->limit(100)
+            ->get($sessionColumns);
+        $sessions = $recentSessions
+            ->concat($activeSessions)
+            ->concat($recentCompletedSessions)
+            ->unique('id')
+            ->values();
 
         $sessionResults = Schema::hasTable('gaming_session_results')
             ? DB::table('gaming_session_results')
@@ -1030,6 +1043,20 @@ class GamingCenterService
                 ->get()
                 ->groupBy('session_id')
             : collect();
+        $paymentAccountIds = $sessionPayments
+            ->flatten(1)
+            ->pluck('financial_account_id')
+            ->filter()
+            ->unique()
+            ->values();
+        $paymentAccounts = $canViewFinance && $paymentAccountIds->isNotEmpty()
+            ? DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $paymentAccountIds)
+                ->get(['id', 'name', 'type'])
+                ->keyBy('id')
+            : collect();
 
         $sessionBills = $canReadSessionInvoices
             ? DB::table('gaming_session_bills')
@@ -1062,7 +1089,7 @@ class GamingCenterService
                     $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
                 })
                 ->orderBy('name')
-                ->get(['id', 'name', 'currency', 'branch_id'])
+                ->get(['id', 'name', 'type', 'currency', 'branch_id'])
                 ->values()
             : collect();
         $incomeCategories = $canViewFinance
@@ -1115,17 +1142,23 @@ class GamingCenterService
                     ? $this->sessionPayload($activeByStation[$station->id], $now, $canViewFinance)
                     : null,
             ])->values(),
-            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems, $sessionResults, $sessionResultCorrections, $canViewFinance, $canReadSessionInvoices): array {
+            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $paymentAccounts, $sessionBills, $billItems, $sessionResults, $sessionResultCorrections, $canViewFinance, $canReadSessionInvoices): array {
                 $payload = $this->sessionPayload($session, $now, $canViewFinance);
 
                 if ($canViewFinance) {
-                    $payments = $sessionPayments->get($session->id, collect())->map(fn (object $payment): array => [
-                        'id' => (int) $payment->id,
-                        'amount' => (string) $payment->amount,
-                        'currency' => $payment->currency,
-                        'paidAt' => $payment->paid_at,
-                        'ledgerEntryId' => (int) $payment->ledger_entry_id,
-                    ])->values();
+                    $payments = $sessionPayments->get($session->id, collect())->map(function (object $payment) use ($paymentAccounts): array {
+                        $paymentAccount = $paymentAccounts->get($payment->financial_account_id);
+
+                        return [
+                            'id' => (int) $payment->id,
+                            'amount' => (string) $payment->amount,
+                            'currency' => $payment->currency,
+                            'paidAt' => $payment->paid_at,
+                            'ledgerEntryId' => (int) $payment->ledger_entry_id,
+                            'financialAccountName' => $paymentAccount?->name,
+                            'paymentMethod' => $paymentAccount?->type,
+                        ];
+                    })->values();
                     $payload['payments'] = $payments;
                     $payload['payment'] = $payments->first();
                 } else {

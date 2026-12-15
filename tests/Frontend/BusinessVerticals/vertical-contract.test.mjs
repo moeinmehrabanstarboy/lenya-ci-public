@@ -1666,3 +1666,18 @@ void test('payables payment form remains inside the shared disclosure-aware Card
     const cardEnd = page.indexOf('</Card>', formStart);
     assert.ok(cardStart >= 0 && formStart > cardStart && cardEnd > formStart);
 });
+
+
+void test('gaming station dialog retains its completed session and records the payment destination method', () => {
+    const page = readRaw('resources/js/pages/verticals/gaming/live/index.tsx');
+    const service = readRaw('app/Services/Gaming/GamingCenterService.php');
+
+    assert.match(page, /stationSessionDialogSnapshot/);
+    assert.match(page, /rememberSessionFromResponse\(page, session\.id\)/);
+    assert.match(page, /روش دریافت وجه و حساب مقصد/);
+    assert.match(page, /financialAccountTypeLabel\[\s*account\.type\s*\]/);
+    assert.match(page, /payment\.paymentMethod/);
+    assert.match(service, /\$recentCompletedSessions/);
+    assert.match(service, /'paymentMethod' => \$paymentAccount\?->type/);
+    assert.match(service, /'financialAccountName' => \$paymentAccount\?->name/);
+});
