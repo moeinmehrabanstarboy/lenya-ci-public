@@ -8,6 +8,8 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type Branch = { id: number; name: string };
 
 type Filters = {
@@ -101,12 +103,11 @@ export default function WorkspaceFinancialReport({
                     </Link>
                 </header>
 
-                <section className="rounded-xl border p-5">
-                    <div className="mb-4 flex items-center gap-2">
-                        <Filter className="size-4 text-muted-foreground" />
-                        <h2 className="font-semibold">فیلتر گزارش</h2>
-                    </div>
-                    <form
+                <BusinessTaskSection
+                        className="financial-report-filters-card"
+                        title="فیلتر گزارش"
+                        description="بازه زمانی و شعبه موردنظر را برای تهیه گزارش انتخاب کنید."
+                    >
                         onSubmit={submit}
                         className="grid gap-4 md:grid-cols-4"
                     >
@@ -198,7 +199,7 @@ export default function WorkspaceFinancialReport({
                             </a>
                         </div>
                     </form>
-                </section>
+                </BusinessTaskSection>
 
                 <section className="space-y-3">
                     <h2 className="font-semibold">خلاصه بر اساس ارز</h2>
