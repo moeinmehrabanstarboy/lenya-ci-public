@@ -214,7 +214,7 @@ void test('housekeeping timer starts on its first in-progress event and freezes 
     );
     const service = read('app/Services/Hospitality/HospitalityService.php');
 
-    assert.match(page, /task\.elapsed_seconds !== null/);
+    assert.match(page, /task\.elapsed_seconds\s*!==\s*null/);
     assert.match(
         page,
         /task\.status\s*===\s*'in_progress'\s*\|\|\s*task\.status\s*===\s*'inspection'/,
