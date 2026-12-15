@@ -15,6 +15,7 @@ import {
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
 import {
     Card,
     CardContent,
@@ -64,6 +65,8 @@ export type OperationalReportProps = {
         actorName: string | null;
         occurredAt: string;
     }[];
+    verticalHomeUrl?: string;
+    verticalHomeLabel?: string;
     reportUrl: string;
     canViewFinancials: boolean;
     errors?: Record<string, string>;
@@ -203,6 +206,12 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                         >
                             <Link href="/dashboard">خانه Lenya</Link>
                         </Button>
+                        {props.verticalHomeUrl && props.verticalHomeLabel && (
+                            <VerticalHomeLink
+                                href={props.verticalHomeUrl}
+                                label={props.verticalHomeLabel}
+                            />
+                        )}
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                             <ChartNoAxesCombined className="size-5" />
                             <span>گزارش بر اساس سوابق ثبت‌شده</span>

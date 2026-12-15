@@ -46,17 +46,41 @@ final class VerticalOperationalReportController extends Controller
 
     public function gaming(Request $request, int $workspace, int $branch, BuildVerticalOperationalReport $reports): Response
     {
-        return Inertia::render(
-            'verticals/gaming/reports/index',
-            $reports->execute('gaming', $workspace, $branch, $request->user(), $this->filters($request), route('workspaces.gaming.reports', ['workspace' => $workspace, 'branch' => $branch])),
+        $report = $reports->execute(
+            'gaming',
+            $workspace,
+            $branch,
+            $request->user(),
+            $this->filters($request),
+            route('workspaces.gaming.reports', ['workspace' => $workspace, 'branch' => $branch]),
         );
+
+        $report['verticalHomeUrl'] = route('workspaces.gaming.show', [
+            'workspace' => $workspace,
+            'branch' => $branch,
+        ]);
+        $report['verticalHomeLabel'] = 'داشبورد گیم‌نت';
+
+        return Inertia::render('verticals/gaming/reports/index', $report);
     }
 
     public function hospitality(Request $request, int $workspace, int $branch, BuildVerticalOperationalReport $reports): Response
     {
-        return Inertia::render(
-            'verticals/hospitality/reports/index',
-            $reports->execute('hospitality', $workspace, $branch, $request->user(), $this->filters($request), route('workspaces.hospitality.reports', ['workspace' => $workspace, 'branch' => $branch])),
+        $report = $reports->execute(
+            'hospitality',
+            $workspace,
+            $branch,
+            $request->user(),
+            $this->filters($request),
+            route('workspaces.hospitality.reports', ['workspace' => $workspace, 'branch' => $branch]),
         );
+
+        $report['verticalHomeUrl'] = route('workspaces.hospitality.show', [
+            'workspace' => $workspace,
+            'branch' => $branch,
+        ]);
+        $report['verticalHomeLabel'] = 'صفحه اصلی اقامت‌داری';
+
+        return Inertia::render('verticals/hospitality/reports/index', $report);
     }
 }

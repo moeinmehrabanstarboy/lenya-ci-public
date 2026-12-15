@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import type { FormDataConvertible } from '@inertiajs/core';
 
 import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
@@ -7,6 +7,7 @@ import { ListOrdered, Plus, RefreshCw, Search, UserCheck } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
 import {
     Card,
     CardContent,
@@ -268,12 +269,7 @@ export default function GamingWaitlist() {
             >
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <Link
-                            href={base}
-                            className="mb-3 inline-flex text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            بازگشت به عملیات گیم‌نت
-                        </Link>
+                        <VerticalHomeLink href={base} label="داشبورد گیم‌نت" />
                         <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-2xl font-bold">
                                 صف انتظار گیم‌نت

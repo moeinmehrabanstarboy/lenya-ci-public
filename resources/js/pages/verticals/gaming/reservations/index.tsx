@@ -1,10 +1,11 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import type { FormDataConvertible } from '@inertiajs/core';
 import { useMemo, useState, type FormEvent } from 'react';
 import { CalendarClock, RefreshCw, Search, Users } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
 import { Input } from '@/components/ui/input';
 import { getTehranTodayGregorianDate } from '@/lib/persian-calendar';
 import {
@@ -309,12 +310,7 @@ export default function GamingReservations() {
             <div dir="rtl" className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <Link
-                            href={base}
-                            className="mb-3 inline-flex text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            بازگشت به عملیات گیم‌نت
-                        </Link>
+                        <VerticalHomeLink href={base} label="داشبورد گیم‌نت" />
                         <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-2xl font-bold">رزرو ایستگاه</h1>
                             <Badge variant="outline">متصل به سرور</Badge>
