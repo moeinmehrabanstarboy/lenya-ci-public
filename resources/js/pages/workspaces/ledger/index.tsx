@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
@@ -549,11 +550,11 @@ export default function WorkspaceLedger({
 
                 {canManage && (
                     <>
-                        <section className="rounded-xl border p-5">
-                            <h2 className="mb-4 font-semibold">
-                                ثبت تراکنش جدید
-                            </h2>
-                            <form
+                        <BusinessTaskSection
+                                className="ledger-transaction-create-card"
+                                title="ثبت تراکنش جدید"
+                                description="نوع تراکنش، حساب، مبلغ و اطلاعات لازم را وارد کنید."
+                            >
                                 onSubmit={submitTransaction}
                                 className="grid gap-4 md:grid-cols-2"
                             >
@@ -940,16 +941,15 @@ export default function WorkspaceLedger({
                                     </Button>
                                 </div>
                             </form>
-                        </section>
+                        </BusinessTaskSection>
 
                         <section className="grid gap-4 lg:grid-cols-2">
-                            <div className="rounded-xl border p-5">
-                                <h2 className="mb-4 font-semibold">
-                                    مدیریت دسته‌بندی‌ها
-                                </h2>
-                                {canManageWorkspaceWide && (
-                                    <form
-                                        onSubmit={submitCategory}
+                            <BusinessTaskSection
+                                className="ledger-category-create-card"
+                                title="مدیریت دسته‌بندی‌ها"
+                                description="دسته‌بندی‌های مالی فضای کاری را ایجاد یا مدیریت کنید."
+                            >
+                                onSubmit={submitCategory}
                                         className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
                                     >
                                         <div className="space-y-2">
@@ -1061,17 +1061,15 @@ export default function WorkspaceLedger({
                                         </div>
                                     ))}
                                 </div>
-                            </div>
+                            </BusinessTaskSection>
 
-                            <div
+                            <BusinessTaskSection
                                 id="cost-centers"
-                                className="scroll-mt-24 rounded-xl border p-5"
+                                className="ledger-cost-center-create-card"
+                                title="مراکز هزینه"
+                                description="مرکز هزینه جدید ایجاد کنید؛ شناسه به‌صورت خودکار تولید می‌شود."
                             >
-                                <h2 className="mb-4 font-semibold">
-                                    مراکز هزینه
-                                </h2>
-                                <form
-                                    onSubmit={submitCostCenter}
+                                onSubmit={submitCostCenter}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
                                     <p className="text-sm text-muted-foreground">
@@ -1192,7 +1190,7 @@ export default function WorkspaceLedger({
                                         </div>
                                     ))}
                                 </div>
-                            </div>
+                            </BusinessTaskSection>
                         </section>
                     </>
                 )}
